@@ -34,27 +34,33 @@ Each is a brief, not a specification: whoever builds one changes what turns out 
 
 ### 2, Hamlet
 
-The figures on the wall. The candle is their sun, and its light falls when the candle is badly kept. A day lasts twenty
-seconds and a life about thirty days.
+The figures on the wall, as a shadow theatre: ink on paper that is lit by the candle and goes black with it. A day lasts
+twenty seconds and a life about thirty days. When no hand has been there for an hour, or once it has folded, a day lasts
+two minutes, so that a night away is a dozen generations and not fifty.
 
-- **State:** seven people to start, never more than two dozen. Each has a name, an age, one or two traits, a place, parents, one
-  person they love and one they cannot stand, and what they know.
-- **The verb** is *put this person there*, and nothing else. Marriages, feuds, inventions and religions all come from who
-  stands next to whom.
+- **The verb** is *put this person there*, and nothing else. Love, feuds, fights, children, teaching and coughs all come
+  from who stands next to whom. Two people in love have children wherever they work.
+- **People** have one of ten traits, a place they wish for, one person they love, one they cannot stand, and what they know.
+  Whether two take to each other follows from their traits, so it can be learnt.
 - **Places** begin as Field and Wood. The others are found: Chandlery (sends tallow to the candle, and too much drowns
-  their own sun), Watch, Well, School, Hill (the graves), Shrine, and the Edge, where the light stops.
-- **Discovery is a trait meeting a place.** The one who counts everything, in the Field long enough, invents the
-  calendar, and winter can be sensed. The one who sings, on the Watch, invents the lullaby. The one who cannot keep a
-  secret, at the Shrine, founds a religion about you, whose commandments are guesses at your habits. Gossip hints at
-  each: "Oda has run out of sheep to count."
-- **What is known is carried by people** and dies with them unless someone younger stands beside them long enough. This is
-  the reason to automate: thirty lives an hour, and somebody is always the last who knows how to make candles.
-- **Selectors** for habits: the one it is about, the youngest, the oldest, the idle, their child, someone who knows, someone
-  who counts; and to: where they want to be, where their parent stood, the emptiest place.
-- **Drift:** traits run in families, so a habit that sends children where their parents stood breeds a village of one
-  temper, and the field tires.
-- **Crack:** a name comes back every few generations and asks for the place it had before. Grant it three times and it
-  remembers you, and quotes something you really did. Then it asks for the Edge.
+  their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops.
+- **Discovery is a trait meeting a place** for three days, each not before its day: candles (thrifty, Wood), staying awake
+  (afraid, Wood or Field), the calendar (counts, Field), feasts (hungry, Field), graves (gentle), the lullaby (sings, Watch),
+  letters (why, Chandlery or Watch), faith (tells, Hill or Watch), the road (restless, Wood). Gossip hints at each.
+- **What is known is carried by people** and dies with them unless someone stands beside them long enough: twelve days at
+  the place, three at the School. This is the reason to automate: somebody is always the last who knows how to make
+  candles. Whoever reads the stones on the Hill for eight days works out something that was lost.
+- **The goat** arrives on day 48. It can be put anywhere, does something at each place, and stands the Watch very well.
+- **What goes wrong:** hunger (the oldest go without), cold, people walking off into the dark, fights, feuds left to the
+  children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
+  stubborn one can be moved once.
+- **Faith** makes a commandment out of what you did most: the busiest place is holy one day in six.
+- **Drift:** traits run in families, so a habit that gives everyone what they wish breeds a village of one temper, and the
+  field tires under many hands.
+- **Crack:** the first one to look up comes back every few generations and asks for the place they had before. Granted three
+  times, they remember you and quote something you really did. Then they ask for the Edge, and only a hand can let them
+  go. Beyond it, voices, and one of them names a price.
+- **Pace** in simulated lives: a first every three or four minutes to about minute 45, thinner until the crack near minute 59.
 
 ### 3, Bazaar
 
