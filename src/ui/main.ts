@@ -85,7 +85,7 @@ function refresh() {
   // Choosing among things is the view's business; growing sick of it is not.
   const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
     const cost = habitCost(life, `${shown}.${key}`);
-    return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
+    return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
   });
   const look = views[shown]!.describe(life);
   const print = JSON.stringify([rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);

@@ -24,8 +24,9 @@ export function habitList(game: Game, session: Session, redraw: () => void, edit
   const { life } = session;
   const tell = (habit: Habit) => {
     if (habit.heard === 0) return 'Nothing has asked it for anything yet.';
-    const stopped = habit.last.card === 0 ? '' : ` The last time, card ${habit.last.card + 1} stopped it.`;
-    return `Called ${habit.heard} times, acted ${habit.done}. Last called ${sayTime(life.now - habit.last.at)} ago.${stopped}`;
+    const stopped = habit.last.card === 0 ? '' : ' The last time, the marked card stopped it.';
+    const times = (n: number) => (n === 1 ? 'once' : n === 0 ? 'never' : `${n} times`);
+    return `Called ${times(habit.heard)}, acted ${times(habit.done)}. Last called ${sayTime(life.now - habit.last.at)} ago.${stopped}`;
   };
   return h('div', {},
     h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
@@ -79,8 +80,14 @@ function firstIf(game: Game, life: Life, at: { p: string; key: string }): IfCard
 const handless = (game: Game, life: Life) =>
   metOf(life, 'deed').filter((d) => !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly);
 
+const NEW = 'A new habit';
+const title = (game: Game, c: { p: string; key: string }): string => {
+  const say = game.pastimes.get(c.p)?.signals[c.key]?.say ?? '';
+  return say.charAt(0).toUpperCase() + say.slice(1);
+};
+
 const blank = (game: Game, life: Life): HabitDraft => ({
-  name: 'A new habit', when: metOf(life, 'signal')[0]!, ifs: [], dos: [firstDo(game, life, handless(game, life)[0]!)],
+  name: NEW, when: metOf(life, 'signal')[0]!, ifs: [], dos: [firstDo(game, life, handless(game, life)[0]!)],
 });
 
 /** Where a habit is rewritten: every word on a card that can change is a choice. */
@@ -141,7 +148,12 @@ export function editor(game: Game, session: Session, from: HabitDraft, mark: num
         h('li', { class: 'card when' }, 'When ',
           choose('What to wait for', name(draft.when),
             metOf(life, 'signal').map((s) => [name(s), game.pastimes.get(s.p)!.signals[s.key]!.say]),
-            (v) => { draft.when = split(v); })),
+            (v) => {
+              // A name nobody chose goes with the card it was taken from.
+              const plain = [title(game, draft.when), NEW].includes(draft.name);
+              draft.when = split(v);
+              if (plain) draft.name = title(game, draft.when);
+            })),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
