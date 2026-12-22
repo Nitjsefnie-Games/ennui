@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Beside, ByHand, Ctx, Habit, HabitDraft, Life, Pastime, Plan, Tick } from '../src/core/types.ts';
+import type { Beside, Ctx, Doing, Habit, HabitDraft, Life, Pastime, Plan, Tick } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { twists } from '../src/twists/index.ts';
 import { took } from './speed.ts';
@@ -12,7 +12,7 @@ const HOUR = 3600;
 /** What it keeps: the worst it has found to do next door, how far it is with looking for a better card, and what came of it. */
 interface Lookout {
   at: Tick;
-  worst: ByHand | null;
+  worst: Doing | null;
   tried: number;
   lived: Tick;
   best: HabitDraft | null;
@@ -27,10 +27,10 @@ const lookout: Pastime<Lookout> = {
     if (s.gave || ctx.now - ctx.here > 60) return 60;
     const { deal, live, offers, variants, judge, parting, say } = ctx.beside!;
     const plan: Plan = { house: { seed: 7, deal: deal.slice(0, 1) }, habits: ctx.before, seconds: HOUR };
-    const spoilt = (by: ByHand | null, habits = plan.habits!): Plan => ({ ...plan, habits, doings: by ? [by] : [] });
+    const spoilt = (by: Doing | null, habits = plan.habits!): Plan => ({ ...plan, habits, doings: by ? [by] : [] });
     if (s.at < HOUR / 4) {
       s.at += 60;
-      for (const { say: _, ...card } of offers({ ...plan, seconds: s.at })) {
+      for (const { say: _, ...card } of offers({ ...plan, seconds: s.at }).filter((x) => 'key' in x)) {
         const by = { ...card, after: s.at };
         if (judge(live(spoilt(s.worst))!, live(spoilt(by))!).better < 0) s.worst = by;
       }
@@ -140,7 +140,7 @@ const alone = createGame(pastimes, twists);
 test('a night here that has not been is the night that comes, with the same things done by hand', () => {
   const at = game.look(life, 'lookout').beside!;
   const calm = { ...start, here: start.now, twists: [], pastimes: Object.fromEntries(start.deal.flatMap((id) => (start.pastimes[id] ? [[id, start.pastimes[id]]] : []))) };
-  const [by] = at.offers({ seconds: 600 }).filter((x) => x.key === 'put');
+  const [by] = at.offers({ seconds: 600 }).filter((x) => 'key' in x).filter((x) => x.key === 'put');
   const { say, ...card } = by!;
   expect(say).toMatch(/^put .+ at .+/);
   let real = alone.step(alone.step(calm, { do: 'leave' }), { do: 'pass', to: start.now + 600 });
@@ -161,6 +161,37 @@ test('whoever asks is in none of the lives they ask for, and the rules in these 
   expect(thanked(['thanks'])).toBeLessThan(thanked([]));
   // A rule that this life does not have cannot be had here.
   expect(thanked(['foretold'])).toBe(thanked([]));
+});
+
+test('somebody from outside can be sent next door, and the card gives way that whoever reads the habits would name', () => {
+  const at = game.look(life, 'lookout').beside!;
+  const plan: Plan = { house: { seed: 7, deal: ['ember'] }, habits: four, seconds: HOUR };
+  const nights = Array.from({ length: 15 }, (_, i) => (i + 1) * 60).flatMap((after) => {
+    const blow = at.offers({ ...plan, seconds: after }).find((x) => 'visit' in x && x.visit === 'blow');
+    return blow ? [{ ...plan, doings: [{ p: 'ember', visit: 'blow', after }] }] : [];
+  });
+  const [mended] = [four.map((h) => (h.id === 4 ? { ...h, ifs: [] } : h))];
+  // The wick is long at some of these moments, and then nobody strikes a match.
+  const dark = nights.filter((x) => at.live(x)!.calls.some((c) => c.h === 4 && c.card === 1 && c.at === x.doings[0]!.after));
+  expect(dark.length).toBeGreaterThan(0);
+  expect(dark.length).toBeLessThan(nights.length);
+  for (const x of dark) {
+    const [was, now] = [at.live(x)!, at.live({ ...x, habits: mended })!];
+    expect(was.counts['ember.visited']).toBeGreaterThan(0);
+    expect(at.judge(was, now).better).toBe(1);
+    expect(at.parting(was, now)).toMatchObject({ how: 'freed', h: 4, card: hole });
+  }
+});
+
+test('nobody can be sent into the life outside, by hand or by habit', () => {
+  for (const spec of pastimes) for (const key of Object.keys(spec.visits ?? {})) {
+    expect(spec.deeds).not.toHaveProperty(key);
+    expect(game.offers(evening).filter((x) => x.p === spec.id).map((x) => x.key)).not.toContain(key);
+    expect(game.step(evening, { do: 'deed', p: spec.id, key })).toBe(evening);
+    const habit = { name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: spec.id, key, args: {} }] };
+    const rich = { ...evening, ennui: 100, wonder: 1000 };
+    expect(game.step(rich, { do: 'write', habit })).toBe(rich);
+  }
 });
 
 test('a pastime that does not say that it asks is given nothing', () => {

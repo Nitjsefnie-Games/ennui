@@ -89,7 +89,12 @@ function wind(s: Ember, ctx: Ctx) {
   s.lull -= 1;
   if (s.lull > 0) return;
   const cast = ctx.roll(1, 10);
-  s.force = cast < 4 ? 1 : cast < 8 ? 2 : 3;
+  setsOut(s, ctx, cast < 4 ? 1 : cast < 8 ? 2 : 3);
+}
+
+/** A draught is on its way, and there is time to do something about it. */
+function setsOut(s: Ember, ctx: Ctx, force: number) {
+  s.force = force;
   // The seasons are felt only once nobody sits beside it any more.
   const far = ctx.folded && s.cold >= SLOW;
   if (far !== s.far) ctx.tell(far ? 'slow' : 'sudden', 7);
@@ -101,6 +106,23 @@ function wind(s: Ember, ctx: Ctx) {
   ctx.first('sense', 'force');
   ctx.first('sense', 'flame');
   if (s.lit) ctx.signal('draught');
+}
+
+/** They mean well. */
+function pour(s: Ember, n: number, ctx: Ctx) {
+  const before = s.wax;
+  s.wax += n;
+  if (before < BRIM && s.wax >= BRIM) {
+    ctx.tell('brim', 5);
+    ctx.signal('brim');
+  }
+  if (s.wax <= FULL) return;
+  s.wax = 700;
+  if (s.lit) out(s, ctx, 'drowned', 'brim');
+}
+
+function blowOut(s: Ember, ctx: Ctx) {
+  if (s.lit) out(s, ctx, 'visited');
 }
 
 function season(s: Ember, ctx: Ctx) {
@@ -205,23 +227,16 @@ export const ember: Pastime<Ember> = {
     return ctx.folded ? 10 : 2;
   },
 
+  visits: {
+    gale: { say: 'a gale', can: (s) => s.lit && s.coming === 0, come: (s, ctx) => setsOut(s, ctx, 3) },
+    blow: { say: 'somebody who blows the candle out', can: (s) => s.lit, come: (s, ctx) => blowOut(s, ctx) },
+    tallow: { say: 'somebody who means well, with tallow', can: (s) => s.lit, come: (s, ctx) => pour(s, 400, ctx) },
+  },
+
   takes: {
     boots: (s, _, ctx) => ctx.tell(s.lit ? 'boots' : 'boots-dark', 15),
-    // They mean well.
-    tallow(s, n, ctx) {
-      const before = s.wax;
-      s.wax += n;
-      if (before < BRIM && s.wax >= BRIM) {
-        ctx.tell('brim', 5);
-        ctx.signal('brim');
-      }
-      if (s.wax <= FULL) return;
-      s.wax = 700;
-      if (s.lit) out(s, ctx, 'drowned', 'brim');
-    },
-    blow(s, _, ctx) {
-      if (s.lit) out(s, ctx, 'visited');
-    },
+    tallow: pour,
+    blow: (s, _, ctx) => blowOut(s, ctx),
   },
 
   signals: {

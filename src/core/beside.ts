@@ -19,7 +19,7 @@ interface Stay {
   life?: Readonly<Life>;
 }
 
-interface Core extends Pick<Game, 'pastimes' | 'along' | 'offers'> {
+interface Core extends Pick<Game, 'pastimes' | 'along' | 'offers' | 'look'> {
   house(life: Life, house: House, habits: readonly Habit[], rules: readonly string[]): Life;
 }
 
@@ -43,7 +43,7 @@ function settledIn(habits: NonNullable<Plan['habits']>, had: readonly Habit[], n
  * takes: what is given back depends on the plan and never on what was asked before. This life may change within a moment, so
  * a night in it is lived each time.
  */
-export function createBeside({ pastimes, along, offers, house }: Core): (life: Life, id: string) => Beside {
+export function createBeside({ pastimes, along, offers, look, house }: Core): (life: Life, id: string) => Beside {
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
@@ -109,7 +109,9 @@ export function createBeside({ pastimes, along, offers, house }: Core): (life: L
       },
       offers(plan) {
         const end = lived(plan).life!;
-        return offers(end).map((card) => ({ ...card, say: sayDo({ pastimes }, card, end.pastimes[card.p]!.s, false) }));
+        const sent = end.deal.flatMap((p) => Object.entries(pastimes.get(p)!.visits ?? {})
+          .filter(([, { can }]) => end.pastimes[p] && can(end.pastimes[p].s, look(end, p))).map(([visit, { say }]) => ({ p, visit, say })));
+        return [...offers(end).map((card) => ({ ...card, say: sayDo({ pastimes }, card, end.pastimes[card.p]!.s, false) })), ...sent];
       },
       variants: (plan, h) => variants(pastimes, lived(plan).life!, h),
       judge, parting,
