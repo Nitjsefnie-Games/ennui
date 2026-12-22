@@ -1110,6 +1110,7 @@ export const bazaar: Pastime<Bazaar> = {
     },
     wave: {
       say: 'wave {who} on', light: true,
+      called: ({ who = '' }) => `wave ${who === '@it' ? 'the one it is about' : who.startsWith('@has-') ? `whoever brings ${GOODS[who.slice(5) as Kind]?.say ?? 'nothing'}` : 'somebody'} on`,
       slots: [{
         name: 'who',
         options: (s, forHabit) => (forHabit
@@ -1129,6 +1130,7 @@ export const bazaar: Pastime<Bazaar> = {
     },
     stow: {
       say: 'put {what} under the table', light: true,
+      called: ({ what = '' }) => (what === '@up' ? 'bring up whatever is under the table' : `put ${GOODS[what as Kind]?.say ?? 'something'} under the table`),
       slots: [{
         name: 'what',
         options: (s, forHabit) => (done(s, 'home') ? [
@@ -1175,7 +1177,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     drop: {
-      say: 'leave {what} on the road', light: true,
+      say: 'leave {what} on the road', light: true, called: ({ what = '' }) => `leave ${GOODS[what as Kind]?.say ?? 'something'} on the road`,
       slots: [{ name: 'what', options: (s, forHabit) => (done(s, 'drop') ? forHabit ? kinds(s) : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
       can: (s, args) => done(s, 'drop') && has(s, args.what as Kind),
       act(s, args, ctx) {
@@ -1189,7 +1191,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     remind: {
-      say: 'remind {who} of what they owe', light: true,
+      say: 'remind {who} of what they owe', light: true, called: ({ who }) => `remind ${who === '@any' ? 'whoever has owed you longest' : 'somebody'} of what they owe`,
       slots: [{ name: 'who', options: (s, forHabit) => (!done(s, 'book') ? [] : forHabit ? [{ value: '@any', say: 'whoever has owed you longest' }] : debtors(s).map((d) => ({ value: `d${d.id}`, say: d.name }))) }],
       can: (s, args) => done(s, 'book') && debtors(s).some((d) => args.who === '@any' || args.who === `d${d.id}`),
       act(s, args) {

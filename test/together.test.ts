@@ -182,6 +182,17 @@ test('every word on a card has its words, in a life that has not come across it,
   }
 });
 
+test('a card about whoever has gone, or about a thing nobody has met, still says what it does', () => {
+  const says = (p: string, key: string, args: Record<string, string>) => sayCard(game, game.begin(4, [p]), { when: { p, key }, ifs: [], dos: [{ p, key, args }] }, 1);
+  expect(says('skirmish', 'tell', { who: 's3', what: 'do:hold' })).toMatch(/^tell the fourth of yours to /);
+  expect(says('skirmish', 'same', { who: 's0', as: 's2' })).toBe('tell the first of yours the same as the third of yours');
+  expect(says('skirmish', 'place', { who: 's4', to: 'wall' })).toBe('put the fifth of yours by the wall');
+  expect(says('bazaar', 'wave', { who: '@has-goose' })).toBe('wave whoever brings a goose on');
+  expect(says('bazaar', 'stow', { what: 'goose' })).toBe('put a goose under the table');
+  expect(says('bazaar', 'drop', { what: 'goose' })).toBe('leave a goose on the road');
+  expect(says('bazaar', 'remind', { who: '@any' })).toBe('remind whoever has owed you longest of what they owe');
+});
+
 test('whoever is named in a line about somewhere else is introduced once', () => {
   const tale = { at: 0, p: 'hamlet', kind: 'x', d: { who: 'Dov', at: 'the Field' }, w: 5, h: 0, card: 0 };
   expect(introduced(tale, 'Dov went to the Field, and Dov stands there.')).toBe('A certain Dov went to the Field, and Dov stands there.');
