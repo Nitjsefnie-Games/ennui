@@ -1161,6 +1161,17 @@ export const tide: Pastime<Tide> = {
     return wait;
   },
 
+  memories: {
+    offer: (s) => (['bell', 'door', 'stone'] as const).filter((k) => s[k] !== NONE).map((k) => ({ kind: 'thing', key: k, say: `The ${k}`, more: 'You dug it out of the mud.', data: k })),
+    take(s, { data }, ctx) {
+      const what = data as 'bell' | 'door' | 'stone';
+      s[what] = HELD;
+      s.found.push(what);
+      ctx.first('rule', `found-${what}`);
+      ctx.tell('kept', 12, { what });
+    },
+  },
+
   signals: {
     turn: { say: 'the tide turns' },
     full: { say: 'the tide is full' },

@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2023"], "types": [] },
-  "include": ["src/core", "src/pastimes/*/rules.ts", "src/pastimes/hint.ts", "src/pastimes/*/hint.ts"]
+  "include": ["src/core", "src/twists", "src/pastimes/*/rules.ts", "src/pastimes/hint.ts", "src/pastimes/*/hint.ts"]
 }

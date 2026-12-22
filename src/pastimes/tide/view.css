@@ -9,7 +9,7 @@
 }
 /* What opens over the chart keeps the colours of the room. */
 [data-pastime='tide'] .sheet { --paper: #e8d9c3; --dim: #a08f78; --light: #ffb45e; --edge: #3a2a1c; }
-[data-pastime='tide'] > header, [data-pastime='tide'] > .voice, [data-pastime='tide'] > .end, [data-pastime='tide'] > .bar, [data-pastime='tide'] > .stage { position: static; }
+[data-pastime='tide'] > header, [data-pastime='tide'] > .voice, [data-pastime='tide'] > .bar, [data-pastime='tide'] > .stage { position: static; }
 [data-pastime='tide'] > header { order: 0; }
 [data-pastime='tide'] > .voice {
   order: 1; height: 5.2rem; font-size: 0.96rem; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
@@ -22,9 +22,8 @@
 /* Four rows fit. Only what is longer still moves the shore, for as long as it is read. */
 [data-pastime='tide'] > .voice.long { height: auto; min-height: 5.2rem; }
 [data-pastime='tide'] > .voice.long p:not(:last-child) { display: none; }
-[data-pastime='tide'] > .end { order: 2; margin-block: 0; }
 [data-pastime='tide'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; }
-[data-pastime='tide'] > .bar { order: 4; width: 100%; flex-wrap: nowrap; }
+[data-pastime='tide'] > .bar { order: 4; width: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; }
 [data-pastime='tide'] .tools button, [data-pastime='tide'] .ask button, [data-pastime='tide'] > .bar button { background: rgb(255 255 255 / 0.4); border-radius: 3px; }
 
 [data-pastime='tide'] .sea { flex: 1; min-height: 0; display: grid; place-items: center; }
@@ -64,6 +63,8 @@
 
 /* However many things there are to be sick of, the shore above them stays where it is. */
 [data-pastime='tide'] > .bar { height: 60px; padding-block: 2px calc(6px + env(safe-area-inset-bottom)); box-sizing: content-box; align-items: stretch; }
+[data-pastime='tide'] > .bar .asked { display: contents; }
+[data-pastime='tide'] > .bar .asked button { height: 100%; }
 [data-pastime='tide'] > .bar .deed { max-width: none; flex: 0 1 auto; min-width: 0; }
 [data-pastime='tide'] > .bar .never { min-height: 44px; height: 100%; padding: 0.15em 0.8em; font-size: 0.92rem; line-height: 1.2; }
 [data-pastime='tide'] > .bar .never small { min-height: 0; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

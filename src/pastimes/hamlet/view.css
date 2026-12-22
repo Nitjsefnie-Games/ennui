@@ -15,7 +15,7 @@
 [data-pastime='hamlet'] .sheet .drop, [data-pastime='hamlet'] .sheet .head button { background: none; }
 
 [data-pastime='hamlet'] > * { transition: color 1.2s; }
-[data-pastime='hamlet'] > header, [data-pastime='hamlet'] > .voice, [data-pastime='hamlet'] > .end, [data-pastime='hamlet'] > .bar, [data-pastime='hamlet'] > .stage { position: static; }
+[data-pastime='hamlet'] > header, [data-pastime='hamlet'] > .voice, [data-pastime='hamlet'] > .bar, [data-pastime='hamlet'] > .stage { position: static; }
 [data-pastime='hamlet'] > header { order: 0; }
 [data-pastime='hamlet'] > .voice {
   order: 1; height: 6.2rem; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
@@ -26,9 +26,10 @@
 [data-pastime='hamlet'] > .voice p:nth-last-child(n + 3) { display: none; }
 [data-pastime='hamlet'] > .voice.long { height: auto; min-height: 6.2rem; mask-image: none; }
 [data-pastime='hamlet'] > .voice.long p:not(:last-child) { display: none; }
-[data-pastime='hamlet'] > .end { order: 2; margin-block: 0; }
 [data-pastime='hamlet'] > .bar { order: 4; width: 100%; padding-top: 4px; flex-wrap: nowrap; }
 [data-pastime='hamlet'] > .bar .deed { flex: 1 1 0; }
+[data-pastime='hamlet'] > .bar:has(.asked) { flex-wrap: wrap; }
+[data-pastime='hamlet'] > .bar .asked .deed { flex: none; }
 [data-pastime='hamlet'] > .bar button { font-size: 0.92rem; line-height: 1.2; padding: 0.3em 0.5em; }
 /* More than three in a row cannot be read on a phone. */
 [data-pastime='hamlet'] > .bar:has(.deed:nth-child(4)) { flex-wrap: wrap; }

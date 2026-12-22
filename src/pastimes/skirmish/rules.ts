@@ -1224,6 +1224,33 @@ export const skirmish: Pastime<Skirmish> = {
     },
   },
 
+  memories: {
+    offer: (s) => [
+      ...recalled(s).map((n) => ({
+        kind: 'thing' as const, key: `n${n.id}`, say: sayNight(n).replace(/^./, (c) => c.toUpperCase()), more: 'How everybody stood, and what each of them had been told.',
+        parting: 'Everybody has gone back to the wall.', data: n,
+      })),
+      ...(s.reader ? [{ kind: 'thing' as const, key: 'hat', say: 'Whoever wears the hat', more: 'Sits by the wall, and reads their cards out.', parting: 'Gives the hat back.' }] : []),
+    ],
+    take(s, { data }, ctx) {
+      if (!data) {
+        s.reader = true;
+        return ctx.tell('kept-hat', 12);
+      }
+      const night = data as Night;
+      // It goes by its old number, which is on the cards that call it.
+      s.nights.push({ ...night, used: 0, banner: '' });
+      s.nextNight = Math.max(s.nextNight, night.id + 1);
+      for (const { order: o } of night.line) {
+        for (const act of [o.do, o.do2, o.else]) if (act && !s.acts.includes(act)) s.acts.push(act);
+        for (const check of [o.if, o.if2]) if (check && !s.checks.includes(check)) s.checks.push(check);
+        if (o.if2) s.also = true;
+      }
+      ctx.first('sense', 'known');
+      ctx.tell('kept-night', 12, { as: sayNight(night) });
+    },
+  },
+
   gives: { pressure: (s) => 1000 - well(s) },
 
   fares: {

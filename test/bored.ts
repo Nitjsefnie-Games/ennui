@@ -2,7 +2,8 @@ import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { edits, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
+import { twists } from '../src/twists/index.ts';
+import { edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
@@ -19,9 +20,9 @@ export const LIMITS = {
   help: 10,
   /** Seconds after that over which the two are compared. */
   judged: 6 * HOUR,
-  /** Hundredths of its firsts that a life may share with one dealt differently. */
+  /** Hundredths of its firsts that a later life may have in common with the lives before it. */
   shared: 50,
-  /** Seconds of processor time for the lives of one player. */
+  /** Seconds of processor time for the lives of one player, a life that is only lived to get to the next one left out. */
   time: 60,
 };
 const SEEDS = [1, 2, 3];
@@ -137,10 +138,10 @@ function gains({ habits, kept, tried }: ReturnType<typeof alone>) {
   for (const h of order) {
     const cards = [`when ${h.when.key}`, ...h.ifs.map((c) => `if ${c.key} ${c.op} ${c.v}`), ...h.dos.map((c) => [c.key, ...Object.values(c.args)].join(' '))];
     console.log(`    Habit ${h.id}, “${h.name}”, acts ${h.acts} times: ${cards.join('; ')}`);
-    for (const card of [...cards.keys()].map((i) => i + 1).concat(0)) {
+    for (const card of [...cards.keys(), -1]) {
       const mine = tried.filter((t) => t.id === h.id && t.card === card);
       const best = mine.find((t) => !t.stops) ?? mine[0];
-      if (best) console.log(`      ${card === 0 ? 'a new card' : `card ${card}`}: ${kept} to ${best.well}, ${best.say.replace(`“${h.name}”: `, '')}${best.stops ? ', which all but stops it' : ''}`);
+      if (best) console.log(`      ${card === -1 ? 'a new card' : `card ${card + 1}`}: ${kept} to ${best.well}, ${best.say.replace(`“${h.name}”: `, '')}${best.stops ? ', which all but stops it' : ''}`);
     }
   }
 }
@@ -161,6 +162,7 @@ const HELP = `npm run bored -- [options]
   --pastime N   a life of pastime N alone
   --player P    one of: ${MANNERS.map((m) => m.name).join(', ')}
   --seed N      this seed alone
+  --life N      1 for first lives alone, 2 for those after them alone
   --firsts      when every first arrived, for every life played
   --edits       what the best edit of each card does to habits that were left alone (slow)
   --doings      everything the player did`;
@@ -173,18 +175,40 @@ function main(args: string[]): number {
   const list = only === undefined ? pastimes : pastimes.filter((p) => p.no === Number(only)).map((p) => ({ ...p, later: false }));
   const players: readonly Manner[] = option('--player') === undefined ? MANNERS : MANNERS.filter((m) => m.name === option('--player'));
   const seeds = option('--seed') === undefined ? SEEDS : [Number(option('--seed'))];
-  if (list.length === 0 || players.length === 0 || seeds.some(Number.isNaN)) return console.log(HELP), 2;
+  const lives = option('--life') === undefined ? (only === undefined ? [1, 2] : [1]) : [Number(option('--life'))];
+  if (list.length === 0 || players.length === 0 || seeds.some(Number.isNaN) || lives.some((n) => n !== 1 && n !== 2)) return console.log(HELP), 2;
 
-  const game = createGame(list);
+  const game = createGame(list, twists);
   const bored: string[] = [];
   const spent = () => process.cpuUsage().user / 1e6;
 
+  const firstLives = new Map<string, Life>();
   for (const manner of players) {
-    const from = spent();
+    let took = 0;
     console.log(`\n${manner.name.toUpperCase()}`);
-    seeds.forEach((seed, i) => {
-      const run = play(game, manner, seed, { gap: LIMITS.late * 1.5 });
-      const who = `${manner.name}, seed ${seed}`;
+    for (const [i, { seed, no }] of seeds.flatMap((seed) => lives.map((no) => ({ seed, no }))).entries()) {
+      let start = no === 1 ? game.begin(seed) : firstLives.get(`${manner.name} ${seed}`) ?? play(game, manner, seed, { gap: LIMITS.late * 1.5 }).life;
+      const from = spent();
+      const who = `${manner.name}, seed ${seed}, life ${no}`;
+      if (no === 2) {
+        const next = game.step(start, { do: 'end', keep: keeps(game, manner, start) });
+        if (next === start) {
+          bored.push(`${who}: the life before it was never finished.`);
+          continue;
+        }
+        start = next;
+        console.log(`Life 2 of seed ${seed}: pastimes ${start.deal.map((id) => pastimes.find((p) => p.id === id)!.no).join(', ')}; rules ${start.twists.slice(1).join(', ')}; kept ${start.kept.map((k) => k.say).join(', ') || 'nothing'}.`);
+      }
+      const run = play(game, manner, seed, { gap: LIMITS.late * 1.5, from: start });
+      if (no === 1) firstLives.set(`${manner.name} ${seed}`, run.life);
+      else {
+        const met = Object.keys(run.life.firsts);
+        const share = Math.floor((met.filter((key) => key in run.life.known).length * 100) / met.length);
+        // While there is nothing that only later lives are dealt, a second life has the pastimes of the first.
+        const enforced = list.some((p) => p.later);
+        console.log(`  It has ${share} in 100 of its firsts in common with the lives before it${enforced ? '' : ', which is no limit until there are pastimes for later lives alone'}.`);
+        if (enforced && share >= LIMITS.shared) bored.push(`${who}: ${share} in 100 of its firsts were met in a life before it.`);
+      }
       const all = gaps(run);
       const longest = all.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
       const { habits } = run.life;
@@ -200,7 +224,8 @@ function main(args: string[]): number {
       if (run.undone.length > 0) console.log(`  On offer and never done by hand: ${run.undone.join(', ')}.`);
       if (args.includes('--firsts') || (i === 0 && manner === players[0])) timeline(run);
       if (args.includes('--doings')) for (const d of run.doings) console.log(`    ${clock(d.at).padStart(6)}  ${d.what}`);
-      if (manner.leaves) for (const [id, life] of Object.entries(run.before)) {
+      // This judges the pastimes, each at its best. A later life may leave one half done, and that is no fault of the pastime.
+      if (manner.leaves && no === 1) for (const [id, life] of Object.entries(run.before)) {
         const result = alone(game, life, id, args.includes('--edits'));
         const { added, fresh, kept, best, ok, idle } = result;
         const helped = ok ? `one edit makes it ${best!.well} (${best!.say})` : `no sensible edit makes it ${LIMITS.help} in 100 better`;
@@ -210,22 +235,11 @@ function main(args: string[]): number {
         if (args.includes('--edits')) gains(result);
         if (!ok) bored.push(`${who}: ${said}.`);
       }
-    });
-    const took = spent() - from;
+      took += spent() - from;
+    }
     console.log(`  (${took.toFixed(1)} s)`);
     // Listing every edit is for reading, and takes what it takes.
     if (!args.includes('--edits') && took > LIMITS.time) bored.push(`${manner.name}: the boredom test itself took ${took.toFixed(0)} s.`);
-  }
-
-  // Two lives dealt alike have nothing to compare.
-  const deals = [...Array(16).keys()].map((seed) => game.begin(seed));
-  const other = deals.find((l) => l.deal.join() !== deals[0]!.deal.join());
-  if (!other) console.log('\nTwo lives with different deals: every life is still dealt the same pastimes, so there is nothing to compare.');
-  else {
-    const [a, b] = [deals[0]!, other].map((l) => new Set(play(game, MANNERS[0]!, l.seed, { gap: LIMITS.late * 1.5 }).firsts.map((f) => f.key))) as [Set<string>, Set<string>];
-    const share = Math.floor(([...a].filter((k) => b.has(k)).length * 100) / Math.min(a.size, b.size));
-    console.log(`\nTwo lives with different deals share ${share} in 100 of their firsts.`);
-    if (share >= LIMITS.shared) bored.push(`seeds ${deals[0]!.seed} and ${other.seed}: lives with different deals share ${share} in 100 of their firsts.`);
   }
 
   console.log(bored.length === 0 ? `\nNot boring, as far as this can tell. (${spent().toFixed(0)} s)` : `\nBORING, in ${bored.length} places (${spent().toFixed(0)} s):`);

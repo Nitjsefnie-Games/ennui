@@ -1,0 +1,89 @@
+import { titleOf } from './habits.ts';
+import { mix } from './rand.ts';
+import type { Habit, Keepsake, Life, Pastime, Twist } from './types.ts';
+
+/** How much can be kept of a life. */
+export const MEMORIES = 3;
+/** The pastimes every life begins with, and how many follow them in a later one. */
+const OPENING = 2;
+const DEALT = 3;
+/** Pastimes that are dealt because something of theirs was kept. The seed has the last word. */
+const CHOSEN = 2;
+const TWISTS = 2;
+
+/** Whether the player is through with a pastime: its crack has been followed, or they knew it and went on. */
+export const isDone = (life: Life, id: string): boolean => !!(life.pastimes[id]?.folded || life.pastimes[id]?.left);
+
+/** Nothing more will open in it. */
+export const isOver = (life: Life): boolean => {
+  const last = life.deal.at(-1);
+  return last !== undefined && isDone(life, last);
+};
+
+/** What each habit has to say when it is left behind. The first that is true of it. */
+function parting(h: Habit, life: Life): string {
+  const most = life.habits.every((x) => x.done <= h.done);
+  if (h.done === 0) return 'It was never once asked. It has packed already.';
+  if (most) return `It did it ${h.done} times, and would like to know who is going to do it now.`;
+  if (life.habits[0] === h) return 'It was the first. It remembers when you did it all yourself.';
+  if (h.nature) return 'You had stopped noticing it. It had noticed that.';
+  if (!h.on) return 'It was only resting.';
+  if (h.done * 4 < h.heard) return 'It mostly let things pass. It lets this pass, too.';
+  return ['It asks whether it was something on its cards.', 'It has left everything where you can find it.', 'It will hear that signal for years.', 'It says that you know where it lives.'][h.id % 4]!;
+}
+
+/** Everything that could be kept of a life: every habit, every word on their cards, and what each pastime and rule offers. */
+export function keepable(life: Life, pastimes: ReadonlyMap<string, Pastime>): Keepsake[] {
+  const words = new Map<string, number>();
+  const count = (kind: string, c: { p: string; key: string }) => words.set(`${kind}:${c.p}.${c.key}`, (words.get(`${kind}:${c.p}.${c.key}`) ?? 0) + 1);
+  for (const h of life.habits) {
+    count('signal', h.when);
+    for (const c of h.ifs) count('sense', c);
+    for (const c of h.dos) count('deed', c);
+  }
+  const sayWord = (kind: string, p: string, key: string) => {
+    const spec = pastimes.get(p);
+    if (kind === 'signal') return `when ${spec?.signals[key]?.say ?? '…'}`;
+    if (kind === 'sense') return `if ${spec?.senses[key]?.say ?? '…'} …`;
+    return (spec?.deeds[key]?.say ?? '…').replace(/( ?\{\w+\})+/g, ' …');
+  };
+  return [
+    ...life.habits.map((h): Keepsake => ({ kind: 'habit', p: h.dos[0]!.p, key: String(h.id), say: titleOf(pastimes, h), parting: parting(h, life) })),
+    ...life.deal.filter((id) => life.pastimes[id]).flatMap((id) =>
+      (pastimes.get(id)?.memories?.offer(life.pastimes[id]!.s) ?? []).map((m): Keepsake => ({ ...m, p: id }))),
+    ...[...words].filter(([key]) => (pastimes.get(key.split(/[:.]/)[1]!)?.no ?? 0) > 0).sort((a, b) => b[1] - a[1]).map(([key, n]): Keepsake => {
+      const [kind, p, name] = key.split(/[:.]/) as [string, string, string];
+      return { kind: 'word', p, key, say: sayWord(kind, p, name), more: n === 1 ? 'On one of your cards.' : `On ${n} of your cards.` };
+    }),
+    ...life.twists.slice(1).map((id): Keepsake => ({ kind: 'law', p: id, key: id, say: (pastimes.get(id) as Twist).rule, more: 'It was so for the whole of this life.' })),
+  ];
+}
+
+const bySeed = (seed: number, salt: number) => (a: { no: number }, b: { no: number }) => mix(seed, a.no, salt) - mix(seed, b.no, salt);
+
+/** The pastimes of the next life. What was never played comes first, and never are they the same three as the last time, once there are more than three. */
+export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[]): string[] {
+  const pool = list.slice(OPENING);
+  const last = old.deal.filter((id) => pool.some((p) => p.id === id));
+  const chosen = pool.filter((p) => kept.some((k) => k.p === p.id)).sort(bySeed(seed, 1)).slice(0, CHOSEN);
+  const isNew = (p: Pastime) => Number(!!old.pastimes[p.id] || (old.finished[p.id] ?? 0) > 0);
+  const rest = pool.filter((p) => !chosen.includes(p)).sort((a, b) => isNew(a) - isNew(b) || bySeed(seed, 2)(a, b));
+  const next = [...chosen, ...rest];
+  const three = next.slice(0, DEALT);
+  if (next.length > DEALT && three.every((p) => last.slice(-DEALT).includes(p.id))) three[DEALT - 1] = next[DEALT]!;
+  // Where a person, a law or a thing is waited for comes first, or it would be long before it is felt.
+  const waits = (p: Pastime) => Number(!kept.some((k) => k.p === p.id && k.kind !== 'habit' && k.kind !== 'word'));
+  three.sort((a, b) => waits(a) - waits(b) || bySeed(seed, 3)(a, b));
+  if (three.length > 1 && three.map((p) => p.id).join() === last.join()) three.splice(-2, 2, three.at(-1)!, three.at(-2)!);
+  return [...list.slice(0, OPENING), ...three].map((p) => p.id);
+}
+
+/** The rules of the next life: what belongs to every later one, those that were kept, and two others, first those never met. */
+export function twistsAfter(twists: readonly Twist[], seed: number, old: Life, kept: readonly Keepsake[]): string[] {
+  if (twists.length === 0) return [];
+  const [always, ...all] = twists as [Twist, ...Twist[]];
+  const stays = all.filter((t) => kept.some((k) => k.p === t.id));
+  const met = (t: Twist) => (old.twists.includes(t.id) ? 2 : `pastime:${t.id}` in old.known ? 1 : 0);
+  const others = all.filter((t) => !stays.includes(t)).sort((a, b) => met(a) - met(b) || bySeed(seed, 4)(a, b));
+  return [always, ...stays, ...others.slice(0, TWISTS)].map((t) => t.id);
+}

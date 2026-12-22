@@ -1,9 +1,12 @@
 import { existsSync } from 'node:fs';
 import { moments } from '../src/core/chronicle.ts';
 import { BLANK_COST, fray, type Game } from '../src/core/game.ts';
-import { cardsHeld, cardsIn, guess, habitCost, mind, refusal } from '../src/core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, refusal, roomFor } from '../src/core/habits.ts';
+import { isDone, isOver } from '../src/core/lives.ts';
 import { mix } from '../src/core/rand.ts';
-import type { Args, DeedSpec, Habit, HabitDraft, Input, Life, Story, Tick } from '../src/core/types.ts';
+import type { Args, DeedSpec, Habit, HabitDraft, Input, Keepsake, Life, Story, Tick } from '../src/core/types.ts';
+import { variants, type Variant } from '../src/core/vary.ts';
+import { athome } from '../src/twists/past.ts';
 import type { Hint } from '../src/pastimes/hint.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
@@ -53,6 +56,17 @@ export interface First {
   at: number;
   /** The newest pastime at the time. */
   p: string;
+}
+
+/** What a player keeps of a life: the habits that did most, or one of everything, or nothing at all. */
+export function keeps(game: Game, manner: Manner, life: Life): Keepsake[] {
+  if (manner.idle) return [];
+  const all = game.keepable(life);
+  const done = (k: Keepsake) => life.habits.find((h) => k.kind === 'habit' && String(h.id) === k.key)?.done ?? 0;
+  const habits = all.filter((k) => k.kind === 'habit').sort((a, b) => done(b) - done(a));
+  if (manner.name === 'greedy') return habits.slice(0, 3);
+  const one = (kind: Keepsake['kind']) => all.filter((k) => k.kind === kind).slice(0, 1);
+  return [...habits.slice(0, 1), ...one('person'), ...one('word'), ...one('law')].slice(0, 3);
 }
 
 export interface Doing {
@@ -107,51 +121,12 @@ const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) =
   return dot < 0 ? [] : [{ p: k.slice(kind.length + 1, dot), key: k.slice(dot + 1) }];
 });
 
-export interface Edit {
-  say: string;
-  /** The card it changes, the when being 1, or 0 for a card it adds. */
-  card: number;
-  draft: HabitDraft;
-}
-
 /** Every way to change one card of one habit that the editor would allow, of the habits of one pastime or of all. */
-export function edits(game: Game, life: Life, only?: string): Edit[] {
-  const all: Edit[] = [];
-  const senses = met(life, 'sense');
-  for (const habit of life.habits) {
-    if (!habit.on || (only !== undefined && habit.when.p !== only && habit.dos.every((d) => d.p !== only))) continue;
-    const old = draftOf(habit);
-    const change = (card: number, say: string, to: Partial<HabitDraft>) => {
-      const draft = { ...old, ...to };
-      if (!refusal(life, game.pastimes, draft)) all.push({ say: `“${habit.name}”: ${say}`, card, draft });
-    };
-    for (const { p, key } of met(life, 'signal'))
-      if (p === old.when.p && key !== old.when.key) change(1, `when ${p}.${key}`, { when: { p, key } });
-    old.ifs.forEach((card, i) => {
-      const others = old.ifs.filter((_, j) => j !== i);
-      change(i + 2, `without if ${card.p}.${card.key} ${card.op} ${card.v}`, { ifs: others });
-      const steps = game.pastimes.get(card.p)!.senses[card.key]!.steps ?? [];
-      const at = steps.indexOf(card.v as number);
-      for (const v of [steps[at - 1], steps[at + 1]])
-        if (at >= 0 && v !== undefined) change(i + 2, `if ${card.p}.${card.key} ${card.op} ${v}`, { ifs: old.ifs.with(i, { ...card, v }) });
-    });
-    for (const { p, key } of senses) {
-      if (p !== habit.when.p && p !== habit.dos[0]!.p) continue;
-      if (old.ifs.some((c) => c.p === p && c.key === key)) continue;
-      const sense = game.pastimes.get(p)!.senses[key]!;
-      const cards = sense.steps
-        ? sense.steps.flatMap((v) => (['atLeast', 'under'] as const).map((op) => ({ p, key, op, v })))
-        : (sense.options?.(life.pastimes[p]!.s) ?? []).map(({ value: v }) => ({ p, key, op: 'is' as const, v }));
-      for (const card of cards) change(0, `if ${p}.${key} ${card.op} ${card.v}`, { ifs: [...old.ifs, card] });
-    }
-    old.dos.forEach((card, i) => {
-      for (const slot of game.pastimes.get(card.p)!.deeds[card.key]!.slots ?? [])
-        for (const { value } of slot.options(life.pastimes[card.p]!.s, true))
-          if (value !== card.args[slot.name])
-            change(old.ifs.length + i + 2, `${card.key} with ${slot.name}=${value}`, { dos: old.dos.with(i, { ...card, args: { ...card.args, [slot.name]: value } }) });
-    });
-  }
-  return all;
+export function edits(game: Game, life: Life, only?: string): Variant[] {
+  return life.habits
+    .filter((h) => h.on && athome(life, h) && (only === undefined || h.when.p === only || h.dos.some((d) => d.p === only)))
+    .flatMap((h) => variants(game.pastimes, life, draftOf(h)).map((v) => ({ ...v, say: `“${h.name}”: ${v.say}` })))
+    .filter((v) => !refusal(life, game.pastimes, v.draft));
 }
 
 /**
@@ -183,7 +158,7 @@ function decisions(game: Game, life: Life): Set<string> {
     all.add(`${p}.${key}`);
     if (habitCost(life, `${p}.${key}`, deed.tires) <= life.ennui && !deed.handOnly) all.add(`a habit of ${p}.${key}`);
   }
-  for (const { p, key } of met(life, 'deed'))
+  for (const { p, key } of met(life, 'deed').filter((d) => life.pastimes[d.p]))
     for (const slot of game.pastimes.get(p)!.deeds[key]!.slots ?? [])
       for (const { value } of slot.options(life.pastimes[p]!.s, true)) all.add(`${p}.${key} with ${slot.name}=${value}`);
   for (const h of life.habits) h.wear.forEach((_, i) => { if (h.on && fray(h, i) > 0) all.add(`card ${i + 2} of “${h.name}” is worn`); });
@@ -198,11 +173,13 @@ export interface Until {
   gap?: number;
   /** Stops at this moment of the life. */
   now?: Tick;
+  /** Goes on from here, and not from the beginning of a first life. */
+  from?: Life;
 }
 
 /** Plays a life until its last pastime has folded, or until it is told to stop. */
 export function play(game: Game, manner: Manner, seed: number, until: Until = {}): Run {
-  let life = game.begin(seed);
+  let life = until.from ?? game.begin(seed);
   const run: Run = { life, attention: 0, firsts: [], doings: [], returns: [], undone: [], spans: {}, before: {} };
   let known = 0;
   let fresh = 0;
@@ -231,9 +208,9 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     life = game.step(life, input);
     if (life === was) return false;
     if (what) run.doings.push({ at: run.attention, what });
-    for (const id of Object.keys(life.pastimes)) {
+    for (const id of open()) {
       run.spans[id] ??= { from: run.attention };
-      if (!life.pastimes[id]!.folded || run.spans[id].to !== undefined) continue;
+      if (!isDone(life, id) || run.spans[id].to !== undefined) continue;
       run.spans[id].to = run.attention;
       run.before[id] = was;
     }
@@ -244,9 +221,13 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   /** Takes in what is new: firsts, and calls no habit has seen to. */
   function look() {
     if (life.wonder > known) {
-      for (const key of Object.keys(life.firsts).slice(known)) run.firsts.push({ key, at: run.attention, p: newest() });
+      for (const key of Object.keys(life.firsts).slice(known)) {
+        // What was met in another life is no news in this one.
+        if (key in life.known) continue;
+        run.firsts.push({ key, at: run.attention, p: newest() });
+        fresh = run.attention;
+      }
       known = life.wonder;
-      fresh = run.attention;
     }
     for (const { at, key: full, subject } of life.heard) {
       const id = `${at}|${full}|${subject}`;
@@ -277,7 +258,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     if (habitCost(life, name(d), game.pastimes.get(d.p)!.deeds[d.key]!.tires) > life.ennui) return;
     const draft = guess(life, game.pastimes.get(d.p)!, d.key);
     if (!draft || life.habits.some((h) => JSON.stringify([h.when, h.dos]) === JSON.stringify([draft.when, draft.dos]))) return;
-    if (cardsHeld(life) + cardsIn(draft) - draft.ifs.length > mind(life)) return;
+    if (cardsHeld(life) + roomFor(life, { ...draft, ifs: [] }) > mind(life)) return;
     if (!send({ do: 'form', ...d }, `made a habit of ${name(d)}`)) return;
     const made = life.habits.at(-1)!;
     if (manner.tidy && made.ifs.length > 0) send({ do: 'write', habit: { ...draftOf(made), ifs: [] } }, `tidied “${made.name}”`);
@@ -356,8 +337,8 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     if (trial && wrong - trial.wrong > (trial.wrong * (life.now - trial.from)) / Math.max(1, trial.from - life.story.from))
       send({ do: 'write', habit: trial.was }, `put “${trial.was.name}” back`);
     trial = undefined;
-    const signals = met(life, 'signal');
-    const deeds = met(life, 'deed').filter((d) => !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly);
+    const signals = met(life, 'signal').filter((x) => life.pastimes[x.p]);
+    const deeds = met(life, 'deed').filter((d) => life.pastimes[d.p] && !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly);
     if (life.ennui >= BLANK_COST && mix(seed, life.now, 1) % 3 === 0) {
       const when = signals[mix(seed, life.now, 2) % signals.length]!;
       const own = deeds.filter((d) => d.p === when.p);
@@ -406,7 +387,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
 
   look();
   run.spans[newest()] = { from: 0 };
-  const over = () => until.now === undefined && life.pastimes[life.deal.at(-1)!]?.folded;
+  const over = () => until.now === undefined && isOver(life);
   while (!over()) {
     if (run.attention - fresh >= (until.gap ?? Infinity) || life.now >= (until.now ?? Infinity)) break;
     const acted = act();

@@ -3,6 +3,8 @@ import type { TaleSpec } from '../../core/types.ts';
 const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c.toUpperCase());
 
 export const tales: Readonly<Record<string, TaleSpec>> = {
+  'kept-hat': { say: [() => 'Somebody is sitting by the wall already, in a hat of yours. They have come round to your side, some time ago.'] },
+  'kept-night': { say: [(d) => `You remember how they stood, ${d.as}, and what each of them had been told. These have never heard of it.`] },
   begin: { say: [(d) => `Somebody else has seen the light. ${d.who} has come up to stand in front of it.`] },
   'new-onion': { say: [() => 'There is a figure at the edge of the light, with an onion on a stick. It does not look like a visit.'] },
   'new-boot': { say: [() => 'Another banner. A boot. They are standing on one leg each, and you will see why.'] },

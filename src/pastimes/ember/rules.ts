@@ -41,6 +41,8 @@ const STEADY = 12;
 /** Beats of a steady flame, the shadow left alone, before it does something about that. */
 const UNSEEN = 40;
 export const WATCHED = 16;
+/** What whoever knows the wall has seen of it before they look. */
+const KNOWN = 11;
 /** From this cold on a draught is long on its way, longer than a hand lasts. Once it warms, there is no warning to speak of. */
 const SLOW = 120;
 const SEASON = 900;
@@ -161,9 +163,10 @@ function wall(s: Ember, ctx: Ctx) {
   if (s.seen === 2) ctx.tell('wall1', 5);
   if (s.seen === 5) ctx.tell('wall2', 6);
   if (s.seen === 10) ctx.tell('wall3', 7);
+  if (s.seen === KNOWN + 2 && ctx.again > 0) ctx.tell('wall-again', 9);
   if (s.seen >= WATCHED) {
     s.looking = false;
-    ctx.tell('wall4', 20);
+    ctx.tell(ctx.again > 0 ? 'wall4-again' : 'wall4', ctx.again > 0 ? 9 : 20);
     ctx.crack();
   }
 }
@@ -181,10 +184,11 @@ export const ember: Pastime<Ember> = {
   },
   name: 'Ember',
 
-  begin: (ctx) => (ctx.tell('begin', 2), {
-    lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: 0, struck: 0,
-    met: { draught: false, smoke: false, low: false, dark: false, shadow: false },
+  begin: (ctx) => (ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', ctx.again > 0 ? 9 : 2), {
+    lit: ctx.again === 0, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
+    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0,
+    // Whoever has done this before knows what everything is for.
+    met: { draught: ctx.again > 0, smoke: ctx.again > 0, low: ctx.again > 0, dark: ctx.again > 0, shadow: ctx.again > 0 },
   }),
 
   beat(s, ctx) {
@@ -194,7 +198,8 @@ export const ember: Pastime<Ember> = {
     else {
       s.steady += 1;
       if (s.steady === 5) ctx.tell('night', 6);
-      if (s.steady % 20 === 0) ctx.signal('dark');
+      // The dark that a later life begins in is nobody's fault, and has to be heard of as well.
+      if (s.steady % 20 === 0 || (ctx.again > 0 && ctx.now < 8 && s.steady === 2)) ctx.signal('dark');
     }
     wall(s, ctx);
     return ctx.folded ? 10 : 2;
@@ -326,6 +331,9 @@ export const ember: Pastime<Ember> = {
     boots: { say: [() => 'Five pairs of boots have stopped just where the light of the candle ends. There is somebody in them. The flame is standing very straight.'] },
     'boots-dark': { say: [() => 'Five pairs of boots have stopped in the dark, next to where the candle is. They seem to be waiting for somebody to light it.'] },
     begin: { say: [() => 'You have been alive for a very long time. Tonight you have a candle.'] },
+    'begin-again': { say: [() => 'It is dark, and you have been alive for a very long time. There is a candle here somewhere. There always is.'] },
+    'wall-again': { say: [() => 'The roofs again. They have been put up in another order, by somebody who had only heard about them.'] },
+    'wall4-again': { say: [() => 'One of them is looking up already. They have the face of somebody who has been told to wait here.'] },
     blown: {
       bad: true,
       say: [

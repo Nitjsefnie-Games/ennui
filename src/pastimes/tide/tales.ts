@@ -2,6 +2,7 @@ import type { TaleSpec } from '../../core/types.ts';
 
 /** The words for everything that happens on the shore. */
 export const tales: Readonly<Record<string, TaleSpec>> = {
+  kept: { say: [(d) => `The ${d.what} has washed up here before you did. It has your marks on it.`] },
   begin: { say: [() => 'This is where the wet shoes came from. A stream comes down out of the hills, meets a bank, and has not thought of anything since.'] },
   through: { say: [() => 'It is through. It goes down to the sea without looking back, as though it had been your idea all along.'] },
   sea: { say: [() => 'The sea comes in to see what you have done, and puts some of it back.'] },

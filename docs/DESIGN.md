@@ -63,10 +63,11 @@ goes without anything new.
   twice a day, and one leaves for a week.
 - **The limits, to start with:**
   - in the first hour of attention, no more than 4 minutes without a first;
-  - after that, no more than 20 minutes of attention without one, for the whole first life;
+  - after that, no more than 20 minutes of attention without one, for the whole life;
+  - the life after it keeps to the same limits, and what was met in an earlier life is not new in it;
   - the twice-a-day player finds at least one decision at every return that was not there at the last;
   - a set of habits left alone for three days does worse than the same set with one sensible edit;
-  - two lives with different deals share less than half of their firsts.
+  - a later life has less than half of its firsts in common with the lives before it.
 - It runs on fixed seeds, the lives side by side and each in under a minute, and prints the longest gap, where it was
   and what the player was doing. A limit moves only with a playtest note that says why.
 
@@ -79,6 +80,8 @@ played by hand in a real browser, and the notes from that go in the devlog, spoi
   time needs a reason that a few lines of our own cannot answer.
 - **A pure core:** the whole game is `step(state, input) → state`, seeded and deterministic, with no clock, no DOM
   and no floating-point order dependence. The interface only draws state and sends inputs.
+- **One contract for the rules of a life.** What rewrites a rule for a whole life lives in `src/twists/`, reaches the game
+  through a few hooks in the core, and never knows a pastime by name.
 - **One contract for pastimes.** A pastime is a folder that implements the contract: its state, its actions, what a
   Habit can sense and do there, its drift, its crack, its Chronicle lines, its view, and what it becomes once
   folded. The core knows the contract and never a pastime by name, so pastimes can be built side by side.

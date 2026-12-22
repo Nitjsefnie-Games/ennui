@@ -11,14 +11,23 @@ export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.leng
 /** How many cards can be kept in mind at once. It grows by meeting things. */
 export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 
+/** How much of that a habit takes: a word that was kept from the life before is not thought about any more. */
+export function roomFor(life: Life, h: Pick<Habit, 'when' | 'ifs' | 'dos'>): number {
+  const easy = life.kept.filter((k) => k.kind === 'word');
+  if (easy.length === 0) return cardsIn(h);
+  const free = (kind: string, c: { p: string; key: string }) => easy.some((k) => k.key === `${kind}:${c.p}.${c.key}`);
+  return cardsIn(h) - Number(free('signal', h.when)) - h.ifs.filter((c) => free('sense', c)).length - h.dos.filter((c) => free('deed', c)).length;
+}
+
 export const cardsHeld = (life: Life): number =>
-  life.habits.reduce((n, h) => n + (h.on && !h.nature ? cardsIn(h) : 0), 0);
+  life.habits.reduce((n, h) => n + (h.on && !h.nature ? roomFor(life, h) : 0), 0);
 
 /** How often a habit has to have acted, as it stands, before it can become second nature. */
 export const NATURAL = 30;
 
 /** Each one that is second nature already makes the next twice as dear. */
-export const natureCost = (life: Life): number => 50 * 2 ** life.habits.filter((h) => h.nature).length;
+export const natureCost = (life: Life): number =>
+  50 * 2 ** life.habits.filter((h) => h.nature && !life.kept.some((k) => k.kind === 'habit' && k.data === h.id)).length;
 
 /** What of the habits decides how time is lived with them. */
 export const livedWith = (habits: readonly Habit[]): string =>
@@ -29,10 +38,18 @@ export const livedWith = (habits: readonly Habit[]): string =>
  * and the first may take longer: see `DeedSpec.tires`.
  */
 export function habitCost(life: Life, deed: string, tires = 3): number {
-  const n = life.tired[deed] ?? 0;
+  const n = weary(life, deed);
+  if (known(life, deed)) tires = 3;
   const first = !life.habits.some((h) => h.dos.some((d) => `${d.p}.${d.key}` === deed));
   return n < (first ? tires : 3) ? Infinity : Math.max(3, Math.ceil(24 / n));
 }
+
+const known = (life: Life, deed: string) => `habit:${deed}` in life.known;
+/** Whoever was sick of it in another life is soon sick of it again: once is like the fourth time. */
+export const weary = (life: Life, deed: string): number => {
+  const n = life.tired[deed] ?? 0;
+  return n > 0 && known(life, deed) ? n + 3 : n;
+};
 
 /** Ennui gained by doing a deed for the nth time. */
 export const tedium = (n: number): number => Math.min(6, n - 1);
@@ -122,6 +139,15 @@ export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pi
   return say.charAt(0).toUpperCase() + say.slice(1);
 }
 
+/** What a habit is called while it is written from nothing. */
+export const UNNAMED = 'A new habit';
+
+/** What to call it among others: one that goes by what it waits for shares that with many, so it goes by what it does. */
+export function titleOf(pastimes: ReadonlyMap<string, Pastime>, h: Pick<HabitDraft, 'name' | 'when' | 'dos'>): string {
+  const waits = pastimes.get(h.when.p)?.signals[h.when.key]?.say ?? '';
+  return h.name === UNNAMED || h.name.toLowerCase() === waits.toLowerCase() ? nameOf(pastimes, h) : h.name;
+}
+
 /** The narrowest thing that happened to be true every time. */
 function coincidence(p: Pastime, about: readonly string[], samples: readonly Sample[]): IfCard | undefined {
   let best: IfCard | undefined;
@@ -150,16 +176,21 @@ function coincidence(p: Pastime, about: readonly string[], samples: readonly Sam
 
 /** Why a habit cannot be written as it stands, or undefined when it can. */
 export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft): string | undefined {
-  const met = (kind: string, c: { p: string; key: string }) => `${kind}:${c.p}.${c.key}` in life.firsts;
+  const old = life.habits.find((h) => h.id === draft.id);
+  // What stands on its cards already has been met, wherever that was.
+  const own = old ? { signal: [old.when], sense: old.ifs, deed: old.dos } : undefined;
+  const met = (kind: 'signal' | 'sense' | 'deed', c: { p: string; key: string }) =>
+    `${kind}:${c.p}.${c.key}` in life.firsts || !!own?.[kind].some((x) => x.p === c.p && x.key === c.key);
   if (draft.dos.length === 0) return 'It has to do something.';
   if (cardsIn(draft) > MOST_CARDS) return `A habit holds ${MOST_CARDS} cards at most.`;
   if (!met('signal', draft.when)) return 'You have not met that yet.';
   if (!draft.ifs.every((c) => met('sense', c)) || !draft.dos.every((c) => met('deed', c)))
     return 'You have not met that yet.';
+  if (draft.ifs.some((c) => c.v === '' && !pastimes.get(c.p)?.senses[c.key]?.options?.(life.pastimes[c.p]?.s).some((o) => o.value === ''))
+    || draft.dos.some((c) => Object.values(c.args).includes(''))) return 'There is a gap on one of the cards.';
   if (draft.dos.some((c: DoCard) => pastimes.get(c.p)?.deeds[c.key]?.handOnly)) return 'Only a hand can do that.';
-  const old = life.habits.find((h) => h.id === draft.id);
   if (old?.nature) return 'You no longer notice doing it. Break the habit first.';
-  const others = cardsHeld(life) - (old?.on ? cardsIn(old) : 0);
-  if ((old?.on ?? true) && others + cardsIn(draft) > mind(life)) return 'That is more than you can keep in mind.';
+  const others = cardsHeld(life) - (old?.on ? roomFor(life, old) : 0);
+  if ((old?.on ?? true) && others + roomFor(life, draft) > mind(life)) return 'That is more than you can keep in mind.';
   return undefined;
 }
