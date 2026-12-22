@@ -12,7 +12,8 @@
     "check": "tsc -p tsconfig.core.json && tsc -p tsconfig.json",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bored": "node test/bored.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

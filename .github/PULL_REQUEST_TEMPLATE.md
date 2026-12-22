@@ -37,7 +37,8 @@ Fixes #
      at most one sentence per box. If nothing was run, say so and why. -->
 
 - [ ] Type check (`npm run check`)
-- [ ] Tests, the boredom test included (`npm test`)
+- [ ] Tests (`npm test`)
+- [ ] Boredom test (`npm run bored`)
 - [ ] Build (`npm run build`)
 - [ ] CI
 

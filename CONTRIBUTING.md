@@ -8,7 +8,8 @@ With Node 22.12 or newer:
 npm ci          # install the pinned dependencies
 npm run dev     # play locally
 npm run check   # type check
-npm test        # tests, the boredom test included
+npm test        # tests
+npm run bored   # the boredom test
 ```
 
 ## Design
