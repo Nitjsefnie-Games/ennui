@@ -169,7 +169,8 @@ function main(args: string[]): number {
   if (args.includes('--help')) return console.log(HELP), 0;
   const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
   const only = option('--pastime');
-  const list = only === undefined ? pastimes : pastimes.filter((p) => p.no === Number(only));
+  // Alone, one that only later lives are dealt is played like any other.
+  const list = only === undefined ? pastimes : pastimes.filter((p) => p.no === Number(only)).map((p) => ({ ...p, later: false }));
   const players: readonly Manner[] = option('--player') === undefined ? MANNERS : MANNERS.filter((m) => m.name === option('--player'));
   const seeds = option('--seed') === undefined ? SEEDS : [Number(option('--seed'))];
   if (list.length === 0 || players.length === 0 || seeds.some(Number.isNaN)) return console.log(HELP), 2;
