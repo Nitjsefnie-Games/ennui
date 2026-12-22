@@ -257,7 +257,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       h('p', { class: 'note' }, habit.on ? `${tell(habit)} ${sayTurn(game, life, habit)}` : 'Resting.'),
       wantsThanks(life, habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, 'Say thank you'),
         h('span', { class: 'note' }, 'Until somebody does, it lets two of three things pass.')),
-      before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'back', { which: `h${habit.id}` }) }, `Have “${titleOf(game.pastimes, before(life, habit)!)}” back`),
+      before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${titleOf(game.pastimes, before(life, habit)!)}” back`),
         h('span', { class: 'note' }, 'That is how you had written it.')),
       kin,
       habit.on && habit.calls.some((c) => c.card > 0) && why(game, life, habit),

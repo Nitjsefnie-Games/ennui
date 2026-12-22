@@ -275,9 +275,18 @@ test('a child is like its parent but for one card, takes its place when it is to
   const now = after.habits.find((h) => h.name === child.name)!;
   expect(now).toMatchObject({ on: true, ifs: child.ifs, dos: child.dos });
   expect(before(after, now)).toMatchObject({ id: parent.id, on: false });
-  const back = tell(after, 'back', now.id);
+  const back = tell(after, 'home', now.id);
   expect(back.habits.map((h) => [h.id, h.on])).toEqual(life.habits.map((h) => [h.id, h.on]));
   expect(tell(life, 'back', parent.id).habits).toEqual(life.habits);
+  // A child of its own is another matter, and a child that the player has rewritten is no longer that child.
+  let grand = after;
+  for (let i = 0; i < 300 && !childOf(grand, grand.habits.find((h) => h.id === now.id)!); i++) grand = pass(grand, 30);
+  expect(childOf(grand, grand.habits.find((h) => h.id === now.id)!)).toBeDefined();
+  expect(tell(grand, 'back', now.id).habits).toEqual(grand.habits);
+  expect(tell(grand, 'home', now.id).habits.map((h) => [h.id, h.on])).toEqual(life.habits.map((h) => [h.id, h.on]));
+  const { ifs: _, ...rest } = now;
+  const written = game.step(after, { do: 'write', habit: { ...rest, ifs: [...parent.ifs, { p: 'ember', key: 'lit', op: 'is', v: 'out' }] } });
+  expect(before(written, written.habits.find((h) => h.id === now.id)!)).toBeUndefined();
 });
 
 test('after three children that were sent to bed there are no more, and what is second nature never has any', () => {
