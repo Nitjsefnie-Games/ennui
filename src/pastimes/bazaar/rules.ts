@@ -422,7 +422,7 @@ function sits(s: Bazaar, ctx: Ctx, key: string) {
   const id = s.next++;
   const name = key.startsWith('jar') ? 'The one with wet shoes' : named(s, ctx, s.roads[ctx.roll(17, s.roads.length)]!, 18);
   s.past[`sits-${key}`] ??= s.seen;
-  s.sitters.push({ id, key, name, wants: [...wants], till: story ? 0 : s.n + 5 * MINUTE, ready: false });
+  s.sitters.push({ id, key, name, wants: [...wants], till: story ? 0 : s.n + Math.floor((7 * MINUTE) / 2), ready: false });
   s.sat = s.n;
   ctx.first('rule', `sits-${key}`);
   ctx.first('sense', 'lacking');
