@@ -56,6 +56,9 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
 let drawn = '';
 let spoken: Tale | undefined;
 let newest = '';
+/** What is still to be said, and until when the last thing said needs the silence. */
+const waiting: Tale[] = [];
+let quiet = 0;
 
 function refresh() {
   const { life } = session;
@@ -118,11 +121,16 @@ function refresh() {
 function speak(life: Life) {
   const { lately } = life;
   const from = spoken ? lately.findIndex((t) => t.at === spoken!.at && t.kind === spoken!.kind) + 1 : 0;
-  for (const tale of lately.slice(from).filter((t) => t.w >= ALOUD).slice(-3)) {
-    const text = sayTale(tale, game.pastimes);
-    if (text) voice.append(h('p', {}, text));
-  }
+  waiting.push(...lately.slice(from).filter((t) => t.w >= ALOUD));
   spoken = lately.at(-1) ?? spoken;
+  // With too much to say, it leaves out what matters least.
+  while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (b.w < a.w ? b : a))), 1);
+  // One thing at a time, each for as long as it takes to read.
+  if (performance.now() < quiet) return;
+  const text = waiting.length > 0 ? sayTale(waiting.shift()!, game.pastimes) : '';
+  if (!text) return;
+  voice.append(h('p', {}, text));
+  quiet = performance.now() + 1200 + text.length * 35;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
 
@@ -199,6 +207,7 @@ function welcomeBack() {
   const away = session.away;
   session.away = 0;
   spoken = session.life.lately.at(-1);
+  waiting.length = 0;
   open(`You were gone for ${sayTime(away)}`, tellStory(session.life.story));
 }
 
