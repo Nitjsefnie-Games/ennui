@@ -5,7 +5,7 @@ import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { OPS, sayDo, sayIf, sayTime, sayWhen } from './words.ts';
 
-const FRAY = ['', 'fraying: the world has moved since you wrote this', 'worn through: this no longer fits the world'];
+const FRAY = ['', 'fraying: this used to go differently', 'worn through: this hardly ever goes the way it did when you wrote it'];
 
 /** A habit as cards to read. `mark` puts a finger on one of them. */
 export function cards(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' | 'dos'> & Partial<Habit>, mark = -1): HTMLElement {
@@ -45,9 +45,14 @@ export function habitList(game: Game, session: Session, redraw: () => void, edit
           disabled: !habit.on && cardsHeld(life) + cardsIn(habit) > mind(life),
         }, habit.on ? 'Let it rest' : 'Wake it'),
         h('button', {
-          onclick: () => {
-            session.send({ do: 'forget', id: habit.id });
-            redraw();
+          onclick: (e: Event) => {
+            const button = e.currentTarget as HTMLElement;
+            if (button.dataset.sure) {
+              session.send({ do: 'forget', id: habit.id });
+              redraw();
+            }
+            button.dataset.sure = 'yes';
+            button.textContent = 'Really forget it';
           },
         }, 'Forget it')))),
     life.habits.length > 0 && h('button', {

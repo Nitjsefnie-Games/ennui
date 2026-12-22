@@ -128,7 +128,9 @@ function speak(life: Life) {
   // One thing at a time, each for as long as it takes to read.
   if (performance.now() < quiet) return;
   const text = waiting.length > 0 ? sayTale(waiting.shift()!, game.pastimes) : '';
-  if (!text) return;
+  if (!text || [...voice.children].some((x) => x.textContent === text)) return;
+  // A long line is read alone.
+  voice.classList.toggle('long', text.length > 130);
   voice.append(h('p', {}, text));
   quiet = performance.now() + 1200 + text.length * 35;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();

@@ -26,7 +26,8 @@ export function sayDo(game: Game, c: DoCard, state: unknown): string {
 export function sayTime(seconds: number): string {
   const units: [number, string][] = [[86_400, 'day'], [3600, 'hour'], [60, 'minute']];
   for (const [size, name] of units) {
-    const n = Math.floor(seconds / size);
+    // Eight hours less a moment are eight hours.
+    const n = Math.floor(seconds / size + 0.1);
     if (n >= 1) return `${n} ${name}${n === 1 ? '' : 's'}`;
   }
   return 'a moment';
