@@ -214,6 +214,9 @@ export const ember: Pastime<Ember> = {
       s.wax = 700;
       if (s.lit) out(s, ctx, 'drowned', 'brim');
     },
+    blow(s, _, ctx) {
+      if (s.lit) out(s, ctx, 'visited');
+    },
   },
 
   signals: {
@@ -359,6 +362,7 @@ export const ember: Pastime<Ember> = {
         () => 'No tallow, no candle. You did see it coming.',
       ],
     },
+    visited: { bad: true, many: 'visitors who blew it out', say: [() => 'Somebody came in, blew out the candle and left again. They had wiped their feet.', () => 'The candle was put out by somebody who was not from here.'] },
     brim: { say: [() => 'The dish is brimming, and none of it is your tallow.'] },
     nothing: { say: [() => 'You struck a match over an empty dish. It was a nice match.'] },
     lit: { say: [() => 'Light again.', () => 'The match takes. So does the wick.'] },

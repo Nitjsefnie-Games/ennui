@@ -1,0 +1,53 @@
+import type { Banner, Thing } from './words.ts';
+
+const NS = 'http://www.w3.org/2000/svg';
+export function svg(tag: string, props: Record<string, string | number> = {}, ...children: Element[]): SVGElement {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(props)) el.setAttribute(k, String(v));
+  el.append(...children);
+  return el;
+}
+const path = (d: string, cls = '') => svg('path', { d, class: cls });
+
+/** Wool, one colour for each seat. */
+export const WOOL = ['#b4472e', '#2f6f73', '#c08a2b', '#5d7a3a', '#7d4a78', '#8a7a5c'] as const;
+
+/** What tells one temper from another at a glance, over a head at 22, 14. */
+const HAT: Record<string, string> = {
+  looks: 'M15 12c0-9 14-9 14 0l5-7-7-5H17l-6 5z', stubborn: 'M13 13V4h18v9z', afraid: 'M12 19C9 2 35 2 32 19l-3-6H15z', restless: 'M13 12l18-4 7-6-12 1c-8 0-12 3-13 9z',
+  gentle: 'M12 20c-1-20 21-20 20 0l-3-8H15z', thrifty: 'M9 12h26l-6-3c-2-6-12-6-14 0z', hungry: 'M13 12c-3-10 21-10 18 0z', why: 'M13 12h18L28-1c-2-3-7-1-6 2z',
+  sings: 'M14 11c1-6 13-7 16-1l7-9-15 1c-5 1-8 4-8 9z', counts: 'M13 11h18V9h-3V1H16v8h-3z', tells: 'M8 12h28v-2h-7c0-6-14-6-14 0H8z', goat: '',
+};
+const EMBLEM: Record<Banner, string> = {
+  onion: 'M0-7c1 3 6 5 6 9 0 4-3 6-6 6s-6-2-6-6c0-4 5-6 6-9z', boot: 'M-4-7h5v8c3 1 6 2 6 6H-4z', ladle: 'M-1.500-8h3v9a4.500 4 0 1 1-3 0z',
+  goose: 'M-7 3c3 5 11 5 13-1l-4-1V-6l4-1-4-2c-3 0-3 2-3 4l1 5z', pillow: 'M-7-5c5 2 9 2 14 0-2 4-2 7 0 11-5-2-9-2-14 0 2-4 2-7 0-11z',
+  light: 'M0-8c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z',
+};
+
+export function person(trait: string, wool: string): SVGElement {
+  if (trait === 'goat') return svg('svg', { viewBox: '0 0 44 60', class: 'body' }, path('M6 36c4-4 14-4 22-3l4-9 1-9 3 6 4 1 4 6-2 3-5 1-3 9 1 19h-3l-3-14H15l-2 14h-3l-1-14c-3-3-5-7-3-10z', 'wool'));
+  const el = svg('svg', { viewBox: '0 0 44 60', class: 'body', style: `--wool:${wool}` },
+    path('M17 46l-2 13h5l2-11 2 11h5l-2-13z', 'legs'), path('M13 25c4-4 14-4 18 0l4 24H9z', 'wool'), path('M11 38h22', 'belt'),
+    path('M14 27C8 30 6 35 7 40M30 27c6 3 8 8 7 13', 'arms rest'), path('M14 28C10 22 10 14 12 8M30 28c4-6 4-14 2-20', 'arms out'),
+    path('M22 7a7.500 8 0 1 0 .01 0z', 'face'), path(HAT[trait] ?? '', 'hat'));
+  return el;
+}
+
+export function stranger(banner: Banner, carries: readonly Thing[]): SVGElement {
+  const el = svg('svg', { viewBox: '0 0 44 60', class: 'body' },
+    path('M17 46l-2 13h5l2-11 2 11h5l-2-13z', 'legs'), path('M12 27c4-5 16-5 20 0l4 23H8z', 'wool'),
+    path('M14 28C8 31 7 36 8 41M30 28c6 3 7 8 6 13', 'arms rest'), path('M14 34c-5 6-5 12-3 17M30 34c5 6 5 12 3 17', 'arms out'),
+    path('M22 1c-9 3-12 12-11 23 6 5 16 5 22 0C34 13 31 4 22 1z', 'hood'), path('M16 14c2-4 10-4 12 0 0 8-12 8-12 0z', 'face'),
+    svg('g', { transform: 'translate(22 38)' }, path(EMBLEM[banner], 'emblem')));
+  if (carries.includes('shoes')) el.append(path('M13 55h8v5h-10zM24 55h8l2 5h-10z', 'loot'));
+  if (carries.includes('soup')) el.append(path('M33 40h10c0 8-10 8-10 0zM35 37c0-3 2-3 2-6M39 37c0-3 2-3 2-6', 'loot'));
+  if (carries.includes('door')) el.append(path('M0 28h9v26H0zM6 40h1.500v3H6z', 'loot'));
+  return el;
+}
+export const emblem = (banner: Banner): SVGElement => svg('svg', { viewBox: '-9 -10 18 20', class: 'flag' }, path(EMBLEM[banner], 'emblem'));
+
+/** How somebody stood on a night, small enough for a button. */
+export function sampler(cells: readonly { x: number; y: number; seat: number }[]): SVGElement {
+  return svg('svg', { viewBox: '0 0 30 18', class: 'sampler' }, path('M15 13l2 4h-4z', 'wick'),
+    ...cells.map(({ x, y, seat }) => svg('rect', { x: x * 6 + 1, y: (y - 3) * 6 + 1, width: 4, height: 4, fill: WOOL[seat]! })));
+}

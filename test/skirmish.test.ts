@@ -1,0 +1,428 @@
+import { expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import { nameOf } from '../src/core/habits.ts';
+import type { Args, Life } from '../src/core/types.ts';
+import { causeOf } from '../src/pastimes/skirmish/cause.ts';
+import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
+import { against, clanOf, lastOf, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+
+const game = createGame(pastimes.filter((p) => p.id === 'skirmish'));
+const of = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
+const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, ...(here && { here }) });
+const deed = (life: Life, key: string, args: Args = {}) => {
+  const next = game.step(life, { do: 'deed', p: 'skirmish', key, args });
+  expect(next, key).not.toBe(life);
+  return next;
+};
+/** Lets whoever is at the edge of the light come, and waits until it is over. */
+const raid = (life: Life) => pass(deed(of(life).phase === 'quiet' ? deed(life, 'call') : life, 'come'), 13);
+
+const order = (check: Check, then: Act, otherwise: Act = 'wait'): Order => ({ if: check, do: then, else: otherwise });
+const post = (x: number, y: number, o: Order, bent = ''): Post => ({ x, y, order: o, bent, shoes: 2 });
+const wait = order('always', 'wait');
+/** Where everybody is after some beats. */
+function after(beats: number, ours: Post[], theirs: Post[]) {
+  const told: Told = { turns: [], frames: [] };
+  fight(ours, theirs, false, told);
+  return { all: told.frames[beats * 2]!, turns: told.turns };
+}
+
+test('the first fight is lost, and one other word would have won it', () => {
+  const lost = raid(game.begin(1));
+  expect(lastOf(of(lost))!.result).toMatchObject({ held: false });
+  expect(of(lost).taken).toEqual({ shoes: 'onion' });
+  const told = deed(lost, 'tell', { who: 's0', what: 'do:shove' });
+  expect(against(of(told), lastOf(of(told))!)).toBe(true);
+  // They come as they came the last time, and leave what they took.
+  const won = raid(told);
+  expect(lastOf(of(won))!.result.held).toBe(true);
+  expect(of(won).taken).toEqual({});
+  expect(of(won).nights.map((n) => n.name)).toEqual(['the night of the left shoes']);
+});
+
+test('a fight that is gone through again ends as it ended', () => {
+  for (let life = raid(game.begin(2)), i = 0; i < 12; i++) {
+    life = raid(life);
+    const past = lastOf(of(life))!;
+    expect(tellAgain(past).result).toEqual(past.result);
+  }
+});
+
+test('a second band comes within three minutes to somebody who takes their time', () => {
+  // Forty seconds of thought before every raid, and the second pair is never answered.
+  const slow = (life: Life) => raid(pass(of(life).phase === 'quiet' ? deed(life, 'call') : life, 25));
+  let life = slow(deed(pass(raid(game.begin(12)), 30), 'tell', { who: 's0', what: 'do:shove' }));
+  while (of(life).clans.length < 2 && life.now < 1000) life = slow(life);
+  expect(life.now).toBeLessThanOrEqual(195);
+  // And nobody has answered the pair for them.
+  expect(clanOf(of(life), 'onion')!.line).toHaveLength(2);
+});
+
+test('nobody does the same thing four times running', () => {
+  const { turns } = after(0, [post(0, 5, wait)], [post(4, 0, order('always', 'step'))]);
+  expect(turns.filter((t) => t.who === 1).slice(0, 5).map((t) => t.act)).toEqual(['step', 'step', 'step', 'bored', 'step']);
+});
+
+test('one cannot shove two, two can, and a large one counts for two', () => {
+  const shove = order('always', 'shove');
+  const pushed = (ours: Post[], theirs: Post[]) => after(1, ours, theirs).turns[0]!.fate;
+  const two = [post(1, 2, wait), post(1, 1, wait)];
+  expect(pushed([post(1, 3, shove)], two)).toBe('many');
+  expect(pushed([post(1, 3, shove), post(1, 4, wait)], two)).toBe('moved');
+  expect(pushed([post(1, 3, shove)], [post(1, 2, wait, 'large')])).toBe('many');
+  expect(pushed([post(1, 3, shove)], [post(1, 2, wait)])).toBe('moved');
+});
+
+test('whoever fell is stepped over, and whoever lay down is fallen over', () => {
+  const step = order('always', 'step');
+  const lying = after(1, [post(1, 3, order('always', 'lie'))], [post(1, 2, step)]);
+  expect(lying.turns.at(1)).toMatchObject({ who: 1, fate: 'tripped' });
+  // A shove at nobody ends on the floor.
+  const fallen = after(1, [post(1, 3, order('always', 'shove'))], [post(1, 1, step)]);
+  expect(fallen.turns[0]).toMatchObject({ who: 0, fate: 'nothing' });
+  expect(fallen.turns.find((t) => t.who === 1 && t.fate === 'over')).toBeDefined();
+});
+
+test('the second half of a card is asked when the first half says no', () => {
+  const both: Order = { if: 'before', do: 'hold', if2: 'first', do2: 'lie', else: 'back' };
+  expect(after(1, [post(0, 3, both)], [post(4, 0, wait)]).turns.filter((t) => t.who === 0).slice(0, 2).map((t) => t.part)).toEqual(['do2', 'else']);
+});
+
+test('what sent them home once does not go on doing so', () => {
+  const again = [1, 2, 3, 4, 5, 6, 7, 8].filter((seed) => {
+    let life = raid(deed(raid(game.begin(seed)), 'tell', { who: 's0', what: 'do:shove' }));
+    // Whoever has joined since stands by the wall, so that everybody stands as before.
+    for (let i = 0; i < 4 && lastOf(of(life))!.result.held; i++) {
+      life = pass(deed(life, 'call'), 1);
+      if (of(life).line[1]?.on) life = deed(life, 'place', { who: 's1', to: 'wall' });
+      life = raid(life);
+    }
+    return lastOf(of(life))!.result.held;
+  });
+  expect(again).toEqual([]);
+});
+
+test('a habit that sees to it is enough for them to come', () => {
+  let life = game.begin(3);
+  life = raid(deed(raid(life), 'tell', { who: 's0', what: 'do:shove' }));
+  life = game.step({ ...life, ennui: 100, wonder: 100 }, {
+    do: 'write', habit: { name: 'x', when: { p: 'skirmish', key: 'edge' }, ifs: [], dos: [{ p: 'skirmish', key: 'stand', args: { as: '@long' } }] },
+  });
+  const { raids } = of(life);
+  expect(of(pass(life, 8 * 3600, false)).raids).toBeGreaterThan(raids + 5);
+});
+
+test('nobody new comes to an empty room, and somebody does soon after it is not', () => {
+  let life = raid(deed(raid(game.begin(4)), 'tell', { who: 's0', what: 'do:shove' }));
+  const won = life = raid(life);
+  life = pass(life, 7 * 86_400, false);
+  expect(of(life).clans.map((c) => c.banner)).toEqual(['onion']);
+  // At whatever moment they come back: before a raid, at the edge of the light, or in the middle of one.
+  const next = pass(won, 2 * 86_400, false);
+  const due = Math.max(1, of(next).until - next.now);
+  const seen = new Set<string>();
+  for (let i = 0; i < 40; i += 2) {
+    const back = pass(next, due + i, false);
+    seen.add(of(back).phase);
+    expect(of(pass(back, 12)).clans.map((c) => c.banner), of(back).phase).toEqual(['onion', 'boot']);
+  }
+  expect([...seen].sort()).toEqual(['edge', 'fight', 'quiet']);
+  expect(clanOf(of(life), 'boot')).toBeUndefined();
+});
+
+/** The same life with something changed by hand. */
+function but(life: Life, change: (s: Skirmish) => void): Life {
+  const next = structuredClone(life);
+  change(of(next));
+  return next;
+}
+const someone = (x: number, y: number, o: Order) => ({ on: true, x, y, order: o });
+
+test('a goat that was taken is theirs, and can be seen', () => {
+  const life = but(game.begin(6), (s) => {
+    s.people.push({ name: 'The goat', trait: 'goat' });
+    s.line.push(someone(0, 3, wait));
+    s.taken = { goat: 'onion' };
+  });
+  expect(waiting(of(life)).map((p) => p.bent)).toEqual(['', 'goat']);
+  const { told, seats, band } = tellAgain(lastOf(of(raid(life)))!);
+  // Everybody in the fight is either one of yours who stands there or one of those that are shown.
+  expect(seats).toEqual([0]);
+  expect(seatsOf(of(life).people, of(life).line, of(life).taken)).toEqual([0]);
+  expect(told.frames[0]!.length).toBe(seats.length + band.length);
+});
+
+test('without a door the last of them comes in where it was, unless somebody stands there', () => {
+  const life = but(game.begin(7), (s) => {
+    s.clans[0]!.line.push({ x: 0, y: 0, order: order('before', 'shove', 'step'), read: false });
+    s.taken = { door: 'onion' };
+  });
+  expect(waiting(of(life))[1]).toMatchObject({ x: 4, y: 5 });
+  expect(waiting(of(but(life, (s) => { s.line[0] = someone(4, 5, wait); })))[1]).toMatchObject({ x: 0, y: 0 });
+});
+
+test('a temper bends an order, always in the same way', () => {
+  const acts = (bent: string, o: Order) => after(1, [post(1, 3, o, bent)], [post(1, 2, wait)]).turns.filter((t) => t.who === 0).slice(0, 2).map((t) => t.act);
+  expect(acts('afraid', order('always', 'hold'))).toEqual(['back', 'hold']);
+  expect(acts('stubborn', order('always', 'back'))[0]).toBe('wait');
+  expect(acts('gentle', order('always', 'shove'))[0]).toBe('swap');
+  expect(acts('thrifty', order('always', 'throw'))[0]).toBe('wait');
+});
+
+test('at the other light somebody has to go over, and only a hand can look who lit it again', () => {
+  const begun = but(game.begin(8), (s) => {
+    const [clan] = s.clans;
+    s.clans.push({ ...clan!, banner: 'light', line: [{ x: 4, y: 0, order: wait, read: true }] });
+    s.banner = 'light';
+  });
+  const stared = raid(begun);
+  expect(of(stared)).toMatchObject({ relit: false, taken: {} });
+  // After the first of these nights something says that there is a way over, and says it once.
+  const across = (life: Life) => life.story.counts['skirmish.across'] ?? 0;
+  expect(across(stared)).toBe(1);
+  expect(across(raid(raid(stared)))).toBe(1);
+  const over = raid(but(stared, (s) => { s.line[0]!.order = order('always', 'step'); }));
+  expect(of(over).relit).toBe(true);
+  expect(over.story.counts['skirmish.dark']).toBe(1);
+  // One of yours who is pushed into it is not taken for one of theirs.
+  const pushed = raid(but(stared, (s) => {
+    s.people = [s.people[0]!, { name: 'Oda', trait: 'looks' }];
+    s.line = [someone(2, 2, order('always', 'shove')), someone(2, 1, wait)];
+  }));
+  expect(pushed.lately.find((t) => t.kind === 'dark-own')!.d).toEqual({ who: 'Oda' });
+  // Nothing else comes while that is still to be seen.
+  expect(of(pass(over, 300)).phase).toBe('quiet');
+  const past = deed(over, 'look');
+  expect(past.pastimes.skirmish!.folded).toBe(true);
+  // After that they come when they are shown a light, or seldom.
+  expect(of(pass(past, 3600)).raids).toBe(of(past).raids);
+  expect(of(raid(past)).raids).toBe(of(past).raids + 1);
+});
+
+test('a habit that asks for all of them every night does not hold the story back', () => {
+  let life = but(raid(deed(raid(game.begin(9)), 'tell', { who: 's0', what: 'do:shove' })), (s) => { s.asked = 0; });
+  life = game.step({ ...life, ennui: 100, wonder: 100, firsts: { ...life.firsts, 'deed:skirmish.all': 0 } }, {
+    do: 'write', habit: { name: 'x', when: { p: 'skirmish', key: 'edge' }, ifs: [], dos: [{ p: 'skirmish', key: 'all', args: {} }] },
+  });
+  expect(life.habits).toHaveLength(1);
+  for (let i = 0; i < 900; i++) life = pass(life, 1);
+  expect(of(life).clans.length).toBeGreaterThan(2);
+});
+
+test('a card that always answers them the same way is seen through, and another one is not', () => {
+  const start = but(minded(played(18), ['edge', 'stand', { as: '@long' }]), (s) => {
+    s.clans[0]!.card = '@long';
+    s.uses = { '@long': { n: 80, at: s.raids } };
+    // The story keeps out of it.
+    [s.step, s.since, s.news] = [1, s.raids, s.time];
+  });
+  const later = (life: Life) => pass(life, 86_400, false).story.counts['skirmish.wise'] ?? 0;
+  expect(later(start)).toBeGreaterThan(0);
+  const [habit] = start.habits;
+  const other = game.step(start, { do: 'write', habit: { ...habit!, dos: [{ p: 'skirmish', key: 'stand', args: { as: '@last' } }] } });
+  expect(other.habits[0]!.dos[0]!.args.as).toBe('@last');
+  // It takes them a day and more to know that one as well.
+  expect(later(other)).toBeLessThan(later(start));
+});
+
+test('whoever only came to look can be given soup, and leaves a question behind', () => {
+  const fed = deed(but(game.begin(10), (s) => { s.look = true; }), 'soup');
+  expect(of(fed)).toMatchObject({ look: false, phase: 'quiet', raids: 0 });
+  expect(of(fed).checks.length).toBe(of(game.begin(10)).checks.length + 1);
+});
+
+test('whoever comes back is told how often they came, and how often they got in', () => {
+  const back = pass(pass(raid(game.begin(25)), 86_400, false), 2);
+  const { d } = back.lately.find((t) => t.kind === 'morning')!;
+  const n = (x: unknown) => ({ never: 0, once: 1, twice: 2 })[String(x)] ?? Number.parseInt(String(x), 10);
+  expect(n(d.all)).toBeGreaterThan(5);
+  expect(n(d.held) + n(d.lost)).toBe(n(d.all));
+  expect(of(back)).not.toHaveProperty('lost');
+});
+
+test('once it has folded they come every few hours, and nobody new among them', () => {
+  const life = structuredClone(raid(game.begin(11)));
+  life.pastimes.skirmish!.folded = true;
+  const later = of(pass(life, 86_400, false));
+  expect(later.raids - of(life).raids).toBeGreaterThanOrEqual(5);
+  expect(later.raids - of(life).raids).toBeLessThanOrEqual(7);
+  expect(later.clans).toHaveLength(1);
+});
+
+/** A life with these habits, written as `when: do as`. */
+const minded = (life: Life, ...habits: [string, string, Args?][]) => habits.reduce((l, [key, dos, args = {}]) => game.step({ ...l, ennui: 100, wonder: 400, firsts: { ...l.firsts, 'signal:skirmish.quiet': 0, 'deed:skirmish.stand': 0 } }, {
+  do: 'write', habit: { name: key, when: { p: 'skirmish', key }, ifs: [], dos: [{ p: 'skirmish', key: dos, args }] },
+}), life);
+/** Somebody who has won once, some time ago, and has one more night to think back to. */
+const played = (seed: number) => but(raid(deed(raid(game.begin(seed)), 'tell', { who: 's0', what: 'do:shove' })), (s) => {
+  s.hand = -99;
+  s.nights.push({ ...structuredClone(s.nights[0]!), id: s.nextNight++, name: 'the night nobody remembers', line: [someone(0, 5, wait)] });
+});
+
+test('nobody waits longer than half a minute with nothing to press, whatever the clock thinks of them', () => {
+  const start = minded(played(13), ['edge', 'stand', { as: '@long' }], ['held', 'call'], ['lost', 'call']);
+  expect(start.habits).toHaveLength(3);
+  for (const there of [true, false]) {
+    let life = start;
+    let idle = 0;
+    // For ten minutes somebody stirs. Then they only watch, and the page takes them for gone.
+    for (let i = 0; i < 960; i += 10) {
+      life = pass(life, 10, there || i < 600);
+      const can = game.offers(life).some((o) => ['call', 'come', 'end'].includes(o.key));
+      idle = can || of(life).phase === 'fight' ? 0 : idle + 10;
+      expect(idle, `second ${i}`).toBeLessThanOrEqual(30);
+    }
+    // And whoever turns out to be there after all is not left to wait for the next hour.
+    const { raids } = of(life);
+    expect(of(pass(pass(life, 1), 40)).raids).toBeGreaterThan(raids);
+  }
+});
+
+test('a habit written while they stand there is asked at once, and one that finds nothing to change has seen to it', () => {
+  let life = pass(deed(raid(played(14)), 'call'), 3);
+  life = minded(life, ['edge', 'stand', { as: '@last' }]);
+  expect(of(life).phase).toBe('edge');
+  expect(of(pass(life, 10)).phase).toBe('fight');
+});
+
+test('no habit undoes what a hand is doing, nor loses it', () => {
+  let life = minded(raid(played(15)), ['edge', 'stand', { as: '@long' }]);
+  life = deed(life, 'call');
+  life = deed(pass(life, 1), 'tell', { who: 's0', what: 'else:step' });
+  expect(of(pass(life, 25)).line[0]!.order.else).toBe('step');
+  life = pass(life, 40);
+  expect(of(life).line[0]!.order.else).toBe('wait');
+  expect(of(deed(life, 'stand', { as: '@draft' })).line[0]!.order.else).toBe('step');
+});
+
+test('a night called by hand is not undone by the habit that has just acted, or is about to', () => {
+  const start = minded(raid(played(15)), ['edge', 'stand', { as: '@last' }]);
+  const own = start.pastimes.skirmish!.s as Skirmish;
+  const other = own.nights.find((n) => n.name === 'the night nobody remembers')!;
+  const as = `n${other.id}:`;
+  // Between two raids, and then they come.
+  const before = pass(deed(deed(start, 'stand', { as }), 'call'), 10);
+  // Once the habit has seen to it, and they are on their way.
+  const called = pass(deed(start, 'call'), 1);
+  expect(of(called).ready).toBe(true);
+  const after = pass(deed(called, 'stand', { as }), 10);
+  for (const life of [before, after]) {
+    expect(of(life)).toMatchObject({ phase: 'edge', ready: false });
+    expect(of(life).line[0]).toMatchObject({ y: 5 });
+    // They do not wait for ever, and it is the habit that lets them.
+    expect(of(pass(life, 15)).phase).toBe('edge');
+    expect(of(pass(life, 26)).phase).toBe('fight');
+  }
+});
+
+test('a hand that has changed something between two raids is given the time to think', () => {
+  const life = deed(pass(raid(played(19)), 1), 'tell', { who: 's0', what: 'else:step' });
+  expect(of(life).phase).toBe('quiet');
+  expect(of(pass(life, 45)).phase).toBe('quiet');
+  expect(of(pass(life, 55)).phase).toBe('edge');
+});
+
+test('while an old visit is open nobody comes, whatever the habits say, and for a page left like that not for ever', () => {
+  const start = minded(raid(played(23)), ['edge', 'come'], ['quiet', 'call'], ['held', 'call'], ['lost', 'call']);
+  expect(start.habits).toHaveLength(4);
+  const { raids } = of(start);
+  const runs = (life: Life) => of(life).raids > raids || of(life).phase === 'fight';
+  expect(runs(pass(start, 60))).toBe(true);
+  for (const from of [start, deed(pass(start, 1), 'tell', { who: 's0', what: 'else:step' })]) {
+    const open = deed(from, 'plan', { of: 'onion' });
+    expect(game.offers(open).some((o) => o.key === 'plan')).toBe(false);
+    let life = open;
+    for (let i = 0; i < 170; i++) expect(runs(life = pass(life, 1)), `second ${i}`).toBe(false);
+    // Somebody is still at it, and then is not.
+    life = deed(life, 'plan', { of: 'onion' });
+    for (let i = 0; i < 170; i++) expect(runs(life = pass(life, 1)), `second ${i} more`).toBe(false);
+    expect(runs(pass(life, 100))).toBe(true);
+    // Closing it is enough.
+    expect(runs(pass(deed(open, 'plan', { of: '' }), 45))).toBe(true);
+    // A hand can let them come at any time.
+    expect(of(deed(of(open).phase === 'edge' ? open : deed(open, 'call'), 'come')).phase).toBe('fight');
+  }
+});
+
+test('no habit lets anybody come to somebody who has just moved, and the night of all of them waits for nobody', () => {
+  const start = minded(raid(played(24)), ['edge', 'come'], ['quiet', 'call']);
+  expect(of(pass(start, 25)).raids).toBeGreaterThan(of(start).raids);
+  const before = pass(deed(deed(start, 'tell', { who: 's0', what: 'else:step' }), 'call'), 25);
+  expect(of(before)).toMatchObject({ phase: 'edge' });
+  expect(of(pass(before, 10)).phase).toBe('fight');
+  const all = deed(deed(but(start, (s) => { s.asked = 0; }), 'tell', { who: 's0', what: 'else:step' }), 'all');
+  expect(of(pass(all, 5)).phase).toBe('fight');
+});
+
+test('a habit is called once while they stand there, and once more after a hand was in its way', () => {
+  const start = minded(raid(played(20)), ['edge', 'tell', { who: 's0', what: 'else:step' }]);
+  const heard = (life: Life) => life.habits[0]!.heard - start.habits[0]!.heard;
+  // Later than either the hand or the writing.
+  const called = deed(pass(start, 3), 'call');
+  expect(heard(pass(called, 40))).toBe(1);
+  expect(heard(pass(deed(pass(called, 5), 'tell', { who: 's0', what: 'else:wait' }), 40))).toBe(2);
+});
+
+test('habits are named after what they tell people, and nights are told apart at their beginning', () => {
+  const name = (key: string, args: Args) => nameOf(game.pastimes, { when: { p: 'skirmish', key: 'lost' }, dos: [{ p: 'skirmish', key, args }] });
+  expect(name('tell', { who: '@fell', what: 'do:shove' })).toBe('Tell whoever fell first to shove');
+  expect(name('tell', { who: '@fell', what: 'else:hold' })).toBe('Tell whoever fell first to hold on otherwise');
+  expect(name('place', { who: '@fell', to: '@candle' })).toBe('Put whoever fell first right before the candle');
+  // The same visit keeps somebody awake again and again.
+  let life = but(raid(game.begin(21)), (s) => {
+    s.clans.push({ ...structuredClone(s.clans[0]!), banner: 'boot', past: null });
+    s.acts = ['wait', 'shove', 'step', 'hold', 'lie', 'back'];
+    s.line[0]!.order = order('before', 'shove');
+  });
+  for (const other of ['wait', 'step', 'hold', 'lie', 'back'] as const) {
+    if (of(life).line[0]!.order.else !== other) life = deed(life, 'tell', { who: 's0', what: `else:${other}` });
+    if (against(of(life), lastOf(of(life))!)) life = deed(life, 'keep');
+  }
+  const names = of(life).nights.map((n) => n.name);
+  expect(names.length).toBeGreaterThan(2);
+  expect(new Set(names.map((n) => n.slice(0, 14))).size).toBe(names.length);
+});
+
+test('what a flag says is told once, the first time one turns', () => {
+  const start = but(raid(game.begin(22)), (s) => {
+    s.clans.push({ ...structuredClone(s.clans[0]!), banner: 'boot', past: null });
+    s.draft = structuredClone(s.line);
+  });
+  const told = (life: Life) => life.lately.filter((t) => t.kind.startsWith('hem-')).map((t) => t.kind);
+  const green = deed(start, 'tell', { who: 's0', what: 'do:shove' });
+  expect(told(green)).toEqual(['hem-green']);
+  expect(told(deed(green, 'tell', { who: 's0', what: 'do:wait' }))).toEqual(['hem-green']);
+});
+
+test('whoever was shoved out of the light is named for it, and it is their card that is asked', () => {
+  const cause = (ours: Post[]) => {
+    const told: Told = { turns: [], frames: [] };
+    const { by, end } = fight(ours, [post(1, 0, order('before', 'shove', 'step'))], false, told);
+    return causeOf(told.frames, told.turns, ours.map((_, i) => i + 3), () => 'Oda', by, end);
+  };
+  const shoved = cause([post(1, 5, wait)]);
+  expect(shoved).toEqual({ seat: 3, part: 'do', foe: 0, say: 'It came down on the left, where Oda had been shoved out of the light.' });
+  expect(cause([post(4, 5, wait)])).toEqual({ foe: 0, say: 'It came down on the left, and nobody was in its way.' });
+});
+
+test('one of theirs who stays, and is given a hat, reads their cards out', () => {
+  const life = deed(but(raid(game.begin(17)), (s) => {
+    s.offer = { name: 'Somebody', trait: 'stranger' };
+    for (const f of s.clans[0]!.line) f.read = false;
+  }), 'hat');
+  expect(of(life).offer).toBeNull();
+  expect(clanOf(of(life), 'onion')!.line.every((f) => f.read)).toBe(true);
+  // Whatever they have thought of since is read out before they come.
+  const next = deed(life, 'call');
+  expect(clanOf(of(next), of(next).banner)!.line.every((f) => f.read)).toBe(true);
+});
+
+test('when they get through, it is the candle that goes out', () => {
+  const both = createGame(pastimes.filter((p) => p.id === 'ember' || p.id === 'skirmish'));
+  const begun = both.begin(5, ['skirmish', 'ember']);
+  const { ember } = both.begin(5, ['ember']).pastimes;
+  const lit: Life = { ...begun, pastimes: { ...begun.pastimes, ember: ember! } };
+  const later = both.step(both.step(lit, { do: 'deed', p: 'skirmish', key: 'come' }), { do: 'pass', to: 13, here: true });
+  expect(later.story.counts['ember.visited']).toBe(1);
+});

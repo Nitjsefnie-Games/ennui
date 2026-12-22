@@ -1,0 +1,184 @@
+/* A battle in wool on linen. The far end of the cloth is in the dark. */
+[data-pastime='skirmish'] {
+  --linen: #e6dcc4; --thread: #3a2c22; --paper: #3a2c22; --dim: #7b6a55; --light: #a83a22; --edge: rgb(58 44 34 / 0.35); --night: #2b3352;
+  display: flex; flex-direction: column; color: var(--paper);
+  background: repeating-linear-gradient(0deg, rgb(90 70 40 / 0.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(90 70 40 / 0.07) 0 1px, transparent 1px 3px), var(--linen);
+}
+[data-pastime='skirmish'] .sheet { --paper: #e8d9c3; --dim: #a08f78; --light: #ffb45e; --edge: #3a2a1c; }
+[data-pastime='skirmish'] .sheet button { background: rgb(28 19 12 / 0.85); }
+[data-pastime='skirmish'] .sheet .drop, [data-pastime='skirmish'] .sheet .head button { background: none; }
+[data-pastime='skirmish'] > header, [data-pastime='skirmish'] > .voice, [data-pastime='skirmish'] > .bar, [data-pastime='skirmish'] > .stage { position: static; }
+[data-pastime='skirmish'] > header { order: 0; }
+[data-pastime='skirmish'] > .voice {
+  order: 1; flex: none; height: 4.2rem; overflow: hidden; display: flex; flex-direction: column; justify-content: center; text-shadow: none;
+  width: min(42rem, 94%); font-size: 0.98rem; line-height: 1.3;
+}
+/* Four rows fit where three do, so that nothing moves for a long line. */
+[data-pastime='skirmish'] > .voice.long { font-size: 0.86rem; line-height: 1.2; }
+[data-pastime='skirmish'] > .voice p { margin: 0; }
+[data-pastime='skirmish'] > .voice p:not(:last-child) { display: none; }
+/* Said once in the place of the voice, after what came last has been read: the cloth keeps its size. */
+[data-pastime='skirmish'] > .end {
+  position: relative; z-index: 60; order: 2; flex: none; inset: auto; height: 4.2rem; margin: -4.2rem auto 0; width: min(42rem, 96%); display: grid; place-items: center; font-size: 0.9rem; line-height: 1.25;
+  background: var(--linen); opacity: 0; pointer-events: none; animation: said 34s linear;
+}
+@keyframes said { 0%, 38% { opacity: 0; } 41%, 96% { opacity: 1; } 100% { opacity: 0; } }
+[data-pastime='skirmish'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+[data-pastime='skirmish'] > .bar { order: 4; width: 100%; padding: 4px 10px calc(8px + env(safe-area-inset-bottom)); height: calc(68px + env(safe-area-inset-bottom)); flex: none; flex-wrap: nowrap; align-items: stretch; overflow-x: auto; justify-content: safe center; }
+/* One row, whatever there is to press: the cloth keeps its size. */
+[data-pastime='skirmish'] > .bar .deed { display: contents; }
+[data-pastime='skirmish'] > .bar .deed button { flex: 0 1 11rem; width: auto; min-width: 5.4rem; padding: 0.2em 0.5em; line-height: 1.15; }
+[data-pastime='skirmish'] > .bar button { background: var(--linen); border: 2px solid var(--thread); border-radius: 3px; min-height: 50px; outline: 1px dashed rgb(58 44 34 / 0.5); outline-offset: -6px; }
+[data-pastime='skirmish'] > .bar small { font-size: 0.68rem; line-height: 1.1; min-height: 0; max-height: 2.2em; overflow: hidden; }
+/* On a narrow screen five buttons are whole and in sight: the more there are, the smaller they are written. Of more than five, what there is to do comes first. */
+@media (max-width: 40rem) {
+  [data-pastime='skirmish'] > .bar { gap: 4px; padding-inline: 6px; }
+  [data-pastime='skirmish'] > .bar .deed button { flex: 0 1 auto; max-width: 11rem; min-width: min-content; padding: 0.1em 0.2em; line-height: 1.08; font-size: 0.68rem; }
+  [data-pastime='skirmish'] > .bar:is([data-n='1'], [data-n='2']) .deed button { font-size: 1rem; padding-inline: 0.45em; }
+  [data-pastime='skirmish'] > .bar[data-n='3'] .deed button { font-size: 0.88rem; padding-inline: 0.4em; }
+  [data-pastime='skirmish'] > .bar[data-n='4'] .deed button { font-size: 0.78rem; padding-inline: 0.4em; }
+  [data-pastime='skirmish'] > .bar small { font-size: min(0.86em, 0.7rem); line-height: 1.02; max-height: none; }
+  [data-pastime='skirmish'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5']) .deed button { flex: 0 0 calc(100% / 5.6); }
+  [data-pastime='skirmish'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5']) .deed .never { flex-basis: 6.6rem; order: 1; }
+}
+[data-pastime='skirmish'] > .bar .never { border-color: var(--light); }
+[data-pastime='skirmish'] > .bar .called { box-shadow: none; border-color: var(--light); }
+
+[data-pastime='skirmish'] .frame { flex: 1 1 0; min-height: 0; container-type: size; display: flex; justify-content: center; }
+[data-pastime='skirmish'] .cloth {
+  position: relative; isolation: isolate; width: min(100cqw - 16px, 100cqh * 5 / 6); aspect-ratio: 5 / 6; align-self: center;
+  background: radial-gradient(circle at 50% 92%, rgb(255 214 130 / 0.75), rgb(255 225 160 / 0.25) 42%, transparent 60%), linear-gradient(rgb(43 51 82 / 0.92), rgb(43 51 82 / 0.72) 24%, rgb(43 51 82 / 0.18) 42%, transparent 55%);
+  border-block: 3px solid var(--light); outline: 1px dashed var(--dim); transition: filter 0.5s;
+}
+[data-pastime='skirmish'] .cloth.out { filter: brightness(0.62) saturate(0.6); }
+[data-pastime='skirmish'] .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; }
+[data-pastime='skirmish'] .lines path { stroke-width: 0.75; stroke-dasharray: 1.7 1.1; stroke-linecap: round; stroke-linejoin: round; }
+[data-pastime='skirmish'] .lines .yet { opacity: 0.2; }
+[data-pastime='skirmish'] .candle { position: absolute; left: 40%; top: 83.33%; width: 20%; height: 16.66%; pointer-events: none; }
+[data-pastime='skirmish'] .flame { fill: #f2b01e; stroke: #a83a22; stroke-width: 1.5; transform-origin: 50% 60%; animation: lick 0.9s ease-in-out infinite alternate; }
+@keyframes lick { to { transform: scale(0.93, 1.06); } }
+[data-pastime='skirmish'] .away { top: 0; display: none; }
+[data-pastime='skirmish'] .far .away { display: block; }
+[data-pastime='skirmish'] .far .cloth { background: radial-gradient(circle at 50% 92%, rgb(255 214 130 / 0.6), transparent 42%), radial-gradient(circle at 50% 8%, rgb(255 214 130 / 0.6), transparent 42%), rgb(43 51 82 / 0.72); }
+[data-pastime='skirmish'] .out .home .flame, [data-pastime='skirmish'] .won .away .flame { opacity: 0; }
+[data-pastime='skirmish'] .wax { fill: #f6efdc; stroke: var(--thread); stroke-width: 1.5; }
+[data-pastime='skirmish'] .dish { fill: #7d4a2a; stroke: var(--thread); stroke-width: 1.5; }
+
+[data-pastime='skirmish'] .cell { position: absolute; left: calc(var(--x) * 20%); top: calc(var(--y) * 16.667%); width: 20%; height: 16.667%; min-height: 0; padding: 0; background: none; border: 1px dashed transparent; border-radius: 4px; }
+[data-pastime='skirmish'] .start .cell:not(:disabled) { border-color: rgb(58 44 34 / 0.28); }
+[data-pastime='skirmish'] .cloth:not(.start) .cell { visibility: hidden; }
+[data-pastime='skirmish'] .folk { position: absolute; inset: 0; pointer-events: none; }
+[data-pastime='skirmish'] .one { position: absolute; left: 0; top: 0; width: 20%; height: 16.667%; min-height: 0; padding: 0; background: none; border: 0; pointer-events: auto; color: inherit; }
+[data-pastime='skirmish'] .one .body { position: absolute; inset: 1% 0 auto; width: 100%; height: 84%; overflow: visible; transition: transform 0.16s; transform-origin: 50% 90%; }
+[data-pastime='skirmish'] .one span { position: absolute; inset: auto -4px -3px; font-size: 0.7rem; line-height: 1; text-align: center; text-shadow: 0 0 3px #f3e3bb, 0 0 3px #f3e3bb, 0 0 2px #f3e3bb; }
+[data-pastime='skirmish'] .body path { stroke: var(--thread); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+[data-pastime='skirmish'] .body .wool { fill: var(--wool, #8a7a5c); }
+[data-pastime='skirmish'] .body .legs { fill: #d9c79c; }
+[data-pastime='skirmish'] .body .face { fill: #f3e3c3; }
+[data-pastime='skirmish'] .body .hat { fill: #cbb383; }
+[data-pastime='skirmish'] .body .arms, [data-pastime='skirmish'] .body .belt { fill: none; stroke-width: 3; }
+[data-pastime='skirmish'] .body .belt { stroke-width: 1.4; stroke-dasharray: 3 2; }
+[data-pastime='skirmish'] .body .out, [data-pastime='skirmish'] .busy .body .rest { display: none; }
+[data-pastime='skirmish'] .busy .body .out { display: inline; }
+[data-pastime='skirmish'] .theirs .body .wool { fill: #59648c; }
+[data-pastime='skirmish'] .theirs .body .hood { fill: #7681a8; }
+[data-pastime='skirmish'] .theirs .body .face { fill: #1f2338; }
+[data-pastime='skirmish'] .theirs .body .legs { fill: #39415f; }
+[data-pastime='skirmish'] .theirs .body path { stroke: #171b2e; }
+[data-pastime='skirmish'] .body .emblem, [data-pastime='skirmish'] .flag .emblem { fill: #f0d9a0; }
+[data-pastime='skirmish'] .body .loot { fill: #b4472e; stroke-width: 1; }
+[data-pastime='skirmish'] .flat .body { transform: rotate(84deg) translate(-6%, 8%) scale(0.92); }
+[data-pastime='skirmish'] .theirs.flat .body { transform: rotate(-84deg) translate(6%, 8%) scale(0.92); }
+[data-pastime='skirmish'] .large .body { scale: 1.45 1.2; transform-origin: 50% 95%; }
+[data-pastime='skirmish'] .held .body { transform: scale(1.1, 0.93); }
+[data-pastime='skirmish'] .held::after { content: ''; position: absolute; inset: auto 12% 8%; height: 4px; border-radius: 2px; background: var(--thread); }
+[data-pastime='skirmish'] .dim .cloth { filter: brightness(0.5) saturate(0.7); }
+[data-pastime='skirmish'] .dim .theirs .body { opacity: 0; }
+[data-pastime='skirmish'] .dim .theirs::after { content: ''; position: absolute; left: 38%; top: 34%; width: 4px; height: 4px; border-radius: 50%; background: #f6e7b8; box-shadow: 9px 0 #f6e7b8; }
+[data-pastime='skirmish'] .chosen::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--light); border-radius: 50% 50% 8px 8px; }
+
+[data-pastime='skirmish'] .side { flex: none; width: 100%; max-width: 46rem; margin: 0 auto; padding: 0 12px; }
+[data-pastime='skirmish'] .flags { display: flex; justify-content: center; gap: 6px; padding-top: 6px; }
+[data-pastime='skirmish'] .flags button { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 58px; min-width: 0; min-height: 44px; padding: 0 4px; background: var(--night); color: #f0d9a0; border: 0; border-bottom: 5px solid var(--night); border-radius: 2px 2px 8px 8px; font-size: 0.8rem; }
+[data-pastime='skirmish'] .flags .flag { width: 24px; height: 27px; }
+[data-pastime='skirmish'] .flags .now { flex: 0 0 76px; background: #f4ecd8; color: var(--thread); border-color: var(--edge); }
+[data-pastime='skirmish'] .flags .now .emblem { fill: var(--thread); }
+[data-pastime='skirmish'] .flags .now.edge { border-bottom-color: var(--light); }
+[data-pastime='skirmish'] .flags .holds { border-bottom-color: #6f9a4a; }
+[data-pastime='skirmish'] .flags .fails { border-bottom: 5px dotted #d4583a; }
+[data-pastime='skirmish'] .flags [aria-pressed='true'] { outline: 2px solid var(--light); outline-offset: 2px; }
+[data-pastime='skirmish'] .spool { position: relative; height: 40px; }
+[data-pastime='skirmish'] .spool input {
+  position: absolute; inset: 0; width: 100%; height: 40px; margin: 0; appearance: none; background: none; cursor: grab; touch-action: none;
+}
+[data-pastime='skirmish'] .spool::before { content: ''; position: absolute; inset: 19px 6px auto; border-top: 3px dashed var(--dim); }
+[data-pastime='skirmish'] .spool input::-webkit-slider-runnable-track { height: 40px; background: none; }
+[data-pastime='skirmish'] .spool input::-webkit-slider-thumb { appearance: none; width: 30px; height: 40px; border: 0; background: radial-gradient(circle at 50% 50%, var(--linen) 0 4px, var(--light) 4.5px 12px, transparent 12.5px); }
+[data-pastime='skirmish'] .spool input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--light); }
+[data-pastime='skirmish'] .marks { position: absolute; inset: 0 15px; }
+[data-pastime='skirmish'] .marks i { position: absolute; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; }
+[data-pastime='skirmish'] .marks .ours { top: 27px; background: var(--light); }
+[data-pastime='skirmish'] .marks .theirs { top: 5px; background: var(--night); }
+[data-pastime='skirmish'] .verdict { margin: -4px 0 2px; height: 2.3em; line-height: 1.15; display: flex; align-items: center; justify-content: center; text-align: center; font-style: italic; font-size: 0.88rem; color: var(--dim); }
+[data-pastime='skirmish'] .verdict.good { color: #35642c; }
+
+[data-pastime='skirmish'] .order { position: relative; min-height: 7.4rem; }
+[data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 5.8rem; }
+[data-pastime='skirmish'] .order p { margin: 0; }
+[data-pastime='skirmish'] .title { font-style: italic; font-size: 0.86rem; color: var(--dim); display: flex; justify-content: space-between; gap: 10px; min-height: 1.3em; }
+[data-pastime='skirmish'] .did { text-align: right; color: var(--paper); }
+[data-pastime='skirmish'] .says { font-size: 1rem; line-height: 2.2; }
+[data-pastime='skirmish'] .clause { display: block; }
+[data-pastime='skirmish'] .says.full { font-size: 0.93rem; }
+@media (max-width: 26rem) { [data-pastime='skirmish'] .says { font-size: 0.93rem; line-height: 2.2; } [data-pastime='skirmish'] .says.full { font-size: 0.83rem; line-height: 2.3; letter-spacing: -0.01em; } [data-pastime='skirmish'] .full .word { padding-inline: 0.35em; } }
+[data-pastime='skirmish'] .word { min-height: 0; padding: 0.22em 0.5em; background: #f4ecd8; border: 0; border-bottom: 2px solid var(--light); border-radius: 3px; line-height: 1.35; }
+[data-pastime='skirmish'] .word.open { background: var(--thread); color: var(--linen); }
+[data-pastime='skirmish'] .says .lit { background: #f2c14e; }
+[data-pastime='skirmish'] .says .word.open { background: var(--thread); color: var(--linen); }
+[data-pastime='skirmish'] .says b { font-weight: normal; border-bottom: 1px dotted; }
+[data-pastime='skirmish'] .tools { float: right; display: inline-flex; gap: 5px; font-size: 0.8rem; }
+[data-pastime='skirmish'] .full .tools { font-size: 0.76rem; }
+[data-pastime='skirmish'] .full .tools .word { padding-inline: 0.3em; }
+[data-pastime='skirmish'] .tools .word { border-bottom-style: dashed; }
+[data-pastime='skirmish'] .sits .body { width: 26px; height: 36px; }
+[data-pastime='skirmish'] .blamed { outline: 2px dashed var(--light); outline-offset: 3px; animation: blame 0.9s ease-in-out infinite alternate; }
+@keyframes blame { to { outline-offset: 6px; } }
+[data-pastime='skirmish'] .facing { min-height: 5.6rem; padding: 6px 10px 2px; margin: 0 -4px; background: rgb(43 51 82 / 0.12); border-left: 5px solid var(--night); border-radius: 3px; }
+[data-pastime='skirmish'] .facing p { margin: 0; }
+[data-pastime='skirmish'] .facing .says { line-height: 1.75; }
+[data-pastime='skirmish'] .verdict.bad { color: var(--light); }
+[data-pastime='skirmish'] .choices { position: absolute; z-index: 40; inset: 0 -4px auto; display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; background: var(--thread); border-radius: 6px; }
+[data-pastime='skirmish'] .choices button { min-height: 42px; padding: 0.3em 0.7em; background: #f4ecd8; border: 0; border-radius: 3px; }
+[data-pastime='skirmish'] .choices [aria-pressed='true'] { background: #f2c14e; }
+[data-pastime='skirmish'] .nights { display: flex; min-height: 50px; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+[data-pastime='skirmish'] .nights button { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 2px 10px 2px 6px; font-size: 0.85rem; background: #f4ecd8; border: 1px solid var(--edge); border-radius: 3px; }
+[data-pastime='skirmish'] .nights [aria-pressed='true'] { border: 2px solid var(--light); }
+[data-pastime='skirmish'] .nights .flag { width: 15px; height: 18px; }
+[data-pastime='skirmish'] .nights .flag .emblem { fill: var(--night); }
+[data-pastime='skirmish'] .nights .offer { border: 2px dashed var(--light); color: var(--light); padding-left: 10px; }
+[data-pastime='skirmish'] .sampler { width: 40px; height: 24px; }
+[data-pastime='skirmish'] .sampler .wick { fill: #f2b01e; }
+
+/* The same height from the first minute to the last. */
+@media (max-width: 59.99rem) { [data-pastime='skirmish'] .side { height: 17.6rem; } }
+/* A phone with the bars of its browser: the cloth has its share first, the voice lies over the dark end of it for a while, and what does not fit under it is scrolled to. */
+@media (max-width: 59.99rem) and (max-height: 50rem) {
+  [data-pastime='skirmish'] .frame { min-height: 42dvh; }
+  [data-pastime='skirmish'] .side { flex: 0 1 17.6rem; height: auto; min-height: 0; overflow: hidden auto; }
+  [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
+  [data-pastime='skirmish'] > .voice { z-index: 50; position: relative; inset: auto; margin-bottom: -4.2rem; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
+  [data-pastime='skirmish'] > .voice p { padding: 3px 10px 5px; background: rgb(43 51 82 / 0.94); color: #f0e6cf; border-radius: 0 0 8px 8px; animation: told 14s ease-out forwards; }
+  [data-pastime='skirmish'] > .end { margin: 0 auto -4.2rem; }
+  /* Two rows go over the thread and the flags, and leave the cloth alone. */
+  [data-pastime='skirmish'] .choices.long { display: grid; grid: repeat(2, 42px) / auto-flow max-content; overflow-x: auto; }
+}
+@keyframes told { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@media (min-width: 60rem) {
+  [data-pastime='skirmish'] > .stage { flex-direction: row; justify-content: center; gap: 28px; max-width: 74rem; }
+  [data-pastime='skirmish'] .frame { flex: 0 1 36rem; }
+  [data-pastime='skirmish'] .side { flex: 0 1 26rem; align-self: stretch; margin: 0; padding-top: 4px; display: flex; flex-direction: column; min-height: 0; }
+  [data-pastime='skirmish'] .side > * { flex: none; }
+  [data-pastime='skirmish'] .side > .nights { flex: 0 1 auto; min-height: 0; flex-wrap: wrap; align-content: flex-start; overflow: hidden auto; padding: 4px; }
+  /* What there is to do is under what it is about. */
+  [data-pastime='skirmish'] > .bar { max-width: 74rem; }
+}

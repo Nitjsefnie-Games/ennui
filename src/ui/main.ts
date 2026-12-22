@@ -139,6 +139,7 @@ function refresh() {
       class: r.called ? 'called' : undefined, 'data-key': r.key, 'aria-keyshortcuts': String(i + 1),
       onclick: () => doDeed(shown, r.key, r.args),
     }, r.say, h('small', {}, r.tired)))));
+  bar.dataset.n = String(bar.querySelectorAll('button').length);
   if (focus) bar.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
 }
 

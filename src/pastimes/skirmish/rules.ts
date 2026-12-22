@@ -1,0 +1,1237 @@
+import type { Args, Ctx, Option, Pastime } from '../../core/types.ts';
+import {
+  CHECKS, DEEP, fight, MIDDLE, OURS, WIDE,
+  type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
+} from './fight.ts';
+import { tales } from './tales.ts';
+import { ACT_SAY, BANNER_SAY, BANNERS, BENT_SAY, CHECK_SAY, CHECK_SHORT, NAMES, SIDES, THEY_ASK, THING_SAY, THINGS, type Banner, type Thing } from './words.ts';
+
+/** Seconds without anybody there after which nothing new is shown: it waits for somebody to show it to. */
+const ALONE = 30;
+/** Seconds of company after which the story may go on, and raids there have to be in between. */
+const GAP = 160;
+/** And before the second band, which is what shows that there is more to this than one. */
+const SOON = 60;
+/** By then it comes whatever has become of the first. */
+const EARLY = 150;
+const BETWEEN = 2;
+/** Seconds between two raids with somebody there, with nobody there, and once it has folded. */
+const LULL = 20;
+const LONG = 2400;
+const RARE = 14_400;
+/** How many of a hundred line-ups thrown together should be enough for the other light. */
+const EVEN = 6;
+/** Seconds without anybody there after which it is hardly worth their while. */
+const FORGOTTEN = 8 * 86_400;
+/** Seconds of quiet that are noticed. */
+const QUIET = 8;
+/** Seconds they stand at the edge of the light before they come by themselves. */
+const PATIENCE = 50;
+/** And once a habit has seen to it. */
+const READY = 3;
+/** Times one card has stood people somewhere before a band knows which night it is going to call, and raids after which that is forgotten. */
+const WISE = 50;
+const FORGET = 40;
+/** Wins running after which a band stops trying. */
+const PROUD = 2;
+/** Fights they try out before they come back. */
+const TRIES = 16;
+/** And when they know which night it will be: a card that nobody ever changes has to go on getting worse. */
+const KNOWING = 24;
+/** Raids with nobody there after which somebody of theirs goes home, and somebody else stands there. */
+const SHIFT = 36;
+/** Less light than this shows nobody at the edge of it. */
+const DIM = 200;
+/** Raids that count for how things are going. */
+const LATELY = 4;
+/** Seconds after a change by hand in which no habit touches anything. The world gives it a lull longer. */
+const BUSY = 30;
+/** Seconds an old visit that somebody has opened holds everybody off, unless a hand moves again. */
+const PLAN = 180;
+/** Nights that come to mind, and nights that a habit can still call. */
+const KNOWN = 8;
+/** Nights that are remembered. */
+const KEEP = 24;
+
+export interface Person {
+  name: string;
+  trait: string;
+}
+/** Where somebody stands, and what they have been told. Whoever is not `on` sits by the wall. */
+export interface Spot {
+  on: boolean;
+  x: number;
+  y: number;
+  order: Order;
+}
+export interface Foe {
+  x: number;
+  y: number;
+  order: Order;
+  /** Somebody has stood next to this one and got up again, and knows the card. */
+  read: boolean;
+  /** Counts for two when it comes to shoving. */
+  large?: boolean;
+}
+export interface Night {
+  id: number;
+  /** Completes “as on …”. */
+  name: string;
+  line: Spot[];
+  /** The raid it was last of use in. */
+  used: number;
+  /** Whom it sent home, or was thought of for. */
+  banner: Banner | '';
+}
+export interface Clan {
+  banner: Banner;
+  line: Foe[];
+  /** How they stood the last time they came. */
+  was: string;
+  /** The line-up that sent them home last, and the one before that, by night. */
+  beaten: number[];
+  /** The raid in which they last met each night. */
+  met: Record<string, number>;
+  /** How often they have won running, and how they stood when they last did not. */
+  wins: number;
+  easy: Foe[];
+  /** The night a habit last called when they came, as its card says it. */
+  card: string;
+  /** Their last visit, to be gone through again. */
+  past: Past | null;
+}
+/** A fight that can be gone through again. */
+export interface Past {
+  id: number;
+  banner: Banner;
+  ours: Spot[];
+  people: Person[];
+  theirs: Foe[];
+  taken: Partial<Record<Thing, Banner>>;
+  far: boolean;
+  result: Result;
+}
+export interface Skirmish {
+  people: Person[];
+  line: Spot[];
+  nights: Night[];
+  clans: Clan[];
+  phase: 'quiet' | 'edge' | 'fight';
+  /** Whose banner is at the edge of the light, or was there last. */
+  banner: Banner;
+  /** When the present phase is over. */
+  until: number;
+  /** Whose visit was the last to end, or is going on. */
+  latest: Banner | '';
+  acts: Act[];
+  checks: Check[];
+  taken: Partial<Record<Thing, Banner>>;
+  /** How the last few raids ended, newest first. */
+  recent: boolean[];
+  raids: number;
+  /** Seconds somebody has been there, and what the count was when the story last went on. */
+  time: number;
+  news: number;
+  /** How far the story has gone, and in which raid it last went on. */
+  step: number;
+  since: number;
+  /** Raids since somebody was last here, and in how many of them they got in, if in any. */
+  alone: number;
+  lost?: number;
+  /** Somebody who would like to stand here too. */
+  offer: Person | null;
+  /** The one of theirs who has not gone home wears a hat of yours, and reads their cards out. */
+  reader: boolean;
+  /** They have only come to look. */
+  look: boolean;
+  /** An order may have a second if. */
+  also: boolean;
+  /** The bands still to come in the one night they were all asked for, and how many of them were kept out. */
+  rush: Banner[];
+  kept: number;
+  /** How often they were asked. Below 0 it has occurred to nobody yet. */
+  asked: number;
+  /** Somebody has noticed how quiet it is. */
+  noticed: boolean;
+  /** The candle was too low to see whose banner it is. */
+  dark: boolean;
+  nextNight: number;
+  /** When a hand last changed how they stand. It lies ahead while somebody goes through an old visit. */
+  hand: number;
+  /** Whose old visit that is. */
+  plan?: Banner;
+  /** How everybody stood when a hand last changed it, so that no habit can lose what was being worked out. */
+  draft: Spot[] | null;
+  /** How often each card of a habit has stood everybody somewhere, and in which raid it last did. */
+  uses: Record<string, { n: number; at: number }>;
+  /** A habit has seen to it, and they are about to come. */
+  ready: boolean;
+  /** When the habits were last told of whoever is at the edge of the light. */
+  rang: number;
+  /** Their candle has gone out, and been lit again. */
+  relit: boolean;
+}
+
+const order = (check: Check, then: Act, otherwise: Act): Order => ({ if: check, do: then, else: otherwise });
+const foe = (x: number, y: number, o: Order): Foe => ({ x, y, order: o, read: false });
+
+/** The first who come wear their card where everybody can read it. */
+const plain = (x: number, y: number): Foe => ({ ...foe(x, y, order('before', 'shove', 'step')), read: true });
+
+/** Who comes when, and how they stand the first time. */
+const COMING: readonly { banner: Banner; line: readonly Foe[]; knows: readonly Act[]; asks: readonly Check[] }[] = [
+  { banner: 'onion', line: [plain(2, 0)], knows: ['shove', 'step'], asks: ['before'] },
+  {
+    banner: 'boot', knows: ['throw', 'step'], asks: ['first', 'before'],
+    line: [foe(2, 0, order('first', 'throw', 'step')), foe(3, 1, order('before', 'throw', 'step'))],
+  },
+  {
+    banner: 'ladle', knows: ['hold', 'shove', 'step'], asks: ['near', 'before'],
+    line: [foe(0, 0, order('before', 'hold', 'step')), foe(2, 1, order('before', 'shove', 'step')), foe(2, 0, order('before', 'shove', 'step'))],
+  },
+  {
+    banner: 'goose', knows: ['swap', 'left', 'right', 'step', 'shove'], asks: ['pushed', 'beside', 'before'],
+    line: [
+      foe(4, 1, order('beside', 'right', 'step')), foe(0, 1, order('before', 'swap', 'step')), foe(2, 1, order('pushed', 'shove', 'step')),
+      foe(2, 0, order('before', 'right', 'step')),
+    ],
+  },
+  {
+    banner: 'pillow', knows: ['lie', 'help', 'step', 'shove', 'hold'], asks: ['down', 'friend', 'near', 'before'],
+    line: [
+      foe(3, 1, order('near', 'lie', 'step')), foe(2, 1, order('before', 'shove', 'step')), foe(4, 0, order('down', 'help', 'step')),
+      foe(0, 1, order('before', 'hold', 'step')), foe(2, 0, order('before', 'step', 'step')),
+    ],
+  },
+];
+/** What they take, and how far the story has to be before they think of it. */
+const NOT_YET: Record<Thing, number> = { shoes: 0, soup: 2, door: 4, goat: 0 };
+/** What the story brings, in this order. */
+const STORY = ['pair', 'boot', 'third', 'ladle', 'fourth', 'goose', 'also', 'fifth', 'pillow', 'large', 'goat', 'look', 'rush', 'offer', 'stays', 'light'] as const;
+/** The tempers that suit each newcomer best. */
+const JOINING: Partial<Record<(typeof STORY)[number], readonly string[]>> = {
+  pair: ['sings', 'counts', 'tells', 'looks'], third: ['afraid'], fourth: ['stubborn', 'gentle'], fifth: ['restless', 'why', 'thrifty', 'hungry'],
+};
+
+/** The seats of those who stand, in the order in which they act. */
+export const seatsOf = (people: readonly Person[], line: readonly Spot[], taken: Past['taken']): number[] =>
+  line.flatMap((x, i) => (x.on && !(people[i]!.trait === 'goat' && taken.goat) ? [i] : []));
+export const crew = (people: readonly Person[], line: readonly Spot[], taken: Past['taken']): Post[] =>
+  line.flatMap(({ on, x, y, order: o }, i) => {
+    const { trait } = people[i]!;
+    // Fed, the hungry are like anybody else.
+    return on && !(trait === 'goat' && taken.goat) ? [{ x, y, order: o, bent: trait === 'hungry' && !taken.soup ? '' : trait, shoes: taken.shoes ? 1 : 2 }] : [];
+  });
+/** Theirs, and the goat, if they have it. Without a door, the last of them comes in where it was, unless somebody stands there. */
+function band(line: readonly Foe[], banner: Banner, taken: Past['taken'], ours: readonly Post[]): Post[] {
+  const all = line.map(({ x, y, order: o, large }) => ({ x, y, order: o, bent: large ? 'large' : '', shoes: 2 }));
+  const last = all.at(-1)!;
+  if (taken.door && banner !== 'light' && all.length > 1 && !ours.some((p) => p.x === WIDE - 1 && p.y === DEEP - 1)) [last.x, last.y] = [WIDE - 1, DEEP - 1];
+  if (taken.goat !== banner) return all;
+  const c = [2, 7, 1, 3, 6, 8, 0, 4, 5, 9].find((k) => !all.some((f) => f.y * WIDE + f.x === k))!;
+  return [...all, { x: c % WIDE, y: Math.floor(c / WIDE), order: order('always', 'wait', 'wait'), bent: 'goat', shoes: 0 }];
+}
+/** Goes through a fight, as it is or as it might be. */
+function meet(people: readonly Person[], line: readonly Spot[], theirs: readonly Foe[], banner: Banner, taken: Past['taken'], told?: Told): Result {
+  const ours = crew(people, line, taken);
+  return fight(ours, band(theirs, banner, taken, ours), banner === 'light', told);
+}
+
+/** Goes through a fight again, as it was or with somebody standing otherwise. */
+export function tellAgain(p: Past, line: readonly Spot[] = p.ours, people: readonly Person[] = p.people): { result: Result; told: Told; seats: number[]; band: Post[] } {
+  const told: Told = { turns: [], frames: [] };
+  const result = meet(people, line, p.theirs, p.banner, p.taken, told);
+  return { result, told, seats: seatsOf(people, line, p.taken), band: band(p.theirs, p.banner, p.taken, crew(people, line, p.taken)) };
+}
+
+export const clanOf = (s: Skirmish, banner: Banner) => s.clans.find((c) => c.banner === banner);
+export const lastOf = (s: Skirmish): Past | null => (s.latest === '' ? null : clanOf(s, s.latest)!.past);
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five'];
+const times = (n: number) => ['never', 'once', 'twice'][n] ?? `${n} times`;
+const isFar = (s: Skirmish) => s.banner === 'light';
+const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
+/** Whether they come only now and then: for a working part of something else, or for nobody. */
+const seldom = (ctx: Ctx) => ctx.folded || ctx.now - ctx.here > FORGOTTEN;
+const shape = (line: readonly Foe[]) => line.map((f) => `${f.x}${f.y}`).sort().join();
+const same = (a: readonly Spot[], b: readonly Spot[]) =>
+  a.every((p, i) => {
+    const q = b[i];
+    return q ? p.on === q.on && (!p.on || (p.x === q.x && p.y === q.y && p.order.if === q.order.if && p.order.do === q.order.do && p.order.else === q.order.else && p.order.if2 === q.order.if2 && p.order.do2 === q.order.do2)) : !p.on;
+  });
+const clone = (line: readonly Spot[]): Spot[] => line.map((p) => ({ ...p, order: { ...p.order } }));
+
+const theirs = (s: Skirmish): Foe[] => {
+  const { line } = clanOf(s, s.banner)!;
+  return s.look ? line.map((f) => ({ ...f, order: order('always', 'wait', 'wait') })) : line;
+};
+/** Everybody at the edge of the light, where they are going to start from. */
+export const waiting = (s: Skirmish): Post[] => band(theirs(s), s.banner, s.taken, crew(s.people, s.line, s.taken));
+/** How it would have ended against a band's last visit. */
+export const against = (s: Skirmish, p: Past, line: readonly Spot[] = s.line): boolean =>
+  meet(s.people, line, p.theirs, p.banner, p.taken).held !== p.far;
+
+/** How it would end if they came now. */
+function trial(s: Skirmish, line = s.line): Result {
+  return meet(s.people, line, theirs(s), s.banner, s.taken);
+}
+
+function free(line: readonly Spot[]): [number, number] {
+  for (const y of [3, 4, 5]) for (const x of [2, 1, 3, 0, 4])
+    if (!(x === MIDDLE && y === DEEP - 1) && !line.some((p) => p.on && p.x === x && p.y === y)) return [x, y];
+  return [0, OURS];
+}
+
+const TEMPERS = Object.keys(BENT_SAY).filter((t) => t !== 'goat' && t !== 'stranger');
+/** Somebody of the hamlet who is not here yet, of the best temper there is. */
+function choose(s: Skirmish, ctx: Ctx, best: readonly string[]): Person {
+  const taken = (name: string) => s.people.some((q) => q.name === name) || s.offer?.name === name;
+  let folk = ctx.world<readonly Person[]>('people', []).filter((p) => p.trait in BENT_SAY && !taken(p.name));
+  // Two of a temper are less to think about than one of each.
+  const fresh = folk.filter((p) => !s.people.some((q) => q.trait === p.trait));
+  if (fresh.length > 0) folk = fresh;
+  const wanted = best.map((t) => folk.find((p) => p.trait === t)).find(Boolean) ?? folk[ctx.roll(1, Math.max(1, folk.length))];
+  const spare = NAMES.filter((n) => !taken(n));
+  return wanted ? { name: wanted.name, trait: wanted.trait } : { name: spare[ctx.roll(2, spare.length)]!, trait: best[0] ?? TEMPERS[ctx.roll(6, TEMPERS.length)]! };
+}
+function join(s: Skirmish, who: Person) {
+  const [x, y] = free(s.line);
+  s.people.push(who);
+  s.line.push({ on: true, x, y, order: order('before', 'wait', 'wait') });
+  return who;
+}
+/** Somebody else stands there from now on, with the same orders. */
+function relieve(s: Skirmish, seat: number, who: Person): Person {
+  const old = s.people[seat]!;
+  s.people[seat] = who;
+  return old;
+}
+
+/** Changes one thing about how they stand, out of what they know. */
+function vary(s: Skirmish, ctx: Ctx, line: readonly Foe[], banner: Banner, salt: number): Foe[] {
+  const { knows, asks } = COMING.find((c) => c.banner === banner)!;
+  const next = line.map((f) => ({ ...f }));
+  const f = next[ctx.roll(salt, next.length)]!;
+  const what = ctx.roll(salt + 1, s.also ? 6 : 5);
+  const acts = [...new Set([...knows, ...s.acts])];
+  const checks = [...new Set([...asks, ...s.checks])].filter((c) => c !== 'always');
+  if (what === 0) f.order = { ...f.order, if: checks[ctx.roll(salt + 2, checks.length)]! };
+  else if (what === 1) f.order = { ...f.order, do: acts[ctx.roll(salt + 2, acts.length)]! };
+  else if (what === 2) f.order = { ...f.order, else: acts[ctx.roll(salt + 2, acts.length)]! };
+  else if (what === 5) f.order = { ...f.order, if2: checks[ctx.roll(salt + 2, checks.length)]!, do2: acts[ctx.roll(salt + 3, acts.length)]! };
+  else {
+    const c = ctx.roll(salt + 2, WIDE * 2);
+    const [x, y] = [c % WIDE, Math.floor(c / WIDE)];
+    if (!next.some((g) => g.x === x && g.y === y)) [f.x, f.y] = [x, y];
+  }
+  if (f.order !== line[next.indexOf(f)]!.order) f.read = false;
+  return next;
+}
+
+/** Before they come back they try what they know against what beat them last, and bring what wins. */
+function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
+  // A card that has always answered them the same way gives away what it will call next.
+  const foreseen = (s.uses[clan.card]?.n ?? 0) >= WISE ? nightOf(s, clan.card, clan) : undefined;
+  const night = foreseen ?? s.nights.find((n) => n.id === clan.beaten[0]);
+  if (!night) return;
+  if (foreseen) {
+    ctx.first('failure', 'wise');
+    ctx.tell('wise', 6, { banner: BANNER_SAY[clan.banner] }, 'edge');
+  }
+  let best: Foe[] | undefined;
+  let close = 99;
+  const tries = foreseen ? KNOWING : here(ctx) ? TRIES : TRIES / 4;
+  for (let i = 0; i < tries; i++) {
+    let line = vary(s, ctx, clan.line, clan.banner, 100 + i * 8);
+    if (i > tries / 2) line = vary(s, ctx, line, clan.banner, 104 + i * 8);
+    const r = meet(s.people, night.line, line, clan.banner, s.taken);
+    if (!r.held) {
+      clan.line = line;
+      return;
+    }
+    if (r.close < close) [best, close] = [line, r.close];
+  }
+  if (clan.line.length < s.people.length) {
+    // Nothing they know is enough, so they bring a cousin.
+    const open = [...Array(WIDE * 2).keys()].filter((c) => !clan.line.some((f) => f.y * WIDE + f.x === c));
+    const c = open[ctx.roll(3, open.length)]!;
+    clan.line = [...clan.line, foe(c % WIDE, Math.floor(c / WIDE), order('before', 'shove', 'step'))];
+    ctx.tell('cousin', 5, { banner: BANNER_SAY[clan.banner] });
+  } else if (best) clan.line = best;
+}
+
+function add(s: Skirmish, ctx: Ctx, banner: Banner): Clan {
+  const line = COMING.find((c) => c.banner === banner)?.line ?? [];
+  const clan: Clan = { banner, line: line.map((f) => ({ ...f })), was: '', beaten: [], met: {}, wins: 0, easy: [], card: '', past: null };
+  s.clans.push(clan);
+  ctx.first('place', `banner-${banner}`);
+  ctx.tell(`new-${banner}`, 9);
+  return clan;
+}
+
+/** Everybody anywhere, told anything. */
+function anyhow(s: Skirmish, ctx: Ctx, salt: number): Spot[] {
+  const line: Spot[] = [];
+  s.people.forEach((_, i) => {
+    let c = ctx.roll(salt + i * 4, WIDE * 3 - 1);
+    const at = () => (c >= WIDE * 2 + MIDDLE ? c + 1 : c);
+    while (line.some((p) => (p.y - OURS) * WIDE + p.x === at())) c = (c + 1) % (WIDE * 3 - 1);
+    const word = <T>(all: readonly T[], k: number) => all[ctx.roll(salt + i * 4 + k, all.length)]!;
+    line.push({ on: true, x: at() % WIDE, y: OURS + Math.floor(at() / WIDE), order: order(word(s.checks, 1), word(s.acts, 2), word(s.acts, 3)) });
+  });
+  return line;
+}
+
+/** Their light, and round it the night of ours that is most worth thinking about, stood the other way up. */
+function mirror(s: Skirmish, ctx: Ctx): Clan {
+  const clan = add(s, ctx, 'light');
+  const turned = (n: Night): Foe[] => n.line.filter((p) => p.on).map((p) => ({ x: p.x, y: DEEP - 1 - p.y, order: { ...p.order }, read: true }));
+  const odds = (line: Foe[]) => {
+    let won = 0;
+    for (let i = 0; i < 100; i++) won += Number(!meet(s.people, anyhow(s, ctx, 1000 + i * 30), line, 'light', s.taken).held);
+    return won;
+  };
+  // Hard enough to be thought about, and never hopeless.
+  const [night] = s.nights.filter((n) => n.line.filter((p) => p.on).length >= 3).concat(s.nights[0]!)
+    .map((n) => ({ n, far: Math.abs(odds(turned(n)) - EVEN) })).sort((a, b) => a.far - b.far).map((x) => x.n) as [Night];
+  clan.line = turned(night);
+  clan.beaten = [night.id];
+  ctx.tell('yours', 12, { night: night.name });
+  return clan;
+}
+
+/** Goes on with the story, if there is somebody to tell it to. Returns who comes because of it. */
+function goOn(s: Skirmish, ctx: Ctx): Clan | undefined {
+  const step = STORY[s.step];
+  if (!step) return undefined;
+  const [raids, time] = [s.raids - s.since, s.time - s.news];
+  const due = step === 'pair' ? s.recent[0] : step === 'boot' ? (raids >= BETWEEN && time >= SOON) || (raids > 0 && s.time >= EARLY) : raids >= BETWEEN && time >= GAP;
+  if (!due) return undefined;
+  s.step += 1;
+  [s.news, s.since] = [s.time, s.raids];
+  if (JOINING[step]) {
+    const { name, trait } = join(s, choose(s, ctx, JOINING[step]));
+    ctx.first('place', `seat-${s.people.length}`);
+    ctx.tell(`join-${s.people.length}`, 9, { who: name, trait: BENT_SAY[trait]! });
+    if (step !== 'pair') return undefined;
+    const onion = clanOf(s, 'onion')!;
+    onion.line = [...onion.line, plain(3, 1)];
+    // However careless they get, it is two from now on.
+    onion.easy = onion.line.map((f) => ({ ...f }));
+    return onion;
+  }
+  switch (step) {
+    case 'large': {
+      const clan = clanOf(s, 'ladle')!;
+      clan.line = [{ ...foe(2, 0, order('before', 'shove', 'step')), large: true }, ...clan.line.filter((f) => f.x !== 2 || f.y !== 0).slice(0, 4)];
+      ctx.first('place', 'large');
+      s.checks.push('large');
+      ctx.first('rule', 'check-large');
+      ctx.tell('large', 10);
+      return clan;
+    }
+    case 'goat':
+      join(s, { name: 'The goat', trait: 'goat' });
+      ctx.first('place', 'seat-goat');
+      ctx.tell('goat', 10);
+      return undefined;
+    case 'also':
+      s.also = true;
+      ctx.first('rule', 'also');
+      ctx.tell('also', 10);
+      return undefined;
+    case 'rush':
+      s.asked = 0;
+      ctx.first('rule', 'rush');
+      ctx.tell('rush', 12);
+      return undefined;
+    case 'look':
+      s.look = true;
+      return s.clans.find((c) => c.banner !== s.banner);
+    case 'offer':
+      s.offer = choose(s, ctx, ['gentle', 'stubborn', 'thrifty', 'why']);
+      ctx.tell('offer', 9, { who: s.offer.name, trait: BENT_SAY[s.offer.trait]! });
+      return undefined;
+    case 'stays':
+      s.offer = { name: 'Somebody', trait: 'stranger' };
+      ctx.tell('stays', 10);
+      return undefined;
+    case 'light':
+      return mirror(s, ctx);
+    default:
+      return add(s, ctx, step as Banner);
+  }
+}
+
+/** What a band has taken is ours again. Returns what that was, in words. */
+function giveBack(s: Skirmish, banner: Banner): string {
+  const back = THINGS.filter((t) => s.taken[t] === banner);
+  for (const t of back) delete s.taken[t];
+  return back.map((t) => THING_SAY[t]).join(' and ');
+}
+
+function arrive(s: Skirmish, ctx: Ctx) {
+  const watched = here(ctx) && !ctx.folded;
+  s.look = false;
+  const last = lastOf(s);
+  const winner = last && last.result.held === last.far ? clanOf(s, last.banner) : undefined;
+  const rushed = s.rush.length > 0;
+  // The story comes first: a habit may ask for all of them every night.
+  let clan = s.clans.length === 0 ? add(s, ctx, 'onion') : watched ? goOn(s, ctx) : undefined;
+  if (clan?.banner === 'light') [s.rush, s.kept] = [[], -1];
+  if (!clan && rushed) clan = clanOf(s, s.rush.shift()!);
+  // Once there is another light, nobody who is there can look at anything else.
+  if (!clan && watched) clan = clanOf(s, 'light');
+  if (!clan && winner && winner.banner !== 'light' && winner.wins < PROUD) clan = winner;
+  if (!clan) {
+    const known = s.clans.filter((c) => c.banner !== 'light');
+    const others = known.length > 1 ? known.filter((c) => c.banner !== s.banner) : known;
+    clan = others[ctx.roll(4, others.length)]!;
+    if (clan.wins >= PROUD) {
+      // Whoever wins every time stops trying, makes the old mistake again, and leaves somebody at home.
+      if (clan.easy.length > 2) clan.easy.pop();
+      if (clan.easy.length > 0) clan.line = clan.easy.map((f) => ({ ...f }));
+      clan.wins = 0;
+      // They have no use for what they took, either.
+      const left = giveBack(s, clan.banner);
+      ctx.tell(left === '' ? 'careless' : 'leave', left === '' ? 5 : 7, { banner: BANNER_SAY[clan.banner], things: left });
+    } else learn(s, ctx, clan);
+  }
+  s.banner = clan.banner;
+  if (s.reader) for (const f of clan.line) f.read = true;
+  s.dark = ctx.world('light', 1000) < DIM;
+  if (s.dark && ctx.first('failure', 'dim')) ctx.tell('dim', 7);
+  s.phase = 'edge';
+  // On that night nobody waits to be asked.
+  s.until = ctx.now + (here(ctx) ? (rushed ? READY : PATIENCE) : 1);
+  if (s.clans.length > 1) ctx.first('sense', 'banner');
+  s.ready = false;
+  ring(s, ctx);
+}
+
+/** Tells the habits who has come. */
+function ring(s: Skirmish, ctx: Ctx) {
+  s.rang = ctx.now;
+  // What keeps people out is of no use at the other light, so no habit is asked for it.
+  ctx.signal(isFar(s) ? 'other' : 'edge', s.banner);
+}
+
+function come(s: Skirmish, ctx: Ctx) {
+  const clan = clanOf(s, s.banner)!;
+  const past: Past = {
+    id: s.raids + 1, banner: s.banner, ours: clone(s.line), people: s.people.map((p) => ({ ...p })), theirs: theirs(s).map((f) => ({ ...f })),
+    taken: { ...s.taken }, far: isFar(s), result: trial(s),
+  };
+  clan.past = past;
+  s.latest = s.banner;
+  // What is happening comes before what has been.
+  close(s, ctx);
+  s.raids += 1;
+  s.phase = 'fight';
+  s.until = ctx.now + (here(ctx) ? past.result.beats + 2 : 1);
+}
+
+function after(s: Skirmish, ctx: Ctx) {
+  const past = lastOf(s)!;
+  const clan = clanOf(s, past.banner)!;
+  const { result } = past;
+  const seen = here(ctx);
+  const rushed = s.kept >= 0 && s.asked > 0;
+  if (!seen) {
+    s.alone += 1;
+    if (!past.far && !result.held) s.lost = (s.lost ?? 0) + 1;
+  }
+  s.phase = 'quiet';
+  s.noticed = false;
+  s.until = ctx.now + (seldom(ctx) ? RARE : seen ? LULL : LONG);
+  if (rushed) {
+    s.kept += Number(result.held);
+    if (s.rush.length === 0) {
+      const got = s.clans.filter((c) => c.past && !c.past.far && !c.past.result.held).map((c) => BANNER_SAY[c.banner]);
+      ctx.tell(s.kept === s.asked ? 'rush-all' : s.kept > 1 ? 'rush-some' : 'rush-none', 14, { kept: COUNT[s.kept]!, of: COUNT[s.asked]!, who: got.join(' and with ') });
+      if (s.kept === s.asked) ctx.first('rule', 'rush-all');
+      s.kept = -1;
+    }
+  }
+  if (s.rush.length > 0) s.until = ctx.now + READY;
+  if (seen || s.raids < 3) study(s, ctx, past, clan);
+  clan.was = shape(clan.line);
+  const seats = seatsOf(past.people, past.ours, past.taken);
+  const whose = (i: number) => past.people[seats[i] ?? -1]?.name ?? 'somebody';
+  const night = s.nights.find((n) => same(n.line, past.ours) && same(past.ours, n.line));
+  if (night) clan.met[night.id] = s.raids;
+  if (!seen && s.raids % SHIFT === 0 && s.people.length > 2) {
+    const seat = ctx.roll(5, s.people.length);
+    if (s.people[seat]!.trait !== 'goat') {
+      const next = choose(s, ctx, []);
+      const old = relieve(s, seat, next);
+      ctx.tell('home', 8, { who: next.name, old: old.name, trait: BENT_SAY[next.trait]! });
+      ctx.signal('home', `s${seat}`);
+    }
+  }
+  if (past.far) {
+    over(s, ctx, past);
+    return;
+  }
+  if (s.look) {
+    s.look = false;
+    ctx.tell(result.end === 'gone' ? 'rude' : 'looked', 8);
+    ctx.signal('held', clan.banner);
+    return;
+  }
+  s.recent.unshift(result.held);
+  if (s.recent.length > LATELY) s.recent.pop();
+  if (result.held) {
+    clan.wins = 0;
+    clan.easy = clan.line.map((f) => ({ ...f }));
+    const won = THINGS.find((t) => s.taken[t] === clan.banner);
+    const back = giveBack(s, clan.banner);
+    const kept = keep(s, ctx, past, won);
+    clan.beaten = [kept.id, ...clan.beaten.filter((id) => id !== kept.id)].slice(0, 2);
+    clan.met[kept.id] = s.raids;
+    ctx.tell(result.end === 'gone' ? 'gone' : 'bored', 3, { night: kept.name, banner: BANNER_SAY[clan.banner] }, 'edge');
+    if (back !== '') ctx.tell('back', 7, { things: back });
+    ctx.signal('held', clan.banner);
+    return;
+  }
+  clan.wins += 1;
+  ctx.first('failure', result.end);
+  ctx.tell(result.end, 9, { who: whose(result.by), banner: BANNER_SAY[clan.banner] }, 'edge');
+  if (night && clan.beaten.includes(night.id)) ctx.tell('seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
+  const thing = THINGS.find((t) => !(t in s.taken) && s.step >= NOT_YET[t] && (t !== 'goat' || past.people.some((p) => p.trait === 'goat')));
+  if (thing) {
+    s.taken[thing] = clan.banner;
+    ctx.first('failure', `lost-${thing}`);
+    ctx.tell(`take-${thing}`, 6, {}, 'edge');
+  }
+  // They came for a candle, and a candle is what they put out.
+  ctx.send('blow', 1);
+  ctx.first('sense', 'last');
+  if (s.raids > 2) ctx.first('sense', 'how');
+  ctx.signal('lost', clan.banner);
+}
+
+/** The way it goes at the other light. */
+function over(s: Skirmish, ctx: Ctx, past: Past) {
+  const { end } = past.result;
+  if (past.result.held) {
+    const clan = clanOf(s, 'light')!;
+    clan.wins += 1;
+    ctx.tell(end === 'gone' ? 'nobody' : 'stare', 8);
+    if (clan.wins === 1) ctx.tell('across', 12);
+    if (clan.wins % 3 === 0 && clan.line.length > 2) {
+      clan.line = clan.line.slice(0, -1);
+      ctx.tell('fewer', 8);
+    }
+    ctx.signal('stare');
+    return;
+  }
+  s.relit = true;
+  ctx.first('rule', 'relit');
+  const { seats } = tellAgain(past);
+  const ours = seats[past.result.by];
+  ctx.tell(end === 'taken' ? 'dark' : end === 'shot' ? 'dark-shoe' : ours === undefined ? 'dark-push' : 'dark-own', 14, ours === undefined ? {} : { who: past.people[ours]!.name });
+  ctx.tell('relit', 20);
+}
+
+/** What can be found out about how things work, in the order of its worth. */
+const FOUND: readonly (readonly [string, (t: Turn, ours: boolean) => boolean])[] = [
+  ['ceiling', (t) => t.act === 'bored'],
+  ['air', (t, ours) => ours && t.act === 'shove' && t.fate === 'nothing'],
+  ['many', (t, ours) => ours && t.fate === 'many'],
+  ['scrum', (t, ours) => !ours && t.fate === 'many'],
+  ['over', (t, ours) => !ours && t.fate === 'over'],
+  ['trap', (t, ours) => !ours && t.fate === 'tripped'],
+  ['out', (t, ours) => ours && t.fate === 'gone'],
+  ['wall', (t, ours) => !ours && t.fate === 'gone'],
+  ['friend', (t, ours) => ours && t.act === 'throw' && t.fate === 'hit' && t.to >= 0],
+];
+/** What is learnt from a fight: a word that was done to somebody, and a card somebody stood next to. */
+function study(s: Skirmish, ctx: Ctx, past: Past, clan: Clan) {
+  const { told } = tellAgain(past);
+  const first = seatsOf(past.people, past.ours, past.taken).length;
+  const learnt = told.turns.find((t) => t.act !== 'rise' && t.act !== 'fallen' && t.act !== 'bored' && !s.acts.includes(t.act)
+    && (t.who >= first ? (t.to >= 0 && t.to < first) || t.fate === 'candle' || clan.was === '' || !['shove', 'throw', 'swap'].includes(t.act) : t.bent !== undefined));
+  // What is merely seen is learnt only once there is something to do with it.
+  if (learnt && (s.raids > 1 || learnt.act === 'shove')) {
+    const act = learnt.act as Act;
+    s.acts.push(act);
+    ctx.first('rule', `act-${act}`);
+    ctx.tell(`word-${act}`, 8, { word: ACT_SAY[act] });
+  } else if (s.raids === 1 && !s.acts.includes('shove')) s.acts.push('shove');
+  const end = told.frames.at(-1)!;
+  let asked = false;
+  clan.line.forEach((f, k) => {
+    // Read out is not yet stood next to: that is how a question is learnt.
+    if (f.read && !s.reader) return;
+    if ( past.people.some((p, i) => p.trait === 'stranger' && past.ours[i]?.on)) f.read = true;
+    const met = told.frames.some((fr) => {
+      const it = fr[first + k]!;
+      return !it.gone && fr.some((o, i) => i < first && !o.gone && Math.abs(o.x - it.x) + Math.abs(o.y - it.y) === 1 && end[i]!.down === 0 && !end[i]!.gone);
+    });
+    if (!met) return;
+    f.read = true;
+    if (asked || s.raids < 2 || s.checks.includes(f.order.if)) return;
+    asked = true;
+    s.checks.push(f.order.if);
+    ctx.first('rule', `check-${f.order.if}`);
+    ctx.tell('card', 7, { word: THEY_ASK[f.order.if], where: SIDES[past.theirs[k]!.x]! });
+  });
+  // What was read stays read when the fight is gone through again.
+  clan.line.forEach((f, k) => { if (f.read && past.theirs[k]) past.theirs[k].read = true; });
+  // How things work is found out one thing at a time, by its happening.
+  for (const [what, find] of FOUND) {
+    const t = told.turns.find((x) => find(x, x.who < first));
+    if (!t || !ctx.first('rule', `found-${what}`)) continue;
+    const name = (i: number) => (i >= 0 && i < first ? past.people[seatsOf(past.people, past.ours, past.taken)[i]!]!.name : 'one of them');
+    ctx.tell(`found-${what}`, 8, { who: name(t.who), to: name(t.to) });
+    break;
+  }
+  for (const t of told.turns) if (t.bent && t.who < first && ctx.first('rule', `bent-${t.bent}`)) {
+    ctx.tell(`bent-${t.bent}`, 8, { who: past.people[seatsOf(past.people, past.ours, past.taken)[t.who]!]!.name });
+    break;
+  }
+}
+
+/** The nights that come to mind: what sent somebody home last, and what was of use lately. Newest last. */
+export function recalled(s: Skirmish): Night[] {
+  const last = (n: Night) => s.clans.some((c) => c.beaten[0] === n.id);
+  return [...s.nights].sort((a, b) => Number(last(b)) - Number(last(a)) || b.used - a.used).slice(0, KNOWN).sort((a, b) => a.id - b.id);
+}
+/** What a night is called in a line, and by a habit. */
+export const sayNight = (n: Pick<Night, 'name'>): string => (n.name.startsWith('the night of') || !n.name.startsWith('the night ') ? `as on ${n.name}` : `as when ${n.name.slice('the night '.length)}`);
+/** A night as an argument. It carries its name, so that a habit can be named after it. */
+export const nightArg = (n: Night): string => `n${n.id}:${sayNight(n)}`;
+
+/** Remembers how everybody stood, under a name for what they did. */
+function keep(s: Skirmish, ctx: Ctx, past: Past, won?: Thing): Night {
+  const old = s.nights.find((n) => same(n.line, past.ours) && same(past.ours, n.line));
+  if (old) {
+    old.used = s.raids;
+    return old;
+  }
+  ctx.first('sense', 'known');
+  return store(s, namesOf(past, won), past.ours, past.banner);
+}
+
+/** Under the first of these names that no other night has. */
+function store(s: Skirmish, names: readonly string[], line: readonly Spot[], banner: Banner): Night {
+  if (s.nights.length >= KEEP) {
+    const known = recalled(s);
+    s.nights.splice(s.nights.indexOf(s.nights.filter((n) => !known.includes(n)).reduce((a, b) => (b.used < a.used ? b : a))), 1);
+  }
+  const name = names.find((x) => !s.nights.some((n) => n.name === x))!;
+  const night: Night = { id: s.nextNight++, name, line: clone(line), used: s.raids, banner };
+  s.nights.push(night);
+  return night;
+}
+/** The visit that went badly and would not have, as they stand now: the one that is open, or else the last. */
+const awake = (s: Skirmish): Past | undefined =>
+  s.clans.map((c) => c.past).filter((p): p is Past => !!p && !p.far && !p.result.held && against(s, p)).sort((a, b) => Number(b.banner === s.plan) - Number(a.banner === s.plan) || b.id - a.id)[0];
+
+/** What a night is called when nobody did anything to speak of. */
+const NIGHTS: Record<Banner, { of: string; say: readonly string[] }> = {
+  onion: { of: 'onion', say: ['the night it smelt of onions', 'the night everybody cried a little'] },
+  boot: { of: 'boot', say: ['the night with one boot over', 'the night they hopped home'] },
+  ladle: { of: 'ladle', say: ['the night of the dent', 'the night something was served'] },
+  goose: { of: 'goose', say: ['the night of the feathers', 'the night something hissed'] },
+  pillow: { of: 'pillow', say: ['the night everybody slept well', 'the night of the yawning'] },
+  light: { of: 'other light', say: [] },
+};
+
+const LENGTHS = ['long', 'short', 'other'];
+const AIRS = ['cold', 'loud', 'wet', 'windy', 'still', 'dark', 'warm'];
+/** More names for one kind of night than nights are remembered. They differ at the front, as a phone cuts off the end. */
+const kinds = (of: string): string[] => [...LENGTHS, ...AIRS, ...LENGTHS.flatMap((a) => AIRS.map((b) => `${a} ${b}`))].map((x) => `the ${x} night ${of}`);
+
+/** A name inside a sentence. Only the goat has one that begins with an article. */
+const midway = (name: string) => name.replace(/^The /, 'the ');
+/** What tells a line-up that was worked out too late from how they stood that night. */
+const changes = (s: Skirmish, past: Past): string[] => s.line.flatMap((p, i) => {
+  const [was, who] = [past.ours[i], midway(s.people[i]!.name)];
+  if (!p.on) return was?.on ? [`the night ${who} sat down`] : [];
+  if (!was?.on) return [`the night ${who} stood up`];
+  const part = (['do', 'else', 'do2'] as const).find((k) => p.order[k] && p.order[k] !== was.order[k]);
+  return [
+    ...(p.x !== was.x || p.y !== was.y ? [`the night ${who} stood ${p.y === DEEP - 1 ? 'by the candle' : p.x === was.x ? p.y < was.y ? 'further out' : 'further in' : SIDES[p.x]!}`] : []),
+    ...(part ? [`the night ${who} was told to ${ACT_SAY[p.order[part]!]}`] : p.order.if !== was.order.if || p.order.if2 !== was.order.if2 ? [`the night ${who} was asked something else`] : []),
+  ];
+});
+
+/** What a night can be called, best first. */
+function namesOf(past: Past, won?: Thing): string[] {
+  const { told, seats } = tellAgain(past);
+  const first = seats.length;
+  const who = (i: number) => midway(past.people[seats[i]!]!.name);
+  const names: string[] = won ? [`the night of ${THING_SAY[won]}`] : [];
+  const add = (rank: number, name: string) => ranked.push([rank, name]);
+  const ranked: [number, string][] = [];
+  for (const t of told.turns) {
+    const mine = t.who < first;
+    if (mine && t.bent) add(0, `the night ${who(t.who)} ${{ afraid: 'thought again', stubborn: 'would not', restless: 'went for a walk', gentle: 'said excuse me', thrifty: 'kept the shoe', why: 'asked why', hungry: 'was hungry', goat: 'was a goat' }[t.bent] ?? 'was no help'}`);
+    if (!mine && t.fate === 'tripped' && t.to < first) add(1, `the night ${who(t.to)} lay down`);
+    if (!mine && t.fate === 'tripped' && t.to >= first) add(2, 'the night they fell over each other');
+    if (mine && t.fate === 'both') add(2, `the night ${who(t.who)} got two at once`);
+    if (mine && t.fate === 'hit') add(t.to < first ? 0 : 4, t.to < first ? `the night ${who(t.who)} hit ${who(t.to)}` : `the night of ${who(t.who)}’s shoe`);
+    if (mine && t.act === 'swap' && t.fate === 'moved') add(3, `the night ${who(t.who)} changed places`);
+    if (mine && t.act === 'help' && t.fate === 'up') add(3, `the night ${who(t.who)} picked ${who(t.to)} up`);
+    if (mine && t.fate === 'gone') add(5, `the night ${who(t.who)} showed one of them out`);
+    if (!mine && t.fate === 'braced' && t.to < first) add(6, `the night ${who(t.to)} held on`);
+    if (mine && t.fate === 'moved' && t.act === 'shove') add(8, `the night ${who(t.who)} shoved`);
+  }
+  const events = [...new Set(ranked.sort((a, b) => a[0] - b[0]).map((x) => x[1]))];
+  names.push(...events, 'the night nothing happened');
+  // Two things that happened tell it from other nights as well as one that never did.
+  for (const a of events) for (const b of events)
+    if (a < b && !b.startsWith('the night of') && !a.startsWith('the night of') && a.length + b.length < 50) names.push(`${a} and ${b.slice('the night '.length)}`);
+  const { say } = NIGHTS[past.banner];
+  return [...names, ...say, ...kinds(`of the ${NIGHTS[past.banner].of}`)];
+}
+
+/** Which night a habit means. */
+const WHICH: Record<string, { say: string; pick(s: Skirmish, clan: Clan | undefined): Night | undefined }> = {
+  '@last': { say: 'as when these last went home', pick: (s, clan) => s.nights.find((n) => n.id === clan?.beaten[0]) },
+  '@before': { say: 'as the time before that', pick: (s, clan) => s.nights.find((n) => n.id === clan?.beaten[1]) },
+  '@draft': { say: 'as you last worked it out, whoever it was for', pick: (s) => (s.draft ? { id: 0, name: '', line: s.draft, used: 0, banner: '' } : undefined) },
+  '@long': {
+    say: 'as these have not seen for longest',
+    pick: (s, clan) => {
+      const met = clan?.met ?? {};
+      return recalled(s).reduce<Night | undefined>((a, b) => (!a || (met[b.id] ?? 0) < (met[a.id] ?? 0) ? b : a), undefined);
+    },
+  },
+};
+const nightOf = (s: Skirmish, as: string, clan = clanOf(s, s.banner)): Night | undefined => (as.startsWith('n') ? s.nights.find((n) => n.id === Number.parseInt(as.slice(1), 10)) : WHICH[as]?.pick(s, clan));
+
+const again = (s: Skirmish) => {
+  const p = lastOf(s);
+  return p && { p, ...tellAgain(p) };
+};
+/** Whether a hand has just been at it. What it did is not undone behind its back. */
+const busy = (s: Skirmish, ctx: Ctx) => ctx.habit !== 0 && ctx.now < s.hand + BUSY;
+/** Nobody goes through an old visit any more. What was changed on the way is still not undone at once. */
+function close(s: Skirmish, ctx: Ctx) {
+  if (s.plan) s.hand = Math.min(s.hand, ctx.now - BUSY / 2);
+  delete s.plan;
+}
+/** `was` is how they stood, for a hand that called a night: those are not lost anyway. */
+function think(s: Skirmish, ctx: Ctx, was?: readonly Spot[]) {
+  if (ctx.habit !== 0) return;
+  [s.hand, s.ready] = [Math.max(s.hand, ctx.now), false];
+  const old = was ?? s.draft;
+  const turned = old && s.clans.length > 1 && s.clans.find(({ past: p }) => p && !p.far && against(s, p, old) !== against(s, p));
+  if (turned && ctx.first('rule', 'hem')) ctx.tell(against(s, turned.past!) ? 'hem-green' : 'hem-red', 9, { banner: BANNER_SAY[turned.banner] });
+  if (!was) s.draft = clone(s.line);
+}
+/** Every band that has been here would have gone home, as they stand now. */
+function sound(s: Skirmish, ctx: Ctx) {
+  const all = s.clans.flatMap((c) => (c.past && !c.past.far ? [c.past] : []));
+  if (all.length < 2 || !all.every((p) => against(s, p))) return;
+  ctx.first('sense', 'holds');
+  if (ctx.first('rule', `sound-${all.length}`)) ctx.tell('sound', 9);
+}
+/** Whom a habit means by it. */
+const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
+  '@fell': {
+    say: 'whoever fell first',
+    pick(s) {
+      const a = again(s);
+      for (const f of a?.told.frames ?? []) for (let i = 0; i < a!.seats.length; i++) if (f[i]!.down > 0 || f[i]!.gone) return a!.seats[i]!;
+      return -1;
+    },
+  },
+  '@idle': {
+    say: 'whoever had least to do',
+    pick(s) {
+      const a = again(s);
+      if (!a) return -1;
+      const busy = a.seats.map((_, i) => a.told.turns.filter((t) => (t.who === i || t.to === i) && t.to >= 0).length);
+      return a.seats[busy.indexOf(Math.min(...busy))] ?? -1;
+    },
+  },
+  '@middle': { say: 'whoever stands before the candle', pick: (s) => s.line.reduce((a, p, i) => (p.on && p.x === MIDDLE && (a < 0 || p.y > s.line[a]!.y) ? i : a), -1) },
+};
+const seatOf = (s: Skirmish, who: string) => (who.startsWith('s') ? Number(who.slice(1)) : (WHOM[who]?.pick(s) ?? -1));
+/** Where a habit means. */
+const WHERE: Record<string, { say: string; pick(s: Skirmish): [number, number] }> = {
+  '@candle': { say: 'right before the candle', pick: () => [MIDDLE, DEEP - 2] },
+  '@through': {
+    say: 'where they got through',
+    pick(s) {
+      const a = again(s);
+      const by = a?.p.result.end === 'blown' ? a.told.frames.at(-2)?.[a.p.result.by] : undefined;
+      return by && by.y >= OURS ? [by.x, by.y] : [MIDDLE, DEEP - 2];
+    },
+  },
+};
+const ROWS = ['in front', 'in the second row', 'beside the candle'] as const;
+const PLACES = ['far left', 'left', 'in the middle', 'right', 'far right'] as const;
+const CELLS: readonly Option[] = [3, 4, 5].flatMap((y) => [0, 1, 2, 3, 4].map((x) => ({ value: `c${x}${y}`, say: `${ROWS[y - 3]}, ${PLACES[x]}` })))
+  .filter((o) => o.value !== `c${MIDDLE}${DEEP - 1}`);
+const whoOptions = (s: Skirmish, forHabit: boolean): readonly Option[] => [
+  ...(forHabit ? Object.entries(WHOM).map(([value, { say }]) => ({ value, say })) : []), ...s.people.map((p, i) => ({ value: `s${i}`, say: p.name })),
+];
+/** Another word on a card, as an order to change it. */
+const sayWord = (word: string): string => {
+  const [part, to] = word.split(':') as [keyof Order, string];
+  if (to === 'none') return 'to forget the second half';
+  const say = part === 'if' || part === 'if2' ? CHECK_SHORT[to as Check] : ACT_SAY[to as Act];
+  return { do: `to ${say}`, else: `to ${say} otherwise`, if: `to ask if ${say}`, if2: `or else if ${say}`, do2: `or else to ${say}` }[part];
+};
+const wordOptions = (part: keyof Order, all: readonly string[]): Option[] => all.map((x) => ({ value: `${part}:${x}`, say: sayWord(`${part}:${x}`) }));
+const change = (o: Order, word: string): Order | undefined => {
+  const [part, to] = word.split(':') as [keyof Order, never];
+  if (o[part] === to) return undefined;
+  if (part !== 'if2' && part !== 'do2') return { ...o, [part]: to };
+  // A second if is never without a second then.
+  if (to === 'none') {
+    const { if2, do2: _, ...rest } = o;
+    return if2 ? rest : undefined;
+  }
+  return { if2: 'always', do2: 'wait', ...o, [part]: to };
+};
+const cellOf = (s: Skirmish, to: string): [number, number] => WHERE[to]?.pick(s) ?? [Number(to[1]), Number(to[2])];
+
+/** How well they are kept out. */
+const well = (s: Skirmish): number => (s.recent.length === 0 ? 1000
+  : Math.max(0, Math.floor((s.recent.filter(Boolean).length * 850) / s.recent.length) + 150 - Object.keys(s.taken).length * 30));
+const HOW: Record<string, string> = { blown: 'somebody walking in', knocked: 'one of your own, pushed', rolled: 'one of your own, lying down', shot: 'a shoe' };
+const yesNo = (yes: string, no: string): (() => readonly Option[]) => () => [{ value: 'yes', say: yes }, { value: 'no', say: no }];
+
+export const skirmish: Pastime<Skirmish> = {
+  id: 'skirmish',
+  no: 5,
+  name: 'Skirmish',
+  v: 1,
+
+  begin(ctx) {
+    const s: Skirmish = {
+      people: [], line: [], nights: [], clans: [], phase: 'quiet', banner: 'onion', until: 0, latest: '', acts: ['wait'], checks: ['before', 'always'],
+      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false,
+    };
+    join(s, choose(s, ctx, ['looks', 'sings', 'counts', 'tells']));
+    s.line[0] = { on: true, x: MIDDLE, y: OURS, order: order('before', 'wait', 'wait') };
+    ctx.tell('begin', 9, { who: s.people[0]!.name });
+    arrive(s, ctx);
+    return s;
+  },
+
+  beat(s, ctx) {
+    const company = here(ctx);
+    if (company) {
+      s.time += 1;
+      if (s.alone > 1) {
+        // Whoever comes back finds something new at the edge of the light.
+        s.news = s.time - GAP;
+        // Whatever was going on without them is over first.
+        if (s.phase === 'fight') after(s, ctx);
+        const lost = s.lost ?? 0;
+        ctx.tell('morning', 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '' });
+        [s.phase, s.until] = ['quiet', ctx.now];
+      }
+      s.alone = 0;
+      delete s.lost;
+      const free = s.hand + BUSY;
+      // While a hand is busy nobody comes, but for the night on which nobody was to be given the time.
+      if (s.phase !== 'fight' && ctx.now < free && s.kept < 0) s.until = Math.max(s.until, free + LULL);
+      // Whoever turns out to be there after all does not wait as long as nobody would.
+      if (s.phase === 'edge' || (s.phase === 'quiet' && !ctx.folded)) s.until = Math.min(s.until, Math.max(ctx.now, free) + (s.phase === 'edge' ? PATIENCE : LULL));
+      // Once more for a habit that a hand was in the way of, and for one that has only been written since.
+      if (s.phase === 'edge' && !s.ready && ((ctx.now >= free && s.rang < free) || s.rang <= ctx.written)) ring(s, ctx);
+      if (s.phase === 'quiet' && !s.noticed && !s.relit && s.until - ctx.now <= LULL - QUIET) {
+        s.noticed = true;
+        ctx.signal('quiet');
+      }
+    }
+    if (ctx.now >= s.until) {
+      // Until somebody has looked who struck the match, there is nothing else to look at.
+      if (s.phase === 'quiet' && s.relit && company) return 1;
+      if (s.phase === 'quiet') arrive(s, ctx);
+      else if (s.phase === 'edge') come(s, ctx);
+      else after(s, ctx);
+    }
+    return company ? 1 : seldom(ctx) ? 60 : 10;
+  },
+
+  signals: {
+    edge: { say: 'they are at the edge of the light' },
+    held: { say: 'they have gone home' },
+    lost: { say: 'they have got through' },
+    quiet: { say: 'nobody comes' },
+    other: { say: 'there is a light where they come from' },
+    stare: { say: 'nobody has moved' },
+    home: { say: 'one of yours has gone home' },
+  },
+
+  senses: {
+    banner: {
+      say: 'their banner', read: (s) => (s.dark ? 'dark' : s.banner), show: (v) => BANNER_SAY[v as Banner] ?? 'too far in the dark to see',
+      options: (s) => BANNERS.filter((b) => clanOf(s, b)).map((value) => ({ value, say: BANNER_SAY[value] })),
+    },
+    last: { say: 'the candle, the last time,', read: (s) => (s.recent[0] === false ? 'no' : 'yes'), show: (v) => (v === 'yes' ? 'still burning' : 'put out'), options: yesNo('still burning', 'put out') },
+    how: {
+      say: 'what put it out', read: (s) => lastOf(s)?.result.end ?? '', show: (v) => HOW[String(v)] ?? 'nothing', options: () => Object.entries(HOW).map(([value, say]) => ({ value, say })),
+    },
+    holds: {
+      say: 'what you would keep out', show: (v) => `${['no', 'one', 'two', 'three', 'four', 'five'][Number(v)]} ${v === 1 ? 'band' : 'bands'}`, read: (s) => s.clans.filter((c) => c.past && !c.past.far && against(s, c.past)).length, steps: [1, 2, 3, 4, 5],
+    },
+    known: {
+      say: 'the way they stand', read: (s) => { const c = clanOf(s, s.banner); return c && c.was === shape(c.line) ? 'yes' : 'no'; },
+      show: (v) => (v === 'yes' ? 'the same as last time' : 'new'), options: yesNo('the same as last time', 'new'),
+    },
+  },
+
+  deeds: {
+    tell: {
+      say: 'tell {who} {what}', called: ({ who = '', what }) => (WHOM[who] && what ? `tell ${WHOM[who].say} ${sayWord(what)}` : ''), chore: 'telling people what to do', answers: 'lost', light: true,
+      slots: [
+        { name: 'who', options: whoOptions },
+        {
+          name: 'what',
+          // What was learnt last is what somebody would think of first.
+          options: (s, forHabit) => [
+            ...wordOptions('do', forHabit ? [...s.acts].reverse() : s.acts),
+            ...(s.checks.length > 1 ? [...wordOptions('else', s.acts), ...wordOptions('if', s.checks)] : []),
+            ...(s.also ? [...wordOptions('if2', s.checks), ...wordOptions('do2', s.acts), ...wordOptions('if2', ['none'])] : []),
+          ],
+        },
+      ],
+      can(s, args: Args, ctx) {
+        if (busy(s, ctx)) return false;
+        const spot = s.line[seatOf(s, args.who ?? '')];
+        return s.acts.length > 1 && !!spot && s.people[seatOf(s, args.who ?? '')]!.trait !== 'goat' && !!change(spot.order, args.what ?? '');
+      },
+      act(s, args, ctx) {
+        const spot = s.line[seatOf(s, args.who ?? '')]!;
+        spot.order = change(spot.order, args.what ?? '')!;
+        think(s, ctx);
+        sound(s, ctx);
+        return true;
+      },
+    },
+    same: {
+      say: 'tell {who} the same as {as}', chore: 'telling people the same thing', light: true,
+      slots: [{ name: 'who', options: whoOptions }, { name: 'as', options: whoOptions }],
+      can(s, args, ctx) {
+        if (busy(s, ctx)) return false;
+        const [to, from] = [seatOf(s, args.who ?? ''), seatOf(s, args.as ?? '')];
+        return s.people.length > 1 && to !== from && [to, from].every((i) => s.people[i] && s.people[i]!.trait !== 'goat')
+          && JSON.stringify(s.line[to]!.order) !== JSON.stringify(s.line[from]!.order);
+      },
+      act(s, args, ctx) {
+        s.line[seatOf(s, args.who ?? '')]!.order = { ...s.line[seatOf(s, args.as ?? '')]!.order };
+        think(s, ctx);
+        sound(s, ctx);
+        return true;
+      },
+    },
+    place: {
+      say: 'put {who} {to}', called: ({ who = '', to = '' }) => (WHOM[who] ? `put ${WHOM[who].say} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}` : ''), chore: 'telling people where to stand', light: true,
+      slots: [
+        { name: 'who', options: whoOptions },
+        {
+          name: 'to',
+          options: (_, forHabit) => [
+            ...(forHabit ? Object.entries(WHERE).map(([value, { say }]) => ({ value, say })) : []), ...CELLS, { value: 'wall', say: 'by the wall' },
+          ],
+        },
+      ],
+      can(s, args, ctx) {
+        const spot = s.line[seatOf(s, args.who ?? '')];
+        if (busy(s, ctx) || !spot || s.people.length < 2) return false;
+        if (args.to === 'wall') return spot.on && s.line.filter((p) => p.on).length > 1;
+        const [x, y] = cellOf(s, args.to ?? '');
+        return !(spot.on && spot.x === x && spot.y === y);
+      },
+      act(s, args, ctx) {
+        const spot = s.line[seatOf(s, args.who ?? '')]!;
+        if (args.to === 'wall') {
+          spot.on = false;
+          think(s, ctx);
+          sound(s, ctx);
+          return true;
+        }
+        const [x, y] = cellOf(s, args.to ?? '');
+        const other = s.line.find((p) => p.on && p.x === x && p.y === y);
+        // Whoever stood there takes the place that is left.
+        if (other) spot.on ? ([other.x, other.y] = [spot.x, spot.y]) : (other.on = false);
+        [spot.x, spot.y, spot.on] = [x, y, true];
+        think(s, ctx);
+        sound(s, ctx);
+        return true;
+      },
+    },
+    stand: {
+      say: 'stand {as}', chore: 'standing as they did', answers: 'edge', tires: 4,
+      called: (args) => `stand ${WHICH[args.as ?? '']?.say ?? args.as?.split(':')[1] ?? ''}`.trim(),
+      starts: () => ({ as: '@long' }),
+      slots: [{
+        name: 'as',
+        options: (s, forHabit) => [
+          ...(forHabit ? Object.entries(WHICH).map(([value, { say }]) => ({ value, say })) : []),
+          ...(forHabit ? s.nights : recalled(s)).map((n) => ({ value: nightArg(n), say: sayNight(n) + (forHabit && n.banner !== '' ? ` (${n.banner})` : '') })).reverse(),
+        ],
+      }],
+      fits: (s, args) => [
+        ...['@long', '@before', '@last'].filter((k) => WHICH[k]!.pick(s, clanOf(s, s.banner)) === nightOf(s, args.as ?? '')).map((k) => `as=${k}`), `as=${args.as}`,
+      ],
+      can(s, args, ctx) {
+        const night = nightOf(s, args.as ?? '');
+        // A habit that finds everybody standing as they should has seen to it all the same.
+        return (s.nights.length > 1 || args.as === '@draft') && !!night && !busy(s, ctx) && (!same(night.line, s.line) || (ctx.habit !== 0 && s.phase === 'edge'));
+      },
+      act(s, args, ctx) {
+        const night = nightOf(s, args.as ?? '')!;
+        const was = s.line;
+        s.line = s.people.map((_, i) => {
+          const spot = night.line[i];
+          return spot ? { ...spot, order: { ...spot.order } } : { ...s.line[i]!, on: false };
+        });
+        think(s, ctx, was);
+        if (s.phase !== 'edge') return true;
+        // They can see that somebody has got ready, and do not wait to be asked.
+        if (ctx.habit !== 0) {
+          [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
+          const card = args.as ?? '';
+          const old = s.uses[card];
+          s.uses[card] = { n: old && s.raids - old.at < FORGET ? old.n + 1 : 1, at: s.raids };
+          for (const [key, use] of Object.entries(s.uses)) if (s.raids - use.at >= FORGET) delete s.uses[key];
+          clanOf(s, s.banner)!.card = card;
+        }
+        night.used = Math.max(night.used, s.raids);
+        return trial(s).held !== isFar(s);
+      },
+    },
+    come: {
+      say: 'let them come', answers: 'edge', light: true,
+      can: (s, _, ctx) => s.phase === 'edge' && !busy(s, ctx),
+      act(s, _, ctx) {
+        come(s, ctx);
+        return lastOf(s)!.result.held !== isFar(s);
+      },
+    },
+    call: {
+      say: 'show them a light', answers: 'quiet', tires: 8,
+      // A hand that reaches for it is there, whatever the clock thinks.
+      can: (s, _, ctx) => s.phase === 'quiet' && !s.relit && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
+      act(s, _, ctx) {
+        arrive(s, ctx);
+        return true;
+      },
+    },
+    end: {
+      say: 'see how it ends', light: true,
+      can: (s) => s.phase === 'fight' && s.raids > 2,
+      act(s, _, ctx) {
+        after(s, ctx);
+        return true;
+      },
+    },
+    soup: {
+      say: 'offer them soup', handOnly: true, light: true,
+      can: (s) => s.look && s.phase === 'edge',
+      act(s, _, ctx) {
+        s.look = false;
+        s.phase = 'quiet';
+        s.noticed = false;
+        s.until = ctx.now + LULL;
+        const check = CHECKS.find((c) => !s.checks.includes(c));
+        if (check) {
+          s.checks.push(check);
+          ctx.first('rule', `check-${check}`);
+        }
+        ctx.tell(check ? 'soup' : 'soup-only', 9, check ? { word: CHECK_SAY[check] } : {});
+        return true;
+      },
+    },
+    all: {
+      say: 'ask them all at once',
+      can: (s, _, ctx) => s.asked >= 0 && s.phase !== 'fight' && s.rush.length === 0 && !clanOf(s, 'light') && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
+      act(s, _, ctx) {
+        s.rush = s.clans.filter((c) => c.banner !== 'light').map((c) => c.banner);
+        s.asked = s.rush.length;
+        s.kept = 0;
+        arrive(s, ctx);
+        return true;
+      },
+    },
+    keep: {
+      say: 'remember this', light: true,
+      can: (s) => s.clans.length > 1 && !s.nights.some((n) => same(n.line, s.line) && same(s.line, n.line)) && awake(s) !== undefined,
+      act(s) {
+        const past = awake(s)!;
+        const kept = `${BANNER_SAY[past.banner]} kept you awake`;
+        store(s, [`the night ${kept}`, ...changes(s, past), ...kinds(kept)], s.line, past.banner);
+        return true;
+      },
+    },
+    plan: {
+      // Only the page knows when an old visit is open, so it is never offered. Without a banner it is closed again.
+      say: 'go through it again{of}', handOnly: true, light: true, slots: [{ name: 'of', options: () => [] }],
+      can: (s, args) => (args.of ? !!clanOf(s, args.of as Banner)?.past : !!s.plan),
+      act(s, args, ctx) {
+        if (args.of) [s.plan, s.hand, s.ready] = [args.of as Banner, ctx.now + PLAN, false];
+        else close(s, ctx);
+        return true;
+      },
+    },
+    relieve: {
+      say: 'let {new} stand for {who}', handOnly: true, light: true,
+      slots: [
+        { name: 'new', options: (s) => (s.offer ? [{ value: s.offer.name, say: s.offer.name }] : []) },
+        { name: 'who', options: (s) => whoOptions(s, false) },
+      ],
+      can: (s, args) => s.offer !== null && args.new === s.offer.name && !!s.people[seatOf(s, args.who ?? '')] && s.people[seatOf(s, args.who ?? '')]!.trait !== 'goat',
+      act(s, args, ctx) {
+        const who = s.offer!;
+        const old = relieve(s, seatOf(s, args.who ?? ''), who);
+        s.offer = null;
+        ctx.tell('relieved', 6, { who: who.name, old: old.name });
+        return true;
+      },
+    },
+    hat: {
+      say: 'give it a hat', handOnly: true, light: true,
+      can: (s) => s.offer?.trait === 'stranger',
+      act(s, _, ctx) {
+        s.offer = null;
+        s.reader = true;
+        for (const c of s.clans) for (const f of [...c.line, ...(c.past?.theirs ?? [])]) f.read = true;
+        ctx.first('rule', 'reader');
+        ctx.tell('hat', 9);
+        return true;
+      },
+    },
+    thank: {
+      say: 'say you are enough', handOnly: true, light: true,
+      can: (s) => s.offer !== null,
+      act(s, _, ctx) {
+        ctx.tell('thanked', 5, { who: s.offer!.name });
+        s.offer = null;
+        return true;
+      },
+    },
+    look: {
+      say: 'look who struck the match', handOnly: true, light: true,
+      can: (s, _, ctx) => s.relit && !ctx.folded,
+      act(s, _, ctx) {
+        ctx.tell('them', 24);
+        s.relit = false;
+        // After that nobody has much heart for it.
+        s.until = ctx.now + RARE;
+        ctx.crack();
+        return true;
+      },
+    },
+  },
+
+  gives: { pressure: (s) => 1000 - well(s) },
+
+  fares: {
+    read: well,
+    by: 'how often the candle stayed lit, and what they took',
+    say: (mean) => (mean < 250 ? 'They came and went as they pleased.' : mean < 500 ? 'More often than not, they got through.'
+      : mean < 750 ? 'They were kept out, mostly.' : 'They might as well have stayed at home.'),
+  },
+
+  tales,
+};
