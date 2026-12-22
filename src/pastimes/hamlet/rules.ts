@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Option, Pastime } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Option, Pastime, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded or when nobody has been here for an hour. */
 const DAY = 20;
@@ -199,6 +199,13 @@ export const TRAIT_SAY: Record<Trait, string> = {
   hungry: 'is always hungry', gentle: 'is gentle with things', sings: 'sings', why: 'asks why',
   tells: 'cannot keep a secret', restless: 'cannot sit still', stubborn: 'will not be told twice', goat: 'is a goat',
 };
+/** Begins “if … is like the one it is about”. */
+const WAY: Record<Trait, string> = {
+  looks: 'looking up', thrifty: 'throwing nothing away', counts: 'counting everything', afraid: 'being afraid of the dark',
+  hungry: 'always being hungry', gentle: 'being gentle with things', sings: 'singing', why: 'asking why',
+  tells: 'not keeping a secret', restless: 'not sitting still', stubborn: 'having to be told twice', goat: 'being a goat',
+};
+const LIKE = ['like the one it is about', 'not like the one it is about'];
 const WAS: Record<Trait, string> = {
   looks: 'looked up', thrifty: 'threw nothing away', counts: 'counted everything', afraid: 'was afraid of the dark',
   hungry: 'was hungry', gentle: 'was gentle with things', sings: 'sang', why: 'asked why', tells: 'told everyone everything',
@@ -1314,8 +1321,8 @@ export const hamlet: Pastime<Hamlet> = {
     gave: { say: 'what was last left on the post', read: (s) => s.gave, options: () => GIFTS },
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
-      say: `whether the one it is about ${TRAIT_SAY[t]}`, read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
-      options: () => [{ value: 'yes', say: 'yes' }, { value: 'no', say: 'no' }],
+      say: WAY[t], read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
+      show: (v: Value) => LIKE[v === 'yes' ? 0 : 1]!, options: () => ['yes', 'no'].map((value, i) => ({ value, say: LIKE[i]! })),
     }])),
     ...Object.fromEntries((['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'] as const).map((x) => [`at-${x}`, {
       say: `the number at ${PLACE_SAY[x]}`, read: (s: Hamlet) => working(s, x).length, steps: [1, 2, 3, 4, 5, 6, 8],
