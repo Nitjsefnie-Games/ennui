@@ -79,7 +79,7 @@ function caption(s: Hamlet, at: Place): string {
   const n = Math.max(1, s.people.length);
   if (at === 'field') return enough(s.grain, 'sacks', s.grain / (n * 10));
   if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7));
-  if (at === 'edge') return s.people.some((p) => p.at === at) ? 'gone to ask' : '';
+  if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? 'gone to ask' : '';
   if (lostAt(s, at)) return 'nobody knows how';
   return s.holy === at ? 'holy, some days' : '';
 }
@@ -99,6 +99,22 @@ function about(life: Life, at: Place | ''): string {
     case 'shrine': return 'They decide here what is holy. Now and then two people make up.';
     case 'edge': return s.customs.includes('post') ? 'Whoever you put here goes out to ask, and is back in a week with somebody.' : 'A post. This is where the light stops.';
   }
+}
+
+/** What there is to decide, for whoever looks up after the narrator has moved on. */
+function pending(s: Hamlet): string {
+  const name = (id: number) => s.people.find((p) => p.id === id)?.name;
+  switch (s.choice) {
+    case 'bees': return `There are bees at ${PLACE_SAY[s.spot]}.`;
+    case 'flood': return 'There is a river at the end of the Field, waiting to be told.';
+    case 'stone': return `There is a stone with writing on it at ${PLACE_SAY[s.spot]}.`;
+    case 'theatre': return 'They are playing you, in shadows, and it is nearly the end.';
+    case 'twins': return `Nobody can tell ${name(s.pair[0]!) ?? 'one'} from ${name(s.pair[1]!) ?? 'the other'}.`;
+    case 'choir': return 'They sing at night, all of them, on one note.';
+    case 'beloved': return `Everybody is in love with ${name(s.about) ?? 'somebody who is no longer here'}.`;
+    case 'statue': return 'There is a very large straw hand, upwind.';
+  }
+  return '';
 }
 
 const YEARS = ['a child', 'young', 'grown', 'getting on', 'old'] as const;
@@ -135,7 +151,7 @@ export const hamletView: View = {
   describe(life) {
     const s = state(life);
     const at = (x: Place | '') => s.people.filter((p) => p.at === x).map((p) => p.name).join(', ');
-    return [weather(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+    return [weather(s), pending(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
 
@@ -257,7 +273,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me ? portrait(s, me) : asked !== undefined ? [about(life, asked), ''] : [weather(s), ''];
+      const [first, rest] = me ? portrait(s, me) : asked !== undefined ? [about(life, asked), ''] : [weather(s), pending(s)];
       const say = `${me?.name ?? ''}|${first}|${rest}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
