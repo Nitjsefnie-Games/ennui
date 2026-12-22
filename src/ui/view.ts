@@ -4,6 +4,8 @@ import type { Args, Life } from '../core/types.ts';
 export interface Host {
   life(): Life;
   deed(key: string, args?: Args): void;
+  /** What another pastime gives under this name, for drawing its effect here. */
+  world<T>(key: string, otherwise: T): T;
 }
 
 export interface Instance {

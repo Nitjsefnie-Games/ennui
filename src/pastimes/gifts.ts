@@ -7,4 +7,10 @@ export interface Gifts {
   light: number;
   /** 0 … 900: how deep the winter is. */
   cold: number;
+  /** Everyone alive in pastime 2: a name, a trait and a place, all from its `rules.ts`. */
+  people: readonly { id: number; name: string; trait: string; at: string }[];
+  /** How many have died there, ever. */
+  deaths: number;
+  /** Whether it is winter there. */
+  winter: boolean;
 }

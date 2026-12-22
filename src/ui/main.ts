@@ -41,7 +41,8 @@ function show(id: string) {
   stage.replaceChildren();
   shown = id;
   root.dataset.pastime = id;
-  instance = views[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}) });
+  instance = views[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
+    world: (key, otherwise) => game.look(session.life, id).world(key, otherwise) });
   drawn = '';
 }
 
@@ -84,7 +85,7 @@ function refresh() {
   // Choosing among things is the view's business; growing sick of it is not.
   const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
     const cost = habitCost(life, `${shown}.${key}`);
-    return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.say.replace(/\{\w+\}/g, '…') }] : [];
+    return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
   });
   const look = views[shown]!.describe(life);
   const print = JSON.stringify([rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
@@ -117,10 +118,10 @@ function refresh() {
 function speak(life: Life) {
   const { lately } = life;
   const from = spoken ? lately.findIndex((t) => t.at === spoken!.at && t.kind === spoken!.kind) + 1 : 0;
-  for (const tale of lately.slice(Math.max(from, lately.length - 3))) {
+  // The narrator does not mention everything. The Chronicle counts it.
+  for (const tale of lately.slice(from).filter((t) => t.w >= 2).slice(-3)) {
     const text = sayTale(tale, game.pastimes);
-    // The narrator does not mention everything. The Chronicle counts it.
-    if (text && tale.w >= 2) voice.append(h('p', {}, text));
+    if (text) voice.append(h('p', {}, text));
   }
   spoken = lately.at(-1) ?? spoken;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();

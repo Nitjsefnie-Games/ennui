@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
+import type { Life } from '../src/core/types.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { playsWell } from './player.ts';
 
@@ -28,8 +30,9 @@ test('time away gives the same life as watching', () => {
   expect(away).toEqual(watched);
 });
 
-test('thirty days away catch up quickly', () => {
-  const start = playsWell(game, game.begin(3), 170);
+test('thirty days away catch up quickly, with everything open', () => {
+  const start = playsWell(game, game.begin(3), 1500);
+  expect(Object.keys(start.pastimes)).toEqual(pastimes.map((p) => p.id));
   const took = [1, 2, 3].map(() => {
     const before = performance.now();
     game.step(start, { do: 'pass', to: start.now + 30 * DAY });
@@ -38,6 +41,15 @@ test('thirty days away catch up quickly', () => {
   console.log(`thirty days: ${took.join(', ')} ms`);
   // A phone is about four times slower than the machine this runs on, and has two seconds.
   expect(Math.min(...took)).toBeLessThan(500);
+});
+
+test('a hand is felt at once in a village that has been left alone', () => {
+  const life = game.step(playsWell(game, game.begin(3), 600), { do: 'pass', to: 9000 });
+  const days = (l: Life) => (l.pastimes.hamlet!.s as Hamlet).day;
+  const later = (l: Life) => days(game.step(l, { do: 'pass', to: l.now + 600 })) - days(l);
+  const touch = game.offers(life).find((o) => o.key === 'put')!;
+  expect(later(life)).toBe(5);
+  expect(later(game.step(life, { do: 'deed', ...touch }))).toBe(30);
 });
 
 test('a life is unchanged by saving and loading it', () => {

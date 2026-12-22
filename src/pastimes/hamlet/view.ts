@@ -1,0 +1,274 @@
+import './view.css';
+import type { Life } from '../../core/types.ts';
+import { h, reduced } from '../../ui/dom.ts';
+import type { View } from '../../ui/view.ts';
+import {
+  age, CRAFT_SAY, crafts, FINDINGS, grown, mayStand, PLACE_SAY, season, TRAIT_SAY, type Hamlet, type Person, type Place, type Trait,
+} from './rules.ts';
+
+const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'] as const;
+const capital = (x: string) => x[0]!.toUpperCase() + x.slice(1);
+
+/** Everyone stands in a box 44 by 60, feet on its lower edge. Holes let the light through. */
+const ROBE = 'M22 24c-6 0-8 5-9 13L9 60h26l-4-23c-1-8-3-13-9-13z';
+const HEAD = 'M22 10a7 7 0 1 0 .01 0z';
+const FIGURE: Record<Trait, string> = {
+  looks: `${ROBE}${HEAD}M29 30l8-7-7-11 3-2 9 13-10 11z`,
+  thrifty: `${ROBE}${HEAD}M31 24c9-3 13 4 12 12s-8 9-13 5zM14 11h16l-3-5H17z`,
+  counts: `${ROBE}${HEAD}M14 12h16v-2h-3V0H17v10h-3zM35 24h3v36h-3zM33 30h7v2h-7zM33 36h7v2h-7zM33 42h7v2h-7z`,
+  afraid: `${ROBE}M22 5c-8 0-11 7-10 20h20c1-13-2-20-10-20zM4 36h8v2h-1v8H5v-8H4zM7 39v5h2v-5z`,
+  hungry: `M22 24c-9 0-12 6-13 14L6 60h32l-3-22c-1-8-4-14-13-14z${HEAD}M13 12c0-6 4-8 9-8s9 2 9 8zM37 26h2v18h-2zM35 20h6v7h-6z`,
+  gentle: `${ROBE}${HEAD}M13 34l-8-6 1-2 9 5zM4 14a4 4 0 1 0 .01 0zM4 22h2v10H4zM15 12c2-8 12-8 14 0l3 10h-4l-1-8H17l-1 8h-4z`,
+  sings: `${ROBE}M22 9a7 7 0 1 0 6 11l-5-3 6-3a7 7 0 0 0-7-5zM14 12l15-4 6-9c-8 0-12 3-14 7l-7 3zM13 32L4 24l2-2 9 7z`,
+  why: `${ROBE}${HEAD}M13 13h18L26 3c2-3 6-3 7 1 3-6-2-9-7-7-5 2-9 9-13 16z`,
+  tells: `${ROBE}${HEAD}M8 13h28v-2h-7c0-5-3-7-7-7s-7 2-7 7H8zM30 28l7-6-5-4 2-2 8 6-10 9z`,
+  restless: `M22 24c-6 0-8 5-9 12l-2 10L3 58l3 2 12-12 4-4 7 6 3 10h4l-3-13-3-11c-1-8-2-12-8-12z${HEAD}M37 14h2v46h-2zM30 28l8 4v3l-9-3z`,
+  stubborn: `M10 24h24l3 36h-9l-4-14h-4l-4 14H7z${HEAD}M13 13h18V5H13z`,
+  goat: 'M6 36c4-4 14-4 22-3l4-9 1-9 3 6 4 1 4 6-2 3-5 1-3 9 1 19h-3l-3-14H15l-2 14h-3l-1-14c-3-3-5-7-3-10zM33 15c-4-3-7-3-9-1 3 0 5 2 7 5zM39 31l-1 6-2-5z',
+};
+
+/** Places stand in a box 72 by 60. */
+const HOUSE = 'M10 60V34L4 36 30 16l26 20-6-2v26zM25 44v8h9v-8z';
+const LANDMARK: Record<Place | '', string> = {
+  '': 'M4 60V42l-3 1 14-12 14 12-3-1v18zM11 46v6h6v-6zM30 60V34l-4 2 18-16 18 16-4-2v26zM40 42v8h8v-8z',
+  field: [4, 13, 22, 31, 40, 49, 58].map((x, i) => `M${x} 60l2-${28 + (i % 3) * 5}c-4-3-4-8 1-13 5 5 5 10 1 13l0 ${28 + (i % 3) * 5}z`).join(''),
+  wood: 'M16 60v-9H3l9-13H6l12-20 12 20h-6l9 13H20v9zM47 60V50H33l9-14h-6L49 8l13 28h-6l9 14H51v10z',
+  chandlery: `${HOUSE}M41 26V10h7v22z`,
+  watch: 'M20 60l5-34h-6V14h26v12h-6l5 34zM16 14L32 3l16 11zM27 18v5h10v-5zM29 40v7h6v-7z',
+  hill: 'M0 60c8-14 22-20 36-20s28 6 36 20zM14 44V32c0-5 8-5 8 0v9zM32 39V26c0-6 9-6 9 0v13zM51 43V33c0-5 7-5 7 0v14z',
+  school: 'M6 60V34h52v26zM2 34l30-14 30 14zM27 22V8l5-5 5 5v14zM30 10v6h4v-6zM12 42v8h8v-8zM28 42v8h8v-8zM44 42v8h8v-8z',
+  shrine: 'M12 60V26C12 6 52 6 52 26v34h-9V30c0-10-22-10-22 0v30zM32 34c5 6 6 9 6 12 0 4-3 6-6 6s-6-2-6-6c0-3 1-6 6-12z',
+  edge: 'M33 60l3-44 6 1-3 43zM31 22l16 2-1 5-16-2z',
+};
+const SNOWED = 'M0 60c6-7 14-9 22-6 8-6 20-6 27 0 8-3 17-1 23 6z';
+
+/** What hangs over somebody's head after a signal about them. */
+const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–' };
+const ASKING = 30;
+
+function svg(box: string): [SVGSVGElement, SVGPathElement] {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  el.setAttribute('viewBox', box);
+  el.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+  el.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('fill-rule', 'evenodd');
+  el.append(path);
+  return [el, path];
+}
+
+/** Sets an attribute only when it changes, so that nothing is laid out for nothing. */
+function put(el: Element, key: string, value: string) {
+  if (el.getAttribute(key) !== value) el.setAttribute(key, value);
+}
+function write(el: Element, text: string) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+function enough(days: number, of: string): string {
+  if (days < 1) return `no ${of}`;
+  if (days < 4) return `a little ${of}`;
+  return days < 12 ? `some ${of}` : `plenty of ${of}`;
+}
+
+const lostAt = (s: Hamlet, at: Place) =>
+  FINDINGS.some((f) => f.opens === at && at !== 'edge' && !s.people.some((p) => p.knows & f.bit));
+
+function caption(s: Hamlet, at: Place): string {
+  const n = Math.max(1, s.people.length);
+  if (at === 'field') return enough(s.grain / (n * 10), 'grain');
+  if (at === 'wood') return enough(s.fuel / (n * 7), 'wood');
+  if (lostAt(s, at)) return 'nobody knows how';
+  return s.holy === at ? 'holy, some days' : '';
+}
+
+const YEARS = ['a child', 'young', 'grown', 'getting on', 'old'] as const;
+const years = (s: Hamlet, p: Person) => YEARS[!grown(s, p) ? 0 : age(s, p) < 10 ? 1 : age(s, p) < 19 ? 2 : age(s, p) < 25 ? 3 : 4];
+
+function portrait(s: Hamlet, p: Person): string[] {
+  if (p.trait === 'goat') return ['is a goat.', 'It has views.'];
+  const name = (id: number) => s.people.find((q) => q.id === id)?.name;
+  const [love, hate] = [name(p.love), name(p.hate)];
+  const more: string[] = [];
+  if (p.ill > s.day) more.push('Has a cough.');
+  if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
+  if (p.sulks) more.push('Will not work.');
+  if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
+  if (love) more.push(`Goes home with ${love}.`);
+  if (hate) more.push(`Cannot stand ${hate}.`);
+  if (grown(s, p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
+  return [`${TRAIT_SAY[p.trait]}. ${capital(years(s, p))}.`, more.join(' ')];
+}
+
+function weather(s: Hamlet): string {
+  const now = SEASONS[season(s.day)]!;
+  const till = 18 - (s.day % 24);
+  if (till <= 0 || !s.people.some((p) => crafts(p.knows).includes('calendar'))) return `${now}.`;
+  return `${now}. Snow in ${till === 1 ? 'a day' : `${till} days`}.`;
+}
+
+export const hamletView: View = {
+  describe(life) {
+    const s = state(life);
+    const at = (x: Place | '') => s.people.filter((p) => p.at === x).map((p) => p.name).join(', ');
+    return [weather(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+      .filter(Boolean).join(' ');
+  },
+
+  mount(stage, host) {
+    const canvas = h('canvas', { 'aria-hidden': 'true' });
+    const places = h('div', { class: 'places' });
+    const who = h('div', { class: 'who' });
+    stage.append(canvas, places, who);
+    const g = canvas.getContext('2d')!;
+    let [w, hgt] = [0, 0];
+    const fit = () => {
+      [w, hgt] = [canvas.clientWidth, canvas.clientHeight];
+      [canvas.width, canvas.height] = [w, hgt];
+    };
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(canvas);
+
+    let chosen = 0;
+    let last: Life | undefined;
+    let light = 0.7;
+    let lit = 0.7;
+    const bands = new Map<Place | '', { row: HTMLElement; mark: HTMLButtonElement; path: SVGPathElement; note: HTMLElement; folk: HTMLElement }>();
+    const folk = new Map<number, HTMLButtonElement>();
+
+    const pick = (id: number) => {
+      chosen = chosen === id ? 0 : id;
+      update(host.life());
+    };
+    const send = (to: Place | '') => {
+      const p = state(host.life()).people.find((x) => x.id === chosen);
+      if (!p || to === '' || !welcome(state(host.life()), p, to)) return;
+      chosen = 0;
+      host.deed('put', { who: `p${p.id}`, to });
+      update(host.life());
+    };
+    const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && to !== 'edge' && mayStand(s, p, to);
+    const drop = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && chosen) pick(chosen);
+    };
+    stage.addEventListener('keydown', drop);
+
+    function band(at: Place | '') {
+      const old = bands.get(at);
+      if (old) return old;
+      const [pic, path] = svg('0 0 72 60');
+      const note = h('small');
+      const mark = h('button', { class: 'place', onclick: (e: Event) => { e.stopPropagation(); send(at); } });
+      mark.append(pic, h('span', {}, at === '' ? 'the doors' : PLACE_SAY[at]));
+      const row = h('section', { class: 'band', 'data-at': at || 'doors', onclick: () => send(at) }, mark);
+      const list = h('div', { class: 'folk' });
+      row.append(list, note);
+      const made = { row, mark, path, note, folk: list };
+      bands.set(at, made);
+      places.append(row);
+      return made;
+    }
+
+    function figure(p: Person): HTMLButtonElement {
+      const old = folk.get(p.id);
+      if (old) return old;
+      const [pic, path] = svg('0 0 44 60');
+      path.setAttribute('d', FIGURE[p.trait]);
+      const el = h('button', { class: 'one', onclick: (e: Event) => { e.stopPropagation(); pick(p.id); } });
+      el.style.setProperty('--tall', String(0.92 + ((p.id * 7) % 5) * 0.03));
+      el.style.setProperty('--late', `${-((p.id * 37) % 50) / 10}s`);
+      el.append(pic, h('span', {}, p.name));
+      folk.set(p.id, el);
+      return el;
+    }
+
+    function update(life: Life) {
+      last = life;
+      const s = state(life);
+      light = host.world('light', 700) / 1000;
+      const me = s.people.find((p) => p.id === chosen);
+      if (!me) chosen = 0;
+      stage.classList.toggle('night', light < 0.15);
+      stage.closest<HTMLElement>('#game')!.classList.toggle('dark', light < 0.15);
+      const focus = document.activeElement;
+
+      for (const at of ['', ...s.open] as (Place | '')[]) {
+        const b = band(at);
+        const there = s.people.filter((p) => p.at === at).sort((a, c) => a.since - c.since || a.id - c.id);
+        put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : LANDMARK[at]);
+        const note = at === '' ? '' : caption(s, at);
+        write(b.note, note);
+        const can = welcome(s, me, at);
+        b.row.hidden = at === '' && there.length === 0;
+        b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}`;
+        b.mark.disabled = !can;
+        put(b.mark, 'aria-label', can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
+        put(b.folk, 'style', `--n:${there.length}`);
+        there.forEach((p, i) => {
+          const el = figure(p);
+          if (b.folk.children[i] !== el) b.folk.insertBefore(el, b.folk.children[i] ?? null);
+          const news = life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died');
+          const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
+          const mark = waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : news ? (MARK[news.key.slice(7)] ?? '') : '';
+          const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
+          const cls = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) || p.trait === 'goat' ? '' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
+            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}`;
+          if (el.className !== cls) el.className = cls;
+          if (mark) put(el, 'data-mark', mark);
+          else el.removeAttribute('data-mark');
+          put(el, 'aria-pressed', String(p === me));
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${waits ? ', waiting to be told what to do' : ''}`);
+        });
+        while (b.folk.children.length > there.length) b.folk.lastElementChild!.remove();
+      }
+      for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
+      if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
+
+      const [first, rest] = me ? portrait(s, me) : [weather(s), ''];
+      const say = `${me?.name ?? ''}|${first}|${rest}`;
+      if (who.dataset.say !== say) {
+        who.dataset.say = say;
+        who.replaceChildren(h('p', {}, me ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest));
+      }
+    }
+
+    /** Snow, each flake where it would be at this moment. */
+    function snow(t: number) {
+      g.fillStyle = light < 0.15 ? 'rgba(170, 180, 200, 0.35)' : 'rgba(255, 250, 238, 0.85)';
+      for (let i = 0; i < 70; i++) {
+        const y = ((i * 131 + t * (22 + (i % 5) * 6)) % (hgt + 20)) - 10;
+        const x = (i * 89 + Math.sin(t * 0.6 + i) * 14 + w) % w;
+        g.fillRect(x, y, 2 + (i % 2), 2 + (i % 2));
+      }
+    }
+
+    return {
+      draw(life, ms) {
+        if (life !== last) update(life);
+        const t = reduced() ? 0 : ms / 1000;
+        lit += (light - lit) * 0.05;
+        const flick = 1 + (t ? 0.015 * Math.sin(t * 7.3) + 0.012 * Math.sin(t * 12.1 + 1) : 0);
+        const k = lit < 0.15 ? lit * 1.4 : (0.62 + 0.38 * lit) * flick;
+        const tone = (r: number, gr: number, b: number) => `rgb(${Math.round(r * k)} ${Math.round(gr * k)} ${Math.round(b * k)})`;
+        const paper = g.createRadialGradient(w / 2, hgt * 0.42, 10, w / 2, hgt * 0.42, Math.max(w, hgt) * 0.75);
+        paper.addColorStop(0, tone(255, 232, 178));
+        paper.addColorStop(0.55, tone(244, 194, 122));
+        paper.addColorStop(1, tone(196, 122, 62));
+        g.fillStyle = '#12100f';
+        g.fillRect(0, 0, w, hgt);
+        g.fillStyle = paper;
+        g.globalAlpha = Math.min(1, k * 1.6);
+        g.fillRect(0, 0, w, hgt);
+        g.globalAlpha = 1;
+        if (season(state(life).day) === 3) snow(t);
+      },
+      destroy() {
+        watcher.disconnect();
+        stage.removeEventListener('keydown', drop);
+        stage.classList.remove('night');
+        stage.closest<HTMLElement>('#game')!.classList.remove('dark');
+      },
+    };
+  },
+};

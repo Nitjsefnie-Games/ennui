@@ -79,12 +79,14 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
   const dot = when.indexOf('.');
   const superstition = coincidence(p, spec.about ?? [], samples);
   return {
-    name: (spec.say[0]!.toUpperCase() + spec.say.slice(1)).replace(/\{\w+\}/g, '…'),
+    name: title(spec.slots ? (p.signals[when.slice(dot + 1)]?.say ?? spec.say) : spec.say),
     when: { p: when.slice(0, dot), key: when.slice(dot + 1) },
     ifs: superstition ? [superstition] : [],
     dos: [{ p: p.id, key: deed, args }],
   };
 }
+
+const title = (say: string) => say[0]!.toUpperCase() + say.slice(1);
 
 /** The narrowest thing that happened to be true every time. */
 function coincidence(p: Pastime, about: readonly string[], samples: readonly Sample[]): IfCard | undefined {

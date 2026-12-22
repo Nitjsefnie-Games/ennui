@@ -122,7 +122,7 @@ export function editor(game: Game, session: Session, from: HabitDraft, mark: num
     const deed = game.pastimes.get(c.p)!.deeds[c.key]!;
     return h('li', { class: `card do${mark === draft.ifs.length + i + 1 ? ' marked' : ''}` }, 'then ',
       choose('What to do', name(c),
-        handless(game, life).map((d) => [name(d), game.pastimes.get(d.p)!.deeds[d.key]!.say.replace(/\{\w+\}/g, '…')]),
+        handless(game, life).map((d) => [name(d), game.pastimes.get(d.p)!.deeds[d.key]!.say.replace(/( ?\{\w+\})+/g, ' …')]),
         (v) => { draft.dos[i] = firstDo(game, life, split(v)); }),
       ...(deed.slots ?? []).map((slot) => choose(slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]!.s, true).map((o) => [o.value, o.say]),
