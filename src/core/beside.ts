@@ -50,10 +50,17 @@ export function createBeside({ pastimes, along, offers, look, house }: Core): (l
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
-  function* stay(it: Stay, begin: () => Life, { house: { age = 0 } = { seed: 0, deal: [] }, seconds, doings = [], closely }: Plan): Generator<Tick, void> {
+  function* stay(it: Stay, begin: () => Life, { house: place, seconds, doings = [], closely }: Plan): Generator<Tick, void> {
     let left: Readonly<Life> = begin();
     const from = left.now;
-    for (left of along(left, Array.from({ length: Math.ceil(age / STRETCH) }, (_, i) => Math.min(age, (i + 1) * STRETCH)), undefined, [])) yield left.now - from;
+    const age = place?.age ?? 0;
+    if (age > 0) {
+      const stops = Array.from({ length: Math.ceil(age / STRETCH) }, (_, i) => from + Math.min(age, (i + 1) * STRETCH));
+      for (const life of along(left, stops, undefined, [])) {
+        left = life;
+        yield life.now - from;
+      }
+    }
     const { now, habits } = left;
     const kept: Required<Pick<Lived, 'seen' | 'heard'>> = { seen: {}, heard: [] };
     const watched: Core['along'] = function* (life, stops, witness, asked) {

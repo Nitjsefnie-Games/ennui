@@ -89,11 +89,13 @@ life outside.
   itself, so that the same is signalled and told, and `can` says whether it could at this moment. In the player's own life nobody can
   send one, by hand or by habit.
 - **To draw a night** ask for it `closely`: it then has what every sense said at each look (`seen`) and every signal (`heard`).
+  Ask that of the night that is drawn and not in a search: in a house of five it more than doubles what an hour costs.
 - **`variants(plan, habit)` are the ways to change one card,** and `card` in each says which: 0 is the *when*, and -1 one that was added.
   With the better habit found, that names what gave way. `parting` between the two nights says when it mattered, and gives an
   *if* that held the habit back on one of them: the old one when it was dropped or loosened, the new one when one was added,
   and none when it was a *when* or a *do* that changed.
-- **Spread the work.** `live(plan, upTo)` lives a night in a house only so far and gives nothing back until it is whole. Count in the
+- **Spread the work.** `live(plan, upTo)` lives a night in a house only so far, its `age` first, and gives nothing back until
+  `upTo` has come to both together. Count in the
   state how far it is, raise that in each beat, and count the ways that have been tried. What has been lived in houses is remembered beside
   the state, for the last eight nights, so nothing is lived twice, and after a load it is lived again up to where it was.
 - **What it costs,** in milliseconds on a CI machine, of which a phone takes four times as many:
