@@ -1,0 +1,624 @@
+import './view.css';
+import type { Life } from '../../core/types.ts';
+import { h, reduced } from '../../ui/dom.ts';
+import type { View } from '../../ui/view.ts';
+import { ABOUT, BUCKET, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
+import { chart, type Fields } from './chart.ts';
+import { afloat, HELD, high, KINDS, NONE, road, river, ROOM, sea, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
+import { tales } from './tales.ts';
+import { flow, H, N, SEA, W } from './water.ts';
+
+const state = (life: Life) => life.pastimes.tide!.s as Tide;
+const TOOLS = ['bell', 'door', 'stone'] as const;
+type Tool = 'dig' | 'heap' | (typeof TOOLS)[number];
+/** Seconds for which a new name stands on the chart, whether or not a habit uses it. */
+const NEW = 100;
+
+function svg(f: Figure, box = '-3 -1 30 27'): SVGSVGElement {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  el.setAttribute('viewBox', box);
+  el.setAttribute('aria-hidden', 'true');
+  for (const [d, kind] of [[f.fill, 'fill'], [f.ink, 'ink']] as const) {
+    if (!d) continue;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', kind);
+    if (kind === 'fill') path.setAttribute('fill', f.tint ?? 'none');
+    el.append(path);
+  }
+  return el;
+}
+const EEL = 'M1 14c3-6 6-6 9 0s6 6 9 0c1-3 3-3 4-1';
+const paths = Object.fromEntries(Object.entries(FIGURES).map(([key, f]) => [key, { ink: new Path2D(f.ink), fill: f.fill ? new Path2D(f.fill) : undefined, tint: f.tint ?? '' }]));
+
+function water(s: Tide): string {
+  const p = s.t % TIDE;
+  if (tideNo(s) === s.still) return 'The sea has stayed out.';
+  return p < 10 || p > 88 ? 'Low water.' : p < 40 ? 'The tide is coming in.' : p < 58 ? 'High water.' : 'The tide is going out.';
+}
+const COUNT = ['', 'One spadeful', 'Two spadefuls', 'Three spadefuls', 'Four spadefuls', 'Five spadefuls', 'Six spadefuls'];
+/** What the line on the sand still takes. */
+function line(s: Tide): string {
+  const need = TAKES[s.signs]!;
+  const [along, across] = [s.along.length, s.across.length];
+  if (s.whole && across === 0) return s.agreed === 0 ? 'A whole bucket in the space under it would be yes. Six spadefuls over the line would still be no.' : `${COUNT[ROOM - s.agreed]} more in the space under it.`;
+  if (along + across === 0) return `A line on the sand. ${COUNT[need]} along it would be yes. As many over it would be no.`;
+  return along >= across && !s.whole ? `${COUNT[need - along]} more along it.` : `${COUNT[need - across]} more to cover it.`;
+}
+function weather(s: Tide): string {
+  if (s.drawn) return line(s);
+  if (s.path > 0) return `${COUNT[s.path]} more, between it and the sea.`;
+  const more = [];
+  if (tideNo(s) === s.fog) more.push('Fog.');
+  if (high(s)) more.push('The river is up.');
+  else if (tideNo(s) + 1 === s.rain && s.t % TIDE >= TIDE / 2) more.push('It is raining in the hills.');
+  if (tideNo(s) % 7 === 4 && s.names.includes('@quick')) more.push('The next one is a big one.');
+  return [water(s), ...more].join(' ');
+}
+
+/** What is at a place, for whoever cannot see it. */
+function tell(s: Tide, i: number, turned: boolean): string {
+  const [x, y] = [i % W, Math.floor(i / W)];
+  return `${turned ? `${y + 1} across, ${W - x} down` : `${x + 1} across, ${y + 1} down`}. ${what(s, i)}`;
+}
+function what(s: Tide, i: number): string {
+  if (i >= SEA) return 'The sea.';
+  const w = s.water[i]!;
+  const parts = [w === 0 ? (s.salt[i] ? 'Wet sand' : 'Dry ground') : w < 12 ? 'A little water' : w < 45 ? 'Water to the knee' : w < 110 ? 'Water to the waist' : 'Deep water'];
+  if (w > 3) {
+    const to = [[1, 'towards the sea'], [-1, 'back towards the hills']].find(([d]) => {
+      const j = i + Number(d) * W;
+      return j >= 0 && j < N && (d === 1 ? flow(s, i, j) : -flow(s, j, i)) > 4;
+    });
+    if (to) parts.push(`running ${to[1]}`);
+  }
+  if (s.reeds[i]! > 0) parts.push(s.reeds[i]! > 4 ? 'thick reeds' : 'a few reeds');
+  for (const kind of KINDS) if (s.folk[kind]?.at === i) parts.push(kind === 'folk' ? 'a hut' : `the ${kind}`);
+  for (const key of TOOLS) if (s[key] === i) parts.push(`the ${key}`);
+  if (s.glint !== '' && s.lies === i) parts.push('something showing in the mud');
+  if (s.gull === i && w > 0) parts.push('a gull, standing');
+  if (s.whole && s.drawn && SPACE.includes(i)) parts.push('part of the empty space');
+  if (s.drawn && wetSand(s, i)) parts.push(s.along.includes(i) ? 'part of the line, dug' : s.across.includes(i) ? 'part of the line, covered' : 'part of a line');
+  const words = s.names.filter((n) => WHERE[n]!.label !== '' && WHERE[n]!.pick(s, NONE) === i).map((n) => WHERE[n]!.label);
+  const high = s.ground[i]! + w;
+  const next = i % W < W - 1 && i % W > 0 ? [s.ground[i - 1]!, s.ground[i + 1]!] : [];
+  if (w === 0 && next.length > 0) parts.push(next.every((g) => g > high + 25) ? 'lower than either side' : next.every((g) => g < high - 25) ? 'higher than either side' : 'level');
+  return `${parts.join(', ')}.${words.length > 0 ? ` They call it ${words.join(' and ')}.` : ''}`;
+}
+
+export const tideView: View = {
+  ownControls: true,
+
+  describe(life) {
+    const s = state(life);
+    const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
+    return [
+      weather(s), s.choked ? 'The river does not reach the sea.' : '', living.length > 0 ? `Here: ${living.join(', ')}.` : '',
+      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${Math.floor(s.lies / W) + 1} from the hills and ${(s.lies % W) + 1} along.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
+    ].filter(Boolean).join(' ');
+  },
+
+  mount(stage, host) {
+    const land = h('canvas', { 'aria-hidden': 'true' });
+    const over = h('canvas', { 'aria-hidden': 'true' });
+    const spoken = h('p', { class: 'unseen', 'aria-live': 'polite' });
+    const frame = h('div', {
+      class: 'chart', tabindex: '0', role: 'application',
+    }, land, over);
+    const ask = h('div', { class: 'ask', role: 'group', 'aria-label': 'What to do about it' });
+    const says = h('p', { class: 'says' });
+    const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Who is here' });
+    const tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'What your hand is for' });
+    stage.append(h('div', { class: 'sea' }, frame), spoken, h('div', { class: 'slot' }, ask, says), h('div', { class: 'deck' }, chips, tools));
+    const map = chart(land);
+    const g = over.getContext('2d')!;
+    const f: Fields = { land: new Float32Array(N * 4), move: new Float32Array(N * 4) };
+    let turned = false;
+    let size = 30;
+    let tool: Tool = 'dig';
+    let asked: Kind | undefined;
+    /** Where the trouble is with whoever was asked about. */
+    let trouble = NONE;
+    let fresh = true;
+    let last = 0;
+    let seen: Life | undefined;
+    let way: number[] = [];
+    let cursor = 5 * W + 5;
+    let keys = false;
+    let night = 0;
+    let fog = 0;
+    let frost = 0;
+    const grains: { x: number; y: number; vx: number; vy: number; age: number }[] = [];
+    const spades: { x: number; y: number; till: number; heap: boolean }[] = [];
+    /** Where things are drawn, on their way to where they are. */
+    const eyes = new Map<string, [number, number]>();
+
+    const fit = () => {
+      const { clientWidth: w, clientHeight: hgt } = frame.parentElement!;
+      turned = w > hgt * 1.1;
+      const [cols, rows] = turned ? [H, W] : [W, H];
+      frame.setAttribute('aria-label', `The shore, ${cols} across and ${rows} down, the hills ${turned ? 'on the left and the sea on the right' : 'at the top and the sea at the bottom'}. Arrow keys move, Enter uses what is in your hand.`);
+      size = Math.max(8, Math.min((w - 10) / cols, (hgt - 10) / rows));
+      frame.style.width = `${size * cols}px`;
+      frame.style.height = `${size * rows}px`;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      for (const c of [land, over]) [c.width, c.height] = [Math.round(size * cols * ratio), Math.round(size * rows * ratio)];
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      eyes.clear();
+    };
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(frame.parentElement!);
+    fit();
+
+    /** A point of the shore, in cells, on the screen. */
+    const on = (x: number, y: number): [number, number] => (turned ? [y * size, (W - x) * size] : [x * size, y * size]);
+    const spot = (i: number) => on((i % W) + 0.5, Math.floor(i / W) + 0.5);
+    const under = (e: PointerEvent): [number, number] => {
+      const r = frame.getBoundingClientRect();
+      const [px, py] = [(e.clientX - r.left - frame.clientLeft) / size, (e.clientY - r.top - frame.clientTop) / size];
+      return turned ? [Math.floor(W - py), Math.floor(px)] : [Math.floor(px), Math.floor(py)];
+    };
+
+    /** Shows where ground was dug or heaped since the last look, whoever did it, and a spade when it was a habit. */
+    function dug(before: Life, life: Life, t: number) {
+      const [old, s] = [state(before), state(life)];
+      const habits = life.habits.some((x) => x.done > (before.habits.find((b) => b.id === x.id)?.done ?? 0) && x.dos.some((d) => d.p === 'tide'));
+      for (let i = 0; i < SEA; i++) {
+        const by = s.ground[i]! - old.ground[i]!;
+        if (Math.abs(by) < 40) continue;
+        const [x, y] = spot(i);
+        if (habits) spades.push({ x, y, till: t + 3, heap: by > 0 });
+        if (!reduced()) for (let k = 0; k < 9; k++) {
+          const a = (k / 9) * 6.28 + i;
+          const v = size * (1.2 + (k % 3) * 0.7);
+          grains.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0 });
+        }
+      }
+    }
+    /** Whether it did anything. */
+    function touch(i: number): boolean {
+      f.move[i * 4 + 3] = 1;
+      const before = state(host.life());
+      host.deed(tool, { at: `c${i}` });
+      const now = state(host.life());
+      if (tool === 'dig' || tool === 'heap' ? now.bucket === before.bucket : now[tool] !== i) return false;
+      if (tool !== 'dig' && tool !== 'heap') tool = now.bucket === '' ? 'dig' : 'heap';
+      show();
+      return true;
+    }
+    /** A full bucket wants emptying, and an empty one filling. */
+    function turn() {
+      const { bucket } = state(host.life());
+      if (tool === 'dig' && bucket.length >= ROOM) tool = 'heap';
+      else if (tool === 'heap' && bucket === '') tool = 'dig';
+      show();
+    }
+
+    let at: [number, number] | undefined;
+    const stroke = (e: PointerEvent) => {
+      const [x, y] = under(e);
+      const from = at ?? [x, y];
+      const steps = Math.max(Math.abs(x - from[0]), Math.abs(y - from[1]), at ? 0 : 1);
+      for (let k = 1; k <= steps; k++) {
+        const cx = Math.round(from[0] + ((x - from[0]) * k) / steps);
+        const cy = Math.round(from[1] + ((y - from[1]) * k) / steps);
+        if (cx < 0 || cx >= W || cy < 0 || cy >= H) continue;
+        cursor = cy * W + cx;
+        touch(cursor);
+      }
+      at = [x, y];
+    };
+    over.addEventListener('pointerdown', (e) => {
+      keys = false;
+      over.setPointerCapture(e.pointerId);
+      at = undefined;
+      stroke(e);
+    });
+    over.addEventListener('pointermove', (e) => { if (at) stroke(e); });
+    const lift = () => {
+      if (!at) return;
+      at = undefined;
+      turn();
+    };
+    over.addEventListener('pointerup', lift);
+    over.addEventListener('pointercancel', lift);
+    frame.addEventListener('keydown', (e) => {
+      let said = '';
+      const step = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[e.key];
+      if (step) {
+        // Lying on its side, right is towards the sea.
+        const [dx, dy] = turned ? [-step[1], step[0]] : step;
+        const [x, y] = [cursor % W + dx, Math.floor(cursor / W) + dy];
+        if (x >= 0 && x < W && y >= 0 && y < H) cursor = y * W + x;
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        const [used, did] = [tool, touch(cursor)];
+        turn();
+        const { bucket } = state(host.life());
+        const next = tool === used ? '' : `, and your hand is for ${tool === 'dig' ? 'digging' : 'heaping'} now`;
+        said = `${!did ? 'Nothing doing' : used === 'dig' ? 'Dug' : used === 'heap' ? 'Heaped' : `The ${used} is here now`}. ${bucket.length} of ${ROOM} in the bucket${next}. `;
+      } else return;
+      e.preventDefault();
+      keys = true;
+      spoken.textContent = said + tell(state(host.life()), cursor, turned);
+    });
+
+    const button = (key: Tool, say: string) => h('button', { 'data-tool': key, onclick: () => { tool = key; asked = undefined; show(); } }, say);
+    const loads = h('div', {}, ...Array.from({ length: ROOM }, () => h('i')));
+    const pail = h('div', { class: 'pail', 'aria-hidden': 'true' }, loads, svg({ ink: BUCKET }, '0 0 38 46'));
+    const dig = button('dig', 'Dig');
+    const heap = button('heap', 'Heap');
+    const things = Object.fromEntries(TOOLS.map((key) => {
+      const b = button(key, '');
+      b.append(svg(FIGURES[key]));
+      return [key, b];
+    })) as Record<(typeof TOOLS)[number], HTMLButtonElement>;
+    tools.append(dig, pail, heap, ...TOOLS.map((key) => things[key]));
+    const folk = Object.fromEntries(KINDS.map((kind) => {
+      const figure = kind === 'eel' ? { ink: EEL } : FIGURES[kind];
+      return [kind, h('button', { hidden: true, onclick: () => {
+        asked = asked === kind ? undefined : kind;
+        show();
+        if (asked) spoken.textContent = says.textContent;
+      } }, svg({ ink: PRINTS }), svg(figure))];
+    })) as Record<Kind, HTMLButtonElement>;
+    chips.append(...KINDS.map((k) => folk[k]));
+
+    const set = (el: Element, key: string, value: string) => { if (el.getAttribute(key) !== value) el.setAttribute(key, value); };
+    function show() {
+      const life = host.life();
+      const s = state(life);
+      for (const [key, el] of [['dig', dig], ['heap', heap], ...TOOLS.map((k) => [k, things[k]] as const)] as const) set(el, 'aria-pressed', String(tool === key));
+      dig.disabled = s.bucket.length >= ROOM;
+      heap.disabled = s.bucket === '';
+      set(heap, 'aria-label', `Heap, ${s.bucket.length} in the bucket`);
+      [...loads.children].forEach((x, i) => { x.className = i >= s.bucket.length ? '' : s.bucket[i] === 'r' ? 'full roots' : 'full'; });
+      for (const key of TOOLS) {
+        things[key].hidden = s[key] === NONE;
+        things[key].classList.toggle('new', s[key] === HELD);
+        set(things[key], 'aria-label', s[key] === HELD ? `Place the ${key}` : `Move the ${key}`);
+      }
+      for (const kind of KINDS) {
+        const b = folk[kind];
+        b.hidden = !s.met.includes(kind) && !s.tracks.includes(kind);
+        b.className = s.folk[kind] ? '' : s.met.includes(kind) ? 'gone' : 'gone unmet';
+        const name = kind === 'folk' ? (s.folk.folk?.name ?? 'somebody') : `the ${kind}`;
+        set(b, 'aria-label', s.folk[kind] ? `About ${name}` : s.met.includes(kind) ? `About ${name}, who has gone` : `About whoever left ${TRACKS[kind]}`);
+        set(b, 'aria-pressed', String(asked === kind));
+      }
+      const answers = [...ways(s), ...(s.waits !== '' ? [{ key: 'see', say: 'see what it is' }] : [])];
+      if (ask.dataset.of !== answers.map((a) => a.key).join()) {
+        ask.dataset.of = answers.map((a) => a.key).join();
+        const held = ask.contains(document.activeElement);
+        asked = undefined;
+        ask.replaceChildren(...answers.map(({ key, say }) => h('button', { onclick: () => { host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1))));
+        if (held) (ask.querySelector('button') ?? frame).focus();
+      }
+      const guest = asked && standing(s, asked, host.world('light', 700) < 150);
+      trouble = guest && !s.folk[asked!] ? guest.at : NONE;
+      const text = asked && guest ? `${ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
+      if (says.textContent !== text) says.textContent = text;
+      says.parentElement!.classList.toggle('asked', !!asked);
+    }
+
+    const toward = (to: Float32Array, i: number, goal: number, k: number) => { to[i] = to[i]! + (goal - to[i]!) * k; };
+
+    /** Draws a figure with its feet at a point of the screen. */
+    function stand(key: keyof typeof FIGURES, x: number, y: number, k: number, tilt = 0, flip = false) {
+      const p = paths[key]!;
+      g.save();
+      g.translate(x, y);
+      g.rotate(tilt);
+      const u = (size / 24) * k;
+      g.scale(flip ? -u : u, u);
+      g.translate(-12, -24);
+      if (p.fill) {
+        g.fillStyle = p.tint;
+        g.fill(p.fill);
+      }
+      g.lineWidth = 1.5 / Math.max(1, k * 0.8);
+      g.strokeStyle = night > 0.5 ? '#9fc9cc' : '#1f3a40';
+      g.stroke(p.ink);
+      g.restore();
+    }
+    /** Glides to where it now is. */
+    function glide(key: string, i: number, k: number): [number, number, boolean] {
+      const [x, y] = spot(i);
+      const e = eyes.get(key) ?? [x, y];
+      const left = x < e[0] - 1;
+      e[0] += (x - e[0]) * k;
+      e[1] += (y - e[1]) * k;
+      eyes.set(key, e);
+      return [e[0], e[1] + size * 0.4, left];
+    }
+
+    function reeds(s: Tide, t: number) {
+      g.lineCap = 'round';
+      for (let i = 0; i < SEA; i++) {
+        const r = s.reeds[i]!;
+        if (r === 0) continue;
+        const [x, y] = spot(i);
+        for (let k = 0; k < 3 + r; k++) {
+          const a = ((i * 37 + k * 61) % 100) / 100 - 0.5;
+          const b = ((i * 53 + k * 29) % 100) / 100 - 0.5;
+          const tall = size * (0.24 + r * 0.04) * (0.85 + ((k * 7) % 5) * 0.08);
+          const [px, py] = [x + a * size * 0.95, y + b * size * 0.8 + size * 0.2];
+          const lean = Math.sin(t * 1.3 + px * 0.05 + k) * size * 0.06 + a * size * 0.12;
+          g.strokeStyle = night > 0.5 ? 'rgba(60, 92, 86, 0.9)' : k % 2 ? '#5d7040' : '#7d8a4c';
+          g.lineWidth = Math.max(1.2, size * 0.046);
+          g.beginPath();
+          g.moveTo(px, py);
+          g.quadraticCurveTo(px, py - tall * 0.6, px + lean, py - tall);
+          g.stroke();
+          if (r < 6 || k % 3) continue;
+          g.strokeStyle = night > 0.5 ? '#3a4a48' : '#6b4a2c';
+          g.lineWidth = Math.max(1.6, size * 0.075);
+          g.beginPath();
+          g.moveTo(px + lean, py - tall);
+          g.lineTo(px + lean * 0.85, py - tall * 0.8);
+          g.stroke();
+        }
+      }
+    }
+
+    /** The lines on the sand: what has been read stays, faintly. */
+    function lines(s: Tide, top: boolean) {
+      const mine = s.first.map((i) => [i % W, Math.floor(i / W)] as const);
+      const [x0, y0] = [Math.min(...mine.map((p) => p[0])), Math.min(...mine.map((p) => p[1]))];
+      const [w, l] = [Math.max(1, ...mine.map((p) => p[0] - x0)), Math.max(1, ...mine.map((p) => p[1] - y0))];
+      const straight = mine.every((p) => p[0] === x0);
+      const own = mine.map(([x, y]) => [straight ? 1 : 0.3 + ((x - x0) / w) * 1.4, 0.3 + ((y - y0) / l) * 3.4] as const);
+      const right = own.length > 2 ? [own[0]!, [own[0]![0], own.at(-1)![1]] as const, own.at(-1)!] : own;
+      for (let k = 0; k <= s.signs && k < 5; k++) {
+        if (k === s.signs && !s.drawn) break;
+        if ((k === s.signs) !== top) continue;
+        const sand = [11, 12, 13].map((y) => s.water[y * W + 1 + 2 * k]! + s.water[y * W + 2 + 2 * k]!);
+        // The one that wants an answer shows through the water.
+        const now = k === s.signs;
+        const bare = Math.max(now ? 0.75 : 0, 1 - Math.max(...sand) / 60) * (now ? 1 - (0.7 * s.across.length) / TAKES[k]! : 0.4);
+        if (bare <= 0) continue;
+        const wide = now ? 1 + (0.6 * s.along.length) / TAKES[k]! : 1;
+        for (const pass of [0, 1]) {
+          g.strokeStyle = pass === 0 ? `rgba(70, 62, 46, ${0.75 * bare})` : `rgba(196, 226, 220, ${0.95 * bare})`;
+          g.lineWidth = size * (pass === 0 ? 0.24 : 0.12) * wide;
+          g.lineCap = g.lineJoin = 'round';
+          for (const line of k === 2 ? [own] : k === 3 ? [right, ...(LINES[0]!.slice(1))] : LINES[k]!) {
+            g.beginPath();
+            // Water draws no straight line.
+            line.forEach(([x, y], n) => {
+              const [a, b] = line[n - 1] ?? [x, y];
+              for (let q = n === 0 ? 1 : 0.2; q <= 1.01; q += 0.2) {
+                const [u, v] = [a + (x - a) * q, b + (y - b) * q];
+                g[n === 0 ? 'moveTo' : 'lineTo'](...on(1 + 2 * k + u + Math.sin(v * 5 + k) * 0.07, 10.2 + v + Math.sin(u * 6 + k * 2) * 0.09));
+              }
+            });
+            g.stroke();
+          }
+        }
+      }
+    }
+
+    /** The empty space, filling up. */
+    function space(s: Tide, t: number) {
+      const [a, b] = [on(SPACE[0]! % W + 0.1, 14.1), on((SPACE.at(-1)! % W) + 0.9, 14.9)];
+      const [x, y, w, l] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])];
+      g.fillStyle = `rgba(165, 143, 101, ${0.2 + (0.7 * s.agreed) / ROOM})`;
+      g.fillRect(x, y, w, l);
+      g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
+      g.lineWidth = 2;
+      g.setLineDash([size * 0.25, size * 0.15]);
+      g.lineDashOffset = -t * 6;
+      g.strokeRect(x, y, w, l);
+      g.setLineDash([]);
+    }
+
+    function words(life: Life, s: Tide) {
+      const used = new Set(life.habits.flatMap((x) => (x.on ? x.dos.filter((d) => d.p === 'tide').map((d) => d.args.at) : [])));
+      const put: [number, number][] = [];
+      g.font = `italic ${Math.max(11, size * 0.4)}px Baskerville, 'Libre Baskerville', 'Times New Roman', serif`;
+      g.textAlign = 'center';
+      g.lineJoin = 'round';
+      for (const key of s.names) {
+        const { label, pick } = WHERE[key]!;
+        if (label === '' || (!used.has(key) && life.now - (s.told[key] ?? -NEW) >= NEW)) continue;
+        const i = pick(s, NONE);
+        // Nobody writes over it.
+        if (i < 0 || (s.drawn && (wetSand(s, i) || wetSand(s, i + W)))) continue;
+        const [x, y] = spot(i);
+        if (put.some(([a, b]) => Math.abs(a - x) < size * 2.4 && Math.abs(b - y) < size * 0.7)) continue;
+        put.push([x, y]);
+        const wide = g.measureText(label).width / 2 + 3;
+        const tx = Math.max(wide, Math.min(x, over.clientWidth - wide));
+        const ty = y > size ? y - size * 0.55 : y + size * 0.95;
+        g.lineWidth = 3.5;
+        g.strokeStyle = night > 0.5 ? 'rgba(12, 24, 32, 0.85)' : 'rgba(238, 240, 230, 0.85)';
+        g.strokeText(label, tx, ty);
+        g.fillStyle = night > 0.5 ? '#bfe0dc' : '#1f3a40';
+        g.fillText(label, tx, ty);
+        g.beginPath();
+        g.arc(x, y, 2, 0, 6.3);
+        g.fill();
+      }
+    }
+
+    function ring([x, y]: [number, number], t: number) {
+      g.strokeStyle = '#a23a1e';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, size * (0.75 + 0.12 * Math.sin(t * 5)), 0, 6.3);
+      g.stroke();
+    }
+
+    function everybody(life: Life, s: Tide, t: number, k: number) {
+      if (s.choice in FIGURES) {
+        const [x, y] = spot(s.spot);
+        stand(s.choice as 'whale', x, y + size * 0.5, { whale: 3, boat: 2.4, geese: 2 }[s.choice] ?? 1.2, s.choice === 'whale' ? Math.sin(t) * 0.02 : 0);
+      }
+      if (s.stone >= 0) { const [x, y] = glide('stone', s.stone, k); stand('stone', x, y, 1); }
+      if (s.door >= 0) {
+        const [x, y] = glide('door', s.door, k);
+        stand('door', x, y, 1.05, s.water[s.door]! > 5 && flow(s, s.door, s.door + W) > 2 ? Math.sin(t * 3) * 0.05 : 0);
+      }
+      if (s.gull >= 0 && s.water[s.gull]! > 0) { const [x, y] = glide('gull', s.gull, k); stand('gull', x, y, 0.85, Math.sin(t * 0.5) > 0.95 ? 0.15 : 0); }
+      const { crab, heron, folk: hut, swan, eel, beaver, otter } = s.folk;
+      if (!hut && s.hut >= 0 && s.water[s.hut]! < 8) {
+        // Nobody lives there now.
+        const [x, y] = spot(s.hut);
+        g.globalAlpha *= 0.4;
+        stand('folk', x, y + size * 0.4, 1.25);
+        g.globalAlpha = 1 - fog * 0.93;
+      }
+      if (hut) {
+        const [x, y] = glide('folk', hut.at, k);
+        stand('folk', x, y, 1.25);
+        g.strokeStyle = 'rgba(90, 100, 100, 0.45)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        for (let n = 0; n < 7; n++) g[n === 0 ? 'moveTo' : 'lineTo'](x + size * 0.27 + Math.sin(t * 1.5 + n) * n * 0.8, y - size * 1.1 - n * size * 0.09);
+        g.stroke();
+      }
+      if (swan) {
+        const [x, y] = glide('swan', swan.at, k);
+        stand('nest', x, y + 2, 1.05);
+        stand('swan', x, y - size * 0.1, 1);
+        if (tideNo(s) - swan.since >= 6) stand('swan', x + size * 0.45, y + 1, 0.45);
+      }
+      if (beaver) { const [x, y, left] = glide('beaver', beaver.at, k); stand('beaver', x, y + Math.sin(t * 2) * 1, 1, 0, left); }
+      if (otter) {
+        const [x, y, left] = glide('otter', otter.at, k);
+        if (s.raft !== '') stand(s.raft, x + size * 0.45, y + size * 0.1, 1, -1.5 + Math.sin(t) * 0.08);
+        stand('otter', x + Math.cos(t * 0.8) * size * 0.5, y + Math.sin(t * 1.6) * size * 0.18, 1, Math.sin(t * 1.6) * 0.3, left);
+      }
+      if (crab) { const [x, y] = glide('crab', crab.at, k); stand('crab', x + Math.sin(t * 0.7) * Math.max(0, Math.sin(t * 0.23)) * size * 0.5, y, 0.7); }
+      if (heron) { const [x, y] = glide('heron', heron.at, k); stand('heron', x, y, 1.5, Math.sin(t * 0.4) > 0.97 ? 0.12 : 0); }
+      if (eel && way.length > 4) {
+        const n = (t * 0.9) % (way.length + 6);
+        g.strokeStyle = night > 0.5 ? 'rgba(120, 230, 220, 0.8)' : 'rgba(24, 44, 46, 0.65)';
+        g.lineWidth = size * 0.13;
+        g.lineCap = 'round';
+        g.beginPath();
+        eyes.set('eel', spot(way[Math.max(0, Math.min(way.length - 1, Math.round(way.length - 1 - n + 0.6)))]!));
+        for (let j = 0; j < 9; j++) {
+          const p = way.length - 1 - n + j * 0.16;
+          const a = Math.floor(p);
+          if (a < 0 || a + 1 >= way.length) continue;
+          const [p0, p1] = [spot(way[a]!), spot(way[a + 1]!)];
+          const q = p - a;
+          g.lineTo(p0[0] + (p1[0] - p0[0]) * q + Math.sin(j * 1.1 + t * 7) * size * 0.08, p0[1] + (p1[1] - p0[1]) * q + Math.cos(j * 1.1 + t * 7) * size * 0.05);
+        }
+        g.stroke();
+      }
+      if (s.bell >= 0) {
+        const [x, y] = glide('bell', s.bell, k);
+        const rang = life.heard.some((e) => e.key === 'tide.bell' && life.now - e.at < 4);
+        stand('bell', x, y, 1.1, rang ? Math.sin(t * 14) * 0.12 : 0);
+      }
+      if (s.glint !== '') {
+        const [x, y] = spot(s.lies);
+        const b = 0.55 + 0.45 * Math.sin(t * 3);
+        g.fillStyle = `rgba(255, 252, 226, ${0.6 + 0.4 * b})`;
+        g.strokeStyle = 'rgba(162, 58, 30, 0.9)';
+        g.lineWidth = 1;
+        const long = size * (0.3 + 0.16 * b);
+        g.beginPath();
+        for (let n = 0; n < 8; n++) {
+          const r = n % 2 ? long * 0.25 : long;
+          g[n === 0 ? 'moveTo' : 'lineTo'](x + Math.cos((n * Math.PI) / 4) * r, y + Math.sin((n * Math.PI) / 4) * r);
+        }
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+    }
+
+    return {
+      draw(life, ms) {
+        const s = state(life);
+        if (life !== seen) {
+          // After an absence there is too much to show.
+          if (seen && life.now - seen.now < 60) dug(seen, life, ms / 1000);
+          seen = life;
+          way = road(s);
+          show();
+        }
+        const dt = Math.min(0.1, (ms - last) / 1000);
+        last = ms;
+        const calm = reduced();
+        const t = calm ? 1 : ms / 1000;
+        const ease = (rate: number) => (fresh ? 1 : 1 - Math.exp(-rate * dt));
+        const [quick, slow, fade] = [ease(12), ease(4), ease(0.35)];
+        const level = sea(s);
+        for (let i = 0; i < N; i++) {
+          const k = i * 4;
+          const wet = s.water[i]!;
+          toward(f.land, k, s.ground[i]! / 1000, quick);
+          toward(f.land, k + 1, wet / 1000, slow);
+          toward(f.land, k + 2, s.reeds[i]! / 8, slow);
+          toward(f.land, k + 3, wet > 3 ? 1 : 0, wet > 3 ? quick : fade);
+          const right = i % W < W - 1 ? flow(s, i, i + 1) : 0;
+          const left = i % W > 0 ? flow(s, i - 1, i) : 0;
+          const down = i < SEA ? flow(s, i, i + W) : 0;
+          const up = i >= W ? flow(s, i - W, i) : s.spring === i ? river(s) : 0;
+          const deep = (wet + 14) * 1.2;
+          toward(f.move, k, (right + left) / deep, slow);
+          toward(f.move, k + 1, (down + up) / deep, slow);
+          toward(f.move, k + 2, wet > 0 && Math.abs(s.ground[i]! + wet - level) < 14 ? 1 : 0, slow);
+          toward(f.move, k + 3, 0, ease(tideNo(s) === s.fog ? 0.12 : 1.6));
+        }
+        night += ((host.world('light', 700) < 150 ? 1 : 0) - night) * ease(1.2);
+        fog += ((tideNo(s) === s.fog ? 1 : 0) - fog) * ease(0.6);
+        frost += ((host.world('winter', false) ? 1 : 0) - frost) * ease(0.5);
+        stage.closest('#game')!.classList.toggle('dark', night > 0.5);
+        const glideRate = ease(2.2);
+        fresh = false;
+        map.draw(f, { t, night, turned, fog, frost });
+        g.clearRect(0, 0, over.width, over.height);
+        g.globalAlpha = 1 - fog * 0.93;
+        lines(s, false);
+        reeds(s, t);
+        everybody(life, s, t, glideRate);
+        words(life, s);
+        lines(s, true);
+        if (s.whole && s.drawn) space(s, t);
+        g.globalAlpha = 1;
+        const at = asked && s.folk[asked] && eyes.get(asked);
+        if (at) ring(at, t);
+        else if (asked && trouble >= 0) ring(spot(trouble), t);
+        if (tool !== 'dig' && tool !== 'heap' && s[tool] >= 0) ring(spot(s[tool]), t);
+        if (keys && document.activeElement === frame) {
+          const [x, y] = spot(cursor);
+          g.strokeStyle = '#a23a1e';
+          g.lineWidth = 2;
+          g.strokeRect(x - size / 2, y - size / 2, size, size);
+        }
+        for (let i = spades.length - 1; i >= 0; i--) {
+          const p = spades[i]!;
+          const left = p.till - ms / 1000;
+          if (left <= 0) {
+            spades.splice(i, 1);
+            continue;
+          }
+          g.globalAlpha = Math.min(1, left);
+          stand('spade', p.x + size * 0.2, p.y + size * 0.2 - Math.max(0, left - 2.6) * size, 1.1, p.heap ? -0.5 : 0.35);
+          g.globalAlpha = 1;
+        }
+        for (let i = grains.length - 1; i >= 0; i--) {
+          const p = grains[i]!;
+          p.age += dt * 2.4;
+          if (p.age >= 1) {
+            grains.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt * (1 - p.age);
+          p.y += p.vy * dt * (1 - p.age);
+          g.fillStyle = `rgba(110, 98, 74, ${0.8 * (1 - p.age)})`;
+          g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+        }
+      },
+      destroy() {
+        watcher.disconnect();
+        map.destroy();
+        stage.closest('#game')!.classList.remove('dark');
+      },
+    };
+  },
+};

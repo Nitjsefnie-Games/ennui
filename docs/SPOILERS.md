@@ -19,7 +19,7 @@ capable of ruining your day, at the end.
 | 1 | Ember | tend | One candle in the dark. Feed it, trim it, shield it. Three to five minutes long, and it teaches the first Habit | The shadows it throws are not of anything in the room | Light: how far you can see in every later pastime |
 | 2 | Hamlet | assign | A few dozen named mortals, who live about ten minutes each. You give them work; they have opinions, families and grudges | The same names come back, and one of them remembers you | People, with their traits, who staff everything after |
 | 3 | Bazaar | trade | Barter with no money. Prices are what the people of the Hamlet want today, so you can cause a price instead of predicting it | Somebody is buying the one thing nobody needs | Wants: the forces that move every later system |
-| 4 | Tide | shape | A living landscape on a grid: water, silt, seed and rot under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
+| 4 | Tide | shape | A living landscape on a grid: water, silt and reeds under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
 | 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | The enemy's formation is an old one of yours | Pressure: threats that arrive at the other pastimes |
 | 6 | Statute | legislate | Write laws, in the same cards as Habits, for mortals who read them literally and hunt for loopholes. Then they start to write petitions back in the same cards | A law passes that you did not write | Rules: edits to how other pastimes work |
 | 7 | Cipher | decipher | A generated dead language, learned from inscriptions that have been in the background since the first minute | It is addressed to you, and it is a list of standing orders | Words: you can read what was always on the screen |
@@ -128,17 +128,60 @@ the daylight is still the candle.
 
 ### 4, Tide
 
-Where the jars came from: an estuary seen from above, twelve cells by sixteen.
+Where the jars came from: an estuary seen from above, twelve cells by sixteen, drawn as a sea chart that will not hold still.
+A tide lasts ninety-six seconds, or seventy minutes when nobody has been there for half an hour.
 
-- **The verb** is *dig here, heap it there*: one spadeful at a time, and what is dug has to go somewhere.
-- **Four simple rules:** water runs down, silt settles where it slows, seed takes where it is damp, rot feeds what comes next.
-  The pleasure is that it answers: a channel meanders by itself, an island turns up overnight.
-- **Finds:** things surface in the mud, from earlier. Creatures come for a kind of place and are the reasons to
-  make one: a heron needs standing water by reeds.
-- **Habits** speak of places by what they are: "the deepest", "where the bank broke", "the newest island".
-- **Drift:** the sea rises and falls over hours; a river moves.
-- **Crack:** left alone, the channels settle into the same marks, and marks in a row are writing.
-- **Folds into** ground: where everything after it stands.
+- **The verb** is *dig here, heap it there*, with a finger drawn through the sand. The bucket holds six spadefuls, so whatever
+  is dug has to go somewhere, and a habit that only digs ends up standing beside its own hole.
+- **Three rules for every cell:** water runs down, running water carries ground along and lays it down where it slows, and
+  ground that is too steep slides. Channels wander, silt up, break out and leave islands without being told to. Shallow
+  sea throws sand up towards the land. Reeds take where it is damp and fresh, hold the bank, and choke what they hold.
+  A spadeful with roots in it plants them where it is heaped.
+- **Places are what they are:** the bar (where the river runs shallowest), the deep, the race, the rise, the low bank, the
+  breach, the reeds, the island, the nest, the hut, under the bell, where the water stops, beside the river, where your hand was last. The words appear on the
+  chart as each is met, and habits use the same ones, so they go where the water has moved the place to.
+- **Who comes, and for what.** The first prints are there after a minute. Asking after anybody, met or not, says what they want,
+  what is wrong with the shore for them at this moment and where, by the same check that decides whether they come:
+  - a crab, for bare wet sand. It makes holes in whatever bank was heaped up last;
+  - a heron, for still fresh water with reeds beside it and not all over it. It eats the crab, and leaves when somebody
+    digs within two steps of it;
+  - somebody from the Hamlet, by name, for dry ground. They put up a hut and are gone from the village, and go back when it is
+    flooded. They die when they would have died there, and the hut stands empty until somebody else comes;
+  - a swan, for an island at high water. Six tides on the nest, if it stays dry. Before there is one, a gull stands in the
+    water where the least would do it, looking let down, and a habit can be told to heap there;
+  - an eel, for a way through from the sea to the hills. It keeps the bar open, until the heron sees it. It needs less water
+    when the candle is out;
+  - a beaver, for running water and four clumps of reeds. It stops up the race every tide, which is usually what a
+    habit has just cleared;
+  - an otter, once there is company. It wears out the steepest bank for fun, until it takes the door, or else the bell or the
+    stone, to float on. Left with it, it leaves the banks alone, and what it had surfaces again when it goes. Fetched back, it
+    leaves, and the heron with it.
+- **Things surface** in the mud and are dug out: a left shoe, a jar with a mark on its bottom, a worn spoon, a watch, candle
+  ends with your thumb in them, your own spade. Three of them can be put somewhere: the bell rings when water reaches it, so a
+  habit can listen for a place; the door lets water out and not back; what the stone stands on never wears away.
+- **What comes ashore** wants one of two answers, and each changes the ground: a whale, a boat, geese, an egg, a chair, a mole,
+  somebody with a jar, a light at sea, a storm. The whale's way to the sea is dug by hand. Unanswered, they
+  settle it themselves after two tides. When all of them have
+  been, they begin again for whoever has been away. Fog, a sea that does not come in and a rain of seeds only happen, and
+  only to somebody.
+- **Drift:** every seventh tide is a big one, it rains in the hills every six to ten, the spring moves along, and the river is
+  broad for one half of its long year and thin for the other. Breaches empty the bucket in one half and silt fills it in the
+  other. And the shore gets used to a card: when the same habit has dug under the same name for
+  thirty tides running, that digging is put back before the spade is, the sea heaps up the bar and the river silts up, until
+  that card says something else. A second habit that says the same is news to it.
+- **With nobody there** the story goes on for one tide and stops at the first thing that wants an answer.
+- **By candlelight** it is a chart; with the candle out, moving water shines. In the Hamlet's winter still water freezes.
+- **Crack:** from the twenty-seventh tide the ebb writes on the sand, five lines side by side, and each wants an answer from the
+  spade: a hand goes along it, which is yes, or covers it up, which is no, in two spadefuls for the first and six for the
+  last. Each line is an order, and the shore obeys whichever way it was answered: the sea comes in higher than ever or stays out, it
+  rains in the hills or does not for a long while, the first channel the player dug opens again or closes and grows over, the
+  shore gets a straight channel or goes flat. The second line is the mark on the jar, the third is that first channel, turn for
+  turn, and the fourth is the same, corrected. The next one comes within half a minute of an answer. A habit that digs there
+  spoils what a hand has begun. The fifth is the other four run together. Going along it is not yet signing it: an empty
+  space opens under it, and a whole bucket in there is the signature. Signed or crossed out, boots come up out of the sea, five
+  abreast, and go inland towards the light. The village and the candle each see them at once.
+- **Pace** in simulated lives: a first at least every four minutes, and the crack between minutes 45 and 75.
+- **Folds into** ground: how much of the shore is dry and stays so, for whatever stands on it.
 
 ### 5, Skirmish
 
