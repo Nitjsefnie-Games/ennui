@@ -15,6 +15,8 @@ export const QUALITY_IS: Record<Quality, string> = {
 interface Good {
   /** With its article. */
   say: string;
+  /** More than one of them. */
+  many: string;
   is: readonly Quality[];
   /** What whoever got it brings when they come back, and what they want by then. */
   then?: readonly [Kind, Want];
@@ -27,41 +29,41 @@ export type Kind =
 export type Want = Quality | Kind | 'any';
 
 export const GOODS: Record<Kind, Good> = {
-  button: { say: 'a button', is: ['bright', 'old'], then: ['thread', 'soft'] },
-  thread: { say: 'thread', is: ['soft', 'holds'], then: ['needle', 'food'] },
-  needle: { say: 'a needle', is: ['sharp', 'bright'], then: ['coat', 'button'] },
-  wool: { say: 'wool', is: ['warm', 'soft'], then: ['blanket', 'sharp'] },
-  grain: { say: 'grain', is: ['food'], then: ['bread', 'sweet'] },
-  candle: { say: 'a candle', is: ['bright', 'warm'], then: ['letter', 'sweet'] },
-  hen: { say: 'a hen', is: ['alive', 'loud', 'food'], then: ['egg', 'holds'] },
-  egg: { say: 'an egg', is: ['food'], then: ['cake', 'bright'] },
-  fish: { say: 'a fish', is: ['food'], then: ['cat', 'soft'] },
-  bell: { say: 'a bell', is: ['loud', 'bright', 'old'], then: ['wool', 'food'] },
-  flowers: { say: 'flowers', is: ['soft', 'sweet', 'bright'], then: ['honey', 'holds'] },
-  mirror: { say: 'a mirror', is: ['bright', 'old'], then: ['flowers', 'loud'] },
-  drum: { say: 'a drum', is: ['loud', 'holds'], then: ['cake', 'soft'] },
-  knife: { say: 'a knife', is: ['sharp', 'bright'], then: ['boot', 'holds'] },
-  boot: { say: 'a left boot', is: ['old', 'warm', 'holds'], then: ['fish', 'warm'] },
-  jar: { say: 'an empty jar', is: ['holds', 'bright'], then: ['honey', 'food'] },
-  honey: { say: 'honey', is: ['sweet', 'food'], then: ['jar', 'food'] },
-  bread: { say: 'bread', is: ['food', 'soft', 'warm'], then: ['hen', 'food'] },
-  cake: { say: 'a cake', is: ['sweet', 'food', 'soft'], then: ['ring', 'loud'] },
-  ring: { say: 'a ring', is: ['bright', 'old'], then: ['goose', 'soft'] },
-  goose: { say: 'a goose', is: ['alive', 'loud', 'warm'], then: ['lock', 'sharp'] },
-  lock: { say: 'a lock', is: ['holds', 'old'], then: ['secret', 'loud'] },
-  secret: { say: 'a secret', is: ['sharp', 'old'], then: ['knife', 'sweet'] },
-  letter: { say: 'a letter', is: ['old', 'sweet'], then: ['flowers', 'bright'] },
-  coat: { say: 'a coat', is: ['warm', 'holds'], then: ['secret', 'soft'] },
-  blanket: { say: 'a blanket', is: ['warm', 'soft', 'holds'], then: ['egg', 'loud'] },
-  cat: { say: 'a cat', is: ['alive', 'warm', 'soft'], then: ['cat', 'food'] },
-  milk: { say: 'milk', is: ['food', 'soft'], then: ['cheese', 'sharp'] },
-  cheese: { say: 'cheese', is: ['food', 'old', 'sharp'], then: ['bell', 'warm'] },
-  cow: { say: 'a cow', is: ['alive', 'warm', 'loud', 'food'], then: ['drum', 'soft'] },
-  shell: { say: 'a shell', is: ['loud', 'bright', 'old'], then: ['fish', 'warm'] },
-  coin: { say: 'a coin', is: ['bright'], then: ['button', 'food'] },
-  goat: { say: 'the goat', is: [], then: ['goat', 'any'] },
-  mud: { say: 'a jar of muddy water', is: [] },
-  smell: { say: 'what was a fish', is: [] },
+  button: { say: 'a button', many: 'buttons', is: ['bright', 'old'], then: ['thread', 'soft'] },
+  thread: { say: 'thread', many: 'spools of thread', is: ['soft', 'holds'], then: ['needle', 'food'] },
+  needle: { say: 'a needle', many: 'needles', is: ['sharp', 'bright'], then: ['coat', 'button'] },
+  wool: { say: 'wool', many: 'balls of wool', is: ['warm', 'soft'], then: ['blanket', 'sharp'] },
+  grain: { say: 'grain', many: 'sacks of grain', is: ['food'], then: ['bread', 'sweet'] },
+  candle: { say: 'a candle', many: 'candles', is: ['bright', 'warm'], then: ['letter', 'sweet'] },
+  hen: { say: 'a hen', many: 'hens', is: ['alive', 'loud', 'food'], then: ['egg', 'holds'] },
+  egg: { say: 'an egg', many: 'eggs', is: ['food'], then: ['cake', 'bright'] },
+  fish: { say: 'a fish', many: 'fish', is: ['food'], then: ['cat', 'soft'] },
+  bell: { say: 'a bell', many: 'bells', is: ['loud', 'bright', 'old'], then: ['wool', 'food'] },
+  flowers: { say: 'flowers', many: 'bunches of flowers', is: ['soft', 'sweet', 'bright'], then: ['honey', 'holds'] },
+  mirror: { say: 'a mirror', many: 'mirrors', is: ['bright', 'old'], then: ['flowers', 'loud'] },
+  drum: { say: 'a drum', many: 'drums', is: ['loud', 'holds'], then: ['cake', 'soft'] },
+  knife: { say: 'a knife', many: 'knives', is: ['sharp', 'bright'], then: ['boot', 'holds'] },
+  boot: { say: 'a left boot', many: 'left boots', is: ['old', 'warm', 'holds'], then: ['fish', 'warm'] },
+  jar: { say: 'an empty jar', many: 'empty jars', is: ['holds', 'bright'], then: ['honey', 'food'] },
+  honey: { say: 'honey', many: 'jars of honey', is: ['sweet', 'food'], then: ['jar', 'food'] },
+  bread: { say: 'bread', many: 'loaves', is: ['food', 'soft', 'warm'], then: ['hen', 'food'] },
+  cake: { say: 'a cake', many: 'cakes', is: ['sweet', 'food', 'soft'], then: ['ring', 'loud'] },
+  ring: { say: 'a ring', many: 'rings', is: ['bright', 'old'], then: ['goose', 'soft'] },
+  goose: { say: 'a goose', many: 'geese', is: ['alive', 'loud', 'warm'], then: ['lock', 'sharp'] },
+  lock: { say: 'a lock', many: 'locks', is: ['holds', 'old'], then: ['secret', 'loud'] },
+  secret: { say: 'a secret', many: 'secrets', is: ['sharp', 'old'], then: ['knife', 'sweet'] },
+  letter: { say: 'a letter', many: 'letters', is: ['old', 'sweet'], then: ['flowers', 'bright'] },
+  coat: { say: 'a coat', many: 'coats', is: ['warm', 'holds'], then: ['secret', 'soft'] },
+  blanket: { say: 'a blanket', many: 'blankets', is: ['warm', 'soft', 'holds'], then: ['egg', 'loud'] },
+  cat: { say: 'a cat', many: 'cats', is: ['alive', 'warm', 'soft'], then: ['cat', 'food'] },
+  milk: { say: 'milk', many: 'pails of milk', is: ['food', 'soft'], then: ['cheese', 'sharp'] },
+  cheese: { say: 'cheese', many: 'cheeses', is: ['food', 'old', 'sharp'], then: ['bell', 'warm'] },
+  cow: { say: 'a cow', many: 'cows', is: ['alive', 'warm', 'loud', 'food'], then: ['drum', 'soft'] },
+  shell: { say: 'a shell', many: 'shells', is: ['loud', 'bright', 'old'], then: ['fish', 'warm'] },
+  coin: { say: 'a coin', many: 'coins', is: ['bright'], then: ['button', 'food'] },
+  goat: { say: 'the goat', many: 'goats', is: [], then: ['goat', 'any'] },
+  mud: { say: 'a jar of muddy water', many: 'jars of muddy water', is: [] },
+  smell: { say: 'what was a fish', many: 'things that were a fish', is: [] },
 };
 export const KINDS = Object.keys(GOODS) as Kind[];
 
@@ -76,7 +78,8 @@ export const CARRIED: Record<Road, readonly Kind[]> = {
   town: ['mirror', 'knife', 'drum', 'needle', 'lock', 'button'],
 };
 export const NAMES: Record<Road, readonly string[]> = {
-  village: ['Oda', 'Bram', 'Tilda', 'Pell', 'Marl', 'Hesper', 'Quill', 'Una', 'Ibb', 'Dov'],
+  // Only for when the village has hardly anybody left, so none of these is anybody's name there.
+  village: ['Wilkin', 'Betony', 'Hew', 'Marjory', 'Cuddy', 'Sabina', 'Piers', 'Etta', 'Rafe', 'Joan'],
   hills: ['Old Berrin', 'Asa of the Goats', 'Hilde Two-Coats', 'Torv', 'Runa', 'Little Skarn', 'Gudrun', 'Ferrick', 'Ma Thistle', 'Brock'],
   sea: ['Captain Lull', 'Nerys', 'Wet Tom', 'Coralie', 'Ebb', 'Mother Kelp', 'Finnegan', 'Pilchard', 'Sal', 'Marisol'],
   town: ['Mr Pym', 'Widow Auster', 'Lucasta', 'Quillon, Notary', 'Dr Vole', 'Miss Inch', 'Ambrose', 'Quillon, Notary too', 'Perpetua', 'Mr Pym’s brother'],

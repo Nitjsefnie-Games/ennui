@@ -38,7 +38,7 @@ test('nobody takes what they did not come for', () => {
 });
 
 test('whoever sits down takes everything at once, and one thing does not count twice', () => {
-  const sits = (s: Bazaar) => s.sitters.push({ id: 80, key: 'home', name: 'Bram', wants: ['blanket', 'holds'], till: 0, ready: false });
+  const sits = (s: Bazaar) => s.sitters.push({ id: 80, key: 'home', name: 'Bram', road: 'village', wants: ['blanket', 'holds'], till: 0, ready: false });
   const hand = { do: 'deed', p: 'bazaar', key: 'hand', args: { who: 's80' } } as const;
   const short = table(['blanket', 'egg'], sits);
   expect(game.step(short, hand)).toBe(short);
@@ -60,7 +60,7 @@ test('a table that nobody wants anything from still ends up with a button', () =
 
 test('what somebody sits waiting for is not spare', () => {
   const life = table(['ring'], (s) => {
-    s.sitters.push({ id: 80, key: 'cow', name: 'Bram', wants: ['ring'], till: 0, ready: true });
+    s.sitters.push({ id: 80, key: 'cow', name: 'Bram', road: 'village', wants: ['ring'], till: 0, ready: true });
     s.past['home-sits'] = 0;
     stands('egg', 'bright')(s);
   });
@@ -77,7 +77,7 @@ test('everything that can happen to a thing or a visitor has words', () => {
 });
 
 const jars = (key: 'jar1' | 'jar3') => (s: Bazaar) => {
-  s.sitters.push({ id: 80, key, name: 'The one with wet shoes', wants: [...STORY[key].wants], till: 0, ready: false });
+  s.sitters.push({ id: 80, key, name: 'The one with wet shoes', road: 'village', wants: [...STORY[key].wants], till: 0, ready: false });
   s.past = { ...s.past, 'town': 0, [`sits-${key}`]: -9999, 'cow-sits': 0, 'home-sits': 0, home: 0, cow: 0 };
 };
 
@@ -129,4 +129,20 @@ test('what has gone out of fashion is no longer taken, so its habit has had its 
   expect(lies(game.step(life, swap))).toEqual(['hen']);
   at(life).dud = 'wool';
   expect(game.step(life, swap)).toBe(life);
+});
+
+test('nobody who has been buried goes on standing at the table', () => {
+  const village = (dead: number): Pastime => ({
+    id: 'village', no: 9, name: 'Village', v: 1, begin: () => ({}), beat: () => 1000, signals: {}, senses: {}, deeds: {}, tales: {},
+    gives: { people: () => [{ name: 'Bram', trait: 'counts' }, { name: 'Wen', trait: 'why' }], deaths: () => dead },
+  });
+  const both = (dead: number) => createGame([village(dead), bazaar] as unknown as Pastime[]);
+  const life = table(['egg'], stands('hen', 'old'));
+  life.deal = ['village', 'bazaar'];
+  life.pastimes = { village: { v: 1, opened: 0, folded: true, next: life.now + 1000, s: {} }, ...life.pastimes };
+  const names = (l: Life) => at(l).guests.map((g) => g.name);
+  const later = (dead: number) => names(both(dead).step(life, { do: 'pass', to: life.now + 4 }));
+  expect(later(0)).toContain('Oda');
+  expect(later(1)).toContain('Oda’s eldest');
+  expect(later(1)).not.toContain('Oda');
 });

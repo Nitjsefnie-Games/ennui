@@ -145,7 +145,7 @@ export const bazaarView: View = {
     const mark = (el: HTMLElement, name: string, on: boolean) => el.classList.toggle(name, on);
 
     function guest(s: Bazaar, g: Guest): HTMLElement {
-      const el = keep(`g${g.id}`, () => {
+      const el = keep(`g${g.id}-${g.name}`, () => {
         const b = h('button', { class: 'guest', 'data-id': g.id, onclick: () => { const q = now().guests.find((x) => x.id === g.id); if (q) onGuest(q); } });
         b.append(h('span', { class: 'want' }, sayWant(g.want)), html(h('span', { class: 'who' }), person(g.id, g.road)),
           html(h('span', { class: 'has' }), (g.has ? icon(g.has) : '') + (g.more ? icon(g.more) : '')), h('span', { class: 'name' }, g.name));
@@ -164,9 +164,9 @@ export const bazaarView: View = {
     }
 
     function sitter(s: Bazaar, x: Sitter): HTMLElement {
-      const el = keep(`s${x.id}`, () => {
+      const el = keep(`s${x.id}-${x.name}`, () => {
         const b = h('button', { class: 'sitter', onclick: () => choose({ what: 'sitter', id: x.id }) });
-        b.append(html(h('span', { class: 'who' }), person(x.id, x.key.startsWith('jar') ? 'sea' : s.roads[x.id % s.roads.length]!, true)),
+        b.append(html(h('span', { class: 'who' }), person(x.id, x.road, true)),
           h('span', { class: 'list' }, ...x.wants.map((w) => h('span', {}, sayWant(w).replace(/^something (?=\w+$)|^an? (jar of )?/, '')))));
         if (x.key.startsWith('jar')) mark(b, 'wet', true);
         return b;
