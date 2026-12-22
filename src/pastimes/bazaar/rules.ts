@@ -269,12 +269,12 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
   const base = { id: s.next++, name, road, till: s.n + PATIENCE, because: '' as const };
   if (early) return { ...base, has: early[0], more: '', want: early[1] };
   const muddy = road === 'sea' && done(s, 'mud') && ctx.roll(8, 100) < (s.sitters.some((x) => x.key.startsWith('jar')) ? 45 : 10);
-  // Those who sit long enough are in luck in the end.
-  const longest = s.sitters.find((x) => x.key in STORY && !x.ready && since(s, `sits-${x.key}`, 9));
+  // Those who sit long enough are in luck in the end: somebody has what they lack, and is glad to be rid of it.
+  const longest = s.sitters.find((x) => x.key in STORY && !x.ready && since(s, `sits-${x.key}`, 7));
   const luck = longest && s.n % 5 === 0 ? KINDS.filter((k) => covered(s, longest.wants, -1, k) > covered(s, longest.wants)) : [];
   let own: Kind | '' = luck.length > 0 ? luck[ctx.roll(33, luck.length)]! : s.boom > 0 && ctx.roll(9, 10) < 7 ? 'coin' : muddy ? 'mud' : pool[ctx.roll(10, pool.length)]!;
   if (done(s, 'poor') && s.boom === 0 && ctx.roll(11, 100) < 9) own = '';
-  let [want, only] = wish(s, ctx, name, road, own);
+  let [want, only]: [Want, boolean] = luck.length > 0 ? ['any', false] : wish(s, ctx, name, road, own);
   if (own !== '' && (want === own || GOODS[own].is.includes(want as Quality))) {
     // Nobody walks all this way for what they are carrying.
     const other = QUALITIES.filter((q) => !GOODS[own as Kind].is.includes(q));
