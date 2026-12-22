@@ -287,7 +287,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   nobody can read it, and everybody has always kept it.
 - **After that** the board is empty and every word means itself again. They remember in one night how it is done, and now it is they who say which
   line is missing, and write it down themselves. The old lines can be written down again for as long as there is no new one, and whoever
-  goes away without a word finds them written down from memory. The next pastime opens on the morning after.
+  goes away without a word finds them written down from memory. The next pastime opens when the player copies the letters out.
 - **Pace** in simulated lives: a first at least every three and a half minutes, and the crack between minutes 46 and 60. In visits of
   five minutes twice a day it takes four days.
 - **What is kept** of it: a line, with everything that its words had come to mean.

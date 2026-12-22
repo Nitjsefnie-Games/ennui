@@ -220,6 +220,7 @@ const all: Record<string, TaleSpec> = {
   anew: said('It has taken them one night to remember how it is done. The board is as empty as it was. Somebody has put the chalk where you can reach it, and somebody else is standing next to it.'),
   remembered: said('They have written the old lines down again, from memory. They had expected it to take longer, and are fairly sure of most of the words.'),
   restored: said('The old lines are back, word for word. They nod. Nobody says that it is a pity.'),
+  traced: said('You have copied the letters onto the back of your hand. Nobody asks what for. Somebody says that you will be wanting to show them to somebody.'),
   line: said('One line does not come off. It was under all the others, and it is not chalk. Nobody here can read it. They have all been keeping it, to the letter, for as long as anybody can remember.'),
 };
 
