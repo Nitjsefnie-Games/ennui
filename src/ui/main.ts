@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, livedWith, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -17,6 +17,7 @@ import { choosing } from './forget.ts';
 import { Session } from './session.ts';
 import type { Instance } from './view.ts';
 import { sayDo, sayTime, sayTired, sayWhen } from './words.ts';
+import { sayEach, weighAll } from './worth.ts';
 
 const game = createGame(pastimes, twists);
 const session = new Session(game);
@@ -116,7 +117,7 @@ function refresh() {
   // Choosing among things is the view's business; growing sick of it is not.
   const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
     const cost = habitCost(life, `${shown}.${key}`, deed.tires);
-    return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
+    return deed.slots && !deed.handOnly && cost <= life.ennui && !(had(key)?.on && had(key)!.ifs.length === 0) ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
   });
   // What the rules of this life ask for, or the life before.
   const asked: { key: string; say: string; note: string; go: () => void }[] = [];
@@ -191,8 +192,29 @@ function speak() {
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
 
+/** The habit that a hand would get if it said “never again”, when there is one like it already. */
+function had(key: string): Habit | undefined {
+  const { life } = session;
+  const draft = guess(life, game.pastimes.get(shown)!, key);
+  const same = (x: Habit) => livedWith([{ ...x, id: 0, on: true, ifs: [] }]) === livedWith([{ ...x, id: 0, on: true, ifs: [], when: draft!.when, dos: draft!.dos }]);
+  return draft && (life.habits.find((x) => x.on && same(x)) ?? life.habits.find(same));
+}
+
 function form(key: string) {
   session.catchUp();
+  const old = had(key);
+  if (old && !old.on) {
+    // Nobody pays twice for the same thing.
+    open('Never again', h('div', {},
+      h('p', {}, 'You have said that before. It has been resting since.'),
+      cards(game, session.life, old),
+      h('div', { class: 'row' }, waking(old, () => sheet.close()), h('button', { onclick: () => buy(key) }, 'Write another'))));
+    return;
+  }
+  buy(key);
+}
+
+function buy(key: string) {
   const before = session.life.habits.length;
   const { life } = session;
   const draft = guess(life, game.pastimes.get(shown)!, key);
@@ -245,6 +267,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else back();
     refresh();
   }));
+  sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
 /** The last absence, lived again with the habits there are now, until the player has had enough of it. */
@@ -295,6 +318,12 @@ function tellBehind(tale: Tale, from: number, back: () => void, leave?: () => vo
   return behind(habit, tale.card, `${at} “${habit.name}” ${how}`, back, leave);
 }
 
+/** Wakes a habit that rests, if there is room for it. */
+const waking = (habit: Habit, then: () => void) => h('button', {
+  disabled: !habit.nature && cardsHeld(session.life) + roomFor(session.life, habit) > mind(session.life),
+  onclick: () => { session.send({ do: 'rest', id: habit.id, on: true }); then(); refresh(); },
+}, 'Wake it');
+
 /** Offers to write a habit, or says why there cannot be one now. */
 function seeTo(draft: HabitDraft, back: () => void, leave: () => void): HTMLElement {
   const { life } = session;
@@ -334,7 +363,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: 
       h('p', {}, `${sayWhen(game, when).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
       stuck ? behind(stuck, stop(stuck)!, `“${stuck.name}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
-          : all[0] ? h('p', { class: 'note' }, `“${all[0].name}” is resting.`)
+          : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${titleOf(game.pastimes, all[0])}” is resting.`), waking(all[0], back))
           : seeTo(draft, back, leave))];
   }).slice(0, 3);
 }
@@ -349,12 +378,20 @@ function tellStory(story: Story, back: () => void): HTMLElement {
     if (tale?.many) return [`${n} ${tale.many}.`];
     return tale?.say[0]?.length === 0 ? [`“${tale.say[0]({})}” ${n} times.`] : [];
   }).slice(0, 4);
+  // How every place went, also one of which there is no tale. It takes a moment to find out.
+  const each = h('div', { class: 'each' });
+  if (story === night) {
+    const tell = (book: Parameters<typeof sayEach>[2]) => each.replaceChildren(...sayEach(game, session.life, book));
+    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); });
+    if (book?.was) tell(book);
+  }
   return h('div', {},
     best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
     ...best.map((tale) => h('article', {},
       h('p', {}, sayTale(tale, game.pastimes)),
       tellBehind(tale, story.from, back, story === night ? back : undefined))),
     ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back }) : []),
+    each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
     story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'));
 }

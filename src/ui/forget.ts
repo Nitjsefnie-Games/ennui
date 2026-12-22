@@ -1,13 +1,12 @@
-import { again, judge, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { MEMORIES } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
-import type { Habit, Keepsake } from '../core/types.ts';
-import { BUDGET, draw } from './again.ts';
+import type { Keepsake } from '../core/types.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
 import { sayTime } from './words.ts';
+import { sayWorth, twoStrips, weighAll } from './worth.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
   ['Habits', ['habit']], ['People', ['person']], ['Words', ['word']], ['Rest', ['law', 'thing']],
@@ -23,40 +22,6 @@ const PARTINGS = 5;
 
 const same = (a: Keepsake, b: Keepsake) => a.kind === b.kind && a.p === b.p && a.key === b.key;
 
-/** How the last absence would have gone without each habit, one after the other. `then` hears of each. */
-function without(game: Game, session: Session, all: readonly Habit[], alive: () => boolean, then: (h: Habit, was: Night, night: Night) => void) {
-  const [left, night] = [session.left, session.night()];
-  if (!left || !night) return;
-  const todo = all.filter((x) => left.habits.some((y) => y.id === x.id && y.on));
-  let was: Night | undefined;
-  let at = -1;
-  let going = again(game, left, left.habits, night.to);
-  const frame = () => {
-    if (!alive()) return;
-    const until = performance.now() + BUDGET;
-    do {
-      const next = going.next();
-      if (!next.done) continue;
-      if (at < 0) was = next.value;
-      else then(todo[at]!, was!, next.value);
-      const following = todo[++at];
-      if (!following) return;
-      going = again(game, left, left.habits.filter((x) => x.id !== following.id), night.to);
-    } while (performance.now() < until);
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-}
-
-function verdict(game: Game, was: Night, night: Night): string {
-  const { better, p } = judge(was, night);
-  const more = night.wrongs.length - was.wrongs.length;
-  if (better === 0) return 'Your last absence would have gone the same without it.';
-  const by = p && game.pastimes.get(p)?.fares?.by;
-  if (better < 0) return `Without it, your last absence goes worse${by ? `, going by ${by}` : ''}.${more > 0 ? ` ${more} more ${more === 1 ? 'thing goes' : 'things go'} wrong.` : ''}`;
-  return `Without it, your last absence goes better${by ? `, going by ${by}` : ''}. It would rather you had not looked.`;
-}
-
 /** The end of a life: everything there is to keep, three places to put it, and what the rest has to say. */
 export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) => void, close: () => void): HTMLElement {
   const { life } = session;
@@ -70,8 +35,6 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
   const kinds = KINDS.map(([name, of]) => ({ name, all: all.filter((k) => of.includes(k.kind)) })).filter((k) => k.all.length > 0);
   let kind = kinds[0]?.name;
   const tiles = new Map<Keepsake, HTMLElement>();
-  /** What is known by now of how it would have gone without each habit. */
-  const nights = new Map<string, { was: Night; night: Night }>();
 
   const called = (k: Keepsake) => (k.kind === 'word' ? `“${k.say}”` : k.say);
   const toggle = (k: Keepsake) => {
@@ -121,14 +84,11 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
 
   /** Shows what is known of the last absence without it, once it is on the page. */
   function tell(id: string) {
-    const known = nights.get(id);
+    const known = book?.worth.get(Number(id));
     const el = known && [...tiles].find(([k]) => k.kind === 'habit' && k.key === id)?.[1].querySelector('.without');
-    const p = life.habits.find((x) => String(x.id) === id)?.dos[0]?.p;
-    if (!known || !el || !p) return;
-    const [one, two] = [known.was, known.night].map((night) => ({ night, canvas: h('canvas', { class: 'strip', 'aria-hidden': 'true' }) })) as [{ night: Night; canvas: HTMLCanvasElement }, { night: Night; canvas: HTMLCanvasElement }];
-    el.replaceChildren(h('p', {}, verdict(game, known.was, known.night)),
-      ...(judge(known.was, known.night).better === 0 ? [] : [h('small', {}, 'with it'), one.canvas, h('small', {}, 'without it'), two.canvas]));
-    for (const { canvas, night } of [one, two]) if (canvas.isConnected) draw(canvas, night, p);
+    const habit = life.habits.find((x) => String(x.id) === id);
+    if (!known || !el || !habit) return;
+    el.replaceChildren(h('p', {}, sayWorth(game, habit, known)), ...(known.better === 0 ? [] : [twoStrips(known, habit.dos[0]!.p)]));
   }
 
   function show() {
@@ -150,7 +110,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
         h('h3', {}, game.pastimes.get(p)!.name),
         ...(kind === 'Habits' ? of.get(p)!.toSorted((a, b) => done(b) - done(a)) : of.get(p)!).map(tile)]));
     mark();
-    for (const id of nights.keys()) tell(id);
+    for (const id of book?.worth.keys() ?? []) tell(String(id));
   }
 
   /** What is not kept goes, and some of it says something. */
@@ -175,11 +135,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
 
   const foot = h('div', { class: 'foot' }, places, status, h('div', { class: 'row' }, go, h('button', { onclick: close }, 'Go on living')));
   box.append(list, foot);
+  const book = weighAll(game, session, () => box.isConnected, (_, habit) => { if (habit) tell(String(habit.id)); });
   show();
-  without(game, session, life.habits, () => box.isConnected, (habit, was, night) => {
-    // Who was called when is of no more use, and there is a lot of it.
-    nights.set(String(habit.id), { was: { ...was, calls: [], told: {} }, night: { ...night, calls: [], told: {} } });
-    tell(String(habit.id));
-  });
   return box;
 }
