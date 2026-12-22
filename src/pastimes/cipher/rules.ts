@@ -733,8 +733,8 @@ function deliver(s: Cipher, ctx: Ctx) {
   // Not while whoever is there is still looking at what came of the last one.
   const story = s.due > NEXT ? undefined : goOn(s, ctx);
   if (!story && --s.due > 0) return;
-  // With one word there is nothing else to say.
-  if (!story && s.step < 3 && !alone(ctx)) return;
+  // With one word there is nothing else to say, and without any nothing at all.
+  if (!story && (s.words.length === 0 || (s.step < 3 && !alone(ctx)))) return;
   s.bed = story ?? compose(s, ctx);
   s.lying = 0;
   for (const x of s.bed.row) meet(s, x);

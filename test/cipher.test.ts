@@ -252,6 +252,13 @@ test('what is new waits for somebody to show it to', () => {
   expect(of(pass(away, 30)).step).toBe(of(life).step + 1);
 });
 
+test('whoever leaves before the first stone has come finds it when they are back', () => {
+  // It opened when nobody had been there for an hour.
+  const away = pass({ ...game.begin(1), here: -3600 }, 86_400, false);
+  expect(of(away).signs).toEqual([]);
+  expect(of(pass(away, 60)).bed?.row).toEqual([of(away).tongue.signs.fire]);
+});
+
 test('a wall that is read says the habits of another life, by name', () => {
   const before = [{ name: 'Never dark', when: { p: 'ember', key: 'dark' }, dos: [{ p: 'ember', key: 'light', args: {} }] } as unknown as Habit];
   const s = cipher.begin({ ...game.look(game.begin(1), 'cipher'), roll: (salt: number, n: number) => (salt * 7) % n, first: () => true, tell: () => undefined, before, again: 0 } as unknown as Ctx);
