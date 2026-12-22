@@ -24,10 +24,11 @@ const habit = (life: Life, name: string): Keepsake => game.keepable(life).find((
 const end = (life: Life, keep: readonly Keepsake[] = [], by = game) => by.step(life, { do: 'end', keep });
 /** The next life with these rules, whatever the seed would have dealt. */
 const under = (rules: string[], keep: readonly Keepsake[] = [], from = old): Life => {
-  for (let seed = from.seed; ; seed++) {
+  for (let seed = from.seed; seed < from.seed + 1000; seed++) {
     const life = end({ ...from, seed }, keep);
     if (rules.every((r) => life.twists.includes(r))) return life;
   }
+  throw new Error(`No seed deals a life under ${rules.join(' and ')}.`);
 };
 const pass = (life: Life, seconds: number, here = true, by = game) => {
   const to = life.now + seconds;
@@ -115,7 +116,7 @@ test('a second life with nothing else to be dealt has the same pastimes in anoth
 test('a rule that is kept is a rule of the next life as well, on top of its own two', () => {
   const by = createGame(many, twists);
   let second = by.step(finish(by.begin(0)), { do: 'end', keep: [] });
-  for (let seed = 1; !second.twists.includes('thanks'); seed++) second = by.step(finish(by.begin(seed)), { do: 'end', keep: [] });
+  for (let seed = 1; seed < 100 && !second.twists.includes('thanks'); seed++) second = by.step(finish(by.begin(seed)), { do: 'end', keep: [] });
   const rule = by.keepable(second).find((k) => k.p === 'thanks')!;
   const third = end(finish(second), [rule], by);
   expect(third.twists).toHaveLength(4);
@@ -168,17 +169,18 @@ test('a habit that was left behind turns up again with one card changed, and is 
 });
 
 test('those who knew a pastime come when it opens again, and one of them stays as it was', () => {
-  let life = end(old);
+  // One that the life before never had has nobody to come, and one of which something was kept is dealt first.
+  let life = end(old, [game.keepable(old).find((k) => k.p === 'tide' && k.kind === 'thing')!]);
+  expect(old.pastimes).toHaveProperty(life.deal[2]!);
   const newest = () => life.deal.findLast((id) => life.pastimes[id])!;
-  // One that the life before never had has nobody to come.
-  for (let i = 0; i < 2 || !old.pastimes[newest()]; i++) {
+  for (let i = 0; i < 2; i++) {
     life = pass(life, 10);
     const past = { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: newest() } };
     life = game.step({ ...life, pastimes: { ...life.pastimes, past }, wonder: 100 }, { do: 'deed', p: 'past', key: 'go' });
   }
   for (let i = 0; i < 40 && crowd(life).length === 0; i++) life = pass({ ...life, wonder: 100 }, 10);
   const [first, second] = crowd(life) as [Habit, Habit];
-  expect(first.dos[0]!.p).toBe(newest());
+  expect(first.dos[0]!.p).toBe(life.deal[2]);
   const chosen = game.step({ ...life, wonder: 100 }, { do: 'deed', p: 'past', key: 'take', args: { which: `h${second.id}` } });
   expect(chosen.habits.at(-1)).toMatchObject({ when: second.when, ifs: second.ifs, dos: second.dos, on: true });
   expect(crowd(chosen)).toEqual([]);
@@ -281,11 +283,12 @@ test('thirty days away catch up quickly in a later life, whatever its rules are'
   for (const rules of [['echo', 'thanks'], ['children', 'foretold']]) {
     let life = under(rules, kept);
     // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
-    while (life.deal.some((id) => !life.pastimes[id])) {
+    for (const next of life.deal.slice(1)) {
       life = pass(life, 30);
       const last = life.deal.findLast((id) => life.pastimes[id])!;
       life = { ...life, pastimes: { ...life.pastimes, past: { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: last } } } };
       life = game.step(life, { do: 'deed', p: 'past', key: 'go' });
+      expect(Object.keys(life.pastimes), `${last} was not left for ${next}`).toContain(next);
     }
     const written = { name: 'x', when: { p: 'foretold', key: 'ill' }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] };
     if (rules.includes('foretold')) life = game.step({ ...life, ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:foretold.ill': 0 } }, { do: 'write', habit: written });
