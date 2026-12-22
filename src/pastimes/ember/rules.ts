@@ -23,6 +23,8 @@ export interface Ember {
   steady: number;
   looking: boolean;
   seen: number;
+  /** Matches struck by hand. */
+  struck: number;
   met: { draught: boolean; smoke: boolean; low: boolean; dark: boolean; shadow: boolean };
 }
 
@@ -36,6 +38,8 @@ const SMOTHERED = 12;
 const HAND = 5;
 /** Beats of a steady flame before the wall is worth a look, and beats of looking before it looks back. */
 const STEADY = 12;
+/** Beats of a steady flame, the shadow left alone, before it does something about that. */
+const UNSEEN = 40;
 export const WATCHED = 16;
 /** From this cold on a draught is long on its way, longer than a hand lasts. Once it warms, there is no warning to speak of. */
 const SLOW = 120;
@@ -141,6 +145,13 @@ function wall(s: Ember, ctx: Ctx) {
     s.met.shadow = true;
     ctx.tell('shadow', 9);
   }
+  // Whoever lost sight of it is told that it is still there.
+  if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady === STEADY && ctx.first('rule', 'moved')) ctx.tell('moved', 8);
+  // Whoever does not look, although the light is good for it, hears of it.
+  if (s.met.shadow && s.seen < WATCHED && !s.looking && s.lit && s.steady === (s.seen === 0 ? UNSEEN : 30)) {
+    const kind = s.seen === 0 ? 'knocking' : 'knockagain';
+    if (ctx.first('rule', kind)) ctx.tell(kind, 8);
+  }
   if (!s.looking) return;
   if (s.wick >= LONG) {
     if (ctx.first('rule', 'smoked')) ctx.tell('smoked', 7);
@@ -163,13 +174,16 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 2,
-  migrations: { 1: (old) => ({ ...(old as Ember), far: false }) },
+  v: 3,
+  migrations: {
+    1: (old) => ({ ...(old as Ember), far: false }),
+    2: (old) => ({ ...(old as Ember), struck: 3 }),
+  },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell('begin', 2), {
     lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: 0,
+    steady: 0, looking: false, seen: 0, struck: 0,
     met: { draught: false, smoke: false, low: false, dark: false, shadow: false },
   }),
 
@@ -273,7 +287,8 @@ export const ember: Pastime<Ember> = {
         s.steady = 0;
         // The burnt end comes off with the first flame.
         s.wick = 160;
-        ctx.tell('lit', 2);
+        if (ctx.habit === 0 && ++s.struck === 3) ctx.tell('matches', 8);
+        else ctx.tell('lit', 2);
         return true;
       },
     },
@@ -343,6 +358,7 @@ export const ember: Pastime<Ember> = {
     brim: { say: [() => 'The dish is brimming, and none of it is your tallow.'] },
     nothing: { say: [() => 'You struck a match over an empty dish. It was a nice match.'] },
     lit: { say: [() => 'Light again.', () => 'The match takes. So does the wick.'] },
+    matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
     weathered: { say: [() => 'The flame lay flat, thought about it, and stood up again.'] },
     night: { say: [() => 'It is very dark. Something near the wall stops moving a moment after you do.'] },
@@ -351,6 +367,9 @@ export const ember: Pastime<Ember> = {
     sudden: { say: [() => 'The draughts have stopped using the stairs. They are simply here.'] },
     thaw: { say: [() => 'The draughts are getting lazy. Somewhere it must be spring.'] },
     shadow: { say: [() => 'There is a shadow on the wall that nothing in this room is casting.'] },
+    moved: { say: [() => 'The light is back, and so is the shadow. It has moved a little while you were busy with the dark.'] },
+    knocking: { say: [() => 'Something is knocking, very politely, from the other side of the wall. The wall is four feet of stone.'] },
+    knockagain: { say: [() => 'The knocking again. It stops when you turn round, and starts when you see to the candle.'] },
     unseen: { say: [() => 'You were looking at the wall. Nobody was looking after the candle.'] },
     smoked: { say: [() => 'The wall is gone behind the smoke. It was just getting interesting.'] },
     wall1: { say: [() => 'It has a roof. Shadows of nothing do not usually have a roof.'] },
