@@ -30,7 +30,7 @@ test('nothing new is shown to nobody: it waits, whoever has it lives until it is
   if (s.holder) expect(s.people.some((p) => p.id === s.holder)).toBe(true);
   const seen = game.step(back, { do: 'deed', p: 'hamlet', key: 'see' });
   expect(village(seen).waits).toBe('');
-  expect(news(seen)).toBeGreaterThan(news(back));
+  expect(Object.keys(seen.firsts).length).toBeGreaterThan(Object.keys(back.firsts).length);
 });
 
 test('two crafts standing in one place become a custom', () => {
@@ -42,6 +42,8 @@ test('two crafts standing in one place become a custom', () => {
   s.story = 50;
   s.lastFind = 0;
   for (const p of s.people) p.knows = 0;
+  // Two who get on, so that no fight comes between them.
+  [a!.love, b!.love, a!.hate, b!.hate] = [b!.id, a!.id, 0, 0];
   Object.assign(a!, { knows: 1, at: 'watch', till: s.day + 20, sulks: false, hurt: 0, ill: 0 });
   Object.assign(b!, { knows: 2, at: 'field', till: s.day + 20, sulks: false, hurt: 0, ill: 0 });
   expect(village(pass(life, 100)).customs).toEqual([]);
