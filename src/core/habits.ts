@@ -78,8 +78,9 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
   const when = commonest(samples.map((x) => x.when).filter((x) => x !== ''))
     ?? (spec.answers ? `${p.id}.${spec.answers}` : undefined);
   if (!when) return undefined;
-  const alike = samples.filter((x) => x.when === when);
-  const args = { ...(commonest((alike.length > 0 ? alike : samples).map((x) => x.args)) ?? {}) };
+  const heard = samples.filter((x) => x.when === when);
+  const alike = heard.length > 0 ? heard : samples;
+  const args = { ...(commonest(alike.map((x) => x.args)) ?? {}) };
   for (const { name } of spec.slots ?? []) {
     const fit = commonest(alike.flatMap((x) => (x.fits ?? []).filter((f) => f.startsWith(name + '='))));
     if (fit) args[name] = fit.slice(name.length + 1);
