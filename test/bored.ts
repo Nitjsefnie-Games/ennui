@@ -132,13 +132,14 @@ export function alone(game: Game, start: Life, id: string, all = false) {
 
 /** What the best edit of each card of each habit gains, the habit with most to gain first. */
 function gains({ habits, kept, tried }: ReturnType<typeof alone>) {
-  // `tried` runs from the best down, so the first edit of a card is its best, and the first of a habit puts it in its place.
+  // `tried` runs from the best down.
   const order = [...new Set(tried.map((t) => t.id))].map((id) => habits.find((h) => h.id === id)!);
   for (const h of order) {
     const cards = [`when ${h.when.key}`, ...h.ifs.map((c) => `if ${c.key} ${c.op} ${c.v}`), ...h.dos.map((c) => [c.key, ...Object.values(c.args)].join(' '))];
     console.log(`    Habit ${h.id}, “${h.name}”, acts ${h.acts} times: ${cards.join('; ')}`);
     for (const card of [...cards.keys()].map((i) => i + 1).concat(0)) {
-      const best = tried.find((t) => t.id === h.id && t.card === card);
+      const mine = tried.filter((t) => t.id === h.id && t.card === card);
+      const best = mine.find((t) => !t.stops) ?? mine[0];
       if (best) console.log(`      ${card === 0 ? 'a new card' : `card ${card}`}: ${kept} to ${best.well}, ${best.say.replace(`“${h.name}”: `, '')}${best.stops ? ', which all but stops it' : ''}`);
     }
   }

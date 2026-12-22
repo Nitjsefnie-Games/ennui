@@ -92,7 +92,8 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   It says how the pastime fares at first, after that, and after one edit that helps (the first one found, or the best
   with `--edits`). When none does, nothing has gone stale or the habits were never good. "Not worth doing" means that a
   habit does more good when it all but stops. `--edits` with one player and seed lists every habit with what the best
-  edit of each of its cards gains; a card that nothing gains by changing is right, or does not matter.
+  edit of each of its cards gains; a card that nothing gains by changing is right, or does not matter,
+  and one without a line had nothing to try or was never called for.
 - **Never done by hand** lists deeds that no player had a use for. A deed only a habit does is fine; one that nobody
   does needs a reason to exist.
 - **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
