@@ -166,6 +166,8 @@ export type Doing = (DoCard | Visit) & { after: Tick };
 export interface House {
   seed: number;
   deal: readonly string[];
+  /** For how long the habits of the plan have looked after it before the night begins. Without it the night is its first. */
+  age?: Tick;
 }
 
 /** A night that never was, in plain JSON: whoever keeps this can live it again. */
@@ -178,6 +180,16 @@ export interface Plan {
   twists?: readonly string[];
   seconds: Tick;
   doings?: readonly Doing[];
+  /** Everything that there is to draw of the night is kept as well: `seen` and `heard`. */
+  closely?: true;
+}
+
+/** A night that never was, as it went. */
+export interface Lived extends Night {
+  /** For each sense of the pastimes in it, as `pastime.sense`, what it was at each look. Only of a night lived `closely`. */
+  seen?: Record<string, Value[]>;
+  /** Everything that was signalled, answered or not. Only of a night lived `closely`. */
+  heard?: (WhenCard & { at: Tick })[];
 }
 
 /**
@@ -188,11 +200,11 @@ export interface Beside {
   /** What is dealt to this life besides the pastime that asks, in order: what a house can be made of. */
   readonly deal: readonly string[];
   /**
-   * The night, once all of it is asked for. With `upTo` only so many seconds of it are lived, and the next
+   * The night, once all of it is asked for. With `upTo` only so many seconds of it are lived, the `age` of its house first, and the next
    * call goes on from there: that is how a night in a house is spread over beats. Here it is always lived at one go, each time it is
    * asked for: hold on to it for as long as the beat lasts.
    */
-  live(plan: Plan, upTo?: Tick): Night | undefined;
+  live(plan: Plan, upTo?: Tick): Lived | undefined;
   /** What a hand could do at the end of such a night, and after that what could be sent (`visit`), and what each is called. */
   offers(plan: Plan): readonly ((DoCard | Visit) & { say: string })[];
   /** Every way in which a habit can differ by one card, for whoever lives where this night ends. */

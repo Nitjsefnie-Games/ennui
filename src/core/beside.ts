@@ -1,13 +1,16 @@
-import { again, judge, parting, type Night } from './again.ts';
+import { again, judge, parting } from './again.ts';
 import { newStory } from './chronicle.ts';
 import type { Game } from './game.ts';
 import { fresh } from './habits.ts';
 import { sayDo, sayIf, sayWhen } from './say.ts';
-import type { Beside, DoCard, Habit, HabitDraft, House, IfCard, Life, Plan, Tick, WhenCard } from './types.ts';
+import type { Beside, DoCard, Habit, HabitDraft, House, IfCard, Life, Lived, Plan, Tick, WhenCard } from './types.ts';
 import { variants } from './vary.ts';
 
 /** How many nights are at hand, over or not. Whoever looks for a better card holds one after the other against the same two. */
 const AT_HAND = 8;
+
+/** Seconds that a house is lived in at one go before the night begins. */
+const STRETCH = 3600;
 
 /** A night, as far as it has been lived. */
 interface Stay {
@@ -15,7 +18,7 @@ interface Stay {
   going: Generator<Tick, void>;
   lived: Tick;
   /** Both go on changing until it is over. */
-  night?: Night;
+  night?: Lived;
   life?: Readonly<Life>;
 }
 
@@ -47,12 +50,33 @@ export function createBeside({ pastimes, along, offers, look, house }: Core): (l
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
-  function* stay(it: Stay, begin: () => Life, { seconds, doings = [] }: Plan): Generator<Tick, void> {
-    const left = begin();
-    const seen: Core['along'] = function* (...asked) {
-      for (it.life of along(...asked)) yield it.life;
+  function* stay(it: Stay, begin: () => Life, { house: { age = 0 } = { seed: 0, deal: [] }, seconds, doings = [], closely }: Plan): Generator<Tick, void> {
+    let left: Readonly<Life> = begin();
+    const from = left.now;
+    for (left of along(left, Array.from({ length: Math.ceil(age / STRETCH) }, (_, i) => Math.min(age, (i + 1) * STRETCH)), undefined, [])) yield left.now - from;
+    const { now, habits } = left;
+    const kept: Required<Pick<Lived, 'seen' | 'heard'>> = { seen: {}, heard: [] };
+    const watched: Core['along'] = function* (life, stops, witness, asked) {
+      const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string) => { kept.heard.push({ at, p, key }); } };
+      for (it.life of along(life, stops, close || witness, asked)) {
+        if (closely) see(it.life, kept.seen);
+        yield it.life;
+      }
     };
-    for (it.night of again({ pastimes, along: seen }, { ...left, story: newStory(left.now) }, left.habits, left.now + seconds, undefined, doings)) yield it.life!.now - left.now;
+    // Somebody was there until now, or a house that is old would be taken for one that nobody has been in for days.
+    const evening = { ...left, story: newStory(now), here: Math.max(left.here, age > 0 ? now : 0) };
+    for (const night of again({ pastimes, along: watched }, evening, habits, now + seconds, undefined, doings)) {
+      it.night = closely ? Object.assign(night, kept) : night;
+      yield it.life!.now - from;
+    }
+  }
+
+  function see(life: Life, seen: NonNullable<Lived['seen']>) {
+    for (const p of life.deal) {
+      if (!life.pastimes[p]) continue;
+      const ctx = look(life, p);
+      for (const [key, sense] of Object.entries(pastimes.get(p)!.senses)) (seen[`${p}.${key}`] ??= []).push(sense.read(life.pastimes[p].s, ctx));
+    }
   }
 
   return (life, id) => {
@@ -105,7 +129,7 @@ export function createBeside({ pastimes, along, offers, look, house }: Core): (l
       live(plan, upTo = Infinity) {
         if (!plan.house) upTo = Infinity;
         const { night } = lived(plan, upTo);
-        return upTo >= plan.seconds ? night : undefined;
+        return upTo >= (plan.house?.age ?? 0) + plan.seconds ? night : undefined;
       },
       offers(plan) {
         const end = lived(plan).life!;
