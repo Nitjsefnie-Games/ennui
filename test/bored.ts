@@ -204,9 +204,8 @@ function main(args: string[]): number {
       else {
         const met = Object.keys(run.life.firsts);
         const share = Math.floor((met.filter((key) => key in run.life.known).length * 100) / met.length);
-        // With two of them a second life still comes to half, all of it from the pastimes that everybody meets first. Two will do once those have something new for whoever comes back (#53).
-        const enforced = list.filter((p) => p.later).length >= 3;
-        console.log(`  It has ${share} in 100 of its firsts in common with the lives before it${enforced ? '' : ', which is no limit until there are three pastimes for later lives alone'}.`);
+        const enforced = list.filter((p) => p.later).length >= 2;
+        console.log(`  It has ${share} in 100 of its firsts in common with the lives before it${enforced ? '' : ', which is no limit until there are two pastimes for later lives alone'}.`);
         if (enforced && share >= LIMITS.shared) bored.push(`${who}: ${share} in 100 of its firsts were met in a life before it.`);
       }
       const all = gaps(run);
