@@ -24,10 +24,10 @@ export const CHECK_SHORT: Record<Check, string> = {
   pushed: 'somebody pushed', down: 'one of yours is down', friend: 'one of yours is before', large: 'a large one is before',
 };
 
-export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'light'] as const;
+export const BANNERS = ['onion', 'boot', 'ladle', 'goose', 'pillow', 'match', 'light'] as const;
 export type Banner = (typeof BANNERS)[number];
 export const BANNER_SAY: Record<Banner, string> = {
-  onion: 'an onion', boot: 'a boot', ladle: 'a ladle', goose: 'a goose', pillow: 'a pillow', light: 'no banner at all',
+  onion: 'an onion', boot: 'a boot', ladle: 'a ladle', goose: 'a goose', pillow: 'a pillow', match: 'a match', light: 'no banner at all',
 };
 
 export const THINGS = ['shoes', 'soup', 'door', 'goat'] as const;

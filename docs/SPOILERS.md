@@ -129,7 +129,8 @@ the daylight is still the candle.
   and by nothing else: *grain, for wool*. In a second life the cards are the player's own rules from the life before, then what
   they have only just done. Anything can be carried across and is swapped by the card, for as long as there is some left, and
   people who carry what it asks for go over there. So it is something to use, and something that takes customers. In the end it has
-  run out of what the player has said, and either gets one card for good or is folded up. In a third life somebody sits there and does
+  run out of what the player has said, and either gets a card of the player's choice or is folded up. That card can be changed, by hand or
+  by a habit that waits for the other card to have nothing to do, but the table then has none of what the new one says for a minute. In a third life somebody sits there and does
   the last thing that was done here, first the other way round, then the same, then what would have come of it. What is swapped
   last at one table decides what can be had at the other. Later lives have the one or the other in turn.
 - **Folds into** wants: what the road asks for most, and how well it speaks of you.
@@ -258,6 +259,12 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   shown a light, or every four hours.
 - **Pace** in simulated lives: a first at least every four minutes, and the crack between minute 40 and 55. In visits of five minutes twice a
   day it takes three days.
+- **Whoever has been here before** is visited by a sixth band, with a match on its banner, as soon as two of ours stand there, and every three minutes after that. In a
+  second life they stand as the player's people did on the last night that was of use, only without the waiting: the first time
+  the wrong way round, the second the right way with one more of them, and the third both, for as long as there are three of ours. Two are always seen in a mirror. So every good line-up is the next
+  question. In a third life they stand as ours stand now, and every change is made on both sides at once: what is wanted is a
+  line-up that holds against itself. Whoever has met them can turn everybody round, left for right. In the end they have run out of
+  things to copy and want to be told something, after which they come now and then, or stay at home. Later lives have the one or the other in turn.
 - **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough.
 
 ### 6, Statute

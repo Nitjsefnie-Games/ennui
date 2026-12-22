@@ -5,6 +5,7 @@ import type { Args, Life } from '../src/core/types.ts';
 import { causeOf } from '../src/pastimes/skirmish/cause.ts';
 import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
 import { against, clanOf, lastOf, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { flipped, turned } from '../src/pastimes/skirmish/twin.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
 const game = createGame(pastimes.filter((p) => p.id === 'skirmish'));
@@ -474,4 +475,80 @@ test('when they get through, it is the candle that goes out', () => {
   const lit: Life = { ...begun, pastimes: { ...begun.pastimes, ember: ember! } };
   const later = both.step(both.step(lit, { do: 'deed', p: 'skirmish', key: 'come' }), { do: 'pass', to: 13, here: true });
   expect(later.story.counts['ember.visited']).toBe(1);
+});
+
+/** The next thing there is: whoever is there comes, or somebody turns up. */
+const goesOn = (life: Life): Life => (of(life).phase === 'quiet' ? pass(life, 5) : raid(life));
+/** The evening of somebody who has been here so often, up to when those with a match first stand at the edge of the light. */
+function doubled(again: number, seed = 1): Life {
+  let life: Life = { ...game.begin(seed), finished: { skirmish: again } };
+  life = deed(raid(life), 'tell', { who: 's0', what: 'do:shove' });
+  for (let i = 0; i < 100 && !(of(life).phase === 'edge' && of(life).banner === 'match'); i++)
+    life = goesOn(life);
+  expect(of(life)).toMatchObject({ phase: 'edge', banner: 'match' });
+  return life;
+}
+const cells = (all: readonly { x: number; y: number }[]) => all.map((p) => `${p.x}${p.y}`).sort();
+
+test('nobody stands as ours do in a first life', () => {
+  let life = raid(game.begin(1));
+  for (let i = 0; i < 6; i++) life = raid(life);
+  expect(of(life)).toMatchObject({ twin: null });
+  expect(clanOf(of(life), 'match')).toBeUndefined();
+});
+
+test('in a second life they stand as was last of use, and stay so whatever ours do', () => {
+  const life = doubled(1);
+  const night = of(life).nights.reduce((a, b) => (b.used >= a.used ? b : a));
+  expect(cells(waiting(of(life)))).toEqual(cells(turned(night.line, 1)));
+  const moved = deed(life, 'flip');
+  expect(cells(waiting(of(moved)))).toEqual(cells(waiting(of(life))));
+});
+
+test('in a third life they do whatever ours do, at the same time, also when it is gone through again', () => {
+  const life = doubled(2);
+  const front = (s: Skirmish) => cells(s.line.filter((p) => p.on).map((p) => ({ x: 4 - p.x, y: 5 - p.y })));
+  expect(cells(waiting(of(life)))).toEqual(front(of(life)));
+  const moved = of(life).people.length > 1 ? deed(life, 'place', { who: 's0', to: 'c03' }) : life;
+  expect(cells(waiting(of(moved)))).toEqual(front(of(moved)));
+  const fought = raid(moved);
+  const past = clanOf(of(fought), 'match')!.past!;
+  expect(tellAgain(past).result).toEqual(past.result);
+  const line = flipped(past.ours);
+  expect(cells(tellAgain(past, line).foes)).toEqual(front({ ...of(fought), line }));
+});
+
+test('turning everybody round twice changes nothing', () => {
+  const line = [{ on: true, x: 0, y: 3, order: order('beside', 'left', 'right') }, { on: true, x: 3, y: 4, order: order('before', 'shove') }];
+  expect(flipped(line)[0]).toMatchObject({ x: 4, order: { do: 'right', else: 'left' } });
+  expect(flipped(flipped(line))).toEqual(line);
+});
+
+test('in the end they want to be told something, and once they have been told that it is mostly waiting they stay at home', () => {
+  let life = doubled(1);
+  for (let i = 0; i < 400 && !of(life).twin!.asks; i++) life = goesOn(life);
+  expect(of(life).twin).toMatchObject({ asks: true, part: 3 });
+  const gone = deed(life, 'retire');
+  expect(clanOf(of(gone), 'match')).toBeUndefined();
+  let later = gone;
+  for (let i = 0; i < 60; i++) later = goesOn(later);
+  expect(clanOf(of(later), 'match')).toBeUndefined();
+});
+
+test('they stay where they stood once it has begun, whoever of ours has sat down before', () => {
+  let life = doubled(2);
+  for (let i = 0; i < 200 && of(life).people.length < 2; i++) life = goesOn(life);
+  for (let i = 0; i < 200 && !(of(life).phase === 'edge' && of(life).banner === 'match'); i++) life = goesOn(life);
+  of(life).reader = true;
+  life = deed(pass(life, 1), 'place', { who: 's0', to: 'wall' });
+  const past = clanOf(of(raid(life)), 'match')!.past!;
+  expect(cells(past.theirs)).toEqual(cells(turned(past.ours, past.now!)));
+});
+
+test('those who have only come to look are never the ones who stand as ours do', () => {
+  let life = doubled(1);
+  life = { ...life, pastimes: { skirmish: { ...life.pastimes.skirmish!, s: { ...of(life), phase: 'quiet', until: life.now, step: 11, since: 0, news: -999, banner: 'onion' } } } };
+  const next = pass(life, 2);
+  expect(of(next).look).toBe(true);
+  expect(of(next).banner).not.toBe('match');
 });

@@ -21,6 +21,7 @@ const HAT: Record<string, string> = {
 const EMBLEM: Record<Banner, string> = {
   onion: 'M0-7c1 3 6 5 6 9 0 4-3 6-6 6s-6-2-6-6c0-4 5-6 6-9z', boot: 'M-4-7h5v8c3 1 6 2 6 6H-4z', ladle: 'M-1.500-8h3v9a4.500 4 0 1 1-3 0z',
   goose: 'M-7 3c3 5 11 5 13-1l-4-1V-6l4-1-4-2c-3 0-3 2-3 4l1 5z', pillow: 'M-7-5c5 2 9 2 14 0-2 4-2 7 0 11-5-2-9-2-14 0 2-4 2-7 0-11z',
+  match: 'M-1.200 9V0h2.400v9zM0-9c4 4 4 9 0 9s-4-5 0-9z',
   light: 'M0-8c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z',
 };
 
@@ -42,6 +43,13 @@ export function stranger(banner: Banner, carries: readonly Thing[]): SVGElement 
   if (carries.includes('shoes')) el.append(path('M13 55h8v5h-10zM24 55h8l2 5h-10z', 'loot'));
   if (carries.includes('soup')) el.append(path('M33 40h10c0 8-10 8-10 0zM35 37c0-3 2-3 2-6M39 37c0-3 2-3 2-6', 'loot'));
   if (carries.includes('door')) el.append(path('M0 28h9v26H0zM6 40h1.500v3H6z', 'loot'));
+  return el;
+}
+/** One who stands as one of ours does: in the same wool, with nothing to be seen under the hat. */
+export function double(seat: number, carries: readonly Thing[]): SVGElement {
+  const el = stranger('match', carries);
+  el.style.setProperty('--wool', WOOL[seat % WOOL.length]!);
+  el.classList.add('double');
   return el;
 }
 export const emblem = (banner: Banner): SVGElement => svg('svg', { viewBox: '-9 -10 18 20', class: 'flag' }, path(EMBLEM[banner], 'emblem'));

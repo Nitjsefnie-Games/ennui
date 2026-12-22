@@ -77,6 +77,7 @@
 [data-pastime='skirmish'] .busy .body .out { display: inline; }
 [data-pastime='skirmish'] .theirs .body .wool { fill: #59648c; }
 [data-pastime='skirmish'] .theirs .body .hood { fill: #7681a8; }
+[data-pastime='skirmish'] .theirs .double .wool, [data-pastime='skirmish'] .theirs .double .hood { fill: color-mix(in oklab, var(--wool), #2b3352 38%); }
 [data-pastime='skirmish'] .theirs .body .face { fill: #1f2338; }
 [data-pastime='skirmish'] .theirs .body .legs { fill: #39415f; }
 [data-pastime='skirmish'] .theirs .body path { stroke: #171b2e; }
