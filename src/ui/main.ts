@@ -48,6 +48,10 @@ function show(id: string) {
 
 function doDeed(p: string, key: string, args: Record<string, string>) {
   session.catchUp();
+  // What a hand does is answered at once.
+  waiting.length = 0;
+  quiet = 0;
+  spoken = session.life.lately.at(-1) ?? spoken;
   session.send({ do: 'deed', p, key, args });
   refresh();
 }
