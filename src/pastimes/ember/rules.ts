@@ -39,7 +39,8 @@ const SEASON = 900;
 
 export function flame(s: Ember): number {
   if (!s.lit) return 0;
-  const tall = Math.min(1000, 250 + Math.floor((s.wick * 3) / 4));
+  // A long wick burns badly: more smoke than flame.
+  const tall = s.wick < LONG ? 250 + Math.floor((s.wick * 3) / 4) : 775 - Math.floor(((s.wick - LONG) * 3) / 2);
   return s.wax < 150 ? Math.floor((tall * (s.wax + 50)) / 200) : tall;
 }
 
@@ -132,6 +133,10 @@ function wall(s: Ember, ctx: Ctx) {
     ctx.tell('shadow', 9);
   }
   if (!s.looking) return;
+  if (s.wick >= LONG) {
+    if (ctx.first('rule', 'smoked')) ctx.tell('smoked', 7);
+    return;
+  }
   s.seen += 1;
   if (s.seen === 4) ctx.tell('wall1', 5);
   if (s.seen === 11) ctx.tell('wall2', 6);
@@ -328,6 +333,7 @@ export const ember: Pastime<Ember> = {
     thaw: { say: [() => 'The draughts are getting lazy. Somewhere it must be spring.'] },
     shadow: { say: [() => 'There is a shadow on the wall that nothing in this room is casting.'] },
     unseen: { say: [() => 'You were looking at the wall. Nobody was looking after the candle.'] },
+    smoked: { say: [() => 'The wall is gone behind the smoke. It was just getting interesting.'] },
     wall1: { say: [() => 'It has a roof. Shadows of nothing do not usually have a roof.'] },
     wall2: { say: [() => 'More roofs. When the flame leans, all of them lean, and a small shape runs to hold a door shut.'] },
     wall3: { say: [() => 'There are people. They are as tall as your thumbnail and they are getting ready for bed.'] },
