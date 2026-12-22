@@ -86,9 +86,12 @@ export interface Pastime<S = unknown> {
   /** What players and commits call it. */
   no: number;
   name: string;
-  /** The version of its state. A change to the state's shape raises it and adds `migrations[old]`. */
+  /**
+   * The version of its state. A change to the state's shape raises it and adds `migrations[old]`. That gets the life as well:
+   * a rule that has changed the player's habits is the only one to know how to change them back.
+   */
   v: number;
-  migrations?: Readonly<Record<number, (s: unknown) => unknown>>;
+  migrations?: Readonly<Record<number, (s: unknown, life: Life) => unknown>>;
   begin(ctx: Ctx): S;
   /** Lives through one beat. Returns how many ticks until the next one, at least 1. */
   beat(s: S, ctx: Ctx): number;

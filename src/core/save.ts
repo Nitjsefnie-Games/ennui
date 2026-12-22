@@ -54,7 +54,7 @@ export function migrate(life: Old, pastimes: Known): Life {
     for (; place.v < spec.v; place.v++) {
       const up = spec.migrations?.[place.v];
       if (!up) throw new Error(`No way forward from version ${place.v} of pastime ${spec.no}.`);
-      place.s = up(place.s);
+      place.s = up(place.s, ready);
     }
   }
   return ready;
