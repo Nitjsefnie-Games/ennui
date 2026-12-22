@@ -297,7 +297,7 @@ export function createGame(list: readonly Pastime[]): Game {
       case 'form': {
         const spec = pastimes.get(input.p);
         const id = `${input.p}.${input.key}`;
-        const cost = habitCost(life, id);
+        const cost = habitCost(life, id, spec?.deeds[input.key]?.tires);
         const draft = spec && guess(life, spec, input.key);
         if (!draft || cost > life.ennui || spec.deeds[input.key]?.handOnly) return old;
         // A superstition is the first thing to go when the mind is full.

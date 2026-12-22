@@ -16,10 +16,14 @@ export const cardsHeld = (life: Life): number =>
 export const livedWith = (habits: readonly Habit[]): string =>
   JSON.stringify(habits.filter((h) => h.on).map(({ id, when, ifs, dos }) => [id, when, ifs, dos]));
 
-/** The more tired of a deed, the cheaper its habit. Below three times there is nothing to turn into one. */
-export function habitCost(life: Life, deed: string): number {
+/**
+ * The more tired of a deed, the cheaper its habit. Below three times there is nothing to turn into one,
+ * and the first may take longer: see `DeedSpec.tires`.
+ */
+export function habitCost(life: Life, deed: string, tires = 3): number {
   const n = life.tired[deed] ?? 0;
-  return n < 3 ? Infinity : Math.max(3, Math.ceil(24 / n));
+  const first = !life.habits.some((h) => h.dos.some((d) => `${d.p}.${d.key}` === deed));
+  return n < (first ? tires : 3) ? Infinity : Math.max(3, Math.ceil(24 / n));
 }
 
 /** Ennui gained by doing a deed for the nth time. */
