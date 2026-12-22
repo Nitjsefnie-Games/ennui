@@ -1,3 +1,4 @@
+import { mix } from './rand.ts';
 import type { Life, Pastime, Story, Tale, Tick } from './types.ts';
 
 const BEST = 8;
@@ -11,9 +12,9 @@ export function record(life: Life, tale: Tale): void {
   const { story, lately } = life;
   const key = `${tale.p}.${tale.kind}`;
   const n = (story.counts[key] = (story.counts[key] ?? 0) + 1);
-  lately.push(tale);
-  if (lately.length > LATELY) lately.shift();
   const worth = Math.floor((tale.w * 2) / (n + 1));
+  lately.push({ ...tale, w: worth });
+  if (lately.length > LATELY) lately.shift();
   if (worth < 1) return;
   let least = -1;
   for (let i = 0; i < story.best.length; i++)
@@ -44,5 +45,5 @@ export function moments(story: Story): Tale[] {
 
 export function sayTale(tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string {
   const say = pastimes.get(tale.p)?.tales[tale.kind]?.say;
-  return say?.[tale.at % say.length]?.(tale.d) ?? '';
+  return say?.[mix(tale.at, tale.kind.length) % say.length]?.(tale.d) ?? '';
 }

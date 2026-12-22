@@ -29,6 +29,7 @@ const LONG = 700;
 const SHORT = 300;
 const TALLOW = 500;
 const FULL = 1050;
+const BRIM = 850;
 const SMOTHERED = 12;
 const HAND = 5;
 /** Beats of a steady flame before the wall is worth a look, and beats of looking before it looks back. */
@@ -170,7 +171,23 @@ export const ember: Pastime<Ember> = {
     return ctx.folded ? 10 : 2;
   },
 
+  takes: {
+    // They mean well.
+    tallow(s, n, ctx) {
+      const before = s.wax;
+      s.wax += n;
+      if (before < BRIM && s.wax >= BRIM) {
+        ctx.tell('brim', 5);
+        ctx.signal('brim');
+      }
+      if (s.wax <= FULL) return;
+      s.wax = 700;
+      if (s.lit) out(s, ctx, 'drowned', 'brim');
+    },
+  },
+
   signals: {
+    brim: { say: 'the dish is brimming' },
     draught: { say: 'a draught is coming' },
     smoke: { say: 'the wick smokes' },
     low: { say: 'the tallow runs low' },
@@ -261,7 +278,7 @@ export const ember: Pastime<Ember> = {
     },
   },
 
-  gives: (s) => ({ light: flame(s), cold: s.cold }),
+  gives: { light: flame, cold: (s) => s.cold },
 
   tales: {
     begin: { say: [() => 'You have been alive for a very long time. Tonight you have a candle.'] },
@@ -301,6 +318,7 @@ export const ember: Pastime<Ember> = {
         () => 'No tallow, no candle. You did see it coming.',
       ],
     },
+    brim: { say: [() => 'The dish is brimming, and none of it is your tallow.'] },
     nothing: { say: [() => 'You struck a match over an empty dish. It was a nice match.'] },
     lit: { say: [() => 'Light again.', () => 'The match takes. So does the wick.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },

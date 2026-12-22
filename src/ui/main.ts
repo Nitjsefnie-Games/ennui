@@ -65,8 +65,8 @@ function refresh() {
     show(latest);
   }
   speak(life);
-  const offers = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown);
   const spec = game.pastimes.get(shown)!;
+  const offers = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
   const full = cardsHeld(life) >= mind(life) - 1;
   const rows = offers.map(({ key, args }) => {
     const deed = spec.deeds[key]!;
@@ -81,8 +81,13 @@ function refresh() {
       cost,
     };
   });
+  // Choosing among things is the view's business; growing sick of it is not.
+  const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
+    const cost = habitCost(life, `${shown}.${key}`);
+    return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.say.replace(/\{\w+\}/g, '…') }] : [];
+  });
   const look = views[shown]!.describe(life);
-  const print = JSON.stringify([rows, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
+  const print = JSON.stringify([rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -97,9 +102,11 @@ function refresh() {
   end.hidden = !over;
   const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
   const known = new Set([...bar.querySelectorAll<HTMLElement>('[data-key]')].map((x) => x.dataset.key));
-  bar.replaceChildren(...rows.map((r, i) => h('div', { class: known.has(r.key) ? 'deed' : 'deed new' },
-    r.never && h('button', { class: 'never', 'data-key': `never-${r.key}`, onclick: () => form(r.key) },
-      full ? 'No room to forget this' : 'Never again', h('small', {}, `${r.cost} ennui`)),
+  const never = (key: string, note: string) => h('button', { class: 'never', 'data-key': `never-${key}`, onclick: () => form(key) },
+    full ? 'No room to forget this' : 'Never again', h('small', {}, note));
+  bar.replaceChildren(...sick.map((r) => h('div', { class: known.has(`never-${r.key}`) ? 'deed' : 'deed new' },
+    never(r.key, `${r.say}, ${r.cost} ennui`))), ...rows.map((r, i) => h('div', { class: known.has(r.key) ? 'deed' : 'deed new' },
+    r.never && never(r.key, `${r.cost} ennui`),
     h('button', {
       class: r.called ? 'called' : undefined, 'data-key': r.key, 'aria-keyshortcuts': String(i + 1),
       onclick: () => doDeed(shown, r.key, r.args),
@@ -112,7 +119,8 @@ function speak(life: Life) {
   const from = spoken ? lately.findIndex((t) => t.at === spoken!.at && t.kind === spoken!.kind) + 1 : 0;
   for (const tale of lately.slice(Math.max(from, lately.length - 3))) {
     const text = sayTale(tale, game.pastimes);
-    if (text) voice.append(h('p', {}, text));
+    // The narrator does not mention everything. The Chronicle counts it.
+    if (text && tale.w >= 2) voice.append(h('p', {}, text));
   }
   spoken = lately.at(-1) ?? spoken;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();

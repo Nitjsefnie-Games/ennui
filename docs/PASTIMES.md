@@ -26,14 +26,17 @@ smallest complete example.
   a slower one once `ctx.folded`. Thirty days of every pastime together must catch up in half a second in CI, so
   aim for 60 ms of thirty days each, folded, and 120 ms open.
 - **Everything a player can do is a deed,** so everything can be a habit. Only following a crack is `handOnly`.
-- **A deed that chooses among things has slots.** Offer habits selectors that keep meaning something later: "the
-  youngest", "the one it is about" (`ctx.subject`), "wherever the last one was". Turn what a hand chose into such a
-  selector in `habitual`.
+- **A deed that chooses among things has slots.** The view brings the controls for it; the shared bar only offers to
+  make it a habit. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
+  (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. Sense what would make
   someone hesitate.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
-- **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame.
+- **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
+  weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
+  up, an everyday one 2 to 5.
+- **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 
 ## What makes one good

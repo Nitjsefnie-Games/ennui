@@ -44,10 +44,10 @@ export interface DeedSpec<S> {
   /** Doing it again is not tiresome, so it earns no Ennui and forms no habit. */
   light?: boolean;
   /**
-   * What a habit made from these samples should be told, where that is not simply what was told most often: a hand
-   * says "p12", a habit has to say "@youngest".
+   * Which selectors the hand's choice would also have answered to, best first, as "slot=selector": a hand says "p12",
+   * a habit has to say "@youngest". Asked before the deed is done.
    */
-  habitual?(samples: readonly Sample[], s: S): Args;
+  fits?(s: S, args: Args, ctx: Ctx): readonly string[];
   can(s: S, args: Args, ctx: Ctx): boolean;
   /** Changes `s`. Returns whether it did any good. */
   act(s: S, args: Args, ctx: Ctx): boolean;
@@ -82,7 +82,7 @@ export interface Pastime<S = unknown> {
   deeds: Readonly<Record<string, DeedSpec<S>>>;
   tales: Readonly<Record<string, TaleSpec>>;
   /** What other pastimes may read through `ctx.world`, folded or not. The names are listed in `pastimes/gifts.ts`. */
-  gives?(s: S): Readonly<Record<string, unknown>>;
+  gives?: Readonly<Record<string, (s: S) => unknown>>;
   /** What other pastimes may send here through `ctx.send`. */
   takes?: Readonly<Record<string, (s: S, n: number, ctx: Ctx) => void>>;
 }
@@ -162,6 +162,7 @@ export interface Tale {
   p: string;
   kind: string;
   d: TaleData;
+  /** What it was worth when it happened: less for each like it before in the same story. */
   w: number;
   /** Behind it: a habit and a card of that habit, 0 for the when. */
   h: number;
@@ -183,6 +184,7 @@ export interface Sample {
   subject: string;
   args: Args;
   sees: Record<string, Value>;
+  fits?: readonly string[];
 }
 
 export interface Life {

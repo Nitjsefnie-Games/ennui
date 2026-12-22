@@ -69,6 +69,14 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   });
 });
 
+test('the rules read no clock and throw no dice of their own', () => {
+  const files = readdirSync(new URL('../src/', import.meta.url), { recursive: true, encoding: 'utf8' })
+    .filter((f) => /^core.*\.ts$|rules\.ts$/.test(f));
+  expect(files.length).toBeGreaterThan(pastimes.length);
+  for (const f of files)
+    expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/\bDate\b|Math\.random/);
+});
+
 test.each(readdirSync(new URL('./saves/', import.meta.url)))('the old save %s still plays', (name) => {
   const game = createGame(pastimes);
   const { life } = read(readFileSync(new URL(`./saves/${name}`, import.meta.url), 'utf8'), game.pastimes);
