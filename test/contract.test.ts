@@ -56,6 +56,19 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     expect(inputs.reduce((l, input) => game.step(l, input), game.begin(3))).toEqual(life);
   });
 
+  test('how it fares is a whole number from 0 to 1000, and has words', () => {
+    if (!spec.fares) return;
+    for (const seed of [5, 6]) {
+      let { life } = fidget(seed, 200);
+      for (let i = 0; i < 40; i++) {
+        life = game.step(life, { do: 'pass', to: life.now + 900 });
+        const well = spec.fares.read(life.pastimes[spec.id]!.s);
+        expect(Number.isInteger(well) && well >= 0 && well <= 1000, String(well)).toBe(true);
+        expect(spec.fares.say(well)).toBeTruthy();
+      }
+    }
+  });
+
   test('everything that happens has words', () => {
     const { life } = fidget(4, 600);
     const later = game.step(life, { do: 'pass', to: life.now + DAY });

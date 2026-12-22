@@ -1093,6 +1093,16 @@ export const hamlet: Pastime<Hamlet> = {
     winter: (s) => season(s.day) === 3,
   },
 
+  fares: {
+    // A village does well when it has many people in it who know many things.
+    read(s) {
+      const all = known(s);
+      return Math.min(1000, s.people.length * 30 + FINDINGS.filter((f) => all & f.bit).length * 45);
+    },
+    say: (mean) => (mean < 150 ? 'Hardly anybody, and they knew hardly anything.' : mean < 350 ? 'A few people, getting by.'
+      : mean < 650 ? 'A village, with some idea of what it was doing.' : 'A full village, and most of it knew something.'),
+  },
+
   tales: {
     begin: { say: [(d) => `${d.who} has put down what they were carrying. They are still looking at you.`] },
     came: { say: [
