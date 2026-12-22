@@ -21,6 +21,15 @@ const migrations: Record<number, (life: Old) => Old> = {
   },
   // A page is saved while somebody looks at it, or as they leave.
   2: (life) => ({ ...life, here: life.now }),
+  3: (life) => {
+    for (const habit of life.habits as Old[]) {
+      const last = habit.last as { at: number };
+      habit.calls = last.at >= 0 ? [last] : [];
+      delete habit.last;
+    }
+    for (const story of [life.story, ...(life.past as Old[])] as Old[]) story.unanswered = {};
+    return life;
+  },
 };
 
 export function migrate(life: Old, pastimes: Known): Life {

@@ -33,8 +33,9 @@ smallest complete example.
   make it a habit. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
   When many habits would answer the same signal with it, `called` names each after what it does.
-- **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. Sense what would make
-  someone hesitate.
+- **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
+  signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
+  hesitate.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its

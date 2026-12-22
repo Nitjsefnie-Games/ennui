@@ -131,8 +131,16 @@ Someone else has seen the light, and comes to put it out.
   happened to be low each time the wick was trimmed, the card says so. Cutting that card is the first edit most
   players make, and the cards that fit in mind are few enough that it matters.
 - **Mind.** The number of cards in force is limited and grows only by meeting new things.
-- **Hindsight.** Chance never depends on what the player does, so last night can be lived again with an edited Habit, and
-  the two nights compared.
+- **Hindsight.** Chance never depends on what the player does, so an absence can be lived again. It is found by doing what
+  anybody would do: the first habit written after an absence is followed by “You do not sleep. You lie there and go
+  through it once more.” The night that was, the last try and this one stand under each other as strips of light, with the
+  moment they part, the card that parted them, and what went wrong how often. What still went unanswered is listed
+  below, each with the card to blame, so one night is a puzzle that ends when the player says so. From then on every
+  card changed in the editor shows its night at once, before it is paid for.
+- **What nobody answered.** The Chronicle says what kept coming up during an absence and was not dealt with, and names the
+  card that held the habit back, or offers to write one. Hearing it all night is tiresome enough to pay for that habit.
+- **Asked why,** a habit gives the last five times it was called and what the card that stopped it saw. A card that has
+  only ever given one answer says so.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.
 
