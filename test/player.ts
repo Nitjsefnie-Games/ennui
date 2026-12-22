@@ -117,6 +117,8 @@ export function edits(game: Game, life: Life, only?: string): { say: string; dra
       const draft = { ...old, ...to };
       if (!refusal(life, game.pastimes, draft)) all.push({ say: `“${habit.name}”: ${say}`, draft });
     };
+    for (const { p, key } of met(life, 'signal'))
+      if (p === old.when.p && key !== old.when.key) change(`when ${p}.${key}`, { when: { p, key } });
     old.ifs.forEach((card, i) => {
       const others = old.ifs.filter((_, j) => j !== i);
       change(`without if ${card.p}.${card.key} ${card.op} ${card.v}`, { ifs: others });
