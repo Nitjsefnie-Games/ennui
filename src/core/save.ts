@@ -28,6 +28,7 @@ const migrations: Record<number, (life: Old) => Old> = {
       delete habit.last;
     }
     for (const story of [life.story, ...(life.past as Old[])] as Old[]) story.unanswered = {};
+    life.looked = '';
     return life;
   },
 };

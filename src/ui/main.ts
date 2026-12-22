@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, cardsIn } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, cardsIn, refusal } from '../core/habits.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
@@ -207,6 +207,8 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   twice.live({
     habits: life.habits, before, p,
     then: (night) => {
+      session.send({ do: 'lookBack', unanswered: night.unanswered });
+      refresh();
       const stop = (x: Habit) => night.calls.findLast((c) => c.h === x.id && c.card > 0)?.card;
       left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back }));
     },
@@ -231,6 +233,15 @@ function tellBehind(tale: Tale, from: number, back: () => void, leave?: () => vo
   if (habit.made > tale.at) return plain(` Behind it was “${habit.name}”, as it was before you rewrote it.`);
   const how = tale.card === 0 ? 'did as it was told.' : tale.card <= habit.ifs.length ? 'was held back by this card.' : 'tried this.';
   return behind(habit, tale.card, `${at} “${habit.name}” ${how}`, back, leave);
+}
+
+/** Offers to write a habit, or says why there cannot be one now. */
+function seeTo(draft: HabitDraft, back: () => void, leave: () => void): HTMLElement {
+  const { life } = session;
+  const no = refusal(life, game.pastimes, draft) ?? (life.ennui < BLANK_COST ? 'You are not bored enough.' : '');
+  return h('div', { class: 'row' },
+    h('button', { disabled: no !== '', onclick: () => edit(draft, -1, back, leave) }, `See to it (${BLANK_COST} ennui)`),
+    no !== '' && h('span', { class: 'note' }, no));
 }
 
 interface Unanswered {
@@ -264,7 +275,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: 
       stuck ? behind(stuck, stop(stuck)!, `“${stuck.name}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
           : all[0] ? h('p', { class: 'note' }, `“${all[0].name}” is resting.`)
-          : h('button', { onclick: () => edit(draft, -1, back, leave) }, `See to it (${BLANK_COST} ennui)`))];
+          : seeTo(draft, back, leave))];
   }).slice(0, 3);
 }
 
