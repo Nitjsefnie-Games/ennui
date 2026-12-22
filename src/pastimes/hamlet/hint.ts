@@ -1,5 +1,5 @@
 import type { Hint } from '../hint.ts';
-import { FINDINGS, grown, mayStand, type Hamlet, type Person, type Place } from './rules.ts';
+import { CUSTOMS, FINDINGS, grown, mayStand, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -8,7 +8,7 @@ const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
 function bestPlace(s: Hamlet, p: Person): Place {
   const n = s.people.length;
   const open = (x: Place) => s.open.includes(x);
-  const due = FINDINGS.find((f) => f.trait === p.trait && !known(s, f.bit) && s.day >= f.day - 6 && f.at.some(open));
+  const due = FINDINGS.find((f) => f.trait === p.trait && !known(s, f.bit) && s.story >= f.day - 6 && f.at.some(open));
   if (due && at(s, 'field') * 4 >= n) return due.at.find(open)!;
   if (at(s, 'field') * 100 < n * 42) return 'field';
   if (at(s, 'wood') * 100 < n * 12) return 'wood';
@@ -38,13 +38,26 @@ export const hint: Hint<Hamlet> = {
         return put(fit.find((p) => p.at !== 'field' && p.at !== 'wood'), 'field');
       case 'cold':
         return put(fit.find((p) => p.at === 'field'), 'wood');
+      case 'shows':
+        return { key: 'see' };
+      case 'ending':
+        return it?.knows && it.at ? put(fit.filter((p) => p.knows === 0 && p.at !== it.at).sort((a, b) => b.born - a.born)[0], it.at) : undefined;
       case undefined: {
         // Habits put the one who comes back where they put everyone.
         const soul = s.memory.asking && s.people.find((p) => p.name === s.soul);
         if (soul && soul.wish !== 'edge' && put(soul, soul.wish)) return put(soul, soul.wish);
-        const due = FINDINGS.find((f) => s.day >= f.day && !known(s, f.bit) && fit.some((p) => p.trait === f.trait) && f.at.some((x) => s.open.includes(x)));
+        const due = FINDINGS.find((f) => s.story >= f.day && !known(s, f.bit) && fit.some((p) => p.trait === f.trait) && f.at.some((x) => s.open.includes(x)));
         const who = due && fit.find((p) => p.trait === due.trait);
-        return who && !due.at.includes(who.at as Place) ? put(who, due.at.find((x) => s.open.includes(x))) : undefined;
+        if (who && !due.at.includes(who.at as Place)) return put(who, due.at.find((x) => s.open.includes(x)));
+        // Two who each know half of something are worth standing together.
+        for (const c of CUSTOMS) {
+          if (s.story < c.day || s.customs.includes(c.custom)) continue;
+          const [a, b] = c.of.map((x) => fit.filter((p) => p.knows & FINDINGS.find((f) => f.craft === x)!.bit));
+          if (!a?.length || !b?.length || a.some((p) => b.includes(p))) continue;
+          if (!a.some((p) => b.some((q) => q.at === p.at))) return put(a[0], b[0]!.at as Place);
+          break;
+        }
+        return s.waits ? { key: 'see' } : undefined;
       }
     }
   },
