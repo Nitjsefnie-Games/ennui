@@ -1,6 +1,6 @@
 import { withDraft } from '../core/again.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, refusal } from '../core/habits.ts';
+import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, NATURAL, natureCost, refusal } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
@@ -108,14 +108,22 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => x.replace(/^when /, '').toLowerCase() !== habit.name.toLowerCase());
     const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
-    return capital(said.join(', ')) + (!habit.on ? '. Resting' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
+    return capital(said.join(', ')) + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map((x) => x.dos[0]!.p)])]
     .map((p) => ({ p, all: life.habits.filter((x) => x.dos[0]!.p === p) })).filter((x) => x.all.length > 0);
   const few = life.habits.length <= FEW;
   const words = newWords(game, session, own);
+  const natures = life.habits.filter((x) => x.nature).length;
+  // Nobody needs it while there is room.
+  const canBe = (x: Habit) => x.on && !x.nature && x.done >= NATURAL && (natures > 0 || cardsHeld(life) + MOST_CARDS > mind(life));
+  const say = (habit: Habit, on: boolean) => () => {
+    session.send({ do: 'nature', id: habit.id, on });
+    redraw();
+  };
   return h('div', {},
     h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
+    (natures > 0 || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
     words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
     ...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...all.map((habit) => h('details', {
@@ -126,7 +134,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       cards(game, life, habit, habit.calls.at(-1)?.card || -1),
       h('p', { class: 'note' }, habit.on ? tell(habit) : 'Resting.'),
       habit.on && habit.calls.some((c) => c.card > 0) && why(game, life, habit),
-      h('div', { class: 'row' },
+      canBe(habit) && h('div', { class: 'row' },
+        h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`)),
+      habit.nature ? h('div', { class: 'row' }, h('button', { onclick: say(habit, false) }, 'Break the habit')) : h('div', { class: 'row' },
         h('button', { onclick: () => edit(habit, habit.calls.at(-1)?.card || -1) }, 'Rewrite'),
         h('button', { onclick: () => edit({ name: nameOf(game.pastimes, habit), when: habit.when, ifs: habit.ifs, dos: habit.dos }) }, 'Copy'),
         h('button', {

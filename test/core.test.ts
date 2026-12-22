@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, nameOf } from '../src/core/habits.ts';
+import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -175,4 +175,23 @@ test('a card is worn when it says something else than it used to, a deed only wh
   expect([fray(habit, 0), fray(habit, 1)]).toEqual([1, 2]);
   const better = { ...habit, wear: [at(400, 1000), at(400, 1000)] };
   expect([fray(better, 0), fray(better, 1)]).toEqual([2, 0]);
+});
+
+test('what is second nature takes no room, cannot be changed, and rests when it is broken and there is no room', () => {
+  const life = playsWell(game, game.begin(3), 600);
+  const h = life.habits[0]!;
+  const nature = (l: Life, on: boolean) => game.step(l, { do: 'nature', id: h.id, on });
+  h.done = NATURAL - 1;
+  life.ennui = 50;
+  expect(nature(life, true)).toBe(life);
+  h.done = NATURAL;
+  const second = nature(life, true);
+  expect(second.ennui).toBe(0);
+  expect(cardsHeld(second)).toBe(cardsHeld(life) - cardsIn(h));
+  expect(natureCost(second)).toBe(100);
+  expect(game.step(second, { do: 'rest', id: h.id, on: false })).toBe(second);
+  expect(game.step(second, { do: 'write', habit: { ...h, ifs: [] } })).toBe(second);
+  expect(nature(second, false).habits[0]!.on).toBe(true);
+  second.wonder = 0;
+  expect(nature(second, false).habits[0]!.on).toBe(false);
 });

@@ -1,4 +1,4 @@
-import { cardsIn, guess, habitCost, livedWith, mind, cardsHeld, passes, refusal, tedium, watch } from './habits.ts';
+import { cardsIn, guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, tedium, watch } from './habits.ts';
 import { mix } from './rand.ts';
 import { closeStory, newStory, record } from './chronicle.ts';
 import type { Args, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, Input, Life, Pastime, Tale, TaleData, Tick, Wear } from './types.ts';
@@ -339,8 +339,24 @@ export function createGame(list: readonly Pastime[]): Game {
         break;
       case 'rest': {
         const h = life.habits.find((x) => x.id === input.id);
-        if (!h || (input.on && !h.on && cardsHeld(life) + cardsIn(h) > mind(life))) return old;
+        if (!h || h.nature || (input.on && !h.on && cardsHeld(life) + cardsIn(h) > mind(life))) return old;
         h.on = input.on;
+        break;
+      }
+      case 'nature': {
+        const h = life.habits.find((x) => x.id === input.id);
+        if (!h || !h.on || input.on === !!h.nature) return old;
+        if (input.on) {
+          const cost = natureCost(life);
+          if (h.done < NATURAL || life.ennui < cost) return old;
+          life.ennui -= cost;
+          h.nature = true;
+          r.first('rule', 'mind.nature');
+        } else {
+          delete h.nature;
+          // There may be no room for it any more.
+          h.on = cardsHeld(life) <= mind(life);
+        }
         break;
       }
       case 'lookBack':
