@@ -1,9 +1,9 @@
 import type { Args, Ctx, DeedSpec, Option, Pastime, Value } from '../../core/types.ts';
 import { tales } from './tales.ts';
-import { base, carve, flow, N, run, SEA, W, type Land } from './water.ts';
+import { ahead, deeds as told, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
+import { base, carve, flow, lay, N, run, SEA, TIDE, W, type Land } from './water.ts';
 
-/** A tide is ninety-six moments of a second each. With nobody about it goes in steps of twelve, and takes seventy minutes. */
-export const TIDE = 96;
+export { TIDE };
 const FULL = TIDE / 2;
 const SLOW = 12;
 const LONG = 540;
@@ -127,6 +127,8 @@ export interface Tide extends Land {
   uses: Record<string, number>;
   rule: string;
   runs: number;
+  /** Who crosses the shore in a later life. */
+  march: March | null;
 }
 
 const EVERY = Array.from({ length: N }, (_, i) => i);
@@ -212,11 +214,6 @@ export function bar(s: Tide, way: readonly number[] = road(s)): number {
   return way.filter((i) => i >= 2 * W && i < SEA).reduce((a, b) => (toil(s, b) > toil(s, a) ? b : a), way.find((i) => i >= 2 * W) ?? s.spring);
 }
 
-/** Lays ground down, or takes it away. What the stone stands on stays as it is, and the sea keeps nothing. */
-function lay(s: Tide, i: number, by: number) {
-  if (i >= 0 && i < SEA && i !== s.stone) s.ground[i] = Math.max(10, Math.min(1000, s.ground[i]! + by));
-}
-
 const best = (cells: readonly number[], score: (i: number) => number): number => {
   let at = -1;
   let most = 0;
@@ -250,6 +247,8 @@ export const WHERE: Readonly<Record<string, { say: string; label: string; pick(s
   '@nest': { say: 'at the nest', label: '', pick: (s) => s.folk.swan?.at ?? NONE },
   '@hut': { say: 'by the hut', label: '', pick: (s) => s.folk.folk?.at ?? NONE },
   '@bell': { say: 'under the bell', label: '', pick: (s) => s.bell },
+  '@front': { say: 'in front of the column', label: '', pick: (s) => (s.march && s.march.at >= 0 ? front(s.march) : NONE) },
+  '@column': { say: 'where the column is', label: '', pick: (s) => s.march?.at ?? NONE },
   '@hand': { say: 'where your hand was last', label: '', pick: (s) => s.touched },
 };
 const cellOf = (x: string) => (/^c\d+$/.test(x) ? Number(x.slice(1)) : NONE);
@@ -404,6 +403,15 @@ export function standing(s: Tide, kind: Kind, dark: boolean): Look & { say: stri
   if (kind === 'swan' && s.warned === tideNo(s)) return { at: d.at, say: 'The water has been up to the nest this tide.' };
   if (WANT[kind].stay(s, d, way)) return { at: d.at, say: 'It has what it came for.' };
   return { at: d.at, say: kind === 'crab' ? 'There is no wet sand left for it.' : look.lack || 'This is no longer the place it came to.' };
+}
+/** What those who cross the shore are after, and where it would end as things are. */
+export function crossing(s: Tide): Look & { say: string } {
+  const m = s.march!;
+  if (m.turns === 0) return { at: m.to, say: m.halts ? 'It has stopped in front of something.' : 'It goes to wherever your hand was last.' };
+  const { way, end } = ahead(s);
+  const at = way.at(-1)!;
+  return { at: end === 'home' ? m.to : at, say: end === 'home' ? 'As things lie, they would get there.'
+    : end === 'round' ? `As things lie, they would go round and round ${about(at)}.` : `As things lie, they would come to a stop ${about(at)}.` };
 }
 /** How much it says for the shore that somebody stays. The hard ones to please say more. */
 const WORTH: Record<Kind, number> = { crab: 40, heron: 170, folk: 100, swan: 170, eel: 170, beaver: 40, otter: 60 };
@@ -1045,6 +1053,7 @@ function moment(s: Tide, ctx: Ctx) {
     named(s, ctx, '@bar');
   }
   signs(s, ctx);
+  marches(s, ctx, ctx.now - ctx.here <= ALONE, () => road(s).findLast((i) => i < SEA)!, (key) => named(s, ctx, key));
   if (s.t % 8 === 0 && here(ctx) && ctx.world('light', 700) < 150 && ctx.first('rule', 'glow')) ctx.tell('glow', 9);
 }
 
@@ -1080,7 +1089,7 @@ function touch(s: Tide, ctx: Ctx, i: number) {
 /** Most habits here answer the tide, so they are named after what they do about it. */
 const called = (verb: string) => (args: Args): string => `${verb} ${WHERE[args.at ?? '']?.say ?? 'there'}`;
 /** Some news has a place of its own, and a new habit goes there. The rest it answers where that is mostly worth doing. */
-const PLACED = ['broke', 'isle', 'glint', 'nest', 'dammed', 'came', 'gone', 'bell', 'hush', 'choked'];
+const PLACED = ['broke', 'isle', 'glint', 'nest', 'dammed', 'came', 'gone', 'bell', 'hush', 'choked', 'halt', 'level', 'round'];
 const starts = (otherwise: string) => (signal = ''): Args => ({ at: PLACED.includes(signal) ? '@it' : otherwise });
 /** Puts down something there is only one of, wherever it was before. */
 const sets = (key: 'bell' | 'door' | 'stone', say: string) => ({
@@ -1109,14 +1118,15 @@ export const tide: Pastime<Tide> = {
   id: 'tide',
   no: 4,
   name: 'Tide',
-  v: 1,
+  v: 2,
+  migrations: { 1: (s) => ({ ...(s as object), march: null }) },
 
   begin(ctx) {
     const s: Tide = {
       ground: [], water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: NONE, stone: NONE,
       t: 0, story: 0, news: 0, seen: 0, waits: '', hand: ctx.now, idle: 0, slow: false, salt: Array<number>(N).fill(0), spring: 5, rain: 6, still: -1, fog: -1,
       bucket: '', touched: NONE, first: [], banks: [], broke: NONE, isle: NONE, bell: NONE, rung: false, choked: false,
-      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0,
+      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null,
     };
     const knob = (x: number, y: number) => ctx.roll(100 + y * 8 + x, 70);
     for (let i = 0; i < N; i++) {
@@ -1136,7 +1146,7 @@ export const tide: Pastime<Tide> = {
     s.told['@bar'] = -1;
     for (const key of ['@hand', '@bar', '@it', '@end', '@side']) named(s, ctx, key);
     delete s.told['@bar'];
-    ctx.tell('begin', 10);
+    ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 10);
     named(s, ctx, '@low');
     return s;
   },
@@ -1189,6 +1199,7 @@ export const tide: Pastime<Tide> = {
     hush: { say: 'the bell stops' },
     sign: { say: 'there are lines on the sand' },
     waits: { say: 'something waits for you to look' },
+    ...heard,
   },
 
   senses: {
@@ -1201,6 +1212,8 @@ export const tide: Pastime<Tide> = {
       say: 'the tide', read: (s) => { const h = tideNo(s) === s.tall ? TALL : HIGH[tideNo(s) % HIGH.length]!; return h > 225 ? 'big' : h < 225 ? 'small' : 'ordinary'; },
       options: () => ['big', 'ordinary', 'small'].map((value) => ({ value, say: value })),
     },
+    turn: { say: 'the column turns', read: turnOf, options: () => TURNINGS },
+    front: { say: 'the water in front of the column', read: (s) => (s.march && s.march.at >= 0 ? s.water[front(s.march)] ?? 0 : 0), steps: DEPTHS, show: deep },
     reeds: { say: 'the reeds', read: (s) => s.reeds.filter((r) => r >= 3).length, steps: [1, 4, 8, 12, 20, 30], show: (v) => `${v} clumps` },
     ...Object.fromEntries(KINDS.map((kind) => [`has-${kind}`, {
       say: CALLS[kind], read: (s: Tide) => (s.folk[kind] ? 'yes' : 'no'), show: (v: Value) => HERE[kind === 'folk' ? 1 : 0]![v === 'yes' ? 0 : 1]!,
@@ -1276,6 +1289,7 @@ export const tide: Pastime<Tide> = {
         return true;
       },
     },
+    ...told,
     // What comes once in a life has nothing for a habit to repeat.
     ...Object.fromEntries(Object.entries(CHOICES).flatMap(([what, [, ...ways]]) => ways.map((way): [string, DeedSpec<Tide>] => [way.key, {
       say: way.say, handOnly: true, light: true,
@@ -1293,7 +1307,7 @@ export const tide: Pastime<Tide> = {
     // A shore does well when much lives on it and the river gets to the sea.
     read(s) {
       const thick = s.reeds.filter((r) => r >= 3).length;
-      return Math.max(0, Math.min(1000, KINDS.reduce((sum, kind) => sum + (s.folk[kind] ? WORTH[kind] : 0), 0) + (s.choked ? 0 : 130) - (used(s) ? 120 : 0) + Math.max(0, thick < 30 ? thick * 5 : 270 - thick * 4)));
+      return Math.max(0, Math.min(1000, KINDS.reduce((sum, kind) => sum + (s.folk[kind] ? WORTH[kind] : 0), 0) + (s.choked ? 0 : 130) - (used(s) ? 120 : 0) + (s.march?.last ?? 0) * 60 + Math.max(0, thick < 30 ? thick * 5 : 270 - thick * 4)));
     },
     say: (mean) => (mean < 200 ? 'Mud, and nobody to mind it.' : mean < 400 ? 'A river, some reeds, and somebody passing through.'
       : mean < 650 ? 'Several of them lived there, and only some of them complained.' : 'Nearly everybody was there, and nearly everybody was content.'),

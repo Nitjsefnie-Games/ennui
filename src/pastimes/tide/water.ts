@@ -3,6 +3,8 @@
 export const W = 12;
 export const H = 16;
 export const N = W * H;
+/** A tide is ninety-six moments of a second each. With nobody about it goes in steps of twelve, and takes seventy minutes. */
+export const TIDE = 96;
 /** Where the sea's own row begins. */
 export const SEA = N - W;
 
@@ -30,6 +32,11 @@ const HILLS = [150, 60, 20, 0, 0, 0, 0, 0, 0, 20, 60, 150];
 const BASE = Array.from({ length: N }, (_, i) => 640 - Math.floor(i / W) * 34 + (i < SEA ? HILLS[i % W]! : 0));
 export const base = (i: number): number => BASE[i]!;
 const ROCK = 40;
+
+/** Lays ground down, or takes it away. What the stone stands on stays as it is, and the sea keeps nothing. */
+export function lay(l: Land, i: number, by: number) {
+  if (i >= 0 && i < SEA && i !== l.stone) l.ground[i] = Math.max(10, Math.min(1000, l.ground[i]! + by));
+}
 
 /** What runs from one cell to its neighbour in one pass: less than 0 when it runs the other way. */
 export function flow(l: Land, i: number, j: number): number {
