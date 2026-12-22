@@ -12,6 +12,10 @@ export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 export const cardsHeld = (life: Life): number =>
   life.habits.reduce((n, h) => n + (h.on ? cardsIn(h) : 0), 0);
 
+/** What of the habits decides how time is lived with them. */
+export const livedWith = (habits: readonly Habit[]): string =>
+  JSON.stringify(habits.filter((h) => h.on).map(({ id, when, ifs, dos }) => [id, when, ifs, dos]));
+
 /** The more tired of a deed, the cheaper its habit. Below three times there is nothing to turn into one. */
 export function habitCost(life: Life, deed: string): number {
   const n = life.tired[deed] ?? 0;

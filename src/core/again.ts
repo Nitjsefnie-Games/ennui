@@ -130,3 +130,16 @@ export function firstWrong(a: Night, b: Night): { tale: Tale; again: boolean } |
 /** How a pastime fared over a whole night. */
 export const onAverage = (list: readonly number[]): number =>
   Math.round(list.reduce((sum, v) => sum + v, 0) / Math.max(1, list.length));
+
+/** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
+const MOVED = 5;
+
+/** Whether the second of two nights went better (1) or worse (-1), and whether as much goes wrong in it as that suggests. */
+export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean } {
+  const sum = (n: Night) => Object.values(n.fared).reduce((s, list) => s + onAverage(list), 0);
+  const gain = sum(b) - sum(a);
+  const fewer = Math.sign(a.wrongs.length - b.wrongs.length) as -1 | 0 | 1;
+  if (Math.abs(gain) < MOVED) return { better: fewer, mixed: false };
+  const better = gain > 0 ? 1 : -1;
+  return { better, mixed: fewer === -better };
+}

@@ -236,6 +236,8 @@ export interface Life {
   heard: { at: Tick; key: string; subject: string }[];
   story: Story;
   past: Story[];
+  /** The habits an absence was last lived again with, as `livedWith` tells them apart. */
+  looked: string;
   lately: Tale[];
 }
 
@@ -247,8 +249,11 @@ export type Input =
   | { do: 'write'; habit: Habit | HabitDraft }
   | { do: 'forget'; id: number }
   | { do: 'rest'; id: number; on: boolean }
-  /** An absence is lived again: the first time, that is something new. */
-  | { do: 'lookBack' }
+  /**
+   * An absence is lived again: the first time, that is something new. Once it has been lived to its end, `unanswered` is
+   * what was left so in it, as in `Story`.
+   */
+  | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>> }
   | { do: 'return' };
 
 export type HabitDraft = Pick<Habit, 'name' | 'when' | 'ifs' | 'dos'> & { id?: number };

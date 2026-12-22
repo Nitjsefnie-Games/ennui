@@ -65,7 +65,7 @@ header button:hover, header [aria-current] { color: var(--paper); }
 .head h2 { font-size: 1.3rem; font-weight: normal; margin: 14px 0; }
 h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .note { color: var(--dim); font-size: 0.9rem; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
 .main { border-color: var(--light); color: var(--light); }
 .wide { width: 100%; margin-top: 14px; }
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { again, firstWrong, onAverage, parting, withDraft, type Night } from '../src/core/again.ts';
-import { always, createGame, fresh } from '../src/core/game.ts';
+import { again, firstWrong, judge, onAverage, parting, withDraft, type Night } from '../src/core/again.ts';
+import { always, BLANK_COST, createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -92,6 +92,26 @@ test('a habit knows the last times it was called, what stopped it, and which car
   const wear = game.step(cut, { do: 'pass', to }).habits.find((x) => x.id === match.id)!.wear;
   expect(always(wear[0]!)).toBe(true);
   expect(always({ n: 3, base: 1024, now: 1024 })).toBeUndefined();
+});
+
+test('a night lived again that still leaves something unanswered pays for one more habit, once for the same habits', () => {
+  const look = (life: Life) => game.step(life, { do: 'lookBack', unanswered: was.unanswered });
+  const once = look({ ...left, ennui: 0 });
+  expect(once.ennui).toBe(BLANK_COST);
+  expect(look({ ...once, ennui: 0 }).ennui).toBe(0);
+  const other = game.step({ ...once, ennui: 0 }, { do: 'write', habit: { ...match, ifs: [] } });
+  expect(look(other).ennui).toBe(BLANK_COST);
+  expect(game.step({ ...left, ennui: 0 }, { do: 'lookBack', unanswered: { 'ember.dark': 2 } }).ennui).toBe(0);
+  expect(game.step({ ...left, ennui: 0 }, { do: 'lookBack' }).ennui).toBe(0);
+});
+
+test('a night is judged by how it fared, and by what went wrong only when that did not move', () => {
+  const night = (well: number, wrongs: number): Night => ({ ...was, fared: { ember: [500], hamlet: [well] }, wrongs: Array(wrongs).fill(was.wrongs[0]) as Night['wrongs'] });
+  expect(judge(night(160, 10), night(174, 20))).toEqual({ better: 1, mixed: true });
+  expect(judge(night(160, 20), night(174, 10))).toEqual({ better: 1, mixed: false });
+  expect(judge(night(174, 20), night(160, 10))).toEqual({ better: -1, mixed: true });
+  expect(judge(night(160, 10), night(164, 20))).toEqual({ better: -1, mixed: false });
+  expect(judge(night(160, 10), night(160, 10))).toEqual({ better: 0, mixed: false });
 });
 
 test('a habit whose every deed was refused has not acted, and what it was asked stays unanswered', () => {

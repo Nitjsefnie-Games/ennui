@@ -1,6 +1,7 @@
-import { again, firstWrong, LOOKS, onAverage, parting, type Night } from '../core/again.ts';
+import { again, firstWrong, judge, LOOKS, onAverage, parting, type Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
+import { livedWith } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
@@ -8,16 +9,10 @@ import { capital, sayDo, sayIf, sayTime } from './words.ts';
 
 /** Milliseconds of each frame that may go into living. */
 const BUDGET = 12;
-/** How much better or worse, of 1000, is worth calling so. */
-const NOTABLE = 15;
 
 /** Nights lived so far of one absence, by what they were lived with, so that each is worked out once. */
 const lived = new WeakMap<Life, Map<string, Night>>();
 const KEPT = 6;
-
-/** What of the habits a night depends on. */
-const plain = (habits: readonly Habit[]) =>
-  JSON.stringify(habits.filter((x) => x.on).map(({ id, when, ifs, dos }) => [id, when, ifs, dos]));
 
 export interface Trial {
   habits: readonly Habit[];
@@ -54,10 +49,10 @@ export function panel(game: Game, session: Session): Panel {
     if (!left || !night) return;
     const known = lived.get(left) ?? new Map<string, Night>();
     lived.set(left, known);
-    const between = before && ![plain(left.habits), plain(habits)].includes(plain(before));
+    const between = before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
     last.el.hidden = !between;
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
-      .map((x) => ({ ...x, key: plain(x.with), night: undefined as Night | undefined }));
+      .map((x) => ({ ...x, key: livedWith(x.with), night: undefined as Night | undefined }));
     const living = new Map(shown.filter((x) => !known.has(x.key)).map((x) => [x.key, again(game, left, x.with, night.to)]));
     el.classList.add('living');
     const frame = () => {
@@ -131,10 +126,11 @@ function line(canvas: HTMLCanvasElement, at: number) {
 /** Where the two nights parted, by which card, what came of it, and whether it was worth it. */
 function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>): string {
   const e = parting(a, b);
-  if (!e)
-    return plain(a.habits) === plain(b.habits)
-      ? 'The same night, to the second. You do nothing differently now.'
-      : 'The same night, to the second. What you have changed never came up.';
+  if (!e) {
+    if (livedWith(a.habits) === livedWith(b.habits)) return 'The same night, to the second. You do nothing differently now.';
+    const changed = b.habits.filter((x) => !a.habits.some((y) => livedWith([x]) === livedWith([y]))).map((x) => x.id);
+    return `The same night, to the second. What you have changed ${b.calls.some((c) => changed.includes(c.h)) ? 'came up, and nothing came of it' : 'never came up'}.`;
+  }
   const said: string[] = [`The same night for ${sayTime(e.at - a.from)}. Then ${game.pastimes.get(e.when.p)?.signals[e.when.key]?.say}.`];
   const name = `“${names.get(e.h) ?? 'A habit since forgotten'}”`;
   const card = e.card && `“${sayIf(game, e.card)}”`;
@@ -152,12 +148,12 @@ function sayDifference(game: Game, life: Life, a: Night, b: Night, names: Readon
     const tale = `“${sayTale(wrong.tale, game.pastimes)}”`;
     said.push(wrong.again ? `${after}, something goes wrong that did not: ${tale}` : `${after}, something does not happen: ${tale}`);
   }
-  const sum = (n: Night) => Object.values(n.fared).reduce((s, list) => s + onAverage(list), 0);
-  const gain = sum(b) - sum(a);
-  const better = Math.abs(gain) >= NOTABLE ? gain : a.wrongs.length - b.wrongs.length;
-  said.push(better > 0 ? 'This is the better night. You were not there for either of them.'
-    : better < 0 ? 'This is the worse night. You had been doing so well.'
-      : 'By the morning it makes no difference.');
+  const { better, mixed } = judge(a, b);
+  said.push(better === 0 ? 'By the morning it makes no difference.'
+    : mixed ? (better > 0 ? 'This is the better night, and more goes wrong in it. There is more of it to go wrong.'
+      : 'This is the worse night, though less goes wrong in it. There is less left to go wrong.')
+      : better > 0 ? 'This is the better night. You were not there for either of them.'
+        : 'This is the worse night. You had been doing so well.');
   return said.join(' ');
 }
 

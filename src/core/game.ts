@@ -1,4 +1,4 @@
-import { cardsIn, guess, habitCost, mind, cardsHeld, passes, refusal, tedium, watch } from './habits.ts';
+import { cardsIn, guess, habitCost, livedWith, mind, cardsHeld, passes, refusal, tedium, watch } from './habits.ts';
 import { mix } from './rand.ts';
 import { closeStory, newStory, record } from './chronicle.ts';
 import type { Args, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, Input, Life, Pastime, Tale, TaleData, Tick, Wear } from './types.ts';
@@ -337,10 +337,13 @@ export function createGame(list: readonly Pastime[]): Game {
       }
       case 'lookBack':
         r.first('rule', 'mind.again');
+        if (input.unanswered && life.looked !== livedWith(life.habits)) {
+          life.looked = livedWith(life.habits);
+          nag(life, input.unanswered);
+        }
         break;
       case 'return':
-        // Whatever kept coming up while nobody was there is tiresome enough to write a habit about.
-        if (life.here <= life.story.from && Object.values(life.story.unanswered).some((n) => n >= NAGGING)) life.ennui = Math.max(life.ennui, BLANK_COST);
+        if (life.here <= life.story.from) nag(life, life.story.unanswered);
         closeStory(life);
         // A first life goes on into whatever has been written since it was last played.
         if (life.deal.every((id, i) => id === list[i]?.id)) {
@@ -360,7 +363,7 @@ export function createGame(list: readonly Pastime[]): Game {
     begin(seed, deal = list.map((p) => p.id)) {
       const life: Life = {
         v: VERSION, seed, now: 0, here: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, firsts: {}, wonder: 0,
-        ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], lately: [],
+        ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
       };
       const r = run(life);
       if (deal[0] !== undefined) r.open(deal[0]);
@@ -407,6 +410,11 @@ function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unkno
   for (const slot of slots)
     all = all.flatMap((args) => slot.options(s, false).map((o) => ({ ...args, [slot.name]: o.value })));
   return all;
+}
+
+/** Whatever kept coming up with nobody to answer it is tiresome enough to write a habit about. */
+function nag(life: Life, unanswered: Readonly<Record<string, number>>) {
+  if (Object.values(unanswered).some((n) => n >= NAGGING)) life.ennui = Math.max(life.ennui, BLANK_COST);
 }
 
 const settled = (draft: HabitDraft, life: Life): Habit => fresh(draft, life.nextHabit++, life.now);
