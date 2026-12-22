@@ -110,26 +110,33 @@ const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) =
   return dot < 0 ? [] : [{ p: k.slice(kind.length + 1, dot), key: k.slice(dot + 1) }];
 });
 
+export interface Edit {
+  say: string;
+  /** The card it changes, the when being 1, or 0 for a card it adds. */
+  card: number;
+  draft: HabitDraft;
+}
+
 /** Every way to change one card of one habit that the editor would allow, of the habits of one pastime or of all. */
-export function edits(game: Game, life: Life, only?: string): { say: string; draft: HabitDraft }[] {
-  const all: { say: string; draft: HabitDraft }[] = [];
+export function edits(game: Game, life: Life, only?: string): Edit[] {
+  const all: Edit[] = [];
   const senses = met(life, 'sense');
   for (const habit of life.habits) {
     if (!habit.on || (only !== undefined && habit.when.p !== only && habit.dos.every((d) => d.p !== only))) continue;
     const old = draftOf(habit);
-    const change = (say: string, to: Partial<HabitDraft>) => {
+    const change = (card: number, say: string, to: Partial<HabitDraft>) => {
       const draft = { ...old, ...to };
-      if (!refusal(life, game.pastimes, draft)) all.push({ say: `“${habit.name}”: ${say}`, draft });
+      if (!refusal(life, game.pastimes, draft)) all.push({ say: `“${habit.name}”: ${say}`, card, draft });
     };
     for (const { p, key } of met(life, 'signal'))
-      if (p === old.when.p && key !== old.when.key) change(`when ${p}.${key}`, { when: { p, key } });
+      if (p === old.when.p && key !== old.when.key) change(1, `when ${p}.${key}`, { when: { p, key } });
     old.ifs.forEach((card, i) => {
       const others = old.ifs.filter((_, j) => j !== i);
-      change(`without if ${card.p}.${card.key} ${card.op} ${card.v}`, { ifs: others });
+      change(i + 2, `without if ${card.p}.${card.key} ${card.op} ${card.v}`, { ifs: others });
       const steps = game.pastimes.get(card.p)!.senses[card.key]!.steps ?? [];
       const at = steps.indexOf(card.v as number);
       for (const v of [steps[at - 1], steps[at + 1]])
-        if (at >= 0 && v !== undefined) change(`if ${card.p}.${card.key} ${card.op} ${v}`, { ifs: old.ifs.with(i, { ...card, v }) });
+        if (at >= 0 && v !== undefined) change(i + 2, `if ${card.p}.${card.key} ${card.op} ${v}`, { ifs: old.ifs.with(i, { ...card, v }) });
     });
     for (const { p, key } of senses) {
       if (p !== habit.when.p && p !== habit.dos[0]!.p) continue;
@@ -138,13 +145,13 @@ export function edits(game: Game, life: Life, only?: string): { say: string; dra
       const cards = sense.steps
         ? sense.steps.flatMap((v) => (['atLeast', 'under'] as const).map((op) => ({ p, key, op, v })))
         : (sense.options?.(life.pastimes[p]!.s) ?? []).map(({ value: v }) => ({ p, key, op: 'is' as const, v }));
-      for (const card of cards) change(`if ${p}.${key} ${card.op} ${card.v}`, { ifs: [...old.ifs, card] });
+      for (const card of cards) change(0, `if ${p}.${key} ${card.op} ${card.v}`, { ifs: [...old.ifs, card] });
     }
     old.dos.forEach((card, i) => {
       for (const slot of game.pastimes.get(card.p)!.deeds[card.key]!.slots ?? [])
         for (const { value } of slot.options(life.pastimes[card.p]!.s, true))
           if (value !== card.args[slot.name])
-            change(`${card.key} with ${slot.name}=${value}`, { dos: old.dos.with(i, { ...card, args: { ...card.args, [slot.name]: value } }) });
+            change(old.ifs.length + i + 2, `${card.key} with ${slot.name}=${value}`, { dos: old.dos.with(i, { ...card, args: { ...card.args, [slot.name]: value } }) });
     });
   }
   return all;

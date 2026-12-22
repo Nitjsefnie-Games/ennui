@@ -109,25 +109,39 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   const { after: left } = unattended(list, full, LIMITS.alone * DAY);
   const { well: kept, acts, called } = judge(left);
   const enough = kept + Math.max(1, (Math.abs(kept) * LIMITS.help) / 100);
-  const tried: { well: number; say: string; stops: boolean }[] = [];
+  const tried: { well: number; say: string; stops: boolean; id: number; card: number }[] = [];
   const every = edits(game, left, id);
   for (let i = 0; i < every.length; i++) {
     // In long strides, so that every habit has its turn early.
-    const { say, draft } = every[(i * STRIDE) % every.length]!;
+    const { say, card, draft } = every[(i * STRIDE) % every.length]!;
     // What nothing calls for goes the same whatever else is on its cards.
     if (!called.has(draft.id!) && draft.when.key === left.habits.find((h) => h.id === draft.id)!.when.key) continue;
     const now = judge(game.step(left, { do: 'write', habit: draft }));
     const stops = now.acts.get(draft.id!)! * 10 < acts.get(draft.id!)!;
-    tried.push({ well: now.well, say, stops });
+    tried.push({ well: now.well, say, stops, id: draft.id!, card });
     // Any edit that helps will do, unless somebody wants to read them all.
     if (!all && !stops && now.well >= enough) break;
   }
   tried.sort((a, b) => b.well - a.well);
   const best = tried.find((t) => !t.stops);
   return {
-    added: added.map((h) => h.name), fresh, kept, tried, best, ok: !!best && best.well >= enough,
+    added: added.map((h) => h.name), habits: left.habits.map((h) => ({ ...h, acts: acts.get(h.id)! })), fresh, kept, tried, best, ok: !!best && best.well >= enough,
     idle: tried.find((t) => t.stops && t.well >= enough),
   };
+}
+
+/** What the best edit of each card of each habit gains, the habit with most to gain first. */
+function gains({ habits, kept, tried }: ReturnType<typeof alone>) {
+  // `tried` runs from the best down, so the first edit of a card is its best, and the first of a habit puts it in its place.
+  const order = [...new Set(tried.map((t) => t.id))].map((id) => habits.find((h) => h.id === id)!);
+  for (const h of order) {
+    const cards = [`when ${h.when.key}`, ...h.ifs.map((c) => `if ${c.key} ${c.op} ${c.v}`), ...h.dos.map((c) => [c.key, ...Object.values(c.args)].join(' '))];
+    console.log(`    Habit ${h.id}, “${h.name}”, acts ${h.acts} times: ${cards.join('; ')}`);
+    for (const card of [...cards.keys()].map((i) => i + 1).concat(0)) {
+      const best = tried.find((t) => t.id === h.id && t.card === card);
+      if (best) console.log(`      ${card === 0 ? 'a new card' : `card ${card}`}: ${kept} to ${best.well}, ${best.say.replace(`“${h.name}”: `, '')}${best.stops ? ', which all but stops it' : ''}`);
+    }
+  }
 }
 
 function timeline(run: Run) {
@@ -147,7 +161,7 @@ const HELP = `npm run bored -- [options]
   --player P    one of: ${MANNERS.map((m) => m.name).join(', ')}
   --seed N      this seed alone
   --firsts      when every first arrived, for every life played
-  --edits       what each single edit does to habits that were left alone
+  --edits       what the best edit of each card does to habits that were left alone (slow)
   --doings      everything the player did`;
 
 function main(args: string[]): number {
@@ -185,12 +199,13 @@ function main(args: string[]): number {
       if (args.includes('--firsts') || (i === 0 && manner === players[0])) timeline(run);
       if (args.includes('--doings')) for (const d of run.doings) console.log(`    ${clock(d.at).padStart(6)}  ${d.what}`);
       if (manner.leaves) for (const [id, life] of Object.entries(run.before)) {
-        const { added, fresh, kept, tried, best, ok, idle } = alone(game, life, id, args.includes('--edits'));
+        const result = alone(game, life, id, args.includes('--edits'));
+        const { added, fresh, kept, best, ok, idle } = result;
         const helped = ok ? `one edit makes it ${best!.well} (${best!.say})` : `no sensible edit makes it ${LIMITS.help} in 100 better`;
         const said = `pastime ${game.pastimes.get(id)!.no} left alone${added.length > 0 ? `, with habits added to ${added.join(' and ')},` : ''} fares ${fresh} at first and ${kept} after ${LIMITS.alone} days; ${helped}`;
         console.log(`  ${said[0]!.toUpperCase()}${said.slice(1)}.`);
         if (idle) console.log(`    Not worth doing: it fares ${idle.well} when a habit all but stops (${idle.say}).`);
-        if (args.includes('--edits')) for (const { well, say, stops } of tried.slice(0, 12)) console.log(`    ${String(well).padStart(6)}  ${say}${stops ? ', which all but stops it' : ''}`);
+        if (args.includes('--edits')) gains(result);
         if (!ok) bored.push(`${who}: ${said}.`);
       }
     });
