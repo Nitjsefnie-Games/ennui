@@ -33,9 +33,22 @@ jobs:
         with:
           path: dist
 
+  bored:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # It reads the rules as they are written and needs nothing installed.
+      - run: npm run bored
+
   deploy:
     if: github.event_name == 'push'
-    needs: build
+    needs: [build, bored]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

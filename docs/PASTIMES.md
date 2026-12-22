@@ -12,6 +12,8 @@ A pastime is one folder, `src/pastimes/<id>/`:
   the DOM types.
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
+- `hint.ts`, for the boredom test alone, implements `Hint` from `src/pastimes/hint.ts`: `fares` says how well things go
+  there, and `play` what somebody good at it would do, when trying everything on offer in turn is no way to play it.
 
 It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, and, when it gives other
 pastimes something, `src/pastimes/gifts.ts`. `test/contract.test.ts` then covers it. `src/pastimes/ember/` is the
@@ -69,8 +71,28 @@ One narrator: dry, brief, a little bitter, fonder of the player than it admits. 
 explains a rule, never congratulates. No exclamation marks, no jokes about games, no numbers where a word will do.
 One or two sentences. If a line would work in another game, cut it. Kinds told often need several tellings.
 
+## The boredom test
+
+`npm run bored` plays whole lives with the five players of `DESIGN.md` and fails when one of its limits is broken; a build
+that fails it is not deployed. The players know the contract and nothing else, so a pastime is played as soon as it is in
+`src/pastimes/index.ts`. While building, play yours alone: `npm run bored -- --pastime 3 --player greedy --seed 1`. Every
+life is the same each time for the same seed. `--firsts`, `--edits` and `--doings` say more, and `--help` lists the rest.
+
+- **Longest gap** is the longest stretch of attention in which nothing was new, with the first on either side of it and
+  what the player did meanwhile. Times are minutes and seconds of attention: time away does not count. "Nothing called
+  for it" means the player only watched, which is worse than a gap spent busy.
+- **The list of firsts** shows when each arrived, counted from the pastime's opening. Fill a gap with something that
+  happens because of what the player did, not with a line that is due by then.
+- **Return** says what there was to decide that was not there on the last visit, and how many firsts happened with nobody
+  there. Many of those mean that an absence uses up what a player would have enjoyed finding.
+- **Left alone** compares habits after three days with the same habits after one edit, by `fares`. When no edit helps,
+  nothing has gone stale or the habits were never good. With `--edits`, an edit that makes a deed never happen and
+  comes out on top means the deed is not worth doing.
+- **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
+  the gap it gave up in: either the crack is hidden too well or the pastime needs a `play` hint.
+
 ## Before it is ready
 
-- `npm run check` and the tests of what changed; CI runs the rest, the boredom test included.
+- `npm run check`, `npm run bored` and the tests of what changed; CI runs the rest.
 - Play it in a real browser at 390 px and on a wide screen, from its first minute to its crack, and once from a save left
   alone for eight hours. Fix what bored you.
