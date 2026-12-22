@@ -2,7 +2,7 @@ import './view.css';
 import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { asked, live, SPAN, STEP, waysOf, type Blame, type Evening } from './hour.ts';
+import { asked, live, SPAN, STEP, waysOf, withWay, type Blame, type Evening } from './hour.ts';
 import { SAY, type Understudy } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
@@ -29,12 +29,12 @@ export const understudyView: View = {
     let [page, at, open, kind, way] = [-1, 0, 0, '', -1];
     let drawn = '';
     const again = () => { drawn = ''; };
-    const strips = h('div', { class: 'strips-next' });
-    const now = h('p', { class: 'now', 'aria-live': 'polite' });
-    const wall = h('div', { class: 'wall' });
-    const said = h('div', { class: 'said', role: 'status' });
-    const go = h('button', { class: 'do' });
-    const tally = h('div', { class: 'tally' });
+    const strips = h('div', { class: 'eves' });
+    const now = h('p', { class: 'reads', 'aria-live': 'polite' });
+    const wall = h('div', { class: 'cards' });
+    const said = h('div', { class: 'after', role: 'status' });
+    const go = h('button', { class: 'act' });
+    const tally = h('div', { class: 'count' });
     const root = h('div', { class: 'nextdoor' }, strips, now, said, wall, go, tally);
     stage.append(root);
 
@@ -92,13 +92,15 @@ export const understudyView: View = {
         const beside = host.beside()!;
         const chosen = s.wall.find((c) => c.id === open);
         const done = s.slipped;
+        const ways = chosen && !done ? waysOf(beside, s.tonight, s.wall, chosen).map((v, i) => ({ ...v, i })) : [];
+        const tried = way >= 0 ? withWay(s.wall, open, ways[way]!.draft) : undefined;
         // Tonight first, then the book, the last evening first.
         const list = done
           ? [{ e: done.page < 0 ? s.tonight : s.book[done.page]!, name: 'As it would have gone', wall: s.wall, id: -1 }, { e: done.page < 0 ? s.tonight : s.book[done.page]!, name: done.page < 0 ? 'Tonight, with your card' : 'That evening, with your card', wall: done.wall, id: 0 }]
-          : [{ e: s.tonight, name: 'Tonight', wall: s.wall, id: -1 }, ...s.book.map((e, i) => ({ e, name: s.book.length - i === 1 ? 'Yesterday' : `${s.book.length - i} evenings ago`, wall: s.wall, id: i })).reverse()];
-        if (strips.children.length !== list.length || strips.dataset.of !== `${s.evenings}${!!done}`) {
-          strips.dataset.of = `${s.evenings}${!!done}`;
-          strips.classList.toggle('told', !!done);
+          : [{ e: s.tonight, name: 'Tonight', wall: s.wall, id: -1 }, ...(tried ? [{ e: s.tonight, name: 'Tonight, with your card', wall: tried, id: -2 }] : []), ...s.book.map((e, i) => ({ e, name: s.book.length - i === 1 ? 'Yesterday' : `${s.book.length - i} evenings ago`, wall: s.wall, id: i })).reverse()];
+        if (strips.children.length !== list.length || strips.dataset.of !== `${s.evenings}${!!done}${!!tried}`) {
+          strips.dataset.of = `${s.evenings}${!!done}${!!tried}`;
+          strips.classList.toggle('two', !!done);
           strips.replaceChildren(...list.map(({ e, name, id }) => {
             const canvas = h('canvas', { 'aria-hidden': 'true' });
             const point = (ev: PointerEvent) => {
@@ -108,7 +110,7 @@ export const understudyView: View = {
             };
             canvas.addEventListener('pointerdown', (ev) => { canvas.setPointerCapture(ev.pointerId); point(ev); });
             canvas.addEventListener('pointermove', (ev) => { if (ev.buttons) point(ev); });
-            return h('div', { class: id < 0 && !done ? 'strip tonight' : 'strip' }, h('span', {}, h('b', {}, name), ` ${e.sent.map((v) => `${SAY[v.what]} at ${clock(v.at)}`).join(', ')}`), canvas);
+            return h('div', { class: id < 0 && !done ? 'eve tonight' : 'eve' }, h('span', {}, h('b', {}, name), ` ${e.sent.map((v) => `${SAY[v.what]} at ${clock(v.at)}`).join(', ')}`), canvas);
           }));
         }
         // Only once the strips are there do they have a width.
@@ -132,9 +134,9 @@ export const understudyView: View = {
         now.textContent = told || (done ? '' : chosen ? 'A ring for each time it is asked. Touch one.' : 'Black line: the wick. Yellow: the tallow. Below: the hand. Touch a strip to read it.');
 
         said.replaceChildren(...(done ? [
-          h('p', {}, h('b', {}, done.end === 'caught' ? `They noticed. It would not have done for ${list[0]!.name === 'x' ? '' : s.book.length - done.page === 1 ? 'yesterday' : `${s.book.length - done.page} evenings ago`}.` : done.end === 'dark' ? `Dark for ${Math.round(done.dark / 60)} minutes.` : 'They did not notice, and it did nothing. It stays on the wall.')),
+          h('p', {}, h('b', {}, done.end === 'caught' ? `They noticed. It would not have done ${s.book.length - done.page === 1 ? 'yesterday' : `${s.book.length - done.page} evenings ago`}.` : done.end === 'dark' ? `Dark for ${Math.round(done.dark / 60)} minutes.` : 'It is on their wall now, and nobody knows.')),
           ...done.why.map((b) => h('p', {}, words(s, b))),
-          h('p', {}, h('i', {}, `${done.end === 'nothing' ? '' : 'The card is off the wall again. '}Tonight goes into their book.`)),
+          h('p', {}, h('i', {}, `${done.end === 'caught' ? `Meanwhile ${s.tonight.sent.map((v) => SAY[v.what]).join(' and ')} has been and gone. ` : ''}${done.end === 'nothing' ? '' : 'The card is off the wall again. '}Tonight goes into their book.`)),
         ] : []));
 
         wall.hidden = !!done;
@@ -142,7 +144,6 @@ export const understudyView: View = {
           wall.replaceChildren(...s.wall.map((c) => h('button', { onclick: () => { [open, kind, way] = [c.id, '', -1]; again(); } },
             `${beside.say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${beside.say(q)}, `)), c.dos.map((d) => beside.say(d)).join(' and '))));
         } else if (!done && chosen) {
-          const ways = waysOf(beside, s.tonight, s.wall, chosen).map((v, i) => ({ ...v, i }));
           const kindOf = (v: (typeof ways)[number]) => {
             if (v.card === 0) return ['when', 'another when …'];
             if (v.card > 0 && v.draft.ifs.length < chosen.ifs.length) return [`-${v.card}`, `without “${beside.say(chosen.ifs[v.card - 1]!)}”`];
