@@ -12,7 +12,13 @@ export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.leng
 export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 
 export const cardsHeld = (life: Life): number =>
-  life.habits.reduce((n, h) => n + (h.on ? cardsIn(h) : 0), 0);
+  life.habits.reduce((n, h) => n + (h.on && !h.nature ? cardsIn(h) : 0), 0);
+
+/** How often a habit has to have acted, as it stands, before it can become second nature. */
+export const NATURAL = 30;
+
+/** Each one that is second nature already makes the next twice as dear. */
+export const natureCost = (life: Life): number => 50 * 2 ** life.habits.filter((h) => h.nature).length;
 
 /** What of the habits decides how time is lived with them. */
 export const livedWith = (habits: readonly Habit[]): string =>
@@ -152,6 +158,7 @@ export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draf
     return 'You have not met that yet.';
   if (draft.dos.some((c: DoCard) => pastimes.get(c.p)?.deeds[c.key]?.handOnly)) return 'Only a hand can do that.';
   const old = life.habits.find((h) => h.id === draft.id);
+  if (old?.nature) return 'You no longer notice doing it. Break the habit first.';
   const others = cardsHeld(life) - (old?.on ? cardsIn(old) : 0);
   if ((old?.on ?? true) && others + cardsIn(draft) > mind(life)) return 'That is more than you can keep in mind.';
   return undefined;

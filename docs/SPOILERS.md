@@ -218,6 +218,9 @@ Someone else has seen the light, and comes to put it out.
   happened to be low each time the wick was trimmed, the card says so. Cutting that card is the first edit most
   players make, and the cards that fit in mind are few enough that it matters.
 - **Mind.** The number of cards in force is limited and grows only by meeting new things.
+- **Second nature.** A habit that has acted thirty times as it stands can be made second nature, for Ennui: it takes no room in the
+  mind any more, and cannot be changed or rested until it is broken, which gives nothing back. Each costs twice what the last did.
+  So it is worth it for what will not go stale, and finding out what that is takes a few that did.
 - **Hindsight.** Chance never depends on what the player does, so an absence can be lived again. It is found by doing what
   anybody would do: the first habit written after an absence is followed by “You do not sleep. You lie there and go
   through it once more.” The night that was, the last try and this one stand under each other as strips of light, with the

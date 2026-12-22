@@ -192,6 +192,8 @@ export interface Habit {
   done: number;
   /** The last few times it was called, newest last. */
   calls: Call[];
+  /** Second nature: it takes no room in the mind, and cannot be changed until it is broken. */
+  nature?: true;
 }
 
 export interface Tale {
@@ -262,6 +264,8 @@ export type Input =
   | { do: 'write'; habit: Habit | HabitDraft }
   | { do: 'forget'; id: number }
   | { do: 'rest'; id: number; on: boolean }
+  /** Makes a habit second nature, or breaks it again. */
+  | { do: 'nature'; id: number; on: boolean }
   /**
    * An absence is lived again: the first time, that is something new. Once it has been lived to its end, `unanswered` is
    * what was left so in it, as in `Story`.
