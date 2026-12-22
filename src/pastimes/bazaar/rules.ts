@@ -728,7 +728,7 @@ export const bazaar: Pastime<Bazaar> = {
 
   deeds: {
     swap: {
-      say: 'give {give} to {who}', chore: 'swapping one thing for another', answers: 'comes', about: ['has', 'want'],
+      say: 'give {give} to {who}', chore: 'swapping one thing for another', tires: 12, answers: 'comes', about: ['has', 'want'],
       called: ({ give = '', who = '' }) => {
         const what = GIVES[give]?.say ?? GOODS[give as Kind]?.say ?? 'something';
         return who.startsWith('@has-') ? `${what} for ${GOODS[who.slice(5) as Kind]?.say ?? 'nothing'}` : `give ${what}`;
