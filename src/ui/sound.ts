@@ -8,6 +8,10 @@ const KEY = 'ennui-sound';
 /** Between a thing and what came of it. */
 const APART = 0.35;
 
+/** A note that is heard, or one that is struck out: the style sheet shows one of the two. */
+const NOTE = `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.4" cy="18" rx="3.6" ry="2.8" transform="rotate(-20 7.4 18)"/>
+  <path d="M10.6 17V4c.4 3 4.4 3 4.4 7"/><path class="heard" d="M17.6 13.4a5 5 0 0 1 0 6M20.4 11a8.6 8.6 0 0 1 0 10.8"/><path class="struck" d="M3 5.5 21 20.5"/></svg>`;
+
 /** What belongs to no pastime: a pen. The narrator puts it to paper, and a habit is signed with it. */
 export const own = {
   said: [{ pitch: 2600, to: 3400, air: 2, up: 0.03, out: 0.1, loud: 0.045 }, { at: 0.12, pitch: 3200, to: 2300, air: 2, up: 0.04, out: 0.16, loud: 0.045 }],
@@ -83,7 +87,7 @@ export function room(ctx: BaseAudioContext): { near: GainNode; far: BiquadFilter
 
 /** Lets a life be heard, once somebody has asked for it. It decides nothing, and tells nothing that the page does not. */
 export class Speaker {
-  readonly button = h('button', { class: 'ear', 'aria-label': 'Sound', onclick: () => this.#turn(!this.#on) }, '♪');
+  readonly button = h('button', { class: 'ear', 'aria-label': 'Sound', onclick: () => this.#turn(!this.#on) });
   readonly #ear: Ear;
   #on = localStorage.getItem(KEY) === 'on';
   #ctx: AudioContext | undefined;
@@ -91,6 +95,7 @@ export class Speaker {
 
   constructor(pastimes: ReadonlyMap<string, Pastime>) {
     this.#ear = new Ear(pastimes, sounds);
+    this.button.innerHTML = NOTE;
     this.#show();
     // A browser lets nothing sound before the first press.
     for (const press of ['click', 'keydown']) addEventListener(press, () => this.#wake());
