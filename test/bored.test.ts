@@ -76,6 +76,8 @@ test('a full set of habits has one for each signal, not one for each way to answ
   const game = createGame([{ ...plain, deeds: { ...plain.deeds, other: plain.deeds.do! } }] as unknown as Pastime[]);
   const life = game.step(game.begin(1), { do: 'pass', to: 60 });
   expect(missing(game, life, 'chore').map((h) => h.dos[0]!.key)).toEqual(['do']);
+  const habit = { name: 'other', when: { p: 'chore', key: 'due' }, ifs: [], dos: [{ p: 'chore', key: 'other', args: {} }] };
+  expect(missing(game, game.step({ ...life, ennui: 100 }, { do: 'write', habit }), 'chore')).toEqual([]);
 });
 
 /** A lamp that wants oil: how much is right depends on `wants`, which may change with time. */

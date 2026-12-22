@@ -89,9 +89,10 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   (`handOnly`, `light` and with a signal it `answers`) is no decision; what it shows can be one. New cards and places are
   counted beside it and do not make up for it. Many firsts with nobody there mean that an absence uses up what a player
   would have enjoyed finding.
-- **Left alone** gives a full set of habits three days without anyone, and says how the pastime fares at first, after
-  that, and after one edit that helps (the first one found, or the best with `--edits`). When none does, nothing has gone
-  stale or the habits were never good. "Not worth doing" means that a habit does more good when it all but stops.
+- **Left alone** gives a full set of habits, one for each signal that a deed plainly answers, three days without anyone.
+  It says how the pastime fares at first, after that, and after one edit that helps (the first one found, or the best
+  with `--edits`). When none does, nothing has gone stale or the habits were never good. "Not worth doing" means that a
+  habit does more good when it all but stops.
 - **Never done by hand** lists deeds that no player had a use for. A deed only a habit does is fine; one that nobody
   does needs a reason to exist.
 - **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
