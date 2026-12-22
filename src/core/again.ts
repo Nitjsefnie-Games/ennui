@@ -134,12 +134,15 @@ export const onAverage = (list: readonly number[]): number =>
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
 const MOVED = 5;
 
-/** Whether the second of two nights went better (1) or worse (-1), and whether as much goes wrong in it as that suggests. */
-export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean } {
-  const sum = (n: Night) => Object.values(n.fared).reduce((s, list) => s + onAverage(list), 0);
-  const gain = sum(b) - sum(a);
+/**
+ * Whether the second of two nights went better (1) or worse (-1), whether as much goes wrong in it as that suggests, and
+ * the pastime that decided it, if it was not what went wrong.
+ */
+export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean; p?: string } {
+  const gains = Object.keys({ ...a.fared, ...b.fared }).map((p) => ({ p, by: onAverage(b.fared[p] ?? []) - onAverage(a.fared[p] ?? []) }));
+  const gain = gains.reduce((s, x) => s + x.by, 0);
   const fewer = Math.sign(a.wrongs.length - b.wrongs.length) as -1 | 0 | 1;
   if (Math.abs(gain) < MOVED) return { better: fewer, mixed: false };
   const better = gain > 0 ? 1 : -1;
-  return { better, mixed: fewer === -better };
+  return { better, mixed: fewer === -better, p: gains.reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
 }

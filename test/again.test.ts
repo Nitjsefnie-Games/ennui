@@ -107,9 +107,9 @@ test('a night lived again that still leaves something unanswered pays for one mo
 
 test('a night is judged by how it fared, and by what went wrong only when that did not move', () => {
   const night = (well: number, wrongs: number): Night => ({ ...was, fared: { ember: [500], hamlet: [well] }, wrongs: Array(wrongs).fill(was.wrongs[0]) as Night['wrongs'] });
-  expect(judge(night(160, 10), night(174, 20))).toEqual({ better: 1, mixed: true });
-  expect(judge(night(160, 20), night(174, 10))).toEqual({ better: 1, mixed: false });
-  expect(judge(night(174, 20), night(160, 10))).toEqual({ better: -1, mixed: true });
+  expect(judge(night(160, 10), night(174, 20))).toEqual({ better: 1, mixed: true, p: 'hamlet' });
+  expect(judge(night(160, 20), night(174, 10))).toEqual({ better: 1, mixed: false, p: 'hamlet' });
+  expect(judge(night(174, 20), night(160, 10))).toEqual({ better: -1, mixed: true, p: 'hamlet' });
   expect(judge(night(160, 10), night(164, 20))).toEqual({ better: -1, mixed: false });
   expect(judge(night(160, 10), night(160, 10))).toEqual({ better: 0, mixed: false });
 });

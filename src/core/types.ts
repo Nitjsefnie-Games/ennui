@@ -106,6 +106,8 @@ export interface Pastime<S = unknown> {
     read(s: S): number;
     /** A sentence about a stretch of time that went this well on average. */
     say(mean: number): string;
+    /** What `read` goes by. Completes “This is the better night, going by …”. */
+    by: string;
   };
 }
 

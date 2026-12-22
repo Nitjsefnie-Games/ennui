@@ -315,6 +315,7 @@ export const ember: Pastime<Ember> = {
 
   fares: {
     read: flame,
+    by: 'the light',
     say: (mean) => (mean < 30 ? 'Dark, all of it.' : mean < 200 ? 'Dark, with exceptions.' : mean < 400 ? 'Light, on and off.' : 'Light, nearly all of it.'),
   },
 

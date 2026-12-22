@@ -238,7 +238,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
     !known && h('p', {}, 'You do not sleep. You lie there and go through it once more, from the moment you left, and this time you do what you would do now.'),
     twice.el, left,
     h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
-    h('div', { class: 'row foot' },
+    h('div', { class: 'row foot' }, twice.sum,
       h('button', { class: 'main', onclick: back }, 'So be it'),
       habit && h('button', { onclick: () => edit(habit, -1, here, back) }, 'Rewrite it again'))));
   const p = habit?.dos[0]?.p ?? shown;
