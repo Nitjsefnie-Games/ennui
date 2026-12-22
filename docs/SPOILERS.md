@@ -268,7 +268,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
 - **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one
   shows yesterday as if it were granted. Nobody's answer is a yes after three days.
 - **It waits for whoever is there.** A petition, the visitor, a line in another hand and the empty board keep the morning from coming, for a finger
-  and for a habit, until somebody has seen them, and are then all there is to press. With nobody there it goes on.
+  and for a habit, until somebody has seen them, and are then all there is to press. With nobody there it goes on, but for the empty board, which waits for them.
 - **Habits** are the clerk. *When somebody finds a way round, count what they did as the word they got past.* That habit makes words
   swell until harmless people are stopped; its counterpart takes back what stopped them. Others write a line of its own against it,
   except whoever has a reason, strike out the older of two, put back what was forgotten, and grant what would have made yesterday
@@ -285,11 +285,11 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   rules. What is left is *unless they have asked*: any change nobody would have been the worse for passes. To make room for it the board is washed. For a
   day there is no law, and nobody does anything, until the player has looked and lets it be morning. One line does not come off. It is not chalk,
   nobody can read it, and everybody has always kept it.
-- **After that** the board is empty and every word means itself again. They remember in one night how it is done, and now it is they who say which
+- **After that** the board is empty and every word means itself again. They remember in one night how it is done. The first morning belongs to whoever is there, and no habit writes on it. After that it is they who say which
   line is missing, and write it down themselves. The old lines can be written down again for as long as there is no new one, and whoever
   goes away without a word finds them written down from memory. The next pastime opens when the player copies the letters out.
-- **Pace** in simulated lives: a first at least every three and a half minutes, and the crack between minutes 46 and 60. In visits of
-  five minutes twice a day it takes four days.
+- **Pace** in simulated lives: a first every three minutes or sooner, five at most for whoever lets every other call go by. The way
+  onward is found between minutes 41 and 63, and by the slowest at 77. In visits of five minutes twice a day it takes four days.
 - **What is kept** of it: a line, with everything that its words had come to mean.
 - **Folds into** order: how many get what they want without anybody being the worse for it.
 
