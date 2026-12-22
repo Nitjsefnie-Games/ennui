@@ -13,4 +13,8 @@ export interface Gifts {
   deaths: number;
   /** Whether it is winter there. */
   winter: boolean;
+  /** What pastime 3 is asked for most just now: a quality from its `goods.ts`. */
+  wanted: string;
+  /** 0 … 1000: how well the road there speaks of whoever keeps the table. */
+  word: number;
 }

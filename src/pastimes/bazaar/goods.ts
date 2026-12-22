@@ -1,0 +1,117 @@
+/** What can lie on the table, what it is good for, and what comes of giving it to somebody. */
+
+export const QUALITIES = ['bright', 'old', 'food', 'soft', 'warm', 'loud', 'sharp', 'sweet', 'holds', 'alive'] as const;
+export type Quality = (typeof QUALITIES)[number];
+
+export const QUALITY_SAY: Record<Quality, string> = {
+  bright: 'something bright', old: 'something old', food: 'something to eat', soft: 'something soft', warm: 'something warm',
+  loud: 'something loud', sharp: 'something sharp', sweet: 'something sweet', holds: 'something that holds things', alive: 'something alive',
+};
+export const QUALITY_IS: Record<Quality, string> = {
+  bright: 'bright', old: 'old', food: 'to eat', soft: 'soft', warm: 'warm', loud: 'loud', sharp: 'sharp', sweet: 'sweet',
+  holds: 'holds things', alive: 'alive',
+};
+
+interface Good {
+  /** With its article. */
+  say: string;
+  is: readonly Quality[];
+  /** What whoever got it brings when they come back, and what they want by then. */
+  then?: readonly [Kind, Want];
+}
+export type Kind =
+  | 'button' | 'thread' | 'needle' | 'wool' | 'grain' | 'candle' | 'hen' | 'egg' | 'fish' | 'bell' | 'flowers' | 'mirror'
+  | 'drum' | 'knife' | 'boot' | 'jar' | 'honey' | 'bread' | 'cake' | 'ring' | 'goose' | 'lock' | 'secret' | 'letter' | 'coat'
+  | 'blanket' | 'cat' | 'milk' | 'cheese' | 'cow' | 'shell' | 'coin' | 'goat' | 'mud' | 'smell';
+/** A quality, one kind of thing, or `any` from somebody who owes a favour. */
+export type Want = Quality | Kind | 'any';
+
+export const GOODS: Record<Kind, Good> = {
+  button: { say: 'a button', is: ['bright', 'old'], then: ['thread', 'soft'] },
+  thread: { say: 'thread', is: ['soft', 'holds'], then: ['needle', 'food'] },
+  needle: { say: 'a needle', is: ['sharp', 'bright'], then: ['coat', 'button'] },
+  wool: { say: 'wool', is: ['warm', 'soft'], then: ['blanket', 'sharp'] },
+  grain: { say: 'grain', is: ['food'], then: ['bread', 'sweet'] },
+  candle: { say: 'a candle', is: ['bright', 'warm'], then: ['letter', 'sweet'] },
+  hen: { say: 'a hen', is: ['alive', 'loud', 'food'], then: ['egg', 'holds'] },
+  egg: { say: 'an egg', is: ['food'], then: ['cake', 'bright'] },
+  fish: { say: 'a fish', is: ['food'], then: ['cat', 'soft'] },
+  bell: { say: 'a bell', is: ['loud', 'bright', 'old'], then: ['wool', 'food'] },
+  flowers: { say: 'flowers', is: ['soft', 'sweet', 'bright'], then: ['honey', 'holds'] },
+  mirror: { say: 'a mirror', is: ['bright', 'old'], then: ['flowers', 'loud'] },
+  drum: { say: 'a drum', is: ['loud', 'holds'], then: ['cake', 'soft'] },
+  knife: { say: 'a knife', is: ['sharp', 'bright'], then: ['boot', 'holds'] },
+  boot: { say: 'a left boot', is: ['old', 'warm', 'holds'], then: ['fish', 'warm'] },
+  jar: { say: 'an empty jar', is: ['holds', 'bright'], then: ['honey', 'food'] },
+  honey: { say: 'honey', is: ['sweet', 'food'], then: ['jar', 'food'] },
+  bread: { say: 'bread', is: ['food', 'soft', 'warm'], then: ['hen', 'food'] },
+  cake: { say: 'a cake', is: ['sweet', 'food', 'soft'], then: ['ring', 'loud'] },
+  ring: { say: 'a ring', is: ['bright', 'old'], then: ['goose', 'soft'] },
+  goose: { say: 'a goose', is: ['alive', 'loud', 'warm'], then: ['lock', 'sharp'] },
+  lock: { say: 'a lock', is: ['holds', 'old'], then: ['secret', 'loud'] },
+  secret: { say: 'a secret', is: ['sharp', 'old'], then: ['knife', 'sweet'] },
+  letter: { say: 'a letter', is: ['old', 'sweet'], then: ['flowers', 'bright'] },
+  coat: { say: 'a coat', is: ['warm', 'holds'], then: ['secret', 'soft'] },
+  blanket: { say: 'a blanket', is: ['warm', 'soft', 'holds'], then: ['egg', 'loud'] },
+  cat: { say: 'a cat', is: ['alive', 'warm', 'soft'], then: ['cat', 'food'] },
+  milk: { say: 'milk', is: ['food', 'soft'], then: ['cheese', 'sharp'] },
+  cheese: { say: 'cheese', is: ['food', 'old', 'sharp'], then: ['bell', 'warm'] },
+  cow: { say: 'a cow', is: ['alive', 'warm', 'loud', 'food'], then: ['drum', 'soft'] },
+  shell: { say: 'a shell', is: ['loud', 'bright', 'old'], then: ['fish', 'warm'] },
+  coin: { say: 'a coin', is: ['bright'], then: ['button', 'food'] },
+  goat: { say: 'the goat', is: [], then: ['goat', 'any'] },
+  mud: { say: 'a jar of muddy water', is: [] },
+  smell: { say: 'what was a fish', is: [] },
+};
+export const KINDS = Object.keys(GOODS) as Kind[];
+
+export const ROADS = ['village', 'hills', 'sea', 'town'] as const;
+export type Road = (typeof ROADS)[number];
+export const ROAD_SAY: Record<Road, string> = { village: 'the village', hills: 'the hills', sea: 'the sea', town: 'the town' };
+/** What people carry who come that way for the first time. */
+export const CARRIED: Record<Road, readonly Kind[]> = {
+  village: ['egg', 'grain', 'candle', 'thread', 'needle', 'egg', 'hen'],
+  hills: ['wool', 'hen', 'bell', 'milk', 'wool', 'flowers'],
+  sea: ['fish', 'jar', 'shell', 'fish', 'boot', 'jar'],
+  town: ['mirror', 'knife', 'drum', 'needle', 'lock', 'button'],
+};
+export const NAMES: Record<Road, readonly string[]> = {
+  village: ['Oda', 'Bram', 'Tilda', 'Pell', 'Marl', 'Hesper', 'Quill', 'Una', 'Ibb', 'Dov'],
+  hills: ['Old Berrin', 'Asa of the Goats', 'Hilde Two-Coats', 'Torv', 'Runa', 'Little Skarn', 'Gudrun', 'Ferrick', 'Ma Thistle', 'Brock'],
+  sea: ['Captain Lull', 'Nerys', 'Wet Tom', 'Coralie', 'Ebb', 'Mother Kelp', 'Finnegan', 'Pilchard', 'Sal', 'Marisol'],
+  town: ['Mr Pym', 'the Widow Auster', 'Lucasta', 'a Notary', 'Dr Vole', 'Miss Inch', 'Ambrose', 'the Other Notary', 'Perpetua', 'Mr Pym’s brother'],
+};
+
+export const sayWant = (w: Want): string => (w === 'any' ? 'anything at all' : w in QUALITY_SAY ? QUALITY_SAY[w as Quality] : GOODS[w as Kind].say);
+
+/** Those who sit down opposite and do not leave until they have everything they came for. */
+export interface Errand {
+  wants: readonly Want[];
+  pays: readonly Kind[];
+  /** What everybody comes for a while after, because of it. */
+  after?: Want;
+  /** How well the road must speak of you before they come. */
+  word?: number;
+}
+export const STORY = {
+  cow: { wants: ['ring'], pays: ['cow'] },
+  home: { wants: ['blanket', 'holds'], pays: [] },
+  voice: { wants: ['honey', 'loud'], pays: [] },
+  post: { wants: ['sharp', 'old', 'holds'], pays: [] },
+  jar1: { wants: ['mud'], pays: ['goose', 'ring'] },
+  jar2: { wants: ['mud', 'jar'], pays: ['honey', 'coat'] },
+  jar3: { wants: ['mud', 'mud'], pays: [] },
+} as const satisfies Record<string, Errand>;
+export const ORDERS: Readonly<Record<string, Errand>> = {
+  apology: { wants: ['flowers', 'sweet'], pays: ['wool', 'cake'], after: 'flowers' },
+  voyage: { wants: ['warm', 'food', 'holds'], pays: ['shell', 'jar'], after: 'warm' },
+  ghost: { wants: ['warm', 'loud'], pays: ['secret', 'ring'], after: 'bright' },
+  birth: { wants: ['blanket', 'sweet', 'loud'], pays: ['milk', 'hen'], after: 'alive' },
+  siege: { wants: ['lock', 'food', 'sharp'], pays: ['bell', 'drum'], after: 'lock' },
+  duel: { wants: ['sharp', 'sharp', 'flowers'], pays: ['boot', 'boot'], after: 'boot' },
+  play: { wants: ['drum', 'old', 'coat'], pays: ['mirror', 'letter'], after: 'loud' },
+  funeral: { wants: ['flowers', 'candle', 'soft'], pays: ['coat', 'boot'], after: 'old' },
+  wedding: { wants: ['goose', 'sweet', 'bright'], pays: ['ring', 'honey'], after: 'sharp', word: 450 },
+  king: { wants: ['ring', 'coat', 'goose', 'sweet'], pays: ['cow', 'bell'], after: 'bright', word: 600 },
+};
+export const errand = (key: string): Errand => (STORY as Record<string, Errand>)[key] ?? ORDERS[key]!;
