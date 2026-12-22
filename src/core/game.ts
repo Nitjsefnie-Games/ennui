@@ -1,8 +1,11 @@
-import { guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, watch, weary } from './habits.ts';
+import { createBeside, withoutPast } from './beside.ts';
+import { fresh, guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, watch, weary } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
-import type { Args, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Wear } from './types.ts';
+import type { Args, ByHand, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, House, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Wear } from './types.ts';
+
+export { fresh } from './habits.ts';
 
 export const VERSION = 5;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
@@ -36,9 +39,9 @@ export interface Game {
   step(life: Life, input: Input, witness?: Witness): Life;
   /**
    * Time passing, with a stop at each of these moments, as cheap as one pass. It is the same life each time and goes on
-   * changing: whoever wants to keep something of it copies it.
+   * changing: whoever wants to keep something of it copies it. With `doings`, however few, it is a life that is only looked at.
    */
-  along(life: Life, stops: Iterable<Tick>, witness?: Witness): Generator<Readonly<Life>, void>;
+  along(life: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly ByHand[]): Generator<Readonly<Life>, void>;
   /** What a hand can do now. */
   offers(life: Life): { p: string; key: string; args: Args }[];
   /** Reads a pastime's senses and amounts without changing anything. */
@@ -114,7 +117,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     const ctxOf = (id: string): Ctx => {
       let ctx = contexts.get(id);
       if (ctx) return ctx;
-      const { no, tales } = pastimes.get(id)!;
+      const { no, tales, asks } = pastimes.get(id)!;
       /** The full name of each kind of tale that has been told. */
       const told = new Map<string, string>();
       const known: Partial<Record<FirstKind, Set<string>>> = {};
@@ -131,6 +134,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         roll: (salt: number, n: number) => mix(life.seed, no, life.now, salt) % n,
         signal: (key: string, about = '') => { queue.push({ p: id, key, subject: about }); },
         ...(no < 0 && { mind: mindOf(id) }),
+        ...(asks && { beside: beside(life, id) }),
         tell: (kind: string, w: number, d: TaleData = {}, about?: string) => {
           let name = told.get(kind);
           if (name === undefined) {
@@ -218,8 +222,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (h) h.on = on;
       },
       ahead(seconds, worth) {
-        // What has been is of no use for what will be, and is the larger part of a long life.
-        const twin = twinOf({ ...life, past: [], watched: {}, lately: [] });
+        const twin = twinOf(withoutPast(life));
         twin.twists = twin.twists.filter((x) => x !== id);
         const seen: ReturnType<Mind['ahead']> = [];
         run(twin, {
@@ -305,6 +308,29 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (!deed.can(place.s, args, ctx)) return undefined;
       gifts.clear();
       return deed.act(place.s, args, ctx);
+    }
+
+    /** Something done by hand. False when it cannot be done, and then nothing has changed. */
+    function hand({ p, key, args }: DoCard): boolean {
+      const spec = pastimes.get(p);
+      const deed = spec?.deeds[key];
+      const place = life.pastimes[p];
+      if (!spec || !deed || !place || !deed.can(place.s, args, ctxOf(p))) return false;
+      const id = `${p}.${key}`;
+      wake(life);
+      life.here = life.now;
+      const tires = !deed.light && watch(life, spec, key, args, ctxOf(p), place.s);
+      const fits = life.twists.length > 0 ? (deed.fits?.(place.s, args, ctxOf(p)) ?? []) : [];
+      const good = act(p, key, args) === true;
+      if (tires) {
+        life.tired[id] = (life.tired[id] ?? 0) + 1;
+        life.ennui += tedium(weary(life, id));
+      }
+      if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits });
+      first('deed', id);
+      settle();
+      noticeDeeds(p);
+      return true;
     }
 
     /** Lets the rules of this life hear of what was done. */
@@ -415,7 +441,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       life.now = Math.max(life.now, to);
     }
 
-    return { first, meetWords, open, act, did, settle, pass, noticeDeeds, ctxOf };
+    return { first, meetWords, open, hand, settle, pass, ctxOf };
   }
 
   /** A life as it is before anything in it has opened. */
@@ -462,28 +488,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
         r.pass(input.to);
         break;
-      case 'deed': {
-        const spec = pastimes.get(input.p);
-        const deed = spec?.deeds[input.key];
-        const place = life.pastimes[input.p];
-        const args = input.args ?? {};
-        if (!spec || !deed || !place || !deed.can(place.s, args, r.ctxOf(input.p))) return old;
-        const id = `${input.p}.${input.key}`;
-        wake(life);
-        life.here = life.now;
-        const tires = !deed.light && watch(life, spec, input.key, args, r.ctxOf(input.p), place.s);
-        const fits = life.twists.length > 0 ? (deed.fits?.(place.s, args, r.ctxOf(input.p)) ?? []) : [];
-        const good = r.act(input.p, input.key, args) === true;
-        if (tires) {
-          life.tired[id] = (life.tired[id] ?? 0) + 1;
-          life.ennui += tedium(weary(life, id));
-        }
-        if (!deed.handOnly) r.did({ cards: [{ p: input.p, key: input.key, args }], good, fits });
-        r.first('deed', id);
-        r.settle();
-        r.noticeDeeds(input.p);
+      case 'deed':
+        if (!r.hand({ p: input.p, key: input.key, args: input.args ?? {} })) return old;
         break;
-      }
       case 'form': {
         const spec = pastimes.get(input.p);
         const id = `${input.p}.${input.key}`;
@@ -575,6 +582,54 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     return life;
   }
 
+  /**
+   * A small life in which all that is dealt to it is open at once, and was finished before. Whoever lives there knows every
+   * word that was met in the lives before this one.
+   */
+  function house(life: Life, { seed, deal }: House, habits: readonly Habit[], rules: readonly string[]): Life {
+    const small = blank(seed, deal);
+    small.no = life.no;
+    small.twists = [...rules];
+    small.known = life.known;
+    small.finished = Object.fromEntries(deal.map((id) => [id, Math.max(1, life.finished[id] ?? 0)]));
+    small.habits = [...habits];
+    const r = run(small, undefined, true);
+    for (const id of [...rules, ...deal]) r.open(id);
+    for (const id of deal) small.pastimes[id]!.folded = true;
+    r.settle();
+    for (const word of Object.keys(life.known)) if (/^(signal|sense|deed):/.test(word)) small.firsts[word] ??= 0;
+    return small;
+  }
+
+  function* along(old: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly ByHand[]): Generator<Readonly<Life>, void> {
+    const life = twinOf(old);
+    const r = run(life, witness, !!doings);
+    const todo = (doings ?? []).toSorted((a, b) => a.after - b.after);
+    for (const stop of stops) {
+      while (todo[0] && old.now + todo[0].after <= stop) {
+        const next = todo.shift()!;
+        r.pass(old.now + next.after);
+        r.hand(next);
+      }
+      r.pass(stop);
+      yield life;
+    }
+  }
+
+  function offers(life: Life) {
+    const r = run(life);
+    return [...life.deal, ...life.twists].flatMap((id) => {
+      const place = life.pastimes[id];
+      if (!place) return [];
+      return Object.entries(pastimes.get(id)!.deeds).flatMap(([key, deed]) =>
+        choices(deed.slots ?? [], place.s)
+          .filter((args) => deed.can(place.s, args, r.ctxOf(id)))
+          .map((args) => ({ p: id, key, args })));
+    });
+  }
+
+  const beside = createBeside({ pastimes, along, offers, house });
+
   return {
     pastimes,
     step,
@@ -585,25 +640,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       r.settle();
       return life;
     },
-    *along(old, stops, witness) {
-      const life = twinOf(old);
-      const { pass } = run(life, witness);
-      for (const stop of stops) {
-        pass(stop);
-        yield life;
-      }
-    },
-    offers(life) {
-      const r = run(life);
-      return [...life.deal, ...life.twists].flatMap((id) => {
-        const place = life.pastimes[id];
-        if (!place) return [];
-        return Object.entries(pastimes.get(id)!.deeds).flatMap(([key, deed]) =>
-          choices(deed.slots ?? [], place.s)
-            .filter((args) => deed.can(place.s, args, r.ctxOf(id)))
-            .map((args) => ({ p: id, key, args })));
-      });
-    },
+    along,
+    offers,
     look: (life, p) => run(life).ctxOf(p),
     keepable: (life) => keepable(life, pastimes),
   };
@@ -650,15 +688,6 @@ function nag(life: Life, unanswered: Readonly<Record<string, number>>) {
 }
 
 const settled = (draft: HabitDraft, life: Life): Habit => fresh(draft, life.nextHabit++, life.now);
-
-/** A habit as it is before anything has called it. */
-export function fresh(draft: HabitDraft, id: number, made: Tick): Habit {
-  return {
-    id, name: draft.name, on: true, made, when: draft.when, ifs: draft.ifs, dos: draft.dos,
-    wear: [...draft.ifs, ...draft.dos].map(() => ({ n: 0, base: 0, now: 0 })),
-    heard: 0, done: 0, calls: [],
-  };
-}
 
 const LEARNING = 12;
 

@@ -1,3 +1,6 @@
+import type { judge, Night, parting } from './again.ts';
+import type { Variant } from './vary.ts';
+
 /** Seconds since the life began. The core never reads a clock: callers say how far to go. */
 export type Tick = number;
 
@@ -114,6 +117,8 @@ export interface Pastime<S = unknown> {
   };
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;
+  /** It wants `ctx.beside`. */
+  asks?: true;
   /** What of it can be kept when a life ends, beside habits and words, which are not its to offer. */
   memories?: {
     offer(s: S): readonly Memory[];
@@ -135,6 +140,52 @@ export interface Memory {
   parting?: string;
   /** Whatever the pastime needs to take it back in: plain JSON, like its state. */
   data?: unknown;
+}
+
+/** Something done by hand so many seconds into a night that is only looked at. */
+export interface ByHand extends DoCard {
+  after: Tick;
+}
+
+/** A small life: what is dealt to it is all open from its first moment, and was finished in a life before. */
+export interface House {
+  seed: number;
+  deal: readonly string[];
+}
+
+/** A night that never was, in plain JSON: whoever keeps this can live it again. */
+export interface Plan {
+  /** Where it is lived. Without one, it is lived here: in the life the pastime is in, from this moment on. */
+  house?: House;
+  /** What looks after it: in a house nothing else does, and here it is what the player has, unless this says otherwise. */
+  habits?: readonly (HabitDraft | Habit)[];
+  /** Which rules it has. None unless this says so, and here only those that this life has. */
+  twists?: readonly string[];
+  seconds: Tick;
+  doings?: readonly ByHand[];
+}
+
+/**
+ * Lives beside the one a pastime is in, for one that `asks`. The pastime itself is in none of them, and nothing done in them
+ * reaches this one. The same plan gives the same night, and what comes back is read and never changed or kept.
+ */
+export interface Beside {
+  /** What is dealt to this life besides the pastime that asks, in order: what a house can be made of. */
+  readonly deal: readonly string[];
+  /**
+   * The night, once all of it is asked for. With `upTo` only so many seconds of it are lived, and the next
+   * call goes on from there: that is how a night in a house is spread over beats. Here it is always lived at one go.
+   */
+  live(plan: Plan, upTo?: Tick): Night | undefined;
+  /** What a hand could do at the end of such a night, and what each of these is called. */
+  offers(plan: Plan): readonly (DoCard & { say: string })[];
+  /** Every way in which a habit can differ by one card, for whoever lives where this night ends. */
+  variants(plan: Plan, h: HabitDraft): readonly Variant[];
+  /** Whether the second of two nights went better, and where and by which card they first parted. */
+  judge: typeof judge;
+  parting: typeof parting;
+  /** What a card says. */
+  say(card: WhenCard | IfCard | DoCard): string;
 }
 
 /** What a rule of a whole life may do to it. Only a `Twist` gets one. */
@@ -188,6 +239,8 @@ export interface Ctx {
   readonly before: readonly Habit[];
   /** Only for what rewrites the rules of a life, never for a pastime. */
   readonly mind?: Mind;
+  /** Only for a pastime that `asks`. */
+  readonly beside?: Beside;
   /** What the signal being answered was about, such as a person's id. */
   readonly subject: string;
   /** The habit doing this, 0 for a hand or the world itself, or -1 for a hand that nobody told to. */
