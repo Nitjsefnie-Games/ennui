@@ -330,7 +330,7 @@ export const bazaarView: View = {
             const [back, want] = GOODS[k].then!;
             const li = h('li', { 'aria-label': `Whoever is given ${GOODS[k].say} comes back with ${GOODS[back].say}, and wants ${sayWant(want as Want)}` });
             li.innerHTML = `${icon(k)}<i>→</i>${icon(back)}`;
-            li.append(h('small', {}, `and wants ${short(want as Want)}`));
+            li.append(h('small', {}, `and wants ${want === 'holds' ? sayWant(want) : short(want as Want)}`));
             return li;
           }))] : []));
         if (open && (had || say.contains(focus))) book.querySelector('button')?.focus();
@@ -344,10 +344,10 @@ export const bazaarView: View = {
         // What is said of somebody has its one button beside it, and what offers many choices comes up over the table.
         mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter');
         mark(say, 'over', chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
-        if (at >= 0) say.querySelectorAll('button')[at]?.focus();
+        if (at >= 0 && !open) say.querySelectorAll('button')[at]?.focus();
       }
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
-      if (place >= 0 && !focus!.isConnected) {
+      if (place >= 0 && !focus!.isConnected && document.activeElement === document.body) {
         const near = [...(box!.isConnected ? box!.children : [])].slice(0, place + 1).reverse();
         [...near, ...cloth.children].find((x): x is HTMLButtonElement => x instanceof HTMLButtonElement && !x.disabled)?.focus();
       }

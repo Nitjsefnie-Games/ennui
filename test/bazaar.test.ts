@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
+import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { pastimes } from '../src/pastimes/index.ts';
 
 const game = createGame([bazaar] as unknown as Pastime[]);
 const at = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
@@ -209,4 +213,21 @@ test('a road that is always asked for the same thing runs out of it for a while'
   }
   expect(at(life).doubt).toBe('loud');
   expect(game.step(life, cry)).toBe(life);
+});
+
+test('the goat is in one place at a time', () => {
+  const both = createGame(pastimes);
+  const { life } = read(readFileSync(new URL('./saves/v3-pastime-2.json', import.meta.url), 'utf8'), both.pastimes);
+  const village = (l: Life) => l.pastimes.hamlet!.s as Hamlet;
+  const s = village(life);
+  s.people.push({ ...s.people[0]!, id: s.next++, name: 'The goat', trait: 'goat', at: 'field', till: s.day + 400, hurt: 0 });
+  life.deal = ['ember', 'hamlet', 'bazaar'];
+  life.pastimes.bazaar = structuredClone(table(['goat', 'egg'])).pastimes.bazaar!;
+  life.pastimes.bazaar.next = life.now + 1;
+  at(life).goat = life.now + 99_999;
+  const later = both.step(life, { do: 'pass', to: life.now + 60, here: true });
+  const goat = village(later).people.find((p) => p.trait === 'goat')!;
+  expect(lies(later)).toContain('goat');
+  expect(elsewhere(village(later), goat)).toBe(true);
+  expect(both.offers(later).some((o) => o.args.who === `p${goat.id}`)).toBe(false);
 });
