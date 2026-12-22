@@ -186,7 +186,8 @@ export interface Plan {
 
 /** A night that never was, as it went. */
 export interface Lived extends Night {
-  /** For each sense of the pastimes in it, as `pastime.sense`, what it was at each look. Only of a night lived `closely`. */
+  /** For each sense of the pastimes in it, as `pastime.sense`, what it was at each look. The lists all end at the last look: one of a pastime
+   * that opened on the way is shorter. Only of a night lived `closely`. */
   seen?: Record<string, Value[]>;
   /** Everything that was signalled, answered or not. Only of a night lived `closely`. */
   heard?: (WhenCard & { at: Tick })[];
