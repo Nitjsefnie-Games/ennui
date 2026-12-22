@@ -164,7 +164,7 @@ export interface Skirmish {
   draft: Spot[] | null;
   /** How often each card of a habit has stood everybody somewhere, and in which raid it last did. */
   uses: Record<string, { n: number; at: number }>;
-  /** A habit has seen to it, and they are about to come. */
+  /** A habit has seen to it, and they are about to come. Or they have come, and how it ends was known before. */
   ready: boolean;
   /** When the habits were last told of whoever is at the edge of the light. */
   rang: number;
@@ -519,8 +519,16 @@ function ring(s: Skirmish, ctx: Ctx) {
   ctx.signal(isFar(s) ? 'other' : 'edge', s.banner);
 }
 
+/** Whether a band stands as on its last visit, so that the page has said already how this one ends. */
+const foretold = (s: Skirmish, { past, line }: Clan): boolean => {
+  const as = (all: readonly Foe[], taken: Past['taken']) => JSON.stringify([all.map((f) => [f.x, f.y, f.order, !!f.large]), taken]);
+  // The first band is there to be watched.
+  return s.clans.length > 1 && !!past && !s.look && as(past.theirs, past.taken) === as(line, s.taken);
+};
+
 function come(s: Skirmish, ctx: Ctx) {
   const clan = clanOf(s, s.banner)!;
+  s.ready ||= foretold(s, clan);
   const past: Past = {
     id: s.raids + 1, banner: s.banner, ours: clone(s.line), people: s.people.map((p) => ({ ...p })), theirs: theirs(s).map((f) => ({ ...f })),
     taken: { ...s.taken }, far: isFar(s), result: trial(s),
@@ -531,7 +539,8 @@ function come(s: Skirmish, ctx: Ctx) {
   close(s, ctx);
   s.raids += 1;
   s.phase = 'fight';
-  s.until = ctx.now + (here(ctx) ? past.result.beats + 2 : 1);
+  // What is known already is gone through at more than twice the pace.
+  s.until = ctx.now + (here(ctx) ? Math.ceil(past.result.beats * (s.ready ? 0.4 : 1)) + 2 : 1);
 }
 
 function after(s: Skirmish, ctx: Ctx) {
@@ -600,7 +609,9 @@ function after(s: Skirmish, ctx: Ctx) {
   clan.wins += 1;
   ctx.first('failure', result.end);
   ctx.tell(result.end, 9, { who: whose(result.by), banner: BANNER_SAY[clan.banner] }, 'edge');
-  if (night && clan.beaten.includes(night.id)) ctx.tell('seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
+  // A card that names one night is good for one visit. The first time that shows, there is a way out of it to be told.
+  if (night && clan.beaten.includes(night.id) && Number.parseInt(clan.card.slice(1), 10) === night.id && ctx.first('rule', 'named')) ctx.tell('named', 13, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
+  else if (night && clan.beaten.includes(night.id)) ctx.tell('seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
   const thing = THINGS.find((t) => !(t in s.taken) && s.step >= NOT_YET[t] && (t !== 'goat' || past.people.some((p) => p.trait === 'goat')));
   if (thing) {
     s.taken[thing] = clan.banner;

@@ -214,6 +214,10 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   stand now would have kept it out: five questions to one answer. A line-up worked out too late can be remembered as the night a boot kept you
   awake, and the next of them by what was changed: the night Bram was told to hold on. While an old visit is open nobody comes, whatever
   the habits say, until three minutes after a hand last moved.
+- **What is known already** takes less than half the time: a visit for which a habit has called a night, and one in which a band stands as it
+  did the last time. The first band alone is always there to be watched.
+- **A card that names a night** is good for one visit, since the band thinks of something. The first time that happens, the way out is told:
+  a card can also ask for the night these have not seen for longest.
 - **Habits** call nights (that one, the one these have not seen for longest, the one that sent them home last), by banner, by whether they
   stand as they did, by what put the candle out. They can also change an order (*when they have got through, tell whoever fell
   first to hold on*), put somebody where they got through, and remember what would have worked: a line-up that repairs itself. No habit

@@ -141,13 +141,13 @@ export const skirmishView: View = {
 
     const now = () => state(host.life());
     const pastOf = (s: Skirmish): Past | null => (pinned && clanOf(s, pinned)!.past) ?? (s.phase === 'edge' ? null : lastOf(s));
-    /** What is going on cannot be changed. What has been can. */
     /** Whether habits wait for whoever is at the edge of the light, and a hand is in their way. */
     const minded = (life: Life) => {
       const s = state(life);
       return s.phase === 'edge' && life.now < s.hand + BUSY && life.habits.some((x) => x.on && x.when.p === 'skirmish' && x.when.key === 'edge');
     };
     let hand = false;
+    /** What is going on cannot be changed. What has been can. */
     const live = (s: Skirmish) => s.phase === 'fight' && !pinned;
     const max = () => (scene ? scene.frames.length - 1 : 0);
     /** What the page has said the end of, or what a habit saw to, is not worth walking through. */

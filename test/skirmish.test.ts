@@ -283,7 +283,7 @@ test('a habit written while they stand there is asked at once, and one that find
   let life = pass(deed(raid(played(14)), 'call'), 3);
   life = minded(life, ['edge', 'stand', { as: '@last' }]);
   expect(of(life).phase).toBe('edge');
-  expect(of(pass(life, 10)).phase).toBe('fight');
+  expect(of(pass(life, 5)).phase).toBe('fight');
 });
 
 test('no habit undoes what a hand is doing, nor loses it', () => {
@@ -419,6 +419,40 @@ test('what is said of a shoe that hit the candle changes with where everybody st
   expect(why([post(2, 4, order('always', 'lie'))])).toMatchObject({ seat: 0, say: 'The shoe went over Oda, who was lying down.' });
   expect(why([post(2, 4, order('always', 'left'))]).say).toContain('Oda had stood in the way');
   expect(why([post(2, 4, wait)], [post(2, 0, order('always', 'throw')), post(2, 1, order('always', 'throw'))]).say).toContain('One shoe hit Oda');
+});
+
+test('a visit whose end is known already is over sooner than one that is new', () => {
+  let life = deed(raid(game.begin(1)), 'tell', { who: 's0', what: 'do:shove' });
+  for (let i = 0; i < 30 && of(life).clans.length < 2; i++) life = raid(pass(life, 25));
+  expect(of(life).clans).toHaveLength(2);
+  const { phase } = of(life);
+  life = phase === 'edge' ? life : deed(life, 'call');
+  const lasts = (from: Life) => { const s = of(deed(from, 'come')); return s.until - from.now - lastOf(s)!.result.beats; };
+  const again = structuredClone(life);
+  const clan = clanOf(of(again), of(again).banner)!;
+  // Long enough for the pace to show.
+  for (const f of clan.line) f.order = wait;
+  clan.past = { id: 1, banner: clan.banner, ours: [], people: [], theirs: structuredClone(clan.line), taken: { ...of(again).taken }, far: false, result: { held: true, end: 'bored', beats: 1, by: -1, close: 1 } };
+  const other = structuredClone(again);
+  clanOf(of(other), of(other).banner)!.past!.theirs[0]!.y += 1;
+  expect(lasts(other)).toBe(2);
+  expect(lasts(again)).toBeLessThan(2);
+});
+
+test('the first time that a card which names a night is seen through, a way out of it is told', () => {
+  const life = structuredClone(raid(deed(raid(game.begin(1)), 'tell', { who: 's0', what: 'do:shove' })));
+  const s = of(life);
+  const [night, clan] = [s.nights[0]!, clanOf(s, 'onion')!];
+  clan.card = `n${night.id}:x`;
+  // They have thought of something since: two abreast, where one was.
+  clan.line = [{ ...clan.line[0]!, x: 0 }, { ...clan.line[0]!, x: 4 }];
+  s.banner = 'onion';
+  s.phase = 'edge';
+  s.until = life.now + 50;
+  const lost = pass(deed(life, 'come'), 13);
+  expect(lastOf(of(lost))!.result.held).toBe(false);
+  expect(lost.story.counts['skirmish.named']).toBe(1);
+  expect(lost.story.counts['skirmish.seen']).toBeUndefined();
 });
 
 test('one of theirs who stays, and is given a hat, reads their cards out', () => {

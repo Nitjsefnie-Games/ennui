@@ -81,12 +81,12 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
       (d) => `Under ${d.banner} they had already practised for tonight. Whoever chooses for you has become easy to read.`,
     ],
   },
+  named: { bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. A card need not name a night. It can say: as these have not seen for longest.`] },
   seen: {
     bad: true, many: 'nights they had been waiting for',
     say: [
       (d) => `Everybody stood as on ${d.night}. The ones with ${d.banner} remembered it as well, and had thought of something.`,
       (d) => `It was ${d.night} again, for everybody but the ones with ${d.banner}, who had used the time.`,
-      (d) => `The ones with ${d.banner} knew ${d.night} by heart. There are other nights, which they have not thought about for longer.`,
     ],
   },
   blown: {
