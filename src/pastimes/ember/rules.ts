@@ -152,7 +152,7 @@ export const ember: Pastime<Ember> = {
   v: 1,
   name: 'Ember',
 
-  begin: (ctx) => (ctx.tell('begin', 1), {
+  begin: (ctx) => (ctx.tell('begin', 2), {
     lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, cold: 0, warming: false,
     steady: 0, looking: false, seen: 0,
     met: { draught: false, smoke: false, low: false, dark: false, shadow: false },

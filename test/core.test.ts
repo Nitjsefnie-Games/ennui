@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { ALOUD } from '../src/core/chronicle.ts';
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
@@ -50,6 +51,10 @@ test('a hand is felt at once in a village that has been left alone', () => {
   const touch = game.offers(life).find((o) => o.key === 'put')!;
   expect(later(life)).toBe(5);
   expect(later(game.step(life, { do: 'deed', ...touch }))).toBe(30);
+});
+
+test('a new life opens with something said aloud', () => {
+  expect(game.begin(1).lately.some((t) => t.w >= ALOUD)).toBe(true);
 });
 
 test('a life is unchanged by saving and loading it', () => {

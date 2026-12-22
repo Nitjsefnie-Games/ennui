@@ -1,6 +1,6 @@
 import './style.css';
 import { createGame } from '../core/game.ts';
-import { moments, sayTale } from '../core/chronicle.ts';
+import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, guess, habitCost, mind, cardsIn } from '../core/habits.ts';
 import type { HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -118,8 +118,7 @@ function refresh() {
 function speak(life: Life) {
   const { lately } = life;
   const from = spoken ? lately.findIndex((t) => t.at === spoken!.at && t.kind === spoken!.kind) + 1 : 0;
-  // The narrator does not mention everything. The Chronicle counts it.
-  for (const tale of lately.slice(from).filter((t) => t.w >= 2).slice(-3)) {
+  for (const tale of lately.slice(from).filter((t) => t.w >= ALOUD).slice(-3)) {
     const text = sayTale(tale, game.pastimes);
     if (text) voice.append(h('p', {}, text));
   }

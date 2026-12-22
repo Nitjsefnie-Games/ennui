@@ -1,6 +1,8 @@
 import { mix } from './rand.ts';
 import type { Life, Pastime, Story, Tale, Tick } from './types.ts';
 
+/** What a tale has to be worth for the narrator to say it aloud. The Chronicle counts the rest. */
+export const ALOUD = 2;
 const BEST = 8;
 const LATELY = 24;
 const PAST = 20;
