@@ -3,8 +3,6 @@ import { mix } from './rand.ts';
 import { closeStory, newStory, record } from './chronicle.ts';
 import type { Args, Ctx, FirstKind, Habit, HabitDraft, Input, Life, Pastime, TaleData, Tick } from './types.ts';
 
-declare function structuredClone<T>(value: T): T;
-
 export const VERSION = 2;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
@@ -31,7 +29,8 @@ export function createGame(list: readonly Pastime[]): Game {
     let actorCard = 0;
     let subject = '';
     let answered = 0;
-    let gifts: Record<string, unknown> | undefined;
+    /** What has been read through `world` since the state last changed. */
+    const gifts = new Map<string, unknown>();
     const unmet = new Map<string, string[]>();
     const heard = new Map<string, Map<string, string>>();
     let going = opened();
@@ -55,6 +54,14 @@ export function createGame(list: readonly Pastime[]): Game {
       let ctx = contexts.get(id);
       if (ctx) return ctx;
       const no = pastimes.get(id)!.no;
+      const known: Partial<Record<FirstKind, Set<string>>> = {};
+      /** `first` for this pastime, without building the full name of what is long known. */
+      const meet = (kind: FirstKind, key: string): boolean => {
+        const keys = (known[kind] ??= new Set());
+        if (keys.has(key)) return false;
+        keys.add(key);
+        return first(kind, `${id}.${key}`);
+      };
       ctx = {
         get now() { return life.now; },
         get folded() { return life.pastimes[id]!.folded; },
@@ -63,7 +70,7 @@ export function createGame(list: readonly Pastime[]): Game {
         roll: (salt, n) => mix(life.seed, no, life.now, salt) % n,
         signal: (key, about = '') => { queue.push({ p: id, key, subject: about }); },
         tell: (kind, w, d: TaleData = {}, about) => {
-          first('tale', `${id}.${kind}`);
+          meet('tale', kind);
           let h = actor?.id ?? 0;
           let card = actor ? actorCard : 0;
           if (!actor && about !== undefined) {
@@ -74,15 +81,18 @@ export function createGame(list: readonly Pastime[]): Game {
           }
           record(life, { at: life.now, p: id, kind, d, w, h, card });
         },
-        first: (kind, key) => first(kind, `${id}.${key}`),
+        first: meet,
         world: <T>(key: string, otherwise: T): T => {
-          if (!gifts) {
-            gifts = {};
-            for (const { place, spec } of going) {
-              if (spec.gives) Object.assign(gifts, spec.gives(place.s));
-            }
+          const known = gifts.get(key);
+          if (known !== undefined) return known as T;
+          for (const { place, spec } of going) {
+            const give = spec.gives?.[key];
+            if (!give || place.s === undefined) continue;
+            const gift = give(place.s);
+            gifts.set(key, gift);
+            return gift as T;
           }
-          return (gifts[key] as T | undefined) ?? otherwise;
+          return otherwise;
         },
         send: (key, n) => {
           let taken = false;
@@ -147,7 +157,7 @@ export function createGame(list: readonly Pastime[]): Game {
       if (!place || !deed) return undefined;
       const ctx = ctxOf(id);
       if (!deed.can(place.s, args, ctx)) return undefined;
-      gifts = undefined;
+      gifts.clear();
       return deed.act(place.s, args, ctx);
     }
 
@@ -209,7 +219,7 @@ export function createGame(list: readonly Pastime[]): Game {
         const at = due.place.next;
         if (at > to) break;
         life.now = at;
-        gifts = undefined;
+        gifts.clear();
         due.place.next = at + Math.max(1, due.spec.beat(due.place.s, ctxOf(due.id)));
         if (queue.length > 0) settle();
       }
@@ -220,7 +230,7 @@ export function createGame(list: readonly Pastime[]): Game {
   }
 
   function step(old: Life, input: Input): Life {
-    const life = structuredClone(old);
+    const life = copy(old);
     const r = run(life);
     switch (input.do) {
       case 'pass':
@@ -325,6 +335,18 @@ export function createGame(list: readonly Pastime[]): Game {
     },
     look: (life, p) => run(life).ctxOf(p),
   };
+}
+
+/**
+ * A deep copy of plain data. Unlike `structuredClone` it shares the strings, so comparing them stays a comparison of
+ * pointers, and thirty days away stay cheap.
+ */
+function copy<T>(value: T): T {
+  if (typeof value !== 'object' || value === null) return value;
+  if (Array.isArray(value)) return value.map(copy) as T;
+  const twin = { ...value };
+  for (const key in twin) if (typeof twin[key] === 'object') twin[key] = copy(twin[key]);
+  return twin;
 }
 
 function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unknown): Args[] {

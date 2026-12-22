@@ -42,7 +42,10 @@ export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx
   for (const [key, sense] of Object.entries(p.senses))
     if (`sense:${p.id}.${key}` in life.firsts) sees[key] = sense.read(s, ctx);
   const list = (life.watched[`${p.id}.${deed}`] ??= []);
-  list.push({ at: life.now, when: match?.key ?? '', subject: match?.subject ?? '', args, sees });
+  const sample: Sample = { at: life.now, when: match?.key ?? '', subject: match?.subject ?? '', args, sees };
+  const fits = p.deeds[deed]?.fits?.(s, args, Object.create(ctx, { subject: { value: sample.subject } }) as Ctx);
+  if (fits) sample.fits = fits;
+  list.push(sample);
   if (list.length > SAMPLES) list.shift();
 }
 
@@ -67,13 +70,19 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
   const when = commonest(samples.map((x) => x.when).filter((x) => x !== ''))
     ?? (spec.answers ? `${p.id}.${spec.answers}` : undefined);
   if (!when) return undefined;
+  const alike = samples.filter((x) => x.when === when);
+  const args = { ...(commonest((alike.length > 0 ? alike : samples).map((x) => x.args)) ?? {}) };
+  for (const { name } of spec.slots ?? []) {
+    const fit = commonest(alike.flatMap((x) => (x.fits ?? []).filter((f) => f.startsWith(name + '='))));
+    if (fit) args[name] = fit.slice(name.length + 1);
+  }
   const dot = when.indexOf('.');
   const superstition = coincidence(p, spec.about ?? [], samples);
   return {
     name: (spec.say[0]!.toUpperCase() + spec.say.slice(1)).replace(/\{\w+\}/g, '…'),
     when: { p: when.slice(0, dot), key: when.slice(dot + 1) },
     ifs: superstition ? [superstition] : [],
-    dos: [{ p: p.id, key: deed, args: spec.habitual?.(samples, life.pastimes[p.id]!.s) ?? commonest(samples.map((x) => x.args)) ?? {} }],
+    dos: [{ p: p.id, key: deed, args }],
   };
 }
 
