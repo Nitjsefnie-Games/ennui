@@ -24,6 +24,8 @@
 [data-pastime='hamlet'] > .voice p { opacity: 0.6; }
 [data-pastime='hamlet'] > .voice p:last-child { opacity: 1; }
 [data-pastime='hamlet'] > .voice p:nth-last-child(n + 3) { display: none; }
+[data-pastime='hamlet'] > .voice.long { height: auto; min-height: 6.2rem; mask-image: none; }
+[data-pastime='hamlet'] > .voice.long p:not(:last-child) { display: none; }
 [data-pastime='hamlet'] > .end { order: 2; margin-block: 0; }
 [data-pastime='hamlet'] > .bar { order: 4; width: 100%; padding-top: 4px; flex-wrap: nowrap; }
 [data-pastime='hamlet'] > .bar .deed { flex: 1 1 0; }
@@ -65,7 +67,7 @@
 [data-pastime='hamlet'] .one.bent svg { transform: scale(0.88) skewX(-9deg); }
 [data-pastime='hamlet'] .one.sits { --size: 0.68; }
 [data-pastime='hamlet'] .one.sits svg { transform: scale(0.95, 0.68); }
-[data-pastime='hamlet'] .one.down svg { transform: rotate(82deg) scale(0.8); animation: none; }
+[data-pastime='hamlet'] .one.down svg { transform: translateY(-16%) rotate(82deg) scale(0.7); animation: none; }
 [data-pastime='hamlet'] .one.chosen { color: var(--light); font-weight: bold; z-index: 1; }
 [data-pastime='hamlet'] .one.chosen svg, [data-pastime='hamlet'] .one.loved svg { fill: var(--light); }
 [data-pastime='hamlet'] .one.hated svg { fill: #2f4a5c; }

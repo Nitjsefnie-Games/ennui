@@ -47,6 +47,8 @@ export interface Person {
   asked: number;
   sulks: boolean;
   moved: number;
+  /** Put where they are by a hand. A habit that wants just anybody takes somebody else first. */
+  kept: boolean;
 }
 
 /** What the one who comes back keeps from one life to the next. */
@@ -232,7 +234,7 @@ function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Perso
   while (taken(NAMES[n]!)) n = (n + 1) % NAMES.length;
   const person: Person = {
     id: s.next++, name: name ?? NAMES[n]!, born: bornDay, till: bornDay + 26 + ctx.roll(salt + 1, 10), trait, at: '',
-    since: s.day, parents: parents.map((p) => p.id), love: 0, hate: 0, knows: 0, lesson: 0, wish: WISH[trait], hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0,
+    since: s.day, parents: parents.map((p) => p.id), love: 0, hate: 0, knows: 0, lesson: 0, wish: WISH[trait], hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false,
   };
   s.people.push(person);
   ctx.first('sense', `is-${trait}`);
@@ -261,13 +263,18 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.due = Math.max(s.story + 18, s.memory.granted >= 2 ? 144 : 0);
     s.memory.asking = false;
   }
-  ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
+  if (p.trait === 'goat') ctx.tell('goatgone', 10);
+  else ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
   if (gone !== 0) for (const craft of crafts(gone)) {
     s.lost.unshift(craft);
     ctx.first('failure', 'lost');
-    ctx.tell('lost', 12, { who: p.name, what: CRAFT_SAY[craft] }, 'last');
+    ctx.first('sense', 'rarest');
+    const pupil = s.people.filter((x) => x.at === p.at && x.lesson > 2).sort((a, b) => b.lesson - a.lesson)[0];
+    if (pupil) ctx.tell('lostnear', 12, { who: p.name, what: CRAFT_SAY[craft], pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }, 'last');
+    else ctx.tell('lost', 12, { who: p.name, what: CRAFT_SAY[craft] }, 'last');
+    ctx.signal('lost');
   }
 }
 
@@ -412,7 +419,12 @@ function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number) {
 
 function arrivals(s: Hamlet, ctx: Ctx) {
   const comer = s.day <= 10 && FIRST_COMERS.find(([day]) => day === s.day);
-  const few = s.people.length < 5;
+  const n = s.people.length;
+  const few = n < 5 || (n < 8 && s.day % 4 === 0);
+  if (n === 4 && s.day > 20) {
+    ctx.first('sense', 'people');
+    ctx.signal('few');
+  } else if (n === 9) ctx.first('sense', 'people');
   // Nobody new comes on most days, and finding out who is missing is slow.
   if (!comer && (s.day <= 10 || (!few && (s.day % 8 !== 0 || s.people.length >= MOST)))) return;
   const need = missing(s);
@@ -779,7 +791,9 @@ function comesBack(s: Hamlet, ctx: Ctx) {
 /** The one who comes back. */
 function returns(s: Hamlet, ctx: Ctx) {
   const m = s.memory;
-  if (m.due > 0 && s.story >= m.due && s.story - s.news >= 2 && s.waits === '' && s.found.graves !== undefined) return show(s, ctx, 'back');
+  // Once there is nothing left to wait for, the last return is not waited for either.
+  const done = m.granted >= 2 && s.left >= LEFT && s.story - s.news >= 5;
+  if (m.due > 0 && (s.story >= m.due || done) && s.story - s.news >= 2 && s.waits === '' && s.found.graves !== undefined) return show(s, ctx, 'back');
   if (!m.asking) return;
   const p = s.people.find((x) => x.name === s.soul);
   if (!p || p.at !== p.wish) return;
@@ -800,19 +814,23 @@ function returns(s: Hamlet, ctx: Ctx) {
   }
 }
 
+/** The first in this order, those a hand has put somewhere last. */
+const pickOf = (all: Person[], order: (a: Person, b: Person) => number): Person | undefined =>
+  all.sort((a, b) => Number(a.kept) - Number(b.kept) || order(a, b))[0];
+
 /** Who a habit means. */
 const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Person | undefined }> = {
   '@it': { say: 'the one it is about', pick: (s, ctx) => find(s, said(ctx.subject)) },
   '@idle': { say: 'whoever is idle', pick: (s) => s.people.find((p) => p.at === '' && able(s, p)) },
-  '@youngest': { say: 'the youngest', pick: (s) => s.people.filter((p) => able(s, p)).reduce<Person | undefined>((a, b) => (!a || b.born > a.born ? b : a), undefined) },
-  '@oldest': { say: 'the oldest', pick: (s) => s.people.filter((p) => able(s, p)).reduce<Person | undefined>((a, b) => (!a || b.born < a.born ? b : a), undefined) },
+  '@youngest': { say: 'the youngest', pick: (s) => pickOf(s.people.filter((p) => able(s, p)), (a, b) => b.born - a.born) },
+  '@oldest': { say: 'the oldest', pick: (s) => pickOf(s.people.filter((p) => able(s, p)), (a, b) => a.born - b.born) },
   '@heir': {
     say: 'a child of the one it is about',
     pick: (s, ctx) => s.people.find((p) => able(s, p) && p.parents.includes(said(ctx.subject))),
   },
   '@pupil': {
     say: 'the youngest who knows nothing',
-    pick: (s) => s.people.filter((p) => able(s, p) && p.knows === 0).reduce<Person | undefined>((a, b) => (!a || b.born > a.born ? b : a), undefined),
+    pick: (s) => pickOf(s.people.filter((p) => able(s, p) && p.knows === 0), (a, b) => b.born - a.born),
   },
 };
 /** Where a habit means. */
@@ -832,11 +850,11 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
   },
 };
 const from = (s: Hamlet, at: string) =>
-  s.people.filter((p) => p.at === at && able(s, p)).sort((a, b) => a.since - b.since || a.id - b.id)[0];
+  pickOf(s.people.filter((p) => p.at === at && able(s, p)), (a, b) => a.since - b.since || a.id - b.id);
 
 function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
   if (arg.startsWith('@from-')) return from(s, arg.slice(6));
-  if (arg.startsWith('@is-')) return s.people.find((p) => able(s, p) && p.trait === arg.slice(4));
+  if (arg.startsWith('@is-')) return pickOf(s.people.filter((p) => able(s, p) && p.trait === arg.slice(4)), (a, b) => a.id - b.id);
   return WHO[arg]?.pick(s, ctx) ?? find(s, said(arg));
 }
 function where(s: Hamlet, arg: string, ctx: Ctx, person: Person): Place | '' {
@@ -859,7 +877,8 @@ export const hamlet: Pastime<Hamlet> = {
   name: 'Hamlet',
   v: 2,
   migrations: {
-    1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [] }),
+    1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
+      people: (old as Hamlet).people.map((p) => ({ ...p, kept: false })) }),
   },
 
   begin(ctx) {
@@ -934,6 +953,8 @@ export const hamlet: Pastime<Hamlet> = {
     thaw: { say: 'the snow goes' },
     dark: { say: 'their sky goes dark' },
     dawn: { say: 'their sky comes back' },
+    lost: { say: 'something is forgotten' },
+    few: { say: 'there are hardly any of them left' },
     ending: { say: 'someone has a week left' },
     shows: { say: 'someone has something to show you' },
   },
@@ -950,6 +971,12 @@ export const hamlet: Pastime<Hamlet> = {
     knows: {
       say: 'the head of the one it is about', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
       options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
+    },
+    people: { say: 'how many people there are', read: (s) => s.people.filter((p) => p.trait !== 'goat').length, steps: [4, 6, 8, 10, 12, 15, 18] },
+    rarest: {
+      say: 'the number who know the rarest thing',
+      read: (s) => Math.min(...FINDINGS.filter((f) => s.found[f.craft] !== undefined).map((f) => s.people.filter((p) => p.knows & f.bit).length), 20),
+      steps: [1, 2, 3, 4],
     },
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
@@ -1022,6 +1049,7 @@ export const hamlet: Pastime<Hamlet> = {
         p.asked = 0;
         p.sulks = false;
         p.moved += 1;
+        p.kept = ctx.habit === 0;
         return true;
       },
     },
@@ -1047,7 +1075,7 @@ export const hamlet: Pastime<Hamlet> = {
       },
     },
     let: {
-      say: 'let them go', handOnly: true, light: true,
+      say: 'let them walk past the post', handOnly: true, light: true,
       can: (s) => s.memory.granted >= 3 && s.people.some((p) => p.name === s.soul && p.wish === 'edge'),
       act(s, _, ctx) {
         const p = s.people.find((x) => x.name === s.soul)!;
@@ -1139,6 +1167,10 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} was the last who knew ${d.what}. Nobody had thought to ask.`,
       (d) => `Nobody alive knows ${d.what} any more. It went with ${d.who}.`,
     ] },
+    lostnear: { many: 'things nearly passed on', bad: true, say: [
+      (d) => `${d.who} was the last who knew ${d.what}, and was teaching ${d.pupil}. ${d.pupil} ${d.far}.`,
+      (d) => `${d.who} died in the middle of explaining ${d.what} to ${d.pupil}, who ${d.far}.`,
+    ] },
     last: { many: 'people who were the last to know something', say: [(d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`] },
     learnt: { many: 'lessons, mostly in getting it wrong', say: [(d) => `${d.who} has learnt ${d.what} from ${d.from}, mostly by getting it wrong.`] },
     recalled: { many: 'things read off a stone', say: [(d) => `${d.who} spent so long reading the stones on the Hill that they worked out ${d.what} again.`] },
@@ -1148,8 +1180,8 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} keeps looking over at ${d.at}.`,
     ] },
     strike: { many: 'people sitting down on purpose', bad: true, say: [
-      (d) => `${d.who} asked for ${d.to} three times. Now ${d.who} is sitting down at ${d.at}, and is quite good at it.`,
-      (d) => `${d.who} has stopped. There was a request, about ${d.to}. There were several.`,
+      (d) => `${d.who} asked for ${d.to} three times. Now ${d.who} is sitting down at ${d.at} until somebody moves them, and is quite good at it.`,
+      (d) => `${d.who} has sat down at ${d.at} and will not work there. There was a request, about ${d.to}. There were several.`,
     ] },
     feud: { many: 'grudges inherited with the furniture', say: [(d) => `${d.a} has never spoken to ${d.b}, but was brought up to hate them, and has started.`] },
     lights: { say: [(d) => `${d.who} says there was another light last night, a long way out, going up and down. It is agreed that there was not.`] },
@@ -1193,6 +1225,7 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     outside: { say: [() => 'There is something just outside the light. It seems to be waiting for you to look.'] },
     overdue: { say: [(d) => `${d.who} ought to be dead by now, and has put it off. There is something they want you to see first.`] },
+    goatgone: { say: [() => 'The goat is dead. Nobody will say who cried. It has been given the largest stone.'] },
     goatagain: { say: [() => 'There is a goat. It is not the same goat. It looks at you as if it were.'] },
     apart: { many: 'people who ought to have met', say: [
       (d) => `${d.a} knows ${d.x}. ${d.b} knows ${d.y}. Nobody has thought of standing them together.`,

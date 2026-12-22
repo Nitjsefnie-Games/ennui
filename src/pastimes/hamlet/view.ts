@@ -84,6 +84,23 @@ function caption(s: Hamlet, at: Place): string {
   return s.holy === at ? 'holy, some days' : '';
 }
 
+/** What a place is good for, for whoever asks it with nobody in hand. */
+function about(life: Life, at: Place | ''): string {
+  const s = state(life);
+  if (at !== '' && lostAt(s, at)) return 'Nobody knows how to do this any more.';
+  switch (at) {
+    case '': return 'Children, and whoever has not been told what to do.';
+    case 'field': return 'Grain, except in winter. Too many hands wear it out. With grain to spare, couples have children.';
+    case 'wood': return 'Wood for the winter. Without it they burn the chairs, and then get old quickly.';
+    case 'chandlery': return 'Tallow for your candle. It is possible to send too much.';
+    case 'watch': return 'While somebody stands here, nobody walks off when the sky goes out.';
+    case 'hill': return 'rule:hamlet.recalled' in life.firsts ? 'The dead. Whoever reads the stones for a week works out something that was forgotten.' : 'The dead, with their names on.';
+    case 'school': return 'What one person here knows, the others learn, twice as fast as anywhere else. Children may come early.';
+    case 'shrine': return 'They decide here what is holy. Now and then two people make up.';
+    case 'edge': return s.customs.includes('post') ? 'Whoever you put here goes out to ask, and is back in a week with somebody.' : 'A post. This is where the light stops.';
+  }
+}
+
 const YEARS = ['a child', 'young', 'grown', 'getting on', 'old'] as const;
 const years = (s: Hamlet, p: Person) => YEARS[!grown(s, p) ? 0 : age(s, p) < 10 ? 1 : age(s, p) < 19 ? 2 : age(s, p) < 25 ? 3 : 4];
 
@@ -94,7 +111,7 @@ function portrait(s: Hamlet, p: Person): string[] {
   const more: string[] = [];
   if (p.ill > s.day) more.push('Has a cough.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
-  if (p.sulks) more.push('Will not work.');
+  if (p.sulks) more.push('Will not work here any more.');
   if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
   if (p.id === s.holder) more.push('Has something to show you.');
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
@@ -102,7 +119,8 @@ function portrait(s: Hamlet, p: Person): string[] {
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);
-  if (grown(s, p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
+  if (p.wish === 'edge') more.push('Is looking past the post at the Edge. Nobody goes there unless you let them.');
+  else if (grown(s, p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
   return [`${TRAIT_SAY[p.trait]}. ${capital(years(s, p))}.`, more.join(' ')];
 }
 
@@ -136,6 +154,8 @@ export const hamletView: View = {
     watcher.observe(canvas);
 
     let chosen = 0;
+    /** The place that was asked about. */
+    let asked: Place | '' | undefined;
     let last: Life | undefined;
     let light = 0.7;
     let lit = 0.7;
@@ -144,10 +164,15 @@ export const hamletView: View = {
 
     const pick = (id: number) => {
       chosen = chosen === id ? 0 : id;
+      asked = undefined;
       update(host.life());
     };
     const send = (to: Place | '') => {
       const p = state(host.life()).people.find((x) => x.id === chosen);
+      if (!p) {
+        asked = asked === to ? undefined : to;
+        update(host.life());
+      }
       if (!p || to === '' || !welcome(state(host.life()), p, to)) return;
       chosen = 0;
       host.deed('put', { who: `p${p.id}`, to });
@@ -208,7 +233,7 @@ export const hamletView: View = {
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}`;
-        b.mark.disabled = !can;
+        b.mark.disabled = !!me && !can;
         put(b.mark, 'aria-label', can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
         put(b.folk, 'style', `--n:${there.length}`);
         there.forEach((p, i) => {
@@ -232,7 +257,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me ? portrait(s, me) : [weather(s), ''];
+      const [first, rest] = me ? portrait(s, me) : asked !== undefined ? [about(life, asked), ''] : [weather(s), ''];
       const say = `${me?.name ?? ''}|${first}|${rest}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
