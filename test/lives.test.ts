@@ -169,14 +169,16 @@ test('a habit that was left behind turns up again with one card changed, and is 
 
 test('those who knew a pastime come when it opens again, and one of them stays as it was', () => {
   let life = end(old);
-  for (let i = 0; i < 2; i++) {
+  const newest = () => life.deal.findLast((id) => life.pastimes[id])!;
+  // One that the life before never had has nobody to come.
+  for (let i = 0; i < 2 || !old.pastimes[newest()]; i++) {
     life = pass(life, 10);
-    const past = { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: life.deal.findLast((id) => life.pastimes[id])! } };
+    const past = { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: newest() } };
     life = game.step({ ...life, pastimes: { ...life.pastimes, past }, wonder: 100 }, { do: 'deed', p: 'past', key: 'go' });
   }
   for (let i = 0; i < 40 && crowd(life).length === 0; i++) life = pass({ ...life, wonder: 100 }, 10);
   const [first, second] = crowd(life) as [Habit, Habit];
-  expect(first.dos[0]!.p).toBe(life.deal[2]);
+  expect(first.dos[0]!.p).toBe(newest());
   const chosen = game.step({ ...life, wonder: 100 }, { do: 'deed', p: 'past', key: 'take', args: { which: `h${second.id}` } });
   expect(chosen.habits.at(-1)).toMatchObject({ when: second.when, ifs: second.ifs, dos: second.dos, on: true });
   expect(crowd(chosen)).toEqual([]);

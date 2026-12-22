@@ -21,7 +21,7 @@ capable of ruining your day, at the end.
 | 3 | Bazaar | trade | Barter with no money. Prices are what the people of the Hamlet want today, so you can cause a price instead of predicting it | Somebody is buying the one thing nobody needs | Wants: the forces that move every later system |
 | 4 | Tide | shape | A living landscape on a grid: water, silt and reeds under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
 | 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | They have a light of their own, and stand round it as you once stood | Pressure: threats that arrive at the other pastimes |
-| 6 | Statute | legislate | Write laws, in the same cards as Habits, for mortals who read them literally and hunt for loopholes. Then they start to write petitions back in the same cards | A law passes that you did not write | Rules: edits to how other pastimes work |
+| 6 | Statute | legislate | Write laws for mortals who read them by the letter, and say what the words in them mean. Then they start to write petitions back in the same cards | A law passes that you did not write | Order: how many of them get what they want without harm |
 | 7 | Cipher | decipher | A dead language, another in every life, in which whatever is said aloud happens. Later lives only | The wall is addressed to you, and it is a list of standing orders: the habits of your last life | Words: which sign is which, for what was always on the screen |
 | 8 | Understudy | outwit | The opponent runs the habits of your previous life, exactly as you left them. You know every weakness it has, because you wrote it | It is bored too | The choice at the end of a life |
 
@@ -236,6 +236,62 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **Pace** in simulated lives: a first at least every four minutes, and the crack between minute 40 and 55. In visits of five minutes twice a
   day it takes three days.
 - **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough.
+
+### 6, Statute
+
+They have put up a board and asked the player for laws, since the player has the time. A slate in a wooden frame, white chalk, and
+people of a few lines each. It is dealt to later lives only. Nobody attacks: every failure is the player's own wording.
+
+- **The verb** is *say what a word means*. A law is a line of three words, *Nobody takes a goose*, and everybody keeps it to the
+  letter. Each of up to eight people wants one thing and does whatever gets them nearest to it that no line forbids. Whoever is
+  touched has the law read to them, word by word, up to the word they got past. A word that is changed tells yesterday anew at once.
+- **What happens** has five words: who, what they do, to what, when, and what they have to say for themselves. A line names three
+  to five of them and forbids what fits all of them. Ways round are the nearest event that fits all but one: *borrows*, *a duck*, *has a
+  child take*, *before breakfast*, *having asked the goose*. They are a search over five short lists (`wants.ts`), never a script.
+  Tempers find different ones first: whoever counts wins at cards, the restless send a goat.
+- **A word means what it is told to.** At first one word can only be written instead of another, and the hole moves. Then *borrowing
+  is taking*. What a word means holds for every line it stands in, and there is room for four lines and ten kinds of trouble. So in the end a
+  chair is a goose, and daytime is the dark.
+- **Too strict is as silly as too loose.** About half of the people mean no harm, and are stopped by the same words: somebody stands in
+  the rain with their own goose. A line can have an exception (*unless it is their own*), and exceptions begin too wide: saying
+  so counts, and so does asking the goose. When nothing else is left, people ask for what they want, if the board lets them.
+- **They think about it.** Whoever had to go without thinks a little further every night, so a word that held yesterday does not today.
+  Whoever has what they wanted soon wants something else. What a word means is forgotten once nobody has needed it for twelve days.
+- **The story** goes on after a minute and a half when nothing is wrong, and after two and a half when something is, never in an
+  empty room: a goose of one's own, exceptions, a pie, asking, a bell at night, petitions, *Everybody* (about minute twelve, which is where
+  it stops being one right answer after the other), the hour, chairs, letters, somebody who is seven, the widest line turned round, a well, windows, a reader who says what each of them will think of next, a light that keeps somebody awake (it is the
+  candle, and they put it out), a goat, illness, a fence, a secret, and a baker who would like everybody to eat a pie.
+- **Everybody** instead of *Nobody* makes a duty of a line. *Everybody makes up for a chair*, and whoever was on it is
+  forgiven; whoever was on none has to see to that first. People make up for the least that counts, so a word that was widened
+  for one line comes back as an egg in the other. Two lines can contradict each other, and then people stand
+  before the board all day. And harmless people do harm because the board says so.
+- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one
+  shows yesterday as if it were granted. Nobody's answer is a yes after three days.
+- **It waits for whoever is there.** A petition, the visitor, a line in another hand and the empty board keep the morning from coming, for a finger
+  and for a habit, until somebody has seen them, and are then all there is to press. With nobody there it goes on.
+- **Habits** are the clerk. *When somebody finds a way round, count what they did as the word they got past.* That habit makes words
+  swell until harmless people are stopped; its counterpart takes back what stopped them. Others write a line of its own against it,
+  except whoever has a reason, strike out the older of two, put back what was forgotten, and grant what would have made yesterday
+  better. They can ask which word it was, how often it has been got past with that, how much it means already, and whether there is room.
+- **Drift:** after forty changes made by habit, or days with nobody there, everybody knows what will be on the board in the evening. They think two words ahead, and forget in three days what nobody
+  needed, until some habit is written anew.
+- **After an absence** somebody has written on the board themselves, whatever stops most people, and everybody has kept to it since. Somebody
+  else has said a word in their sleep: one that is going to get past a law.
+- **Tricks** that come again are told in other words. When three things go wrong on a day, nobody turns to anything that no line speaks of.
+- **Without light** nobody can read the board after dark, about once in six weeks when the candle is out.
+- **Crack:** a line in another hand, and it comes back when it is struck out. Then *Nobody wipes out a word*. The player is not on
+  the list of who is somebody, and by the next morning is. To say what counts is not wiping out, until it is. A goat can hold the chalk,
+  unless the player has long since made goats somebody. The people do to the player what the player has done to them, by the same
+  rules. What is left is *unless they have asked*: any change nobody would have been the worse for passes. To make room for it the board is washed. For a
+  day there is no law, and nobody does anything, until the player has looked and lets it be morning. One line does not come off. It is not chalk,
+  nobody can read it, and everybody has always kept it.
+- **After that** the board is empty and every word means itself again. They remember in one night how it is done, and now it is they who say which
+  line is missing, and write it down themselves. The old lines can be written down again for as long as there is no new one, and whoever
+  goes away without a word finds them written down from memory. The next pastime opens on the morning after.
+- **Pace** in simulated lives: a first at least every three and a half minutes, and the crack between minutes 46 and 60. In visits of
+  five minutes twice a day it takes four days.
+- **What is kept** of it: a line, with everything that its words had come to mean.
+- **Folds into** order: how many get what they want without anybody being the worse for it.
 
 ### 7, Cipher
 

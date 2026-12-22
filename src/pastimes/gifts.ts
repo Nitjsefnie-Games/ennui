@@ -25,6 +25,8 @@ export interface Gifts {
   settler: number;
   /** 0 … 1000: how badly those who come for the candle in pastime 5 are kept out, and how much they have taken. */
   pressure: number;
+  /** 0 … 1000: how many of those who live by the laws of pastime 6 get what they want without anybody being the worse for it. */
+  order: number;
   /** The dead language of pastime 7 in this life: which sign is which word, and the slips the player has hung under them. */
   tongue: { signs: Readonly<Record<string, string>>; gloss: Readonly<Record<string, string>> };
 }
