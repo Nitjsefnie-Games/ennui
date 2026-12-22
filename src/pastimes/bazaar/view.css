@@ -52,6 +52,23 @@
 [data-pastime='bazaar'] .gifts button { width: 52px; height: 46px; min-height: 44px; padding: 2px; background: #a8301f; border: 2px dashed #fff4da; border-radius: 4px; }
 [data-pastime='bazaar'] .gifts svg { width: 38px; height: 38px; }
 
+/* The other side of the road: smaller, because it is further, and otherwise the same. */
+[data-pastime='bazaar'] .opposite { flex: none; display: flex; justify-content: center; gap: 6px; padding: 3px 8px 2px; }
+[data-pastime='bazaar'] .opposite .card { position: relative; min-width: 128px; min-height: 46px; height: 46px; padding: 0 10px 5px; display: flex; align-items: center; justify-content: center; gap: 3px; color: #2c1b3d; background: linear-gradient(#cfe8dc, #cfe8dc) 50% 2px / calc(100% - 14px) 34px no-repeat, linear-gradient(#a8301f, #c93f2e); border: 0; border-bottom: 4px dashed #f2ab27; border-radius: 2px 2px 0 0; }
+[data-pastime='bazaar'].dark .opposite .card { filter: brightness(0.7) saturate(0.85); }
+[data-pastime='bazaar'] .opposite .card:not(.up) { flex: 0 1 128px; min-width: 0; padding-inline: 4px; }
+[data-pastime='bazaar'] .opposite svg { width: 32px; height: 32px; }
+[data-pastime='bazaar'] .opposite i { font-style: normal; }
+[data-pastime='bazaar'] .opposite em { width: 26px; font-style: normal; font-size: 1.3rem; }
+[data-pastime='bazaar'] .opposite b { width: 1.500rem; text-align: left; font-size: 1rem; line-height: 1; letter-spacing: -1px; }
+/* Whoever stands there has the sun behind them. */
+[data-pastime='bazaar'] .opposite u { position: absolute; left: 50%; bottom: 44px; width: 44px; height: 34px; translate: -50% 0; overflow: hidden; }
+[data-pastime='bazaar'] .opposite u svg { width: 44px; height: 54px; filter: brightness(0.25); opacity: 0.8; }
+[data-pastime='bazaar'] .opposite:has(u) { padding-top: 34px; }
+[data-pastime='bazaar'] .opposite .open { outline: 3px solid #f2ab27; animation: hop 0.45s ease-in-out infinite alternate; }
+[data-pastime='bazaar'] .opposite .out svg:last-of-type { filter: grayscale(1) opacity(0.4); }
+[data-pastime='bazaar'] .opposite .bare { width: 128px; height: 14px; margin-top: 22px; background: linear-gradient(#a8301f, #c93f2e); border-bottom: 4px dashed #f2ab27; }
+
 [data-pastime='bazaar'] .queue { flex: 3 1 0; min-height: 152px; max-height: 235px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px 6px 0; }
 [data-pastime='bazaar'] .guest { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; background: none; border: 0; border-radius: 8px; animation: come 0.55s ease-out; }
 @keyframes come { from { translate: 60px 0; opacity: 0; } }
@@ -129,6 +146,7 @@
   [data-pastime='bazaar'] .thing { height: 112px; }
   [data-pastime='bazaar'] .thing svg { width: 78px; height: 78px; }
   [data-pastime='bazaar'] .far { max-height: 26px; }
+  [data-pastime='bazaar'] .opposite .card { min-width: 190px; }
   [data-pastime='bazaar'] .guest .who { width: 44%; margin-left: 14%; }
   [data-pastime='bazaar'] .has { right: 20%; }
   [data-pastime='bazaar'] .want, [data-pastime='bazaar'] .list span { font-size: 0.98rem; }

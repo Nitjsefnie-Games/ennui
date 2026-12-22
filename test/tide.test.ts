@@ -347,7 +347,7 @@ describe('whoever crosses the shore in a later life', () => {
     const start = flat(back(1), (s) => { s.bucket = 'ssssss'; });
     const met = { ...start, ennui: 99, wonder: 99, firsts: { ...start.firsts, 'signal:tide.level': 0, 'deed:tide.heap': 0 } };
     const habits = [habit('level', ['heap', '@front']), { ...habit('ready'), dos: [{ p: 'tide', key: 'march', args: {} }] }];
-    const written = habits.reduce((l, h) => game.step(l, { do: 'write', habit: h }), met);
+    const written = habits.reduce<Life>((l, h) => game.step(l, { do: 'write', habit: h }), met);
     expect(written.habits).toHaveLength(2);
     const taught = pass(go(written), 80);
     expect(taught.story.counts['tide.home-boots-1']).toBe(1);

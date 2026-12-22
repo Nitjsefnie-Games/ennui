@@ -1,5 +1,6 @@
 import type { Hint } from '../hint.ts';
 import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
+import { cardKey, choice, type Card } from './over.ts';
 import { complete, debtors, doubted, fits, kept, type Bazaar } from './rules.ts';
 
 /** How much each kind of thing is worth to somebody who knows what comes of what: most to whoever sits, less with each step away. */
@@ -39,6 +40,13 @@ export const hint: Hint<Bazaar> = {
     const wantsMud = s.sitters.some((x) => x.wants.includes('mud'));
     if (s.past.post !== undefined && wantsMud && s.post !== 'sea' && s.shut !== 'sea') return { key: 'turn', args: { road: 'sea' } };
     const w = worth(s);
+    if (call?.key === 'idle') {
+      const card = choice(s).reduce<Card | undefined>((a, b) => (!a || w[b.gives]! > w[a.gives]! ? b : a), undefined);
+      return card && { key: 'pin', args: { card: cardKey(card) } };
+    }
+    const card = s.over && !s.over.asks && s.over.told !== 'gone' && s.over.left > 0 ? s.over.card : undefined;
+    const lies = card && s.table.find((t, i) => t && (card.takes === t.kind || card.takes === 'any') && t.kind !== card.gives && !kept(s, i) && w[card.gives]! > w[t.kind]! + 2);
+    if (lies) return { key: 'across', args: { what: lies.kind } };
     let best: { key: string; args: Record<string, string> } | undefined;
     // Unasked, a poor swap is better than none.
     let most = call ? 0 : -60;

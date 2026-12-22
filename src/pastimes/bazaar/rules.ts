@@ -1,7 +1,8 @@
-import type { Args, Ctx, Option, Pastime, TaleData, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Option, Pastime, TaleData, Value } from '../../core/types.ts';
 import {
   CARRIED, errand, GOODS, KINDS, NAMES, ORDERS, QUALITIES, QUALITY_SAY, ROAD_SAY, sayWant, STORY, type Kind, type Quality, type Road, type Want,
 } from './goods.ts';
+import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Over } from './over.ts';
 import { tales } from './tales.ts';
 
 /** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded. */
@@ -168,6 +169,8 @@ export interface Bazaar {
   memory: number;
   /** The errand that most come on while a fashion lasts. */
   season: string;
+  /** The table across the road, in a later life. */
+  over: Over | null;
 }
 
 const watched = (ctx: Ctx) => ctx.now - ctx.here < LOOKING;
@@ -218,7 +221,7 @@ const lacking = (s: Bazaar, kind: Kind): boolean =>
   s.sitters.some((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants));
 
 /** What everyday things are worth saying: the first time, once more in other words if there are any, and then only to be counted. */
-function say(s: Bazaar, ctx: Ctx, kind: string, weight: number, data: TaleData = {}, about?: string) {
+export function say(s: Bazaar, ctx: Ctx, kind: string, weight: number, data: TaleData = {}, about?: string) {
   const n = (s.told[kind] = (s.told[kind] ?? 0) + 1);
   const other = n === 2 && `${kind}-again` in tales;
   ctx.tell(other ? `${kind}-again` : kind, n === 1 ? weight : n === 2 ? Math.min(weight, 4) : 1, data, about);
@@ -841,6 +844,8 @@ const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: nu
   '@two': { say: 'something you have two of', from: 'rumour', ok: (s, i) => count(s, s.table[i]!.kind) > 1 },
   '@old': { say: 'whatever has lain there longest', from: 'sea', ok: (s, i) => !s.table.some((t) => t && t.since < s.table[i]!.since) },
 };
+/** What a habit can pin up without naming it. */
+const PINS: Readonly<Record<string, string>> = { '@last': 'what was last swapped here', '@old': 'the card that was up longest ago' };
 const said = (id: string, kind: string) => (id.startsWith(kind) ? Number(id.slice(1)) : 0);
 
 function reaches(who: string, g: Guest, ctx: Ctx): boolean {
@@ -882,16 +887,17 @@ export const bazaar: Pastime<Bazaar> = {
   id: 'bazaar',
   no: 3,
   name: 'Bazaar',
-  v: 1,
+  v: 2,
+  migrations: { 1: (s) => ({ ...(s as object), over: null }) },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', memory: 0, season: '',
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', memory: 0, season: '', over: null,
     };
     lay(s, ctx, 'button', 2);
-    ctx.tell('begin', 12);
+    ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
     return s;
   },
 
@@ -923,6 +929,7 @@ export const bazaar: Pastime<Bazaar> = {
       if (s.goat > 0 && ctx.now >= s.goat) goatComes(s, ctx);
     }
     sitters(s, ctx);
+    across(s, ctx, watched(ctx));
     ask(s, ctx, arrivals(s, ctx));
     // Nobody is ever left with nothing that they could give away.
     if (s.n % 4 === 0 && spare(s).length === 0) {
@@ -962,6 +969,9 @@ export const bazaar: Pastime<Bazaar> = {
     money: { say: 'money is invented' },
     bust: { say: 'money stops working' },
     dust: { say: 'there is dust on the road' },
+    card: { say: 'another card is up across the road' },
+    lured: { say: 'someone goes to the other table' },
+    idle: { say: 'the other card has nothing to do' },
   },
 
   senses: {
@@ -980,6 +990,14 @@ export const bazaar: Pastime<Bazaar> = {
     dud: {
       say: 'the fashion for what they bring', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && g.has === s.dud ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'over' : 'not over'), options: () => [{ value: 'yes', say: 'over' }, { value: 'no', say: 'not over' }],
+    },
+    across: {
+      say: 'what they give across the road', read: (s) => (s.over && s.over.left > 0 ? s.over.card.gives : 'nothing'),
+      show: (v) => sayStored(v), options: (s) => [{ value: 'nothing', say: 'nothing' }, ...kinds(s)],
+    },
+    'over-use': {
+      say: 'the other card, for whoever sits,', read: (s) => (s.over && s.over.left > 0 && lacking(s, s.over.card.gives) ? 'yes' : 'no'),
+      show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
     ...Object.fromEntries(KINDS.map((k) => [`n-${k}`, {
@@ -1193,6 +1211,39 @@ export const bazaar: Pastime<Bazaar> = {
         return true;
       },
     },
+    across: {
+      say: 'carry {what} across the road', chore: 'going across the road', answers: 'card', about: ['across', 'over-use'],
+      called: ({ what = '' }) => `carry ${GOODS[what as Kind]?.say ?? 'whatever they ask for'} across the road`,
+      slots: [{
+        name: 'what',
+        options: (s, forHabit) => (forHabit ? [{ value: '@card', say: 'whatever their card asks for' }, ...kinds(s)]
+          : !s.over || s.over.asks || s.over.told === 'gone' ? [] : lying(s).map((k) => ({ value: k, say: GOODS[k].say }))),
+      }],
+      fits: (s, args) => (s.over?.card.takes === 'any' || s.over?.card.takes === args.what ? ['what=@card'] : []),
+      can: (s, args) => carries(s, args.what ?? '', (i) => kept(s, i)) >= 0,
+      act(s, args, ctx) {
+        const good = carry(s, ctx, carries(s, args.what ?? '', (i) => kept(s, i)), lacking(s, s.over!.card.gives));
+        ready(s, ctx);
+        return good;
+      },
+    },
+    pin: {
+      say: 'pin up {card} across the road', chore: 'changing the card across the road', answers: 'idle', starts: () => ({ card: '@last' }),
+      called: ({ card = '' }) => `pin up ${PINS[card] ?? 'another card'}`,
+      slots: [{
+        name: 'card',
+        options: (s, forHabit) => [
+          ...(forHabit ? Object.entries(PINS).map(([value, say]) => ({ value, say })) : []), ...choice(s).map((c) => ({ value: cardKey(c), say: `“${sayCard(c)}”` })),
+        ],
+      }],
+      fits: (s, args, ctx) => Object.keys(PINS).filter((k) => { const c = pins(s, ctx, k); return c && cardKey(c) === args.card; }).map((k) => `card=${k}`),
+      can: (s, args, ctx) => pins(s, ctx, args.card ?? '') !== undefined,
+      act: (s, args, ctx) => (settles(s, ctx, 'pin', pins(s, ctx, args.card ?? '')), true),
+    },
+    ...Object.fromEntries(([['fold', 'old', 'fold up the other table'], ['reach', 'mirror', 'put out your hand'], ['curtain', 'mirror', 'hang a cloth in between']] as const)
+      .map(([key, cast, say]): [string, DeedSpec<Bazaar>] => [key, {
+        say, handOnly: true, light: true, can: (s) => !!s.over?.asks && s.over.cast === cast, act: (s, _, ctx) => (settles(s, ctx, key), true),
+      }])),
     look: {
       say: 'look up the road', answers: 'dust', handOnly: true, light: true,
       can: (s) => s.waits !== '',

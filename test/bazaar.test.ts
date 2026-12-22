@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, easy, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { oldCards } from '../src/pastimes/bazaar/over.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -318,4 +319,93 @@ test('no two people at one table have the same name, however small the village',
     const names = [...at(life).guests, ...at(life).sitters].map((x) => x.name);
     expect(new Set(names).size, names.join()).toBe(names.length);
   }
+});
+
+const rule = (give: string, who: string, done: number) => ({
+  ...fresh({ name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give, who } }] }, done, 0), done,
+});
+/** The table of somebody who has finished it so often, with their old rules, once there is another across the road. */
+function facing(again: number, kinds: Kind[], before = [rule('grain', '@has-wool', 50), rule('hen', '@any', 90)]): Life {
+  const life = table(kinds, (s) => { s.deals = [{ no: 1, habit: false, gave: ['egg'], got: ['candle'], who: 'Oda', guest: 5, place: 0 }]; });
+  const next = game.step({ ...life, before, finished: { bazaar: again } }, { do: 'pass', to: life.now + 4, here: true });
+  at(next).guests = [];
+  return next;
+}
+const takes = (life: Life, what: string) => game.step(life, { do: 'deed', p: 'bazaar', key: 'across', args: { what } });
+
+test('nobody sits across the road in a first life', () => {
+  expect(at(pass(game.begin(1), 400)).over).toBeNull();
+});
+
+test('the cards across the road are the rules of another life, the one that did most first', () => {
+  expect(oldCards([rule('grain', '@has-wool', 50), rule('hen', '@any', 90)])).toEqual([{ takes: 'any', gives: 'hen', n: 90 }, { takes: 'wool', gives: 'grain', n: 50 }]);
+  // Whoever left none behind finds some that might have been theirs.
+  expect(oldCards([])).toHaveLength(2);
+  expect(at(facing(1, ['button'])).over!.card).toMatchObject({ takes: 'any', gives: 'hen' });
+});
+
+test('what is carried across the road is swapped by the card, and only by the card', () => {
+  const wool = facing(1, ['wool', 'button'], [rule('grain', '@has-wool', 50)]);
+  expect(lies(takes(wool, 'wool'))).toEqual(['grain', 'button']);
+  expect(lies(takes(wool, 'button'))).toEqual(['wool', 'button']);
+  at(wool).over!.left = 0;
+  expect(lies(takes(wool, 'wool'))).toEqual(['button']);
+});
+
+test('in a third life they do the last thing that was done here, the other way round', () => {
+  const life = facing(2, ['egg']);
+  expect(at(life).over!.card).toMatchObject({ takes: 'egg', gives: 'candle' });
+  expect(lies(takes(life, 'egg'))).toEqual(['candle']);
+});
+
+test('whoever brings what the card asks for may go over there, and comes back with what became of it', () => {
+  const life = facing(1, ['button'], [rule('grain', '@has-wool', 50)]);
+  stands('wool', 'loud')(at(life));
+  at(life).guests[0]!.till = at(life).n + 10;
+  const later = pass(life, 4);
+  expect(at(later).guests.some((g) => g.id === 90)).toBe(false);
+  expect(at(later).due).toContainEqual(expect.objectContaining({ name: 'Oda', because: 'grain' }));
+});
+
+test('the other table asks in the end what to do, and a card that is pinned up stays', () => {
+  let life = facing(1, ['button']);
+  for (let i = 0; i < 160 && !at(life).over!.asks; i++) {
+    if (at(life).deals.length === 0) at(life).deals = [{ no: 1, habit: false, gave: ['egg'], got: ['candle'], who: 'Oda', guest: 5, place: 0 }];
+    life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
+  }
+  expect(at(life).over!.asks).toBe(true);
+  const pinned = game.step(life, { do: 'deed', p: 'bazaar', key: 'pin', args: { card: 'wool>grain' } });
+  expect(at(pass(pinned, 900)).over).toMatchObject({ told: 'stays', card: { takes: 'wool', gives: 'grain' } });
+  // Another one can go up in its place, by hand or by a habit, and the table has none yet of what that says.
+  const other = game.step(pass(pinned, 60), { do: 'deed', p: 'bazaar', key: 'pin', args: { card: 'any>hen' } });
+  expect(at(other).over).toMatchObject({ card: { takes: 'any', gives: 'hen' }, left: 0 });
+  expect(lies(takes(other, lies(other)[0]!))).toHaveLength(lies(other).length - 1);
+  expect(at(game.step(life, { do: 'deed', p: 'bazaar', key: 'fold' })).over).toMatchObject({ told: 'gone' });
+});
+
+test('the third card in a third life is always ahead of what was done here', () => {
+  const life = facing(2, ['egg']);
+  for (const [gave, got] of [['button', 'thread'], ['cat', 'egg'], ['egg', 'hen']] as [Kind, Kind][]) {
+    at(life).over!.step = 3;
+    at(life).deals = [{ no: 9, habit: false, gave: [gave], got: [got], who: 'Oda', guest: 5, place: 0 }];
+    const { card } = at(pass(life, 4)).over!;
+    expect(card.takes).toBe(got);
+    expect([gave, got]).not.toContain(card.gives);
+  }
+});
+
+test('a card that nobody has had a use for says so, and a habit can change it, but not all the time', () => {
+  let life = facing(1, ['button']);
+  Object.assign(at(life).over!, { told: 'stays', step: 3, card: { takes: 'wool', gives: 'grain', n: 0 }, used: at(life).n, put: at(life).n, left: 3 });
+  at(life).past = { sea: 0 };
+  const met = { ...life.firsts, 'signal:bazaar.idle': 0, 'deed:bazaar.pin': 0, 'signal:bazaar.card': 0 };
+  const written = (when: string, card: string) => game.step({ ...life, firsts: met, ennui: 99, wonder: 99 }, { do: 'write', habit: { name: 'x', when: { p: 'bazaar', key: when }, ifs: [], dos: [{ p: 'bazaar', key: 'pin', args: { card } }] } });
+  life = written('idle', '@old');
+  expect(life.habits).toHaveLength(1);
+  const later = pass(life, 130);
+  expect(at(later).over!.card).toMatchObject({ takes: 'any', gives: 'hen' });
+  expect(at(later).over!.left).toBeLessThan(3);
+  // One that answers its own card does not get any further in one go.
+  const busy = game.step({ ...life, habits: written('card', '@old').habits }, { do: 'deed', p: 'bazaar', key: 'pin', args: { card: 'any>hen' } });
+  expect(busy.firsts).not.toHaveProperty(['failure:mind.knot']);
 });

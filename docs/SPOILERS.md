@@ -125,6 +125,13 @@ the daylight is still the candle.
   back full of it. On the third visit the mud in both jars settles into the same line, and the footprints lead down the sea road.
 - **Pace** in simulated lives: a first every two minutes or less to minute 45, rarely more than five without one after that,
   and the crack between minutes 45 and 75.
+- **Whoever has been here before** finds another table across the road half a minute in, which goes by the card that is pinned to it
+  and by nothing else: *grain, for wool*. In a second life the cards are the player's own rules from the life before, then what
+  they have only just done. Anything can be carried across and is swapped by the card, for as long as there is some left, and
+  people who carry what it asks for go over there. So it is something to use, and something that takes customers. In the end it has
+  run out of what the player has said, and either gets one card for good or is folded up. In a third life somebody sits there and does
+  the last thing that was done here, first the other way round, then the same, then what would have come of it. What is swapped
+  last at one table decides what can be had at the other. Later lives have the one or the other in turn.
 - **Folds into** wants: what the road asks for most, and how well it speaks of you.
 
 ### 4, Tide
