@@ -223,7 +223,8 @@ function main(args: string[]): number {
     if (share >= LIMITS.shared) bored.push(`seeds ${deals[0]!.seed} and ${other.seed}: lives with different deals share ${share} in 100 of their firsts.`);
   }
 
-  if (spent() > LIMITS.time) bored.push(`the boredom test itself took ${spent().toFixed(0)} s.`);
+  // Listing every edit is for reading, and takes what it takes.
+  if (!args.includes('--edits') && spent() > LIMITS.time) bored.push(`the boredom test itself took ${spent().toFixed(0)} s.`);
   console.log(bored.length === 0 ? `\nNot boring, as far as this can tell. (${spent().toFixed(0)} s)` : `\nBORING, in ${bored.length} places (${spent().toFixed(0)} s):`);
   for (const b of bored) console.log(`- ${b}`);
   return bored.length === 0 ? 0 : 1;
