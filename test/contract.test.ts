@@ -65,6 +65,9 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       if (kind === 'signal') expect(spec.signals, key).toHaveProperty(name);
       if (kind === 'sense') expect(spec.senses, key).toHaveProperty(name);
     }
+    // The Chronicle counts what it does not tell, and has nobody to name while it counts.
+    for (const [kind, tale] of Object.entries(spec.tales))
+      if (tale.say[0]!.length > 0 && (later.story.counts[`${spec.id}.${kind}`] ?? 0) > 20) expect(tale.many, kind).toBeTruthy();
     for (const deed of Object.values(spec.deeds)) if (deed.answers) expect(spec.signals).toHaveProperty(deed.answers);
   });
 });

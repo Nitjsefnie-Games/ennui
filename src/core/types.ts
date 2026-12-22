@@ -58,6 +58,8 @@ export interface TaleSpec {
   bad?: boolean;
   /** Several tellings; which one is used depends on the moment, never on chance. */
   say: readonly ((d: TaleData) => string)[];
+  /** What a lot of these are called: "strangers" in "137 strangers". A telling that needs no data can do without. */
+  many?: string;
 }
 
 export type TaleData = Readonly<Record<string, string | number>>;

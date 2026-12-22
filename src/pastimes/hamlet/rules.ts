@@ -835,46 +835,46 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} comes out to see what the matter is. ${d.who} ${d.trait}.`,
       (d) => `A door opens. ${d.who}, who ${d.trait}, wants to know who said they could stop working.`,
     ] },
-    stranger: { say: [
+    stranger: { many: 'strangers, one shoe each', say: [
       (d) => `${d.who} walked in out of the dark with one shoe. ${d.who} ${d.trait}.`,
       (d) => `Somebody new. ${d.who}, who ${d.trait}, and does not say where from.`,
     ] },
-    grown: { say: [
+    grown: { many: 'children, finished', say: [
       (d) => `${d.who} is done being a child, and ${d.trait}.`,
       (d) => `${d.who} ${d.trait}, and has started asking what to do all day.`,
     ] },
-    born: { say: [
+    born: { many: 'births', say: [
       (d) => `${d.a} and ${d.b} have a child. ${d.who}. Everyone agrees about the name for once.`,
       (d) => `${d.who} is born, loudly. ${d.a} blames ${d.b}.`,
     ] },
-    love: { say: [
+    love: { many: 'couples', say: [
       (d) => `${d.a} and ${d.b} have started walking back from ${d.at} the long way.`,
       (d) => `At ${d.at}, ${d.a} laughs at something ${d.b} said. It was not funny.`,
     ] },
-    hate: { say: [
+    hate: { many: 'people not speaking to somebody', say: [
       (d) => `${d.a} and ${d.b} are not speaking. It is about a bucket.`,
       (d) => `${d.a} has said something about ${d.b}’s mother. Nobody at ${d.at} is saying anything.`,
     ] },
-    mended: { say: [(d) => `${d.a} forgave ${d.b}, in front of witnesses, on instructions they believe are yours.`] },
-    fight: { bad: true, say: [
+    mended: { many: 'grudges dropped, on your supposed instructions', say: [(d) => `${d.a} forgave ${d.b}, in front of witnesses, on instructions they believe are yours.`] },
+    fight: { many: 'fights', bad: true, say: [
       (d) => `${d.a} and ${d.b} came to blows at ${d.at}. Whoever stood them next to each other might have known.`,
       (d) => `Blood at ${d.at}. ${d.a} says ${d.b} started it. ${d.b} cannot say much at the moment.`,
     ] },
-    died: { say: [
+    died: { many: 'funerals', say: [
       (d) => `${d.who} died at ${d.at}, after ${d.days} days. That is a long life. They count differently.`,
       (d) => `${d.who} is dead. ${d.who} ${d.trait}, to the end.`,
       (d) => `They carried ${d.who} back from ${d.at}. It did not take many of them.`,
       (d) => `${d.who} lay down at ${d.at} and did not mind it.`,
     ] },
-    starved: { bad: true, say: [
+    starved: { many: 'people who said they had already eaten', bad: true, say: [
       (d) => `${d.who} said they had already eaten. They had not.`,
       (d) => `There was no grain, and ${d.who} was the oldest. They have a rule about that.`,
     ] },
-    strayed: { bad: true, say: [
+    strayed: { many: 'people gone to look for the sky', bad: true, say: [
       (d) => `The sky was out, and ${d.who} walked off to find it.`,
       (d) => `Nobody was awake to stop ${d.who} walking into the dark.`,
     ] },
-    froze: { bad: true, say: [() => 'They burnt the chairs. Then they sat on the floor and got older.', () => 'No wood, and snow to the sills.'] },
+    froze: { many: 'days of burning furniture', bad: true, say: [() => 'They burnt the chairs. Then they sat on the floor and got older.', () => 'No wood, and snow to the sills.'] },
     winter: { say: [() => 'Snow. The field shuts.', () => 'It snows, as it does, to everyone’s surprise.'] },
     tired: { say: [() => 'The field gives less each time it is asked. It might like to be left alone.'] },
     goat: { say: [() => 'There is a goat. Nobody brought it. It has looked at everyone in turn and seems to be waiting to be told what to do.'] },
@@ -885,42 +885,42 @@ export const hamlet: Pastime<Hamlet> = {
     'goat-hill': { say: [() => 'The goat has eaten the flowers off the Hill, one grave at a time, like someone reading.'] },
     'goat-school': { say: [() => 'The goat ate the alphabet. Lessons are suspended while they try to remember what was on it.'] },
     'goat-shrine': { say: [() => 'The goat stood in the Shrine for a whole day without moving. There has been a meeting about it, and it is now holy.'] },
-    cough: { say: [(d) => `${d.who} has a cough. At ${d.at} they are all standing very close and asking whether it is catching.`] },
-    spread: { bad: true, say: [
+    cough: { many: 'coughs that came from nowhere', say: [(d) => `${d.who} has a cough. At ${d.at} they are all standing very close and asking whether it is catching.`] },
+    spread: { many: 'coughs passed on', bad: true, say: [
       (d) => `${d.b} has it now. ${d.b} was standing next to ${d.a}.`,
       (d) => `The cough has gone round ${d.at}, from ${d.a} to ${d.b}, like good news.`,
     ] },
     dark: { say: [() => 'The sun has gone out. You know why. They have theories.', () => 'Dark at noon. Down there they are blaming the goat.'] },
-    lost: { bad: true, say: [
+    lost: { many: 'things nobody knows any more', bad: true, say: [
       (d) => `${d.who} was the last who knew ${d.what}. Nobody had thought to ask.`,
       (d) => `Nobody alive knows ${d.what} any more. It went with ${d.who}.`,
     ] },
-    last: { say: [(d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`] },
-    learnt: { say: [(d) => `${d.who} has learnt ${d.what} from ${d.from}, mostly by getting it wrong.`] },
-    recalled: { say: [(d) => `${d.who} spent so long reading the stones on the Hill that they worked out ${d.what} again.`] },
-    again: { say: [(d) => `${d.who} has discovered ${d.what}, for the first time ever, again.`] },
-    wish: { say: [
+    last: { many: 'people who were the last to know something', say: [(d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`] },
+    learnt: { many: 'lessons, mostly in getting it wrong', say: [(d) => `${d.who} has learnt ${d.what} from ${d.from}, mostly by getting it wrong.`] },
+    recalled: { many: 'things read off a stone', say: [(d) => `${d.who} spent so long reading the stones on the Hill that they worked out ${d.what} again.`] },
+    again: { many: 'discoveries, all of them made before', say: [(d) => `${d.who} has discovered ${d.what}, for the first time ever, again.`] },
+    wish: { many: 'requests', say: [
       (d) => `${d.who} ${d.trait}, and would like it noted that there is work at ${d.at}.`,
       (d) => `${d.who} keeps looking over at ${d.at}.`,
     ] },
-    strike: { bad: true, say: [
+    strike: { many: 'people sitting down on purpose', bad: true, say: [
       (d) => `${d.who} asked for ${d.to} three times. Now ${d.who} is sitting down at ${d.at}, and is quite good at it.`,
       (d) => `${d.who} has stopped. There was a request, about ${d.to}. There were several.`,
     ] },
-    feud: { say: [(d) => `${d.a} has never spoken to ${d.b}, but was brought up to hate them, and has started.`] },
+    feud: { many: 'grudges inherited with the furniture', say: [(d) => `${d.a} has never spoken to ${d.b}, but was brought up to hate them, and has started.`] },
     lights: { say: [(d) => `${d.who} says there was another light last night, a long way out, going up and down. It is agreed that there was not.`] },
-    refused: { say: [(d) => `${d.who} was moved once, and has decided that was plenty.`] },
+    refused: { many: 'refusals to be moved', say: [(d) => `${d.who} was moved once, and has decided that was plenty.`] },
     feast: { say: [() => 'They ate far too much and forgave each other. By tomorrow they will have forgotten why.'] },
     'feast-idle': { say: [() => 'A feast, for no reason at all. The best kind, they say. The grain has no opinion.'] },
-    'hint-candles': { say: [(d) => `${d.who} saves string. There is a good deal of fat going to waste at ${d.at}.`] },
-    'hint-watching': { say: [(d) => `${d.who} does not sleep. If they were out at ${d.at} at night they could at least be useful.`] },
-    'hint-calendar': { say: [(d) => `${d.who} has run out of spoons to count, and has heard that ${d.at} is full of things.`] },
-    'hint-feasts': { say: [(d) => `${d.who} has opinions about dinner, and nobody at ${d.at} to tell them to.`] },
-    'hint-graves': { say: [(d) => `There are dead behind the houses with nothing over them. ${d.who} thinks about it. It would be on the way to ${d.at}.`] },
-    'hint-lullaby': { say: [(d) => `${d.who} sings at noon, when nobody needs it. The nights at ${d.at} are very quiet.`] },
-    'hint-letters': { say: [(d) => `${d.who} asked why four times before breakfast. Somebody at ${d.at} might be bored enough to answer.`] },
-    'hint-faith': { say: [(d) => `${d.who} says they know something about you, and will tell anyone at ${d.at}.`] },
-    'hint-road': { say: [(d) => `${d.who} has walked round the houses eleven times, and has started looking at how far ${d.at} goes on.`] },
+    'hint-candles': { many: 'remarks about string', say: [(d) => `${d.who} saves string. There is a good deal of fat going to waste at ${d.at}.`] },
+    'hint-watching': { many: 'nights lain awake', say: [(d) => `${d.who} does not sleep. If they were out at ${d.at} at night they could at least be useful.`] },
+    'hint-calendar': { many: 'complaints of having nothing left to count', say: [(d) => `${d.who} has run out of spoons to count, and has heard that ${d.at} is full of things.`] },
+    'hint-feasts': { many: 'opinions about dinner', say: [(d) => `${d.who} has opinions about dinner, and nobody at ${d.at} to tell them to.`] },
+    'hint-graves': { many: 'thoughts about the dead behind the houses', say: [(d) => `There are dead behind the houses with nothing over them. ${d.who} thinks about it. It would be on the way to ${d.at}.`] },
+    'hint-lullaby': { many: 'songs at noon', say: [(d) => `${d.who} sings at noon, when nobody needs it. The nights at ${d.at} are very quiet.`] },
+    'hint-letters': { many: 'questions, all of them why', say: [(d) => `${d.who} asked why four times before breakfast. Somebody at ${d.at} might be bored enough to answer.`] },
+    'hint-faith': { many: 'rumours about you', say: [(d) => `${d.who} says they know something about you, and will tell anyone at ${d.at}.`] },
+    'hint-road': { many: 'walks round the houses', say: [(d) => `${d.who} has walked round the houses eleven times, and has started looking at how far ${d.at} goes on.`] },
     'found-candles': { say: [(d) => `${d.who} boiled down the fat they had been saving. They have made a small sun. They look at it, and then at you, and you can see them thinking.`] },
     'found-watching': { say: [(d) => `${d.who} was not going to sleep anyway, and offers to do it on purpose. There is a Watch now.`] },
     'found-calendar': { say: [(d) => `${d.who} has cut a notch for every day, and says the snow is not a surprise at all. It keeps appointments.`] },
@@ -930,9 +930,9 @@ export const hamlet: Pastime<Hamlet> = {
     'found-letters': { say: [(d) => `${d.who} scratched a mark that means candle, and another that means why. Children are being made to copy them.`] },
     'found-faith': { say: [(d) => `${d.who} has told everyone what you want. You have not told ${d.who} anything.`] },
     'found-road': { say: [(d) => `${d.who} went to see where the light stops. It stops. There is a post there now, so that nobody has to check.`] },
-    'law-0': { say: [(d) => `It is now known that you wish nobody to work at ${d.at} every sixth day. They are very sure.`] },
-    'law-1': { say: [(d) => `A commandment: ${d.at} is holy. One day in six it is too holy to do anything at.`] },
-    'law-2': { say: [(d) => `They have watched what you do with them, and concluded that ${d.at} is your favourite. It gets a day off in your honour.`] },
+    'law-0': { many: 'commandments', say: [(d) => `It is now known that you wish nobody to work at ${d.at} every sixth day. They are very sure.`] },
+    'law-1': { many: 'commandments, holier', say: [(d) => `A commandment: ${d.at} is holy. One day in six it is too holy to do anything at.`] },
+    'law-2': { many: 'commandments, in your honour', say: [(d) => `They have watched what you do with them, and concluded that ${d.at} is your favourite. It gets a day off in your honour.`] },
     back: { say: [(d) => `${d.who} is the name on the oldest stone on the Hill. It is also the name of someone who arrived this morning and asked for ${d.at}. “Where I was,” they said.`] },
     backagain: { say: [(d) => `Another ${d.who}. The same way of standing. They want ${d.at}, please, as before.`] },
     backlast: { say: [(d) => `${d.who} again. They do not ask for work this time. They look past you, at ${d.at}.`] },

@@ -35,7 +35,7 @@ smallest complete example.
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
-  up, an everyday one 2 to 5.
+  up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 

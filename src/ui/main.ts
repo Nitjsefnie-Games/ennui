@@ -166,7 +166,12 @@ function edit(habit: HabitDraft, mark = -1) {
 function tellStory(story: Story): HTMLElement {
   const { life } = session;
   const best = moments(story);
-  const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
+    const dot = key.indexOf('.');
+    const tale = game.pastimes.get(key.slice(0, dot))?.tales[key.slice(dot + 1)];
+    if (tale?.many) return [`${n} ${tale.many}.`];
+    return tale?.say[0]?.length === 0 ? [`“${tale.say[0]({})}” ${n} times.`] : [];
+  }).slice(0, 4);
   return h('div', {},
     best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
     ...best.map((tale) => {
@@ -179,11 +184,7 @@ function tellStory(story: Story): HTMLElement {
           cards(game, life, habit, tale.card),
           h('button', { onclick: () => edit(habit, tale.card) }, 'Rewrite it')));
     }),
-    counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.map(([key, n]) => {
-      const dot = key.indexOf('.');
-      const text = sayTale({ at: 0, p: key.slice(0, dot), kind: key.slice(dot + 1), d: {}, w: 0, h: 0, card: 0 }, game.pastimes);
-      return `“${text}” ${n} times.`;
-    }).join(' ')));
+    counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')));
 }
 
 function showStory() {
