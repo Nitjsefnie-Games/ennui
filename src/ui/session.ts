@@ -75,7 +75,7 @@ export class Session {
       return;
     }
     if (passed >= ABSENCE) {
-      this.send({ do: 'return' });
+      this.send({ do: 'leave' });
       this.left = this.life;
       this.away = passed;
     }

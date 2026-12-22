@@ -350,9 +350,13 @@ export function createGame(list: readonly Pastime[]): Game {
           nag(life, input.unanswered);
         }
         break;
+      case 'leave':
+        closeStory(life);
+        break;
       case 'return':
         wake(life);
         if (life.here <= life.story.from) nag(life, life.story.unanswered);
+        life.here = life.now;
         closeStory(life);
         // A first life goes on into whatever has been written since it was last played.
         if (life.deal.every((id, i) => id === list[i]?.id)) {
