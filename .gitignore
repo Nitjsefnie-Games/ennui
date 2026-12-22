@@ -1,6 +1,7 @@
 *
 !.gitignore
 !README.md
+!CONTRIBUTING.md
 !LICENSE
 !AGENTS.md
 !CLAUDE.md
@@ -31,6 +32,13 @@ test/*
 .github/*
 !.github/*.md
 !.github/*.yml
+!.github/ISSUE_TEMPLATE/
+.github/ISSUE_TEMPLATE/*
+!.github/ISSUE_TEMPLATE/issue.md
+!.github/scripts/
+.github/scripts/*
+!.github/scripts/*.sh
 !.github/workflows/
 .github/workflows/*
 !.github/workflows/*.yml
+!.github/workflows/requirements.txt
