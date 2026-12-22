@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import type { Pastime } from '../src/core/types.ts';
-import { excess, gaps, LIMITS } from './bored.ts';
+import { alone, excess, gaps, LIMITS } from './bored.ts';
 import { MANNERS, play } from './player.ts';
 
 /** Something to answer every ten seconds, something new every so often, and a crack after an hour and a half. */
-const chore = (often: number): Pastime<{ n: number }> => ({
+const chore = (often: number, crack = 540): Pastime<{ n: number }> => ({
   id: 'chore', no: 1, name: 'Chore', v: 1,
   begin: () => ({ n: 0 }),
   beat(s, ctx) {
@@ -19,7 +19,7 @@ const chore = (often: number): Pastime<{ n: number }> => ({
   deeds: {
     do: { say: 'do it', answers: 'due', can: () => true, act: () => true },
     leave: {
-      say: 'leave', handOnly: true, light: true, can: (s) => s.n >= 540,
+      say: 'leave', handOnly: true, light: true, can: (s) => s.n >= crack,
       act: (_, __, ctx) => (ctx.crack(), true),
     },
   },
@@ -45,8 +45,42 @@ test('something new every ten minutes is enough only after the first hour', () =
   for (const g of boring) expect(g.from).toBeLessThan(3600);
 });
 
-test('time away is no attention, and every return is looked at', () => {
-  const { attention, life, returns } = play(createGame([chore(18)] as unknown as Pastime[]), MANNERS.find((m) => m.visit)!, 1);
+test('time away is no attention, and a return with nothing new to decide is seen', () => {
+  const { attention, life, returns } = play(createGame([chore(300, Infinity)] as unknown as Pastime[]), MANNERS.find((m) => m.visit)!, 1, { now: 90_000 });
   expect(life.now).toBeGreaterThan(attention + 40_000);
-  expect(returns.length).toBeGreaterThan(0);
+  expect(returns.at(-1)).toMatchObject({ news: [] });
+  expect(returns.at(-1)!.met).toBeGreaterThan(0);
+});
+
+/** A lamp that wants oil: how much is right depends on `wants`, which may change with time. */
+const lamp = (wants: (now: number) => number): Pastime<{ level: number }> => ({
+  id: 'lamp', no: 1, name: 'Lamp', v: 1,
+  begin: (ctx) => (ctx.first('sense', 'level'), { level: 0 }),
+  beat(s, ctx) {
+    if (s.level < wants(ctx.now)) ctx.tell('dim', 1);
+    s.level = Math.max(0, s.level - 1);
+    ctx.signal('burnt');
+    return 60;
+  },
+  signals: { burnt: { say: 'it has burnt a while' } },
+  senses: { level: { say: 'the oil', read: (s) => s.level, steps: [2, 5, 8] } },
+  deeds: { fill: { say: 'fill it', answers: 'burnt', can: () => true, act: (s) => ((s.level += 2), true) } },
+  tales: { dim: { bad: true, say: [() => 'Dim.'] } },
+});
+function lampAlone(wants: (now: number) => number) {
+  const game = createGame([lamp(wants)] as unknown as Pastime[]);
+  const start = game.step(game.begin(1), { do: 'pass', to: 100 });
+  const habit = { name: 'fill', when: { p: 'lamp', key: 'burnt' }, ifs: [{ p: 'lamp', key: 'level', op: 'under' as const, v: 2 }], dos: [{ p: 'lamp', key: 'fill', args: {} }] };
+  return alone(game, game.step({ ...start, ennui: 100 }, { do: 'write', habit }), 'lamp');
+}
+
+test('habits that stay right for ever fail the three days alone', () => {
+  expect(lampAlone(() => 1)).toMatchObject({ kept: 0, ok: false });
+});
+
+test('habits that go stale, and that one edit repairs, pass them', () => {
+  const { fresh, kept, best, ok } = lampAlone((now) => (now < 86_400 ? 1 : 4));
+  expect(ok).toBe(true);
+  expect(kept).toBeLessThan(fresh);
+  expect(best!.well).toBeGreaterThan(kept);
 });

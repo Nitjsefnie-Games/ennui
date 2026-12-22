@@ -2,7 +2,7 @@
 
 ## Run and test
 
-With Node 22.12 or newer:
+With Node 22.18 or newer:
 
 ```
 npm ci          # install the pinned dependencies

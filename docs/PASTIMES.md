@@ -84,11 +84,14 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   for it" means the player only watched, which is worse than a gap spent busy.
 - **The list of firsts** shows when each arrived, counted from the pastime's opening. Fill a gap with something that
   happens because of what the player did, not with a line that is due by then.
-- **Return** says what there was to decide that was not there on the last visit, and how many firsts happened with nobody
-  there. Many of those mean that an absence uses up what a player would have enjoyed finding.
-- **Left alone** compares habits after three days with the same habits after one edit, by `fares`. When no edit helps,
-  nothing has gone stale or the habits were never good. With `--edits`, an edit that makes a deed never happen and
-  comes out on top means the deed is not worth doing.
+- **Return** says what there was to decide that was at no moment of the last visit: a deed or a choice in one, a habit to
+  be had, a card that is worn or to blame. New cards and places are counted beside it and do not make up for it. Many
+  firsts with nobody there mean that an absence uses up what a player would have enjoyed finding.
+- **Left alone** gives a full set of habits three days without anyone, and says how the pastime fares at first, after
+  that, and after one edit that helps (the first one found, or the best with `--edits`). When none does, nothing has gone
+  stale or the habits were never good. "Not worth doing" means that a habit does more good when it all but stops.
+- **Never done by hand** lists deeds that no player had a use for. A deed only a habit does is fine; one that nobody
+  does needs a reason to exist.
 - **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
   the gap it gave up in: either the crack is hidden too well or the pastime needs a `play` hint.
 
