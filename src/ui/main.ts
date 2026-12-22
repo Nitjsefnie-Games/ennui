@@ -170,7 +170,7 @@ function open(title: string, body: HTMLElement) {
 }
 
 function showHabits() {
-  open('Habits', habitList(game, session, () => { showHabits(); refresh(); }, edit));
+  open('Habits', habitList(game, session, shown, () => { showHabits(); refresh(); }, edit));
 }
 
 /**
