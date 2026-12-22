@@ -1,6 +1,7 @@
 import type { Hint } from '../hint.ts';
+import { ahead, front, type March } from './march.ts';
 import { HELD, NONE, road, ROOM, SPACE, TAKES, tideNo, WHERE, type Tide } from './rules.ts';
-import { N, W } from './water.ts';
+import { N, SEA, W } from './water.ts';
 
 const pick = (s: Tide, key: string) => WHERE[key]!.pick(s, NONE);
 const to = (key: string, i: number) => (i >= 0 && i < N - W ? { key, args: { at: `c${i}` } } : undefined);
@@ -14,6 +15,37 @@ function write(s: Tide) {
   const next = cells.find((i) => i !== s.stone && !s.along.includes(i) && !s.across.includes(i))!;
   if (digs) return ROOM - s.bucket.length >= left ? to('dig', next) : to('heap', pick(s, '@low'));
   return s.bucket.length >= left ? to('heap', next) : to('dig', pick(s, '@high'));
+}
+const apart = (a: number, b: number) => Math.max(Math.abs((a % W) - (b % W)), Math.abs(Math.floor(a / W) - Math.floor(b / W)));
+/** How good a way it is for those who cross: 0 gets there, and the sea does not come in over it meanwhile. */
+function trouble(s: Tide, m: March): number {
+  const { way, end } = ahead(s);
+  const wet = m.cast === 'boots' && way.some((i) => i >= 12 * W);
+  return end === 'home' && !wet ? 0 : 1 + Math.min(...way.filter((i) => i < 12 * W || m.cast === 'feet').map((i) => apart(i, m.to))) * 40 + Math.min(way.length, 39);
+}
+/** Clears the way for whoever is crossing, a spadeful at a time: the one that helps most, as far as one can see. */
+function lead(s: Tide, m: March) {
+  if (m.turns === 0) {
+    // One finger ahead of it, at whatever is in its way.
+    const halted = m.halts && front(m) < SEA && s.bucket !== '' ? front(m) : -1;
+    return s.touched === m.to ? (halted >= 0 ? to('heap', halted) : undefined) : to(s.bucket.length < ROOM ? 'dig' : 'heap', m.to);
+  }
+  const now = trouble(s, m);
+  if (now === 0) return m.walks ? undefined : { key: 'march' };
+  const { way } = ahead(s);
+  const near = new Set(way.flatMap((i) => [i, i + W, i + 1, i - 1, i - W]).filter((i) => i >= W && i < SEA && i !== s.stone));
+  let [most, deed] = [now, undefined as { key: 'dig' | 'heap'; at: number } | undefined];
+  for (const at of near) for (const [key, by] of [['heap', 60], ['dig', -60]] as const) for (const n of [1, 2]) {
+    const [ground, water] = [[...s.ground], [...s.water]];
+    ground[at] = ground[at]! + by * n;
+    water[at] = Math.max(0, water[at]! - by * n * Number(water[at]! > 0 || by > 0));
+    const then = trouble({ ...s, ground, water }, m) + n * 2;
+    if (then < most) [most, deed] = [then, { key, at }];
+  }
+  // Nobody finds the way every time, and nobody looks for it for ever.
+  if (!deed || s.t > m.next - 60) return m.walks ? undefined : { key: 'march' };
+  if (deed.key === 'dig') return s.bucket.length < ROOM ? to('dig', deed.at) : to('heap', pick(s, '@high'));
+  return s.bucket !== '' ? to('heap', deed.at) : to('dig', pick(s, '@high'));
 }
 /** A corner beside the river that would make a pool. */
 const POND = [4 * W + 3, 4 * W + 4, 3 * W + 3];
@@ -32,6 +64,7 @@ export const hint: Hint<Tide> = {
       case 'nest': return heap(pick(s, '@nest'));
       case 'rain': return heap(pick(s, '@low'));
       case 'dammed': return dig(pick(s, '@quick'));
+      case 'ready': return lead(s, s.march!);
       case 'turn': return s.bucket.length >= 3 ? heap(pick(s, '@low')) : dig(pick(s, '@bar'));
       case undefined: break;
       default: return undefined;
@@ -40,6 +73,10 @@ export const hint: Hint<Tide> = {
     if (s.drawn) return write(s);
     if (s.path > 0) return dig(s.spot + W);
     if (s.glint) return dig(s.lies);
+    if (s.march && s.march.at >= 0) {
+      const way = lead(s, s.march);
+      if (way) return way;
+    }
     const way = road(s).filter((i) => i >= W && i < N - W);
     const block = way.find((i) => s.water[i]! < 3);
     if (block !== undefined && s.story < 2) return dig(block);

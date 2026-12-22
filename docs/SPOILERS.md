@@ -181,6 +181,14 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   spoils what a hand has begun. The fifth is the other four run together. Going along it is not yet signing it: an empty
   space opens under it, and a whole bucket in there is the signature. Signed or crossed out, boots come up out of the sea, five
   abreast, and go inland towards the light. The village and the candle each see them at once.
+- **Whoever has been here before** meets those who cross the shore, from the first half minute on. In a second life the boots
+  come back down out of the hills, five abreast, and want to get to a boat on the other side. They go straight on, and at whatever is
+  higher than a knee, or water that is deeper, they turn, always the same way. The chart shows as a dotted line where that leads as the
+  ground lies now, so every spadeful bends it, and the river bends it back. The first turn left, the next right, the third
+  the one and then the other, and the last is one boot that goes to wherever the hand was. Then the boat brings back the order, to be signed
+  again or folded into a boat. In a third life the feet come up out of the sea for the boots they had left standing. They keep to the
+  wet, so what was a causeway has to be a channel. Later lives get the one or the other in turn. Habits hear them halt, or draw level with where
+  they are going, and dig or heap in front of them. Nobody new comes to an empty shore, and those nobody helps go round by the road.
 - **Pace** in simulated lives: a first at least every four minutes, and the crack between minutes 45 and 75.
 - **Folds into** ground: how much of the shore is dry and stays so, for whatever stands on it.
 

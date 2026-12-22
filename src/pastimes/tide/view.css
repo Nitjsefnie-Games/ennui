@@ -36,12 +36,15 @@
 [data-pastime='tide'] .ask { display: flex; justify-content: center; gap: 6px; }
 [data-pastime='tide'] .ask:empty, [data-pastime='tide'] .slot:not(.asked) .ask:not(:empty) + .says, [data-pastime='tide'] .asked .ask { display: none; }
 [data-pastime='tide'] .ask button { color: var(--light); border-color: var(--light); font-size: 0.92rem; line-height: 1.1; padding: 0.2em 0.7em; }
+[data-pastime='tide'] .ask small { display: block; font-size: 0.76rem; line-height: 1.15; margin-top: 2px; color: var(--dim); }
 [data-pastime='tide'] .chips { flex: none; display: flex; justify-content: center; gap: 4px; padding: 0 8px; min-height: 40px; }
 [data-pastime='tide'] .chips button { min-height: 40px; border-radius: 3px; width: 44px; padding: 3px; background: none; border-color: transparent; }
 [data-pastime='tide'] .chips [aria-pressed='true'] { border-color: var(--light); }
 [data-pastime='tide'] .chips .gone { opacity: 0.4; }
 [data-pastime='tide'] .chips .unmet svg + svg, [data-pastime='tide'] .chips :not(.unmet) > svg:first-child { display: none; }
 [data-pastime='tide'] .stage svg { display: block; width: 100%; height: 100%; overflow: visible; }
+[data-pastime='tide'] .chips .boots > svg:first-child { display: block; }
+[data-pastime='tide'] .chips .boots > svg + svg { display: none; }
 [data-pastime='tide'] .stage svg .ink { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 [data-pastime='tide'] .tools { flex: none; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 4px 8px; }
 [data-pastime='tide'] .tools button { min-width: 5.4rem; }

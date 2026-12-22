@@ -7,7 +7,7 @@ export interface Figure {
   tint?: string;
 }
 
-export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair' | 'whale' | 'boat' | 'geese' | 'egg' | 'jar' | 'light' | 'spade' | 'gull', Figure> = {
+export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair' | 'whale' | 'boat' | 'geese' | 'egg' | 'jar' | 'light' | 'spade' | 'gull' | 'boot' | 'foot', Figure> = {
   crab: {
     fill: 'M5 17c0-5 14-5 14 0 0 4-14 4-14 0z', tint: '#c8593a',
     ink: 'M5 17c0-5 14-5 14 0 0 4-14 4-14 0zM6 19l-3 3M9 20l-2 3M15 20l2 3M18 19l3 3M6 15L3 12l-1-3M3 12l2-3M18 15l3-3 1-3M21 12l-2-3M10 13v-2M14 13v-2',
@@ -65,6 +65,8 @@ export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair'
     ink: 'M6 14c2-4 8-4 13-1-2 4-10 6-13 1zM7 12c-2-1-1-5-3-5-2 0-2 2-4 2M19 13l4-1M10 17v7M14 17v7M8 24h3M12 24h3M4 8.500v.500',
   },
   spade: { fill: 'M8 13h8v6c0 3-2 4-4 5-2-1-4-2-4-5z', tint: '#a23a1e', ink: 'M8 13h8v6c0 3-2 4-4 5-2-1-4-2-4-5zM12 13V1M9 1h6' },
+  boot: { fill: 'M7 2h9v12c5 1 8 3 8 9H7z', tint: '#4a4038', ink: 'M7 2h9v12c5 1 8 3 8 9H7zM7 20h16M11 7h5M12 11h4' },
+  foot: { fill: 'M8 23c-4-3-1-8-2-12 1-4 9-4 10 0 1 5-2 6-2 9 0 4-4 5-6 3z', tint: '#d9b493', ink: 'M8 23c-4-3-1-8-2-12 1-4 9-4 10 0 1 5-2 6-2 9 0 4-4 5-6 3zM5 6v.500M8 4v.500M11 3v.500M14 4v.500M17 6v.500' },
   egg: { fill: 'M5 17c0-6 3-12 7-12s7 6 7 12-3 7-7 7-7-1-7-7z', tint: '#efe6cf', ink: 'M5 17c0-6 3-12 7-12s7 6 7 12-3 7-7 7-7-1-7-7zM9 12v.500M14 9v.500M15 17v.500M10 19v.500' },
   chair: { ink: 'M8 24V6M8 15h8v9M8 6l-1-3M16 15v9M8 9h1M8 12h1' },
 };
@@ -78,6 +80,11 @@ export const ABOUT: Record<Kind, string> = {
   eel: 'Wants a way from the sea to the hills, none of it shallow.',
   beaver: 'Wants running water, and reeds to stop it with.',
   otter: 'Wants company.',
+};
+/** The same of those who only cross it. */
+export const CROSSING = {
+  boots: 'Want to get to the boat, and turn at whatever is higher than a knee, or deeper.',
+  feet: 'Want their boots. They keep to the wet.',
 };
 export const TOOL: Record<'bell' | 'door' | 'stone', string> = {
   bell: 'It rings when water gets to it. Things can be told to listen for that.',

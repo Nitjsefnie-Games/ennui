@@ -3,7 +3,8 @@ import { createGame } from '../src/core/game.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, ways, WHERE, wetSand, type Tide } from '../src/pastimes/tide/rules.ts';
-import { carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
+import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
+import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
 
 const game = createGame([tide as unknown as Pastime]);
 const of = (l: Life) => l.pastimes.tide!.s as Tide;
@@ -311,4 +312,66 @@ test('the first line somebody dug is remembered as they dug it, and not the hole
   const line = [5, 6, 7, 8].map((y) => y * W + 5);
   for (const i of line) life = spade(life, 'dig', i);
   expect(of(life).first).toEqual(line);
+});
+
+describe('whoever crosses the shore in a later life', () => {
+  /** The shore of somebody who has finished it so often, a moment after the first of them have come. */
+  const back = (again: number, seed = 1): Life => {
+    const life = game.begin(seed);
+    return pass({ ...life, finished: { tide: again }, no: 1 + again }, 20);
+  };
+  const column = (l: Life) => of(l).march as March;
+  /** Dry level sand from the hills to the sea, with the river out of the way. */
+  const flat = (l: Life, change: (s: Tide) => void = () => {}) => given(l, (s) => {
+    s.ground = s.ground.map((_, i) => (i < N - W ? base(i) + 200 : 90));
+    s.water.fill(0);
+    change(s);
+  });
+  const go = (l: Life) => game.step(l, { do: 'deed', p: 'tide', key: 'march' });
+
+  test('nobody comes in a first life, and in the second and third it is not the same', () => {
+    expect(of(pass(game.begin(1), 200)).march).toBeNull();
+    expect(column(back(1)).cast).toBe('boots');
+    expect(column(back(2)).cast).toBe('feet');
+  });
+
+  test('they go straight on, and a spadeful in front of them turns them', () => {
+    const life = go(flat(back(1)));
+    const { at } = column(life);
+    expect(ahead(of(life)).end).toBe('round');
+    expect(ahead(of(given(life, (s) => { s.ground[at + 3 * W]! += 60; }))).way.slice(0, 4)).toEqual([at, at + W, at + 2 * W, at + 2 * W + 1]);
+    expect(column(pass(life, 9)).at).toBe(at + 2 * W);
+  });
+
+  test('a habit that heaps the sand up in front of them where they are to turn sees them home', () => {
+    const start = flat(back(1), (s) => { s.bucket = 'ssssss'; });
+    const met = { ...start, ennui: 99, wonder: 99, firsts: { ...start.firsts, 'signal:tide.level': 0, 'deed:tide.heap': 0 } };
+    const habits = [habit('level', ['heap', '@front']), { ...habit('ready'), dos: [{ p: 'tide', key: 'march', args: {} }] }];
+    const written = habits.reduce((l, h) => game.step(l, { do: 'write', habit: h }), met);
+    expect(written.habits).toHaveLength(2);
+    const taught = pass(go(written), 80);
+    expect(taught.story.counts['tide.home-boots-1']).toBe(1);
+    expect(pass(go(start), 80).story.counts['tide.home-boots-1']).toBeUndefined();
+  });
+
+  test('boots shun deep water, and bare feet dry sand', () => {
+    const boots = flat(back(1));
+    const deep = given(boots, (s) => { s.water[front(column(boots))] = 80; });
+    expect(ahead(of(deep)).way[1]).toBe(column(boots).at + 1);
+    const feet = flat(back(2));
+    expect(ahead(of(feet)).end).toBe('stuck');
+    expect(ahead(of(given(feet, (s) => { s.water[front(column(feet))] = 20; }))).way).toHaveLength(2);
+  });
+
+  test('those nobody helps find a way of their own, and after the last of them there is something to answer', () => {
+    let life = pass(back(1), 40 * TIDE);
+    expect(column(life)).toMatchObject({ no: STORY, asks: true });
+    life = game.step(life, { do: 'deed', p: 'tide', key: 'fold' });
+    expect(column(pass(life, 9 * TIDE))).toMatchObject({ no: STORY, at: -1 });
+  });
+
+  test('none that has not been seen before comes while nobody is there', () => {
+    const life = pass(game.step(back(1), { do: 'return' }), 3 * 86_400, false);
+    expect(column(life).no).toBe(0);
+  });
 });

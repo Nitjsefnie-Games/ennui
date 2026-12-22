@@ -2,9 +2,10 @@ import './view.css';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { ABOUT, BUCKET, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
+import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
 import { chart, type Fields } from './chart.ts';
-import { afloat, HELD, high, KINDS, NONE, road, river, ROOM, sea, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
+import { ahead, orders, small, type March } from './march.ts';
+import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
 import { flow, H, N, SEA, W } from './water.ts';
 
@@ -56,6 +57,7 @@ function weather(s: Tide): string {
   return [water(s), ...more].join(' ');
 }
 
+const crowd = (m: March): string => (m.cast === 'boots' ? (m.n === 1 ? 'one boot' : `${m.n} boots in step`) : m.turns === 0 ? 'one pair of bare feet' : `${m.n} pairs of bare feet`);
 /** What is at a place, for whoever cannot see it. */
 function tell(s: Tide, i: number, turned: boolean): string {
   const [x, y] = [i % W, Math.floor(i / W)];
@@ -75,6 +77,8 @@ function what(s: Tide, i: number): string {
   if (s.reeds[i]! > 0) parts.push(s.reeds[i]! > 4 ? 'thick reeds' : 'a few reeds');
   for (const kind of KINDS) if (s.folk[kind]?.at === i) parts.push(kind === 'folk' ? 'a hut' : `the ${kind}`);
   for (const key of TOOLS) if (s[key] === i) parts.push(`the ${key}`);
+  if (s.march && s.march.at === i) parts.push(crowd(s.march));
+  if (s.march && s.march.at >= 0 && s.march.to === i) parts.push(s.march.cast === 'boots' ? 'a boat' : 'their boots');
   if (s.glint !== '' && s.lies === i) parts.push('something showing in the mud');
   if (s.gull === i && w > 0) parts.push('a gull, standing');
   if (s.whole && s.drawn && SPACE.includes(i)) parts.push('part of the empty space');
@@ -94,7 +98,7 @@ export const tideView: View = {
     const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
     return [
       weather(s), s.choked ? 'The river does not reach the sea.' : '', living.length > 0 ? `Here: ${living.join(', ')}.` : '',
-      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${Math.floor(s.lies / W) + 1} from the hills and ${(s.lies % W) + 1} along.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
+      s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? `${crowd(s.march)}, ${Math.floor(s.march.at / W) + 1} from the hills and ${(s.march.at % W) + 1} along. They want to get to ${Math.floor(s.march.to / W) + 1} and ${(s.march.to % W) + 1}. ${crossing(s).say}` : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${Math.floor(s.lies / W) + 1} from the hills and ${(s.lies % W) + 1} along.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
     ].filter(Boolean).join(' ');
   },
 
@@ -116,7 +120,7 @@ export const tideView: View = {
     let turned = false;
     let size = 30;
     let tool: Tool = 'dig';
-    let asked: Kind | undefined;
+    let asked: Kind | 'march' | undefined;
     /** Where the trouble is with whoever was asked about. */
     let trouble = NONE;
     let fresh = true;
@@ -261,7 +265,12 @@ export const tideView: View = {
         if (asked) spoken.textContent = says.textContent;
       } }, svg({ ink: PRINTS }), svg(figure))];
     })) as Record<Kind, HTMLButtonElement>;
-    chips.append(...KINDS.map((k) => folk[k]));
+    const crossers = h('button', { hidden: true, onclick: () => {
+      asked = asked === 'march' ? undefined : 'march';
+      show();
+      if (asked) spoken.textContent = says.textContent;
+    } }, svg(FIGURES.boot), svg(FIGURES.foot));
+    chips.append(...KINDS.map((k) => folk[k]), crossers);
 
     const set = (el: Element, key: string, value: string) => { if (el.getAttribute(key) !== value) el.setAttribute(key, value); };
     function show() {
@@ -285,17 +294,29 @@ export const tideView: View = {
         set(b, 'aria-label', s.folk[kind] ? `About ${name}` : s.met.includes(kind) ? `About ${name}, who has gone` : `About whoever left ${TRACKS[kind]}`);
         set(b, 'aria-pressed', String(asked === kind));
       }
-      const answers = [...ways(s), ...(s.waits !== '' ? [{ key: 'see', say: 'see what it is' }] : [])];
+      const m = s.march && s.march.at >= 0 ? s.march : undefined;
+      crossers.hidden = !m;
+      if (!m && asked === 'march') asked = undefined;
+      if (m) {
+        set(crossers, 'class', m.cast);
+        set(crossers, 'aria-label', `About ${crowd(m)}`);
+        set(crossers, 'aria-pressed', String(asked === 'march'));
+      }
+      // There is room for two answers, and what has come ashore waits less long.
+      const first = [...ways(s), ...(s.waits !== '' ? [{ key: 'see', say: 'see what it is' }] : [])];
+      const answers = first.length > 1 ? first : [...first, ...orders(s)];
       if (ask.dataset.of !== answers.map((a) => a.key).join()) {
         ask.dataset.of = answers.map((a) => a.key).join();
         const held = ask.contains(document.activeElement);
         asked = undefined;
-        ask.replaceChildren(...answers.map(({ key, say }) => h('button', { onclick: () => { host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1))));
+        ask.replaceChildren(...answers.map(({ key, say }) => h('button', { 'data-key': key, onclick: () => { host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1), ...(key === 'march' ? [h('small', {})] : []))));
         if (held) (ask.querySelector('button') ?? frame).focus();
       }
-      const guest = asked && standing(s, asked, host.world('light', 700) < 150);
-      trouble = guest && !s.folk[asked!] ? guest.at : NONE;
-      const text = asked && guest ? `${ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
+      const how = ask.querySelector('small');
+      if (how && m && how.textContent !== crossing(s).say) how.textContent = crossing(s).say;
+      const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, host.world('light', 700) < 150);
+      trouble = guest && (asked === 'march' || !s.folk[asked!]) ? guest.at : NONE;
+      const text = asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
       if (says.textContent !== text) says.textContent = text;
       says.parentElement!.classList.toggle('asked', !!asked);
     }
@@ -440,6 +461,43 @@ export const tideView: View = {
       }
     }
 
+    /** Whoever is crossing, the way they would go as things are, and what they are on their way to. */
+    function column(s: Tide, m: March, t: number, k: number) {
+      const [gx, gy] = spot(m.to);
+      if (m.cast === 'boots') stand('boat', gx, gy + size * 0.5, 1.7);
+      else for (let n = 0; n < 5; n++) stand('boot', gx + (n - 2) * size * 0.34, gy + size * 0.35, 0.5);
+      if (m.turns !== 0) {
+        const { way, end } = ahead(s);
+        g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
+        g.lineWidth = 2;
+        g.setLineDash([2, size * 0.2]);
+        g.lineCap = 'round';
+        g.beginPath();
+        way.forEach((i, n) => g[n === 0 ? 'moveTo' : 'lineTo'](...spot(i)));
+        g.stroke();
+        g.setLineDash([]);
+        const [x, y] = spot(way.at(-1)!);
+        const r = size * 0.18;
+        g.beginPath();
+        if (end === 'stuck') for (const d of [1, -1]) { g.moveTo(x - r, y - r * d); g.lineTo(x + r, y + r * d); }
+        else if (end === 'round') g.arc(x, y, r * 1.3, 0.6, 5.6);
+        g.stroke();
+      }
+      const [x, y] = glide('column', m.at, k);
+      // Side by side is across the way they face.
+      const [ax, ay] = on(m.dir % 2 === 0 ? 1 : 0, m.dir % 2 === 0 ? 0 : 1).map((v, j) => v - on(0, 0)[j]!) as [number, number];
+      const [fx, fy] = on([0, 1, 0, -1][m.dir]!, [1, 0, -1, 0][m.dir]!).map((v, j) => (v - on(0, 0)[j]!) / size) as [number, number];
+      const long = Math.min(0.36, 1.9 / m.n);
+      const pairs = m.turns === 0 && m.cast === 'feet' ? 2 : m.n;
+      for (let n = 0; n < pairs; n++) {
+        const off = (n - (pairs - 1) / 2) * long;
+        const lift = m.walks && !m.halts ? Math.max(0, Math.sin(t * 5 + (m.cast === 'feet' ? n * 1.7 : 0))) * size * 0.12 : 0;
+        if (m.cast === 'boots') stand('boot', x + ax * off, y + ay * off - lift, 0.7);
+        // Prints are seen from above, so they point the way they are going.
+        else stand('foot', x + ax * off - fx * size * 0.2, y + ay * off - fy * size * 0.2 - size * 0.4 - lift, small(m) ? 0.42 : 0.6, Math.atan2(fx, -fy), n % 2 === 1);
+      }
+    }
+
     function ring([x, y]: [number, number], t: number) {
       g.strokeStyle = '#a23a1e';
       g.lineWidth = 2;
@@ -576,11 +634,13 @@ export const tideView: View = {
         lines(s, false);
         reeds(s, t);
         everybody(life, s, t, glideRate);
+        if (s.march && s.march.at >= 0) column(s, s.march, t, glideRate);
+        else eyes.delete('column');
         words(life, s);
         lines(s, true);
         if (s.whole && s.drawn) space(s, t);
         g.globalAlpha = 1;
-        const at = asked && s.folk[asked] && eyes.get(asked);
+        const at = asked && asked !== 'march' && s.folk[asked] && eyes.get(asked);
         if (at) ring(at, t);
         else if (asked && trouble >= 0) ring(spot(trouble), t);
         if (tool !== 'dig' && tool !== 'heap' && s[tool] >= 0) ring(spot(s[tool]), t);
