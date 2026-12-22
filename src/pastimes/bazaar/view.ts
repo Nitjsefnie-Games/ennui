@@ -4,7 +4,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { icon, person } from './art.ts';
 import { GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
-import { complete, fits, PLACES, type Bazaar, type Guest, type Sitter } from './rules.ts';
+import { complete, doubted, fits, PLACES, type Bazaar, type Guest, type Sitter } from './rules.ts';
 import { tales } from './tales.ts';
 
 const state = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
@@ -43,6 +43,7 @@ export const bazaarView: View = {
       `On the table: ${lying.length > 0 ? list(lying) : 'nothing'}.`,
       ...s.guests.map((g) => `${g.name} brings ${brings(g)} and wants ${sayWant(g.want)}.`),
       ...s.sitters.map((x) => `${x.name} sits and waits for ${list(x.wants.map(sayWant))}.`),
+      s.caravan.length > 0 && `The caravan has left ${list(s.caravan.map((k) => GOODS[k].say))}, and you may keep one.`,
       s.waits !== '' && 'There is dust on the road.',
     ].filter(Boolean).join(' ');
   },
@@ -50,11 +51,12 @@ export const bazaarView: View = {
   mount(stage, host) {
     const far = h('div', { class: 'far', 'aria-hidden': 'true' });
     const seats = h('div', { class: 'seats' });
+    const gifts = h('div', { class: 'gifts', role: 'group', 'aria-label': 'What the caravan left: one of these is yours' });
     const queue = h('div', { class: 'queue' });
     const cloth = h('div', { class: 'cloth' });
     const below = h('div', { class: 'below' });
     const say = h('div', { class: 'say' });
-    stage.append(far, seats, queue, cloth, below, say);
+    stage.append(far, gifts, seats, queue, cloth, below, say);
     let chosen: Chosen;
     let last: Life | undefined;
     let dragged = false;
@@ -208,7 +210,7 @@ export const bazaarView: View = {
           complete(s, x) ? h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, 'Give them all of it') : ''];
       }
       if (c?.what === 'cry') return [h('p', {}, 'Call out for those who want'), h('div', { class: 'chips' }, ...QUALITIES.map((q) =>
-        chip(QUALITY_SAY[q].replace('something ', ''), s.cries > 0 && s.cry === q, () => act('cry', { what: q }), s.cries > 0 && s.cry === q)))];
+        chip(QUALITY_SAY[q].replace('something ', ''), s.cries > 0 && s.cry === q, () => act('cry', { what: q }), (s.cries > 0 && s.cry === q) || doubted(s, q))))];
       if (c?.what === 'turn') return [h('p', {}, 'Turn the post towards'), h('div', { class: 'chips' }, ...s.roads.map((r) =>
         chip(ROAD_SAY[r] + (r === s.shut ? ', closed' : ''), s.post === r, () => act('turn', { road: r }), s.post === r)))];
       if (c?.what === 'known') return [h('ul', { class: 'known' }, ...s.known.map((k) => {
@@ -248,6 +250,16 @@ export const bazaarView: View = {
           return dot;
         }), ...(s.waits !== '' ? [h('b')] : []));
       }
+      gifts.hidden = s.caravan.length === 0;
+      const left = `${s.caravan}|${s.table.includes(null)}`;
+      if (gifts.dataset.is !== left) {
+        gifts.dataset.is = left;
+        gifts.replaceChildren(h('span', {}, s.table.includes(null) ? 'One of these is yours' : 'One of these is yours, when there is room'), ...s.caravan.map((k) => {
+          const b = h('button', { 'aria-label': `Take ${GOODS[k].say}`, disabled: !s.table.includes(null), onclick: () => act('pick', { what: k }) });
+          b.innerHTML = icon(k);
+          return b;
+        }));
+      }
       below.hidden = s.past.home === undefined;
       const down = `${s.under?.kind}|${chosen?.what === 'thing'}|${s.table.includes(null)}`;
       if (below.dataset.is !== down) {
@@ -260,7 +272,7 @@ export const bazaarView: View = {
         if (had) b.focus();
       }
       for (const [key, el] of kept) if (!el.isConnected) kept.delete(key);
-      const what = JSON.stringify([chosen, s.cry, s.cries > 0, s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post,
+      const what = JSON.stringify([chosen, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post,
         chosen?.what === 'sitter' && complete(s, s.sitters.find((x) => x.id === (chosen as { id: number }).id)!)]);
       if (what !== said) {
         said = what;

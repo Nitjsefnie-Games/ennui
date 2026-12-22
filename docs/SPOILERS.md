@@ -84,18 +84,38 @@ two minutes, so that a night away is a dozen generations and not fifty.
 
 ### 3, Bazaar
 
-What the one who went over the Edge found: a table on a road. No money.
+What the one who went over the Edge found: a table on a road, with a button on it. No money. Cut paper in full daylight, and
+the daylight is still the candle.
 
-- **The verb** is *swap this for that*. People arrive, from the Hamlet and from elsewhere, each with one thing and one
-  want. Your table has five places. A button can become a cow in seven swaps, and everything on the table is a
-  thing you are not holding something else instead of.
-- **Wants have causes** you control elsewhere: a dark night makes them want candles, a death nails and flowers, a feud
-  a lock, a wedding a goose. Let the candle gutter on purpose and see who comes.
-- **Favours** are remembered by name, and inherited by children who resent them.
-- **What you show** starts rumours: an empty place on the table is wanted more than what was there.
-- **Failing:** somebody invents money. Everyone is briefly delighted and you own a great deal of it.
-- **Crack:** one customer pays well for jars of muddy water and never says why.
-- **Folds into** wants: a demand every later system can read and be pushed by.
+- **The verb** is *swap this for that*. Up to three people stand at the table, each with one thing and one want. A want is
+  mostly a quality ("something loud"), and which of the fitting things to part with is the choice. The table has five places.
+- **What you give comes back changed.** Whoever was given an egg returns within half a minute with a cake, wanting something
+  bright to put on it. Cake leads to a party and so to a ring, a ring to a wedding and so to a goose, a goose to a lock (it is
+  out). There are thirty-odd things, and what comes of each is learnt once and then written down. People are the machine, and
+  the player decides what goes in. The list is in `goods.ts`.
+- **Those who sit down** want several things at once, all on the table together. The first has a cow and needs a ring: a
+  button becomes a cow in about seven swaps. The second has been living under the table, and leaves that place to you. Then two
+  who cannot stand each other: one leaves you their voice, so you can call out for those who want something, the other a
+  signpost that turns, so you choose which road people come by. Whoever is not served first goes away offended.
+- **Dust on the road.** Whatever is new waits until a hand looks up. The roads open one after another: hills, sea, town.
+- **Wants have causes.** A dark candle makes everyone want a candle, a death flowers. What lies long is talked about, and the
+  one who comes for exactly that brings two things. An empty place makes people want what was there. Ten errands (a duel, a
+  ghost, a king) each change what the road wants for a while, some minutes after they are done.
+- **Favours:** some bring nothing. They or their eldest return later with something good and take anything at all, which is
+  the only way to be rid of the goat.
+- **Things live together badly:** cats and fish, geese and bread, hens and grain. Hens lay and cows give milk while there is
+  room. Fish turns, milk becomes cheese, and the goat, who is back, eats what it likes.
+- **Habits** are links: *when someone stops, give grain to whoever brings wool.* A set of them is a chain. Broader words come
+  later: something you have two of, what has lain longest, what nobody sitting needs, whatever they will take.
+- **Failing:** somebody invents money. Everyone takes it for four minutes, then somebody asks what it is for.
+- **Drift:** fashions change (nobody takes what is out, except one crank), roads close, and nobody believes a voice that calls
+  people to an empty table.
+- **After an absence** the caravan has been, and has left three things. One may be kept.
+- **Crack:** somebody with wet shoes pays far too much for jars of muddy water. An empty jar that goes home by the sea comes
+  back full of it. On the third visit the mud in both jars settles into the same line, and the footprints lead down the sea road.
+- **Pace** in simulated lives: a first every two minutes or less to minute 45, rarely more than five without one after that,
+  and the crack between minutes 45 and 75.
+- **Folds into** wants: what the road asks for most, and how well it speaks of you.
 
 ### 4, Tide
 
