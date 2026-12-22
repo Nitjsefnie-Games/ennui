@@ -1468,6 +1468,14 @@ export const hamlet: Pastime<Hamlet> = {
     },
   },
 
+  takes: {
+    // Seen elsewhere, and from that moment not here.
+    goat(s) {
+      const p = s.people.find((x) => x.trait === 'goat');
+      if (p) [p.at, p.hurt] = ['', s.day + 1];
+    },
+  },
+
   gives: {
     people: (s) => s.people.filter((p) => p.trait !== 'goat').map((p) => ({ id: p.id, name: p.name, trait: p.trait, at: p.at })),
     deaths: (s) => s.deaths,
