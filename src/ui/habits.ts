@@ -1,42 +1,86 @@
-import { BLANK_COST, fray, type Game } from '../core/game.ts';
+import { withDraft } from '../core/again.ts';
+import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, refusal } from '../core/habits.ts';
-import type { DoCard, Habit, HabitDraft, IfCard, Life, Op, Value } from '../core/types.ts';
+import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
+import { panel } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
-import { OPS, sayDo, sayIf, sayTime, sayWhen } from './words.ts';
+import { capital, OPS, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
 
 const FRAY = ['', 'fraying: this used to go differently', 'worn through: this hardly ever goes the way it did when you wrote it'];
 
+/** What there is to say about how a card has answered. */
+function record(habit: Pick<Habit, 'ifs'> & Partial<Habit>, at: number): string {
+  const wear = at > 0 && habit.wear?.[at - 1];
+  if (!wear) return '';
+  const only = always(wear);
+  if (only === undefined) return FRAY[fray(wear)]!;
+  if (at > habit.ifs.length) return only ? '' : 'has never done any good';
+  return only ? 'has never once said no' : 'has never once said yes';
+}
+
+/** One card of a habit, as words. */
+export function sayCard(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' | 'dos'>, at: number): string {
+  if (at === 0) return sayWhen(game, habit.when);
+  const check = habit.ifs[at - 1];
+  if (check) return sayIf(game, check);
+  const deed = habit.dos[at - habit.ifs.length - 1];
+  return deed ? sayDo(game, deed, life.pastimes[deed.p]?.s) : '';
+}
+
+export const kindOf = (habit: Pick<Habit, 'ifs'>, at: number): string => (at === 0 ? 'when' : at <= habit.ifs.length ? 'if' : 'do');
+
 /** A habit as cards to read. `mark` puts a finger on one of them. */
 export function cards(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' | 'dos'> & Partial<Habit>, mark = -1): HTMLElement {
-  const card = (kind: string, text: string, at: number) => {
+  return h('ol', { class: 'cards' }, ...Array.from({ length: cardsIn(habit) }, (_, at) => {
     const worn = at > 0 && habit.wear?.[at - 1] ? fray(habit.wear[at - 1]!) : 0;
-    return h('li', { class: `card ${kind} worn${worn}${at === mark ? ' marked' : ''}` }, text,
-      worn > 0 && h('small', {}, FRAY[worn]!));
+    const said = record(habit, at);
+    return h('li', { class: `card ${kindOf(habit, at)} worn${worn}${at === mark ? ' marked' : ''}` }, sayCard(game, life, habit, at),
+      said !== '' && h('small', {}, said));
+  }));
+}
+
+/** The last times it was called, and what became of each. */
+function why(game: Game, life: Life, habit: Habit): HTMLElement {
+  const because = ({ card, saw }: Call) => {
+    if (card === 0) return 'It did as it was told.';
+    const check = habit.ifs[card - 1];
+    if (!check) return `It tried to ${sayCard(game, life, habit, card)}. It did no good.`;
+    if (saw === undefined) return 'It let that pass.';
+    const text = `${game.pastimes.get(check.p)?.senses[check.key]?.say ?? 'something'} was ${sayValue(game, { ...check, v: saw })}. It let that pass.`;
+    return capital(text);
   };
-  return h('ol', { class: 'cards' },
-    card('when', sayWhen(game, habit.when), 0),
-    ...habit.ifs.map((c, i) => card('if', sayIf(game, c), i + 1)),
-    ...habit.dos.map((c, i) => card('do', sayDo(game, c, life.pastimes[c.p]?.s), habit.ifs.length + i + 1)));
+  const lines: { at: number; n: number; say: string }[] = [];
+  for (const call of [...habit.calls].reverse()) {
+    const say = because(call);
+    const last = lines.at(-1);
+    if (last?.say === say) last.n += 1;
+    else lines.push({ at: call.at, n: 1, say });
+  }
+  return h('details', {}, h('summary', {}, 'Ask it why'), h('ul', { class: 'why' }, ...lines.map(({ at, n, say }) =>
+    h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - at)} ago${n > 1 ? `, and ${n === 2 ? 'once' : `${n - 1} times`} before that` : ''}. `), say))));
 }
 
 export function habitList(game: Game, session: Session, redraw: () => void, edit: (h: HabitDraft, mark?: number) => void): HTMLElement {
   const { life } = session;
   const tell = (habit: Habit) => {
     if (habit.heard === 0) return 'Nothing has asked it for anything yet.';
-    const stopped = habit.last.card === 0 ? '' : ' The last time, the marked card stopped it.';
+    const last = habit.calls.at(-1)!;
+    const stopped = last.card === 0 ? '' : ` The last time, the marked card ${last.card <= habit.ifs.length ? 'stopped it' : 'did no good'}.`;
     const times = (n: number) => (n === 1 ? 'once' : n === 0 ? 'never' : `${n} times`);
-    return `Called ${times(habit.heard)}, acted ${times(habit.done)}. Last called ${sayTime(life.now - habit.last.at)} ago.${stopped}`;
+    return `Called ${times(habit.heard)}, acted ${times(habit.done)}. Last called ${sayTime(life.now - last.at)} ago.${stopped}`;
   };
   return h('div', {},
     h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
     ...life.habits.map((habit) => h('section', { class: `habit${habit.on ? '' : ' resting'}` },
       h('h3', {}, habit.name),
-      cards(game, life, habit, habit.last.card > 0 ? habit.last.card : -1),
+      cards(game, life, habit, habit.calls.at(-1)?.card || -1),
       h('p', { class: 'note' }, habit.on ? tell(habit) : 'Resting.'),
+      habit.on && habit.calls.some((c) => c.card > 0) && why(game, life, habit),
       h('div', { class: 'row' },
-        h('button', { onclick: () => edit(habit) }, 'Rewrite'),
+        h('button', { onclick: () => edit(habit, habit.calls.at(-1)?.card || -1) }, 'Rewrite'),
+        h('button', { onclick: () => edit({ name: nameOf(game.pastimes, habit), when: habit.when, ifs: habit.ifs, dos: habit.dos }) }, 'Copy'),
         h('button', {
           onclick: () => {
             session.send({ do: 'rest', id: habit.id, on: !habit.on });
@@ -86,33 +130,102 @@ const handless = (game: Game, life: Life) =>
   metOf(life, 'deed').filter((d) => !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly);
 
 const NEW = 'A new habit';
+
 const blank = (game: Game, life: Life): HabitDraft => ({
   name: NEW, when: metOf(life, 'signal')[0]!, ifs: [], dos: [firstDo(game, life, handless(game, life)[0]!)],
 });
 
+/** The deed a signal asks for, if it asks for any the player knows. With `any`, one that it does not ask for will do. */
+export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): HabitDraft | undefined {
+  const known = handless(game, life).filter((d) => d.p === when.p);
+  const deed = known.find((d) => game.pastimes.get(d.p)!.deeds[d.key]!.answers === when.key) ?? (any ? known[0] : undefined);
+  if (!deed) return undefined;
+  const dos = [firstDo(game, life, deed)];
+  return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos };
+}
+
+/** Whether an absence can be, and has been, lived again. */
+export const canLookBack = (session: Session): boolean => 'rule:mind.again' in session.life.firsts && session.night() !== undefined;
+
 /** Where a habit is rewritten: every word on a card that can change is a choice. */
-export function editor(game: Game, session: Session, from: HabitDraft, mark: number, close: () => void): HTMLElement {
+export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void): HTMLElement {
   const draft: HabitDraft = structuredClone({
     id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
   }) as HabitDraft;
   if (draft.id === undefined) delete draft.id;
   const box = h('div', { class: 'editor' });
+  const night = canLookBack(session) ? panel(game, session) : undefined;
+  // Cards move about while they are rewritten, so what is known of one is kept by the card and not by its place.
+  const all = [draft.when, ...draft.ifs, ...draft.dos];
+  let marked: object | undefined = all[mark];
+  const notes = new Map<object, string>(all.map((c, at) => [c, record(from, at)]));
+  const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}` });
+  const note = (c: object) => !!notes.get(c) && h('small', {}, notes.get(c));
 
-  const choose = (label: string, value: string, options: [string, string][], set: (v: string) => void) => {
-    const el = h('select', { 'aria-label': label, onchange: () => {
-      // A name nobody chose goes with the cards it was taken from.
-      const plain = [nameOf(game.pastimes, draft), NEW].includes(draft.name);
-      set(el.value);
-      if (plain) draft.name = nameOf(game.pastimes, draft);
-      draw();
-    } },
+  /** Changes the cards. A name nobody chose goes with the cards it was taken from. */
+  const change = (how: () => void) => {
+    const plain = [nameOf(game.pastimes, draft), NEW].includes(draft.name);
+    how();
+    if (plain) draft.name = nameOf(game.pastimes, draft);
+  };
+  /** `at` finds the same choice again once the cards have been laid out anew. */
+  const choose = (at: string, label: string, value: string, options: [string, string][], set: (v: string) => void) => {
+    const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => set(el.value)); draw(); } },
       ...options.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
     return el;
   };
   const name = (c: { p: string; key: string }) => `${c.p}.${c.key}`;
   const split = (v: string) => ({ p: v.slice(0, v.indexOf('.')), key: v.slice(v.indexOf('.') + 1) });
   const drop = (list: unknown[], i: number) =>
-    h('button', { class: 'drop', 'aria-label': 'Throw this card away', onclick: () => { list.splice(i, 1); draw(); } }, '×');
+    h('button', { class: 'drop', 'aria-label': 'Throw this card away', onclick: () => { change(() => list.splice(i, 1)); draw('add'); } }, '×');
+
+  /** Moves a card among its like: dragged, with the arrow keys, or up by one when only pressed. */
+  function grip(kind: string, list: unknown[], i: number) {
+    if (list.length < 2) return false;
+    const move = (to: number) => {
+      if (to < 0 || to >= list.length) return;
+      change(() => list.splice(to, 0, ...list.splice(i, 1)));
+      draw(`${kind}${to}-grip`);
+    };
+    let start: number | undefined;
+    let dragged = false;
+    let at = i;
+    const el = h('button', {
+      class: 'grip', 'data-at': `${kind}${i}-grip`, 'aria-label': `Move this card, number ${i + 1} of ${list.length}. The arrow keys move it up and down.`,
+      onclick: () => { if (!dragged) move(i === 0 ? list.length - 1 : i - 1); },
+      onkeydown: (e: KeyboardEvent) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        move(e.key === 'ArrowUp' ? i - 1 : i + 1);
+      },
+      onpointerdown: (e: PointerEvent) => {
+        el.setPointerCapture(e.pointerId);
+        [start, dragged] = [e.clientY, false];
+      },
+      onpointermove: (e: PointerEvent) => {
+        if (start === undefined || (!dragged && Math.abs(e.clientY - start) < 8)) return;
+        dragged = true;
+        const card = el.parentElement!;
+        card.classList.add('held');
+        // The others step aside: taking the held card itself out of the page would drop it.
+        const middle = (other: Element) => other.getBoundingClientRect().top + other.getBoundingClientRect().height / 2;
+        const [above, below] = [card.previousElementSibling, card.nextElementSibling];
+        if (at > 0 && above && e.clientY < middle(above)) {
+          card.after(above);
+          at -= 1;
+        } else if (at < list.length - 1 && below && e.clientY > middle(below)) {
+          card.before(below);
+          at += 1;
+        }
+      },
+      onpointerup: () => {
+        start = undefined;
+        if (dragged) at === i ? draw(`${kind}${i}-grip`) : move(at);
+      },
+      onpointercancel: () => draw(),
+    }, '⠿');
+    return el;
+  }
 
   function ifCard(c: IfCard, i: number) {
     const life = session.life;
@@ -122,28 +235,28 @@ export function editor(game: Game, session: Session, from: HabitDraft, mark: num
       ? sense.steps.map((v) => [String(v), sense.show?.(v) ?? String(v)])
       : (sense.options?.(life.pastimes[c.p]!.s) ?? []).map((o) => [o.value, o.say]);
     const asValue = (v: string): Value => (sense.steps ? Number(v) : v);
-    return h('li', { class: `card if${mark === i + 1 ? ' marked' : ''}` }, 'if ',
-      choose('What to check', name(c), metOf(life, 'sense').map((s) => [name(s), game.pastimes.get(s.p)!.senses[s.key]!.say]),
+    return h('li', looks('if', c), grip('if', draft.ifs, i), 'if ',
+      choose(`if${i}`, 'What to check', name(c), metOf(life, 'sense').map((s) => [name(s), game.pastimes.get(s.p)!.senses[s.key]!.say]),
         (v) => { draft.ifs[i] = firstIf(game, life, split(v)); }),
-      choose('How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; }),
-      choose('Against what', String(c.v), values, (v) => { c.v = asValue(v); }),
-      drop(draft.ifs, i));
+      choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
+      choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }),
+      drop(draft.ifs, i), note(c));
   }
 
   function doCard(c: DoCard, i: number) {
     const life = session.life;
     const deed = game.pastimes.get(c.p)!.deeds[c.key]!;
-    return h('li', { class: `card do${mark === draft.ifs.length + i + 1 ? ' marked' : ''}` }, 'then ',
-      choose('What to do', name(c),
+    return h('li', looks('do', c), grip('do', draft.dos, i), 'then ',
+      choose(`do${i}`, 'What to do', name(c),
         handless(game, life).map((d) => [name(d), game.pastimes.get(d.p)!.deeds[d.key]!.say.replace(/( ?\{\w+\})+/g, ' …')]),
         (v) => { draft.dos[i] = firstDo(game, life, split(v)); }),
-      ...(deed.slots ?? []).map((slot) => choose(slot.name, c.args[slot.name] ?? '',
+      ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]!.s, true).map((o) => [o.value, o.say]),
         (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; })),
-      draft.dos.length > 1 && drop(draft.dos, i));
+      draft.dos.length > 1 && drop(draft.dos, i), note(c));
   }
 
-  function draw() {
+  function draw(at = (document.activeElement as HTMLElement | null)?.dataset?.at) {
     const { life } = session;
     const no = refusal(life, game.pastimes, draft) ?? (draft.id === undefined && life.ennui < BLANK_COST ? 'You are not bored enough.' : '');
     const full = cardsIn(draft) >= MOST_CARDS;
@@ -151,22 +264,25 @@ export function editor(game: Game, session: Session, from: HabitDraft, mark: num
     box.replaceChildren(
       field,
       h('ol', { class: 'cards' },
-        h('li', { class: 'card when' }, 'When ',
-          choose('What to wait for', name(draft.when),
+        h('li', looks('when', draft.when), 'When ',
+          choose('when', 'What to wait for', name(draft.when),
             metOf(life, 'signal').map((s) => [name(s), game.pastimes.get(s.p)!.signals[s.key]!.say]),
             (v) => { draft.when = split(v); })),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
-        h('button', { disabled: full, onclick: () => { draft.ifs.push(firstIf(game, life, metOf(life, 'sense')[0]!)); draw(); } }, '+ if'),
-        h('button', { disabled: full, onclick: () => { draft.dos.push(firstDo(game, life, handless(game, life)[0]!)); draw(); } }, '+ then')),
-      h('p', { class: 'note', role: 'status' }, no || `${cardsIn(draft)} cards.`),
-      h('div', { class: 'row' },
+        h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(firstIf(game, life, metOf(life, 'sense')[0]!)); draw(); } }, '+ if'),
+        h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(firstDo(game, life, handless(game, life)[0]!)); draw(); } }, '+ then')),
+      h('p', { class: 'note', role: 'status' }, no || `${cardsIn(draft)} cards.${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''}`),
+      night?.el ?? '',
+      h('div', { class: 'row foot' },
         h('button', {
           class: 'main', disabled: no !== '',
-          onclick: () => { if (session.send({ do: 'write', habit: draft })) close(); },
-        }, 'So be it'),
-        h('button', { onclick: close }, 'Leave it as it was')));
+          onclick: () => { if (session.send({ do: 'write', habit: draft })) close(true); },
+        }, draft.id === undefined ? `So be it (${BLANK_COST} ennui)` : 'So be it'),
+        h('button', { onclick: () => close(false) }, 'Leave it as it was')));
+    if (at) box.querySelector<HTMLElement>(`[data-at="${at}"]`)?.focus();
+    night?.live({ habits: withDraft(life, structuredClone(draft)), before: life.habits, p: draft.dos[0]!.p });
   }
   draw();
   return box;

@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { read, write, type Save } from '../core/save.ts';
-import type { Input, Life } from '../core/types.ts';
+import type { Input, Life, Story } from '../core/types.ts';
 
 const KEY = 'ennui';
 /** Shorter absences than this are not worth a story. */
@@ -72,6 +72,14 @@ export class Session {
     const here = passed < ABSENCE && Date.now() - this.#stirred < STILL * 1000;
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here });
     this.wall += passed * 1000;
+    if (passed < ABSENCE) return;
+    // The absence is a story of its own, and what happens from here on another.
+    this.send({ do: 'return' });
+  }
+
+  /** The last absence, for as long as the life it began with is kept. */
+  night(): Story | undefined {
+    return this.left && this.life.past.find((s) => s.from === this.left!.now && s.to > s.from);
   }
 
   text(): string {

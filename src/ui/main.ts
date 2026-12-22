@@ -1,15 +1,16 @@
 import './style.css';
-import { createGame } from '../core/game.ts';
+import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, guess, habitCost, mind, cardsIn } from '../core/habits.ts';
-import type { HabitDraft, Life, Story, Tale } from '../core/types.ts';
+import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
+import { panel } from './again.ts';
 import { h } from './dom.ts';
-import { cards, editor, habitList } from './habits.ts';
+import { answerTo, canLookBack, cards, editor, habitList, kindOf, sayCard } from './habits.ts';
 import { Session } from './session.ts';
 import type { Instance } from './view.ts';
-import { sayDo, sayTime, sayTired } from './words.ts';
+import { sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 
 const game = createGame(pastimes);
 const session = new Session(game);
@@ -156,7 +157,7 @@ function form(key: string) {
     made.ifs.length > 0 && h('p', { class: 'note' }, 'The middle card is only what happened to be true whenever you did it. It may matter. It may be a superstition.'),
     h('div', { class: 'row' },
       h('button', { class: 'main', onclick: () => sheet.close() }, 'So be it'),
-      h('button', { onclick: () => edit(made) }, 'Rewrite it'))));
+      h('button', { onclick: () => edit(made, -1, () => sheet.close()) }, 'Rewrite it'))));
   refresh();
 }
 
@@ -172,12 +173,104 @@ function showHabits() {
   open('Habits', habitList(game, session, () => { showHabits(); refresh(); }, edit));
 }
 
-function edit(habit: HabitDraft, mark = -1) {
-  open('Rewriting', editor(game, session, habit, mark, () => { showHabits(); refresh(); }));
+/**
+ * `back` is where the player came from and returns to. With `leave`, what was written is tried on the last absence first,
+ * and that is where they go from there.
+ */
+function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void) {
+  const before = session.life.habits;
+  open(habit.id === undefined ? 'Writing' : 'Rewriting', editor(game, session, habit, mark, (saved) => {
+    // The first habit written after an absence is what makes somebody think of living it again.
+    if (saved && session.night() && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
+    else back();
+    refresh();
+  }));
 }
 
-function tellStory(story: Story): HTMLElement {
+/** The last absence, lived again with the habits there are now, until the player has had enough of it. */
+function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
+  const known = canLookBack(session);
+  session.send({ do: 'lookBack' });
   const { life } = session;
+  const habit = life.habits.find((x) => (id === undefined ? x.made >= session.night()!.to : x.id === id));
+  const twice = panel(game, session);
+  const left = h('div', {});
+  const here = () => showAgain(back, before, id);
+  open('That night, again', h('div', {},
+    !known && h('p', {}, 'You do not sleep. You lie there and go through it once more, from the moment you left, and this time you do what you would do now.'),
+    twice.el, left,
+    h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
+    h('div', { class: 'row foot' },
+      h('button', { class: 'main', onclick: back }, 'So be it'),
+      habit && h('button', { onclick: () => edit(habit, -1, here, back) }, 'Rewrite it again'))));
+  const p = habit?.dos[0]?.p ?? shown;
+  twice.live({
+    habits: life.habits, before, p,
+    then: (night) => {
+      const stop = (x: Habit) => night.calls.findLast((c) => c.h === x.id && c.card > 0)?.card;
+      left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back }));
+    },
+  });
+}
+
+/** The habit and the card behind a moment, or behind a silence. The card opens the habit where it is to be rewritten. */
+function behind(habit: Habit, card: number, how: string, back: () => void, leave?: () => void): HTMLElement {
+  return h('div', { class: 'behind' },
+    h('p', { class: 'note' }, how),
+    h('button', { class: `card ${kindOf(habit, card)}`, onclick: () => edit(habit, card, back, leave) },
+      sayCard(game, session.life, habit, card), h('small', {}, 'rewrite it')));
+}
+
+/** When it happened, and what was behind it. */
+function tellBehind(tale: Tale, from: number, back: () => void, leave?: () => void): HTMLElement {
+  const at = `${sayTime(tale.at - from)} in.`;
+  const plain = (why: string) => h('p', { class: 'note' }, at + why);
+  if (tale.h === 0) return plain('');
+  const habit = session.life.habits.find((x) => x.id === tale.h);
+  if (!habit) return plain(' Behind it was a habit you have since forgotten.');
+  if (habit.made > tale.at) return plain(` Behind it was “${habit.name}”, as it was before you rewrote it.`);
+  const how = tale.card === 0 ? 'did as it was told.' : tale.card <= habit.ifs.length ? 'was held back by this card.' : 'tried this.';
+  return behind(habit, tale.card, `${at} “${habit.name}” ${how}`, back, leave);
+}
+
+interface Unanswered {
+  unanswered: Readonly<Story['unanswered']>;
+  /** The card that last stopped a habit or did no good, if one did. */
+  stop(h: Habit): number | undefined;
+  /** The pastime of which everything is told, and not only what some deed is meant for. */
+  p?: string;
+  /** Habits already told of. */
+  told?: readonly number[];
+  back(): void;
+  leave?(): void;
+}
+
+/** What kept coming up and was not answered. */
+function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: Unanswered): HTMLElement[] {
+  const { life } = session;
+  return Object.entries(unanswered).sort((a, b) => b[1] - a[1]).flatMap(([name, n]) => {
+    const dot = name.indexOf('.');
+    const when = { p: name.slice(0, dot), key: name.slice(dot + 1) };
+    const draft = n >= NAGGING && answerTo(game, life, when, when.p === p);
+    if (!draft) return [];
+    const all = life.habits.filter((x) => x.when.p === when.p && x.when.key === when.key);
+    const mine = all.filter((x) => x.on);
+    const stuck = mine.find(stop);
+    // Too long ago to know what stopped it, or told already.
+    if (!stuck && mine.length > 0 && !mine.some((x) => x.made >= session.night()!.to)) return [];
+    if (stuck && told.includes(stuck.id)) return [];
+    return [h('article', {},
+      h('p', {}, `${sayWhen(game, when).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing was done about it.`),
+      stuck ? behind(stuck, stop(stuck)!, `“${stuck.name}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave)
+        : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
+          : all[0] ? h('p', { class: 'note' }, `“${all[0].name}” is resting.`)
+          : h('button', { onclick: () => edit(draft, -1, back, leave) }, `See to it (${BLANK_COST} ennui)`))];
+  }).slice(0, 3);
+}
+
+function tellStory(story: Story, back: () => void): HTMLElement {
+  const night = session.night();
+  const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
   const best = moments(story);
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
     const dot = key.indexOf('.');
@@ -187,25 +280,20 @@ function tellStory(story: Story): HTMLElement {
   }).slice(0, 4);
   return h('div', {},
     best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
-    ...best.map((tale) => {
-      const habit = life.habits.find((x) => x.id === tale.h);
-      return h('article', {},
-        h('p', {}, sayTale(tale, game.pastimes)),
-        h('p', { class: 'note' }, `${sayTime(tale.at - story.from)} in.`),
-        habit && h('details', {},
-          h('summary', {}, `Behind it: ${habit.name}`),
-          cards(game, life, habit, tale.card),
-          h('button', { onclick: () => edit(habit, tale.card) }, 'Rewrite it')));
-    }),
-    counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')));
+    ...best.map((tale) => h('article', {},
+      h('p', {}, sayTale(tale, game.pastimes)),
+      tellBehind(tale, story.from, back, story === night ? back : undefined))),
+    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back }) : []),
+    counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
+    story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'));
 }
 
 function showStory() {
   const { life } = session;
   open('Chronicle', h('div', {},
-    h('h3', {}, 'Since you sat down'), tellStory(life.story),
-    ...life.past.filter((s) => s.best.length > 0).slice(-5).reverse().flatMap((s) => [
-      h('h3', {}, `${sayTime(life.now - s.to)} ago, over ${sayTime(s.to - s.from)}`), tellStory(s)])));
+    h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory),
+    ...life.past.filter((s) => s.best.length > 0).slice(-8).reverse().flatMap((s) => [
+      h('h3', {}, `${sayTime(life.now - s.to)} ago, over ${sayTime(s.to - s.from)}`), tellStory(s, showStory)])));
 }
 
 function welcomeBack() {
@@ -214,7 +302,8 @@ function welcomeBack() {
   session.away = 0;
   spoken = session.life.lately.at(-1);
   waiting.length = 0;
-  open(`You were gone for ${sayTime(away)}`, tellStory(session.life.story));
+  const tell = () => open(`You were gone for ${sayTime(away)}`, tellStory(session.night()!, tell));
+  tell();
 }
 
 function showLife() {

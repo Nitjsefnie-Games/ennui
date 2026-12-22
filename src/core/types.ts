@@ -156,10 +156,20 @@ export interface Wear {
   now: number;
 }
 
+/** One time a habit was called. */
+export interface Call {
+  at: Tick;
+  /** Which card stopped it or did no good, or 0 if none did. */
+  card: number;
+  /** What the if-card that stopped it saw. */
+  saw?: Value;
+}
+
 export interface Habit {
   id: number;
   name: string;
   on: boolean;
+  /** When its cards were last written. */
   made: Tick;
   when: WhenCard;
   ifs: IfCard[];
@@ -167,9 +177,10 @@ export interface Habit {
   /** One entry per card after the first: the ifs, then the dos. */
   wear: Wear[];
   heard: number;
+  /** How often it did something, for good or ill. */
   done: number;
-  /** The last time it was called on: which card stopped it, or 0 if none did. Card 0 is the when. */
-  last: { at: Tick; card: number };
+  /** The last few times it was called, newest last. */
+  calls: Call[];
 }
 
 export interface Tale {
@@ -189,6 +200,8 @@ export interface Story {
   from: Tick;
   to: Tick;
   counts: Record<string, number>;
+  /** Signals, as `pastime.key`, and how often no habit did anything about them. */
+  unanswered: Record<string, number>;
   best: Tale[];
 }
 
@@ -234,6 +247,8 @@ export type Input =
   | { do: 'write'; habit: Habit | HabitDraft }
   | { do: 'forget'; id: number }
   | { do: 'rest'; id: number; on: boolean }
+  /** An absence is lived again: the first time, that is something new. */
+  | { do: 'lookBack' }
   | { do: 'return' };
 
 export type HabitDraft = Pick<Habit, 'name' | 'when' | 'ifs' | 'dos'> & { id?: number };

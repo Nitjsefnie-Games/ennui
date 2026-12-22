@@ -1,0 +1,136 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, vi } from 'vitest';
+import { again, firstWrong, onAverage, parting, withDraft, type Night } from '../src/core/again.ts';
+import { always, createGame, fresh } from '../src/core/game.ts';
+import { read, write } from '../src/core/save.ts';
+import type { Habit, Life } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { Session } from '../src/ui/session.ts';
+import { playsWell } from './player.ts';
+
+const game = createGame(pastimes);
+const NIGHT = 8 * 3600;
+
+/** A first evening after which the habit that strikes a match believes something about the wick. */
+const evening = (): Life => game.step(playsWell(game, game.begin(4), 420), { do: 'return' });
+const left = evening();
+const to = left.now + NIGHT;
+
+function live(habits: readonly Habit[]): Night {
+  const nights = again(game, left, habits, to);
+  for (;;) {
+    const { done, value } = nights.next();
+    if (done) return value;
+  }
+}
+const match = left.habits.find((h) => h.dos[0]!.key === 'light')!;
+const change = (h: Habit) => left.habits.map((x) => (x.id === h.id ? h : x));
+const was = live(left.habits);
+
+test('a night lived again with the same habits is the night that was', () => {
+  expect(game.step(left, { do: 'pass', to }).story.counts).toEqual(was.counts);
+  expect(parting(was, live(left.habits))).toBeUndefined();
+  expect(left).toEqual(evening());
+});
+
+test('looking back says which card made the difference, when, and that it was for the better', () => {
+  expect(match.ifs.length).toBe(1);
+  const now = live(change({ ...match, ifs: [] }));
+  expect(parting(was, now)).toMatchObject({ how: 'freed', h: match.id, card: match.ifs[0] });
+  expect(parting(now, was)).toMatchObject({ how: 'held', card: match.ifs[0] });
+  expect(onAverage(now.fared.ember!)).toBeGreaterThan(onAverage(was.fared.ember!) + 200);
+  expect(firstWrong(was, now)!.tale.at).toBeGreaterThanOrEqual(parting(was, now)!.at);
+  // A card that only holds back a second time what is held back already changes nothing.
+  expect(parting(was, live(change(fresh({ ...match, ifs: [...match.ifs, ...match.ifs] }, match.id, left.now))))).toBeUndefined();
+});
+
+test('a habit nobody had is told from one that was held back', () => {
+  const now = live(withDraft(left, { name: 'Another', when: match.when, ifs: [], dos: match.dos }));
+  const parted = parting(was, now)!;
+  expect(parted).toMatchObject({ how: 'freed', h: left.nextHabit, others: false });
+  expect(parted.card).toBeUndefined();
+  // The first of the two strikes the match while it can. They part only once it is held back.
+  expect(parted.at).toBe(was.calls.find((c) => c.h === match.id && c.card === 1)!.at);
+});
+
+test('a resting habit is tried as it is: at rest', () => {
+  const resting = game.step(left, { do: 'rest', id: match.id, on: false });
+  const draft = { ...match, ifs: [] };
+  const tried = live(withDraft(resting, draft));
+  expect(tried.calls.some((c) => c.h === match.id)).toBe(false);
+  expect(tried.counts).toEqual(live(game.step(resting, { do: 'write', habit: draft }).habits).counts);
+});
+
+test('an absence is told apart from what came before and after it, and can be found again', () => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+  vi.useFakeTimers({ now: 1_000_000_000 });
+  try {
+    kept.set('ennui', write({ wall: Date.now() - NIGHT * 1000, life: playsWell(game, game.begin(4), 420) }));
+    const session = new Session(game);
+    const night = session.night()!;
+    expect(night.to - night.from).toBe(NIGHT);
+    expect(night.counts).toEqual(was.counts);
+    expect(session.life.story).toMatchObject({ from: night.to, counts: {} });
+    vi.advanceTimersByTime(5000);
+    session.catchUp();
+    session.keep();
+    expect(new Session(game).night()).toEqual(night);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
+test('a habit knows the last times it was called, what stopped it, and which card never changed its mind', () => {
+  const back = game.step(left, { do: 'pass', to });
+  const h = back.habits.find((x) => x.id === match.id)!;
+  expect(h.calls.length).toBe(5);
+  expect(h.calls.at(-1)).toMatchObject({ card: 1, saw: expect.any(Number) });
+  expect(back.story.unanswered['ember.dark']).toBeGreaterThan(100);
+  const cut = game.step(left, { do: 'write', habit: { ...match, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'out' }] } });
+  const wear = game.step(cut, { do: 'pass', to }).habits.find((x) => x.id === match.id)!.wear;
+  expect(always(wear[0]!)).toBe(true);
+  expect(always({ n: 3, base: 1024, now: 1024 })).toBeUndefined();
+});
+
+test('a habit whose every deed was refused has not acted, and what it was asked stays unanswered', () => {
+  // There is nothing to hold a hand round in the dark.
+  const h = fresh({ name: 'x', when: match.when, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] }, 90, left.now);
+  const later = game.step({ ...left, habits: [h] }, { do: 'pass', to });
+  const [after] = later.habits as [Habit];
+  expect(after.heard).toBeGreaterThan(0);
+  expect(after.done).toBe(0);
+  expect(after.calls.every((c) => c.card === 1)).toBe(true);
+  expect(later.story.unanswered['ember.dark']).toBe(after.heard);
+});
+
+test('living a night twice takes well under a second on a phone', () => {
+  const took = [1, 2, 3].map(() => {
+    const before = performance.now();
+    live(left.habits);
+    live(change({ ...match, ifs: [] }));
+    return Math.round(performance.now() - before);
+  });
+  console.log(`a night, twice: ${took.join(', ')} ms`);
+  // A phone is about four times slower than the machine this runs on.
+  expect(Math.min(...took)).toBeLessThan(200);
+});
+
+test('what nobody answered all night can be answered in the morning, however little ennui there was', () => {
+  const none = { ...left, ennui: 0, habits: left.habits.filter((h) => h.id !== match.id) };
+  const back = game.step(game.step(none, { do: 'pass', to }), { do: 'return' });
+  const { name, when, dos } = match;
+  const answered = game.step(back, { do: 'write', habit: { name, when, ifs: [], dos } });
+  expect(answered.habits.length).toBe(back.habits.length + 1);
+  // Whoever was there all along is not paid for what they saw to by hand.
+  expect(game.step(game.step(none, { do: 'pass', to, here: true }), { do: 'return' }).ennui).toBe(0);
+});
+
+test('a life from before habits remembered their calls keeps what it knew of the last one', () => {
+  const text = readFileSync(new URL('./saves/v3-last-called.json', import.meta.url), 'utf8');
+  const old = (JSON.parse(text) as { life: { habits: { last: { at: number } }[] } }).life.habits.map((h) => h.last);
+  const { life, left: before } = read(text, game.pastimes);
+  expect(life.habits.map((h) => h.calls)).toEqual(old.map((last) => (last.at < 0 ? [] : [last])));
+  expect(game.step(before!, { do: 'pass', to: life.now }).habits.some((h) => h.calls.length > 1)).toBe(true);
+});

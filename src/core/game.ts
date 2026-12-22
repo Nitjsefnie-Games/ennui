@@ -1,19 +1,36 @@
 import { cardsIn, guess, habitCost, mind, cardsHeld, passes, refusal, tedium, watch } from './habits.ts';
 import { mix } from './rand.ts';
 import { closeStory, newStory, record } from './chronicle.ts';
-import type { Args, Ctx, FirstKind, Habit, HabitDraft, Input, Life, Pastime, TaleData, Tick } from './types.ts';
+import type { Args, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, Input, Life, Pastime, Tale, TaleData, Tick, Wear } from './types.ts';
 
-export const VERSION = 3;
+export const VERSION = 4;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
 export const BLANK_COST = 10;
 
+/** How often something comes up in one story before it cannot be overheard. */
+export const NAGGING = 3;
+/** How many of the last times it was called a habit remembers. */
+const CALLS = 5;
+
+/** Watches a life being lived without having any part in it. */
+export interface Witness {
+  /** `did` are the deeds that could be done, whether or not they did any good. */
+  call(h: Habit, call: Call, did: readonly DoCard[]): void;
+  tale(t: Tale): void;
+}
+
 export interface Game {
   readonly pastimes: ReadonlyMap<string, Pastime>;
   begin(seed: number, deal?: readonly string[]): Life;
   /** The whole game. Never changes `life`. An input that is not possible changes nothing. */
-  step(life: Life, input: Input): Life;
+  step(life: Life, input: Input, witness?: Witness): Life;
+  /**
+   * Time passing, with a stop at each of these moments, as cheap as one pass. It is the same life each time and goes on
+   * changing: whoever wants to keep something of it copies it.
+   */
+  along(life: Life, stops: Iterable<Tick>, witness?: Witness): Generator<Readonly<Life>, void>;
   /** What a hand can do now. */
   offers(life: Life): { p: string; key: string; args: Args }[];
   /** Reads a pastime's senses and amounts without changing anything. */
@@ -23,7 +40,7 @@ export interface Game {
 export function createGame(list: readonly Pastime[]): Game {
   const pastimes = new Map(list.map((p) => [p.id, p]));
 
-  function run(life: Life) {
+  function run(life: Life, witness?: Witness) {
     const queue: { p: string; key: string; subject: string }[] = [];
     let actor: Habit | undefined;
     let actorCard = 0;
@@ -76,11 +93,13 @@ export function createGame(list: readonly Pastime[]): Game {
           let card = actor ? actorCard : 0;
           if (!actor && about !== undefined) {
             const blamed = life.habits
-              .filter((x) => x.on && x.when.p === id && x.when.key === about && x.last.at >= 0)
-              .sort((a, b) => b.last.at - a.last.at)[0];
-            if (blamed) [h, card] = [blamed.id, blamed.last.card];
+              .filter((x) => x.on && x.when.p === id && x.when.key === about && x.calls.length > 0)
+              .sort((a, b) => b.calls.at(-1)!.at - a.calls.at(-1)!.at)[0];
+            if (blamed) [h, card] = [blamed.id, blamed.calls.at(-1)!.card];
           }
-          record(life, { at: life.now, p: id, kind, d, w, h, card });
+          const tale = { at: life.now, p: id, kind, d, w, h, card };
+          witness?.tale(tale);
+          record(life, tale);
         },
         first: meet,
         world: <T>(key: string, otherwise: T): T => {
@@ -164,28 +183,43 @@ export function createGame(list: readonly Pastime[]): Game {
 
     function answer(h: Habit) {
       h.heard += 1;
-      h.last = { at: life.now, card: 0 };
+      const call: Call = { at: life.now, card: 0 };
+      if (h.calls.length >= CALLS) h.calls.shift();
+      h.calls.push(call);
+      const did = carryOut(h, call);
+      witness?.call(h, call, did);
+      return did.length > 0;
+    }
+
+    /** Returns the deeds that could be done. */
+    function carryOut(h: Habit, call: Call): DoCard[] {
+      const did: DoCard[] = [];
       for (let i = 0; i < h.ifs.length; i++) {
         const card = h.ifs[i]!;
         const place = life.pastimes[card.p];
         const sense = pastimes.get(card.p)?.senses[card.key];
-        const ok = !!place && !!sense && passes(card, sense.read(place.s, ctxOf(card.p)));
+        const saw = place && sense?.read(place.s, ctxOf(card.p));
+        const ok = saw !== undefined && passes(card, saw);
         wearDown(h, i, ok);
         if (!ok) {
-          h.last.card = i + 1;
-          return;
+          call.card = i + 1;
+          if (saw !== undefined) call.saw = saw;
+          return did;
         }
       }
       actor = h;
       for (let i = 0; i < h.dos.length; i++) {
         const card = h.dos[i]!;
         actorCard = h.ifs.length + i + 1;
-        const good = act(card.p, card.key, card.args) === true;
+        const done = act(card.p, card.key, card.args);
+        if (done !== undefined) did.push(card);
+        const good = done === true;
         wearDown(h, h.ifs.length + i, good);
-        if (!good) h.last.card = actorCard;
+        if (!good) call.card = actorCard;
       }
       actor = undefined;
-      h.done += 1;
+      if (did.length > 0) h.done += 1;
+      return did;
     }
 
     /** Lets the habits answer everything that has happened, in order. */
@@ -194,19 +228,22 @@ export function createGame(list: readonly Pastime[]): Game {
       for (let at = 0; at < queue.length; at++) {
         const { p, key, subject: about } = queue[at]!;
         touched.add(p);
-        life.heard.unshift({ at: life.now, key: hear(p, key), subject: about });
+        const name = hear(p, key);
+        life.heard.unshift({ at: life.now, key: name, subject: about });
         if (life.heard.length > 8) life.heard.pop();
         if (++answered > KNOT) {
           first('failure', 'mind.knot');
           break;
         }
+        let answers = false;
         for (const h of life.habits) {
           if (!h.on || h.when.key !== key || h.when.p !== p) continue;
           subject = about;
-          answer(h);
+          answers = answer(h) || answers;
           for (const card of h.dos) touched.add(card.p);
         }
         subject = '';
+        if (!answers) life.story.unanswered[name] = (life.story.unanswered[name] ?? 0) + 1;
       }
       queue.length = 0;
       answered = 0;
@@ -230,9 +267,9 @@ export function createGame(list: readonly Pastime[]): Game {
     return { first, open, act, settle, pass, noticeDeeds, ctxOf };
   }
 
-  function step(old: Life, input: Input): Life {
+  function step(old: Life, input: Input, witness?: Witness): Life {
     const life = copy(old);
-    const r = run(life);
+    const r = run(life, witness);
     switch (input.do) {
       case 'pass':
         if (input.here) life.here = Math.max(life.here, input.to);
@@ -284,7 +321,7 @@ export function createGame(list: readonly Pastime[]): Game {
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
-          life.habits[at] = { ...settled(draft, life), id: was.id, on: was.on, made: was.made };
+          life.habits[at] = { ...settled(draft, life), id: was.id, on: was.on };
           r.first('habit', 'edited');
         }
         break;
@@ -298,7 +335,12 @@ export function createGame(list: readonly Pastime[]): Game {
         h.on = input.on;
         break;
       }
+      case 'lookBack':
+        r.first('rule', 'mind.again');
+        break;
       case 'return':
+        // Whatever kept coming up while nobody was there is tiresome enough to write a habit about.
+        if (life.here <= life.story.from && Object.values(life.story.unanswered).some((n) => n >= NAGGING)) life.ennui = Math.max(life.ennui, BLANK_COST);
         closeStory(life);
         // A first life goes on into whatever has been written since it was last played.
         if (life.deal.every((id, i) => id === list[i]?.id)) {
@@ -324,6 +366,14 @@ export function createGame(list: readonly Pastime[]): Game {
       if (deal[0] !== undefined) r.open(deal[0]);
       r.settle();
       return life;
+    },
+    *along(old, stops, witness) {
+      const life = copy(old);
+      const { pass } = run(life, witness);
+      for (const stop of stops) {
+        pass(stop);
+        yield life;
+      }
     },
     offers(life) {
       const r = run(life);
@@ -359,11 +409,14 @@ function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unkno
   return all;
 }
 
-function settled(draft: HabitDraft, life: Life): Habit {
+const settled = (draft: HabitDraft, life: Life): Habit => fresh(draft, life.nextHabit++, life.now);
+
+/** A habit as it is before anything has called it. */
+export function fresh(draft: HabitDraft, id: number, made: Tick): Habit {
   return {
-    id: life.nextHabit++, name: draft.name, on: true, made: life.now, when: draft.when, ifs: draft.ifs, dos: draft.dos,
+    id, name: draft.name, on: true, made, when: draft.when, ifs: draft.ifs, dos: draft.dos,
     wear: [...draft.ifs, ...draft.dos].map(() => ({ n: 0, base: 0, now: 0 })),
-    heard: 0, done: 0, last: { at: -1, card: 0 },
+    heard: 0, done: 0, calls: [],
   };
 }
 
@@ -381,6 +434,10 @@ function wearDown(h: Habit, i: number, ok: boolean) {
     w.now += Math.trunc((v - w.now) / 16);
   }
 }
+
+/** What a card that has been asked often has answered every single time, if it has only ever had one answer. */
+export const always = (w: Wear): boolean | undefined =>
+  w.n < LEARNING ? undefined : w.now === 1024 ? true : w.now === 0 ? false : undefined;
 
 /** 0 sound, 1 frayed, 2 worn through. */
 export const fray = (w: { base: number; now: number }): number =>

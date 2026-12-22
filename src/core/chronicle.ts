@@ -5,9 +5,10 @@ import type { Life, Pastime, Story, Tale, Tick } from './types.ts';
 export const ALOUD = 2;
 const BEST = 8;
 const LATELY = 24;
-const PAST = 20;
+/** Each visit leaves two: the absence before it, and itself. */
+const PAST = 40;
 
-export const newStory = (from: Tick): Story => ({ from, to: from, counts: {}, best: [] });
+export const newStory = (from: Tick): Story => ({ from, to: from, counts: {}, unanswered: {}, best: [] });
 
 /** A moment matters less each time its like has already happened. */
 export function record(life: Life, tale: Tale): void {
@@ -41,14 +42,19 @@ export function closeStory(life: Life): void {
   life.story = newStory(life.now);
 }
 
-/** The two or three moments that mattered, in the order they happened, no two of a kind. */
+/**
+ * The two or three moments that mattered, in the order they happened, no two of a kind. One of them is a habit's doing
+ * if anything was: that is the one the player can answer.
+ */
 export function moments(story: Story): Tale[] {
   const kinds = new Set<string>();
-  return [...story.best]
+  const all = [...story.best]
     .sort((a, b) => b.w - a.w)
-    .filter((t) => !kinds.has(t.p + t.kind) && kinds.add(t.p + t.kind))
-    .slice(0, 3)
-    .sort((a, b) => a.at - b.at);
+    .filter((t) => !kinds.has(t.p + t.kind) && kinds.add(t.p + t.kind));
+  const best = all.slice(0, 3);
+  const mine = all.find((t) => t.h > 0);
+  if (mine && !best.includes(mine)) best[2] = mine;
+  return best.sort((a, b) => a.at - b.at);
 }
 
 export function sayTale(tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string {

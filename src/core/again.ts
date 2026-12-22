@@ -1,0 +1,132 @@
+import { fresh, type Game } from './game.ts';
+import type { Call, DoCard, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
+
+/** How many looks are taken at an absence while it is lived. */
+export const LOOKS = 120;
+
+/** One habit called on: `card` is as in `Habit.calls`. */
+export interface Heard {
+  at: Tick;
+  h: number;
+  card: number;
+  /** The deeds that could be done. */
+  did: readonly DoCard[];
+}
+
+/** An absence as it went, or as it would have gone. */
+export interface Night {
+  from: Tick;
+  to: Tick;
+  /** The habits it was lived with. */
+  habits: readonly Habit[];
+  /** For each pastime, how it fared at each look so far. */
+  fared: Record<string, number[]>;
+  /** For each pastime, how many things went wrong between each look so far and the one before. */
+  wrong: Record<string, (number | undefined)[]>;
+  calls: Heard[];
+  counts: Readonly<Record<string, number>>;
+  /** As in `Story`. */
+  unanswered: Readonly<Record<string, number>>;
+  /** The first of each kind, by `pastime.kind`: it has names in it to tell the rest by. */
+  told: Record<string, Tale>;
+  wrongs: Tale[];
+}
+
+/**
+ * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
+ * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe.
+ */
+export function* again(game: Game, left: Life, habits: readonly Habit[], to: Tick): Generator<Night, Night> {
+  const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
+  const witness = {
+    call: (h: Habit, { at, card }: Call, did: readonly DoCard[]) => { night.calls.push({ at, h: h.id, card, did }); },
+    tale: (t: Tale) => {
+      night.told[`${t.p}.${t.kind}`] ??= t;
+      if (!game.pastimes.get(t.p)?.tales[t.kind]?.bad) return;
+      night.wrongs.push(t);
+      (night.wrong[t.p] ??= [])[look - 1] = (night.wrong[t.p]![look - 1] ?? 0) + 1;
+    },
+  };
+  const stops = Array.from({ length: LOOKS }, (_, i) => left.now + Math.floor(((to - left.now) * (i + 1)) / LOOKS));
+  let look = 1;
+  for (const life of game.along({ ...left, habits: [...habits] }, stops, witness)) {
+    for (const [id, place] of Object.entries(life.pastimes)) {
+      const well = game.pastimes.get(id)?.fares?.read(place.s);
+      // One that opened on the way fared like nothing until then.
+      if (well !== undefined) (night.fared[id] ??= Array<number>(look - 1).fill(0)).push(well);
+    }
+    night.counts = life.story.counts;
+    night.unanswered = life.story.unanswered;
+    look += 1;
+    yield night;
+  }
+  return night;
+}
+
+export interface Parting {
+  at: Tick;
+  /** What was being answered. */
+  when: WhenCard;
+  /** The habit that did something on one night which was not done on the other. */
+  h: number;
+  /** `freed`: only the second night let it act. `held`: only the first did. `other`: both did, but not the same. */
+  how: 'freed' | 'held' | 'other';
+  /** The card that kept it from acting on the other night. None when it was not even called then. */
+  card?: IfCard;
+  /** Whether another habit did something at that moment on the other night. */
+  others: boolean;
+  /** Where both acted: the first thing done on each night that was not done on the other. */
+  before?: DoCard;
+  after?: DoCard;
+}
+
+/** Where two nights first went different ways, and by which card. A habit that could do nothing changed nothing. */
+export function parting(a: Night, b: Night): Parting | undefined {
+  const [x, y] = [a, b].map((night) => night.calls.filter((c) => c.did.length > 0)) as [Heard[], Heard[]];
+  const same = (d: DoCard | undefined, e: DoCard | undefined) => JSON.stringify(d) === JSON.stringify(e);
+  let i = 0;
+  while (i < x.length && i < y.length && x[i]!.at === y[i]!.at && x[i]!.h === y[i]!.h && JSON.stringify(x[i]!.did) === JSON.stringify(y[i]!.did)) i++;
+  const [p, q] = [x[i], y[i]];
+  if (!p && !q) return undefined;
+  if (p && q && p.at === q.at && p.h === q.h) {
+    let n = 0;
+    while (same(p.did[n], q.did[n])) n++;
+    const [before, after] = [p.did[n], q.did[n]];
+    return { at: q.at, when: habitOf(b, q.h).when, h: q.h, how: 'other', others: false, ...(before && { before }), ...(after && { after }) };
+  }
+  // Within one moment habits answer in the order they stand in.
+  const freed = !p || (!!q && (q.at < p.at || (q.at === p.at && order(b, q.h) <= order(b, p.h))));
+  const act = (freed ? q : p)!;
+  const other = freed ? a : b;
+  const then = other.calls.filter((c) => c.at === act.at);
+  const call = then.find((c) => c.h === act.h);
+  const card = call && habitOf(other, act.h).ifs[call.card - 1];
+  return {
+    at: act.at, when: habitOf(freed ? b : a, act.h).when, h: act.h, how: freed ? 'freed' : 'held',
+    others: then.some((c) => c.h !== act.h && c.did.length > 0), ...(card && { card }),
+  };
+}
+
+const habitOf = (night: Night, id: number): Habit => night.habits.find((h) => h.id === id)!;
+const order = (night: Night, id: number) => night.habits.findIndex((h) => h.id === id);
+
+/** The habits there would be with this one written: it stays at rest if it is. */
+export function withDraft(life: Life, draft: HabitDraft): Habit[] {
+  const was = life.habits.find((h) => h.id === draft.id);
+  if (!was) return [...life.habits, fresh(draft, life.nextHabit, life.now)];
+  return life.habits.map((h) => (h === was ? { ...fresh(draft, was.id, life.now), on: was.on } : h));
+}
+
+/** The first thing to go wrong on one of the nights and not on the other. */
+export function firstWrong(a: Night, b: Night): { tale: Tale; again: boolean } | undefined {
+  let i = 0;
+  const same = (t: Tale | undefined, u: Tale | undefined) => t && u && t.at === u.at && t.p === u.p && t.kind === u.kind;
+  while (same(a.wrongs[i], b.wrongs[i])) i++;
+  const [p, q] = [a.wrongs[i], b.wrongs[i]];
+  if (!p && !q) return undefined;
+  return q && (!p || q.at < p.at) ? { tale: q, again: true } : { tale: p!, again: false };
+}
+
+/** How a pastime fared over a whole night. */
+export const onAverage = (list: readonly number[]): number =>
+  Math.round(list.reduce((sum, v) => sum + v, 0) / Math.max(1, list.length));
