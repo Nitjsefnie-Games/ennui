@@ -59,7 +59,7 @@ export const emberView: View = {
         toward('wax', s.wax / 1000, 3, dt);
         toward('wick', s.wick / 1000, 3, dt);
         toward('hand', s.shield > 0 ? 1 : 0, 5, dt);
-        toward('lean', s.lit && s.coming > 0 && s.shield === 0 ? (s.force * (4 - s.coming)) / 9 : 0, 3, dt);
+        toward('lean', s.lit && s.coming > 0 && s.shield === 0 ? (s.force * Math.max(0, 4 - s.coming)) / 9 : 0, 3, dt);
         toward('glow', s.lit ? 1 : 0, s.lit ? 4 : 9, dt);
         toward('turn', s.looking ? 1 : 0, 1.6, dt);
         toward('seen', s.met.shadow ? 0.12 + (0.88 * s.seen) / WATCHED : 0, 1, dt);

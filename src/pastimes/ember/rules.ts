@@ -14,6 +14,8 @@ export interface Ember {
   force: number;
   /** Beats until the next draught sets out. */
   lull: number;
+  /** The draught on its way is a slow one. */
+  far: boolean;
   /** The season. Goes up and down; draughts come oftener in the cold. */
   cold: number;
   warming: boolean;
@@ -34,7 +36,9 @@ const SMOTHERED = 12;
 const HAND = 5;
 /** Beats of a steady flame before the wall is worth a look, and beats of looking before it looks back. */
 const STEADY = 12;
-export const WATCHED = 26;
+export const WATCHED = 16;
+/** From this cold on a draught is long on its way, longer than a hand lasts. Once it warms, there is no warning to speak of. */
+const SLOW = 120;
 const SEASON = 900;
 
 export function flame(s: Ember): number {
@@ -53,7 +57,6 @@ function out(s: Ember, ctx: Ctx, how: string, about?: string) {
   ctx.first('failure', how);
   if (s.looking) {
     s.looking = false;
-    s.seen = Math.max(0, s.seen - 5);
     ctx.tell('unseen', 6, {}, about);
   }
   ctx.tell(how, 10, {}, about);
@@ -66,6 +69,7 @@ const handsFree = (s: Ember, ctx: Ctx) => !s.looking || ctx.habit !== 0;
 function wind(s: Ember, ctx: Ctx) {
   if (s.coming > 0) {
     s.coming -= 1;
+    if (s.coming === 1 && s.far) ctx.signal('door');
     if (s.coming > 0 || !s.lit) return;
     if (s.shield > 0) {
       if (s.force === 3 && ctx.first('rule', 'held')) ctx.tell('held', 4);
@@ -80,7 +84,12 @@ function wind(s: Ember, ctx: Ctx) {
   if (s.lull > 0) return;
   const cast = ctx.roll(1, 10);
   s.force = cast < 4 ? 1 : cast < 8 ? 2 : 3;
-  s.coming = 3;
+  // The seasons are felt only once nobody sits beside it any more.
+  const far = ctx.folded && s.cold >= SLOW;
+  if (far !== s.far) ctx.tell(far ? 'slow' : 'sudden', 7);
+  s.far = far;
+  if (far) s.force = Math.min(3, s.force + 1);
+  s.coming = far ? 7 : ctx.folded && s.warming ? 1 : 3;
   s.lull = 6 + ctx.roll(2, 6) - Math.floor((s.cold * 4) / 1000);
   s.met.draught = true;
   ctx.first('sense', 'force');
@@ -138,9 +147,9 @@ function wall(s: Ember, ctx: Ctx) {
     return;
   }
   s.seen += 1;
-  if (s.seen === 4) ctx.tell('wall1', 5);
-  if (s.seen === 11) ctx.tell('wall2', 6);
-  if (s.seen === 18) ctx.tell('wall3', 7);
+  if (s.seen === 2) ctx.tell('wall1', 5);
+  if (s.seen === 5) ctx.tell('wall2', 6);
+  if (s.seen === 10) ctx.tell('wall3', 7);
   if (s.seen >= WATCHED) {
     s.looking = false;
     ctx.tell('wall4', 20);
@@ -154,11 +163,12 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 1,
+  v: 2,
+  migrations: { 1: (old) => ({ ...(old as Ember), far: false }) },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell('begin', 2), {
-    lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, cold: 0, warming: false,
+    lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
     steady: 0, looking: false, seen: 0,
     met: { draught: false, smoke: false, low: false, dark: false, shadow: false },
   }),
@@ -194,6 +204,7 @@ export const ember: Pastime<Ember> = {
   signals: {
     brim: { say: 'the dish is brimming' },
     draught: { say: 'a draught is coming' },
+    door: { say: 'a slow draught is at the door' },
     smoke: { say: 'the wick smokes' },
     low: { say: 'the tallow runs low' },
     dark: { say: 'it is dark' },
@@ -260,7 +271,8 @@ export const ember: Pastime<Ember> = {
         }
         s.lit = true;
         s.steady = 0;
-        s.wick = Math.max(s.wick, 220);
+        // The burnt end comes off with the first flame.
+        s.wick = 160;
         ctx.tell('lit', 2);
         return true;
       },
@@ -330,6 +342,8 @@ export const ember: Pastime<Ember> = {
     weathered: { say: [() => 'The flame lay flat, thought about it, and stood up again.'] },
     night: { say: [() => 'It is very dark. Something near the wall stops moving a moment after you do.'] },
     winter: { say: [() => 'The draughts come closer together now. Somewhere it has become winter.'] },
+    slow: { say: [() => 'The draughts are slower now. You can hear them on the stairs, and your hand gets tired before they arrive.'] },
+    sudden: { say: [() => 'The draughts have stopped using the stairs. They are simply here.'] },
     thaw: { say: [() => 'The draughts are getting lazy. Somewhere it must be spring.'] },
     shadow: { say: [() => 'There is a shadow on the wall that nothing in this room is casting.'] },
     unseen: { say: [() => 'You were looking at the wall. Nobody was looking after the candle.'] },
