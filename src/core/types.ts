@@ -35,6 +35,8 @@ export interface DeedSpec<S> {
   /** An order: "trim the wick". `{slot}` is replaced by the chosen option. */
   say: string;
   slots?: readonly SlotSpec<S>[];
+  /** What a deed with slots is called by somebody sick of it: “deciding where people stand”. */
+  chore?: string;
   /** The signal a hand usually answers with this deed. */
   answers?: string;
   /** Senses this deed is plainly about, so a new habit does not take them for a superstition. */
