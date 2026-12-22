@@ -201,6 +201,7 @@ export const ember: Pastime<Ember> = {
   },
 
   takes: {
+    boots: (s, _, ctx) => ctx.tell(s.lit ? 'boots' : 'boots-dark', 15),
     // They mean well.
     tallow(s, n, ctx) {
       const before = s.wax;
@@ -319,6 +320,8 @@ export const ember: Pastime<Ember> = {
   },
 
   tales: {
+    boots: { say: [() => 'Five pairs of boots have stopped just where the light of the candle ends. There is somebody in them. The flame is standing very straight.'] },
+    'boots-dark': { say: [() => 'Five pairs of boots have stopped in the dark, next to where the candle is. They seem to be waiting for somebody to light it.'] },
     begin: { say: [() => 'You have been alive for a very long time. Tonight you have a candle.'] },
     blown: {
       bad: true,

@@ -124,7 +124,8 @@ function refresh() {
     onclick: () => { show(id); refresh(); },
   }, game.pastimes.get(id)!.name)) : []));
   const over = life.pastimes[latest]!.folded && life.deal.at(-1) === latest;
-  end.hidden = !over;
+  // The others have no room for it.
+  end.hidden = !over || shown !== latest;
   const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
   const known = new Set([...bar.querySelectorAll<HTMLElement>('[data-key]')].map((x) => x.dataset.key));
   const never = (key: string, note: string) => h('button', { class: 'never', 'data-key': `never-${key}`, onclick: () => form(key) },

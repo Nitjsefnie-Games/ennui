@@ -7,15 +7,20 @@ import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { capital, OPS, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
 
-const FRAY = ['', 'fraying: this used to go differently', 'worn through: this hardly ever goes the way it did when you wrote it'];
+const FRAY = ['', 'fraying', 'worn through'];
+const OFTEN = ['hardly ever', 'now and then', 'about half the time', 'most of the time', 'nearly every time'];
+/** A share of 1024, in words that differ for any two shares that make a card worn. */
+const often = (share: number) => OFTEN[Math.floor((share + 130) / 256)]!;
 
 /** What there is to say about how a card has answered. */
-function record(habit: Pick<Habit, 'ifs'> & Partial<Habit>, at: number): string {
-  const wear = at > 0 && habit.wear?.[at - 1];
-  if (!wear) return '';
-  const only = always(wear);
-  if (only === undefined) return FRAY[fray(wear)]!;
-  if (at > habit.ifs.length) return only ? '' : 'has never done any good';
+function record({ ifs, wear }: Pick<Habit, 'ifs'> & Partial<Habit>, at: number): string {
+  const w = wear?.[at - 1];
+  if (!w || !wear) return '';
+  const only = always(w);
+  const worn = fray({ ifs, wear }, at - 1);
+  if (only === undefined)
+    return worn > 0 ? `${FRAY[worn]}: ${at > ifs.length ? 'did some good' : 'said yes'} ${often(w.base)} when you wrote it, now ${often(w.now)}` : '';
+  if (at > ifs.length) return only ? '' : 'has never done any good';
   return only ? 'has never once said no' : 'has never once said yes';
 }
 
@@ -33,7 +38,7 @@ export const kindOf = (habit: Pick<Habit, 'ifs'>, at: number): string => (at ===
 /** A habit as cards to read. `mark` puts a finger on one of them. */
 export function cards(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' | 'dos'> & Partial<Habit>, mark = -1): HTMLElement {
   return h('ol', { class: 'cards' }, ...Array.from({ length: cardsIn(habit) }, (_, at) => {
-    const worn = at > 0 && habit.wear?.[at - 1] ? fray(habit.wear[at - 1]!) : 0;
+    const worn = habit.wear?.[at - 1] ? fray({ ifs: habit.ifs, wear: habit.wear }, at - 1) : 0;
     const said = record(habit, at);
     return h('li', { class: `card ${kindOf(habit, at)} worn${worn}${at === mark ? ' marked' : ''}` }, sayCard(game, life, habit, at),
       said !== '' && h('small', {}, said));
@@ -102,8 +107,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const brief = (habit: Habit) => {
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => x.replace(/^when /, '').toLowerCase() !== habit.name.toLowerCase());
-    const worn = Math.max(0, ...habit.wear.map(fray));
-    return capital(said.join(', ')) + (!habit.on ? '. Resting' : worn > 0 ? `. ${worn > 1 ? 'Worn through' : 'Fraying'}` : '');
+    const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
+    return capital(said.join(', ')) + (!habit.on ? '. Resting' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map((x) => x.dos[0]!.p)])]
     .map((p) => ({ p, all: life.habits.filter((x) => x.dos[0]!.p === p) })).filter((x) => x.all.length > 0);

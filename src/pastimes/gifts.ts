@@ -19,4 +19,8 @@ export interface Gifts {
   word: number;
   /** Whether the goat is there, and so nowhere else. */
   goat: boolean;
+  /** 0 … 1000: how much of the shore of pastime 4 is dry ground that the sea leaves alone. */
+  ground: number;
+  /** The id of whoever has moved there from pastime 2, and so is nowhere else, or 0. */
+  settler: number;
 }

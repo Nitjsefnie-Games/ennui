@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Option, Pastime } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Option, Pastime, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded or when nobody has been here for an hour. */
 const DAY = 20;
@@ -199,6 +199,13 @@ export const TRAIT_SAY: Record<Trait, string> = {
   hungry: 'is always hungry', gentle: 'is gentle with things', sings: 'sings', why: 'asks why',
   tells: 'cannot keep a secret', restless: 'cannot sit still', stubborn: 'will not be told twice', goat: 'is a goat',
 };
+/** Begins “if … is like the one it is about”. */
+const WAY: Record<Trait, string> = {
+  looks: 'looking up', thrifty: 'throwing nothing away', counts: 'counting everything', afraid: 'being afraid of the dark',
+  hungry: 'always being hungry', gentle: 'being gentle with things', sings: 'singing', why: 'asking why',
+  tells: 'not keeping a secret', restless: 'not sitting still', stubborn: 'having to be told twice', goat: 'being a goat',
+};
+const LIKE = ['like the one it is about', 'not like the one it is about'];
 const WAS: Record<Trait, string> = {
   looks: 'looked up', thrifty: 'threw nothing away', counts: 'counted everything', afraid: 'was afraid of the dark',
   hungry: 'was hungry', gentle: 'was gentle with things', sings: 'sang', why: 'asked why', tells: 'told everyone everything',
@@ -219,8 +226,15 @@ export const grown = (s: Hamlet, p: Person): boolean => age(s, p) >= GROWN;
 export const season = (day: number): number => Math.floor((day % YEAR) / 6);
 const able = (s: Hamlet, p: Person) =>
   grown(s, p) && p.hurt <= s.day && p.ill <= s.day && !p.sulks && p.trait !== 'goat' && p.wish !== 'edge';
-/** Whether this is the goat, and it is at some other pastime. Nothing else ever hurts it. */
-export const elsewhere = (s: Hamlet, p: Person): boolean => p.trait === 'goat' && p.hurt > s.day;
+/** Days of being away that no blow accounts for. */
+const AWAY = 99;
+/** Whether they are at some other pastime, and so not here. */
+export const elsewhere = (s: Hamlet, p: Person): boolean => p.hurt > s.day + AWAY - 9;
+/** Nobody can be in two places. While they are elsewhere they are here only as somebody who grows older and cannot be moved. */
+function leaves(s: Hamlet, p: Person) {
+  p.at = '';
+  p.hurt = s.day + AWAY;
+}
 export function goatAt(s: Hamlet): Place | '' {
   for (const p of s.people) if (p.trait === 'goat') return p.at;
   return '';
@@ -323,7 +337,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.asking = false;
   }
   if (p.trait === 'goat') ctx.tell('goatgone', 10);
-  else ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
+  else ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
   if (gone !== 0) for (const craft of crafts(gone)) {
@@ -962,7 +976,7 @@ function nights(s: Hamlet, ctx: Ctx) {
   if (custom(s, 'lantern') && staffed(s, 'chandlery')) return;
   if (alive(s, 'lullaby') || (alive(s, 'watching') && (staffed(s, 'watch') || goatAt(s) === 'watch'))) return;
   const lost = s.people[ctx.roll(50, s.people.length)]!;
-  if (stays(s, lost)) return;
+  if (stays(s, lost) || elsewhere(s, lost)) return;
   die(s, ctx, lost, 'strayed', 'dark');
 }
 
@@ -1224,9 +1238,11 @@ export const hamlet: Pastime<Hamlet> = {
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
     s.day += 1;
-    // It cannot be in two places. While it is elsewhere it is here only as somebody who cannot be moved.
-    const roamer = s.people.find((p) => p.trait === 'goat');
-    if (roamer && ctx.world('goat', false)) [roamer.at, roamer.hurt] = ['', s.day + 1];
+    const settler = ctx.world('settler', 0);
+    for (const p of s.people) {
+      if (p.trait === 'goat' ? ctx.world('goat', false) : p.id === settler) leaves(s, p);
+      else if (elsewhere(s, p)) p.hurt = s.day;
+    }
     if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= LOOKING)) reveal(s, ctx, s.waits, find(s, s.holder));
     if (s.waits === '' && (watched(s, ctx) || s.story - s.seen < UNSEEN)) s.story += 1;
     if (watched(s, ctx)) s.seen = s.story;
@@ -1314,8 +1330,8 @@ export const hamlet: Pastime<Hamlet> = {
     gave: { say: 'what was last left on the post', read: (s) => s.gave, options: () => GIFTS },
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
-      say: `whether the one it is about ${TRAIT_SAY[t]}`, read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
-      options: () => [{ value: 'yes', say: 'yes' }, { value: 'no', say: 'no' }],
+      say: WAY[t], read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
+      show: (v: Value) => LIKE[v === 'yes' ? 0 : 1]!, options: () => ['yes', 'no'].map((value, i) => ({ value, say: LIKE[i]! })),
     }])),
     ...Object.fromEntries((['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'] as const).map((x) => [`at-${x}`, {
       say: `the number at ${PLACE_SAY[x]}`, read: (s: Hamlet) => working(s, x).length, steps: [1, 2, 3, 4, 5, 6, 8],
@@ -1472,8 +1488,9 @@ export const hamlet: Pastime<Hamlet> = {
     // Seen elsewhere, and from that moment not here.
     goat(s) {
       const p = s.people.find((x) => x.trait === 'goat');
-      if (p) [p.at, p.hurt] = ['', s.day + 1];
+      if (p) leaves(s, p);
     },
+    boots: (_, __, ctx) => ctx.tell('boots', 15),
   },
 
   gives: {
@@ -1494,6 +1511,7 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   tales: {
+    boots: { say: [() => 'Boots have gone through the village, five abreast and in step, without asking the way. Everybody stood in their doors. Afterwards they swept the street, and then swept it again.'] },
     begin: { say: [(d) => `${d.who} has put down what they were carrying. They are still looking at you.`] },
     came: { say: [
       (d) => `${d.who} comes out to see what the matter is. ${d.who} ${d.trait}.`,

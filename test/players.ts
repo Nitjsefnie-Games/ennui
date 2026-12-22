@@ -186,7 +186,7 @@ function decisions(game: Game, life: Life): Set<string> {
   for (const { p, key } of met(life, 'deed'))
     for (const slot of game.pastimes.get(p)!.deeds[key]!.slots ?? [])
       for (const { value } of slot.options(life.pastimes[p]!.s, true)) all.add(`${p}.${key} with ${slot.name}=${value}`);
-  for (const h of life.habits) h.wear.forEach((w, i) => { if (h.on && fray(w) > 0) all.add(`card ${i + 2} of “${h.name}” is worn`); });
+  for (const h of life.habits) h.wear.forEach((_, i) => { if (h.on && fray(h, i) > 0) all.add(`card ${i + 2} of “${h.name}” is worn`); });
   for (const tale of moments(life.story))
     if (tale.h > 0 && game.pastimes.get(tale.p)?.tales[tale.kind]?.bad && life.habits.some((h) => h.id === tale.h))
       all.add(`card ${tale.card + 1} of “${life.habits.find((h) => h.id === tale.h)!.name}” is to blame for ${tale.p}.${tale.kind}`);

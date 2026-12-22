@@ -1,0 +1,77 @@
+/* A survey of somewhere that will not hold still: cold paper, thin ink, and the water does the rest. */
+[data-pastime='tide'] {
+  --paper: #1f3a40;
+  --dim: #48666a;
+  --light: #a23a1e;
+  --edge: rgb(31 58 64 / 0.35);
+  display: flex; flex-direction: column; color: var(--paper); background: #e4e7de;
+  font-family: 'Hoefler Text', 'Baskerville', 'Libre Baskerville', 'Times New Roman', serif;
+}
+/* What opens over the chart keeps the colours of the room. */
+[data-pastime='tide'] .sheet { --paper: #e8d9c3; --dim: #a08f78; --light: #ffb45e; --edge: #3a2a1c; }
+[data-pastime='tide'] > header, [data-pastime='tide'] > .voice, [data-pastime='tide'] > .end, [data-pastime='tide'] > .bar, [data-pastime='tide'] > .stage { position: static; }
+[data-pastime='tide'] > header { order: 0; }
+[data-pastime='tide'] > .voice {
+  order: 1; height: 5.2rem; font-size: 0.96rem; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  width: min(44rem, 92%); text-shadow: none; line-height: 1.32; font-style: italic;
+}
+[data-pastime='tide'] > .voice p { opacity: 0.55; }
+[data-pastime='tide'] > .voice p:last-child { opacity: 1; }
+[data-pastime='tide'] > .voice p:nth-last-child(n + 3) { display: none; }
+[data-pastime='tide'] > .voice p:last-child { margin-bottom: 0; }
+/* Four rows fit. Only what is longer still moves the shore, for as long as it is read. */
+[data-pastime='tide'] > .voice.long { height: auto; min-height: 5.2rem; }
+[data-pastime='tide'] > .voice.long p:not(:last-child) { display: none; }
+[data-pastime='tide'] > .end { order: 2; margin-block: 0; }
+[data-pastime='tide'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; }
+[data-pastime='tide'] > .bar { order: 4; width: 100%; flex-wrap: nowrap; }
+[data-pastime='tide'] .tools button, [data-pastime='tide'] .ask button, [data-pastime='tide'] > .bar button { background: rgb(255 255 255 / 0.4); border-radius: 3px; }
+
+[data-pastime='tide'] .sea { flex: 1; min-height: 0; display: grid; place-items: center; }
+[data-pastime='tide'] .chart { position: relative; box-sizing: content-box; border: 1px solid var(--paper); outline: 3px solid #e4e7de; box-shadow: 0 0 0 4px var(--paper); }
+[data-pastime='tide'] .chart:focus-visible { outline-color: var(--light); }
+[data-pastime='tide'] .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+/* What there is to decide takes the place of what there is to read, so that the shore keeps its size under the hand. */
+[data-pastime='tide'] .slot { flex: none; height: 62px; display: grid; place-items: center; padding: 6px 8px 0; }
+[data-pastime='tide'] .says { margin: 0; padding: 0 6px; max-width: 40rem; text-align: center; font-size: 0.88rem; line-height: 1.25; color: var(--dim); }
+[data-pastime='tide'] .ask { display: flex; justify-content: center; gap: 6px; }
+[data-pastime='tide'] .ask:empty, [data-pastime='tide'] .slot:not(.asked) .ask:not(:empty) + .says, [data-pastime='tide'] .asked .ask { display: none; }
+[data-pastime='tide'] .ask button { color: var(--light); border-color: var(--light); font-size: 0.92rem; line-height: 1.1; padding: 0.2em 0.7em; }
+[data-pastime='tide'] .chips { flex: none; display: flex; justify-content: center; gap: 4px; padding: 0 8px; min-height: 40px; }
+[data-pastime='tide'] .chips button { min-height: 40px; border-radius: 3px; width: 44px; padding: 3px; background: none; border-color: transparent; }
+[data-pastime='tide'] .chips [aria-pressed='true'] { border-color: var(--light); }
+[data-pastime='tide'] .chips .gone { opacity: 0.4; }
+[data-pastime='tide'] .chips .unmet svg + svg, [data-pastime='tide'] .chips :not(.unmet) > svg:first-child { display: none; }
+[data-pastime='tide'] .stage svg { display: block; width: 100%; height: 100%; overflow: visible; }
+[data-pastime='tide'] .stage svg .ink { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+[data-pastime='tide'] .tools { flex: none; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 4px 8px; }
+[data-pastime='tide'] .tools button { min-width: 5.4rem; }
+[data-pastime='tide'] .tools button:has(svg) { min-width: 0; width: 46px; padding: 5px; }
+[data-pastime='tide'] .tools [aria-pressed='true'] { background: var(--paper); color: #eef0e8; border-color: var(--paper); }
+[data-pastime='tide'] .tools .new:not([aria-pressed='true']) { border-color: var(--light); box-shadow: 0 0 0 2px rgb(162 58 30 / 0.3); }
+/* What is in the bucket is cut to its slant. The bucket itself is drawn over it, and is there when it is empty. */
+[data-pastime='tide'] .pail { position: relative; flex: none; width: 38px; height: 46px; }
+[data-pastime='tide'] .pail svg { position: absolute; inset: 0; }
+[data-pastime='tide'] .pail div { position: absolute; inset: 14px 5px 3px; display: flex; flex-direction: column-reverse; gap: 1px; clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); }
+[data-pastime='tide'] .pail i { flex: 1; transition: background 0.15s; }
+[data-pastime='tide'] .pail .full { background: #a58f65; }
+[data-pastime='tide'] .pail .roots { background: linear-gradient(90deg, #a58f65 40%, #6b7d45 40% 60%, #a58f65 60%); }
+
+[data-pastime='tide'].dark { --paper: #b9d3d2; --dim: #7f9c9e; --light: #6fe0d2; --edge: rgb(185 211 210 / 0.3); background: #0d1a22; }
+[data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .bar button { background: rgb(255 255 255 / 0.05); }
+[data-pastime='tide'].dark .tools [aria-pressed='true'] { color: #0d1a22; background: var(--paper); }
+[data-pastime='tide'].dark .chart { outline-color: #0d1a22; }
+
+/* However many things there are to be sick of, the shore above them stays where it is. */
+[data-pastime='tide'] > .bar { height: 60px; padding-block: 2px calc(6px + env(safe-area-inset-bottom)); box-sizing: content-box; align-items: stretch; }
+[data-pastime='tide'] > .bar .deed { max-width: none; flex: 0 1 auto; min-width: 0; }
+[data-pastime='tide'] > .bar .never { min-height: 44px; height: 100%; padding: 0.15em 0.8em; font-size: 0.92rem; line-height: 1.2; }
+[data-pastime='tide'] > .bar .never small { min-height: 0; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 40rem) {
+  [data-pastime='tide'] > .voice p:not(:last-child) { display: none; }
+}
+@media (min-width: 52rem) {
+  [data-pastime='tide'] .deck { display: flex; justify-content: center; align-items: center; gap: 28px; padding-block: 6px; }
+  [data-pastime='tide'] > .voice { height: 4.4rem; }
+  [data-pastime='tide'] > .voice.long { min-height: 4.4rem; }
+}
