@@ -8,7 +8,7 @@ import {
   bad, barred, effect, free, holders, known, lawOf, lawWords, looseOf, next, passFor, retold, sayEdit, sayLaw, sayWay, slipOf, under, valid, waits, with_,
   type Edit, type Law, type Outcome, type Person, type Statute,
 } from './rules.ts';
-import { FOUND } from './tales.ts';
+import { FOUND, tales } from './tales.ts';
 import { WANTS } from './wants.ts';
 import { cap, keyOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
 
@@ -172,7 +172,7 @@ export const statuteView: View = {
       }), s.petition ? h('button', { class: `one note${chosen.at === 'petition' ? ' chosen' : ''}`, 'data-key': 'petition', 'aria-pressed': String(chosen.at === 'petition'), onclick: () => pick({ at: 'petition' }) },
         h('span', { class: 'pic' }, thing('letter')), h('b', {}, 'A petition'), h('small', {}, `from ${s.petition.by}`)) : '');
       const n = all.filter((o, i) => i < told && bad(o)).length;
-      when.textContent = s.day === 0 ? 'It is the first evening. Nobody has read it yet.' : s.last.still ? 'No law, and nothing has happened.'
+      when.textContent = s.day === 0 ? 'It is the first evening. Nobody has read it yet.' : s.last.still ? 'No law, and nothing has happened.' : s.end === 6 ? 'Nobody is thinking about yesterday any more.'
         : told < all.length ? 'What they did about it:' : draft ? 'Yesterday, if it were granted:' : `${s.asis ? 'Yesterday' : 'Yesterday, by the board as it is now'}: ${n === 0 ? 'all well' : n === 1 ? 'one matter for the law' : `${n} matters for the law`}.`;
       when.classList.toggle('good', n === 0 && told >= all.length && s.day > 0);
     }
@@ -215,7 +215,7 @@ export const statuteView: View = {
               own,
               ...(s.counts ? line.map((l) => ({ l, edits: under(s, l, o.way).filter((e) => valid(s, e)) })).filter(({ edits }) => edits.length > 1 && edits.length < 4)
                 .map((x) => ({ ...x, n: retold(s, x.edits.reduce<Board>((b, e) => edited(b, e, 0, s.day), { laws: s.laws, amends: s.amends })).filter(bad).length })).sort((a, b) => a.n - b.n).slice(0, 3).map(({ l, edits }) => {
-                return act(`under-${l.id}`, `${edits.map((e) => (e.do === 'count' ? sayCount(e.atom, e.word, e.on) : '')).join('. ')}.`, () => edits.forEach((e) => { if (now().end !== 6) doEdit(e); }), edits.every((e) => allowed(s, e)));
+                return act(`under-${l.id}`, `${s.end === 5 ? 'Ask: ' : ''}${edits.map((e) => (e.do === 'count' ? sayCount(e.atom, e.word, e.on) : '')).join('. ')}.`, () => edits.forEach((e) => { if (now().end !== 6) doEdit(e); }), edits.every((e) => allowed(s, e)));
               }) : []),
             ), wants,
           ];
@@ -305,11 +305,13 @@ export const statuteView: View = {
     function aboutLine(s: Statute, law: Law): (Node | string)[] {
       const add = (kind: Kind) => (law[kind] || !(kind === 'why' ? s.can.why : s.can.when) ? '' : h('div', { class: 'instead' },
         ...known(s, kind).filter((a) => kind !== 'why' || ['why:own', 'why:asked', 'why:ill'].includes(a)).map((a) => offer(s, { do: 'word', law: law.id, kind, to: a }, sayWord(a)))));
+      // What was said when they wrote it can be read again here, before anything that can be done about it.
+      const said = law.id === s.theirs && [1, 2, 5].includes(s.end) ? tales[`hand${s.end}`]?.say[0]!({ law: sayLaw(law) }) : undefined;
       return [
-        h('p', { class: 'did' }, `${sayLaw(law)}.`), add('when'), add('why'),
+        said ? h('p', { class: 'theirs' }, said) : h('p', { class: 'did' }, `${sayLaw(law)}.`), add('when'), add('why'),
         h('div', { class: 'acts' }, s.room > 1 && offer(s, { do: 'strike', law: law.id }, 'Strike it out')),
-        h('p', { class: 'dim' }, law.by === 'them' ? 'It is not your writing.' : s.day - law.used > 3 ? 'It has not kept anybody from anything for days.' : stops(s, law)),
-      ];
+        !said && h('p', { class: 'dim' }, law.by === 'them' ? 'It is not your writing.' : s.day - law.used > 3 ? 'It has not kept anybody from anything for days.' : stops(s, law)),
+      ].filter((x) => x !== false);
     }
 
     function aboutPetition(s: Statute): (Node | string)[] {
@@ -332,7 +334,7 @@ export const statuteView: View = {
           : told !== Infinity && chosen.at === 'who' ? aboutWho(s, chosen.i).slice(0, 1) : chosen.at === 'petition' && s.petition ? aboutPetition(s) : chosen.at === 'word' && law && law[chosen.kind] ? aboutWord(s, law, chosen.kind) : chosen.at === 'more' && law ? aboutLine(s, law) : aboutWho(s, chosen.at === 'who' ? chosen.i : worst(s));
       // Once a word has been touched, what can be done about it needs the room.
       const adding = chosen.at === 'word' && !chosen.other && !barred(s, 'add');
-      const note = (s.end === 2 && chosen.at === 'who') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
+      const note = (s.end === 2 && chosen.at !== 'word') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
       panel.replaceChildren(...(note ? [note] : []), ...body);
       slate.classList.toggle('words', chosen.at === 'word' && !!law && !s.last.still);
       overPanel.look();
@@ -366,6 +368,8 @@ export const statuteView: View = {
     }
 
     update(host.life());
+    // Only once the page has its size is there anything to bring into sight.
+    requestAnimationFrame(() => { if (slate.isConnected) drawBoard(now()); });
     return {
       draw(life) {
         const s = state(life);

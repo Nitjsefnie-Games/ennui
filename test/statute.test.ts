@@ -244,6 +244,10 @@ test('they write laws against whoever writes, who gets past each by its letter, 
   const looked = pass(deed(life, 'look'), 200);
   expect(of(looked).day).toBe(of(life).day);
   const bare = pass(deed(looked, 'morning'), 10);
+  // Not even a habit writes on it on the first morning.
+  const clerk = game.step({ ...looked, ennui: 99, wonder: 1000 }, { do: 'write', habit: { name: 'x', when: { p: 'statute', key: 'wrong' }, ifs: [], dos: [{ p: 'statute', key: 'forbid', args: { what: '@it', over: 'room' } }] } });
+  expect(of(pass(deed(clerk, 'morning'), 30)).laws).toEqual([]);
+  expect(of(pass(deed(clerk, 'morning'), 200)).laws).not.toEqual([]);
   // Nothing is as it was, unless somebody wants it back.
   expect(of(bare)).toMatchObject({ laws: [], amends: [] });
   expect(of(deed(bare, 'restore')).laws.length).toBeGreaterThan(2);

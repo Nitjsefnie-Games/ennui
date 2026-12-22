@@ -660,7 +660,8 @@ const unread = (day: Day, o: Outcome): boolean => o.end === 'wrong' && day.dark 
 function ring(s: Statute, ctx: Ctx) {
   s.told = 0;
   s.rang = ctx.now;
-  if (s.last.still) return;
+  // The first morning on an empty board belongs to whoever is there, and not to their habits.
+  if (s.last.still || (bare(s) && s.due === s.day + 1 && here(ctx) && !ctx.folded)) return;
   retold(s).forEach((o, i) => {
     const about = `p${i}`;
     // What was done because nobody could read the board is not a matter of words.
