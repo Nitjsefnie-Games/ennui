@@ -447,6 +447,9 @@ function wearDown(h: Habit, i: number, ok: boolean) {
 export const always = (w: Wear): boolean | undefined =>
   w.n < LEARNING ? undefined : w.now === 1024 ? true : w.now === 0 ? false : undefined;
 
-/** 0 sound, 1 frayed, 2 worn through. */
-export const fray = (w: { base: number; now: number }): number =>
-  Math.abs(w.now - w.base) < 256 ? 0 : Math.abs(w.now - w.base) < 512 ? 1 : 2;
+/** 0 sound, 1 frayed, 2 worn through. A deed that comes to more than it used to is not worn. */
+export function fray({ ifs, wear }: Pick<Habit, 'ifs' | 'wear'>, i: number): number {
+  const w = wear[i]!;
+  const off = i < ifs.length ? Math.abs(w.now - w.base) : w.base - w.now;
+  return off < 256 ? 0 : off < 512 ? 1 : 2;
+}
