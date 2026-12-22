@@ -155,7 +155,7 @@ export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, he
   if (n === 0) return 'Never asked.';
   const why = held && held.n >= (none?.n ?? 0) ? `“${sayCard(game, life, habit, held.card)}” held it back` : none && 'the rest found nobody and nothing';
   if (did === 0) return held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and found nobody and nothing.`;
-  return did === n || !why ? `Did it ${times(did)}.` : `Did it ${did} of ${times(n)}: ${why}.`;
+  return did === n || !why ? `Did it ${times(did)}.` : `Did it ${did} of ${n} times: ${why}.`;
 }
 
 /** How each pastime went while nobody was there, and how much of that was the habits’ doing. */
