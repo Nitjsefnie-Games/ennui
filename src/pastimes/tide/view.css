@@ -62,7 +62,7 @@
 [data-pastime='tide'].dark .chart { outline-color: #0d1a22; }
 
 /* However many things there are to be sick of, the shore above them stays where it is. */
-[data-pastime='tide'] > .bar { height: 60px; padding-block: 2px calc(6px + env(safe-area-inset-bottom)); box-sizing: content-box; align-items: stretch; }
+[data-pastime='tide'] > .bar { height: calc(68px + env(safe-area-inset-bottom)); padding-block: 2px calc(6px + env(safe-area-inset-bottom)); align-items: stretch; }
 [data-pastime='tide'] > .bar .asked { display: contents; }
 [data-pastime='tide'] > .bar .asked button { height: 100%; }
 [data-pastime='tide'] > .bar .deed { max-width: none; flex: 0 1 auto; min-width: 0; }
@@ -70,6 +70,14 @@
 [data-pastime='tide'] > .bar .never small { min-height: 0; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 40rem) {
   [data-pastime='tide'] > .voice p:not(:last-child) { display: none; }
+  /* All that there is to press is whole and in sight: the more there is, the smaller it is written. */
+  [data-pastime='tide'] > .bar { gap: 5px; padding-inline: 6px; }
+  [data-pastime='tide'] > .bar .asked .deed { flex: 0 1 auto; }
+  [data-pastime='tide'] > .bar .deed button { padding: 0.1em 0.5em; line-height: 1.1; }
+  [data-pastime='tide'] > .bar .never small { white-space: normal; line-height: 1.05; }
+  [data-pastime='tide'] > .bar[data-n='3'] .deed button { font-size: 0.84rem; }
+  [data-pastime='tide'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3']) .deed button { font-size: 0.72rem; padding-inline: 0.3em; }
+  [data-pastime='tide'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3']) .never small { font-size: 0.66rem; }
 }
 @media (min-width: 52rem) {
   [data-pastime='tide'] .deck { display: flex; justify-content: center; align-items: center; gap: 28px; padding-block: 6px; }
