@@ -145,7 +145,8 @@ function show(id: string) {
   whose();
   instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
-    habits: (what, name) => handKey({ p: id, what, name }) });
+    habits: (what, name) => handKey({ p: id, what, name }),
+    beside: () => game.look(session.life, id).beside });
   drawn = '';
 }
 
