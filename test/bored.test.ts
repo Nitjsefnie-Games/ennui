@@ -61,7 +61,7 @@ test('a return is judged by what there is to decide in its first half minute, an
   const from = (after: number) => ({ say: 'do that', can: (_: unknown, __: unknown, ctx: { now: number }) => ctx.now >= back + after, act: () => true });
   const { now, news } = visits({
     ...plain,
-    deeds: { ...plain.deeds, soon: from(15), late: from(90), see: { ...from(0), answers: 'due', handOnly: true, light: true } },
+    deeds: { ...plain.deeds, soon: from(15), late: from(45), see: { ...from(0), answers: 'due', handOnly: true, light: true } },
   });
   expect(now).toBe(back);
   expect(news).toContain('chore.soon');
