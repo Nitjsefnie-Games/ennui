@@ -102,6 +102,8 @@ export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tal
 
 export interface Ctx {
   readonly now: Tick;
+  /** When somebody was last there, whether or not they did anything. */
+  readonly here: Tick;
   /** True once the pastime has become a working part of the next one. */
   readonly folded: boolean;
   /** What the signal being answered was about, such as a person's id. */
@@ -203,6 +205,8 @@ export interface Life {
   v: number;
   seed: number;
   now: Tick;
+  /** When somebody was last there. */
+  here: Tick;
   deal: string[];
   pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown }>;
   habits: Habit[];
@@ -221,7 +225,8 @@ export interface Life {
 }
 
 export type Input =
-  | { do: 'pass'; to: Tick }
+  /** `here` says that somebody was there to see it. */
+  | { do: 'pass'; to: Tick; here?: boolean }
   | { do: 'deed'; p: string; key: string; args?: Args }
   | { do: 'form'; p: string; key: string }
   | { do: 'write'; habit: Habit | HabitDraft }
