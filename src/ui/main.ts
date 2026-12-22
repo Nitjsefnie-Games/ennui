@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, livedWith, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -192,12 +192,12 @@ function speak() {
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
 
-/** The habit that a hand would get if it said “never again”, when there is one like it already. */
+/** A habit there is already of what a hand would get if it said “never again”: one in force that does it at the same signal, or one that rests. */
 function had(key: string): Habit | undefined {
   const { life } = session;
   const draft = guess(life, game.pastimes.get(shown)!, key);
-  const same = (x: Habit) => livedWith([{ ...x, id: 0, on: true, ifs: [] }]) === livedWith([{ ...x, id: 0, on: true, ifs: [], when: draft!.when, dos: draft!.dos }]);
-  return draft && (life.habits.find((x) => x.on && same(x)) ?? life.habits.find(same));
+  const does = (x: Habit) => JSON.stringify(x.dos) === JSON.stringify(draft!.dos);
+  return draft && (life.habits.find((x) => x.on && does(x) && x.when.p === draft.when.p && x.when.key === draft.when.key) ?? life.habits.find((x) => !x.on && does(x)));
 }
 
 function form(key: string) {
@@ -206,7 +206,7 @@ function form(key: string) {
   if (old && !old.on) {
     // Nobody pays twice for the same thing.
     open('Never again', h('div', {},
-      h('p', {}, 'You have said that before. It has been resting since.'),
+      h('p', {}, 'You have said that before. That one is resting.'),
       cards(game, session.life, old),
       h('div', { class: 'row' }, waking(old, () => sheet.close()), h('button', { onclick: () => buy(key) }, 'Write another'))));
     return;
