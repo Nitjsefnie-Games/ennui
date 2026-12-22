@@ -2,13 +2,13 @@ import './view.css';
 import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { finger, LATEST, NAIL, planOf, SPAN, STEP, type Blame, type Card, type Finger } from './hour.ts';
-import { SAY, THINGS, type Understudy } from './rules.ts';
+import { asked, live, SPAN, STEP, waysOf, type Blame, type Evening } from './hour.ts';
+import { SAY, type Understudy } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 const DRAUGHT = ['', 'a sigh', 'a gust', 'a gale'];
-const tenths = (v: unknown) => `${Math.round(Number(v) / 100)}`;
+const tenths = (v: number) => (v / 100).toFixed(1);
 
 const seen = (night: Lived, key: string) => night.seen![`ember.${key}`]!;
 const handUp = (night: Lived, i: number) => seen(night, 'hand')[i] === 'up';
@@ -23,133 +23,150 @@ function draughts(night: Lived) {
 
 export const understudyView: View = {
   ownControls: true,
-  describe: (life) => (state(life).sent ? 'What became of the hour next door.' : 'An hour next door as it would go, and the cards on their wall.'),
+  describe: (life) => (state(life).slipped ? 'What came of the card.' : 'The evening that is coming next door, the evenings in their book, and the cards on their wall.'),
   mount(stage, host) {
-    let [what, at, on] = ['', 300, '' as Finger];
-    const canvas = h('canvas', { 'aria-hidden': 'true' });
-    const strip = h('div', { class: 'strip' }, canvas);
+    /** The evening and the moment under the finger, the habit that is open, and what is changed about it. */
+    let [page, at, open, kind, way] = [-1, 0, 0, '', -1];
+    let drawn = '';
+    const again = () => { drawn = ''; };
+    const strips = h('div', { class: 'strips-next' });
     const now = h('p', { class: 'now', 'aria-live': 'polite' });
-    const move = (by: number) => { at = Math.max(STEP, Math.min(LATEST, at + by)); drawn = ''; };
-    const minute = h('div', { class: 'minute' }, h('button', { 'aria-label': 'Ten seconds earlier', onclick: () => move(-STEP) }, '‹'), now, h('button', { 'aria-label': 'Ten seconds later', onclick: () => move(STEP) }, '›'));
-    const things = h('div', { class: 'things', role: 'group', 'aria-label': 'What to send' });
-    const wall = h('ul', { class: 'wall', 'aria-label': 'Their cards' });
+    const wall = h('div', { class: 'wall' });
     const said = h('div', { class: 'said', role: 'status' });
     const go = h('button', { class: 'do' });
     const tally = h('div', { class: 'tally' });
-    const root = h('div', { class: 'nextdoor' }, strip, minute, things, said, wall, go, tally);
+    const root = h('div', { class: 'nextdoor' }, strips, now, said, wall, go, tally);
     stage.append(root);
-    let drawn = '';
-    const point = (e: PointerEvent) => {
-      const box = canvas.getBoundingClientRect();
-      at = Math.max(STEP, Math.min(LATEST, Math.round((((e.clientX - box.left) / box.width) * SPAN) / STEP) * STEP));
-      drawn = '';
-    };
-    canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); point(e); });
-    canvas.addEventListener('pointermove', (e) => { if (e.buttons) point(e); });
 
     const words = (s: Understudy, b: Blame): string => {
       const say = host.beside()!.say;
       const [id, card] = b.finger.split('.').map(Number) as [number, number];
-      const c = s.wall.find((x) => x.id === id);
+      const c = s.slipped!.wall.find((x) => x.id === id);
       const t = clock(b.at);
       switch (b.why) {
-        case 'refused': {
-          const q = c!.ifs[card - 1]!;
-          return `At ${t} it was asked to ${say(c!.dos[0]!)}, and did not: “${say(q)}”. It was ${say({ ...q, v: b.saw! }).replace(/^.* (is at least|is under) /, '')}.`;
-        }
-        case 'early': return `At ${t} the hand went up, and it was tired and gone when the draught arrived.`;
-        case 'full': return `At ${t} there was a hand round it already, which could not be put there again, and it let go too soon.`;
-        case 'air': return `The hand was round it so often that by ${t} there was no air left in it.`;
+        case 'refused': return `At ${t} it should have been: ${say(c!.dos[0]!)}. But “${say(c!.ifs[card - 1]!)}”.`;
+        case 'early': return `At ${t} the hand went up, and was gone when the draught arrived.`;
+        case 'full': return `At ${t} there was a hand round it already, and it let go too soon.`;
+        case 'air': return `By ${t} there was no air left in the hand.`;
         case 'empty': return `At ${t} a match was struck over an empty dish.`;
         case 'late': return `At ${t} it was fed, and that was not enough.`;
-        case 'nobody': return `At ${t}: ${say({ p: 'ember', key: b.key! }).toLowerCase()}, nobody does anything. There is no card for it.`;
+        case 'nobody': return `At ${t}: ${say({ p: 'ember', key: b.key! }).toLowerCase()}, nobody does anything.`;
       }
     };
 
-    function paint(night: Lived, other: Lived | undefined, s: Understudy) {
+    function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, dots: readonly { at: number }[], cursor: number | undefined) {
       const ratio = Math.min(devicePixelRatio || 1, 2);
       const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
       canvas.width = w * ratio;
       canvas.height = tall * ratio;
       const g = canvas.getContext('2d')!;
       g.scale(ratio, ratio);
-      g.font = '10px sans-serif';
       const x = (t: number) => (t / SPAN) * w;
-      const lane = (n: Lived, top: number, high: number) => {
-        const y = (v: number) => top + high - 14 - (v / 1000) * (high - 34);
-        // Where it is dark.
-        seen(n, 'lit').forEach((v, i) => { if (v === 'out') { g.fillStyle = '#22252b'; g.fillRect(x(i * STEP), top, x(STEP) + 0.5, high - 13); } });
-        // The hand.
-        g.fillStyle = '#d99a5b';
-        for (let i = 0; i < 120; i++) if (handUp(n, i)) g.fillRect(x(i * STEP), top + high - 12, x(STEP) + 0.5, 10);
-        // Draughts: where they set out, and where they arrive.
-        for (const d of draughts(n)) {
-          g.fillStyle = g.strokeStyle = '#3f74a8';
-          g.beginPath(); g.moveTo(x(d.from), top + 10); g.lineTo(x(d.to), top + 10); g.stroke();
-          for (let k = 0; k < d.force; k++) g.fillRect(x(d.to) - 1 - k * 3, top + 4, 2, 13);
-        }
-        for (const [key, colour] of [['wax', '#c89a2b'], ['wick', '#111']] as const) {
-          g.strokeStyle = colour; g.lineWidth = 1.6; g.beginPath();
-          let was = '';
-          seen(n, key).forEach((v, i) => {
-            const dark = String(seen(n, 'lit')[i]);
-            if (dark === 'out' && key === 'wick') g.strokeStyle = '#111';
-            if (i === 0 || was === '') g.moveTo(x((i + 0.5) * STEP), y(v as number)); else g.lineTo(x((i + 0.5) * STEP), y(v as number));
-            was = dark;
-          });
-          g.stroke(); g.lineWidth = 1;
-        }
-      };
-      if (other) {
-        lane(night, 0, tall / 2 - 2); lane(other, tall / 2 + 2, tall / 2 - 2);
-        g.fillStyle = '#5d6470'; g.fillText('as it would have gone', 3, tall / 2 - 16); g.fillText('as it went', 3, tall - 16);
-      } else lane(night, 0, tall);
-      g.fillStyle = 'rgb(179 57 31 / 0.85)';
-      g.fillRect(x(s.sent?.at ?? at) - 1, 0, 2, tall);
-      if (!other) { g.fillStyle = 'rgb(233 231 225 / 0.6)'; g.fillRect(x(LATEST), 0, w, tall); }
+      const y = (v: number) => tall - 9 - (v / 1000) * (tall - 20);
+      const one = x(STEP) + 0.5;
+      seen(n, 'lit').forEach((v, i) => { if (v === 'out') { g.fillStyle = '#22252b'; g.fillRect(x(i * STEP), 0, one, tall); } });
+      g.fillStyle = '#d99a5b';
+      for (let i = 0; i < 120; i++) if (handUp(n, i)) g.fillRect(x(i * STEP), tall - 6, one, 6);
+      for (const d of draughts(n)) {
+        g.fillStyle = '#3f74a8';
+        for (let k = 0; k < d.force; k++) g.fillRect(x(d.to) - 1 - k * 3, 0, 2, 8);
+      }
+      for (const [key, colour] of [['wax', '#c89a2b'], ['wick', '#111']] as const) {
+        g.strokeStyle = colour;
+        g.lineWidth = 1.5;
+        g.beginPath();
+        seen(n, key).forEach((v, i) => g.lineTo(x((i + 0.5) * STEP), y(v as number)));
+        g.stroke();
+      }
+      g.fillStyle = '#b3391f';
+      for (const { at: t } of e.sent) { g.beginPath(); g.moveTo(x(t) - 5, 0); g.lineTo(x(t) + 5, 0); g.lineTo(x(t), 9); g.fill(); g.fillRect(x(t) - 0.5, 0, 1, tall); }
+      for (const d of dots) { g.beginPath(); g.arc(x(d.at), tall - 11, 3.5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#b3391f'; g.lineWidth = 2; g.stroke(); }
+      if (cursor !== undefined) { g.fillStyle = 'rgb(34 37 43 / 0.55)'; g.fillRect(x(cursor) - 1, 0, 2, tall); }
     }
 
     return {
       draw(life) {
         const s = state(life);
-        const print = JSON.stringify([s, what, at, on, canvas.clientWidth]);
+        const print = JSON.stringify([s, page, at, open, kind, way, strips.clientWidth]);
         if (print === drawn) return;
-        drawn = print;
         const beside = host.beside()!;
-        if (what === s.last && !s.sent) what = '';
-        if (!s.sent && on && !(on === NAIL || s.wall.some((c) => on === finger(c.id, 0) || c.ifs.some((_, i) => on === finger(c.id, i + 1))))) on = '';
-        const night = beside.live(planOf(s.hour, s.wall))!;
-        const other = s.sent ? beside.live(planOf(s.hour, s.wall, [s.sent])) : undefined;
-        strip.classList.toggle('told', !!other);
-        minute.hidden = things.hidden = !!s.sent;
-        paint(night, other, s);
-        const i = Math.floor(at / STEP) - 1;
-        const next = draughts(night).find((d) => d.to > at);
-        const last = seen(night, 'force')[i] as number;
-        now.textContent = `${clock(at)} · wick ${tenths(seen(night, 'wick')[i])} · tallow ${tenths(seen(night, 'wax')[i])} · ${handUp(night, i) ? 'a hand is round it' : 'no hand'}, air ${seen(night, 'stale')[i]} · `
-          + (next && next.from <= at ? `${DRAUGHT[next.force]} is on its way, there in ${next.to - at} s` : `the last draught was ${DRAUGHT[last]}${next ? `, the next sets out in ${next.from - at} s` : ''}`);
-        things.replaceChildren(...THINGS.map((t) => h('button', { 'aria-pressed': String(what === t), disabled: t === s.last, onclick: () => { what = t; drawn = ''; } }, t === s.last ? `${SAY[t]} (expected tonight)` : SAY[t]!)));
-        const chip = (c: Card, card: number, say: string) => {
-          const f = finger(c.id, card);
-          return h('button', { 'aria-pressed': String((s.sent?.finger ?? on) === f), class: [card > 0 && 'if', s.fresh.includes(f) && 'fresh', s.sent?.gave.some((b) => b.finger === f) && 'gave'].filter(Boolean).join(' '), disabled: !!s.sent, onclick: () => { on = f; drawn = ''; } }, say);
-        };
-        const scroll = wall.scrollTop;
-        wall.replaceChildren(
-          ...s.wall.map((c) => h('li', {}, chip(c, 0, `${beside.say(c.when)}, ${c.dos.map((d) => beside.say(d)).join(' and ')}`), ...c.ifs.map((q, k) => chip(c, k + 1, beside.say(q))))),
-          h('li', {}, h('button', { 'aria-pressed': String((s.sent?.finger ?? on) === NAIL), class: s.sent?.gave.some((b) => b.finger === NAIL) ? 'gave' : '', disabled: !!s.sent, onclick: () => { on = NAIL; drawn = ''; } }, 'An empty nail: there is no card for it')));
-        wall.scrollTop = scroll;
-        said.replaceChildren(...(s.sent ? [
-          h('p', {}, h('b', {}, { right: 'You were right. The card is yours.', wrong: 'Something gave way, and it was not that. They have seen it too.', none: 'Nothing gave way.' }[s.sent.end])),
-          ...s.sent.gave.map((b) => h('p', {}, words(s, b))),
-          h('p', {}, h('i', {}, !s.next ? 'They sit up over it, and try one card after another.' : { taken: 'They look at the gap on the card, and leave it.', mended: 'They have found something that would have held.', 'given up': 'They have tried everything, and gone to bed.', '': 'They go to bed.' }[s.how])),
+        const chosen = s.wall.find((c) => c.id === open);
+        const done = s.slipped;
+        // Tonight first, then the book, the last evening first.
+        const list = done
+          ? [{ e: done.page < 0 ? s.tonight : s.book[done.page]!, name: 'As it would have gone', wall: s.wall, id: -1 }, { e: done.page < 0 ? s.tonight : s.book[done.page]!, name: done.page < 0 ? 'Tonight, with your card' : 'That evening, with your card', wall: done.wall, id: 0 }]
+          : [{ e: s.tonight, name: 'Tonight', wall: s.wall, id: -1 }, ...s.book.map((e, i) => ({ e, name: s.book.length - i === 1 ? 'Yesterday' : `${s.book.length - i} evenings ago`, wall: s.wall, id: i })).reverse()];
+        if (strips.children.length !== list.length || strips.dataset.of !== `${s.evenings}${!!done}`) {
+          strips.dataset.of = `${s.evenings}${!!done}`;
+          strips.classList.toggle('told', !!done);
+          strips.replaceChildren(...list.map(({ e, name, id }) => {
+            const canvas = h('canvas', { 'aria-hidden': 'true' });
+            const point = (ev: PointerEvent) => {
+              const box = canvas.getBoundingClientRect();
+              [page, at] = [id, Math.max(STEP, Math.min(SPAN - STEP, Math.round((((ev.clientX - box.left) / box.width) * SPAN) / STEP) * STEP))];
+              again();
+            };
+            canvas.addEventListener('pointerdown', (ev) => { canvas.setPointerCapture(ev.pointerId); point(ev); });
+            canvas.addEventListener('pointermove', (ev) => { if (ev.buttons) point(ev); });
+            return h('div', { class: id < 0 && !done ? 'strip tonight' : 'strip' }, h('span', {}, h('b', {}, name), ` ${e.sent.map((v) => `${SAY[v.what]} at ${clock(v.at)}`).join(', ')}`), canvas);
+          }));
+        }
+        // Only once the strips are there do they have a width.
+        drawn = JSON.stringify([s, page, at, open, kind, way, strips.clientWidth]);
+        let told = '';
+        list.forEach(({ e, wall: on, id, name }, i) => {
+          const night = live(beside, e, on);
+          const about = done ? on.find((c) => c.id === done.id) : chosen;
+          const dots = about ? asked(night, e.sent, about) : [];
+          let cursor: number | undefined;
+          if (page === id && at > 0) {
+            const near = dots.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
+            const snap = near && Math.abs(near.at - at) <= 60 ? near : undefined;
+            cursor = snap?.at ?? at;
+            const k = Math.floor(cursor / STEP) - 1;
+            const v = snap ?? { wick: seen(night, 'wick')[k] as number, wax: seen(night, 'wax')[k] as number, stale: seen(night, 'stale')[k] as number, force: seen(night, 'force')[k] as number };
+            told = `${name}, ${clock(cursor)}${snap ? `, ${beside.say(about!.when).toLowerCase()}` : ''}: wick ${tenths(v.wick)}, tallow ${tenths(v.wax)}, air ${v.stale} old, last draught ${DRAUGHT[v.force]}`;
+          }
+          paint(strips.children[i]!.querySelector('canvas')!, night, e, dots, cursor);
+        });
+        now.textContent = told || (done ? '' : chosen ? 'A ring for each time it is asked. Touch one.' : 'Black line: the wick. Yellow: the tallow. Below: the hand. Touch a strip to read it.');
+
+        said.replaceChildren(...(done ? [
+          h('p', {}, h('b', {}, done.end === 'caught' ? `They noticed. It would not have done for ${list[0]!.name === 'x' ? '' : s.book.length - done.page === 1 ? 'yesterday' : `${s.book.length - done.page} evenings ago`}.` : done.end === 'dark' ? `Dark for ${Math.round(done.dark / 60)} minutes.` : 'They did not notice, and it did nothing. It stays on the wall.')),
+          ...done.why.map((b) => h('p', {}, words(s, b))),
+          h('p', {}, h('i', {}, `${done.end === 'nothing' ? '' : 'The card is off the wall again. '}Tonight goes into their book.`)),
         ] : []));
-        go.textContent = s.sent ? 'The next evening' : !what ? 'Choose what comes' : !on ? 'Lay a finger on the card that gives way' : `Send ${SAY[what]} at ${clock(at)}`;
-        go.disabled = s.sent ? !s.next : !what || !on;
+
+        wall.hidden = !!done;
+        if (!done && !chosen) {
+          wall.replaceChildren(...s.wall.map((c) => h('button', { onclick: () => { [open, kind, way] = [c.id, '', -1]; again(); } },
+            `${beside.say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${beside.say(q)}, `)), c.dos.map((d) => beside.say(d)).join(' and '))));
+        } else if (!done && chosen) {
+          const ways = waysOf(beside, s.tonight, s.wall, chosen).map((v, i) => ({ ...v, i }));
+          const kindOf = (v: (typeof ways)[number]) => {
+            if (v.card === 0) return ['when', 'another when …'];
+            if (v.card > 0 && v.draft.ifs.length < chosen.ifs.length) return [`-${v.card}`, `without “${beside.say(chosen.ifs[v.card - 1]!)}”`];
+            const c = v.draft.ifs[v.card > 0 ? v.card - 1 : v.draft.ifs.length - 1]!;
+            return [`${v.card}${c.key}${c.op}`, `${v.card > 0 ? 'rather ' : ''}${beside.say(c).replace(/(is at least|is under|is) .*$/, '$1')} …`];
+          };
+          const valueOf = (v: (typeof ways)[number]) => (v.card === 0 ? beside.say(v.draft.when) : beside.say(v.draft.ifs[v.card > 0 ? v.card - 1 : v.draft.ifs.length - 1]!).replace(/^.*?(is at least|is under|is) /, ''));
+          const kinds = new Map(ways.filter((v) => !v.draft.ifs.some((c) => c.key === 'hand')).map((v) => kindOf(v) as [string, string]));
+          const these = ways.filter((v) => kindOf(v)[0] === kind);
+          const pick = (label: string, options: [string, string][], value: string, set: (v: string) => void) => h('select', { 'aria-label': label, onchange: (ev: Event) => { set((ev.target as HTMLSelectElement).value); again(); } },
+            ...options.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
+          wall.replaceChildren(
+            h('button', { class: 'back', onclick: () => { open = 0; again(); } }, '‹ ', `${beside.say(chosen.when)}, ${[...chosen.ifs, ...chosen.dos].map((c) => beside.say(c)).join(', ')}`),
+            pick('What to change', [['', 'change one card …'], ...kinds], kind, (v) => { kind = v; way = ways.find((x) => kindOf(x)[0] === v)?.i ?? -1; }),
+            ...(these.length > 1 ? [pick('To what', these.map((v) => [String(v.i), valueOf(v)]), String(way), (v) => { way = Number(v); })] : []));
+        }
+        go.textContent = done ? 'The next evening' : !chosen ? 'Choose a card of theirs' : way < 0 ? 'Change one thing about it' : 'Slip it in';
+        go.disabled = !done && (!chosen || way < 0);
         go.onclick = () => {
-          if (s.sent) { host.deed('on'); on = ''; } else host.deed('send', { what, at: String(at), card: on });
-          drawn = '';
+          if (done) host.deed('on'); else host.deed('slip', { habit: String(open), way: String(way) });
+          [page, at, open, kind, way] = [-1, 0, 0, '', -1];
+          again();
         };
-        tally.textContent = `Evening ${s.hours + 1} · cards you took: ${s.mine} · holes they closed: ${s.theirs}`;
+        tally.textContent = `Evening ${s.evenings + 1} · dark ${s.won} times, ${Math.round(s.dark / 60)} minutes · noticed ${s.caught} times`;
       },
       destroy() { root.remove(); },
     };
