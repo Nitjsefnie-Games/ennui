@@ -1,3 +1,4 @@
+import type { Variant } from '../../core/vary.ts';
 import type { Beside, Habit, HabitDraft, Lived, Plan, Tick, Value } from '../../core/types.ts';
 
 /** How long one visit is told for, and how far apart two moments of it are: as far as two beats next door. */
@@ -6,10 +7,14 @@ export const STEP = 10;
 /** The last moment at which something can be sent, so that there is time for it to have a consequence. */
 export const LATEST = 900;
 
-/** Which hour it is, and what is on the wall. */
+/** Which hour it is, next door. */
 export interface Hour {
   seed: number;
   age: Tick;
+}
+/** An hour, and who came in it. */
+export interface Evening extends Hour {
+  sent: Sent[];
 }
 
 /** A finger on the wall: a habit, and one of its ifs from 1 on, or 0 for what is left of it without them. `-1.0` is the empty nail. */
@@ -108,27 +113,51 @@ export function blame(without: Lived, night: Lived, sent: Tick, habits: readonly
   return found;
 }
 
-/** Whether what a card asks was sometimes so in this hour and sometimes not, which is all that makes it worth a finger. */
-function divides(night: Lived, { ifs }: HabitDraft): boolean {
-  const c = ifs.at(-1)!;
-  const yes = at(night, c.key).filter((v) => (c.op === 'atLeast' ? (v as number) >= (c.v as number) : (v as number) < (c.v as number))).length;
-  return yes >= 25 && yes <= 100;
+/** How many looks longer than otherwise it stayed dark at a stretch. */
+export function darkFor(without: Lived, night: Lived): number {
+  const before = isDark(without);
+  let [best, n] = [0, 0];
+  isDark(night).forEach((dark, i) => { best = Math.max(best, (n = dark && !before[i] ? n + 1 : 0)); });
+  return best;
+}
+/** So many looks of darkness, and it was worth slipping a card in for. */
+export const DARK = 12;
+
+export const live = (beside: Beside, e: Evening, wall: readonly Card[]): Lived => beside.live(planOf(e, wall, e.sent))!;
+
+/** Every wall that differs from this one by a single card of one habit. */
+export const waysOf = (beside: Beside, e: Evening, wall: readonly Card[], h: Card): Variant[] => [...beside.variants(planOf(e, wall, e.sent), h)];
+export const withWay = (wall: readonly Card[], id: number, draft: HabitDraft): Card[] => wall.map((x) => (x.id === id ? { ...draft, id } : x));
+
+/** Whether some card could be slipped in that nobody would notice, and that would make it dark this evening. */
+export function opens(beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[]): boolean {
+  const was = live(beside, tonight, wall);
+  const before = book.map((e) => live(beside, e, wall));
+  // Whatever makes it dark for long has to do with the match, or else with what the match is struck over.
+  const order = ['dark', 'low', 'smoke', 'draught', 'door'];
+  for (const h of wall.toSorted((a, b) => order.indexOf(a.when.key) - order.indexOf(b.when.key)))
+    for (const { draft } of waysOf(beside, tonight, wall, h)) {
+      const next = withWay(wall, h.id, draft);
+      if (darkFor(was, live(beside, tonight, next)) >= DARK && book.every((e, i) => holds(before[i]!, live(beside, e, next)))) return true;
+    }
+  return false;
 }
 
-/** Cards that somebody who is pleased with themselves might add, in an hour in which they did no harm. */
-export function ideas(beside: Beside, hour: Hour, habits: readonly Card[], roll: (salt: number, n: number) => number, tries = 40): Card[] | undefined {
-  const plan = planOf(hour, habits);
-  const without = beside.live(plan)!;
-  // Whoever has few cards yet gets the next.
-  const [h] = habits.filter((x) => x.ifs.length < 2 && !x.when.key.startsWith('brim')).toSorted((a, b) => a.ifs.length * 10 + roll(100 + a.id, 9) - b.ifs.length * 10 - roll(100 + b.id, 9));
-  if (!h) return undefined;
-  const ways = beside.variants(plan, h).filter((v) => v.card === -1 && !['lit', 'flame'].includes(v.draft.ifs.at(-1)!.key) && divides(without, v.draft));
-  for (let i = 0; i < Math.min(tries, ways.length); i++) {
-    const [way] = ways.splice(roll(200 + i, ways.length), 1);
-    const next = habits.map((x) => (x === h ? { ...way!.draft, id: h.id } : x));
-    if (holds(without, beside.live(planOf(hour, next))!)) return next;
-  }
-  return undefined;
+/** What there was to see each time a habit was asked, just before it did anything. */
+export function asked(night: Lived, sent: readonly Sent[], h: Card): { at: Tick; wick: number; wax: number; stale: number; force: number }[] {
+  return night.heard!.filter((x) => x.key === h.when.key).map(({ at: t }) => {
+    const when = t - night.from;
+    const i = lookAt(night, t);
+    const now = (key: string) => {
+      const list = at(night, key) as number[];
+      const [was, before] = [list[Math.max(0, i - 1)]!, list[Math.max(0, i - 2)]!];
+      // A flame that a draught has put out burnt no more in that beat.
+      const burnt = h.when.key !== 'dark' || sent.some((x) => x.at === when);
+      const slope = was - before;
+      return burnt && Math.abs(slope) < 50 ? Math.max(0, was + slope) : was;
+    };
+    return { at: when, wick: now('wick'), wax: now('wax'), stale: h.when.key === 'dark' ? 0 : now('stale'), force: at(night, 'force')[i] as number };
+  });
 }
 
 export const plainly = (habits: readonly (Habit | HabitDraft)[]): Card[] =>
