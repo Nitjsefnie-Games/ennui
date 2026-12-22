@@ -116,7 +116,7 @@
 }
 /* A short screen: everything a little smaller before anything has to be scrolled. */
 @media (max-height: 780px) and (max-width: 47.99rem) {
-  [data-pastime='bazaar'] > header button, [data-pastime='bazaar'] > header .mood { min-height: 36px; }
+  [data-pastime='bazaar'] > header button { min-height: 36px; }
   [data-pastime='bazaar'] > .voice { height: 5.2rem; font-size: 0.9rem; line-height: 1.26; }
   [data-pastime='bazaar'] > .voice.long { min-height: 5.2rem; }
   [data-pastime='bazaar'] .far { min-height: 0; }
