@@ -89,6 +89,13 @@ export interface Pastime<S = unknown> {
   gives?: Readonly<Record<string, (s: S) => unknown>>;
   /** What other pastimes may send here through `ctx.send`. */
   takes?: Readonly<Record<string, (s: S, n: number, ctx: Ctx) => void>>;
+  /** How it goes here, so that one stretch of time can be held against another. */
+  fares?: {
+    /** How well it goes at this moment, 0 … 1000. It never tells the player a number. */
+    read(s: S): number;
+    /** A sentence about a stretch of time that went this well on average. */
+    say(mean: number): string;
+  };
 }
 
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';
