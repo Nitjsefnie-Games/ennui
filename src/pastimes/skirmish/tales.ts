@@ -6,6 +6,8 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   'kept-hat': { say: [() => 'Somebody is sitting by the wall already, in a hat of yours. They have come round to your side, some time ago.'] },
   'kept-night': { say: [(d) => `You remember how they stood, ${d.as}, and what each of them had been told. These have never heard of it.`] },
   begin: { say: [(d) => `Somebody else has seen the light. ${d.who} has come up to stand in front of it.`] },
+  plan: { say: [() => 'While an old visit is gone through nobody new comes, and your habits keep their hands in their pockets.'] },
+  absent: { say: [(d) => `There is nobody called ${d.who} in the Hamlet. ${d.who} stands here all the same, and has asked you not to bring it up.`] },
   'new-onion': { say: [() => 'There is a figure at the edge of the light, with an onion on a stick. It does not look like a visit.'] },
   'new-boot': { say: [() => 'Another banner. A boot. They are standing on one leg each, and you will see why.'] },
   'new-ladle': { say: [() => 'A ladle on a pole. These ones stand close together and do not seem to mind.'] },
@@ -84,6 +86,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     say: [
       (d) => `Everybody stood as on ${d.night}. The ones with ${d.banner} remembered it as well, and had thought of something.`,
       (d) => `It was ${d.night} again, for everybody but the ones with ${d.banner}, who had used the time.`,
+      (d) => `The ones with ${d.banner} knew ${d.night} by heart. There are other nights, which they have not thought about for longer.`,
     ],
   },
   blown: {
@@ -91,6 +94,9 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     say: [
       (d) => `Somebody with ${d.banner} walked up to the candle, bent down and blew. It said good night.`,
       () => 'One of them simply walked past everybody. Nobody had been told to mind.',
+      () => 'Somebody came in, put the candle out and left again. They had wiped their feet.',
+      (d) => `The ones with ${d.banner} have been, and have put the candle out. They closed the door behind them.`,
+      () => 'One of them walked in, and blew, and stood there for a while in the dark as if there ought to be more to it.',
       () => 'It got to the candle, and looked back to see whether anybody was watching. Then it blew.',
     ],
   },

@@ -45,7 +45,7 @@ const DIM = 200;
 /** Raids that count for how things are going. */
 const LATELY = 4;
 /** Seconds after a change by hand in which no habit touches anything. The world gives it a lull longer. */
-const BUSY = 30;
+export const BUSY = 30;
 /** Seconds an old visit that somebody has opened holds everybody off, unless a hand moves again. */
 const PLAN = 180;
 /** Nights that come to mind, and nights that a habit can still call. */
@@ -505,6 +505,10 @@ function arrive(s: Skirmish, ctx: Ctx) {
   s.until = ctx.now + (here(ctx) ? (rushed ? READY : PATIENCE) : 1);
   if (s.clans.length > 1) ctx.first('sense', 'banner');
   s.ready = false;
+  // They were asked to come once, and nobody has told them that they are dead, or have moved away.
+  const folk = watched ? ctx.world<readonly Person[]>('people', []) : [];
+  const gone = folk.length > 0 && s.people.find((p) => p.trait in BENT_SAY && p.trait !== 'goat' && p.trait !== 'stranger' && !folk.some((q) => q.name === p.name));
+  if (gone && ctx.first('rule', 'stays')) ctx.tell('absent', 8, { who: gone.name });
   ring(s, ctx);
 }
 
@@ -1169,7 +1173,10 @@ export const skirmish: Pastime<Skirmish> = {
       say: 'go through it again{of}', handOnly: true, light: true, slots: [{ name: 'of', options: () => [] }],
       can: (s, args) => (args.of ? !!clanOf(s, args.of as Banner)?.past : !!s.plan),
       act(s, args, ctx) {
-        if (args.of) [s.plan, s.hand, s.ready] = [args.of as Banner, ctx.now + PLAN, false];
+        if (args.of) {
+          [s.plan, s.hand, s.ready] = [args.of as Banner, ctx.now + PLAN, false];
+          if (ctx.first('rule', 'plan')) ctx.tell('plan', 6);
+        }
         else close(s, ctx);
         return true;
       },

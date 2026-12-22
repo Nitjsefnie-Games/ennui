@@ -5,17 +5,19 @@ import type { View } from '../../ui/view.ts';
 import { emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { against, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { against, BUSY, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THINGS, type Banner } from './words.ts';
 
 const state = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
 const capital = (x: string) => x[0]!.toUpperCase() + x.slice(1);
-/** Milliseconds of half a beat. */
+/** Milliseconds of half a beat, and of one in a fight whose end is known already. */
 const HALF = 500;
+const KNOWN = 190;
 /** Seconds of peace left under which a hand that moves asks for more. */
 const HOLD = 150;
 /** As in the style sheet: a phone with the bars of its browser. */
-const SHORT = '(max-width: 59.99rem) and (max-height: 50rem)';
+const NARROW = '(max-width: 59.99rem)';
+const SHORT = `${NARROW} and (max-height: 50rem)`;
 
 const sayOrder = ({ if: check, do: then, if2, do2, else: otherwise }: Order) =>
   (check === 'always' ? capital(ACT_SAY[then]) : `If ${CHECK_SAY[check]}, ${ACT_SAY[then]}, ${if2 && do2 ? `or if ${CHECK_SAY[if2]}, ${ACT_SAY[do2]}, ` : ''}otherwise ${ACT_SAY[otherwise]}`);
@@ -23,7 +25,7 @@ const standing = (a: readonly Spot[], b: readonly Spot[]) => JSON.stringify(a.fi
   && a.every((p, i) => p.on === (b[i]?.on ?? false));
 
 /** All of a state that the cloth and what is beside it are drawn from. */
-const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready]);
+const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready, s.plan]);
 
 /** While there is only one band, both sides are shown card against card. */
 const first = (s: Skirmish) => s.clans.length < 2;
@@ -140,8 +142,16 @@ export const skirmishView: View = {
     const now = () => state(host.life());
     const pastOf = (s: Skirmish): Past | null => (pinned && clanOf(s, pinned)!.past) ?? (s.phase === 'edge' ? null : lastOf(s));
     /** What is going on cannot be changed. What has been can. */
+    /** Whether habits wait for whoever is at the edge of the light, and a hand is in their way. */
+    const minded = (life: Life) => {
+      const s = state(life);
+      return s.phase === 'edge' && life.now < s.hand + BUSY && life.habits.some((x) => x.on && x.when.p === 'skirmish' && x.when.key === 'edge');
+    };
+    let hand = false;
     const live = (s: Skirmish) => s.phase === 'fight' && !pinned;
     const max = () => (scene ? scene.frames.length - 1 : 0);
+    /** What the page has said the end of, or what a habit saw to, is not worth walking through. */
+    const pace = () => (scene?.other || pinned || now().ready ? KNOWN : HALF);
 
     function lay(s: Skirmish): Scene {
       const past = pastOf(s);
@@ -205,7 +215,7 @@ export const skirmishView: View = {
       host.deed('tell', { who: `s${chosen.seat}`, what });
       update(host.life());
       // From the moment looked at it goes on as it would have gone.
-      if (scene!.turns.length > 0 && t > 0.5) running = performance.now() - Math.max(0, Math.min(t, max()) - 1.5) * HALF;
+      if (scene!.turns.length > 0 && t > 0.5) running = performance.now() - Math.max(0, Math.min(t, max()) - 1.5) * pace();
     };
     const place = (to: string) => {
       if (!('seat' in chosen)) return;
@@ -318,6 +328,13 @@ export const skirmishView: View = {
         const far = trail(k, max());
         return [svg('path', { d: far, class: 'yet', stroke: colour }), svg('path', { d: '', class: 'done', stroke: colour, 'data-who': k })];
       }));
+      // The way of every shoe that is thrown at yours is there to be seen before it is thrown.
+      lines.append(...scene!.turns.flatMap((x) => {
+        if (x.act !== 'throw' || x.fate === 'nothing' || x.who < seats.length) return [];
+        const from = scene!.frames[2 * x.beat + 1]![x.who]!;
+        const to = x.fate === 'hit' ? scene!.frames[2 * x.beat + 1]![x.to]!.y : DEEP - 1;
+        return [svg('path', { d: `M${from.x * 10 + 5} ${from.y * 10 + 7}V${to * 10 + (x.fate === 'candle' ? 4 : 5)}m-1.4-2l1.4 2 1.4-2`, class: 'shoe' })];
+      }));
       const knots = scene!.frames.slice(1).flatMap((f, i) => f.flatMap((p, k) => {
         const before = scene!.frames[i]![k]!;
         return (p.down > 0 && before.down === 0) || (p.gone && !before.gone) ? [h('i', { class: p.ours ? 'ours' : 'theirs', style: `left:${((i + 1) / max()) * 100}%` })] : [];
@@ -405,7 +422,7 @@ export const skirmishView: View = {
       if (list) {
         // Both cards stay in sight: it goes over the thread, or under the card where that is too little, and only then over the cloth.
         const short = matchMedia(SHORT).matches;
-        if (short && list.offsetHeight > 110) list.classList.add('long');
+        if (matchMedia(NARROW).matches && list.offsetHeight > 110) list.classList.add('long');
         const under = card.querySelector<HTMLElement>('.says')!;
         const top = under.offsetTop + under.offsetHeight;
         const fits = !short && list.offsetHeight > thread.offsetHeight + 6 && list.offsetHeight <= innerHeight - card.getBoundingClientRect().top - top;
@@ -420,7 +437,7 @@ export const skirmishView: View = {
       const all = s.clans.filter((c) => c.past && !(c.past.id === lastOf(s)?.id && s.phase === 'fight'));
       flags.hidden = s.clans.length < 2;
       const shown = pinned ?? '';
-      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, against(s, c.past!)]), pinned, s.phase, s.banner]);
+      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, against(s, c.past!)]), pinned, s.phase, s.banner, s.plan]);
       if (flags.dataset.say === say) return;
       flags.dataset.say = say;
       const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
@@ -432,7 +449,7 @@ export const skirmishView: View = {
           update(host.life());
         } }, ...inside);
       flags.replaceChildren(
-        flag('', `now ${s.phase}`, s.phase === 'edge' ? `At the edge of the light: ${s.dark ? 'somebody' : BANNER_SAY[s.banner]}` : 'Back to now', ...(s.dark ? [] : [emblem(s.banner)]), 'now'),
+        flag('', `now ${s.phase}`, s.plan ? 'Back to now. Until then nobody comes, and no habit does anything here' : s.phase === 'edge' ? `At the edge of the light: ${s.dark ? 'somebody' : BANNER_SAY[s.banner]}` : 'Back to now', ...(s.dark || s.plan ? [] : [emblem(s.banner)]), s.plan ? 'now can wait' : 'now'),
         ...all.map((c) => {
           const ok = against(s, c.past!);
           return flag(c.banner, ok ? 'holds' : 'fails', `${capital(BANNER_SAY[c.banner])}: as you stand now, ${ok ? 'that visit would come to nothing' : 'that visit would go badly'}`, emblem(c.banner));
@@ -448,6 +465,7 @@ export const skirmishView: View = {
 
     function update(life: Life) {
       last = life;
+      hand = minded(life);
       const s = state(life);
       const past = lastOf(s);
       if (past && past.id !== fightSeen) {
@@ -480,7 +498,7 @@ export const skirmishView: View = {
         el.disabled = live(s) || !who || s.people.length < 2;
         put(el, 'aria-label', `Put ${who ?? 'nobody'} in row ${Number(el.dataset.to![2]) + 1}, place ${Number(el.dataset.to![1]) + 1}`);
       }
-      write(verdict, live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : '') : !scene.other ? (scene.cause?.say ?? (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : 'They went home, and the candle is still burning.'))
+      write(verdict, live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : minded(life) ? 'As long as your hand is at it, your habits leave this to you.' : '') : !scene.other ? (scene.cause?.say ?? (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : 'They went home, and the candle is still burning.'))
         : scene.held ? (pastOf(s)?.far ? 'Like this, theirs would go out.' : 'Like this, the candle would still be burning.') : `Not like this either. ${scene.cause?.say ?? 'Both candles would still be burning.'}`);
       verdict.classList.toggle('bad', !live(s) && !scene.other && !!scene.cause);
       verdict.classList.toggle('good', !live(s) && !!pastOf(s) && !pastOf(s)!.far && scene.held);
@@ -518,11 +536,11 @@ export const skirmishView: View = {
           const old = last && state(last);
           const s = state(life);
           // Every second is a new life. Only what is on the cloth has to be laid out again.
-          if (!old || said(old) !== said(s)) update(life);
+          if (!old || said(old) !== said(s) || hand !== minded(life)) update(life);
           else last = life;
         }
         if (running) {
-          t = Math.min(max(), (performance.now() - running) / HALF);
+          t = Math.min(max(), (performance.now() - running) / pace());
           if (t >= max()) running = 0;
           pose();
           if (Math.floor(t * 4) % 2 === 0 || !running) drawCard();
