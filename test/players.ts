@@ -343,7 +343,11 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
       send({ do: 'write', habit: trial.was }, `put “${trial.was.name}” back`);
     trial = undefined;
     const signals = met(life, 'signal').filter((x) => life.pastimes[x.p]);
-    const deeds = met(life, 'deed').filter((d) => life.pastimes[d.p] && !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly);
+    // As in the editor: a word that was kept from another life can be known before there is anything to choose for it.
+    const deeds = met(life, 'deed').filter(({ p, key }) => {
+      const { handOnly, slots = [] } = life.pastimes[p] ? game.pastimes.get(p)!.deeds[key]! : { handOnly: true };
+      return !handOnly && slots.every((slot) => slot.options(life.pastimes[p]!.s, true).length > 0);
+    });
     if (life.ennui >= BLANK_COST && mix(seed, life.now, 1) % 3 === 0) {
       const when = signals[mix(seed, life.now, 2) % signals.length]!;
       const own = deeds.filter((d) => d.p === when.p);
