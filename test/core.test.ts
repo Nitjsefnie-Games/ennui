@@ -54,23 +54,27 @@ test('a pastime can tell when a habit was last written', () => {
   expect(written()).toBe(60);
 });
 
-test('thirty days away catch up quickly, with everything open', () => {
+// A life holds five of them. What only later lives are dealt is measured in one that has as much of it as can be.
+const later = pastimes.filter((p) => p.later);
+const dealt = [pastimes.filter((p) => !p.later), ...(later.length > 0 ? [[...pastimes.slice(0, 2), ...later, ...pastimes.slice(2)].slice(0, 5)] : [])];
+test.each(dealt.map((all) => [all.map((p) => p.no).join(', '), all] as const))('thirty days away catch up quickly, with pastimes %s open', (_, all) => {
+  const game = createGame(all.map((p) => ({ ...p, later: false })));
   let start = playsWell(game, game.begin(3), 1500);
   // Nobody plays that long for a test: each finished pastime opens the next, and is then taken for unfinished again.
-  for (const p of pastimes.slice(Object.keys(start.pastimes).length)) {
-    const deal = pastimes.map((x) => x.id).slice(0, pastimes.indexOf(p));
+  for (const p of all.slice(Object.keys(start.pastimes).length)) {
+    const deal = all.map((x) => x.id).slice(0, all.indexOf(p));
     const last = deal.at(-1)!;
     const done = { ...start, deal, pastimes: { ...start.pastimes, [last]: { ...start.pastimes[last]!, folded: true } } };
     start = playsWell(game, game.step(done, { do: 'return' }), start.now + 300);
     start.pastimes[last]!.folded = false;
   }
-  expect(Object.keys(start.pastimes)).toEqual(pastimes.map((p) => p.id));
+  expect(Object.keys(start.pastimes)).toEqual(all.map((p) => p.id));
   const took = [1, 2, 3].map(() => {
     const before = performance.now();
     game.step(start, { do: 'pass', to: start.now + 30 * DAY });
     return Math.round(performance.now() - before);
   });
-  console.log(`thirty days: ${took.join(', ')} ms`);
+  console.log(`thirty days of ${all.map((p) => p.no).join(', ')}: ${took.join(', ')} ms`);
   // A phone is about four times slower than the machine this runs on, and has two seconds.
   expect(Math.min(...took)).toBeLessThan(500);
 });
