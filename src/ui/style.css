@@ -111,6 +111,7 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .card.held { box-shadow: 0 4px 14px rgb(0 0 0 / 0.6); position: relative; z-index: 1; }
 .behind { margin: 0 0 1em; }
 .behind .note { margin: 0 0 4px; }
+.behind .note:empty { display: none; }
 .sheet .behind .card { width: 100%; margin-left: 0; background: #e9dcc4; color: #2b1d10; border: 0 solid #b08d57; border-left-width: 6px; border-radius: 6px; text-align: left; }
 .sheet .behind .card.if { border-color: #6f8a96; }
 .sheet .behind .card.do { border-color: #a5502d; }
@@ -135,6 +136,7 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed .row { margin: 8px 0 2px; }
 .asleep { border: 1px dashed var(--edge); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .asleep p { margin: 0; }
+.asleep div + div:not(.row) { margin-top: 10px; }
 .asleep .row { margin: 6px 0 0; }
 .card .lost { color: #9c3a1c; }
 .habit > summary .lost { color: #f08a6c; }

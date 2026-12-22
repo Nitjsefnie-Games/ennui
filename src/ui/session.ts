@@ -21,8 +21,8 @@ export class Session {
   left: Life | undefined;
   /** Up to which moment the player has looked through the words for habits, once they have looked at all. */
   read: Tick | undefined;
-  /** The habits that were last laid to rest together, and still rest. */
-  laid: readonly number[] = [];
+  /** Habits that were laid to rest together, by their ids, the last of them first. */
+  laid: readonly (readonly number[])[] = [];
   /** The life before this one, until something has been done in this one. */
   ended: Ended | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
@@ -75,18 +75,19 @@ export class Session {
 
   /** Lays habits to rest, all at once. */
   lay(ids: readonly number[]): void {
-    this.laid = ids.filter((id) => this.send({ do: 'rest', id, on: false }));
+    const now = ids.filter((id) => this.send({ do: 'rest', id, on: false }));
+    this.laid = [now, ...this.asleep().map((all) => all.map((x) => x.id).filter((id) => !now.includes(id)))].filter((all) => all.length > 0);
   }
 
-  /** Those of them that rest still: some may have been woken or forgotten since. */
-  asleep(): Habit[] {
-    return this.life.habits.filter((x) => !x.on && this.laid.includes(x.id));
+  /** Those that rest still, by when they were laid to rest: some may have been woken or forgotten since. */
+  asleep(): Habit[][] {
+    return this.laid.map((ids) => this.life.habits.filter((x) => !x.on && ids.includes(x.id))).filter((all) => all.length > 0);
   }
 
-  /** Wakes them all again, or as many as there is room for. The others stay together. */
-  wake(): void {
-    for (const { id } of this.asleep()) this.send({ do: 'rest', id, on: true });
-    this.laid = this.asleep().map((x) => x.id);
+  /** Wakes habits again, or as many of them as there is room for. */
+  wake(all: readonly Habit[]): void {
+    for (const { id } of all) this.send({ do: 'rest', id, on: true });
+    this.laid = this.asleep().map((rest) => rest.map((x) => x.id));
   }
 
   /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */

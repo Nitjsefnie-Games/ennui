@@ -1000,7 +1000,7 @@ export const cipher: Pastime<Cipher> = {
 
   senses: {
     about: { say: 'the one it is about', read: (s) => meaning(s).w, show: sayWord, options: words([option('all', 'everybody'), UNREAD], things) },
-    also: { say: 'what it says after that', read: (s) => afterThat(s), show: sayWord, options: words([option('none', 'nothing more'), UNREAD], doings) },
+    also: { say: 'what it says after that', read: (s) => afterThat(s), show: (v) => (v === 'none' ? 'nothing more' : sayWord(v)), options: words([option('none', 'nothing more'), UNREAD], doings) },
     does: { say: 'what they are to do', read: (s) => meaning(s).d, show: sayWord, options: words([option('name', 'only a name'), UNREAD], doings) },
     whom: { say: 'the one it is done to', read: (s) => meaning(s).o, show: sayWord, options: words([option('none', 'nobody'), UNREAD], things) },
     unread: {

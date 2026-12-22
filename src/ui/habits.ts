@@ -12,7 +12,7 @@ import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { wantsThanks } from '../twists/thanks.ts';
 import { asleep, spared } from './together.ts';
 import { lostCards, sayIdle } from './why.ts';
-import { capital, nameIn, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
+import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
 import { sayAsked, sayAskedShort, sayWorth, sayWorthShort, twoStrips, weighAll, type Book } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
@@ -38,7 +38,6 @@ export function sayCard(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs
   const check = habit.ifs[at - 1];
   if (check) return sayIf(game, check);
   const deed = habit.dos[at - habit.ifs.length - 1];
-  if (deed && !life.pastimes[deed.p]) return 'something you have no words for yet';
   return deed ? sayDo(game, deed, life.pastimes[deed.p]?.s) : '';
 }
 
@@ -202,9 +201,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (!at || !then || !asked) return;
     at.row.classList.toggle('good', w?.better === -1);
     at.row.classList.toggle('harm', w?.better === 1);
-    at.line.textContent = quoted([w ? sayWorthShort(then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' '));
+    at.line.textContent = quoted([w ? sayWorthShort(game, then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' '));
     const since = life.habits.find((x) => x.id === id)!.made >= session.night()!.to;
-    at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w, then.dos[0]!.p) : '',
+    at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w) : '',
       h('p', { class: 'note' }, sayAsked(game, life, then, asked, book.why), since && ' You have rewritten it since.'));
   };
   /** The few that matter most, by name. */
@@ -483,7 +482,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }, 'deed', sayDeed(game, c)),
       ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]!.s, true).map((o) => [o.value, o.say]),
-        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? c.args[slot.name] : 'nothing to choose')),
+        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]!.s) : 'nothing to choose')),
       draft.dos.length > 1 && drop(draft.dos, i), note(c));
   }
 
