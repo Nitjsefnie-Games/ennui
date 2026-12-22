@@ -2,7 +2,7 @@ import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { edits, hints, MANNERS, missing, play, wrongs, type Manner, type Run } from './player.ts';
+import { edits, MANNERS, missing, play, wrongs, type Manner, type Run } from './player.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
@@ -78,7 +78,7 @@ function unattended(list: readonly Pastime[], life: Life, seconds: number) {
     beat(s, ctx) {
       const ticks = p.beat(s, ctx);
       const here = seen.get(p.id)!;
-      here.sum += (hints.get(p.id)?.fares?.(s) ?? 0) * ticks;
+      here.sum += (p.fares?.read(s) ?? 0) * ticks;
       here.ticks += ticks;
       return ticks;
     },
@@ -99,7 +99,7 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   const judge = (life: Life) => {
     const { after, wrong, fares } = unattended(list, life, LIMITS.judged);
     const acts = new Map(after.habits.map((h) => [h.id, h.done - (life.habits.find((x) => x.id === h.id)?.done ?? 0)]));
-    return { well: hints.get(id)?.fares ? fares(id) : 0 - wrong, acts };
+    return { well: game.pastimes.get(id)!.fares ? fares(id) : 0 - wrong, acts };
   };
   const fresh = judge(full).well;
   const { after: left } = unattended(list, full, LIMITS.alone * DAY);

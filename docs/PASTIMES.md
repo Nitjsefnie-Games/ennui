@@ -12,8 +12,8 @@ A pastime is one folder, `src/pastimes/<id>/`:
   the DOM types.
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
-- `hint.ts`, for the boredom test alone, implements `Hint` from `src/pastimes/hint.ts`: `fares` says how well things go
-  there, and `play` what somebody good at it would do, when trying everything on offer in turn is no way to play it.
+- `hint.ts`, for the boredom test alone, implements `Hint` from `src/pastimes/hint.ts`: what somebody good at it would do,
+  when trying everything on offer in turn is no way to play it.
 
 It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, and, when it gives other
 pastimes something, `src/pastimes/gifts.ts`. `test/contract.test.ts` then covers it. `src/pastimes/ember/` is the
@@ -95,7 +95,7 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
 - **Never done by hand** lists deeds that no player had a use for. A deed only a habit does is fine; one that nobody
   does needs a reason to exist.
 - **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
-  the gap it gave up in: either the crack is hidden too well or the pastime needs a `play` hint.
+  the gap it gave up in: either the crack is hidden too well or the pastime needs a hint.
 
 ## Before it is ready
 

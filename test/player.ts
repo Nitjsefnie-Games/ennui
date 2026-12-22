@@ -91,7 +91,7 @@ export interface Run {
   before: Record<string, Life>;
 }
 
-export const hints = new Map<string, Hint<unknown>>();
+const hints = new Map<string, Hint<unknown>>();
 for (const { id } of pastimes)
   if (existsSync(new URL(`../src/pastimes/${id}/hint.ts`, import.meta.url)))
     hints.set(id, ((await import(`../src/pastimes/${id}/hint.ts`)) as { hint: Hint<unknown> }).hint);
@@ -274,7 +274,7 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
     const place = life.pastimes[c.p]!;
     const hint = hints.get(c.p);
     const why = ` on ${c.key}`;
-    if (hint?.play) {
+    if (hint) {
       const d = hint.play(place.s, game.look(life, c.p), c);
       return !!d && hand({ p: c.p, ...d }, why);
     }
@@ -317,7 +317,7 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
     }
     if (run.attention - fresh < manner.curiosity) return false;
     for (const id of open()) {
-      const d = hints.get(id)?.play?.(life.pastimes[id]!.s, game.look(life, id));
+      const d = hints.get(id)?.play(life.pastimes[id]!.s, game.look(life, id));
       if (d && hand({ p: id, ...d }, '')) return true;
     }
     const way = ways.find((o) => !wayBack.has(name(o)));
@@ -407,7 +407,7 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
     const next = Math.min(...open().map((id) => life.pastimes[id]!.next));
     const to = Math.min(until.now ?? Infinity, acted ? life.now + HAND : Math.max(life.now + HAND, Math.min(next, life.now + LOOK)));
     run.attention += to - life.now;
-    send({ do: 'pass', to }, '');
+    send({ do: 'pass', to, here: true }, '');
   }
   run.life = life;
   run.undone = met(life, 'deed').filter((d) => !done.has(name(d)) && !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly).map(name);
