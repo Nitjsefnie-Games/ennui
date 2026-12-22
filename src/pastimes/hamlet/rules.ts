@@ -197,7 +197,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const days = age(s, p);
   if (p.name === s.soul) {
     // The last return waits until there is somewhere to ask for.
-    s.memory.due = Math.max(s.day + 18, s.memory.granted >= 2 ? 176 : 0);
+    s.memory.due = Math.max(s.day + 18, s.memory.granted >= 2 ? 144 : 0);
     s.memory.asking = false;
   }
   ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
@@ -537,12 +537,14 @@ function inherit(s: Hamlet, ctx: Ctx, p: Person) {
 }
 
 function omens(s: Hamlet, ctx: Ctx) {
-  if (s.day < 136 || s.day % 8 !== 0 || (!staffed(s, 'watch') && goatAt(s) !== 'watch')) return;
+  if (s.day < 130 || s.day % 8 !== 0 || (!staffed(s, 'watch') && goatAt(s) !== 'watch')) return;
   if (ctx.first('rule', 'lights')) ctx.tell('lights', 10, { who: working(s, 'watch')[0]?.name ?? 'The goat' });
 }
 
 function faith(s: Hamlet, ctx: Ctx) {
-  if (s.found.faith === undefined || (s.day - s.found.faith) % YEAR !== 6 || !staffed(s, 'shrine')) return;
+  if (s.found.faith === undefined || !staffed(s, 'shrine')) return;
+  // The first commandment comes as soon as there is somewhere to say it. After that, one a year.
+  if (s.holy !== '' && (s.day - s.found.faith) % YEAR !== 6) return;
   const goat = goatAt(s);
   const busiest = goat !== '' && s.people.find((p) => p.trait === 'goat')!.moved > 0 ? goat : s.open.filter((x) => x !== 'edge' && x !== 'shrine')
     .reduce((a, b) => (working(s, b).length > working(s, a).length ? b : a));
@@ -576,7 +578,7 @@ function returns(s: Hamlet, ctx: Ctx) {
   m.granted += 1;
   const what = m.from === '' || m.moves === 0 ? 'quiet' : m.snow ? 'snow' : 'moved';
   ctx.tell(`remembers-${Math.min(m.granted, 3)}-${what}`, 16, {
-    who: p.name, from: m.from === '' ? 'my mother' : PLACE_SAY[m.from], to: m.to === '' ? 'nowhere' : PLACE_SAY[m.to], moves: m.moves,
+    who: p.name, from: m.from === '' ? 'my mother' : PLACE_SAY[m.from], to: PLACE_SAY[m.to === '' ? p.wish : m.to], moves: m.moves,
   });
   if (m.granted >= 3) {
     if (!s.open.includes('edge')) {
@@ -851,7 +853,7 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     hate: { say: [
       (d) => `${d.a} and ${d.b} are not speaking. It is about a bucket.`,
-      (d) => `${d.a} has said something about ${d.b}’s mother. ${d.at} has gone quiet.`,
+      (d) => `${d.a} has said something about ${d.b}’s mother. Nobody at ${d.at} is saying anything.`,
     ] },
     mended: { say: [(d) => `${d.a} forgave ${d.b}, in front of witnesses, on instructions they believe are yours.`] },
     fight: { bad: true, say: [
@@ -918,7 +920,7 @@ export const hamlet: Pastime<Hamlet> = {
     'hint-lullaby': { say: [(d) => `${d.who} sings at noon, when nobody needs it. The nights at ${d.at} are very quiet.`] },
     'hint-letters': { say: [(d) => `${d.who} asked why four times before breakfast. Somebody at ${d.at} might be bored enough to answer.`] },
     'hint-faith': { say: [(d) => `${d.who} says they know something about you, and will tell anyone at ${d.at}.`] },
-    'hint-road': { say: [(d) => `${d.who} has walked round the houses eleven times. ${d.at} goes on for longer than that.`] },
+    'hint-road': { say: [(d) => `${d.who} has walked round the houses eleven times, and has started looking at how far ${d.at} goes on.`] },
     'found-candles': { say: [(d) => `${d.who} boiled down the fat they had been saving. They have made a small sun. They look at it, and then at you, and you can see them thinking.`] },
     'found-watching': { say: [(d) => `${d.who} was not going to sleep anyway, and offers to do it on purpose. There is a Watch now.`] },
     'found-calendar': { say: [(d) => `${d.who} has cut a notch for every day, and says the snow is not a surprise at all. It keeps appointments.`] },
