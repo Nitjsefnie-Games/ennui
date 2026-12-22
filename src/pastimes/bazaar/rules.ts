@@ -4,7 +4,7 @@ import {
 } from './goods.ts';
 import { tales } from './tales.ts';
 
-/** A beat is four seconds, a minute when no hand has been here for an hour, and two once folded. */
+/** A beat is four seconds, a minute when nobody has been here for an hour, and two once folded. */
 const BEAT = 4;
 const LONG = 60;
 const IDLE = 20;
@@ -16,7 +16,7 @@ const PATIENCE = 15;
 const GOING = 4;
 /** Beats a fashion lasts at least, and at most twice that. */
 const FASHION = 120;
-/** Beats without a hand after which the caravan has been: three hours. */
+/** Beats without anybody after which the caravan has been: three hours. */
 const CARAVAN = 180;
 /** Beats the goat stays. */
 const GOAT = 60;
@@ -61,7 +61,6 @@ export interface Bazaar {
   seen: number;
   /** Who is coming up the road, unseen until a hand looks up. */
   waits: string;
-  hand: number;
   idle: number;
   next: number;
   table: (Thing | null)[];
@@ -104,7 +103,7 @@ export interface Bazaar {
   fads: number;
   /** Errands whose consequences are still to come, and when. */
   after: { key: string; at: number }[];
-  /** Beats lived with nobody here, since a hand last was. */
+  /** Beats lived since somebody was last here. */
   alone: number;
   /** What the caravan has left. One of these is for the taking. */
   caravan: Kind[];
@@ -604,11 +603,6 @@ const seated = (s: Bazaar, who: string, ctx: Ctx) =>
   (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who, 's')))
     .find((x) => complete(s, x));
 const lying = (s: Bazaar): Kind[] => [...new Set(s.table.filter((t) => t !== null).map((t) => t.kind))];
-function touch(s: Bazaar, ctx: Ctx) {
-  if (ctx.habit !== 0) return;
-  s.hand = ctx.now;
-  s.alone = 0;
-}
 const guest = (s: Bazaar, ctx: Ctx) => s.guests.find((g) => g.id === said(ctx.subject, 'g'));
 const stowable = (s: Bazaar, what: string) => (what === '@up' ? (s.under && free(s) > 0 ? s.table.indexOf(null) : -1) : s.table.findIndex((t) => t?.kind === what));
 const kinds = (s: Bazaar): Option[] => s.met.map((k) => ({ value: k, say: GOODS[k].say }));
@@ -621,7 +615,7 @@ export const bazaar: Pastime<Bazaar> = {
 
   begin(ctx) {
     const s: Bazaar = {
-      n: 0, seen: 0, waits: '', hand: ctx.now, idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
+      n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', cries: 0, doubt: '', doubted: 0, past: {}, met: [], known: [],
       gone: { kind: 'button', at: -99 }, rage: '', dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], sat: 0, order: '',
     };
@@ -632,7 +626,8 @@ export const bazaar: Pastime<Bazaar> = {
 
   beat(s, ctx) {
     // Beats stay short while time runs long, so that the first touch after an absence is felt at once.
-    const away = !ctx.folded && ctx.now - s.hand > HOUR;
+    const away = !ctx.folded && ctx.now - ctx.here > HOUR;
+    if (!away) s.alone = 0;
     if (away && ++s.idle * IDLE < LONG) return IDLE;
     s.idle = 0;
     s.n += 1;
@@ -738,7 +733,6 @@ export const bazaar: Pastime<Bazaar> = {
         const { guest: g, place } = match(s, args, ctx)!;
         const missed = kept(s, place);
         const kind = take(s, place);
-        touch(s, ctx);
         s.swaps += 1;
         s.word += (1000 - s.word) >> 6;
         s.guests.splice(s.guests.indexOf(g), 1);
@@ -777,7 +771,6 @@ export const bazaar: Pastime<Bazaar> = {
         const x = seated(s, args.who ?? '', ctx)!;
         const { pays } = errand(x.key);
         for (const place of answering(s, x.wants)!) take(s, place);
-        touch(s, ctx);
         s.sitters.splice(s.sitters.indexOf(x), 1);
         s.sat = s.n;
         s.word += (1000 - s.word) >> 2;
@@ -810,7 +803,6 @@ export const bazaar: Pastime<Bazaar> = {
       can: (s, args, ctx) => (done(s, 'waved') || s.guests.length === STANDING) && s.guests.some((g) => reaches(args.who ?? '', g, ctx)),
       act(s, args, ctx) {
         const g = s.guests.find((x) => reaches(args.who ?? '', x, ctx))!;
-        touch(s, ctx);
         s.past.waved ??= s.seen;
         s.guests.splice(s.guests.indexOf(g), 1);
         s.word -= s.word >> 7;
@@ -830,7 +822,6 @@ export const bazaar: Pastime<Bazaar> = {
       can: (s, args) => done(s, 'home') && stowable(s, args.what ?? '') >= 0,
       act(s, args, ctx) {
         const place = stowable(s, args.what ?? '');
-        touch(s, ctx);
         const down = s.table[place]?.kind;
         const up = s.under?.kind;
         s.table[place] = up ? { kind: up, since: s.n } : null;
@@ -845,7 +836,6 @@ export const bazaar: Pastime<Bazaar> = {
       slots: [{ name: 'what', options: (s) => (done(s, 'voice') ? QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })) : []) }],
       can: (s, args) => done(s, 'voice') && QUALITIES.includes(args.what as Quality) && !(s.cries > 0 && s.cry === args.what) && !doubted(s, args.what ?? ''),
       act(s, args, ctx) {
-        touch(s, ctx);
         s.cry = args.what as Quality;
         s.cries = 6;
         ctx.tell('cried', 1);
@@ -857,7 +847,6 @@ export const bazaar: Pastime<Bazaar> = {
       slots: [{ name: 'road', options: (s) => (done(s, 'post') ? s.roads.map((r) => ({ value: r, say: ROAD_SAY[r] })) : []) }],
       can: (s, args) => done(s, 'post') && s.roads.includes(args.road as Road) && s.post !== args.road,
       act(s, args, ctx) {
-        touch(s, ctx);
         s.post = args.road as Road;
         if (s.post === s.shut) ctx.tell('nowhere', 5);
         return s.post !== s.shut;
@@ -868,7 +857,6 @@ export const bazaar: Pastime<Bazaar> = {
       slots: [{ name: 'what', options: (s) => s.caravan.map((k) => ({ value: k, say: GOODS[k].say })) }],
       can: (s, args) => free(s) > 0 && s.caravan.includes(args.what as Kind),
       act(s, args, ctx) {
-        touch(s, ctx);
         const left = s.caravan.filter((k) => k !== args.what);
         s.caravan = [];
         lay(s, ctx, args.what as Kind);
@@ -881,7 +869,6 @@ export const bazaar: Pastime<Bazaar> = {
       say: 'look up the road', answers: 'dust', handOnly: true, light: true,
       can: (s) => s.waits !== '',
       act(s, _, ctx) {
-        touch(s, ctx);
         lookUp(s, ctx);
         return true;
       },
@@ -900,6 +887,12 @@ export const bazaar: Pastime<Bazaar> = {
   gives: {
     wanted: (s) => (s.cries > 0 && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
     word: (s) => s.word,
+  },
+
+  fares: {
+    read: (s) => s.word,
+    say: (mean) => (mean < 200 ? 'The road went past, mostly.' : mean < 450 ? 'Some of them got what they came for.'
+      : mean < 700 ? 'People spoke well of the table, on the whole.' : 'They came a long way round to stop at the table.'),
   },
 
   tales,
