@@ -1,5 +1,5 @@
 import { again, firstWrong, judge, LOOKS, onAverage, parting, type Night } from '../core/again.ts';
-import { sayTale } from '../core/chronicle.ts';
+import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
@@ -126,7 +126,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         hows.textContent = then === so ? so : `Before: ${then} Now: ${so}`;
       } else if (share !== undefined) for (const x of shown.slice(-2)) mark(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
-      verdict.textContent = sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, x.name])));
+      verdict.textContent = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, x.name]))));
       line.textContent = sayVerdict(game, a, b, brief);
       tally.replaceChildren(count(game, nights));
       then?.(b);

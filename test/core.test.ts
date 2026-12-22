@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray } from '../src/core/game.ts';
-import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
+import { ALOUD, moments, newStory, quoted, record } from '../src/core/chronicle.ts';
 import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
@@ -239,4 +239,8 @@ test('what is second nature takes no room, cannot be changed, and rests when it 
   expect(nature(second, false).habits[0]!.on).toBe(true);
   second.wonder = 0;
   expect(nature(second, false).habits[0]!.on).toBe(false);
+});
+
+test('what is quoted inside something quoted has other marks', () => {
+  expect(quoted('“Say “fire come” II” does it better than “Dig”.')).toBe('“Say ‘fire come’ II” does it better than “Dig”.');
 });

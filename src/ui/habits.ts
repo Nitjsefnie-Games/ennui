@@ -1,4 +1,5 @@
 import { withDraft } from '../core/again.ts';
+import { quoted } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, NATURAL, natureCost, refusal, roomFor, titleOf, UNNAMED } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
@@ -23,7 +24,7 @@ function record({ ifs, wear }: Pick<Habit, 'ifs'> & Partial<Habit>, at: number):
   const only = always(w);
   const worn = fray({ ifs, wear }, at - 1);
   if (only === undefined)
-    return worn > 0 ? `${FRAY[worn]}: ${at > ifs.length ? 'did some good' : 'said yes'} ${often(w.base)} when you wrote it, now ${often(w.now)}` : '';
+    return worn > 0 ? `${FRAY[worn]}: ${at > ifs.length ? 'did some good' : 'said yes'} ${often(w.base)} when you wrote it, ${often(w.now)} these days` : '';
   if (at > ifs.length) return only ? '' : 'has never done any good';
   return only ? 'has never once said no' : 'has never once said yes';
 }
@@ -186,7 +187,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (!at || !then || !asked) return;
     at.row.classList.toggle('good', w?.better === -1);
     at.row.classList.toggle('harm', w?.better === 1);
-    at.line.textContent = [w ? sayWorthShort(then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' ');
+    at.line.textContent = quoted([w ? sayWorthShort(then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' '));
     const since = life.habits.find((x) => x.id === id)!.made >= session.night()!.to;
     at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w, then.dos[0]!.p) : '',
       h('p', { class: 'note' }, sayAsked(game, life, then, asked), since && ' You have rewritten it since.'));

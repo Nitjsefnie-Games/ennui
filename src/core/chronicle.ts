@@ -79,7 +79,17 @@ export function moments(story: Story, p?: string): Tale[] {
     .sort((a, b) => a.at - b.at);
 }
 
+/** What is quoted inside something quoted gets the other marks: “Say ‘fire’”. */
+export function quoted(text: string): string {
+  let deep = 0;
+  return text.replace(/[“”]/g, (mark) => {
+    if (mark === '“') return deep++ > 0 ? '‘' : mark;
+    deep = Math.max(0, deep - 1);
+    return deep > 0 ? '’' : mark;
+  });
+}
+
 export function sayTale(tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string {
   const say = pastimes.get(tale.p)?.tales[tale.kind]?.say;
-  return say?.[mix(tale.at, tale.kind.length) % say.length]?.(tale.d) ?? '';
+  return quoted(say?.[mix(tale.at, tale.kind.length) % say.length]?.(tale.d) ?? '');
 }
