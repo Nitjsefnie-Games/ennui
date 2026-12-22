@@ -44,6 +44,8 @@ export interface DeedSpec<S> {
   chore?: string;
   /** How often it is done before its first habit can be had: 3 unless it says more, for a deed that is fun for longer. */
   tires?: number;
+  /** Done over and over in one go, as a finger drawn along does: the whole go tires, and is remembered, once. */
+  goes?: boolean;
   /** What a habit that does this is called, when many of them would otherwise be named after the same signal. */
   called?(args: Args): string;
   /** The signal a hand usually answers with this deed. */
