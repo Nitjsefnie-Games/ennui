@@ -1,7 +1,7 @@
 import { guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, watch, weary } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
-import { closeStory, newStory, record, sayTale } from './chronicle.ts';
+import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Wear } from './types.ts';
 
 export const VERSION = 5;
@@ -14,6 +14,8 @@ export const BLANK_COST = 10;
 export const NAGGING = 3;
 /** How many of the last times it was called a habit remembers. */
 const CALLS = 5;
+/** How many of the last signals are remembered. */
+const HEARD = 8;
 /** Once nobody has been there for this long, everything goes this many times slower: a month away stays short to live. */
 const DESERTED = 3 * 86_400;
 const SLOWER = 4;
@@ -43,6 +45,36 @@ export interface Game {
   keepable(life: Life): Keepsake[];
 }
 
+/** Who is doing what just now: a habit with one of its cards, or else a hand, and what the signal being answered is about. */
+interface Doing {
+  actor: Habit | undefined;
+  card: number;
+  /** A hand is doing something that nobody told it to. */
+  astray: boolean;
+  subject: string;
+}
+
+/**
+ * The part of a `Ctx` that changes from moment to moment. These are getters of a class and not of an object written out for
+ * each pastime, because the engine shares the shape of the former alone, and looks everything up by name in the latter.
+ */
+class Moment {
+  readonly life: Life;
+  readonly place: Life['pastimes'][string] | undefined;
+  readonly doing: Doing;
+  constructor(life: Life, id: string, doing: Doing) {
+    this.life = life;
+    this.place = life.pastimes[id];
+    this.doing = doing;
+  }
+  get now() { return this.life.now; }
+  get here() { return this.life.here; }
+  get written() { return this.life.habits.reduce((at, h) => Math.max(at, h.made), -1); }
+  get folded() { return this.place!.folded; }
+  get subject() { return this.doing.subject; }
+  get habit() { return this.doing.actor?.id ?? (this.doing.astray ? -1 : 0); }
+}
+
 /** The first of `twists` belongs to every life after the first. The others are dealt. */
 export function createGame(list: readonly Pastime[], twists: readonly Twist[] = []): Game {
   const pastimes = new Map([...list, ...twists].map((p) => [p.id, p]));
@@ -51,12 +83,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   /** `ahead` is a life that is only looked at: nobody asks what else could be done in it. */
   function run(life: Life, witness?: Witness, ahead = false) {
     const queue: { p: string; key: string; subject: string }[] = [];
-    let actor: Habit | undefined;
-    let actorCard = 0;
-    /** A hand is doing something that nobody told it to. */
-    let astray = false;
-    let subject = '';
+    const doing: Doing = { actor: undefined, card: 0, astray: false, subject: '' };
     let answered = 0;
+    /** When it is the turn of another than the one that beats now. */
+    let soonest = 0;
     /** What has been read through `world` since the state last changed. */
     const gifts = new Map<string, unknown>();
     const unmet = new Map<string, string[]>();
@@ -67,8 +97,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         id, place: life.pastimes[id]!, spec: pastimes.get(id)!, ctx: ctxOf(id),
       }));
     }
-    /** What rewrites the rules, for as long as this life has any such thing. */
-    const rules = () => (life.twists.length === 0 ? [] : (going as unknown as { place: { s: unknown }; spec: Twist; ctx: Ctx }[]).filter((x) => x.spec.no < 0 && x.place.s !== undefined));
+    /** What rewrites the rules, as far as it has begun. */
+    const ruling = () => (going as unknown as { place: { s: unknown }; spec: Twist; ctx: Ctx }[]).filter((x) => x.spec.no < 0 && x.place.s !== undefined);
 
     const first = (kind: FirstKind, key: string): boolean => {
       const id = `${kind}:${key}`;
@@ -82,7 +112,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     const ctxOf = (id: string): Ctx => {
       let ctx = contexts.get(id);
       if (ctx) return ctx;
-      const no = pastimes.get(id)!.no;
+      const { no, tales } = pastimes.get(id)!;
+      /** The full name of each kind of tale that has been told. */
+      const told = new Map<string, string>();
       const known: Partial<Record<FirstKind, Set<string>>> = {};
       /** `first` for this pastime, without building the full name of what is long known. */
       const meet = (kind: FirstKind, key: string): boolean => {
@@ -91,32 +123,32 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         keys.add(key);
         return first(kind, `${id}.${key}`);
       };
-      ctx = {
-        get now() { return life.now; },
-        get here() { return life.here; },
-        get written() { return life.habits.reduce((at, h) => Math.max(at, h.made), -1); },
-        get folded() { return life.pastimes[id]!.folded; },
+      ctx = Object.assign(new Moment(life, id, doing), {
         again: life.finished[id] ?? 0,
         before: life.before,
-        get subject() { return subject; },
-        get habit() { return actor?.id ?? (astray ? -1 : 0); },
-        roll: (salt, n) => mix(life.seed, no, life.now, salt) % n,
-        signal: (key, about = '') => { queue.push({ p: id, key, subject: about }); },
+        roll: (salt: number, n: number) => mix(life.seed, no, life.now, salt) % n,
+        signal: (key: string, about = '') => { queue.push({ p: id, key, subject: about }); },
         ...(no < 0 && { mind: mindOf(id) }),
-        tell: (kind, w, d: TaleData = {}, about) => {
-          meet('tale', kind);
-          let h = actor?.id ?? 0;
-          let card = actor ? actorCard : 0;
-          if (!actor && about !== undefined) {
-            const blamed = life.habits
-              .filter((x) => x.on && x.when.p === id && x.when.key === about && x.calls.length > 0)
-              .sort((a, b) => b.calls.at(-1)!.at - a.calls.at(-1)!.at)[0];
-            if (blamed) [h, card] = [blamed.id, blamed.calls.at(-1)!.card];
+        tell: (kind: string, w: number, d: TaleData = {}, about?: string) => {
+          let name = told.get(kind);
+          if (name === undefined) {
+            told.set(kind, (name = `${id}.${kind}`));
+            first('tale', name);
+          }
+          let h = doing.actor?.id ?? 0;
+          let card = doing.actor ? doing.card : 0;
+          if (!doing.actor && about !== undefined) {
+            // Whoever was called last.
+            let at = -1;
+            for (const x of life.habits) {
+              const call = x.on && x.when.p === id && x.when.key === about ? x.calls.at(-1) : undefined;
+              if (call && call.at > at) [at, h, card] = [call.at, x.id, call.card];
+            }
           }
           const tale = { at: life.now, p: id, kind, d, w, h, card };
-          if (no > 0) for (const x of rules()) if (x.spec.told?.(x.place.s, tale, () => sayTale(tale, pastimes), x.ctx) === false) tale.w = Math.min(w, 1);
+          if (no > 0) for (const x of rules) if (x.spec.told?.(x.place.s, tale, () => sayTale(tale, pastimes), x.ctx) === false) tale.w = Math.min(w, 1);
           witness?.tale(tale);
-          record(life, tale, pastimes.get(id)!.tales[kind]?.bad);
+          record(life, tale, tales[kind]?.bad, name);
         },
         first: meet,
         world: <T>(key: string, otherwise: T): T => {
@@ -131,7 +163,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           }
           return otherwise;
         },
-        send: (key, n) => {
+        send: (key: string, n: number) => {
           let taken = false;
           for (const { id: to, place, spec } of going) {
             const take = spec.takes?.[key];
@@ -147,7 +179,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           place.folded = true;
           onward(id);
         },
-      };
+      });
       contexts.set(id, ctx);
       return ctx;
     };
@@ -157,13 +189,13 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       wake(at) {
         const place = life.pastimes[id]!;
         place.next = Math.min(place.next, Math.max(life.now + 1, at));
+        soonest = Math.min(soonest, place.next);
       },
       act(card, as, about = '') {
-        const was = [actor, actorCard, subject] as const;
-        [actor, actorCard, subject, astray] = [as, as ? as.ifs.length + 1 : 0, about, !as];
+        const was = { ...doing, astray: false };
+        Object.assign(doing, { actor: as, card: as ? as.ifs.length + 1 : 0, astray: !as, subject: about });
         const done = act(card.p, card.key, card.args);
-        [actor, actorCard, subject] = was;
-        astray = false;
+        Object.assign(doing, was);
         if (as && done !== undefined) as.done += 1;
         return done;
       },
@@ -171,7 +203,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const h = settled(draft, life);
         meetWords(h);
         const at = life.habits.findIndex((x) => x.id === after);
-        life.habits.splice(at < 0 ? life.habits.length : at + 1, 0, h);
+        // Another list, not a longer one: habits may be answering just now.
+        life.habits = life.habits.toSpliced(at < 0 ? life.habits.length : at + 1, 0, h);
         return h;
       },
       forget(gone) {
@@ -206,13 +239,16 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       for (const c of h.dos) first('deed', `${c.p}.${c.key}`);
     }
     let going = opened();
+    let rules = ruling();
 
     function open(id: string) {
       const spec = pastimes.get(id)!;
       life.pastimes[id] = { v: spec.v, opened: life.now, folded: false, next: life.now + 1, s: undefined };
       first('pastime', id);
       going = opened();
+      soonest = Math.min(soonest, life.now + 1);
       const s = (life.pastimes[id].s = spec.begin(ctxOf(id)));
+      rules = ruling();
       for (const k of life.kept) if (k.p === id && k.kind !== 'habit' && k.kind !== 'word') spec.memories?.take(s, k as Memory, ctxOf(id));
       noticeDeeds(id);
     }
@@ -230,12 +266,21 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const s = life.pastimes[id]!.s;
       let keys = unmet.get(id);
       if (!keys) unmet.set(id, (keys = Object.keys(spec.deeds).filter((key) => !(`deed:${id}.${key}` in life.firsts))));
+      const ctx = ctxOf(id);
       for (const key of keys) {
         const deed = spec.deeds[key]!;
-        if (!choices(deed.slots ?? [], s).some((args) => deed.can(s, args, ctxOf(id)))) continue;
+        // Most have nothing to choose, and are asked thousands of times in a month before they can be done.
+        if (!(deed.slots ? choices(deed.slots, s).some((args) => deed.can(s, args, ctx)) : deed.can(s, {}, ctx))) continue;
         first('deed', `${id}.${key}`);
         unmet.delete(id);
       }
+    }
+
+    /** Newest first. Written out, since `unshift` is slow for so few. */
+    function hearLast(x: Life['heard'][number]) {
+      const list = life.heard;
+      for (let i = Math.min(list.length, HEARD - 1); i > 0; i--) list[i] = list[i - 1]!;
+      list[0] = x;
     }
 
     /** Meeting a signal, without building its name again each time it is heard. */
@@ -262,15 +307,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
 
     /** Lets the rules of this life hear of what was done. */
     function did(what: Parameters<NonNullable<Twist['did']>>[1]) {
-      for (const x of rules()) x.spec.did?.(x.place.s, what, x.ctx);
+      for (const x of rules) x.spec.did?.(x.place.s, what, x.ctx);
     }
 
     function answer(h: Habit) {
-      if (!rules().every((x) => x.spec.may?.(x.place.s, h, x.ctx) ?? true)) return false;
+      for (const x of rules) if (x.spec.may?.(x.place.s, h, x.ctx) === false) return false;
       h.heard += 1;
       const call: Call = { at: life.now, card: 0 };
-      if (h.calls.length >= CALLS) h.calls.shift();
-      h.calls.push(call);
+      keepLast(h.calls, call, CALLS);
       const cards = carryOut(h, call);
       witness?.call(h, call, cards);
       if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: [] });
@@ -293,45 +337,43 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           return did;
         }
       }
-      actor = h;
+      doing.actor = h;
       for (let i = 0; i < h.dos.length; i++) {
         const card = h.dos[i]!;
-        actorCard = h.ifs.length + i + 1;
+        doing.card = h.ifs.length + i + 1;
         const done = act(card.p, card.key, card.args);
         if (done !== undefined) did.push(card);
         const good = done === true;
         wearDown(h, h.ifs.length + i, good);
-        if (!good) call.card = actorCard;
+        if (!good) call.card = doing.card;
       }
-      actor = undefined;
+      doing.actor = undefined;
       if (did.length > 0) h.done += 1;
       return did;
     }
 
     /** Lets the habits answer everything that has happened, in order. */
     function settle() {
-      const touched = new Set<string>();
+      const touched: string[] = [];
       for (let at = 0; at < queue.length; at++) {
         const { p, key, subject: about } = queue[at]!;
-        touched.add(p);
+        if (!touched.includes(p)) touched.push(p);
         const name = hear(p, key);
-        life.heard.unshift({ at: life.now, key: name, subject: about });
-        if (life.heard.length > 8) life.heard.pop();
+        hearLast({ at: life.now, key: name, subject: about });
         if (++answered > KNOT) {
           first('failure', 'mind.knot');
           break;
         }
         let answers = false;
-        // A rule may put a habit in, or take one out, while they answer.
-        for (const h of life.twists.length > 0 ? [...life.habits] : life.habits) {
+        for (const h of life.habits) {
           if (!h.on || h.when.key !== key || h.when.p !== p) continue;
-          subject = about;
+          doing.subject = about;
           answers = answer(h) || answers;
-          for (const card of h.dos) touched.add(card.p);
+          for (const card of h.dos) if (!touched.includes(card.p)) touched.push(card.p);
         }
-        subject = '';
+        doing.subject = '';
         if (answers) continue;
-        for (const x of rules()) x.spec.unanswered?.(x.place.s, { p, key }, about, x.ctx);
+        for (const x of rules) x.spec.unanswered?.(x.place.s, { p, key }, about, x.ctx);
         life.story.unanswered[name] = (life.story.unanswered[name] ?? 0) + 1;
       }
       queue.length = 0;
@@ -342,14 +384,28 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     function pass(to: Tick) {
       for (;;) {
         let due = going[0]!;
-        for (const other of going) if (other.place.next < due.place.next) due = other;
-        const at = due.place.next;
-        if (at > to) break;
-        life.now = at;
-        if (gifts.size > 0) gifts.clear();
-        const beat = Math.max(1, due.spec.beat(due.place.s, due.ctx));
-        due.place.next = at + (at - life.here > DESERTED ? SLOWER * beat : beat);
-        if (queue.length > 0) settle();
+        let least = due.place.next;
+        soonest = to;
+        for (let i = 1; i < going.length; i++) {
+          const { next } = going[i]!.place;
+          if (next < least) {
+            soonest = Math.min(soonest, least);
+            least = next;
+            due = going[i]!;
+          } else if (next < soonest) soonest = next;
+        }
+        if (least > to) break;
+        const { place, spec, ctx } = due;
+        const { beat } = spec;
+        // The quickest beats many times before it is anybody else's turn, and nobody is asked whose it is meanwhile.
+        do {
+          const at = place.next;
+          life.now = at;
+          if (gifts.size > 0) gifts.clear();
+          const ticks = Math.max(1, beat.call(spec, place.s, ctx));
+          place.next = at + (at - life.here > DESERTED ? SLOWER * ticks : ticks);
+          if (queue.length > 0) settle();
+        } while (place.next < soonest);
       }
       life.now = Math.max(life.now, to);
     }
@@ -573,8 +629,13 @@ function wake(life: Life) {
 
 function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unknown): Args[] {
   let all: Args[] = [{}];
-  for (const slot of slots)
-    all = all.flatMap((args) => slot.options(s, false).map((o) => ({ ...args, [slot.name]: o.value })));
+  for (const slot of slots) {
+    if (all.length === 0) break;
+    const options = slot.options(s, false);
+    const more: Args[] = [];
+    for (const args of all) for (const { value } of options) more.push({ ...args, [slot.name]: value });
+    all = more;
+  }
   return all;
 }
 

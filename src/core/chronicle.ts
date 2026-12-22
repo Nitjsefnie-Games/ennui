@@ -12,23 +12,36 @@ const PAST = 40;
 
 export const newStory = (from: Tick): Story => ({ from, to: from, counts: {}, unanswered: {}, best: [] });
 
-/** A moment matters less each time its like has already happened. `bad` says that it was one that went wrong. */
-export function record(life: Life, tale: Tale, bad = false): void {
+/** Adds to a list that keeps only so many, the oldest first. Written out, since `shift` is slow for so few. */
+export function keepLast<T>(list: T[], x: T, most: number): void {
+  if (list.length < most) {
+    list.push(x);
+    return;
+  }
+  for (let i = 1; i < list.length; i++) list[i - 1] = list[i]!;
+  list[list.length - 1] = x;
+}
+
+/**
+ * A moment matters less each time its like has already happened. `bad` says that it was one that went wrong, and `key` is
+ * the full name of its kind, for whoever has it at hand.
+ */
+export function record(life: Life, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`): void {
   const { story, lately } = life;
-  const key = `${tale.p}.${tale.kind}`;
   const n = (story.counts[key] = (story.counts[key] ?? 0) + 1);
   const worth = Math.floor((tale.w * 2) / (n + 1));
-  lately.push({ ...tale, w: worth });
-  if (lately.length > LATELY) lately.shift();
+  keepLast(lately, { ...tale, w: worth }, LATELY);
   // What goes wrong all night fades like the rest, and is the very thing to be told: the worse and the oftener, the likelier.
   if (bad && tale.h > 0 && tale.w >= FAULT) {
     const sum = (story.fault?.sum ?? 0) + tale.w;
     story.fault = mix(tale.at, sum) % sum < tale.w ? { sum, tale: { ...tale } } : { sum, tale: story.fault!.tale };
   }
   // One of each kind is kept, any of them as likely as another, so that a long absence is not told by its first hour.
-  const mine = story.best.findIndex((t) => t.p === tale.p && t.kind === tale.kind);
-  if (mine >= 0) {
-    story.best[mine] = { ...(mix(tale.at, n) % n === 0 ? tale : story.best[mine]!), w: worth };
+  for (let i = 0; i < story.best.length; i++) {
+    const mine = story.best[i]!;
+    if (mine.kind !== tale.kind || mine.p !== tale.p) continue;
+    if (mix(tale.at, n) % n === 0) story.best[i] = { ...tale, w: worth };
+    else mine.w = worth;
     return;
   }
   if (worth < 1) return;
