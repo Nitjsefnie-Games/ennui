@@ -378,7 +378,8 @@ test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same
 test('thirty days away catch up quickly in a later life, whatever its rules are', () => {
   const kept = ['Strike a match', 'Cup a hand round it', 'Feed it tallow'].map((n) => habit(old, n));
   for (const rules of [['echo', 'thanks'], ['children', 'foretold']]) {
-    let life = awake(under(rules, kept));
+    // What is second nature has no children, and would cost that rule nothing.
+    let life = rules.includes('children') ? awake(under(rules, kept)) : under(rules, kept);
     // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
     for (const next of life.deal.slice(1)) {
       life = pass(life, 30);
