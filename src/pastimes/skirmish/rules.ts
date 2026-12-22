@@ -894,6 +894,9 @@ const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
   '@middle': { say: 'whoever stands before the candle', pick: (s) => s.line.reduce((a, p, i) => (p.on && p.x === MIDDLE && (a < 0 || p.y > s.line[a]!.y) ? i : a), -1) },
 };
 const seatOf = (s: Skirmish, who: string) => (who.startsWith('s') ? Number(who.slice(1)) : (WHOM[who]?.pick(s) ?? -1));
+const SEATS = ['first', 'second', 'third', 'fourth', 'fifth', 'last'];
+/** Whom a card means, also when nobody has that seat any more. */
+const sayWho = (who = ''): string => WHOM[who]?.say ?? `the ${SEATS[Number(who.slice(1))] ?? 'last'} of yours`;
 /** Where a habit means. */
 const WHERE: Record<string, { say: string; pick(s: Skirmish): [number, number] }> = {
   '@candle': { say: 'right before the candle', pick: () => [MIDDLE, DEEP - 2] },
@@ -1032,7 +1035,7 @@ export const skirmish: Pastime<Skirmish> = {
 
   deeds: {
     tell: {
-      say: 'tell {who} {what}', called: ({ who = '', what }) => (WHOM[who] && what ? `tell ${WHOM[who].say} ${sayWord(what)}` : ''), chore: 'telling people what to do', answers: 'lost', light: true,
+      say: 'tell {who} {what}', called: ({ who, what }) => (what ? `tell ${sayWho(who)} ${sayWord(what)}` : ''), chore: 'telling people what to do', answers: 'lost', light: true,
       slots: [
         { name: 'who', options: whoOptions },
         {
@@ -1059,7 +1062,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     same: {
-      say: 'tell {who} the same as {as}', chore: 'telling people the same thing', light: true,
+      say: 'tell {who} the same as {as}', called: ({ who, as }) => `tell ${sayWho(who)} the same as ${sayWho(as)}`, chore: 'telling people the same thing', light: true,
       slots: [{ name: 'who', options: whoOptions }, { name: 'as', options: whoOptions }],
       can(s, args, ctx) {
         if (busy(s, ctx)) return false;
@@ -1075,7 +1078,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     place: {
-      say: 'put {who} {to}', called: ({ who = '', to = '' }) => (WHOM[who] ? `put ${WHOM[who].say} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}` : ''), chore: 'telling people where to stand', light: true,
+      say: 'put {who} {to}', called: ({ who, to = '' }) => `put ${sayWho(who)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', light: true,
       slots: [
         { name: 'who', options: whoOptions },
         {
