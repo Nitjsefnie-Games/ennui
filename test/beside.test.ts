@@ -183,6 +183,30 @@ test('somebody from outside can be sent next door, and the card gives way that w
   }
 });
 
+test('a night can be looked at closely, in a house that has been lived in for a while', () => {
+  const at = game.look(life, 'lookout').beside!;
+  const [whole, day] = [four.map((h) => ({ ...h, ifs: [] })), 24 * HOUR];
+  const house = { seed: 7, deal: ['ember'], age: day };
+  const after = [600, 610, 620, 630, 640, 650].find((x) => at.offers({ house, habits: whole, seconds: x }).some((o) => 'visit' in o && o.visit === 'gale'))!;
+  const plan: Plan = { house, habits: whole, seconds: HOUR, closely: true, doings: [{ p: 'ember', visit: 'gale', after }] };
+  const { seen, heard, ...night } = at.live(plan)!;
+  const plain = at.live({ ...plan, closely: undefined } as Plan)!;
+  expect(night).toEqual(plain);
+  expect([night.from, night.to]).toEqual([day, day + HOUR]);
+  expect(seen!['ember.wax']).toHaveLength(night.fared.ember!.length);
+  expect(new Set(seen!['ember.hand'])).toEqual(new Set(['up', 'down']));
+  expect(heard!.some((x) => x.key === 'draught' && x.at === day + after)).toBe(true);
+  // With nobody to strike a match the dark is heard of all the same.
+  const unlit = at.live({ ...plan, habits: whole.slice(0, 3) })!;
+  expect(unlit.calls.some((c) => c.h === 4)).toBe(false);
+  expect(unlit.heard!.some((x) => x.key === 'dark')).toBe(true);
+  // How old it is counts as lived.
+  expect(at.live(plan, day)).toBeUndefined();
+  expect(at.live(plan, day + HOUR)).toBeDefined();
+  // What is met there is what a player can meet, and nobody has met the hand.
+  expect(at.variants(plan, whole[0]!).some((v) => v.draft.ifs.some((c) => c.key === 'hand'))).toBe(false);
+});
+
 test('nobody can be sent into the life outside, by hand or by habit', () => {
   for (const spec of pastimes) for (const key of Object.keys(spec.visits ?? {})) {
     expect(spec.deeds).not.toHaveProperty(key);

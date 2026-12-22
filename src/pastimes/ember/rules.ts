@@ -260,6 +260,8 @@ export const ember: Pastime<Ember> = {
       say: 'the air in your hand', read: (s) => s.stale, steps: [2, 4, 6, 8, 10],
       show: (v) => `${v} breaths old`,
     },
+    // Nobody meets it: it is there to be drawn.
+    hand: { say: 'the hand', read: (s) => (s.shield > 0 ? 'up' : 'down') },
     lit: {
       say: 'the candle', read: (s) => (s.lit ? 'lit' : 'out'),
       options: () => [{ value: 'lit', say: 'lit' }, { value: 'out', say: 'out' }],

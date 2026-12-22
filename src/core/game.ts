@@ -28,6 +28,8 @@ export interface Witness {
   /** `did` are the deeds that could be done, whether or not they did any good. */
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
   tale(t: Tale): void;
+  /** Something was signalled, whether or not any habit waits for it. */
+  signal?(at: Tick, p: string, key: string): void;
   /** A card of a habit could not be done, or did no good when it was (`tried`). The state is as it is at that moment, and only to be read. */
   stuck?(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void;
 }
@@ -400,6 +402,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const { p, key, subject: about } = queue[at]!;
         if (!touched.includes(p)) touched.push(p);
         const name = hear(p, key);
+        witness?.signal?.(life.now, p, key);
         hearLast({ at: life.now, key: name, subject: about });
         if (++answered > KNOT) {
           first('failure', 'mind.knot');

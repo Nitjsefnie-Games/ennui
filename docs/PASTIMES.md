@@ -76,12 +76,19 @@ life outside.
 - **A plan is all there is to keep.** It is plain JSON, and the same plan is the same night on every device. Keep the seed, what was
   done and the cards that were changed, never a `Night` or a list of habits that `ctx.before` holds anyway.
 - **In a house** (`house: { seed, deal }`) everything dealt is open, folded and finished before, chance comes from that seed, and
-  only the `habits` of the plan look after it. Take the deal from `beside.deal`. **Here**, without a house, it is this life from
-  this moment on, with the player's habits unless the plan has others. Two nights here can only be held against each other when
-  both are asked for in the same beat, and each is lived anew every time it is asked for.
+  only the `habits` of the plan look after it. Take the deal from `beside.deal`. Every house begins in the dark at the same time
+  of the year, so give it an `age`: that long the same habits have looked after it before the night begins.
+- **Here,** without a house, it is this life from this moment on, with the player's habits unless the plan has others. Two nights
+  here can only be held against each other when both are asked for in the same beat, and each is lived anew every time it is
+  asked for.
 - **`twists` are the rules of that life:** none, unless the plan names them.
-- **`doings` go through the same code as a hand's.** `offers(plan)` says what a hand could do at the end of a night: ask it of a plan
-  that is only as long as the moment is late.
+- **`doings` are what a hand does and what is sent from outside,** each so many seconds `after` the night has begun. `offers(plan)`
+  says what of both there could be at the end of a night, so ask it of a plan that is only as long as the moment is late. What has
+  a `visit` is sent, and a hand cannot do it.
+- **A pastime says in `visits` what can come to it from outside:** a gale. `come` is the function that runs when it comes by
+  itself, so that the same is signalled and told, and `can` says whether it could at this moment. In the player's own life nobody can
+  send one, by hand or by habit.
+- **To draw a night** ask for it `closely`: it then has what every sense said at each look (`seen`) and every signal (`heard`).
 - **`variants(plan, habit)` are the ways to change one card,** and `card` in each says which: 0 is the *when*, and -1 one that was added.
   With the better habit found, that names what gave way. `parting` between the two nights says when it mattered, and gives an
   *if* that held the habit back on one of them: the old one when it was dropped or loosened, the new one when one was added,
@@ -99,6 +106,9 @@ life outside.
   | here, five of them open | 31 | 46 |
   | every card of a habit with nothing to choose (71 ways), in a house of two | 143 | 380 |
   | every card of a habit with slots (about 245 ways), in a house of two | 275 | 1400 |
+
+  An `age` comes on top: one day is 1 in a house of the first pastime alone and 8 in a house of two, a week 5 and 30. It is lived again for
+  every set of habits, so for a search a day is old enough.
 
 - **What can be afforded.** While somebody is there, one night in a house of two for each second, or half of one in a house of five:
   an hour of attention has room for 3600 nights, or every card of fourteen habits with slots. Try the cards of the one habit that
