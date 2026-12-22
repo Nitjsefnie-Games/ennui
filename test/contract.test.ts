@@ -20,7 +20,8 @@ function plain(value: unknown, path = 's'): string[] {
 }
 
 describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, spec) => {
-  const game = createGame([spec]);
+  // One that only later lives are dealt is tested like any other.
+  const game = createGame([{ ...spec, later: false }]);
 
   /** A hand that does something it can do, chosen by lot, every few seconds. */
   function fidget(seed: number, steps: number): { life: Life; inputs: Input[] } {
