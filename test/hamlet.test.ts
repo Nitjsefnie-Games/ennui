@@ -3,12 +3,13 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
-import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { FINDINGS, hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const pass = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: life.now + seconds });
+const watch = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: life.now + seconds, here: true });
 const news = (life: Life) => Object.keys(life.firsts).filter((k) => /^(rule|place):/.test(k)).length;
 
 /** A hand that puts everyone where they wish to be, once a day. */
@@ -33,6 +34,13 @@ test('nothing new is shown to nobody: it waits, whoever has it lives until it is
   expect(Object.keys(seen.firsts).length).toBeGreaterThan(Object.keys(back.firsts).length);
 });
 
+test('whoever only watches is shown what is new, and the story goes on for them', () => {
+  const left = tended(game.begin(4), 12);
+  const s = village(watch(left, 40 * 20));
+  expect(s.waits).toBe('');
+  expect(s.story).toBe(village(left).story + 40);
+});
+
 test('two crafts standing in one place become a custom', () => {
   const life = tended(game.begin(4), 45);
   const s = village(life);
@@ -41,18 +49,73 @@ test('two crafts standing in one place become a custom', () => {
   s.waits = '';
   s.story = 50;
   s.lastFind = 0;
+  // Nothing else is found meanwhile.
+  s.found = Object.fromEntries(FINDINGS.map((f) => [f.craft, 1]));
   for (const p of s.people) p.knows = 0;
   // Two who get on, so that no fight comes between them.
   [a!.love, b!.love, a!.hate, b!.hate] = [b!.id, a!.id, 0, 0];
   Object.assign(a!, { knows: 1, at: 'watch', till: s.day + 20, sulks: false, hurt: 0, ill: 0 });
   Object.assign(b!, { knows: 2, at: 'field', till: s.day + 20, sulks: false, hurt: 0, ill: 0 });
-  expect(village(pass(life, 100)).customs).toEqual([]);
+  expect(village(watch(life, 100)).customs).toEqual([]);
   b!.at = 'watch';
-  expect(village(pass(life, 100)).customs).toEqual(['lantern']);
+  expect(village(watch(life, 100)).customs).toEqual(['lantern']);
 });
 
 test('a village from before this version goes on from its own day', () => {
   const { life } = read(readFileSync(new URL('./saves/v2-pastime-2.json', import.meta.url), 'utf8'), createGame(pastimes).pastimes);
   expect(village(life).story).toBe(village(life).day);
   expect(village(life).people.length).toBe(10);
+});
+
+/** A village as the save from the last version left it, with nothing waiting and a hand here at this moment. */
+function settled(): Life {
+  const { life } = read(readFileSync(new URL('./saves/v2-something-waiting.json', import.meta.url), 'utf8'), createGame(pastimes).pastimes);
+  delete life.pastimes.ember;
+  life.deal = ['hamlet'];
+  Object.assign(village(life), { waits: '', holder: 0, hand: life.now, news: village(life).story });
+  return life;
+}
+
+test('what waited in a village from the last version can still be seen', () => {
+  const { life } = read(readFileSync(new URL('./saves/v2-something-waiting.json', import.meta.url), 'utf8'), createGame(pastimes).pastimes);
+  expect(village(life).waits).not.toBe('');
+  const seen = createGame(pastimes).step(life, { do: 'deed', p: 'hamlet', key: 'see' });
+  expect(village(seen).waits).toBe('');
+});
+
+test('the one who comes back asks for the last thing only while somebody looks, and lives until they are let go', () => {
+  const life = settled();
+  const s = village(life);
+  const p = s.people.find((x) => x.trait !== 'goat' && s.day - x.born >= 4)!;
+  Object.assign(p, { name: s.soul, trait: 'looks', at: 'field', wish: 'field', till: s.day + 1, hurt: 0, ill: 0 });
+  Object.assign(s.memory, { lives: 3, granted: 2, due: 0, asking: true });
+  s.hand = life.now - 60;
+  const back = pass(life, 40_000);
+  expect(village(back).waits).toBe('asks');
+  expect(village(back).memory.granted).toBe(2);
+  const seen = game.step(back, { do: 'deed', p: 'hamlet', key: 'see' });
+  expect(village(seen).memory.granted).toBe(3);
+  const gone = game.step(pass(seen, 90_000), { do: 'deed', p: 'hamlet', key: 'let' });
+  expect(gone.pastimes.hamlet!.folded).toBe(true);
+});
+
+test('an odd day can be decided by a hand, and decides itself when none does', () => {
+  const life = settled();
+  Object.assign(village(life), { waits: 'flood', grain: 600, fuel: 600, soil: 500 });
+  const odd = game.step(life, { do: 'deed', p: 'hamlet', key: 'see' });
+  expect(village(odd)).toMatchObject({ choice: 'flood', grain: 600, fuel: 600 });
+  expect(village(game.step(odd, { do: 'deed', p: 'hamlet', key: 'flood-wood' }))).toMatchObject({ choice: '', grain: 700, fuel: 300 });
+  const later = pass(odd, 400);
+  expect(village(later).choice).toBe('');
+  expect(later.story.counts['hamlet.flood-field']).toBe(1);
+  expect(game.step(later, { do: 'deed', p: 'hamlet', key: 'flood-wood' })).toBe(later);
+});
+
+test('what is left on the post brings back something that depends on what it was', () => {
+  const life = settled();
+  Object.assign(village(life), { thing: true, grain: 400, fuel: 400, soil: 500 });
+  const leave = (key: string) => village(game.step(life, { do: 'deed', p: 'hamlet', key }));
+  expect(leave('leave-grain').people.length).toBe(village(life).people.length + 1);
+  expect(leave('leave-wood').soil).toBe(800);
+  expect(leave('leave-wood').thing).toBe(false);
 });

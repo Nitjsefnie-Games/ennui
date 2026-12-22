@@ -6,7 +6,7 @@ import type { Life, Tick } from '../src/core/types.ts';
 export function playsWell(game: Game, start: Life, until: Tick, done: (l: Life) => boolean = () => false): Life {
   let life = start;
   while (life.now < until && !done(life)) {
-    life = game.step(life, { do: 'pass', to: life.now + 2 });
+    life = game.step(life, { do: 'pass', to: life.now + 2, here: true });
     for (const { p, key, args } of game.offers(life)) {
       const spec = game.pastimes.get(p)!.deeds[key]!;
       const news = life.heard.some((h) => h.key === `${p}.${spec.answers}` && life.now - h.at < 2);

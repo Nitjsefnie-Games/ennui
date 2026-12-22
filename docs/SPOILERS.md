@@ -35,32 +35,50 @@ Each is a brief, not a specification: whoever builds one changes what turns out 
 ### 2, Hamlet
 
 The figures on the wall, as a shadow theatre: ink on paper that is lit by the candle and goes black with it. A day lasts
-twenty seconds and a life about thirty days. When no hand has been there for an hour, or once it has folded, a day lasts
+twenty seconds and a life about thirty days. When nobody has been there for an hour, or once it has folded, a day lasts
 two minutes, so that a night away is a dozen generations and not fifty.
 
-- **The verb** is *put this person there*, and nothing else. Love, feuds, fights, children, teaching and coughs all come
-  from who stands next to whom. Two people in love have children wherever they work.
+- **The verb** is *put this person there*. Love, feuds, fights, children, teaching and coughs all come from who stands
+  next to whom. Two people in love have children wherever they work.
 - **People** have one of ten traits, a place they wish for, one person they love, one they cannot stand, and what they know.
-  Whether two take to each other follows from their traits, so it can be learnt.
+  Whether two take to each other follows from their traits, so it can be learnt. Whoever a hand has placed is the last
+  one a habit takes when it wants just anybody.
 - **Places** begin as Field and Wood. The others are found: Chandlery (sends tallow to the candle, and too much drowns
-  their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops.
+  their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops. Each says what it is for
+  when it is touched with nobody in hand.
 - **Discovery is a trait meeting a place** for three days, each not before its day: candles (thrifty, Wood), staying awake
   (afraid, Wood or Field), the calendar (counts, Field), feasts (hungry, Field), graves (gentle), the lullaby (sings, Watch),
   letters (why, Chandlery or Watch), faith (tells, Hill or Watch), the road (restless, Wood). Gossip hints at each.
 - **What is known is carried by people** and dies with them unless someone stands beside them long enough: twelve days at
   the place, three at the School. This is the reason to automate: somebody is always the last who knows how to make
   candles. Whoever reads the stones on the Hill for eight days works out something that was lost.
+- **Customs** come of two crafts standing in one place for more than three days, in two heads or in one, and are never lost: lanterns
+  (candles, staying awake: the dark no longer matters so much), wakes (feasts, graves: funerals end grudges), the reckoning
+  (calendar, graves: everyone knows how long they have), verses (lullaby, letters: children are born knowing the rarest
+  craft), the procession (calendar, faith: every spring everybody moves round one place) and the post (letters, road:
+  whoever is put at the Edge comes back with somebody).
 - **The goat** arrives on day 48. It can be put anywhere, does something at each place, and stands the Watch very well.
+- **Odd days** come when it has been quiet for ten days, each once in a life, and all but one ask for a decision: bees, a river,
+  a stone with writing on it, a shadow play about you, twins, singing at night, somebody everyone is in love with, a very large straw hand.
+  Undecided, they decide themselves after eight days. The tenth is an old stranger who knows the rarest craft and has twelve days.
+- **The thing on the post.** Once there is an Edge, things turn up on it: a button, an onion, a goose, a jar of muddy
+  water, and after that one every twelve days. Grain left for it brings a person, wood brings good earth, and the goat
+  brings the goat back, fed. Whoever is out there takes the same thing twice for nothing, and from the third time takes
+  somebody along, so a habit that trades has to remember what it left.
+- **What is new waits.** With nobody there the story goes on for twelve days at most, and stops at the first thing that brings
+  a decision; whoever has it to show does not die before they have. What is only to be read does not happen to an empty room.
 - **What goes wrong:** hunger (the oldest go without), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
   stubborn one can be moved once.
 - **Faith** makes a commandment out of what you did most: the busiest place is holy one day in six.
 - **Drift:** traits run in families, so a habit that gives everyone what they wish breeds a village of one temper, and the
   field tires under many hands.
-- **Crack:** the first one to look up comes back every few generations and asks for the place they had before. Granted three
-  times, they remember you and quote something you really did. Then they ask for the Edge, and only a hand can let them
-  go. Beyond it, voices, and one of them names a price.
-- **Pace** in simulated lives: a first every three to five minutes, and the crack near minute 48.
+- **Crack:** the first one to look up comes back every few generations and asks for the place they had before. They can be
+  nodded to. Granted three times, they remember you and quote something you really did. Then they ask for the Edge, live
+  until they are answered, and only a hand can let them go. Beyond it, voices, and one of them names a price. The last
+  return waits for a village that has found everything, or for day 190, and for a hand.
+- **Pace** in simulated lives: a first every three to four minutes, and the crack near minute 48. In visits of five minutes
+  twice a day it takes four days, and every return has something to decide.
 
 ### 3, Bazaar
 
