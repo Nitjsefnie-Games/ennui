@@ -100,7 +100,10 @@ export function together(game: Game, session: Session, own: string, back: () => 
 
   const those = h('button', { onclick: () => choose(harmful()) });
   const none = h('button', { onclick: () => choose([]) }, 'none');
-  const rest = h('button', { class: 'main', onclick: () => { session.lay(ids()); back(); } });
+  const rest = h('button', { onclick: () => { session.lay(ids()); back(); } });
+  const leave = h('button', { onclick: back }, 'Leave them as they are');
+  /** The one that does the better thing is lit, and neither while that is not known or cannot be said. */
+  const light = (better: number) => { rest.classList.toggle('main', better > 0); leave.classList.toggle('main', better < 0); };
   const hint = h('p', { class: 'note' }, 'Press whichever you want to leave out.');
   const choose = (now: readonly number[]) => {
     chosen.clear();
@@ -125,6 +128,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   function live() {
     const now = ids();
     show();
+    light(0);
     busy = now.length > 0;
     if (!busy) {
       twice.stop();
@@ -134,7 +138,10 @@ export function together(game: Game, session: Session, own: string, back: () => 
     const most = places.reduce((a, b) => (places.filter((p) => p === b).length > places.filter((p) => p === a).length ? b : a));
     twice.live({
       habits: left.habits.filter((x) => !chosen.has(x.id)), p: most, was: book?.was, names: ['as it was', `without ${them(now.length)}`],
-      says: (was, night) => sayTogether(game, life, was, night, now, book?.worth ?? new Map()),
+      says: (was, night) => {
+        light(sides(was, night).torn > 0 ? 0 : judge(was, night).better);
+        return sayTogether(game, life, was, night, now, book?.worth ?? new Map());
+      },
       then: () => {
         busy = false;
         weigh();
@@ -164,7 +171,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     ...lists,
     natures > 0 ? h('p', { class: 'note' }, `${natures === 1 ? 'One habit is' : `${natures} habits are`} not among them. What has become second nature cannot be laid to rest: nobody can stop what they do not notice.`) : '',
     twice.el,
-    h('div', { class: 'row foot' }, hint, twice.sum, rest, h('button', { onclick: back }, 'Leave them as they are')));
+    h('div', { class: 'row foot' }, hint, twice.sum, rest, leave));
   // It is lived as soon as it is on the page.
   requestAnimationFrame(live);
   return body;
