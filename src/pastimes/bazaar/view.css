@@ -25,8 +25,9 @@
 }
 [data-pastime='bazaar'] > .voice p { margin: 0; }
 [data-pastime='bazaar'] > .voice p:not(:last-child) { display: none; }
+[data-pastime='bazaar'] > .voice.long { height: auto; min-height: 6.6rem; }
 [data-pastime='bazaar'] > .end { order: 2; margin-block: 0; }
-[data-pastime='bazaar'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: min(60rem, 100%); margin: 0 auto; display: flex; flex-direction: column; justify-content: flex-end; }
+[data-pastime='bazaar'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: min(60rem, 100%); margin: 0 auto; display: flex; flex-direction: column; justify-content: safe flex-end; overflow: hidden auto; }
 [data-pastime='bazaar'] > .bar { order: 4; width: 100%; padding-top: 4px; }
 [data-pastime='bazaar'] > .bar button, [data-pastime='bazaar'] .chip { background: var(--bubble); border: 2px solid var(--paper); border-radius: 4px; }
 [data-pastime='bazaar'] > .bar .deed button { min-height: 50px; }
@@ -84,6 +85,8 @@
 [data-pastime='bazaar'] .thing svg { flex: none; width: 54px; height: 54px; pointer-events: none; animation: land 0.35s ease-out; filter: drop-shadow(0 2px 0 rgb(44 27 61 / 0.45)); position: relative; z-index: 3; }
 @keyframes land { from { transform: translateY(-46px) scale(1.12); } }
 [data-pastime='bazaar'] .thing.cow svg { transform: scale(1.5); transform-origin: 50% 90%; }
+[data-pastime='bazaar'] .cloth :focus-visible, [data-pastime='bazaar'] .below :focus-visible { outline: 3px solid #ffd36b; outline-offset: -3px; }
+[data-pastime='bazaar'] .thing.chosen:focus-visible { outline-color: #2c1b3d; }
 [data-pastime='bazaar'] .thing span { font-size: 0.78rem; line-height: 17px; white-space: nowrap; }
 [data-pastime='bazaar'] .thing.chosen { background: #fff4da; color: #2c1b3d; }
 [data-pastime='bazaar'] .thing.open { border-color: #ffd36b; background: rgb(255 211 107 / 0.3); }
@@ -110,4 +113,21 @@
   [data-pastime='bazaar'] .thing svg { width: 78px; height: 78px; }
   [data-pastime='bazaar'] .far { max-height: 26px; }
   [data-pastime='bazaar'] .want, [data-pastime='bazaar'] .list span { font-size: 0.98rem; }
+}
+/* A short screen: everything a little smaller before anything has to be scrolled. */
+@media (max-height: 780px) and (max-width: 47.99rem) {
+  [data-pastime='bazaar'] > header button, [data-pastime='bazaar'] > header .mood { min-height: 36px; }
+  [data-pastime='bazaar'] > .voice { height: 5.2rem; font-size: 0.9rem; line-height: 1.26; }
+  [data-pastime='bazaar'] > .voice.long { min-height: 5.2rem; }
+  [data-pastime='bazaar'] .far { min-height: 0; }
+  [data-pastime='bazaar'] .queue { min-height: 112px; }
+  [data-pastime='bazaar'] .sitter { min-height: 50px; }
+  [data-pastime='bazaar'] .sitter .who { width: 40px; height: 48px; }
+  [data-pastime='bazaar'] .cloth { padding: 4px 6px 14px; }
+  [data-pastime='bazaar'] .thing { height: 64px; }
+  [data-pastime='bazaar'] .thing svg { width: 42px; height: 42px; }
+  [data-pastime='bazaar'] .has svg { width: 36px; height: 36px; }
+  [data-pastime='bazaar'] .say { min-height: 3.4rem; font-size: 0.86rem; padding-top: 4px; }
+  [data-pastime='bazaar'] > .bar { padding-bottom: 6px; }
+  [data-pastime='bazaar'] > .bar .deed button { min-height: 44px; padding-block: 2px; }
 }

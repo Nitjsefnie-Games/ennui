@@ -1,6 +1,6 @@
 import './view.css';
 import type { Life } from '../../core/types.ts';
-import { h, reduced } from '../../ui/dom.ts';
+import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { icon, person } from './art.ts';
 import { GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
@@ -31,6 +31,11 @@ function ticks(s: Bazaar, x: Sitter): boolean[] {
     left[at] = undefined;
   }
   return met;
+}
+
+/** Sets an attribute only when it changes, so that nothing is read out twice. */
+function put(el: Element, key: string, value: string) {
+  if (el.getAttribute(key) !== value) put(el, key, value);
 }
 
 type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number } | { what: 'cry' | 'turn' | 'known' } | undefined;
@@ -132,8 +137,9 @@ export const bazaarView: View = {
       return made;
     }
     function fill(box: HTMLElement, all: HTMLElement[]) {
+      // Those who go are taken away first: moving those who stay would start their motion again.
+      for (const el of [...box.children]) if (!all.includes(el as HTMLElement)) el.remove();
       all.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] ?? null); });
-      while (box.children.length > all.length) box.lastElementChild!.remove();
     }
     const html = <T extends HTMLElement>(el: T, inner: string): T => { el.innerHTML = inner; return el; };
     const mark = (el: HTMLElement, name: string, on: boolean) => el.classList.toggle(name, on);
@@ -143,7 +149,6 @@ export const bazaarView: View = {
         const b = h('button', { class: 'guest', 'data-id': g.id, onclick: () => { const q = now().guests.find((x) => x.id === g.id); if (q) onGuest(q); } });
         b.append(h('span', { class: 'want' }, sayWant(g.want)), html(h('span', { class: 'who' }), person(g.id, g.road)),
           html(h('span', { class: 'has' }), (g.has ? icon(g.has) : '') + (g.more ? icon(g.more) : '')), h('span', { class: 'name' }, g.name));
-        b.setAttribute('aria-label', `${g.name}, from ${ROAD_SAY[g.road]}, brings ${brings(g)}, wants ${sayWant(g.want)}`);
         if (g.because) mark(b, 'again', true);
         if (g.want in GOODS || g.want === 'any') mark(b, 'only', true);
         return b;
@@ -151,8 +156,10 @@ export const bazaarView: View = {
       const open = chosen?.what === 'thing' && suits(s, chosen.id, g);
       mark(el, 'open', open);
       mark(el, 'chosen', chosen?.what === 'guest' && chosen.id === g.id);
-      mark(el, 'going', g.till - s.n <= 4);
-      el.setAttribute('aria-pressed', String(chosen?.what === 'guest' && chosen.id === g.id));
+      const going = g.till - s.n <= 4;
+      mark(el, 'going', going);
+      put(el, 'aria-label', `${g.name}, from ${ROAD_SAY[g.road]}, brings ${brings(g)}, wants ${sayWant(g.want)}${open ? ', and would take this' : ''}${going ? ', about to go' : ''}`);
+      put(el, 'aria-pressed', String(chosen?.what === 'guest' && chosen.id === g.id));
       return el;
     }
 
@@ -169,7 +176,7 @@ export const bazaarView: View = {
       const all = complete(s, x);
       mark(el, 'ready', all);
       mark(el, 'chosen', chosen?.what === 'sitter' && chosen.id === x.id);
-      el.setAttribute('aria-label', `${x.name} waits for ${x.wants.map((w, i) => `${sayWant(w)}${met[i] ? ', which you have' : ''}`).join('; ')}`);
+      put(el, 'aria-label', `${x.name} waits for ${x.wants.map((w, i) => `${sayWant(w)}${met[i] ? ', which you have' : ''}`).join('; ')}`);
       return el;
     }
 
@@ -188,8 +195,8 @@ export const bazaarView: View = {
       mark(el, 'open', !!g && suits(s, t.kind, g));
       mark(el, 'chosen', me);
       mark(el, 'dud', t.kind === s.dud);
-      el.setAttribute('aria-pressed', String(me));
-      el.setAttribute('aria-label', `${capital(GOODS[t.kind].say)}. ${about(s, t.kind)}`);
+      put(el, 'aria-pressed', String(me));
+      put(el, 'aria-label', `${capital(GOODS[t.kind].say)}. ${about(s, t.kind)}${g && suits(s, t.kind, g) ? ` ${g.name} would take it.` : ''}`);
       return el;
     }
 
@@ -219,7 +226,7 @@ export const bazaarView: View = {
         li.innerHTML = `${icon(k)}<i>→</i>${icon(back)}`;
         li.append(h('small', {}, `then ${want === 'food' ? 'food' : sayWant(want as Want).replace('something ', '')}`));
         return li;
-      }))];
+      })), chip('Put it away', false, () => choose(undefined))];
       return [h('div', { class: 'chips' },
         s.past.voice !== undefined && chip(s.cries > 0 ? `Calling: ${QUALITY_IS[s.cry as Quality]}` : 'Call out', false, () => choose({ what: 'cry' })),
         s.past.post !== undefined && chip(s.post === '' ? 'The post' : `Post: ${ROAD_SAY[s.post]}`, false, () => choose({ what: 'turn' })),
@@ -237,6 +244,9 @@ export const bazaarView: View = {
       const game = stage.closest<HTMLElement>('#game')!;
       game.classList.toggle('dark', light < 150);
       const focus = document.activeElement;
+      // Where the focus goes when what had it is gone: to what is there now, or to the next of its kind.
+      const box = focus?.parentElement;
+      const place = box && box !== stage && stage.contains(box) ? [...box.children].indexOf(focus!) : -1;
 
       fill(seats, s.sitters.map((x) => sitter(s, x)));
       fill(queue, s.guests.map((g) => guest(s, g)));
@@ -281,16 +291,18 @@ export const bazaarView: View = {
         if (at >= 0) say.querySelectorAll('button')[at]?.focus();
       }
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
+      if (place >= 0 && !focus!.isConnected) {
+        const near = [...(box!.isConnected ? box!.children : [])].slice(0, place + 1).reverse();
+        [...near, ...cloth.children].find((x): x is HTMLButtonElement => x instanceof HTMLButtonElement && !x.disabled)?.focus();
+      }
     }
 
     return {
       draw(life) {
         if (life !== last && !dragged) update(life);
-        stage.classList.toggle('still', reduced());
       },
       destroy() {
         stage.removeEventListener('keydown', drop);
-        stage.classList.remove('still');
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
     };
