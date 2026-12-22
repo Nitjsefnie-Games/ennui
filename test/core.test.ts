@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fray } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
 import { cardsHeld, guess, habitCost, mind, nameOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
@@ -154,4 +154,12 @@ test('a deed done many times in one go tires once, and is remembered as one', ()
   };
   expect(once(true)).toEqual([2, 2]);
   expect(once(false)).toEqual([18, 6]);
+});
+
+test('a card is worn when it says something else than it used to, a deed only when it comes to less', () => {
+  const at = (base: number, now: number) => ({ n: 12, base, now });
+  const habit = { ifs: [{ p: 'ember', key: 'wick', op: 'under' as const, v: 1 }], wear: [at(1000, 600), at(1000, 400)] };
+  expect([fray(habit, 0), fray(habit, 1)]).toEqual([1, 2]);
+  const better = { ...habit, wear: [at(400, 1000), at(400, 1000)] };
+  expect([fray(better, 0), fray(better, 1)]).toEqual([2, 0]);
 });
