@@ -20,7 +20,7 @@ capable of ruining your day, at the end.
 | 2 | Hamlet | assign | A few dozen named mortals, who live about ten minutes each. You give them work; they have opinions, families and grudges | The same names come back, and one of them remembers you | People, with their traits, who staff everything after |
 | 3 | Bazaar | trade | Barter with no money. Prices are what the people of the Hamlet want today, so you can cause a price instead of predicting it | Somebody is buying the one thing nobody needs | Wants: the forces that move every later system |
 | 4 | Tide | shape | A living landscape on a grid: water, silt, seed and rot under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
-| 5 | Skirmish | arrange | Set a formation, then keep your hands off. The enemy adapts to what beat it last time | The enemy's formation is an old one of yours | Pressure: threats that arrive at the other pastimes |
+| 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | The enemy's formation is an old one of yours | Pressure: threats that arrive at the other pastimes |
 | 6 | Statute | legislate | Write laws, in the same cards as Habits, for mortals who read them literally and hunt for loopholes. Then they start to write petitions back in the same cards | A law passes that you did not write | Rules: edits to how other pastimes work |
 | 7 | Cipher | decipher | A generated dead language, learned from inscriptions that have been in the background since the first minute | It is addressed to you, and it is a list of standing orders | Words: you can read what was always on the screen |
 | 8 | Understudy | outwit | The opponent runs the habits of your previous life, exactly as you left them. You know every weakness it has, because you wrote it | It is bored too | The choice at the end of a life |
@@ -115,13 +115,26 @@ Where the jars came from: an estuary seen from above, twelve cells by sixteen.
 
 Someone else has seen the light, and comes to put it out.
 
-- **The verb** is *stand here*: a formation of five on a small board, then hands off for ten seconds.
-- Each kind of fighter does one plain thing (holds, shoves, waits, throws, runs), and the depth is who stands next to whom.
-- **The enemy learns:** it brings what beats the last formation that beat it, and says so in its banners, so the answer
-  is a rotation, and a rotation is a habit.
-- **Failing** costs something silly: they take the left shoes.
-- **Crack:** their formation tonight is one of yours, from a while ago, down to the mistake.
-- **Folds into** pressure: raids that arrive in other pastimes.
+- **The verb** is *stand here and do this*. Five people of the Hamlet on a small board, each with one order: a card of the kind
+  the player already writes, *if somebody is before you, shove, otherwise wait*. Then hands off for ten beats.
+- **A fight has no luck in it.** The same line-up against the same enemy ends the same way every time. It can be wound back
+  and forth beat by beat, and touching a figure on any beat shows what its card saw. A lost fight is a fault with a trace, and
+  the fun is finding the one word that was wrong.
+- **Orders are met, never bought:** hold, shove, step, throw, swap places, pick up, lie down; before me, beside me, behind me, when one
+  of ours falls, on the first beat. An order is learnt by having it done to you. A trait bends an order: whoever is afraid steps back
+  first, a stubborn one cannot be shoved, the goat does as it likes, always in the same way.
+- **The enemy is written in the same cards,** and somebody who has stood next to one of them and got up again can read
+  its card. What the rest will do has to be guessed from their banners, or found out by losing to it.
+- **It learns.** Before it comes back it tries what it knows against the line-up that beat it last, and brings what wins. So a
+  line-up that worked is good for a while and then it is not, the answer is a rotation, and a rotation is a habit.
+- **Habits** call line-ups by the name they earned (*as on the night of the left shoes*): when they are at the edge of the
+  light, if their banner is the onion, stand as on that night. Sensed: their banner, what won last, what they have seen too often,
+  who is fit to stand.
+- **Failing** costs something silly: they take the left shoes, then the soup, then the door. What they took turns up on them the next
+  time, and can be won back.
+- **Crack:** their line-up tonight is one of yours, from a while ago, down to the mistake. Their cards can be read without having stood
+  next to them, because they are in your words.
+- **Folds into** pressure: raids that arrive in other pastimes, and are met by the line-ups that are kept.
 
 ## Habits
 
