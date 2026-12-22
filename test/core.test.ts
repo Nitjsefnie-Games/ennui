@@ -119,6 +119,18 @@ test('a life is unchanged by saving and loading it', () => {
   expect(read(write(save), game.pastimes)).toEqual(save);
 });
 
+test('a rule that has laid habits aside can take them up again as an old life is loaded', () => {
+  const rule = (v: number): Pastime => ({
+    id: 'rule', no: 9, name: 'Rule', v, begin: () => ({ aside: 1 }), beat: () => 60, signals: {}, senses: {}, deeds: {}, tales: {},
+    migrations: { 1: (s, life) => { for (const h of life.habits) if (h.id === (s as { aside: number }).aside) h.on = true; return {}; } },
+  });
+  const [was, is] = [1, 2].map((v) => createGame([rule(v)])) as [typeof game, typeof game];
+  const habit = { id: 1, name: 'x', on: false, made: 0, when: { p: 'rule', key: 'x' }, ifs: [], dos: [], wear: [], heard: 0, done: 0, calls: [] };
+  const { life } = read(write({ wall: 0, life: { ...was.begin(1), habits: [habit, { ...habit, id: 2 }] } }), is.pastimes);
+  expect(life.habits.map((h) => h.on)).toEqual([true, false]);
+  expect(life.pastimes.rule).toMatchObject({ v: 2, s: {} });
+});
+
 test('words met since the player last looked are new, and to who never looked, or not since this was kept, none are', () => {
   const life = playsWell(game, game.begin(2), 400);
   const words = (since?: number) => newWords(game, { life, read: since }, 'ember');
