@@ -79,7 +79,7 @@ export function panel(game: Game, session: Session): Panel {
       const [a, b] = nights.slice(-2) as [Night, Night];
       const parted = parting(a, b);
       if (parted) for (const x of shown.slice(-2)) line(x.row.canvas, (parted.at - a.from) / (a.to - a.from));
-      verdict.textContent = sayDifference(game, session.life, a, b, new Map([...(before ?? []), ...habits].map((x) => [x.id, x.name])));
+      verdict.textContent = sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, x.name])));
       tally.replaceChildren(count(game, nights));
       then?.(b);
     };
@@ -132,7 +132,8 @@ function sayDifference(game: Game, life: Life, a: Night, b: Night, names: Readon
     return `The same night, to the second. What you have changed ${b.calls.some((c) => changed.includes(c.h)) ? 'came up, and nothing came of it' : 'never came up'}.`;
   }
   const said: string[] = [`The same night for ${sayTime(e.at - a.from)}. Then ${game.pastimes.get(e.when.p)?.signals[e.when.key]?.say}.`];
-  const name = `“${names.get(e.h) ?? 'A habit since forgotten'}”`;
+  // One that no longer answers goes by the name it had when it did.
+  const name = `“${(e.how === 'held' ? a.habits.find((x) => x.id === e.h)?.name : names.get(e.h)) ?? 'A habit since forgotten'}”`;
   const card = e.card && `“${sayIf(game, e.card)}”`;
   const does = (c: typeof e.before) => c && `“${sayDo(game, c, life.pastimes[c.p]?.s)}”`;
   if (e.how === 'freed')

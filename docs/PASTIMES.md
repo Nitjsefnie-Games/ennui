@@ -36,7 +36,8 @@ smallest complete example.
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
   When many habits would answer the same signal with it, `called` names each after what it does. When doing it is a
   puzzle for a while, `tires` keeps "Never again" away until it no longer is. A habit written from nothing begins with the
-  first option of every slot; where that can do nothing about a signal, `starts` names one that can.
+  first option of every slot; where that can do nothing about a signal, `starts` names one that can. On a phone a
+  choice of more than 35 letters is cut off in the editor.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
   hesitate.

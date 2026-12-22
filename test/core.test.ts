@@ -114,3 +114,12 @@ test('a habit made of what a hand did unasked still chooses by what a thing is, 
   const life = { ...game.begin(1), watched: { 'hamlet.put': [sample, sample, sample] } };
   expect(guess(life, game.pastimes.get('hamlet')!, 'put')!.dos[0]!.args).toEqual({ who: '@youngest', to: 'field' });
 });
+
+test('a story tells something of the pastime the player cares about, however little it was next to the rest', () => {
+  const life = game.begin(1);
+  life.story = newStory(0);
+  const tale = (p: string, kind: string, w: number) => ({ at: w, p, kind, d: {}, w, h: 0, card: 0 });
+  for (const t of [tale('ember', 'blown', 10), tale('ember', 'starved', 11), tale('ember', 'winter', 12), tale('hamlet', 'love', 3)]) record(life, t);
+  expect(moments(life.story).map((t) => t.p)).not.toContain('hamlet');
+  expect(moments(life.story, 'hamlet').map((t) => t.p)).toContain('hamlet');
+});

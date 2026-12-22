@@ -151,8 +151,10 @@ function form(key: string) {
     return;
   }
   const made = session.life.habits.at(-1)!;
+  const ways = new Set(life.watched[`${shown}.${key}`]?.map((x) => JSON.stringify(x.args)));
   open('Never again', h('div', {},
-    h('p', {}, 'You have been doing this the same way every time. So that is how it will be done.'),
+    h('p', {}, ways.size > 1 ? 'You have done this in more ways than one, and this one oftenest. So that is how it will be done.'
+      : 'You have been doing this the same way every time. So that is how it will be done.'),
     cards(game, session.life, made),
     made.ifs.length > 0 && h('p', { class: 'note' }, 'The middle card is only what happened to be true whenever you did it. It may matter. It may be a superstition.'),
     h('div', { class: 'row' },
@@ -169,8 +171,13 @@ function open(title: string, body: HTMLElement) {
   sheet.scrollTop = 0;
 }
 
-function showHabits() {
-  open('Habits', habitList(game, session, shown, () => { showHabits(); refresh(); }, edit));
+/** `at` is how far down the list they were. */
+function showHabits(at = 0) {
+  open('Habits', habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
+    const back = sheet.scrollTop;
+    edit(habit, mark, () => showHabits(back));
+  }));
+  sheet.scrollTop = at;
 }
 
 /**
@@ -271,7 +278,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: 
     if (!stuck && mine.length > 0 && !mine.some((x) => x.made >= session.night()!.to)) return [];
     if (stuck && told.includes(stuck.id)) return [];
     return [h('article', {},
-      h('p', {}, `${sayWhen(game, when).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing was done about it.`),
+      h('p', {}, `${sayWhen(game, when).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
       stuck ? behind(stuck, stop(stuck)!, `“${stuck.name}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
           : all[0] ? h('p', { class: 'note' }, `“${all[0].name}” is resting.`)
@@ -282,7 +289,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: 
 function tellStory(story: Story, back: () => void): HTMLElement {
   const night = session.night();
   const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
-  const best = moments(story);
+  const best = moments(story, opened(session.life).at(-1));
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
     const dot = key.indexOf('.');
     const tale = game.pastimes.get(key.slice(0, dot))?.tales[key.slice(dot + 1)];
