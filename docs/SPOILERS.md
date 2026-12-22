@@ -114,8 +114,9 @@ the daylight is still the candle.
 - **Habits** are links: *when someone stops, give grain to whoever brings wool.* A set of them is a chain. Broader words come
   later: something you have two of, what has lain longest, what nobody sitting needs, whatever they will take.
 - **Failing:** somebody invents money. Everyone takes it for four minutes, then somebody asks what it is for.
-- **Drift:** fashions change (nobody takes what is out, except one crank), roads close, and nobody believes a voice that calls
-  people to an empty table.
+- **Drift:** left alone, the road works out the rule that makes most of the deals and brings rubbish for it, until that card says
+  something else. Fashions change too: out goes what you gave away most (nobody takes it, except one crank), and each fashion has
+  an errand that most come on. Roads close, and nobody believes a voice that calls people to an empty table.
 - **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
   the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.
 - **Lines** about everyday things are told once, once more in other words, and are then only counted.

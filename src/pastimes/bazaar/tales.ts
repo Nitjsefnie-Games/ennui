@@ -212,12 +212,21 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     (d) => `Everyone wants ${d.in} now. Nobody would be seen with ${d.out}. Yesterday it was otherwise, and everyone was just as sure.`,
     (d) => `Word has come down the road: it is ${d.in} this season. If you have ${d.out}, you are to keep it to yourself.`,
   ] },
+  'fashion-yours': { many: 'fashions that you had worn out yourself', say: [
+    (d) => `Everyone on the road has had ${d.out} from you by now, and nobody can stand the sight of it. It is ${d.in} that they want.`,
+    (d) => `It is over with ${d.out}. There is too much of it about, they say, and look at your table. Now it has to be ${d.in}.`,
+  ] },
   'shut-village': { many: 'days when nobody left the village', say: [() => 'Nobody is coming from the village. There is a feast, or a feud. From here they sound the same.'] },
   'shut-hills': { many: 'times the hills were closed', say: [() => 'The way down from the hills is closed. A flock is asleep on it, and nobody up there is in a hurry to be the one.'] },
   'shut-sea': { many: 'times the sea road went under', say: [() => 'The sea has come up over the sea road, to see where everyone was going.'] },
   'shut-town': { many: 'times the town shut its gate', say: [() => 'The town has shut its gate, to find out who would mind.'] },
   nowhere: { many: 'times the post pointed at nothing', bad: true, say: [() => 'The post points down a road that nobody can come up. People read it, nod, and stay at home.'] },
   cried: { many: 'shouts', say: [() => 'You shout. It carries.'] },
+  worn: { many: 'rules of yours that the road worked out', bad: true, say: [
+    (d) => `The road has worked you out. They know by now that they will be given ${d.what}, whatever they put down. They have begun to put down what they were going to throw away.`,
+    (d) => `Somebody has told somebody how it is done: you stop at the table, and you are given ${d.what}. It is not even a secret. They bring rubbish for it.`,
+  ] },
+  unworn: { many: 'times you surprised them', say: [() => 'Somebody put a broken jar on the table and waited, and did not get what they always get. Word has gone round. They are bringing better things.'] },
   emptied: { many: 'times the road ran out of something', bad: true, say: [
     (d) => `You have called for ${d.what} until there is nobody left to hear it. All of them have been. It will be a while before anyone new has thought of it.`,
     (d) => `Everyone on the road who had anything to do with ${d.what} has been, and has gone home, and has shut the door.`,

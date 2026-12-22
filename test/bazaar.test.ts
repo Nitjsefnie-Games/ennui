@@ -9,6 +9,7 @@ import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
+const DAY = 86_400;
 const game = createGame([bazaar] as unknown as Pastime[]);
 const at = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
 const pass = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: life.now + seconds });
@@ -242,4 +243,20 @@ test('no choice in the editor is too long for a phone', () => {
     ...Object.values(bazaar.deeds).filter((x) => !x.handOnly).flatMap((x) => (x.slots ?? []).flatMap((slot) => slot.options(s, true).map((o) => o.say))),
   ];
   expect(says.filter((x) => x.length > 35)).toEqual([]);
+});
+
+test('a rule left to itself is worked out by the road, until it is another rule', () => {
+  let life = table(['egg', 'candle', 'wool', 'ring', 'cat'], (s) => { s.past = { ...s.past, town: 0, rumour: 0, cow: 0 }; });
+  life.firsts = { ...life.firsts, 'signal:bazaar.comes': 0, 'deed:bazaar.swap': 0 };
+  life.ennui = 100;
+  const rule = (give: string, id?: number) => ({ do: 'write' as const, habit: { ...(id !== undefined && { id }), name: 'r', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give, who: '@any' } }] } });
+  life = game.step(life, rule('@fit'));
+  life.here = life.now - 10_000;
+  life = pass(life, 3 * DAY);
+  expect(at(life).trick).toBe('@fit @any');
+  expect(life.story.counts['bazaar.worn']).toBeGreaterThan(0);
+  const same = pass(life, DAY / 2);
+  const other = pass(game.step(life, rule('@old', life.habits[0]!.id)), DAY / 2);
+  expect(at(same).trick).toBe('@fit @any');
+  expect(at(other).trick).not.toBe('@fit @any');
 });
