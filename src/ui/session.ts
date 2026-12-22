@@ -19,6 +19,8 @@ export class Session {
   read: Tick | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
   away = 0;
+  /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
+  held = false;
   /** An unreadable save is kept aside, never overwritten in silence. */
   trouble = '';
   private wall = Date.now();
@@ -67,13 +69,17 @@ export class Session {
       if (passed < -5) this.wall = Date.now();
       return;
     }
+    const there = Date.now() - this.#stirred < STILL * 1000;
+    if (this.held && there && passed < ABSENCE) {
+      this.wall += passed * 1000;
+      return;
+    }
     if (passed >= ABSENCE) {
       this.send({ do: 'return' });
       this.left = this.life;
       this.away = passed;
     }
-    const here = passed < ABSENCE && Date.now() - this.#stirred < STILL * 1000;
-    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here });
+    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there });
     this.wall += passed * 1000;
     if (passed < ABSENCE) return;
     // The absence is a story of its own, and what happens from here on another.

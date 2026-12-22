@@ -42,6 +42,7 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 .voice { position: absolute; inset: 14% 0 auto 0; margin: 0 auto; width: min(34rem, 88%); text-align: center; pointer-events: none; text-shadow: 0 1px 8px #000; }
 .voice p { margin: 0 0 0.5em; opacity: 0.35; animation: arrive 1.2s ease-out; }
 .voice p:last-child { opacity: 1; }
+.voice small { font-style: normal; opacity: 0.7; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 
 .end { position: absolute; inset: 38% 0 auto 0; margin: 0 auto; width: min(30rem, 84%); text-align: center; color: var(--dim); font-style: italic; }

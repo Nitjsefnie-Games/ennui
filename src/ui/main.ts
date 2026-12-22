@@ -32,6 +32,8 @@ sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); 
 /** When the words for habits were last put before the player. They stay new for as long as the sheet is open. */
 let looked: number | undefined;
 sheet.addEventListener('close', () => {
+  session.catchUp();
+  session.held = false;
   session.read = looked ?? session.read;
   looked = undefined;
   refresh();
@@ -66,7 +68,8 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
 
 // The page is redrawn only when what it says has changed.
 let drawn = '';
-let spoken: Tale | undefined;
+/** A page that is opened again says the last thing over, and not all that was said before it. */
+let spoken = session.life.lately.findLast((t, _, all) => t.at < all.at(-1)!.at);
 let newest = '';
 /** What is still to be said, and until when the last thing said needs the silence. */
 const waiting: Tale[] = [];
@@ -140,12 +143,13 @@ function speak(life: Life) {
   // With too much to say, it leaves out what matters least.
   while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (b.w < a.w ? b : a))), 1);
   // One thing at a time, each for as long as it takes to read.
-  if (performance.now() < quiet) return;
-  const text = waiting.length > 0 ? sayTale(waiting.shift()!, game.pastimes) : '';
-  if (!text || [...voice.children].some((x) => x.textContent === text)) return;
+  if (sheet.open || performance.now() < quiet) return;
+  const tale = waiting.shift();
+  const text = tale ? sayTale(tale, game.pastimes) : '';
+  if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
-  voice.append(h('p', {}, text));
+  voice.append(h('p', {}, tale.p !== shown && h('small', {}, `${game.pastimes.get(tale.p)!.name}: `), text));
   quiet = performance.now() + 1200 + text.length * 35;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
@@ -177,6 +181,7 @@ function open(title: string, body: HTMLElement) {
     h('div', { class: 'head' }, h('h2', {}, title), h('button', { 'aria-label': 'Close', onclick: () => sheet.close() }, '×')), body);
   sheet.setAttribute('aria-label', title);
   if (!sheet.open) sheet.showModal();
+  session.held = true;
   sheet.scrollTop = 0;
 }
 
