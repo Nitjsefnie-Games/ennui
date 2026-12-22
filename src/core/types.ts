@@ -50,7 +50,7 @@ export interface DeedSpec<S> {
   called?(args: Args): string;
   /** The signal a hand usually answers with this deed. */
   answers?: string;
-  /** Senses this deed is plainly about, so a new habit does not take them for a superstition. */
+  /** Senses this deed is plainly about: a new habit does not take them for a superstition, and one that could not do it tells what they were. */
   about?: readonly string[];
   /** Only a hand can do it: following a crack, looking away. */
   handOnly?: boolean;

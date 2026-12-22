@@ -253,7 +253,7 @@ export const ember: Pastime<Ember> = {
 
   deeds: {
     shield: {
-      say: 'cup a hand round it', answers: 'draught', about: ['force', 'stale'],
+      say: 'cup a hand round it', answers: 'draught', about: ['lit', 'force', 'stale'],
       can: (s, _, ctx) => s.lit && s.met.draught && s.shield === 0 && handsFree(s, ctx),
       act: (s) => {
         s.shield = HAND;

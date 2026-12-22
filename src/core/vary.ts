@@ -1,5 +1,5 @@
 import { nameOf, OPS, passes, titleOf } from './habits.ts';
-import type { Ctx, DoCard, HabitDraft, IfCard, Life, Pastime } from './types.ts';
+import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Pastime } from './types.ts';
 
 export interface Variant {
   /** What is different, for whoever reads the boredom test. */
@@ -24,7 +24,8 @@ function agree(a: IfCard, b: IfCard): boolean {
   if (a.op === 'is' && b.op === 'is') return a.v === b.v;
   return !['is isNot', 'isNot is'].includes(`${a.op} ${b.op}`) || a.v !== b.v;
 }
-const possible = ({ ifs, dos }: HabitDraft): boolean =>
+/** Whether all its cards can be true at once, and none of them is there twice. */
+export const possible = ({ ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>): boolean =>
   ifs.every((a, i) => ifs.slice(i + 1).every((b) => agree(a, b))) && new Set(dos.map((d) => JSON.stringify(d))).size === dos.length;
 
 /** What a habit would do if it were called at this moment: nothing, when a card holds it back or there is nobody to do it to. */
@@ -37,25 +38,56 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
   return dos.filter((d) => life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
 }
 
+/** What is different about a habit that is otherwise like this one, a phrase for each card. */
+function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft): string[] {
+  const only = <T>(mine: readonly T[], others: readonly T[]) => mine.filter((c) => !others.some((x) => JSON.stringify(x) === JSON.stringify(c)));
+  const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
+  const say = (c: IfCard) =>
+    `if ${spec(c).say} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? spec(c).options?.(life.pastimes[c.p]?.s).find((o) => o.value === c.v)?.say ?? c.v}`;
+  const [more, less] = [only(now.ifs, old.ifs), only(old.ifs, now.ifs)];
+  const deeds = only(now.dos, old.dos).map((is) => {
+    const was = old.dos.find((d) => d.p === is.p && d.key === is.key);
+    const deed = pastimes.get(is.p)!.deeds[is.key]!;
+    const slot = was && deed.slots?.find((x) => is.args[x.name] !== was.args[x.name]);
+    return slot ? `or rather ${slot.options(life.pastimes[is.p]?.s, true).find((o) => o.value === is.args[slot.name])?.say ?? 'something else'}`
+      : `and ${deed.called?.(is.args) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`;
+  });
+  return [
+    ...(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${pastimes.get(now.when.p)!.signals[now.when.key]!.say}`]),
+    ...more.map(say),
+    // One that asks the same thing with another number has said so already.
+    ...less.filter((c) => !more.some((x) => x.p === c.p && x.key === c.key))
+      .map((c) => `never mind ${now.ifs.some((x) => x.p === c.p && x.key === c.key) ? say(c) : spec(c).say}`),
+    ...deeds,
+  ].map((x) => x.replace(/[“”‘’]/g, ''));
+}
+
 /** What one of the `variants` of a habit is called: what the habit is called, and what is different. */
-export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { card, draft }: Variant): string {
+export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { draft }: Pick<Variant, 'draft'>): string {
   const plain = nameOf(pastimes, draft);
   const title = titleOf(pastimes, old);
   if (title === nameOf(pastimes, old) && plain !== title) return plain;
-  const base = title.replace(/[“”‘’]/g, '');
-  const check = draft.ifs[card === -1 ? draft.ifs.length - 1 : card - 1];
-  if (card > old.ifs.length) {
-    const [was, is] = [old, draft].map((h) => h.dos[card - old.ifs.length - 1]!) as [DoCard, DoCard];
-    const slot = pastimes.get(is.p)!.deeds[is.key]!.slots!.find((x) => x.name in is.args && is.args[x.name] !== was.args[x.name])!;
-    const say = slot.options(life.pastimes[is.p]!.s, true).find((o) => o.value === is.args[slot.name])?.say ?? 'something else';
-    return `${base}, or rather ${say.replace(/[“”‘’]/g, '')}`;
+  return [title.replace(/[“”‘’]/g, ''), ...differences(pastimes, life, old, draft).slice(0, 1)].join(', ');
+}
+
+/** What each habit is called among the others. Of those that would go by the same name, all but the first say what is different about them. */
+export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): ReadonlyMap<number, string> {
+  const { habits } = life;
+  const named = new Map<number, string>();
+  const first = new Map<string, Habit>();
+  const taken = new Set(habits.map((h) => titleOf(pastimes, h).toLowerCase()));
+  for (const h of habits) {
+    let name = titleOf(pastimes, h);
+    const other = first.get(name.toLowerCase());
+    if (!other) first.set(name.toLowerCase(), h);
+    else {
+      const more = differences(pastimes, life, other, h);
+      while (taken.has(name.toLowerCase())) name += `, ${more.shift() ?? 'once more'}`;
+      taken.add(name.toLowerCase());
+    }
+    named.set(h.id, name);
   }
-  const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
-  const say = (c: IfCard) =>
-    `if ${spec(c).say} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? spec(c).options?.(life.pastimes[c.p]!.s).find((o) => o.value === c.v)?.say ?? c.v}`;
-  if (draft.ifs.length >= old.ifs.length) return `${base}, ${say(check!)}`;
-  const gone = old.ifs[card - 1]!;
-  return `${base}, never mind ${draft.ifs.some((c) => c.p === gone.p && c.key === gone.key) ? say(gone) : spec(gone).say}`;
+  return named;
 }
 
 /** Every habit that is like this one but for a single card, in words that have been met, and whose cards can all be true at once. */

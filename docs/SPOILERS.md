@@ -397,11 +397,20 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread
   down the side marks those that did good and those that did harm, and the worst few are named at the top. In the editor the night as
   it was and the night with the card just changed stay in sight under the cards.
+- **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
+  harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is
+  not the sum of its lines: a dozen that each did harm and made up for each other, two that could each be spared and not both, three
+  that only do harm together. The sentence says so, and names the one that is missed most, or the one that is better left out alone.
+  The set is laid to rest with one press and woken with another, also days later. Second nature stays out of it.
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
   the one before has left them. Every one says after and before which others it comes. A card that finds nobody is passed over, and
   what comes after it is done all the same.
-- **Asked why,** a habit gives the last five times it was called and what the card that stopped it saw. A card that has
-  only ever given one answer says so.
+- **Asked why,** a habit gives the last five times it was called, what the card that stopped it saw, and why a deed did no good: in the
+  words in which it was told (“You struck a match over an empty dish”), by another choice that would have done, or by what was so just
+  then. A card that has only ever given one answer says so, and so does one that goes on about something that is gone, such as a law
+  that was struck out.
+- **Before it is paid for,** a habit that could do nothing as things stand says so.
+- **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.
 

@@ -1,6 +1,7 @@
-import type { Game } from '../core/game.ts';
+import type { Game, Witness } from '../core/game.ts';
 import { read, write, type Ended, type Save } from '../core/save.ts';
-import type { Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
+import type { Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
+import { Reasons } from './why.ts';
 
 const KEY = 'ennui';
 /** Shorter absences than this are not worth a story. */
@@ -20,6 +21,8 @@ export class Session {
   left: Life | undefined;
   /** Up to which moment the player has looked through the words for habits, once they have looked at all. */
   read: Tick | undefined;
+  /** The habits that were last laid to rest together, and still rest. */
+  laid: readonly number[] = [];
   /** The life before this one, until something has been done in this one. */
   ended: Ended | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
@@ -28,12 +31,15 @@ export class Session {
   held = false;
   /** An unreadable save is kept aside, never overwritten in silence. */
   trouble = '';
+  /** Why habits did no good, as far as somebody was there to see it. */
+  readonly why: Reasons;
   private wall = Date.now();
   #stirred = Date.now();
   readonly #game: Game;
 
   constructor(game: Game) {
     this.#game = game;
+    this.why = new Reasons(game, () => this.life);
     this.life = game.begin((Math.random() * 2 ** 32) >>> 0);
     const text = localStorage.getItem(KEY);
     if (text) {
@@ -50,26 +56,47 @@ export class Session {
     this.life = save.life;
     this.left = save.left;
     this.read = save.read;
+    this.laid = save.laid ?? [];
     this.ended = save.ended;
     this.wall = save.wall || Date.now();
     this.catchUp();
   }
 
   send(input: Input): boolean {
-    const next = this.#game.step(this.life, input);
+    // An absence is looked into only if somebody asks.
+    const alone = input.do === 'pass' && !input.here;
+    const witness: Witness = { call() {}, tale: (t) => this.why.tale(t), stuck: (...at) => this.why.stuck(...at) };
+    const next = this.#game.step(this.life, input, alone ? undefined : witness);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     this.life = next;
     return changed;
   }
 
+  /** Lays habits to rest, all at once. */
+  lay(ids: readonly number[]): void {
+    this.laid = ids.filter((id) => this.send({ do: 'rest', id, on: false }));
+  }
+
+  /** Those of them that rest still: some may have been woken or forgotten since. */
+  asleep(): Habit[] {
+    return this.life.habits.filter((x) => !x.on && this.laid.includes(x.id));
+  }
+
+  /** Wakes them all again, or as many as there is room for. The others stay together. */
+  wake(): void {
+    for (const { id } of this.asleep()) this.send({ do: 'rest', id, on: true });
+    this.laid = this.asleep().map((x) => x.id);
+  }
+
   /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */
   end(keep: readonly Keepsake[]): void {
-    const { life, left, read: looked } = this;
+    const { life, left, read: looked, laid } = this;
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...(left && { left }), ...(looked !== undefined && { read: looked }) };
+    this.ended = { life, ...(left && { left }), ...(looked !== undefined && { read: looked }), laid };
     this.left = undefined;
     this.read = undefined;
+    this.laid = [];
     // Whatever was still to be told is of the life before.
     this.away = 0;
     this.keep();
@@ -77,7 +104,7 @@ export class Session {
 
   takeBack(): void {
     if (!this.ended) return;
-    ({ life: this.life, left: this.left, read: this.read } = { left: undefined, read: undefined, ...this.ended });
+    ({ life: this.life, left: this.left, read: this.read, laid: this.laid } = { left: undefined, read: undefined, laid: [], ...this.ended });
     this.ended = undefined;
     this.keep();
   }
@@ -121,6 +148,7 @@ export class Session {
     const save: Save = { wall: this.wall, life: this.life };
     if (this.left) save.left = this.left;
     if (this.read !== undefined) save.read = this.read;
+    if (this.laid.length > 0) save.laid = this.laid;
     if (this.ended) save.ended = this.ended;
     return write(save);
   }
@@ -139,6 +167,7 @@ export class Session {
     this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
     this.left = undefined;
     this.read = undefined;
+    this.laid = [];
     this.ended = undefined;
     this.wall = Date.now();
     this.keep();
