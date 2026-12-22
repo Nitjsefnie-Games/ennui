@@ -58,11 +58,14 @@ function show(id: string) {
 
 function doDeed(p: string, key: string, args: Record<string, string>) {
   session.catchUp();
-  // What a hand does is answered at once.
-  waiting.length = 0;
-  quiet = 0;
-  spoken = session.life.lately.at(-1) ?? spoken;
+  const before = session.life.lately.at(-1);
   session.send({ do: 'deed', p, key, args });
+  // What a hand does is answered at once, but only an answer cuts another line short.
+  if (since(before).some((t) => t.w >= ALOUD)) {
+    waiting.length = 0;
+    quiet = 0;
+    spoken = before ?? spoken;
+  }
   refresh();
 }
 
@@ -83,7 +86,7 @@ function refresh() {
     newest = latest;
     show(latest);
   }
-  speak(life);
+  speak();
   const spec = game.pastimes.get(shown)!;
   const offers = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
   const full = cardsHeld(life) >= mind(life) - 1;
@@ -135,11 +138,15 @@ function refresh() {
   if (focus) bar.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
 }
 
-function speak(life: Life) {
-  const { lately } = life;
-  const from = spoken ? lately.findIndex((t) => t.at === spoken!.at && t.kind === spoken!.kind) + 1 : 0;
-  waiting.push(...lately.slice(from).filter((t) => t.w >= ALOUD));
-  spoken = lately.at(-1) ?? spoken;
+/** What has been told after this. */
+function since(tale: Tale | undefined): Tale[] {
+  const { lately } = session.life;
+  return lately.slice(tale ? lately.findIndex((t) => t.at === tale.at && t.kind === tale.kind) + 1 : 0);
+}
+
+function speak() {
+  waiting.push(...since(spoken).filter((t) => t.w >= ALOUD));
+  spoken = session.life.lately.at(-1) ?? spoken;
   // With too much to say, it leaves out what matters least.
   while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (b.w < a.w ? b : a))), 1);
   // One thing at a time, each for as long as it takes to read.
