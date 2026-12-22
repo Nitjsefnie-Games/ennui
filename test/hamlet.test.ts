@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
-import { FINDINGS, hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { FINDINGS, hamlet, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
@@ -118,4 +118,22 @@ test('what is left on the post brings back something that depends on what it was
   expect(leave('leave-grain').people.length).toBe(village(life).people.length + 1);
   expect(leave('leave-wood').soil).toBe(800);
   expect(leave('leave-wood').thing).toBe(false);
+});
+
+test('they see through a card that has said the same for years, and one other word on it cures them', () => {
+  const life = settled();
+  const put = (to: string) => ({ id: 1, name: 'Work', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to } }] });
+  life.habits = [];
+  // Days are long only once nobody has been there for an hour.
+  life.here = life.now - 4000;
+  const told = game.step({ ...life, ennui: 100, wonder: 1000 }, { do: 'write', habit: put('field') });
+  const years = (n: number) => n * 24 * 120;
+  expect(wise(village(pass(told, years(5))))).toBe(false);
+  const bored = pass(told, years(14));
+  expect(wise(village(bored))).toBe(true);
+  expect(bored.story.counts['hamlet.seen']).toBe(1);
+  const habit = bored.habits[0]!;
+  expect(wise(village(pass(bored, years(3))))).toBe(true);
+  const other = game.step(bored, { do: 'write', habit: { ...put('@bare'), id: habit.id } });
+  expect(wise(village(pass(other, years(3))))).toBe(false);
 });
