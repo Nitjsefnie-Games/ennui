@@ -1,4 +1,4 @@
-import type { Args, Life } from '../core/types.ts';
+import type { Args, Beside, Life } from '../core/types.ts';
 
 /** What a pastime's view may ask of the page around it. */
 export interface Host {
@@ -11,6 +11,8 @@ export interface Host {
    * called: “the Field”. Nothing where no habit has, or where there are so few that nobody loses their way among them.
    */
   habits(what: string, name: string): HTMLElement | undefined;
+  /** Lives beside this one, for a pastime that `asks`. */
+  beside(): Beside | undefined;
 }
 
 export interface Instance {
