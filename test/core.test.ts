@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { ALOUD } from '../src/core/chronicle.ts';
-import { cardsHeld, mind } from '../src/core/habits.ts';
+import { cardsHeld, mind, nameOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -78,4 +78,13 @@ test('a habit does by itself what the hand did, and never holds more than fits i
   expect(cardsHeld(life)).toBeLessThanOrEqual(mind(life));
   const later = game.step(life, { do: 'pass', to: life.now + 600 });
   expect(later.habits.some((h, i) => h.done > life.habits[i]!.done)).toBe(true);
+});
+
+test('a habit is named after its deed, unless the deed says how or chooses among things', () => {
+  const name = (key: string, args = {}) => nameOf(game.pastimes, { when: { p: 'ember', key: 'smoke' }, dos: [{ p: key === 'put' ? 'hamlet' : 'ember', key, args }] });
+  expect(name('trim')).toBe('Trim the wick');
+  expect(name('put')).toBe('The wick smokes');
+  const ember = game.pastimes.get('ember')!;
+  const named = { ...ember, deeds: { ...ember.deeds, trim: { ...ember.deeds.trim!, called: () => 'trim it again' } } };
+  expect(nameOf(new Map([['ember', named]]), { when: { p: 'ember', key: 'smoke' }, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe('Trim it again');
 });
