@@ -63,7 +63,7 @@ export const GOODS: Record<Kind, Good> = {
   coin: { say: 'a coin', many: 'coins', is: ['bright'], then: ['button', 'food'] },
   goat: { say: 'the goat', many: 'goats', is: [], then: ['goat', 'any'] },
   mud: { say: 'a jar of muddy water', many: 'jars of muddy water', is: [] },
-  smell: { say: 'what was a fish', many: 'things that were a fish', is: [] },
+  smell: { say: 'what was a fish', many: 'fish gone bad', is: [] },
 };
 export const KINDS = Object.keys(GOODS) as Kind[];
 
