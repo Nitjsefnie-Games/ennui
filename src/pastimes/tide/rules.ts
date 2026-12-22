@@ -1278,6 +1278,7 @@ export const tide: Pastime<Tide> = {
   },
 
   fares: {
+    by: 'who lived on the shore and how the river ran',
     // A shore does well when much lives on it and the river gets to the sea.
     read(s) {
       const thick = s.reeds.filter((r) => r >= 3).length;
