@@ -398,7 +398,8 @@ document.addEventListener('keydown', (e) => {
   const n = Number(e.key);
   if (n >= 1) bar.querySelectorAll<HTMLElement>('.deed > button:not(.never)')[n - 1]?.click();
 });
-for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'])
+// A screen reader or a switch only ever clicks.
+for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove', 'click', 'input'])
   addEventListener(sign, () => session.stir(), { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) session.keep();
