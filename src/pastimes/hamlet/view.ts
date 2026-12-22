@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, TRAIT_SAY, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, TRAIT_SAY, wise, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -128,6 +128,7 @@ function portrait(s: Hamlet, p: Person): string[] {
   if (p.ill > s.day) more.push('Has a cough.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
   if (p.sulks) more.push('Will not work here any more.');
+  if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push('Knows what you are going to say next, and is not hurrying.');
   if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
   if (p.id === s.holder) more.push('Has something to show you.');
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);

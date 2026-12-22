@@ -72,7 +72,9 @@ two minutes, so that a night away is a dozen generations and not fifty.
   stubborn one can be moved once.
 - **Faith** makes a commandment out of what you did most: the busiest place is holy one day in six.
 - **Drift:** traits run in families, so a habit that gives everyone what they wish breeds a village of one temper, and the
-  field tires under many hands.
+  field tires under many hands. And they get bored too: the card that moved most of them nine years running (seven hours of
+  absence) is seen through. There is a children's song about it, and until most of them are told something else everybody a
+  habit has placed does half of what they did. Whoever a hand has put somewhere does not mind.
 - **Crack:** the first one to look up comes back every few generations and asks for the place they had before. They can be
   nodded to. Granted three times, they remember you and quote something you really did. Then they ask for the Edge, live
   until they are answered, and only a hand can let them go. Beyond it, voices, and one of them names a price. The last
