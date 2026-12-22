@@ -3,6 +3,8 @@ import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Pastime, Sampl
 export const MOST_CARDS = 7;
 const SAMPLES = 6;
 const ANSWER_WINDOW = 20;
+/** Seconds between two deeds of one go, at most. */
+const GO = 1;
 
 export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.length + h.dos.length;
 
@@ -42,19 +44,29 @@ export function passes(card: IfCard, seen: Value): boolean {
   }
 }
 
-export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx, s: unknown): void {
+/** Remembers what a hand did and what it saw. False when that was only more of the same go. */
+export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx, s: unknown): boolean {
   const heard = life.heard.filter((x) => life.now - x.at <= ANSWER_WINDOW && x.key.startsWith(p.id + '.'));
   const usual = p.deeds[deed]?.answers;
   const match = heard.find((x) => x.key === `${p.id}.${usual}`) ?? heard[0];
+  const list = (life.watched[`${p.id}.${deed}`] ??= []);
+  const last = list.at(-1);
+  if (p.deeds[deed]?.goes && last && life.now - last.at <= GO) {
+    last.at = life.now;
+    // What a go is about is whatever it touched on its way.
+    const more = p.deeds[deed].fits?.(s, args, Object.create(ctx, { subject: { value: last.subject } }) as Ctx) ?? [];
+    last.fits = [...new Set([...(last.fits ?? []), ...more])];
+    return false;
+  }
   const sees: Record<string, Value> = {};
   for (const [key, sense] of Object.entries(p.senses))
     if (`sense:${p.id}.${key}` in life.firsts) sees[key] = sense.read(s, ctx);
-  const list = (life.watched[`${p.id}.${deed}`] ??= []);
   const sample: Sample = { at: life.now, when: match?.key ?? '', subject: match?.subject ?? '', args, sees };
   const fits = p.deeds[deed]?.fits?.(s, args, Object.create(ctx, { subject: { value: sample.subject } }) as Ctx);
   if (fits) sample.fits = fits;
   list.push(sample);
   if (list.length > SAMPLES) list.shift();
+  return true;
 }
 
 function commonest<T>(items: readonly T[]): T | undefined {

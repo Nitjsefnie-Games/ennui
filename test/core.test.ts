@@ -135,3 +135,15 @@ test('a story tells something of the pastime the player cares about, however lit
   expect(moments(life.story).map((t) => t.p)).not.toContain('hamlet');
   expect(moments(life.story, 'hamlet').map((t) => t.p)).toContain('hamlet');
 });
+
+test('a deed done many times in one go tires once, and is remembered as one', () => {
+  const ember = game.pastimes.get('ember')!;
+  const once = (goes: boolean) => {
+    const drawn = createGame([{ ...ember, deeds: { ...ember.deeds, back: { say: 'draw', goes, can: () => true, act: () => true } } }]);
+    const draw = (life: Life, n: number): Life => (n === 0 ? life : draw(drawn.step(life, { do: 'deed', p: 'ember', key: 'back' }), n - 1));
+    const life = draw(drawn.step(draw(drawn.begin(1), 9), { do: 'pass', to: 5 }), 9);
+    return [life.tired['ember.back'], life.watched['ember.back']!.length];
+  };
+  expect(once(true)).toEqual([2, 2]);
+  expect(once(false)).toEqual([18, 6]);
+});

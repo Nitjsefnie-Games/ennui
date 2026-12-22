@@ -283,9 +283,9 @@ export function createGame(list: readonly Pastime[]): Game {
         if (!spec || !deed || !place || !deed.can(place.s, args, r.ctxOf(input.p))) return old;
         const id = `${input.p}.${input.key}`;
         life.here = life.now;
-        if (!deed.light) watch(life, spec, input.key, args, r.ctxOf(input.p), place.s);
+        const tires = !deed.light && watch(life, spec, input.key, args, r.ctxOf(input.p), place.s);
         r.act(input.p, input.key, args);
-        if (!deed.light) {
+        if (tires) {
           const n = (life.tired[id] = (life.tired[id] ?? 0) + 1);
           life.ennui += tedium(n);
         }
