@@ -9,6 +9,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { newWords } from '../src/ui/habits.ts';
 import { playsWell } from './player.ts';
+import { took } from './speed.ts';
 
 const game = createGame(pastimes);
 const DAY = 86_400;
@@ -69,15 +70,9 @@ test.each(dealt.map((all) => [all.map((p) => p.no).join(', '), all] as const))('
     start.pastimes[last]!.folded = false;
   }
   expect(Object.keys(start.pastimes)).toEqual(all.map((p) => p.id));
-  const took = [1, 2, 3, 4, 5].map(() => {
-    const before = performance.now();
-    game.step(start, { do: 'pass', to: start.now + 30 * DAY });
-    return Math.round(performance.now() - before);
-  });
-  console.log(`thirty days of ${all.map((p) => p.no).join(', ')}: ${took.join(', ')} ms`);
   // A phone is about four times slower than the machine this runs on, and has two seconds.
-  expect(Math.min(...took)).toBeLessThan(500);
-});
+  expect(took(`thirty days of ${all.map((p) => p.no).join(', ')}`, () => game.step(start, { do: 'pass', to: start.now + 30 * DAY }))).toBeLessThan(500);
+}, 30_000);
 
 test('after three days with nobody there everything goes slower, until somebody comes back', () => {
   const start = playsWell(game, game.begin(3), 600);
