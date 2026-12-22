@@ -83,8 +83,9 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   for it" means the player only watched, which is worse than a gap spent busy.
 - **The list of firsts** shows when each arrived, counted from the pastime's opening. Fill a gap with something that
   happens because of what the player did, not with a line that is due by then.
-- **Return** says what there was to decide that was at no moment of the last visit: a deed or a choice in one, a habit to
-  be had, a card that is worn or to blame. New cards and places are counted beside it and do not make up for it. Many
+- **Return** says what there was to decide in the first half minute back that was at no moment of the last visit: a deed
+  or a choice in one, a habit to be had, a card that is worn or to blame. A deed that only shows what has been waiting is
+  no decision; what it shows can be one. New cards and places are counted beside it and do not make up for it. Many
   firsts with nobody there mean that an absence uses up what a player would have enjoyed finding.
 - **Left alone** gives a full set of habits three days without anyone, and says how the pastime fares at first, after
   that, and after one edit that helps (the first one found, or the best with `--edits`). When none does, nothing has gone

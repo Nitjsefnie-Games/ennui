@@ -14,6 +14,8 @@ const DAY = 86_400;
 const HAND = 2;
 /** The longest a player looks without blinking. Nothing changes between beats, so most looks end at the next one. */
 const LOOK = 20;
+/** Seconds after a return in which something new to decide has to turn up. */
+const SETTLING = 30;
 /** A call nobody has answered for this long is forgotten. */
 const STALE = 45;
 /** Seconds in one pastime after which a player leaves it to its habits, whatever they are like. */
@@ -63,7 +65,9 @@ export interface Doing {
 
 export interface Return {
   at: number;
-  /** Decisions that were not there at any moment of the last visit. */
+  /** The moment of the life, to find it again. */
+  now: Tick;
+  /** Decisions met on settling down again that were not there at any moment of the last visit. */
   news: string[];
   /** Cards, rules and places met with nobody there: something to read, which is less than something to decide. */
   met: number;
@@ -160,8 +164,11 @@ export function missing(game: Game, life: Life, p: string): HabitDraft[] {
 function decisions(game: Game, life: Life): Set<string> {
   const all = new Set<string>();
   for (const { p, key } of game.offers(life)) {
+    const deed = game.pastimes.get(p)!.deeds[key]!;
+    // Looking at what waits to be shown decides nothing. What it shows may.
+    if (deed.handOnly && deed.light && deed.answers) continue;
     all.add(`${p}.${key}`);
-    if (habitCost(life, `${p}.${key}`) <= life.ennui && !game.pastimes.get(p)!.deeds[key]!.handOnly) all.add(`a habit of ${p}.${key}`);
+    if (habitCost(life, `${p}.${key}`) <= life.ennui && !deed.handOnly) all.add(`a habit of ${p}.${key}`);
   }
   for (const { p, key } of met(life, 'deed'))
     for (const slot of game.pastimes.get(p)!.deeds[key]!.slots ?? [])
@@ -202,6 +209,7 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
   /** When a hand was last needed. */
   let needed = 0;
   let last = new Set<string>();
+  let lastVisit = last;
   const left = new Set<string>();
 
   const newest = () => life.deal.findLast((id) => life.pastimes[id])!;
@@ -357,14 +365,24 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
     const before = known;
     life = game.step(life, { do: 'return' });
     send({ do: 'pass', to: life.now + away }, 'left and came back');
-    const now = decisions(game, life);
     run.returns.push({
-      at: run.attention, news: [...now].filter((d) => !last.has(d)), told: moments(life.story).length > 0, missed: known - before,
+      at: run.attention, now: life.now, news: [], told: moments(life.story).length > 0, missed: known - before,
       met: Object.keys(life.firsts).slice(before).filter((k) => /^(signal|sense|rule|place):/.test(k)).length,
     });
-    last = now;
+    lastVisit = last;
+    last = new Set();
     arrived = run.attention;
     trial = undefined;
+    weigh();
+  }
+
+  /** Takes in what there is to decide, and what of it was not there on the last visit. */
+  function weigh() {
+    const back = run.returns.at(-1);
+    for (const d of decisions(game, life)) {
+      if (back && run.attention - back.at <= SETTLING && !last.has(d) && !lastVisit.has(d)) back.news.push(d);
+      last.add(d);
+    }
   }
 
   const trusted = (p: string) => run.attention - needed > 60 && life.habits.filter((h) => h.dos.some((d) => d.p === p)).length >= 2;
@@ -375,7 +393,7 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
   while (!over() && !until.done?.(life)) {
     if (run.attention - fresh >= (until.gap ?? Infinity) || life.now >= (until.now ?? Infinity)) break;
     const acted = act();
-    if (manner.visit || manner.leaves) for (const d of decisions(game, life)) last.add(d);
+    if (manner.visit || manner.leaves) weigh();
     if (!acted && manner.rewrites && run.attention - rewritten >= manner.rewrites && life.habits.length > 0) {
       rewritten = run.attention;
       rewrite();

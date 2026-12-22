@@ -167,9 +167,9 @@ function main(args: string[]): number {
         + `${habits.length} habits, ${cardsHeld(run.life)} of ${mind(run.life)} cards, ${wrongs(game, run.life.story)} things gone wrong${run.returns.length > 0 ? ' since the last return' : ''}.`);
       console.log(`  Longest gap: ${tell(run, longest)}`);
       for (const g of all) if (excess(g) > 0) bored.push(`${who}: ${tell(run, g)}`);
-      run.returns.forEach(({ at: when, news, told, missed, met }, n) => {
-        console.log(`  Return ${n + 1} at ${clock(when)}: ${news.length} new decisions${news.length > 0 ? ` (${news.slice(0, 3).join(', ')})` : ''}, ${met} new cards and places. ${missed} firsts happened with nobody there.`);
-        if (news.length === 0) bored.push(`${who}: return ${n + 1}, at ${at(run, when)}, had nothing new to decide.`);
+      run.returns.forEach(({ at: when, now, news, told, missed, met }, n) => {
+        console.log(`  Return ${n + 1} at ${clock(when)}, ${(now / HOUR).toFixed(1)} hours into the life: ${news.length} new decisions${news.length > 0 ? ` (${news.slice(0, 3).join(', ')})` : ''}, ${met} new cards and places. ${missed} firsts happened with nobody there.`);
+        if (news.length === 0) bored.push(`${who}: return ${n + 1}, at ${at(run, when)}, second ${now} of the life, had nothing new to decide.`);
         if (!told) bored.push(`${who}: return ${n + 1}, at ${at(run, when)}, had no story.`);
       });
       if (run.undone.length > 0) console.log(`  On offer and never done by hand: ${run.undone.join(', ')}.`);
