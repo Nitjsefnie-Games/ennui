@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, FINDINGS, grown, mayStand, PLACE_SAY, season, TRAIT_SAY, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, TRAIT_SAY, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -66,10 +66,10 @@ function write(el: Element, text: string) {
   if (el.textContent !== text) el.textContent = text;
 }
 
-function enough(days: number, of: string): string {
-  if (days < 1) return `no ${of}`;
-  if (days < 4) return `a little ${of}`;
-  return days < 12 ? `some ${of}` : `plenty of ${of}`;
+/** The amount as a habit counts it, and what it means to so many people. */
+function enough(amount: number, unit: string, days: number): string {
+  if (days < 1) return `no ${unit}`;
+  return `${Math.floor(amount / 10)} ${unit}, ${days < 4 ? 'a few days' : days < 12 ? 'enough' : 'plenty'}`;
 }
 
 const lostAt = (s: Hamlet, at: Place) =>
@@ -77,8 +77,8 @@ const lostAt = (s: Hamlet, at: Place) =>
 
 function caption(s: Hamlet, at: Place): string {
   const n = Math.max(1, s.people.length);
-  if (at === 'field') return enough(s.grain / (n * 10), 'grain');
-  if (at === 'wood') return enough(s.fuel / (n * 7), 'wood');
+  if (at === 'field') return enough(s.grain, 'sacks', s.grain / (n * 10));
+  if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7));
   if (at === 'edge') return s.people.some((p) => p.at === at) ? 'gone to ask' : '';
   if (lostAt(s, at)) return 'nobody knows how';
   return s.holy === at ? 'holy, some days' : '';
@@ -98,6 +98,8 @@ function portrait(s: Hamlet, p: Person): string[] {
   if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
   if (p.id === s.holder) more.push('Has something to show you.');
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
+  const lesson = learning(s, p);
+  if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);
   if (grown(s, p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
