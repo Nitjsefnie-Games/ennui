@@ -34,14 +34,14 @@ export interface Panel {
 /** What of a night is drawn. */
 export type Lived = Pick<Night, 'fared' | 'wrong'>;
 
-/** Two nights under each other, a word beside each of them, and one where they part. */
-export function strips() {
+/** Two nights under each other, a word beside each of them, and one where they part. `between` is what makes the difference. */
+export function strips(between?: HTMLElement) {
   const row = () => ({ word: h('small'), canvas: h('canvas', { class: 'strip', 'aria-hidden': 'true' }) });
   const rows = [row(), row()] as const;
   const mark = h('i', {});
   const said = h('small', { class: 'parted' });
   return {
-    el: h('div', { class: 'strips' }, ...rows.flatMap((r) => [r.word, r.canvas]), said, h('div', { class: 'at', 'aria-hidden': 'true' }, mark)),
+    el: h('div', { class: `strips${between ? ' apart' : ''}` }, ...rows.flatMap((r, i) => [i === 1 && between, r.word, r.canvas]), said, h('div', { class: 'at', 'aria-hidden': 'true' }, mark)),
     name(...words: [string, string]) { rows.forEach((r, i) => { r.word.textContent = words[i]!; }); },
     draw(nights: readonly Lived[], p: string) { rows.forEach((r, i) => draw(r.canvas, nights[i]!, p)); },
     /** `share` is how far into the night they part, if they do. */
@@ -171,8 +171,8 @@ function mark(canvas: HTMLCanvasElement, at: number) {
   g.fillRect(Math.min(w - 2, Math.round(at * w)), 0, 2, height);
 }
 
-/** Where the two nights parted, by which card, and what came of it. */
-function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>): string {
+/** Where the two nights parted, by which card, and what came of it. `ways` is what the two are called. */
+export function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>, [before, now] = ['Before', 'Now']): string {
   const e = parting(a, b);
   if (!e) {
     if (livedWith(a.habits) === livedWith(b.habits)) return 'The same night, to the second. You do nothing differently now.';
@@ -185,11 +185,11 @@ function sayDifference(game: Game, life: Life, a: Night, b: Night, names: Readon
   const card = e.card && `“${sayIf(game, e.card)}”`;
   const does = (c: typeof e.before) => c && `“${sayDo(game, c, life.pastimes[c.p]?.s)}”`;
   if (e.how === 'freed')
-    said.push(card ? `Before, ${card} kept ${name} from answering. Now it answers.` : e.others ? `Now ${name} answers as well.` : `Before, that was all. Now ${name} answers.`);
+    said.push(card ? `${before}, ${card} kept ${name} from answering. ${now} it answers.` : e.none ? `${before}, there was nobody and nothing for ${name}. ${now} there is.` : e.others ? `${now} ${name} answers as well.` : `${before}, that was all. ${now} ${name} answers.`);
   else if (e.how === 'held')
-    said.push(card ? `Before, ${name} answered. Now ${card} keeps it from answering.` : `Before, ${name} answered. Now it is not asked.`);
-  else if (e.before && e.after) said.push(`Before, it was ${does(e.before)}. Now it is ${does(e.after)}.`);
-  else said.push(e.after ? `Now it goes on to ${does(e.after)}.` : `Now it leaves out ${does(e.before)}.`);
+    said.push(card ? `${before}, ${name} answered. ${now} ${card} keeps it from answering.` : e.none ? `${before}, ${name} answered. ${now} there is nobody and nothing for it.` : `${before}, ${name} answered. ${now} it is not asked.`);
+  else if (e.before && e.after) said.push(`${before}, it was ${does(e.before)}. ${now} it is ${does(e.after)}.`);
+  else said.push(e.after ? `${now} it goes on to ${does(e.after)}.` : `${now} it leaves out ${does(e.before)}.`);
   const wrong = firstWrong(a, b);
   if (wrong) {
     const at = sayTime(wrong.tale.at - a.from);
@@ -201,7 +201,7 @@ function sayDifference(game: Game, life: Life, a: Night, b: Night, names: Readon
 }
 
 /** Whether it was worth it, and going by what, unless it has to be brief. */
-function sayVerdict(game: Game, a: Night, b: Night, brief: boolean): string {
+export function sayVerdict(game: Game, a: Night, b: Night, brief: boolean): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
   if (better === 0) return 'By the morning it makes no difference.';

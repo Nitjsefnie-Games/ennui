@@ -77,6 +77,8 @@ export interface Parting {
   how: 'freed' | 'held' | 'other';
   /** The card that kept it from acting on the other night. None when it was not even called then. */
   card?: IfCard;
+  /** It was called on the other night as well, and there was nobody and nothing to do it to. */
+  none?: true;
   /** Whether another habit did something at that moment on the other night. */
   others: boolean;
   /** Where both acted: the first thing done on each night that was not done on the other. */
@@ -107,7 +109,7 @@ export function parting(a: Night, b: Night): Parting | undefined {
   const card = call && habitOf(other, act.h).ifs[call.card - 1];
   return {
     at: act.at, when: habitOf(freed ? b : a, act.h).when, h: act.h, how: freed ? 'freed' : 'held',
-    others: then.some((c) => c.h !== act.h && c.did.length > 0), ...(card && { card }),
+    others: then.some((c) => c.h !== act.h && c.did.length > 0), ...(card ? { card } : call && { none: true as const }),
   };
 }
 

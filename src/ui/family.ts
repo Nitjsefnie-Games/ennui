@@ -1,0 +1,113 @@
+import { titleOf } from '../core/habits.ts';
+import type { Game } from '../core/game.ts';
+import type { Habit, HabitDraft } from '../core/types.ts';
+import { before, childOf } from '../twists/children.ts';
+import { sayDifference, sayVerdict } from './again.ts';
+import { h } from './dom.ts';
+import { kindOf, sayCard } from './habits.ts';
+import type { Session } from './session.ts';
+import { keyOf, twoStrips, type Book, type Way, type Worth } from './worth.ts';
+
+/** A habit, and somebody of its family who would have done the last absence another way. */
+export interface Rival extends Way {
+  name: string;
+  /** Whose place the habit has taken. None for a child that has not been let have its way yet. */
+  parent?: Habit;
+}
+
+/** Whether a habit was there during the last absence, as it is now. */
+const wasThere = (session: Session, x: Habit) => session.left?.habits.some((y) => y.id === x.id && y.on && y.made === x.made) === true;
+
+export function rivalOf(session: Session, x: Habit): Rival | undefined {
+  const child = childOf(session.life, x);
+  return child && { h: x, ifs: child.ifs, dos: child.dos, name: child.name };
+}
+
+/** Everybody who lay awake during the last absence. A parent does so for the first absence that is not its own any more. */
+export function rivals(session: Session): Rival[] {
+  const { life } = session;
+  const night = session.night();
+  if (!night) return [];
+  const visit = life.past[life.past.indexOf(night) - 1];
+  return life.habits.filter((x) => x.on && wasThere(session, x)).flatMap((x) => {
+    const parent = before(life, x);
+    const child = rivalOf(session, x);
+    return [...(parent && visit && x.made >= visit.from ? [{ h: x, ifs: parent.ifs, dos: parent.dos, name: parent.name, parent }] : []), ...(child ? [child] : [])];
+  });
+}
+
+const rank = ({ better, by }: Worth) => (better > 0 ? 2000 : 0) + Math.abs(by);
+/** Who has something to show for the last absence: whoever did best first, and of those who did worse, whoever did worst. */
+export function telling(session: Session, book: Book): Rival[] {
+  const of = (r: Rival) => book.ways.get(keyOf(r));
+  return rivals(session).filter((r) => {
+    const way = of(r);
+    // Who did nothing at all, or nothing else, has nothing to say, and a parent speaks up only for something better.
+    return way?.worth.parts && way.night.calls.some((c) => c.h === r.h.id && c.did.length > 0) && (!r.parent || way.worth.better > 0);
+  }).sort((a, b) => Number(!!b.parent) - Number(!!a.parent) || rank(of(b)!.worth) - rank(of(a)!.worth));
+}
+
+/** The cards that are only on one of the two. What the habit has now is crossed out. */
+function differing(game: Game, session: Session, r: Rival): HTMLElement {
+  const all = (x: Pick<HabitDraft, 'ifs' | 'dos'>) => [...x.ifs, ...x.dos].map((c, i) => ({ key: JSON.stringify(c), at: i + 1 }));
+  const only = (x: Pick<HabitDraft, 'ifs' | 'dos'>, y: Pick<HabitDraft, 'ifs' | 'dos'>, gone: boolean) => all(x).filter(({ key }) => !all(y).some((c) => c.key === key)).map(({ at }) => {
+    const say = sayCard(game, session.life, { ...x, when: r.h.when }, at);
+    return h('li', { class: `card ${kindOf(x, at)}` }, gone ? h('del', {}, say) : h('ins', {}, say));
+  });
+  return h('ol', { class: 'cards' }, ...only(r.h, r, true), ...only(r, r.h, false));
+}
+
+/** Two ways to have done the last absence, the card between them, and one press to choose. `done` hears of the press. */
+export function duel(game: Game, session: Session, r: Rival, book: Book | undefined, done: (said: string) => void, leave?: () => void): HTMLElement {
+  const { life } = session;
+  const [mine, theirs] = [titleOf(game.pastimes, r.h), r.name];
+  const tried = book?.ways.get(keyOf(r));
+  const [was, way] = tried?.worth.parts ? [book!.was, tried] : [];
+  const card = differing(game, session, r);
+  const send = (key: 'let' | 'back', said: string) => () => {
+    if (session.send({ do: 'deed', p: 'children', key, args: { which: `h${r.h.id}` } })) done(said);
+  };
+  const offered = (key: 'let' | 'back') => game.offers(life).some((o) => o.p === 'children' && o.key === key && o.args.which === `h${r.h.id}`);
+  const ways: [string, string] = r.parent ? ['its way', 'your way'] : ['your way', 'its way'];
+  const big = ways.map((x) => x[0]!.toUpperCase() + x.slice(1)) as [string, string];
+  return h('div', { class: 'duel' },
+    h('p', {}, r.parent ? `You let “${mine}” have its way. Its parent lay awake beside it, and went through all of it as you had written.`
+      : way ? `“${mine}” did as you had written. Its child lay awake beside it, and went through all of it its own way.`
+        : `It has a child, “${theirs}”, that would do it another way. ${tried ? 'The last time you were gone it would have come to the same.' : 'It is not allowed to touch anything, and gets to try the next time you are gone.'}`),
+    way ? twoStrips(way.worth, r.h.dos[0]!.p, ways, card) : card,
+    way && h('p', {}, sayVerdict(game, was!, way.night, false)),
+    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map([[r.h.id, mine]]), big)),
+    h('div', { class: 'row' }, ...(r.parent
+      ? [h('button', { class: 'main', disabled: !offered('back'), onclick: send('back', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
+      : [h('button', { class: way && way.worth.better > 0 && 'main', disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
+        h('button', { class: way && way.worth.better < 0 && 'main', onclick: send('back', `“${theirs}” has gone to bed. Everything stays as you wrote it.`) }, 'Send it to bed')]),
+    !r.parent && !offered('let') && h('span', { class: 'note' }, 'There is no room in your mind for its way.')));
+}
+
+/** The place in the story of an absence where one of them after the other is heard, once all of them are through with it. */
+export function family(game: Game, session: Session) {
+  const el = h('section', { class: 'family', role: 'status' });
+  const all = rivals(session);
+  const wait = () => el.replaceChildren(h('p', { class: 'note' }, 'Somebody lay awake while you were gone. They are still at it.'));
+  const left = new Set<number>();
+  const next = (book: Book, said = '') => {
+    const first = telling(session, book).find((r) => !left.has(r.h.id));
+    const show = () => el.replaceChildren(first ? duel(game, session, first, book, (now) => next(book, now), () => { left.add(first.h.id); next(book); }) : '');
+    // One question is enough for one morning. Whoever wants more of them asks.
+    if (said) el.replaceChildren(h('p', {}, said), first ? h('button', { onclick: show }, 'Somebody else was awake as well') : '');
+    else show();
+    el.hidden = !said && !first;
+  };
+  if (all.length > 0) wait();
+  else el.hidden = true;
+  let told = all.length === 0;
+  return {
+    el, ways: all,
+    /** Everything is said at once: what has been read does not change under a finger. */
+    tell(book: Book) {
+      if (told || !all.every((r) => book.ways.has(keyOf(r)))) return;
+      told = true;
+      next(book);
+    },
+  };
+}

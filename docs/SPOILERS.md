@@ -431,10 +431,17 @@ own, so that a habit can be written about it.
 - **Manners.** A habit that has done ten things without being thanked lets two of three calls pass. A hand's thanks last three times
   as long as a habit's. Whoever writes a habit that says thank you finds that nobody thanks it, and that two which thank each other
   do nothing else; and thanks that always come from the same one are no longer believed. Whoever a hand has thanked three times never asks again.
-- **The family.** A habit that has been called often enough has a child, which is like it but for one card, and does the work while the
-  parent rests. When it has been called as often, whichever of them things went better with stays. So habits get better by
-  themselves, in ways nobody wrote, until three children have come to nothing. A child can be sent away. What was kept, or is second nature, gives way only
-  to what is plainly better, is only ever laid aside, and can be had back.
+- **The family.** A habit that has been called often enough has a child, which is like it but for one card. The child touches
+  nothing. It lies awake during an absence and goes through the whole of it its own way, and what the player has written does the
+  work. The story of the absence puts the two ways under each other as strips of light, with the card that makes the difference
+  between them, where they parted and what came of it: let it have its way, or send it to bed. Nobody has to answer, and nothing is
+  lost: a child that hears nothing for two absences grows out of it.
+  - A child is not heard of before it has shown that it would do something, and something else than its parent. Three at a time lie awake.
+  - Its name says what is different: “Strike a match, never mind the wick”, “Dig under the race”.
+  - Whoever is let have its way takes the place of its parent, which rests and can be had back. For the first absence after that the
+    parent lies awake, and speaks up if its way was the better one: this is where a clever short cut shows its hole.
+  - Three children sent to bed, and there are no more. What is second nature has none: nobody can change what they do not notice.
+  - A habit can answer as well: *when a habit has had a child, if it wants to ask one thing less, let the child have its way.*
 - **The Chronicle** is written before the events. It says what will be told within the next minute if nobody does anything. Whoever does
   something makes it cross that out. A habit can wait for something bad to be written. After
   a day with nobody there to read it, it stops.

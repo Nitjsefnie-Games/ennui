@@ -13,6 +13,7 @@ import { wantsThanks } from '../twists/thanks.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, habitList, kindOf, newWords, sayCard } from './habits.ts';
+import { family } from './family.ts';
 import { choosing } from './forget.ts';
 import { Session } from './session.ts';
 import type { Instance } from './view.ts';
@@ -405,16 +406,19 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   }).slice(0, 4);
   // How every place went, also one of which there is no tale. It takes a moment to find out.
   const each = h('div', { class: 'each' });
-  if (story === night) {
+  const kin = story === night && family(game, session);
+  if (kin) {
     const tell = (book: Parameters<typeof sayEach>[2]) => each.replaceChildren(...sayEach(game, session.life, book));
-    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); });
+    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); kin.tell(now); }, undefined, kin.ways);
     if (book?.was) tell(book);
+    if (book) kin.tell(book);
   }
   return h('div', {},
     best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
     ...best.map((tale) => h('article', {},
       h('p', {}, sayTale(tale, game.pastimes)),
       tellBehind(tale, story.from, back, story === night ? back : undefined))),
+    kin && kin.el,
     ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back }) : []),
     each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),

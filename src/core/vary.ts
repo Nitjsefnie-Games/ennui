@@ -1,4 +1,5 @@
-import type { HabitDraft, IfCard, Life, Pastime } from './types.ts';
+import { nameOf, OPS, passes, titleOf } from './habits.ts';
+import type { Ctx, DoCard, HabitDraft, IfCard, Life, Pastime } from './types.ts';
 
 export interface Variant {
   /** What is different, for whoever reads the boredom test. */
@@ -15,10 +16,55 @@ const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) =
   return dot < 0 || !life.pastimes[p] ? [] : [{ p, key: k.slice(dot + 1) }];
 });
 
-/** Every habit that is like this one but for a single card, in words that have been met. */
+/** Whether two conditions can be true at once, as far as their cards say. */
+function agree(a: IfCard, b: IfCard): boolean {
+  if (a.p !== b.p || a.key !== b.key) return true;
+  if (a.op === 'under' && b.op === 'atLeast') return b.v < a.v;
+  if (a.op === 'atLeast' && b.op === 'under') return a.v < b.v;
+  if (a.op === 'is' && b.op === 'is') return a.v === b.v;
+  return !['is isNot', 'isNot is'].includes(`${a.op} ${b.op}`) || a.v !== b.v;
+}
+const possible = ({ ifs, dos }: HabitDraft): boolean =>
+  ifs.every((a, i) => ifs.slice(i + 1).every((b) => agree(a, b))) && new Set(dos.map((d) => JSON.stringify(d))).size === dos.length;
+
+/** What a habit would do if it were called at this moment: nothing, when a card holds it back or there is nobody to do it to. */
+export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>, ctx: Ctx): DoCard[] {
+  const holds = (c: IfCard) => {
+    const sense = pastimes.get(c.p)?.senses[c.key];
+    return !!sense && !!life.pastimes[c.p] && passes(c, sense.read(life.pastimes[c.p]!.s, ctx));
+  };
+  if (!ifs.every(holds)) return [];
+  return dos.filter((d) => life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
+}
+
+/** What one of the `variants` of a habit is called: what the habit is called, and what is different. */
+export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { card, draft }: Variant): string {
+  const plain = nameOf(pastimes, draft);
+  const title = titleOf(pastimes, old);
+  if (title === nameOf(pastimes, old) && plain !== title) return plain;
+  const base = title.replace(/[“”‘’]/g, '');
+  const check = draft.ifs[card === -1 ? draft.ifs.length - 1 : card - 1];
+  if (card > old.ifs.length) {
+    const [was, is] = [old, draft].map((h) => h.dos[card - old.ifs.length - 1]!) as [DoCard, DoCard];
+    const slot = pastimes.get(is.p)!.deeds[is.key]!.slots!.find((x) => x.name in is.args && is.args[x.name] !== was.args[x.name])!;
+    const say = slot.options(life.pastimes[is.p]!.s, true).find((o) => o.value === is.args[slot.name])?.say ?? 'something else';
+    return `${base}, or rather ${say.replace(/[“”‘’]/g, '')}`;
+  }
+  const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
+  const say = (c: IfCard) =>
+    `if ${spec(c).say} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? spec(c).options?.(life.pastimes[c.p]!.s).find((o) => o.value === c.v)?.say ?? c.v}`;
+  if (draft.ifs.length >= old.ifs.length) return `${base}, ${say(check!)}`;
+  const gone = old.ifs[card - 1]!;
+  return `${base}, never mind ${draft.ifs.some((c) => c.p === gone.p && c.key === gone.key) ? say(gone) : spec(gone).say}`;
+}
+
+/** Every habit that is like this one but for a single card, in words that have been met, and whose cards can all be true at once. */
 export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft): Variant[] {
   const all: Variant[] = [];
-  const change = (card: number, say: string, to: Partial<HabitDraft>) => { all.push({ say, card, draft: { ...old, ...to } }); };
+  const change = (card: number, say: string, to: Partial<HabitDraft>) => {
+    const draft = { ...old, ...to };
+    if (possible(draft)) all.push({ say, card, draft });
+  };
   for (const { p, key } of met(life, 'signal'))
     if (p === old.when.p && key !== old.when.key) change(0, `when ${p}.${key}`, { when: { p, key } });
   old.ifs.forEach((card, i) => {
