@@ -25,13 +25,14 @@ export const hint: Hint<Hamlet> = {
       (p && to && mayStand(s, p, to) ? { key: 'put', args: { who: `p${p.id}`, to } } : undefined);
     const fit = s.people.filter((p) => grown(s, p) && p.hurt <= s.day && p.trait !== 'goat' && p.name !== s.soul);
     const it = s.people.find((p) => `p${p.id}` === call?.subject);
+    const pupil = () => (it?.at ? put(fit.filter((p) => p.knows === 0 && p.at !== it.at).sort((a, b) => b.born - a.born)[0], it.at) : undefined);
     switch (call?.key) {
       case 'grown':
         return put(it, it && (it.name === s.soul ? it.wish : bestPlace(s, it)));
       case 'wish':
         return put(it, it?.wish);
       case 'last':
-        return it?.at ? put(fit.filter((p) => p.knows === 0 && p.at !== it.at).sort((a, b) => b.born - a.born)[0], it.at) : undefined;
+        return pupil();
       case 'cough':
         return it?.at ? put(it, s.open.filter((x) => x !== 'edge').sort((a, b) => at(s, a) - at(s, b))[0]) : undefined;
       case 'hungry':
@@ -41,8 +42,10 @@ export const hint: Hint<Hamlet> = {
       case 'shows':
         return { key: 'see' };
       case 'ending':
-        return it?.knows && it.at ? put(fit.filter((p) => p.knows === 0 && p.at !== it.at).sort((a, b) => b.born - a.born)[0], it.at) : undefined;
+        return it?.knows ? pupil() : undefined;
       case undefined: {
+        // The story stands still until somebody looks.
+        if (s.waits) return { key: 'see' };
         // Habits put the one who comes back where they put everyone.
         const soul = s.memory.asking && s.people.find((p) => p.name === s.soul);
         if (soul && soul.wish !== 'edge' && put(soul, soul.wish)) return put(soul, soul.wish);
@@ -57,7 +60,7 @@ export const hint: Hint<Hamlet> = {
           if (!a.some((p) => b.some((q) => q.at === p.at))) return put(a[0], b[0]!.at as Place);
           break;
         }
-        return s.waits ? { key: 'see' } : undefined;
+        return undefined;
       }
     }
   },

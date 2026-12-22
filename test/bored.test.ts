@@ -52,6 +52,23 @@ test('time away is no attention, and a return with nothing new to decide is seen
   expect(returns.at(-1)!.met).toBeGreaterThan(0);
 });
 
+test('a return is judged by what there is to decide in its first half minute, and looking is not deciding', () => {
+  const twice = MANNERS.find((m) => m.visit)!;
+  const visits = (spec: Pastime<{ n: number }>) =>
+    play(createGame([spec] as unknown as Pastime[]), twice, 1, { now: 50_000 }).returns[0]!;
+  const plain = chore(300, Infinity);
+  const back = visits(plain).now;
+  const from = (after: number) => ({ say: 'do that', can: (_: unknown, __: unknown, ctx: { now: number }) => ctx.now >= back + after, act: () => true });
+  const { now, news } = visits({
+    ...plain,
+    deeds: { ...plain.deeds, soon: from(15), late: from(90), see: { ...from(0), answers: 'due', handOnly: true, light: true } },
+  });
+  expect(now).toBe(back);
+  expect(news).toContain('chore.soon');
+  expect(news).not.toContain('chore.late');
+  expect(news).not.toContain('chore.see');
+});
+
 /** A lamp that wants oil: how much is right depends on `wants`, which may change with time. */
 const lamp = (wants: (now: number) => number): Pastime<{ level: number }> => ({
   id: 'lamp', no: 1, name: 'Lamp', v: 1,
