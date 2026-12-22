@@ -25,9 +25,9 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     () => 'High water. Somewhere up there, somebody is missing a hen house.',
   ] },
   broke: { many: 'banks gone', bad: true, say: [
-    () => 'The bank has gone. It had been thinking about it since you put it there.',
+    () => 'The bank has gone. It had been thinking about it for some time.',
     () => 'The water found the one place where the bank was only mostly a bank.',
-    () => 'Your bank has joined the river. It says it is happier.',
+    () => 'The bank has joined the river. It says it is happier.',
     () => 'Through again. Water has nothing else to do all day but lean on things.',
   ] },
   choked: { many: 'times the river lost its way', bad: true, say: [
