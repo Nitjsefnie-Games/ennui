@@ -70,7 +70,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   const before = session.life.lately.at(-1);
   session.send({ do: 'deed', p, key, args });
   // What a hand does is answered at once, but only an answer cuts another line short.
-  if (since(before).some((t) => t.w >= ALOUD)) {
+  if (since(before).some((t) => t.p === p && t.w >= ALOUD)) {
     waiting.length = 0;
     quiet = 0;
     spoken = before ?? spoken;
@@ -80,6 +80,8 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
 
 // The page is redrawn only when what it says has changed.
 let drawn = '';
+/** Buttons for which there is room on a phone. */
+const ROOM = 5;
 /** A page that is opened again says the last thing over, and not all that was said before it. */
 let spoken = session.life.lately.findLast((t, _, all) => t.at < all.at(-1)!.at);
 let newest = '';
@@ -88,6 +90,11 @@ const waiting: Tale[] = [];
 let quiet = 0;
 /** What a line has to be worth to be left standing for a while. */
 const GRAVE = 12;
+/** Milliseconds for which the page on screen has to have been silent before another one says what is not grave, and between two such lines. */
+const SILENT = 40_000;
+/** Seconds after which what was not said is not news any more. It is in the Chronicle. */
+const STALE = 60;
+let lastSaid = -SILENT;
 
 function refresh() {
   const { life } = session;
@@ -117,22 +124,25 @@ function refresh() {
   // Choosing among things is the view's business; growing sick of it is not.
   const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
     const cost = habitCost(life, `${shown}.${key}`, deed.tires);
-    return deed.slots && !deed.handOnly && cost <= life.ennui && !(had(key)?.on && had(key)!.ifs.length === 0) ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
+    return deed.slots && !deed.handOnly && cost <= life.ennui && !(had(key)?.on && had(key)!.ifs.length === 0) ? [{ key, cost, say: deed.chore ? `No more ${deed.chore}` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again` }] : [];
   });
   // What the rules of this life ask for, or the life before.
   const asked: { key: string; say: string; note: string; go: () => void }[] = [];
   const offered = (p: string, key: string) => life.pastimes[p] && game.offers(life).find((o) => o.p === p && o.key === key);
-  if (callers(life).length > 0) asked.push({ key: 'door', say: 'See who is at the door', note: callers(life).map((c) => c.draft.name).join(', '), go: () => showHabits() });
-  if (crowd(life).length > 0) asked.push({ key: 'crowd', say: 'See who has come', note: 'one of your old habits can stay', go: () => showHabits() });
   const sad = life.habits.find((x) => wantsThanks(life, x));
   if (sad) asked.push({ key: 'thank', say: 'Say thank you', note: titleOf(game.pastimes, sad), go: () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }) });
   if (offered('echo', 'still')) asked.push({ key: 'still', say: 'Hold your hand still', note: `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] })}`, go: () => doDeed('echo', 'still', {}) });
   if (shown === latest && offered('past', 'go')) asked.push({ key: 'go', say: 'Go on without this', note: 'you know how it ends', go: () => doDeed('past', 'go', {}) });
   if (session.ended) asked.push({ key: 'back', say: 'Take it back', note: 'the life before is still warm', go: () => { session.takeBack(); renew(); } });
   if (isOver(life) && shown === latest) asked.push({ key: 'over', say: 'Look back on this life', note: 'it is finished, and goes on until you end it', go: () => showEnd() });
+  if (callers(life).length > 0) asked.push({ key: 'door', say: 'See who is at the door', note: callers(life).map((c) => c.draft.name).join(', '), go: () => showHabits() });
+  if (crowd(life).length > 0) asked.push({ key: 'crowd', say: 'See who has come', note: 'one of your old habits can stay', go: () => showHabits() });
+  // On a phone there is room for so many. What can wait, waits: it is in the sheets as well.
+  const narrow = matchMedia('(max-width: 40rem)').matches;
+  if (narrow) asked.splice(Math.max(1, ROOM - sick.length - rows.length - rows.filter((r) => r.never).length));
   const look = views[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
-  const print = JSON.stringify([asked.map((a) => [a.key, a.note]), fresh, rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
+  const print = JSON.stringify([narrow, asked.map((a) => [a.key, a.note]), fresh, rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -146,17 +156,23 @@ function refresh() {
   }, game.pastimes.get(id)!.name)) : []));
   const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
   const known = new Set([...bar.querySelectorAll<HTMLElement>('[data-key]')].map((x) => x.dataset.key));
-  const never = (key: string, note: string) => h('button', { class: 'never', 'data-key': `never-${key}`, onclick: () => form(key) },
-    full ? 'No room to forget this' : 'Never again', h('small', {}, note));
+  // It says what it is about: there may be several of them.
+  const never = (key: string, say: string, cost: number) => h('button', { class: 'never', 'data-key': `never-${key}`, onclick: () => form(key) },
+    say, h('small', {}, full ? 'no room to forget this' : `${cost} ennui`));
   bar.replaceChildren(asked.length > 0 && h('div', { class: 'asked' }, ...asked.map((a) => h('div', { class: known.has(a.key) ? 'deed' : 'deed new' },
     h('button', { 'data-key': a.key, title: a.note, onclick: a.go }, a.say, h('span', { class: 'unseen' }, `, ${a.note}`))))) || '', ...sick.map((r) => h('div', { class: known.has(`never-${r.key}`) ? 'deed' : 'deed new' },
-    never(r.key, `${r.say}, ${r.cost} ennui`))), ...rows.map((r, i) => h('div', { class: known.has(r.key) ? 'deed' : 'deed new' },
-    r.never && never(r.key, `${r.cost} ennui`),
+    never(r.key, r.say, r.cost))), ...rows.map((r, i) => h('div', { class: known.has(r.key) ? 'deed' : 'deed new' },
+    r.never && never(r.key, `Never ${r.say} again`, r.cost),
     h('button', {
       class: r.called ? 'called' : undefined, 'data-key': r.key, 'aria-keyshortcuts': String(i + 1),
       onclick: () => doDeed(shown, r.key, r.args),
     }, r.say, h('small', {}, r.tired)))));
-  bar.dataset.n = String(bar.querySelectorAll('button').length);
+  const all = bar.querySelectorAll('button').length;
+  bar.dataset.n = String(all);
+  // Up to three of them stand side by side, and more of them in two rows, in which an odd one is as high as both.
+  bar.dataset.rows = all <= 3 && !bar.querySelector('.never + button') ? '1' : '2';
+  const single = bar.querySelectorAll('button:only-child');
+  if (bar.dataset.rows === '2' && single.length % 2 === 1) single[single.length - 1]!.classList.add('tall');
   if (focus) bar.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
 }
 
@@ -174,12 +190,20 @@ function since(tale: Tale | undefined): Tale[] {
 function speak() {
   waiting.push(...since(spoken).filter((t) => t.w >= ALOUD));
   spoken = session.life.lately.at(-1) ?? spoken;
-  // With too much to say, it leaves out what matters least.
-  while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (b.w < a.w ? b : a))), 1);
+  // What rewrites the rules is nowhere, and so it is here.
+  const here = (t: Tale) => t.p === shown || game.pastimes.get(t.p)!.no < 0;
+  const old = waiting.findIndex((t) => t.w < GRAVE && session.life.now - t.at > STALE);
+  if (old >= 0) waiting.splice(old, 1);
+  // With too much to say, it leaves out what matters least, and what is not on screen first.
+  const worth = (t: Tale) => t.w + (here(t) ? GRAVE : 0);
+  while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || performance.now() < quiet) return;
-  // What is on screen is spoken of before what is not.
-  const [tale] = waiting.splice(Math.max(0, waiting.findIndex((t) => t.p === shown)), 1);
+  // What is on screen is spoken of first. The rest is spoken of when it is grave, or when there has been nothing else for a while.
+  const mine = waiting.findIndex(here);
+  const next = mine >= 0 ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);
+  if (next < 0) return;
+  const [tale] = waiting.splice(next, 1);
   const text = tale ? sayTale(tale, game.pastimes) : '';
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // A long line is read alone.
@@ -189,6 +213,7 @@ function speak() {
   voice.append(h('p', {}, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), text));
   whose();
   quiet = performance.now() + (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
+  lastSaid = quiet;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
 

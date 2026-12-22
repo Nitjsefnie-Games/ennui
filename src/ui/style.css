@@ -60,6 +60,19 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 .deed small { display: block; min-height: 1.3em; color: var(--dim); font-size: 0.78rem; font-style: italic; }
 .deed .called { border-color: var(--light); box-shadow: 0 0 18px rgb(255 180 94 / 0.35); }
 .deed .never { min-height: 44px; border-style: dashed; border-color: var(--light); color: var(--light); }
+/* On a phone nothing takes more than two rows. What puts an end to something stands over it, and the rest beside. */
+@media (max-width: 40rem) {
+  .bar { display: grid; grid: repeat(2, auto) / auto-flow minmax(0, 14rem); gap: 5px; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); align-items: stretch; }
+  .bar[data-rows='1'] { grid-template-rows: auto; }
+  .bar .asked, .bar .deed { display: contents; }
+  .bar .deed button { min-height: 46px; width: auto; min-width: 0; padding: 0.15em 0.4em; font-size: 0.92rem; line-height: 1.12; order: 1; }
+  .bar .deed:has(.never + button) button { order: 0; }
+  .bar .tall { grid-row: span 2; }
+  .bar .asked .deed button { border-radius: 14px; }
+  .bar .deed small { min-height: 0; font-size: 0.72rem; line-height: 1.1; }
+  .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4']) .deed button { font-size: 0.84rem; }
+  .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5'], [data-n='6']) .deed button { font-size: 0.72rem; }
+}
 
 .sheet {
   width: min(36rem, 100%); max-width: 100%; max-height: 86dvh; margin: auto auto 0; padding: 0 18px calc(18px + env(safe-area-inset-bottom));
