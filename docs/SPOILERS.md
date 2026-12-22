@@ -67,6 +67,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   somebody along, so a habit that trades has to remember what it left.
 - **What is new waits.** With nobody there the story goes on for twelve days at most, and stops at the first thing that brings
   a decision; whoever has it to show does not die before they have. What is only to be read does not happen to an empty room.
+- **Whom a hand has put somewhere** is missed by name when they die, and the last six names stand on the Hill.
 - **What goes wrong:** hunger (the oldest go without), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
   stubborn one can be moved once.
@@ -217,6 +218,9 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   stand as they did, by what put the candle out. They can also change an order (*when they have got through, tell whoever fell
   first to hold on*), put somebody where they got through, and remember what would have worked: a line-up that repairs itself. No habit
   changes anything, or lets anybody come, for half a minute after a hand has, and what a hand last worked out can always be called back.
+- **A shoe** flies down the middle or does no harm, so its way is drawn before it is thrown, and what is said of one that hit the candle
+  names who was nearly in its way. While an old visit is open the page says that nobody comes and no habit acts.
+- **Whoever has died or gone** in pastime 2 goes on standing here, and has asked that nobody bring it up.
 - **Failing** costs something silly that is seen on them the next time and won back by sending them home: the left shoes (one shoe each to
   throw), the soup, the door (the last of them comes in where it was, unless somebody stands there), the goat (it is theirs
   now). And the candle of the first pastime goes out. With no light, only their eyes can be seen.
@@ -363,6 +367,13 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   card changed in the editor shows its night at once, before it is paid for.
 - **What nobody answered.** The Chronicle says what kept coming up during an absence and was not dealt with, and names the
   card that held the habit back, or offers to write one. Hearing it all night is tiresome enough to pay for that habit.
+- **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says
+  of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread
+  down the side marks those that did good and those that did harm, and the worst few are named at the top. In the editor the night as
+  it was and the night with the card just changed stay in sight under the cards.
+- **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
+  the one before has left them. Every one says after and before which others it comes. A card that finds nobody is passed over, and
+  what comes after it is done all the same.
 - **Asked why,** a habit gives the last five times it was called and what the card that stopped it saw. A card that has
   only ever given one answer says so.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no

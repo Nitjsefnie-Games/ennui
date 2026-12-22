@@ -406,6 +406,21 @@ test('whoever was shoved out of the light is named for it, and it is their card 
   expect(cause([post(4, 5, wait)])).toEqual({ foe: 0, say: 'It came down on the left, and nobody was in its way.' });
 });
 
+test('what is said of a shoe that hit the candle changes with where everybody stands', () => {
+  const why = (ours: Post[], theirs = [post(2, 0, order('first', 'throw', 'wait'))]) => {
+    const told: Told = { turns: [], frames: [] };
+    const { by, end } = fight(ours, theirs, false, told);
+    expect(end).toBe('shot');
+    return causeOf(told.frames, told.turns, ours.map((_, i) => i), (i) => ['Oda', 'Bram'][i]!, by, end);
+  };
+  expect(why([post(1, 4, wait)]).say).toContain('Oda was one step too far to the left');
+  expect(why([post(4, 4, wait), post(0, 3, wait)]).say).toContain('Oda was two steps too far to the right');
+  // Whoever lies in its way has a card that can be asked.
+  expect(why([post(2, 4, order('always', 'lie'))])).toMatchObject({ seat: 0, say: 'The shoe went over Oda, who was lying down.' });
+  expect(why([post(2, 4, order('always', 'left'))]).say).toContain('Oda had stood in the way');
+  expect(why([post(2, 4, wait)], [post(2, 0, order('always', 'throw')), post(2, 1, order('always', 'throw'))]).say).toContain('One shoe hit Oda');
+});
+
 test('one of theirs who stays, and is given a hat, reads their cards out', () => {
   const life = deed(but(raid(game.begin(17)), (s) => {
     s.offer = { name: 'Somebody', trait: 'stranger' };
