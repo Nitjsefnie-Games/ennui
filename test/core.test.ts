@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
-import { ALOUD } from '../src/core/chronicle.ts';
+import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
 import { cardsHeld, mind, nameOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
@@ -87,4 +87,14 @@ test('a habit is named after its deed, unless the deed says how or chooses among
   const ember = game.pastimes.get('ember')!;
   const named = { ...ember, deeds: { ...ember.deeds, trim: { ...ember.deeds.trim!, called: () => 'trim it again' } } };
   expect(nameOf(new Map([['ember', named]]), { when: { p: 'ember', key: 'smoke' }, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe('Trim it again');
+});
+
+test('a long story tells one thing that a habit got wrong, however often it did', () => {
+  const life = game.begin(1);
+  life.story = newStory(0);
+  const tale = (kind: string, w: number, at: number, h = 0) => ({ at, p: 'ember', kind, d: {}, w, h, card: 1 });
+  for (let at = 1; at < 200; at++) record(life, tale('blown', 10, at, 7), true);
+  for (const kind of ['winter', 'thaw', 'shadow', 'night']) record(life, tale(kind, 9, 300));
+  expect(moments(life.story)).toHaveLength(3);
+  expect(moments(life.story).map((t) => t.kind)).toContain('blown');
 });

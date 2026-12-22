@@ -203,6 +203,8 @@ export interface Story {
   /** Signals, as `pastime.key`, and how often no habit did anything about them. */
   unanswered: Record<string, number>;
   best: Tale[];
+  /** Something that went wrong with a habit behind it, picked from all of them, and what they weigh together. */
+  fault?: { sum: number; tale: Tale };
 }
 
 export interface Sample {
