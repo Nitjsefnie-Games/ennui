@@ -44,7 +44,15 @@ test('a pastime can tell whether somebody is there', () => {
 });
 
 test('thirty days away catch up quickly, with everything open', () => {
-  const start = playsWell(game, game.begin(3), 1500);
+  let start = playsWell(game, game.begin(3), 1500);
+  // Nobody plays that long for a test: each finished pastime opens the next, and is then taken for unfinished again.
+  for (const p of pastimes.slice(Object.keys(start.pastimes).length)) {
+    const deal = pastimes.map((x) => x.id).slice(0, pastimes.indexOf(p));
+    const last = deal.at(-1)!;
+    const done = { ...start, deal, pastimes: { ...start.pastimes, [last]: { ...start.pastimes[last]!, folded: true } } };
+    start = playsWell(game, game.step(done, { do: 'return' }), start.now + 300);
+    start.pastimes[last]!.folded = false;
+  }
   expect(Object.keys(start.pastimes)).toEqual(pastimes.map((p) => p.id));
   const took = [1, 2, 3].map(() => {
     const before = performance.now();
