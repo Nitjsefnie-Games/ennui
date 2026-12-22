@@ -26,7 +26,8 @@ smallest complete example.
   the same night can be lived again with a different habit. Use a different salt for every question asked in one beat.
 - **A beat returns the ticks until the next one.** A tick is a second. Pick the slowest beat that still feels alive, and
   a slower one once `ctx.folded`. Thirty days of every pastime together must catch up in half a second in CI, so
-  aim for 60 ms of thirty days each, folded, and 120 ms open.
+  aim for 60 ms of thirty days each, folded, and 120 ms open. After three days with nobody there the core makes every beat last
+  four times as long, so what takes a time of its own is counted in beats, or in `ctx.now` where a late beat does no harm.
 - **`ctx.here` is when somebody was last there,** looking or doing. What is new waits for them, and what they come back to
   is something to decide. Whoever watches their habits work counts as there, although no hand moves.
 - **Everything a player can do is a deed,** so everything can be a habit. Only what comes once is

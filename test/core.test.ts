@@ -64,6 +64,19 @@ test('thirty days away catch up quickly, with everything open', () => {
   expect(Math.min(...took)).toBeLessThan(500);
 });
 
+test('after three days with nobody there everything goes slower, until somebody comes back', () => {
+  const start = playsWell(game, game.begin(3), 600);
+  const days = (l: Life) => (l.pastimes.hamlet!.s as Hamlet).day;
+  const later = (l: Life, to: number) => game.step(l, { do: 'pass', to });
+  const one = later(start, start.now + 3 * DAY);
+  const two = later(one, one.now + 3 * DAY);
+  const gone = days(two) - days(one);
+  expect(gone).toBeGreaterThan(0);
+  expect(gone).toBeLessThan((days(one) - days(start)) / 3);
+  const back = game.step(two, { do: 'return' });
+  for (const p of Object.values(back.pastimes)) expect(p.next).toBeLessThanOrEqual(back.now + 1);
+});
+
 test('a hand is felt at once in a village that has been left alone', () => {
   const life = game.step(playsWell(game, game.begin(3), 600), { do: 'pass', to: 9000 });
   const days = (l: Life) => (l.pastimes.hamlet!.s as Hamlet).day;
