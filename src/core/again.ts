@@ -1,5 +1,6 @@
-import { fresh, type Game, type Witness } from './game.ts';
-import type { Call, DoCard, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
+import type { Game, Witness } from './game.ts';
+import { fresh } from './habits.ts';
+import type { ByHand, Call, DoCard, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
 /** How many looks are taken at an absence while it is lived. */
 export const LOOKS = 120;
@@ -35,9 +36,11 @@ export interface Night {
 /**
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
  * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
- * what is told, and why a card did no good.
+ * what is told, and why a card did no good. `doings` are done by hand on the way, in a night that is not one of the player's.
  */
-export function* again(game: Game, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>): Generator<Night, Night> {
+export function* again(
+  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>, doings?: readonly ByHand[],
+): Generator<Night, Night> {
   const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
@@ -56,7 +59,7 @@ export function* again(game: Game, left: Life, habits: readonly Habit[], to: Tic
   };
   const stops = Array.from({ length: LOOKS }, (_, i) => left.now + Math.floor(((to - left.now) * (i + 1)) / LOOKS));
   let look = 1;
-  for (const life of game.along({ ...left, habits: [...habits] }, stops, witness)) {
+  for (const life of game.along({ ...left, habits: [...habits] }, stops, witness, doings)) {
     for (const [id, place] of Object.entries(life.pastimes)) {
       const well = game.pastimes.get(id)?.fares?.read(place.s);
       // One that opened on the way fared like nothing until then.

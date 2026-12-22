@@ -67,6 +67,47 @@ smallest complete example.
   again. `ctx.before` holds the habits of the life before.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 
+## Lives beside this one
+
+A pastime with `asks: true` gets `ctx.beside`, and with it nights that never were: `live(plan)` gives one back as a `Night`,
+which `judge` and `parting` hold against another. The pastime itself is in none of them, and nothing done in them reaches the
+life outside.
+
+- **A plan is all there is to keep.** It is plain JSON, and the same plan is the same night on every device. Keep the seed, what was
+  done and the cards that were changed, never a `Night` or a list of habits that `ctx.before` holds anyway.
+- **In a house** (`house: { seed, deal }`) everything dealt is open, folded and finished before, chance comes from that seed, and
+  only the `habits` of the plan look after it. Take the deal from `beside.deal`. **Here**, without a house, it is this life from
+  this moment on, with the player's habits unless the plan has others. Two nights here can only be held against each other when
+  both are asked for in the same beat.
+- **`twists` are the rules of that life:** none, unless the plan names them.
+- **`doings` go through the same code as a hand's.** `offers(plan)` says what a hand could do at the end of a night: ask it of a plan
+  that is only as long as the moment is late.
+- **`variants(plan, habit)` are the ways to change one card.** `parting` between the night that went wrong and the same night with the
+  better card names the card that gave way.
+- **Spread the work.** `live(plan, upTo)` lives a night in a house only so far and gives nothing back until it is whole. Count in the
+  state how far it is, raise that in each beat, and count the ways that have been tried. What has been lived is remembered beside
+  the state, for the last eight nights, so nothing is lived twice, and after a load it is lived again up to where it was.
+- **What it costs,** in milliseconds on a CI machine, of which a phone takes four times as many:
+
+  | | one hour | eight hours |
+  |---|---|---|
+  | a house of two | 2 | 5 |
+  | a house of five | 3 | 13 |
+  | here, five of them folded | 2 | 13 |
+  | here, five of them open | 31 | 46 |
+  | every card of a habit with nothing to choose (71 ways), in a house of two | 143 | 380 |
+  | every card of a habit with slots (about 245 ways), in a house of two | 275 | 1400 |
+
+- **What can be afforded.** While somebody is there, one night in a house of two for each second, or half of one in a house of five:
+  an hour of attention has room for 3600 nights, or every card of fourteen habits with slots. Try the cards of the one habit that
+  gave way, over an hour, and it is answered in four minutes, or in one with four such hours to a beat. Every card of thirty-four
+  habits over eight hours takes more than two hours of attention: do not. Here, one or two nights in an evening, when
+  something is about to be shown anyway.
+- **With nobody there** do nothing a minute after `ctx.here`, and go on when somebody is back. One night for the whole absence is all right,
+  thirty days included; a search is not.
+- **An hour tells more than a night.** One deed more or less changes a few things in the hour after it. After eight hours a village has
+  gone another way altogether, and which night was worse says little about the deed.
+
 ## What makes one good
 
 1. **One verb, and the first minute teaches it without a word of instruction.** One thing on screen, one thing to do.

@@ -1,10 +1,19 @@
-import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Value } from './types.ts';
+import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Tick, Value } from './types.ts';
 
 export const MOST_CARDS = 7;
 const SAMPLES = 6;
 const ANSWER_WINDOW = 20;
 /** Seconds between two deeds of one go, at most. */
 const GO = 1;
+
+/** A habit as it is before anything has called it. */
+export function fresh(draft: HabitDraft, id: number, made: Tick): Habit {
+  return {
+    id, name: draft.name, on: true, made, when: draft.when, ifs: draft.ifs, dos: draft.dos,
+    wear: [...draft.ifs, ...draft.dos].map(() => ({ n: 0, base: 0, now: 0 })),
+    heard: 0, done: 0, calls: [],
+  };
+}
 
 export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.length + h.dos.length;
 
