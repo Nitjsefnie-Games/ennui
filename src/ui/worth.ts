@@ -144,7 +144,7 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 
 /** What was asked of a habit, and which card held it back. `habit` is as it was then. */
 export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, none }: Asked): string {
-  if (n === 0) return 'Nothing asked it for anything.';
+  if (n === 0) return 'Nothing asked it for anything while you were gone.';
   const said = [`It was asked ${times(n)}, and did something ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
   if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
   if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card.`);

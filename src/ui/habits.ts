@@ -188,7 +188,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     at.row.classList.toggle('harm', w?.better === 1);
     at.line.textContent = [w ? sayWorthShort(then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' ');
     const since = life.habits.find((x) => x.id === id)!.made >= session.night()!.to;
-    at.more.replaceChildren(h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w, then.dos[0]!.p) : '',
+    at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w, then.dos[0]!.p) : '',
       h('p', { class: 'note' }, sayAsked(game, life, then, asked), since && ' You have rewritten it since.'));
   };
   /** The few that matter most, by name. */
