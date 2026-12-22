@@ -1,0 +1,207 @@
+/** Seconds since the life began. The core never reads a clock: callers say how far to go. */
+export type Tick = number;
+
+export type Value = number | string | boolean;
+export type Args = Readonly<Record<string, string>>;
+
+/** One choice for a deed's slot. A habit may also hold selectors such as "@youngest", which the pastime resolves. */
+export interface Option {
+  value: string;
+  say: string;
+}
+
+export interface SignalSpec {
+  /** Completes "When …". */
+  say: string;
+}
+
+export interface SenseSpec<S> {
+  /** Completes "if …", before the comparison. */
+  say: string;
+  read(s: S, ctx: Ctx): Value;
+  /** Thresholds the editor offers for a number; a number sense without steps is offered no comparison. */
+  steps?: readonly number[];
+  show?(v: Value): string;
+  /** Values the editor offers for a word. */
+  options?(s: S): readonly Option[];
+}
+
+export interface SlotSpec<S> {
+  name: string;
+  options(s: S, forHabit: boolean): readonly Option[];
+}
+
+export interface DeedSpec<S> {
+  /** An order: "trim the wick". `{slot}` is replaced by the chosen option. */
+  say: string;
+  slots?: readonly SlotSpec<S>[];
+  /** The signal a hand usually answers with this deed. */
+  answers?: string;
+  /** Senses this deed is plainly about, so a new habit does not take them for a superstition. */
+  about?: readonly string[];
+  /** Only a hand can do it: following a crack, looking away. */
+  handOnly?: boolean;
+  /** Doing it again is not tiresome, so it earns no Ennui and forms no habit. */
+  light?: boolean;
+  can(s: S, args: Args, ctx: Ctx): boolean;
+  /** Changes `s`. Returns whether it did any good. */
+  act(s: S, args: Args, ctx: Ctx): boolean;
+}
+
+export interface TaleSpec {
+  /** Something went wrong: Hindsight counts these. */
+  bad?: boolean;
+  /** Several tellings; which one is used depends on the moment, never on chance. */
+  say: readonly ((d: TaleData) => string)[];
+}
+
+export type TaleData = Readonly<Record<string, string | number>>;
+
+/**
+ * A pastime touches the game only through this contract. Its state is plain JSON, its rules are integer arithmetic,
+ * and its only chance is `ctx.roll`.
+ */
+export interface Pastime<S = unknown> {
+  id: string;
+  /** What players and commits call it. */
+  no: number;
+  name: string;
+  begin(ctx: Ctx): S;
+  /** Lives through one beat. Returns how many ticks until the next one, at least 1. */
+  beat(s: S, ctx: Ctx): number;
+  signals: Readonly<Record<string, SignalSpec>>;
+  senses: Readonly<Record<string, SenseSpec<S>>>;
+  deeds: Readonly<Record<string, DeedSpec<S>>>;
+  tales: Readonly<Record<string, TaleSpec>>;
+  /** Named amounts other pastimes may read through `ctx.world`, folded or not. */
+  gives?(s: S): Readonly<Record<string, number>>;
+  /** Words for a first of kind "place" or "failure", shown when it is met. */
+  firsts?: Readonly<Record<string, string>>;
+}
+
+export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';
+
+export interface Ctx {
+  readonly now: Tick;
+  /** True once the pastime has become a working part of the next one. */
+  readonly folded: boolean;
+  /** What the signal being answered was about, such as a person's id. */
+  readonly subject: string;
+  /** The habit doing this, or 0 for a hand or the world itself. */
+  readonly habit: number;
+  /** Chance: 0 … n-1, the same for the same life, moment and salt whatever the player did. */
+  roll(salt: number, n: number): number;
+  /** Tells the habits that something happened. */
+  signal(key: string, subject?: string): void;
+  /**
+   * Puts something in the Chronicle. `about` names the signal whose handling led to it, so the Chronicle can point at
+   * the habit and card behind it.
+   */
+  tell(kind: string, weight: number, data?: TaleData, about?: string): void;
+  /** Meets something new. True the first time. */
+  first(kind: FirstKind, key: string): boolean;
+  /** An amount another pastime gives, or `otherwise` while none does. */
+  world(key: string, otherwise: number): number;
+  /** The crack has been followed: this pastime folds and the next one opens. */
+  crack(): void;
+}
+
+export type Op = 'atLeast' | 'under' | 'is' | 'isNot';
+
+export interface WhenCard {
+  p: string;
+  key: string;
+}
+export interface IfCard {
+  p: string;
+  key: string;
+  op: Op;
+  v: Value;
+}
+export interface DoCard {
+  p: string;
+  key: string;
+  args: Args;
+}
+
+/** How a card has answered: at first, and lately. Both are 0 … 1024. */
+export interface Wear {
+  n: number;
+  base: number;
+  now: number;
+}
+
+export interface Habit {
+  id: number;
+  name: string;
+  on: boolean;
+  made: Tick;
+  when: WhenCard;
+  ifs: IfCard[];
+  dos: DoCard[];
+  /** One entry per card after the first: the ifs, then the dos. */
+  wear: Wear[];
+  heard: number;
+  done: number;
+  /** The last time it was called on: which card stopped it, or 0 if none did. Card 0 is the when. */
+  last: { at: Tick; card: number };
+}
+
+export interface Tale {
+  at: Tick;
+  p: string;
+  kind: string;
+  d: TaleData;
+  w: number;
+  /** Behind it: a habit and a card of that habit, 0 for the when. */
+  h: number;
+  card: number;
+}
+
+/** What happened between two times the player looked. */
+export interface Story {
+  from: Tick;
+  to: Tick;
+  counts: Record<string, number>;
+  best: Tale[];
+}
+
+export interface Sample {
+  at: Tick;
+  when: string;
+  args: Args;
+  sees: Record<string, Value>;
+}
+
+export interface Life {
+  /** The save version this shape belongs to. */
+  v: number;
+  seed: number;
+  now: Tick;
+  deal: string[];
+  pastimes: Record<string, { opened: Tick; folded: boolean; next: Tick; s: unknown }>;
+  habits: Habit[];
+  nextHabit: number;
+  firsts: Record<string, Tick>;
+  wonder: number;
+  ennui: number;
+  /** How often a hand has done each deed since it last became a habit. */
+  tired: Record<string, number>;
+  watched: Record<string, Sample[]>;
+  /** The last signals heard, newest first, for guessing what a hand is answering. */
+  heard: { at: Tick; key: string; subject: string }[];
+  story: Story;
+  past: Story[];
+  lately: Tale[];
+}
+
+export type Input =
+  | { do: 'pass'; to: Tick }
+  | { do: 'deed'; p: string; key: string; args?: Args }
+  | { do: 'form'; p: string; key: string }
+  | { do: 'write'; habit: Habit | HabitDraft }
+  | { do: 'forget'; id: number }
+  | { do: 'rest'; id: number; on: boolean }
+  | { do: 'return' };
+
+export type HabitDraft = Pick<Habit, 'name' | 'when' | 'ifs' | 'dos'> & { id?: number };

@@ -1,0 +1,273 @@
+import type { Life } from '../../core/types.ts';
+import { reduced } from '../../ui/dom.ts';
+import type { View } from '../../ui/view.ts';
+import { flame, WATCHED, type Ember } from './rules.ts';
+
+const state = (life: Life) => life.pastimes.ember!.s as Ember;
+
+/** Houses on the wall: left edge, width and height, in thousandths of the wall. */
+const HOUSES = [
+  [90, 110, 90], [215, 90, 130], [320, 130, 100], [470, 80, 190], [565, 120, 95], [700, 95, 140], [810, 120, 85],
+] as const;
+const FOLK = [180, 300, 455, 545, 610, 690, 800] as const;
+
+export const emberView: View = {
+  describe(life) {
+    const s = state(life);
+    if (s.looking) return 'You are looking at the wall, away from the candle.';
+    if (!s.lit) return 'The candle is out. It is dark.';
+    const parts = [flame(s) > 750 ? 'The flame is tall' : flame(s) > 500 ? 'The flame is steady' : 'The flame is low'];
+    if (s.wick >= 700) parts.push('the wick is long and smoking');
+    if (s.wax < 300) parts.push('there is little tallow left');
+    if (s.shield > 0) parts.push('your hand is round it');
+    else if (s.coming > 0) parts.push('it leans in a draught');
+    return parts.join(', ') + '.';
+  },
+
+  mount(stage) {
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    stage.append(canvas);
+    const g = canvas.getContext('2d')!;
+    let [w, hgt] = [0, 0];
+    const fit = () => {
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      [w, hgt] = [stage.clientWidth, stage.clientHeight];
+      canvas.width = w * ratio;
+      canvas.height = hgt * ratio;
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(stage);
+    fit();
+
+    // Eased copies of the state: the rules move in beats, the eye does not.
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0 };
+    let last = 0;
+    const toward = (key: keyof typeof eye, goal: number, rate: number, dt: number) => {
+      eye[key] += (goal - eye[key]) * Math.min(1, rate * dt);
+    };
+
+    return {
+      draw(life, ms) {
+        const s = state(life);
+        const dt = Math.min(0.1, (ms - last) / 1000);
+        last = ms;
+        const t = ms / 1000;
+        const calm = reduced() ? 0.15 : 1;
+        toward('tall', flame(s) / 1000, 6, dt);
+        toward('wax', s.wax / 1000, 3, dt);
+        toward('wick', s.wick / 1000, 3, dt);
+        toward('hand', s.shield > 0 ? 1 : 0, 5, dt);
+        toward('lean', s.lit && s.coming > 0 && s.shield === 0 ? (s.force * (4 - s.coming)) / 9 : 0, 3, dt);
+        toward('glow', s.lit ? 1 : 0, s.lit ? 4 : 9, dt);
+        toward('turn', s.looking ? 1 : 0, 1.6, dt);
+        toward('seen', s.met.shadow ? 0.12 + (0.88 * s.seen) / WATCHED : 0, 1, dt);
+        toward('dark', s.lit ? 0 : 1, 0.4, dt);
+
+        const flicker = 1 + calm * (0.03 * Math.sin(t * 9.1) + 0.025 * Math.sin(t * 14.7 + 1) + 0.03 * Math.sin(t * 5.3));
+        const sway = calm * (0.05 * Math.sin(t * 2.1) + 0.03 * Math.sin(t * 5.7)) + eye.lean * (1 + 0.15 * calm * Math.sin(t * 21));
+        const size = Math.min(w, hgt * 0.75);
+        const x = w / 2;
+        const foot = hgt * 0.78 + eye.turn * hgt * 0.42;
+        const thick = size * 0.13;
+        const body = size * (0.14 + 0.36 * eye.wax);
+        const top = foot - body;
+        const wick = size * (0.02 + 0.06 * eye.wick);
+        const tall = size * 0.36 * eye.tall * flicker;
+        const light = eye.glow * (0.35 + 0.65 * eye.tall) * flicker;
+
+        g.fillStyle = '#0b0806';
+        g.fillRect(0, 0, w, hgt);
+        const halo = g.createRadialGradient(x, top - tall * 0.4, 2, x, top - tall * 0.4, Math.max(w, hgt) * (0.35 + 0.5 * light));
+        halo.addColorStop(0, `rgba(255, 176, 92, ${0.5 * light})`);
+        halo.addColorStop(0.25, `rgba(190, 104, 44, ${0.3 * light})`);
+        halo.addColorStop(0.65, `rgba(82, 40, 20, ${0.2 * light})`);
+        halo.addColorStop(1, 'rgba(11, 8, 6, 0)');
+        g.fillStyle = halo;
+        g.fillRect(0, 0, w, hgt);
+
+        if (eye.seen > 0.01) wall(light, sway);
+        if (eye.dark > 0.75 && s.steady >= 5) {
+          const blink = Math.sin(t * 0.7) > 0.96 ? 0 : 1;
+          g.fillStyle = `rgba(200, 190, 160, ${0.28 * blink * (eye.dark - 0.75) * 4})`;
+          for (const side of [-1, 1]) dot(w * 0.78 + side * 5, hgt * 0.46, 1.4);
+        }
+
+        // Dish, candle, pool.
+        g.fillStyle = shade(70, 44, 26, light);
+        ellipse(x, foot, thick * 1.5, thick * 0.3);
+        const side = g.createLinearGradient(x - thick / 2, 0, x + thick / 2, 0);
+        side.addColorStop(0, shade(150, 112, 74, light));
+        side.addColorStop(0.45, shade(242, 214, 168, light));
+        side.addColorStop(1, shade(120, 82, 52, light));
+        g.fillStyle = side;
+        g.beginPath();
+        g.moveTo(x - thick / 2, top);
+        g.lineTo(x - thick / 2 - 3, foot);
+        g.quadraticCurveTo(x, foot + thick * 0.24, x + thick / 2 + 3, foot);
+        g.lineTo(x + thick / 2, top);
+        g.fill();
+        g.fillStyle = shade(255, 226, 176, light);
+        ellipse(x, top, thick / 2, thick * 0.13);
+
+        const tip = { x: x + sway * wick * 0.6, y: top - wick };
+        g.strokeStyle = light > 0.05 ? '#2a1710' : '#15100d';
+        g.lineWidth = Math.max(2, size * 0.008);
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(x, top);
+        g.quadraticCurveTo(x, top - wick * 0.6, tip.x, tip.y);
+        g.stroke();
+
+        if (eye.glow > 0.05) fire(tip.x, tip.y + wick * 0.35, tall * eye.glow, sway);
+        else if (s.steady < 6) {
+          g.fillStyle = `rgba(255, 96, 32, ${0.9 - s.steady * 0.14})`;
+          dot(tip.x, tip.y, 2.2);
+        }
+        if (s.wick >= 700 || (!s.lit && s.steady < 4)) smoke(tip.x + sway * tall, tip.y - tall * 0.9, t * calm);
+        if (eye.hand > 0.02) hand(x, top - tall * 0.35, size * 0.3);
+        if (s.coming > 0 && calm === 1) dust(t);
+
+        function wall(bright: number, lean: number) {
+          const zoom = 1 + eye.turn * 0.9;
+          const wide = Math.min(w, 640) * zoom;
+          const left = w / 2 - wide / 2;
+          const floor = hgt * (0.4 + 0.28 * eye.turn);
+          const strength = Math.min(1, bright * (0.25 + 0.55 * eye.turn));
+          const ink = `rgba(14, 7, 4, ${strength})`;
+          const u = wide / 1000;
+          HOUSES.forEach(([hx, hw, hh], i) => {
+            const shown = Math.max(0, Math.min(1, eye.seen * HOUSES.length * 1.3 - ((i * 3) % 7)));
+            if (shown <= 0) return;
+            const tilt = lean * hh * u * 0.5;
+            const roof = hh * u * shown;
+            g.fillStyle = ink;
+            g.beginPath();
+            g.moveTo(left + hx * u, floor);
+            g.lineTo(left + hx * u + tilt * 0.6, floor - roof * 0.62);
+            g.lineTo(left + (hx + hw / 2) * u + tilt, floor - roof);
+            g.lineTo(left + (hx + hw) * u + tilt * 0.6, floor - roof * 0.62);
+            g.lineTo(left + (hx + hw) * u, floor);
+            g.fill();
+            if (eye.seen > 0.55) {
+              g.fillStyle = `rgba(255, 190, 110, ${0.5 * strength * (eye.seen - 0.55) * 2})`;
+              g.fillRect(left + (hx + hw * 0.42) * u + tilt * 0.3, floor - roof * 0.42, hw * 0.16 * u, hw * 0.16 * u);
+            }
+          });
+          if (eye.seen < 0.45) return;
+          const alone = eye.seen > 0.9;
+          FOLK.forEach((fx, i) => {
+            const walk = alone ? 0 : Math.sin(t * (0.25 + i * 0.05) * calm + i * 2) * 26;
+            const px = left + (fx + walk) * u;
+            const tallness = (24 + (i % 3) * 5) * u;
+            g.fillStyle = `rgba(14, 7, 4, ${strength * Math.min(1, (eye.seen - 0.45) * 5)})`;
+            dot(px, floor - tallness, 5 * u);
+            g.beginPath();
+            g.moveTo(px, floor - tallness + 3 * u);
+            g.lineTo(px + 8 * u, floor + 1);
+            g.lineTo(px - 8 * u, floor + 1);
+            g.fill();
+            if (alone && i === 3) {
+              g.strokeStyle = g.fillStyle;
+              g.lineWidth = 3 * u;
+              g.beginPath();
+              g.moveTo(px, floor - tallness * 0.6);
+              g.lineTo(px + 9 * u, floor - tallness * 0.85);
+              g.lineTo(px + 2 * u, floor - tallness * 1.12);
+              g.stroke();
+            }
+          });
+        }
+      },
+      destroy() {
+        watcher.disconnect();
+        canvas.remove();
+      },
+    };
+
+    function shade(r: number, gr: number, b: number, light: number): string {
+      const k = 0.06 + 0.94 * Math.min(1, light);
+      return `rgb(${Math.round(r * k)} ${Math.round(gr * k)} ${Math.round(b * k)})`;
+    }
+    function ellipse(x: number, y: number, rx: number, ry: number) {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    function dot(x: number, y: number, r: number) {
+      ellipse(x, y, r, r);
+    }
+    function fire(x: number, y: number, tall: number, sway: number) {
+      const layers: [number, string, string][] = [
+        [1, 'rgba(255, 122, 36, 0.55)', 'rgba(255, 150, 50, 0)'],
+        [0.8, 'rgba(255, 190, 84, 0.95)', 'rgba(255, 160, 60, 0.55)'],
+        [0.52, 'rgba(255, 246, 214, 1)', 'rgba(255, 220, 130, 0.8)'],
+      ];
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (const [k, low, high] of layers) {
+        const [height, half] = [tall * k, tall * 0.19 * k + 2];
+        const bend = sway * height;
+        const paint = g.createLinearGradient(x, y, x + bend, y - height);
+        paint.addColorStop(0, 'rgba(70, 110, 255, 0.35)');
+        paint.addColorStop(0.18, low);
+        paint.addColorStop(1, high);
+        g.fillStyle = paint;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.bezierCurveTo(x - half * 1.5, y - height * 0.1, x - half + bend * 0.4, y - height * 0.55, x + bend, y - height);
+        g.bezierCurveTo(x + half + bend * 0.4, y - height * 0.55, x + half * 1.5, y - height * 0.1, x, y);
+        g.fill();
+      }
+      g.restore();
+    }
+    function smoke(x: number, y: number, t: number) {
+      g.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        g.strokeStyle = `rgba(150, 140, 130, ${0.2 - i * 0.05})`;
+        g.beginPath();
+        for (let k = 0; k <= 12; k++) {
+          const px = x + Math.sin(k * 0.6 - t * 2 + i * 2) * k * 1.6 + i * 4;
+          if (k === 0) g.moveTo(px, y);
+          else g.lineTo(px, y - k * 11);
+        }
+        g.stroke();
+      }
+    }
+    function hand(x: number, y: number, size: number) {
+      const away = (1 - eye.hand) * size;
+      g.save();
+      g.globalAlpha = Math.min(1, eye.hand * 1.4);
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      const px = x + size * 0.62 + away;
+      const skin = g.createLinearGradient(px - size * 0.4, 0, px + size * 0.6, 0);
+      skin.addColorStop(0, '#e08a4a');
+      skin.addColorStop(0.35, '#7c3f22');
+      skin.addColorStop(1, '#1c0f0a');
+      g.strokeStyle = skin;
+      g.lineWidth = size * 0.15;
+      for (let i = 0; i < 4; i++) {
+        const fy = y - size * 0.42 + i * size * 0.19;
+        g.beginPath();
+        g.moveTo(px + size * 0.3, y + size * 0.1 + i * size * 0.08);
+        g.quadraticCurveTo(px + size * 0.02, fy - size * 0.05, px - size * (0.24 - Math.abs(i - 1.5) * 0.04), fy);
+        g.stroke();
+      }
+      g.lineWidth = size * 0.42;
+      g.beginPath();
+      g.moveTo(px + size * 0.32, y + size * 0.14);
+      g.lineTo(px + size * 0.9, y + size * 0.62);
+      g.stroke();
+      g.restore();
+    }
+    function dust(t: number) {
+      g.fillStyle = 'rgba(255, 220, 170, 0.35)';
+      for (let i = 0; i < 14; i++) {
+        const px = ((i * 97 + t * (160 + i * 14)) % (w + 40)) - 20;
+        g.fillRect(px, hgt * (0.3 + ((i * 53) % 40) / 100) + Math.sin(t * 3 + i) * 5, 10, 1);
+      }
+    }
+  },
+};

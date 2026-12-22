@@ -1,0 +1,119 @@
+import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Pastime, Sample, SenseSpec, Value } from './types.ts';
+
+export const MOST_CARDS = 7;
+const SAMPLES = 6;
+const ANSWER_WINDOW = 20;
+
+export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.length + h.dos.length;
+
+/** How many cards can be kept in mind at once. It grows by meeting things. */
+export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
+
+export const cardsHeld = (life: Life): number =>
+  life.habits.reduce((n, h) => n + (h.on ? cardsIn(h) : 0), 0);
+
+/** The more tired of a deed, the cheaper its habit. Below three times there is nothing to turn into one. */
+export function habitCost(life: Life, deed: string): number {
+  const n = life.tired[deed] ?? 0;
+  return n < 3 ? Infinity : Math.max(3, Math.ceil(24 / n));
+}
+
+/** Ennui gained by doing a deed for the nth time. */
+export const tedium = (n: number): number => Math.min(6, n - 1);
+
+export function passes(card: IfCard, seen: Value): boolean {
+  switch (card.op) {
+    case 'atLeast':
+      return (seen as number) >= (card.v as number);
+    case 'under':
+      return (seen as number) < (card.v as number);
+    case 'is':
+      return seen === card.v;
+    case 'isNot':
+      return seen !== card.v;
+  }
+}
+
+export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx, s: unknown): void {
+  const heard = life.heard.filter((x) => life.now - x.at <= ANSWER_WINDOW && x.key.startsWith(p.id + '.'));
+  const usual = p.deeds[deed]?.answers;
+  const match = heard.find((x) => x.key === `${p.id}.${usual}`) ?? heard[0];
+  const sees: Record<string, Value> = {};
+  for (const [key, sense] of Object.entries(p.senses))
+    if (`sense:${p.id}.${key}` in life.firsts) sees[key] = sense.read(s, ctx);
+  const list = (life.watched[`${p.id}.${deed}`] ??= []);
+  list.push({ at: life.now, when: match?.key ?? '', args, sees });
+  if (list.length > SAMPLES) list.shift();
+}
+
+function commonest<T>(items: readonly T[]): T | undefined {
+  const count = new Map<string, number>();
+  let best: T | undefined;
+  let most = 0;
+  for (const item of items) {
+    const key = JSON.stringify(item);
+    const n = (count.get(key) ?? 0) + 1;
+    count.set(key, n);
+    if (n > most) [best, most] = [item, n];
+  }
+  return best;
+}
+
+/** Writes the habit a hand has been following, coincidences included. */
+export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefined {
+  const spec = p.deeds[deed];
+  const samples = life.watched[`${p.id}.${deed}`] ?? [];
+  if (!spec || samples.length === 0) return undefined;
+  const when = commonest(samples.map((x) => x.when).filter((x) => x !== ''))
+    ?? (spec.answers ? `${p.id}.${spec.answers}` : undefined);
+  if (!when) return undefined;
+  const dot = when.indexOf('.');
+  const superstition = coincidence(p, spec.about ?? [], samples);
+  return {
+    name: (spec.say[0]!.toUpperCase() + spec.say.slice(1)).replace(/\{\w+\}/g, '…'),
+    when: { p: when.slice(0, dot), key: when.slice(dot + 1) },
+    ifs: superstition ? [superstition] : [],
+    dos: [{ p: p.id, key: deed, args: commonest(samples.map((x) => x.args)) ?? {} }],
+  };
+}
+
+/** The narrowest thing that happened to be true every time. */
+function coincidence(p: Pastime, about: readonly string[], samples: readonly Sample[]): IfCard | undefined {
+  let best: IfCard | undefined;
+  let narrowest = 450;
+  for (const [key, sense] of Object.entries(p.senses) as [string, SenseSpec<unknown>][]) {
+    if (about.includes(key) || !sense.steps || sense.steps.length < 3) continue;
+    const seen = samples.map((x) => x.sees[key]).filter((v) => typeof v === 'number');
+    if (seen.length < 3) continue;
+    const [low, high] = [Math.min(...seen), Math.max(...seen)];
+    const first = sense.steps[0]!;
+    const last = sense.steps[sense.steps.length - 1]!;
+    const width = Math.floor(((high - low) * 1000) / (last - first));
+    if (width >= narrowest) continue;
+    const floor = sense.steps.filter((x) => x <= low).at(-1);
+    const ceiling = sense.steps.find((x) => x > high);
+    const roomBelow = floor === undefined ? 0 : floor - first;
+    const roomAbove = ceiling === undefined ? 0 : last - ceiling;
+    if (Math.max(roomBelow, roomAbove) * 5 < last - first) continue;
+    narrowest = width;
+    best = roomBelow >= roomAbove
+      ? { p: p.id, key, op: 'atLeast', v: floor! }
+      : { p: p.id, key, op: 'under', v: ceiling! };
+  }
+  return best;
+}
+
+/** Why a habit cannot be written as it stands, or undefined when it can. */
+export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft): string | undefined {
+  const met = (kind: string, c: { p: string; key: string }) => `${kind}:${c.p}.${c.key}` in life.firsts;
+  if (draft.dos.length === 0) return 'It has to do something.';
+  if (cardsIn(draft) > MOST_CARDS) return `A habit holds ${MOST_CARDS} cards at most.`;
+  if (!met('signal', draft.when)) return 'You have not met that yet.';
+  if (!draft.ifs.every((c) => met('sense', c)) || !draft.dos.every((c) => met('deed', c)))
+    return 'You have not met that yet.';
+  if (draft.dos.some((c: DoCard) => pastimes.get(c.p)?.deeds[c.key]?.handOnly)) return 'Only a hand can do that.';
+  const old = life.habits.find((h) => h.id === draft.id);
+  const others = cardsHeld(life) - (old?.on ? cardsIn(old) : 0);
+  if ((old?.on ?? true) && others + cardsIn(draft) > mind(life)) return 'That is more than you can keep in mind.';
+  return undefined;
+}

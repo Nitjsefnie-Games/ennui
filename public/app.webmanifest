@@ -1,0 +1,10 @@
+{
+  "name": "Ennui",
+  "short_name": "Ennui",
+  "description": "You cannot die. You can only get bored.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0b0806",
+  "theme_color": "#0b0806",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

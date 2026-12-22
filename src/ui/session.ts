@@ -1,0 +1,90 @@
+import type { Game } from '../core/game.ts';
+import { read, write, type Save } from '../core/save.ts';
+import type { Input, Life } from '../core/types.ts';
+
+const KEY = 'ennui';
+/** Shorter absences than this are not worth a story. */
+const ABSENCE = 60;
+/** Nobody is made to wait for more than this to be worked out. */
+const LONGEST = 60 * 86_400;
+
+/** Keeps the life in step with the clock and in the browser's storage. The only place that reads a clock. */
+export class Session {
+  life: Life;
+  /** The life as it was at the last departure. */
+  left: Life | undefined;
+  /** How long the last absence was, in seconds, until the player has been told. */
+  away = 0;
+  /** An unreadable save is kept aside, never overwritten in silence. */
+  trouble = '';
+  private wall = Date.now();
+  readonly #game: Game;
+
+  constructor(game: Game) {
+    this.#game = game;
+    this.life = game.begin((Math.random() * 2 ** 32) >>> 0);
+    const text = localStorage.getItem(KEY);
+    if (text) {
+      try {
+        this.#take(read(text));
+      } catch (error) {
+        localStorage.setItem(`${KEY}-unreadable`, text);
+        this.trouble = error instanceof Error ? error.message : String(error);
+      }
+    }
+  }
+
+  #take(save: Save) {
+    this.life = save.life;
+    this.left = save.left;
+    this.wall = save.wall || Date.now();
+    this.catchUp();
+  }
+
+  send(input: Input): boolean {
+    const next = this.#game.step(this.life, input);
+    const changed = next !== this.life;
+    this.life = next;
+    return changed;
+  }
+
+  /** Lives through whatever time has passed. */
+  catchUp(): void {
+    const passed = Math.floor((Date.now() - this.wall) / 1000);
+    if (passed <= 0) {
+      // A clock set back costs nothing: time starts again from here.
+      if (passed < -5) this.wall = Date.now();
+      return;
+    }
+    if (passed >= ABSENCE) {
+      this.send({ do: 'return' });
+      this.left = this.life;
+      this.away = passed;
+    }
+    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST) });
+    this.wall += passed * 1000;
+  }
+
+  text(): string {
+    const save: Save = { wall: this.wall, life: this.life };
+    if (this.left) save.left = this.left;
+    return write(save);
+  }
+
+  keep(): void {
+    localStorage.setItem(KEY, this.text());
+  }
+
+  /** Replaces this life with one from exported text. Throws when it cannot be read, and then changes nothing. */
+  bring(text: string): void {
+    this.#take(read(text));
+    this.keep();
+  }
+
+  restart(): void {
+    this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
+    this.left = undefined;
+    this.wall = Date.now();
+    this.keep();
+  }
+}

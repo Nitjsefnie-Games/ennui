@@ -1,0 +1,317 @@
+import type { Ctx, Pastime, Value } from '../../core/types.ts';
+
+/** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded. */
+export interface Ember {
+  lit: boolean;
+  wax: number;
+  wick: number;
+  /** Beats the hand stays round the flame. */
+  shield: number;
+  /** How stale the air inside the hand is. */
+  stale: number;
+  /** Beats until the draught on its way arrives, or 0 for none. */
+  coming: number;
+  force: number;
+  /** Beats until the next draught sets out. */
+  lull: number;
+  /** The season. Goes up and down; draughts come oftener in the cold. */
+  cold: number;
+  warming: boolean;
+  /** Beats the flame has burnt without a break, or been out. */
+  steady: number;
+  looking: boolean;
+  seen: number;
+  met: { draught: boolean; smoke: boolean; low: boolean; dark: boolean; shadow: boolean };
+}
+
+const LOW = 300;
+const LONG = 700;
+const SHORT = 300;
+const TALLOW = 500;
+const FULL = 1050;
+const SMOTHERED = 12;
+const HAND = 5;
+/** Beats of a steady flame before the wall is worth a look, and beats of looking before it looks back. */
+const STEADY = 12;
+export const WATCHED = 26;
+const SEASON = 900;
+
+export function flame(s: Ember): number {
+  if (!s.lit) return 0;
+  const tall = Math.min(1000, 250 + Math.floor((s.wick * 3) / 4));
+  return s.wax < 150 ? Math.floor((tall * (s.wax + 50)) / 200) : tall;
+}
+
+function out(s: Ember, ctx: Ctx, how: string, about?: string) {
+  s.lit = false;
+  s.steady = 0;
+  s.shield = 0;
+  s.stale = 0;
+  s.met.dark = true;
+  ctx.first('failure', how);
+  if (s.looking) {
+    s.looking = false;
+    s.seen = Math.max(0, s.seen - 5);
+    ctx.tell('unseen', 6, {}, about);
+  }
+  ctx.tell(how, 10, {}, about);
+  ctx.first('sense', 'lit');
+  ctx.signal('dark');
+}
+
+const handsFree = (s: Ember, ctx: Ctx) => !s.looking || ctx.habit !== 0;
+
+function wind(s: Ember, ctx: Ctx) {
+  if (s.coming > 0) {
+    s.coming -= 1;
+    if (s.coming > 0 || !s.lit) return;
+    if (s.shield > 0) {
+      if (s.force === 3) ctx.tell('held', 4);
+      return;
+    }
+    const survives = s.force === 1 ? flame(s) >= 400 : s.force === 2 && flame(s) >= 700;
+    if (survives) ctx.tell('weathered', 3, {}, 'draught');
+    else out(s, ctx, 'blown', 'draught');
+    return;
+  }
+  s.lull -= 1;
+  if (s.lull > 0) return;
+  const cast = ctx.roll(1, 10);
+  s.force = cast < 4 ? 1 : cast < 8 ? 2 : 3;
+  s.coming = 3;
+  s.lull = 6 + ctx.roll(2, 6) - Math.floor((s.cold * 4) / 1000);
+  s.met.draught = true;
+  ctx.first('sense', 'force');
+  ctx.first('sense', 'flame');
+  if (s.lit) ctx.signal('draught');
+}
+
+function season(s: Ember, ctx: Ctx) {
+  s.cold += s.warming ? -1 : 1;
+  if (s.cold >= SEASON) {
+    s.warming = true;
+    ctx.tell('winter', 7);
+  } else if (s.cold <= 0) {
+    s.warming = false;
+    ctx.tell('thaw', 5);
+  }
+}
+
+function burn(s: Ember, ctx: Ctx) {
+  const before = { wax: s.wax, wick: s.wick };
+  s.wax -= s.wick >= LONG ? 36 : 20;
+  s.wick = Math.min(1000, s.wick + 22);
+  s.steady += 1;
+  if (s.wax <= 0) {
+    s.wax = 0;
+    out(s, ctx, 'starved', 'low');
+    return;
+  }
+  if (before.wax >= LOW && s.wax < LOW) {
+    s.met.low = true;
+    ctx.first('sense', 'wax');
+    ctx.signal('low');
+  } else if (before.wax >= 120 && s.wax < 120) ctx.signal('low');
+  if (s.wick >= LONG && (before.wick < LONG || s.steady % 12 === 0)) {
+    s.met.smoke = true;
+    ctx.first('sense', 'wick');
+    ctx.signal('smoke');
+  }
+  if (s.shield > 0) {
+    s.shield -= 1;
+    s.stale += 1;
+    ctx.first('sense', 'stale');
+    if (s.stale >= SMOTHERED) out(s, ctx, 'smothered', 'draught');
+  } else if (s.stale > 0) s.stale -= 1;
+}
+
+function wall(s: Ember, ctx: Ctx) {
+  if (!s.met.shadow && s.lit && s.steady >= STEADY && s.met.draught && s.met.smoke) {
+    s.met.shadow = true;
+    ctx.tell('shadow', 9);
+  }
+  if (!s.looking) return;
+  s.seen += 1;
+  if (s.seen === 4) ctx.tell('wall1', 5);
+  if (s.seen === 11) ctx.tell('wall2', 6);
+  if (s.seen === 18) ctx.tell('wall3', 7);
+  if (s.seen >= WATCHED) {
+    s.looking = false;
+    ctx.tell('wall4', 20);
+    ctx.crack();
+  }
+}
+
+const tenths = (v: Value): string => `${Math.round(Number(v) / 100)} tenths`;
+const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+
+export const ember: Pastime<Ember> = {
+  id: 'ember',
+  no: 1,
+  name: 'Ember',
+
+  begin: (ctx) => (ctx.tell('begin', 1), {
+    lit: true, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, cold: 0, warming: false,
+    steady: 0, looking: false, seen: 0,
+    met: { draught: false, smoke: false, low: false, dark: false, shadow: false },
+  }),
+
+  beat(s, ctx) {
+    season(s, ctx);
+    wind(s, ctx);
+    if (s.lit) burn(s, ctx);
+    else {
+      s.steady += 1;
+      if (s.steady === 5) ctx.tell('night', 6);
+      if (s.steady % 20 === 0) ctx.signal('dark');
+    }
+    wall(s, ctx);
+    return ctx.folded ? 10 : 2;
+  },
+
+  signals: {
+    draught: { say: 'a draught is coming' },
+    smoke: { say: 'the wick smokes' },
+    low: { say: 'the tallow runs low' },
+    dark: { say: 'it is dark' },
+  },
+
+  senses: {
+    force: {
+      say: 'the draught', read: (s) => s.force, steps: [1, 2, 3],
+      show: (v) => ['', 'a sigh', 'a gust', 'a gale'][Number(v)] ?? '',
+    },
+    flame: { say: 'the flame', read: flame, steps: TENTHS.slice(3), show: tenths },
+    wax: { say: 'the tallow', read: (s) => s.wax, steps: TENTHS, show: tenths },
+    wick: { say: 'the wick', read: (s) => s.wick, steps: TENTHS, show: tenths },
+    stale: {
+      say: 'the air in your hand', read: (s) => s.stale, steps: [2, 4, 6, 8, 10],
+      show: (v) => `${v} breaths old`,
+    },
+    lit: {
+      say: 'the candle', read: (s) => (s.lit ? 'lit' : 'out'),
+      options: () => [{ value: 'lit', say: 'lit' }, { value: 'out', say: 'out' }],
+    },
+  },
+
+  deeds: {
+    shield: {
+      say: 'cup a hand round it', answers: 'draught', about: ['force', 'stale'],
+      can: (s, _, ctx) => s.lit && s.met.draught && s.shield === 0 && handsFree(s, ctx),
+      act: (s) => {
+        s.shield = HAND;
+        return true;
+      },
+    },
+    trim: {
+      say: 'trim the wick', answers: 'smoke', about: ['wick', 'flame'],
+      can: (s, _, ctx) => s.met.smoke && handsFree(s, ctx),
+      act: (s, _, ctx) => {
+        const short = s.wick < SHORT;
+        s.wick = short ? 120 : 200;
+        if (short && s.lit) out(s, ctx, 'snipped');
+        return !short;
+      },
+    },
+    feed: {
+      say: 'feed it tallow', answers: 'low', about: ['wax'],
+      can: (s, _, ctx) => s.met.low && handsFree(s, ctx),
+      act: (s, _, ctx) => {
+        s.wax += TALLOW;
+        if (s.wax <= FULL) return true;
+        s.wax = 700;
+        if (s.lit) out(s, ctx, 'drowned');
+        return false;
+      },
+    },
+    light: {
+      say: 'strike a match', answers: 'dark', about: ['lit', 'flame', 'stale'],
+      can: (s, _, ctx) => !s.lit && handsFree(s, ctx),
+      act: (s, _, ctx) => {
+        if (s.wax < 60) {
+          s.met.low = true;
+          ctx.first('sense', 'wax');
+          ctx.tell('nothing', 5, {}, 'dark');
+          ctx.signal('low');
+          return false;
+        }
+        s.lit = true;
+        s.steady = 0;
+        s.wick = Math.max(s.wick, 220);
+        ctx.tell('lit', 2);
+        return true;
+      },
+    },
+    look: {
+      say: 'look at the wall', handOnly: true, light: true,
+      can: (s, _, ctx) => s.lit && s.met.shadow && !s.looking && !ctx.folded,
+      act: (s) => {
+        s.looking = true;
+        return true;
+      },
+    },
+    back: {
+      say: 'look back at the candle', handOnly: true, light: true,
+      can: (s) => s.looking,
+      act: (s) => {
+        s.looking = false;
+        return true;
+      },
+    },
+  },
+
+  gives: (s) => ({ light: flame(s), cold: s.cold }),
+
+  tales: {
+    begin: { say: [() => 'You have been alive for a very long time. Tonight you have a candle.'] },
+    blown: {
+      bad: true,
+      say: [
+        () => 'The draught put the candle out. It did not even slow down.',
+        () => 'Out. The draught has been doing this longer than you have, which is saying something.',
+        () => 'A draught came through and took the flame with it.',
+      ],
+    },
+    snipped: {
+      bad: true,
+      say: [
+        () => 'You trimmed the wick to nothing. Very tidy. Very dark.',
+        () => 'There was not much wick, and then there was none.',
+      ],
+    },
+    drowned: {
+      bad: true,
+      say: [
+        () => 'Too much tallow. The flame drowned in its supper.',
+        () => 'You can, it turns out, be too kind to a candle.',
+      ],
+    },
+    smothered: {
+      bad: true,
+      say: [
+        () => 'You held your hand round it so carefully that it ran out of air.',
+        () => 'Protected to death. It happens to the best of them.',
+      ],
+    },
+    starved: {
+      bad: true,
+      say: [
+        () => 'It burnt the last of the tallow and then itself.',
+        () => 'No tallow, no candle. You did see it coming.',
+      ],
+    },
+    nothing: { say: [() => 'You struck a match over an empty dish. It was a nice match.'] },
+    lit: { say: [() => 'Light again.', () => 'The match takes. So does the wick.'] },
+    held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
+    weathered: { say: [() => 'The flame lay flat, thought about it, and stood up again.'] },
+    night: { say: [() => 'It is very dark. Something near the wall stops moving a moment after you do.'] },
+    winter: { say: [() => 'The draughts come closer together now. Somewhere it has become winter.'] },
+    thaw: { say: [() => 'The draughts are getting lazy. Somewhere it must be spring.'] },
+    shadow: { say: [() => 'There is a shadow on the wall that nothing in this room is casting.'] },
+    unseen: { say: [() => 'You were looking at the wall. Nobody was looking after the candle.'] },
+    wall1: { say: [() => 'It has a roof. Shadows of nothing do not usually have a roof.'] },
+    wall2: { say: [() => 'More roofs. When the flame leans, all of them lean, and a small shape runs to hold a door shut.'] },
+    wall3: { say: [() => 'There are people. They are as tall as your thumbnail and they are getting ready for bed.'] },
+    wall4: { say: [() => 'One of them has stopped. It shades its eyes, and looks up, straight into the light. Straight at you.'] },
+  },
+};

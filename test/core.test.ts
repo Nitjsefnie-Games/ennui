@@ -1,0 +1,54 @@
+import { expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import { cardsHeld, mind } from '../src/core/habits.ts';
+import { read, write } from '../src/core/save.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { playsWell } from './player.ts';
+
+const game = createGame(pastimes);
+const DAY = 86_400;
+
+test('the first pastime can be finished in three to six minutes', () => {
+  const times = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+    const life = playsWell(game, game.begin(seed), 900, (l) => l.pastimes.ember!.folded);
+    expect(life.pastimes.ember!.folded, `seed ${seed}`).toBe(true);
+    return life.now;
+  });
+  console.log(times);
+  for (const t of times) expect(t).toBeGreaterThan(120);
+  expect(times.sort((a, b) => a - b)[4]).toBeLessThan(360);
+});
+
+test('time away gives the same life as watching', () => {
+  const start = playsWell(game, game.begin(7), 200);
+  let watched = start;
+  for (let t = start.now; t < start.now + 5000; t += 7)
+    watched = game.step(watched, { do: 'pass', to: Math.min(t + 7, start.now + 5000) });
+  const away = game.step(start, { do: 'pass', to: start.now + 5000 });
+  expect(away).toEqual(watched);
+});
+
+test('thirty days away catch up quickly', () => {
+  const start = playsWell(game, game.begin(3), 170);
+  const took = [1, 2, 3].map(() => {
+    const before = performance.now();
+    game.step(start, { do: 'pass', to: start.now + 30 * DAY });
+    return Math.round(performance.now() - before);
+  });
+  console.log(`thirty days: ${took.join(', ')} ms`);
+  // A phone is about four times slower than the machine this runs on, and has two seconds.
+  expect(Math.min(...took)).toBeLessThan(500);
+});
+
+test('a life is unchanged by saving and loading it', () => {
+  const life = playsWell(game, game.begin(5), 240);
+  expect(read(write({ wall: 1, life })).life).toEqual(life);
+});
+
+test('a habit does by itself what the hand did, and never holds more than fits in mind', () => {
+  const life = playsWell(game, game.begin(2), 400);
+  expect(life.habits.length).toBeGreaterThan(1);
+  expect(cardsHeld(life)).toBeLessThanOrEqual(mind(life));
+  const later = game.step(life, { do: 'pass', to: life.now + 600 });
+  expect(later.habits.some((h, i) => h.done > life.habits[i]!.done)).toBe(true);
+});
