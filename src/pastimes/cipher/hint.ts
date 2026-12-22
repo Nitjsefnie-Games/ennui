@@ -1,0 +1,119 @@
+import type { Ctx } from '../../core/types.ts';
+import type { Hint } from '../hint.ts';
+import { reading, type Cipher, type Entry } from './rules.ts';
+import { clause, isThing, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
+import { lit, twin, apply, well } from './yard.ts';
+
+/**
+ * For the boredom test and the tests: somebody who works out what every sign means, and who is named first, from nothing
+ * but what has been said and what was seen to come of it. The order in which to say things they copy from the stones, and what
+ * whoever is small mixes up they are told.
+ */
+
+/** The words in what was seen to happen, if all of it was seen. */
+function shown(e: Entry): Word[] | undefined {
+  if (e.out.some((o) => o.r === 'absent' || o.r === 'told')) return undefined;
+  const of = (c: Clause) => [c.w, c.d, c.o, c.not && 'not', c.many && 'many'].filter(Boolean) as Word[];
+  const all = [...(e.when ? [...of(e.when), 'then' as const] : []), ...e.out.flatMap(of)];
+  return all.length === e.row.length ? all : undefined;
+}
+
+/** What each sign can still mean. */
+export function workOut(book: readonly Entry[]): Map<Sign, Word[]> {
+  const can = new Map<Sign, Word[]>();
+  const facts = book.flatMap((e) => {
+    const words = shown(e);
+    return words ? [{ row: e.row, words }] : [];
+  });
+  for (const { row, words } of facts) for (const x of row) can.set(x, (can.get(x) ?? words).filter((w) => words.includes(w)));
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [x, words] of can) if (words.length === 1) for (const [y, others] of can)
+      if (y !== x && others.includes(words[0]!)) {
+        can.set(y, others.filter((w) => w !== words[0]));
+        changed = true;
+      }
+  }
+  return can;
+}
+/** Whether whoever does it is named before whoever it is done to, if that has been seen. */
+export function whoIsFirst(book: readonly Entry[], can: ReadonlyMap<Sign, readonly Word[]>): 'doer' | 'done' | undefined {
+  for (const e of book) {
+    for (const o of e.when ? [] : e.out) {
+      if (o.r !== 'did' || !isThing(o.w as Word) || !isThing(o.o as Word)) continue;
+      const at = (w: string) => e.row.flatMap((x, i) => (can.get(x)?.length === 1 && can.get(x)![0] === w ? [i] : []));
+      const [who, whom] = [at(o.w), at(o.o)];
+      if (who.length === 0 || whom.length === 0) continue;
+      if (Math.max(...who) < Math.min(...whom)) return 'doer';
+      if (Math.min(...who) > Math.max(...whom)) return 'done';
+    }
+  }
+  return undefined;
+}
+
+type Move = ReturnType<Hint<Cipher>['play']>;
+const ANSWER: Record<string, Clause[]> = {
+  dark: [clause('fire'), clause('fire', 'come'), clause('', 'come')],
+  flood: [clause('water', 'shrink'), clause('water', 'go')], gale: [clause('wind', 'sleep'), clause('wind', 'go')],
+  blaze: [clause('fire', 'shrink')], stalk: [clause('bird', 'rise'), clause('cat', 'sleep')],
+  bird: [clause('bird', 'shrink')], still: [clause('', 'sing'), clause('', 'come')], cat: [clause('cat', 'fall')], fires: [clause('fire', 'eat', 'fire')],
+  moon: [clause('moon', 'rise')], tree: [clause('tree', 'fall')], water: [clause('water', 'go')], cry: [clause('moon', 'come')], quiet: [clause('stone', 'come')],
+};
+
+function speak(s: Cipher, all: readonly Clause[], ctx: Ctx): Move {
+  // Not the same words as the last time, if there are others.
+  for (let i = 0; i < all.length; i++) {
+    const row = wordsOf(all[(i + ctx.roll(1, 2)) % all.length]!, s.tongue).map((w) => s.signs.find((x) => s.gloss[x] === w));
+    if (row.every((x) => x !== undefined)) return { key: 'speak', args: { who: `=${row.join(' ')}`, does: 'name', whom: 'none' } };
+  }
+  return undefined;
+}
+
+export const hint: Hint<Cipher> = {
+  play(s, ctx, call) {
+    const can = workOut(s.book);
+    for (const [sign, words] of can)
+      if (words.length === 1 && s.gloss[sign] !== words[0]) return { key: 'gloss', args: { sign, word: words[0]! } };
+    const first = whoIsFirst(s.book, can);
+    if (first && s.first !== first) return { key: 'gloss', args: { sign: 'order', word: first } };
+    if (!lit(s.yard)) return speak(s, ANSWER.dark!, ctx);
+    if (call && call.key !== 'stone') {
+      if (call.key === 'odd') return s.odd === '' ? undefined : speak(s, ANSWER[s.odd]!, ctx);
+      if (call.key in ANSWER) return speak(s, ANSWER[call.key]!, ctx);
+      if (isThing(call.subject as Word)) return speak(s, call.key === 'gone' ? [clause(call.subject as Thing, 'come')] : [clause(call.subject as Thing), clause(call.subject as Thing, 'come')], ctx);
+      return undefined;
+    }
+    if (s.door && !ctx.folded) return { key: 'out' };
+    if (s.read && !s.door) return { key: 'obey' };
+    if (s.odd !== '' && ctx.roll(2, 5) === 0) return speak(s, ANSWER[s.odd]!, ctx);
+    // The wall by moonlight.
+    if (s.lines.length === s.wall.length - 1 && !s.moonlit && ctx.roll(4, 3) === 0 && s.nails.length > 0) return { key: 'off', args: { nail: String(s.nails[0]!.id) } };
+    if (s.lines.length === s.wall.length - 1 && !s.moonlit && ctx.roll(4, 3) === 0)
+      return speak(s, [s.yard.moon.n > 0 && s.yard.moon.awake ? (s.yard.moon.up ? clause('fire', 'sleep') : clause('moon', 'rise')) : clause('moon', 'come')], ctx);
+    if (s.bed) {
+      const { hand, row, mind, was } = s.bed;
+      const asCut = row.join(' ') === was;
+      if (hand === 'old' && asCut) return { key: 'turn' };
+      if (hand === 'small' && asCut && was !== mind) {
+        const [a, b] = s.pair.map((w) => s.signs.find((x) => s.gloss[x] === w)) as [Sign?, Sign?];
+        if (a && b) return { key: 'swap', args: { this: s.pair[0]!, that: s.pair[1]! } };
+      }
+      const { sentence } = reading(s, row);
+      const c = sentence?.all[0];
+      if (c && !sentence!.when && !c.not && c.w !== '' && s.step > 6) {
+        const y = twin(s.yard);
+        if (apply(y, c) && well(y, s.words) < well(s.yard, s.words) - 60 && s.temper < 6) return { key: 'back' };
+      }
+      return { key: 'say' };
+    }
+    if (call) return undefined;
+    // What still means two things is said by itself, to see who moves.
+    const open = s.signs.find((x) => (can.get(x)?.length ?? 2) > 1);
+    // Whoever has read the wall has nothing left to work out.
+    if (!open || s.step <= 3 || s.read) return undefined;
+    // Whoever is not here does not answer to their name.
+    const come = ctx.roll(3, 2) === 0 ? s.signs.find((x) => s.gloss[x] === 'come') : undefined;
+    const row = come ? (s.tongue.order.indexOf('w') < s.tongue.order.indexOf('d') ? [open, come] : [come, open]) : [open];
+    return { key: 'speak', args: { who: `=${row.join(' ')}`, does: 'name', whom: 'none' } };
+  },
+};
