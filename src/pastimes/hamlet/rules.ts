@@ -219,8 +219,15 @@ export const grown = (s: Hamlet, p: Person): boolean => age(s, p) >= GROWN;
 export const season = (day: number): number => Math.floor((day % YEAR) / 6);
 const able = (s: Hamlet, p: Person) =>
   grown(s, p) && p.hurt <= s.day && p.ill <= s.day && !p.sulks && p.trait !== 'goat' && p.wish !== 'edge';
-/** Whether this is the goat, and it is at some other pastime. Nothing else ever hurts it. */
-export const elsewhere = (s: Hamlet, p: Person): boolean => p.trait === 'goat' && p.hurt > s.day;
+/** Days of being away that no blow accounts for. */
+const AWAY = 99;
+/** Whether they are at some other pastime, and so not here. */
+export const elsewhere = (s: Hamlet, p: Person): boolean => p.hurt > s.day + AWAY - 9;
+/** Nobody can be in two places. While they are elsewhere they are here only as somebody who grows older and cannot be moved. */
+function leaves(s: Hamlet, p: Person) {
+  p.at = '';
+  p.hurt = s.day + AWAY;
+}
 export function goatAt(s: Hamlet): Place | '' {
   for (const p of s.people) if (p.trait === 'goat') return p.at;
   return '';
@@ -323,7 +330,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.asking = false;
   }
   if (p.trait === 'goat') ctx.tell('goatgone', 10);
-  else ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
+  else ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
   if (gone !== 0) for (const craft of crafts(gone)) {
@@ -962,7 +969,7 @@ function nights(s: Hamlet, ctx: Ctx) {
   if (custom(s, 'lantern') && staffed(s, 'chandlery')) return;
   if (alive(s, 'lullaby') || (alive(s, 'watching') && (staffed(s, 'watch') || goatAt(s) === 'watch'))) return;
   const lost = s.people[ctx.roll(50, s.people.length)]!;
-  if (stays(s, lost)) return;
+  if (stays(s, lost) || elsewhere(s, lost)) return;
   die(s, ctx, lost, 'strayed', 'dark');
 }
 
@@ -1224,9 +1231,11 @@ export const hamlet: Pastime<Hamlet> = {
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
     s.day += 1;
-    // It cannot be in two places. While it is elsewhere it is here only as somebody who cannot be moved.
-    const roamer = s.people.find((p) => p.trait === 'goat');
-    if (roamer && ctx.world('goat', false)) [roamer.at, roamer.hurt] = ['', s.day + 1];
+    const settler = ctx.world('settler', 0);
+    for (const p of s.people) {
+      if (p.trait === 'goat' ? ctx.world('goat', false) : p.id === settler) leaves(s, p);
+      else if (elsewhere(s, p)) p.hurt = s.day;
+    }
     if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= LOOKING)) reveal(s, ctx, s.waits, find(s, s.holder));
     if (s.waits === '' && (watched(s, ctx) || s.story - s.seen < UNSEEN)) s.story += 1;
     if (watched(s, ctx)) s.seen = s.story;
@@ -1472,8 +1481,9 @@ export const hamlet: Pastime<Hamlet> = {
     // Seen elsewhere, and from that moment not here.
     goat(s) {
       const p = s.people.find((x) => x.trait === 'goat');
-      if (p) [p.at, p.hurt] = ['', s.day + 1];
+      if (p) leaves(s, p);
     },
+    boots: (_, __, ctx) => ctx.tell('boots', 15),
   },
 
   gives: {
@@ -1493,6 +1503,7 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   tales: {
+    boots: { say: [() => 'Boots have gone through the village, five abreast and in step, without asking the way. Everybody stood in their doors. Afterwards they swept the street, and then swept it again.'] },
     begin: { say: [(d) => `${d.who} has put down what they were carrying. They are still looking at you.`] },
     came: { say: [
       (d) => `${d.who} comes out to see what the matter is. ${d.who} ${d.trait}.`,

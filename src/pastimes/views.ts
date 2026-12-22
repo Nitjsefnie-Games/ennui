@@ -2,5 +2,6 @@ import type { View } from '../ui/view.ts';
 import { bazaarView } from './bazaar/view.ts';
 import { emberView } from './ember/view.ts';
 import { hamletView } from './hamlet/view.ts';
+import { tideView } from './tide/view.ts';
 
-export const views: Readonly<Record<string, View>> = { ember: emberView, hamlet: hamletView, bazaar: bazaarView };
+export const views: Readonly<Record<string, View>> = { ember: emberView, hamlet: hamletView, bazaar: bazaarView, tide: tideView };

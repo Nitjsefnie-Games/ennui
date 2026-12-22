@@ -1,0 +1,314 @@
+import { describe, expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import type { Life, Pastime } from '../src/core/types.ts';
+import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, ways, WHERE, wetSand, type Tide } from '../src/pastimes/tide/rules.ts';
+import { carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
+
+const game = createGame([tide as unknown as Pastime]);
+const of = (l: Life) => l.pastimes.tide!.s as Tide;
+const pass = (l: Life, seconds: number, here = true) => game.step(l, { do: 'pass', to: l.now + seconds, here });
+const spade = (l: Life, key: string, i: number) => game.step(l, { do: 'deed', p: 'tide', key, args: { at: `c${i}` } });
+/** The same life with something about the shore changed. */
+const given = (l: Life, change: (s: Tide) => void): Life => {
+  const copy = structuredClone(l);
+  change(of(copy));
+  return copy;
+};
+const habit = (when: string, ...dos: [string, string][]) => ({
+  name: 'x', when: { p: 'tide', key: when }, ifs: [], dos: dos.map(([key, at]) => ({ p: 'tide', key, args: { at } })),
+});
+const minded = (l: Life, ...habits: ReturnType<typeof habit>[]) => {
+  // Nobody can be told to do what has never been done.
+  const life = spade(spade(l, 'dig', 9 * W + 5), 'heap', 9 * W + 5);
+  const made = habits.reduce((x, h) => game.step(x, { do: 'write', habit: h }), { ...life, ennui: 999, wonder: 999 });
+  expect(made.habits).toHaveLength(habits.length);
+  return made;
+};
+const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
+
+test('a river let through its bank finds its own way to the sea', () => {
+  let life = pass(game.begin(1), 2);
+  const reached = (l: Life) => road(of(l)).every((i) => of(l).water[i]! > 2);
+  expect(reached(life)).toBe(false);
+  for (const i of [5, 6, 5, 6].map((y) => y * W + 5)) life = spade(life, 'dig', i);
+  expect(reached(pass(life, 45))).toBe(true);
+});
+
+test('what is dug has to go somewhere, and the bucket holds only so much', () => {
+  let life = game.begin(2);
+  const before = of(life).ground;
+  for (let i = 0; i < ROOM + 2; i++) life = spade(life, 'dig', 8 * W + 2 + i);
+  expect(of(life).bucket).toHaveLength(ROOM);
+  for (let i = 0; i < ROOM + 2; i++) life = spade(life, 'heap', 8 * W + 2);
+  expect(of(life).bucket).toBe('');
+  expect(sum(of(life).ground)).toBe(sum(before));
+  expect(of(life).ground[8 * W + 2]).toBeGreaterThan(before[8 * W + 2]!);
+});
+
+describe('water', () => {
+  const flat = (): Land => ({ ground: Array<number>(N).fill(200), water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: -1, stone: -1 });
+
+  test('goes through a door towards the sea and not back', () => {
+    const wall = (door: number, sea: number, wet = 11) => {
+      const l = flat();
+      for (let x = 0; x < W; x++) l.ground[8 * W + x] = x === 5 ? 200 : 900;
+      l.door = door;
+      l.water.fill(100, wet * W, (wet + 3) * W);
+      for (let k = 0; k < 40; k++) run(l, sea);
+      return { hills: sum(l.water.slice(0, 8 * W)), shore: sum(l.water.slice(9 * W, N - W)) };
+    };
+    expect(wall(8 * W + 5, 400).hills).toBe(0);
+    expect(wall(-1, 400).hills).toBeGreaterThan(0);
+    expect(wall(8 * W + 5, 0, 5).shore).toBeGreaterThan(0);
+  });
+
+  test('is neither made nor lost on its way, and wears away nothing that a stone stands on', () => {
+    const l = flat();
+    for (let y = 0; y < 15; y++) for (let x = 0; x < W; x++) l.ground[y * W + x] = 700 - y * 40;
+    l.stone = 6 * W + 5;
+    l.water[5 * W + 5] = 900;
+    const [all, stood] = [sum(l.water), l.ground[l.stone]];
+    for (let k = 0; k < 6; k++) {
+      run(l, 0);
+      expect(sum(l.water)).toBe(all);
+      carve(l);
+    }
+    expect(l.ground[l.stone]).toBe(stood);
+    expect(l.ground[5 * W + 5]).not.toBe(500);
+  });
+});
+
+test('a habit made from what a hand did names the place by what it is', () => {
+  let life = pass(game.begin(3), TIDE + 2);
+  for (let n = 0; n < 7; n++) {
+    for (let k = 0; k < 2; k++) life = spade(life, 'dig', WHERE['@bar']!.pick(of(life), -1));
+    for (let k = 0; k < 2; k++) life = spade(life, 'heap', WHERE['@deep']!.pick(of(life), -1));
+    life = pass(life, 3);
+  }
+  life = game.step(life, { do: 'form', p: 'tide', key: 'dig' });
+  expect(life.habits[0]!.dos[0]!.args.at).toMatch(/^@/);
+  expect(life.habits[0]!.name).not.toContain('there');
+  // Wherever that has got to by the next tide, that is where it digs.
+  const next = pass(life, 2 * TIDE);
+  expect(life.habits[0]!.done).toBeLessThan(next.habits[0]!.done);
+});
+
+test('a habit with nowhere to put it says so, and one that empties the bucket puts it right', () => {
+  const start = pass(game.begin(4), TIDE + 1);
+  const digs = pass(minded(start, habit('turn', ['dig', '@bar'])), 12 * TIDE);
+  expect(digs.story.counts['tide.full']).toBeGreaterThan(2);
+  const both = pass(minded(start, habit('turn', ['dig', '@bar'], ['heap', '@high'])), 12 * TIDE);
+  expect(both.story.counts['tide.full']).toBeUndefined();
+});
+
+test('to an empty shore comes at most one thing that wants an answer, and it is there on returning', () => {
+  const life = pass(game.begin(5), 8 * TIDE);
+  const away = pass(game.step(life, { do: 'return' }), 3 * 86_400, false);
+  expect(of(away).waits).not.toBe('');
+  expect(of(away).story - of(life).story).toBeLessThan(6);
+  expect(away.story.counts['tide.waits']).toBe(1);
+  const seen = game.step(pass(away, 1), { do: 'deed', p: 'tide', key: 'see' });
+  expect(of(seen).waits).toBe('');
+});
+
+test('a hand is felt soon on a shore that has been left alone', () => {
+  const away = pass(pass(game.begin(6), 200), 9000, false);
+  const later = of(pass(away, 90)).t - of(away).t;
+  expect(later).toBeGreaterThan(40);
+  expect(of(pass(away, 90, false)).t - of(away).t).toBeLessThan(8);
+});
+
+describe('the line on the sand', () => {
+  const ready = () => given(pass(game.begin(7), 3 * TIDE), (s) => {
+    Object.assign(s, { story: 40, news: 38, met: ['crab', 'heron', 'folk', 'eel'], glint: '', waits: '', choice: '', bucket: '' });
+  });
+  /** Cells of the line, as many as it takes. */
+  const cells = (s: Tide) => [...s.ground.keys()].filter((i) => i < 14 * W && wetSand(s, i)).slice(0, TAKES[s.signs]);
+  const answer = (l: Life, key: 'dig' | 'heap'): Life => cells(of(l)).reduce((x, i) => spade(x, key, i), given(l, (s) => { s.bucket = key === 'dig' ? '' : 'ssssss'; }));
+
+  test.each(['dig', 'heap'] as const)('is answered with the spade (%s), and the next one comes within half a minute', (key) => {
+    let life = pass(ready(), TIDE);
+    for (let n = 0; n < 4; n++) {
+      expect(of(life).drawn).toBe(true);
+      life = answer(life, key);
+      expect(of(life)).toMatchObject({ signs: n + 1, drawn: false });
+      life = pass(life, 30);
+    }
+    life = answer(life, key);
+    if (key === 'dig') {
+      // Going along the last one is not signing it yet.
+      expect(of(life)).toMatchObject({ signs: 4, whole: true });
+      for (let n = 0; n < ROOM; n++) {
+        expect(life.pastimes.tide!.folded).toBe(false);
+        life = spade(given(life, (s) => { s.bucket = 's'; }), 'heap', SPACE[n % SPACE.length]!);
+      }
+    }
+    expect(of(life).signs).toBe(5);
+    expect(life.pastimes.tide!.folded).toBe(true);
+  });
+
+  test('brings the sea in when it is agreed with, and keeps it out when it is covered up', () => {
+    const life = pass(ready(), TIDE);
+    const next = (l: Life) => sea({ ...of(l), t: (Math.floor(of(l).t / TIDE) + 1) * TIDE + TIDE / 2 });
+    expect(next(answer(life, 'dig'))).toBeGreaterThan(next(life));
+    expect(next(answer(life, 'heap'))).toBeLessThan(next(life));
+  });
+
+  test('is not answered by a habit, which spoils what a hand had begun', () => {
+    const life = pass(ready(), TIDE);
+    const [i] = cells(of(life));
+    const begun = spade(minded(life, habit('full', ['dig', '@hand'])), 'dig', i!);
+    expect(of(begun).along).toHaveLength(1);
+    const later = pass(begun, TIDE);
+    expect(of(later).signs).toBe(0);
+    expect(of(later).along).toEqual([]);
+  });
+});
+
+test('an otter that is given something to float on leaves the banks alone, and what it had turns up again when it goes', () => {
+  const life = given(pass(game.begin(13), 2 * TIDE + 2), (s) => Object.assign(s, {
+    choice: 'raft', until: 9, glint: '', door: 9 * W + 5, found: ['shoe', 'door'], met: ['otter'], folk: { otter: { at: 40, since: 0, sour: 0, name: '' } },
+  }));
+  const floats = game.step(life, { do: 'deed', p: 'tide', key: 'float' });
+  expect(of(floats)).toMatchObject({ raft: 'door', door: -1 });
+  const gone = pass(floats, 3 * TIDE);
+  expect(of(gone).folk.otter).toBeUndefined();
+  expect(of(gone).raft).toBe('');
+  expect(of(gone).found).not.toContain('door');
+  expect(of(game.step(life, { do: 'deed', p: 'tide', key: 'fetch' }))).toMatchObject({ raft: '', door: 9 * W + 5 });
+});
+
+test('a gull stands where an island would take least, and goes when there is one', () => {
+  const life = pass(given(pass(game.begin(14), 5 * TIDE + 2), (s) => { s.story = 6; s.isle = -1; }), TIDE / 2);
+  const { gull } = of(life);
+  expect(gull).toBeGreaterThan(0);
+  expect(of(life).salt[gull]).toBe(1);
+  const built = pass(given(life, (s) => { s.ground[gull] = 330; }), TIDE);
+  expect(of(built).isle).toBe(gull);
+  expect(of(built).gull).toBe(-1);
+});
+
+test('the sea comes in and goes out, and every seventh tide it means it', () => {
+  const s = of(game.begin(8));
+  const heights = [...Array(7).keys()].map((n) => sea({ ...s, t: n * TIDE + TIDE / 2 }));
+  expect(heights.filter((x) => x === Math.max(...heights))).toHaveLength(1);
+  expect(sea({ ...s, t: 3 * TIDE })).toBeLessThan(Math.min(...heights));
+});
+
+test('a heron comes for still water with reeds beside it, and goes when somebody digs next to it', () => {
+  const pond = given(pass(game.begin(9), 45), (s) => {
+    Object.assign(s, { t: TIDE - 1, story: 5, news: 3, tracks: ['crab'], met: ['crab'], away: { crab: 0 } });
+    s.names.push('@reeds');
+    for (const i of [3 * W + 3, 3 * W + 8]) s.reeds[i] = 5;
+  });
+  const come = pass(pond, 2);
+  expect(of(come).folk.heron).toBeDefined();
+  const i = of(come).folk.heron!.at;
+  expect(of(spade(come, 'dig', 9 * W + 5)).folk.heron).toBeDefined();
+  const dug = spade(come, 'dig', i + 1);
+  expect(of(dug).folk.heron).toBeUndefined();
+  expect(dug.story.counts['tide.startled']).toBe(1);
+});
+
+describe('what comes ashore', () => {
+  const asked = (what: string) => given(pass(game.begin(10), 2 * TIDE + 2), (s) => Object.assign(s, { choice: what, spot: 9 * W + 5, until: 4, again: false, glint: '' }));
+
+  test.each(['whale', 'boat', 'geese', 'egg', 'chair', 'mole', 'jar', 'light', 'storm'])('the %s takes either of two answers, once, and they come to different things', (what) => {
+    const life = asked(what);
+    const [a, b] = ways(of(life)).map((way) => game.step(life, { do: 'deed', p: 'tide', key: way.key }));
+    for (const l of [a!, b!]) expect(ways(of(l))).toEqual([]);
+    const land = (l: Life) => ({ ...of(l), hand: 0, news: 0 });
+    expect(land(a!)).not.toEqual(land(b!));
+  });
+
+  test('a whale that is to have a way to the sea is dug one by hand', () => {
+    let life = game.step(asked('whale'), { do: 'deed', p: 'tide', key: 'trench' });
+    for (let n = 0; n < 4; n++) {
+      expect(of(life).choice).toBe('whale');
+      life = spade(life, 'dig', of(life).spot + W * (1 + (n % 3)));
+    }
+    expect(of(life).choice).toBe('');
+    expect(life.story.counts['tide.did-trench']).toBe(1);
+  });
+
+  test('does without an answer in the end, and does not say that it had one', () => {
+    const later = pass(asked('boat'), 3 * TIDE);
+    expect(ways(of(later))).toEqual([]);
+    expect(later.story.counts['tide.lapsed']).toBe(1);
+    expect(later.story.counts['tide.did-moor']).toBeUndefined();
+  });
+});
+
+test('what the stone stands on is as high after ten tides as before', () => {
+  const life = game.step(given(pass(game.begin(11), 2), (s) => { s.stone = -2; }), { do: 'deed', p: 'tide', key: 'stone', args: { at: `c${9 * W + 5}` } });
+  expect(of(pass(life, 10 * TIDE)).ground[9 * W + 5]).toBe(of(life).ground[9 * W + 5]);
+});
+
+test('the shore gets used to a habit that always digs in the same place, and forgets it when it is told another', () => {
+  const start = minded(pass(game.begin(12), TIDE + 1), habit('turn', ['dig', '@bar'], ['heap', '@high']));
+  const stale = pass(start, (USED + 3) * TIDE);
+  expect(used(of(stale))).toBe(true);
+  expect(stale.story.counts['tide.back-again']).toBeGreaterThan(0);
+  const [old] = stale.habits;
+  const told = game.step(stale, { do: 'write', habit: { ...old!, dos: [{ p: 'tide', key: 'dig', args: { at: '@reeds' } }, old!.dos[1]!] } });
+  expect(used(of(pass(told, 2 * TIDE)))).toBe(false);
+});
+
+test('whoever is asked about says what is wrong now, by the same rule by which they come', () => {
+  let life = pass(game.begin(15), 5 * TIDE + 2);
+  let told = 0;
+  for (let n = 0; n < 25; n++) {
+    life = pass(life, TIDE);
+    for (const kind of KINDS) {
+      const { say, lack } = standing(of(life), kind, false);
+      expect(say).toBeTruthy();
+      // Nobody new comes while something is wrong for them.
+      if (lack) told += 1;
+      if (of(life).folk[kind]?.since === Math.floor(of(life).t / TIDE)) expect(lack, kind).toBeUndefined();
+    }
+  }
+  expect(told).toBeGreaterThan(10);
+});
+
+test('one stroke through the sand tires as one deed', () => {
+  let life = pass(game.begin(16), 2);
+  for (let i = 0; i < ROOM; i++) life = spade(life, 'dig', 8 * W + 2 + i);
+  expect(life.tired['tide.dig']).toBe(1);
+});
+
+test('whoever moves into the hut has left the village, and when they die there the hut is empty', () => {
+  const both = createGame([hamlet, tide] as unknown as Pastime[]);
+  let life = both.begin(17, ['hamlet']);
+  life.pastimes.hamlet!.folded = true;
+  life = both.step(life, { do: 'return' });
+  const village = (l: Life) => l.pastimes.hamlet!.s as Hamlet;
+  life = both.step(life, { do: 'pass', to: life.now + 40, here: true });
+  const who = village(life).people[0]!;
+  village(life).people[0] = { ...who, till: village(life).day + 3 };
+  life.pastimes.hamlet!.folded = false;
+  life = given(life, (s) => {
+    s.folk.folk = { at: 9 * W + 3, since: 0, sour: 0, name: who.name, id: who.id };
+    s.ground[9 * W + 3] = 700;
+  });
+  const next = both.step(life, { do: 'pass', to: life.now + 25, here: true });
+  expect(village(next).people.find((p) => p.id === who.id)!.at).toBe('');
+  const later = both.step(next, { do: 'pass', to: next.now + 3 * TIDE, here: true });
+  expect(village(later).people.some((p) => p.id === who.id)).toBe(false);
+  expect(of(later).folk.folk?.id).not.toBe(who.id);
+  expect(later.story.counts['tide.hut-died']).toBe(1);
+});
+
+test('wherever on the shore a hand has worked, a habit has a better name for it than where the hand was', () => {
+  const life = pass(game.begin(18), 5 * TIDE + 30);
+  const fits = tide.deeds.dig!.fits!;
+  const ctx = game.look(life, 'tide') as Parameters<typeof fits>[2];
+  for (let i = 0; i < 15 * W; i++) expect(fits(of(life), { at: `c${i}` }, ctx), String(i)).not.toContain('at=@hand');
+});
+
+test('the first line somebody dug is remembered as they dug it, and not the holes before it', () => {
+  let life = spade(pass(game.begin(19), 2), 'dig', 9 * W + 9);
+  const line = [5, 6, 7, 8].map((y) => y * W + 5);
+  for (const i of line) life = spade(life, 'dig', i);
+  expect(of(life).first).toEqual(line);
+});
