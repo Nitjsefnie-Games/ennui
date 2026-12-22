@@ -1,0 +1,51 @@
+import type { Hint } from '../hint.ts';
+import { FINDINGS, grown, mayStand, type Hamlet, type Person, type Place } from './rules.ts';
+
+const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
+const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
+
+/** Where a village that is to live and to learn needs one more. */
+function bestPlace(s: Hamlet, p: Person): Place {
+  const n = s.people.length;
+  const open = (x: Place) => s.open.includes(x);
+  const due = FINDINGS.find((f) => f.trait === p.trait && !known(s, f.bit) && s.day >= f.day - 6 && f.at.some(open));
+  if (due && at(s, 'field') * 4 >= n) return due.at.find(open)!;
+  if (at(s, 'field') * 100 < n * 42) return 'field';
+  if (at(s, 'wood') * 100 < n * 12) return 'wood';
+  for (const [place, few] of [['chandlery', 1], ['watch', 1], ['school', 2], ['hill', 1], ['shrine', 1]] as const)
+    if (open(place) && at(s, place) < few) return place;
+  return open(p.wish) && p.wish !== 'edge' ? p.wish : 'field';
+}
+
+export const hint: Hint<Hamlet> = {
+  // A village does well when it has many people in it who know many things.
+  fares: (s) => Math.min(1000, s.people.length * 30 + FINDINGS.filter((f) => known(s, f.bit)).length * 45),
+  play(s, _, call) {
+    const put = (p: Person | undefined, to: Place | undefined) =>
+      (p && to && mayStand(s, p, to) ? { key: 'put', args: { who: `p${p.id}`, to } } : undefined);
+    const fit = s.people.filter((p) => grown(s, p) && p.hurt <= s.day && p.trait !== 'goat' && p.name !== s.soul);
+    const it = s.people.find((p) => `p${p.id}` === call?.subject);
+    switch (call?.key) {
+      case 'grown':
+        return put(it, it && (it.name === s.soul ? it.wish : bestPlace(s, it)));
+      case 'wish':
+        return put(it, it?.wish);
+      case 'last':
+        return it?.at ? put(fit.filter((p) => p.knows === 0 && p.at !== it.at).sort((a, b) => b.born - a.born)[0], it.at) : undefined;
+      case 'cough':
+        return it?.at ? put(it, s.open.filter((x) => x !== 'edge').sort((a, b) => at(s, a) - at(s, b))[0]) : undefined;
+      case 'hungry':
+        return put(fit.find((p) => p.at !== 'field' && p.at !== 'wood'), 'field');
+      case 'cold':
+        return put(fit.find((p) => p.at === 'field'), 'wood');
+      case undefined: {
+        // Habits put the one who comes back where they put everyone.
+        const soul = s.memory.asking && s.people.find((p) => p.name === s.soul);
+        if (soul && soul.wish !== 'edge' && put(soul, soul.wish)) return put(soul, soul.wish);
+        const due = FINDINGS.find((f) => s.day >= f.day && !known(s, f.bit) && fit.some((p) => p.trait === f.trait) && f.at.some((x) => s.open.includes(x)));
+        const who = due && fit.find((p) => p.trait === due.trait);
+        return who && !due.at.includes(who.at as Place) ? put(who, due.at.find((x) => s.open.includes(x))) : undefined;
+      }
+    }
+  },
+};
