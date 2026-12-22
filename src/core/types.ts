@@ -267,6 +267,8 @@ export type Input =
    * what was left so in it, as in `Story`.
    */
   | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>> }
+  /** The player goes: what happens from here on is another story. */
+  | { do: 'leave' }
   | { do: 'return' };
 
 export type HabitDraft = Pick<Habit, 'name' | 'when' | 'ifs' | 'dos'> & { id?: number };

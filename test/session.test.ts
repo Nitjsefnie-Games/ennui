@@ -28,3 +28,16 @@ test('time stands still while somebody reads, but a page left like that lives on
   session.stir();
   expect(lived(900)).toBeGreaterThan(250);
 });
+
+test('a pastime written since the last visit opens when the player comes back, not when they went', () => {
+  vi.useFakeTimers({ now: 1e12 });
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+  const [first, second] = pastimes;
+  const session = new Session(createGame([first!]));
+  session.life.pastimes[first!.id]!.folded = true;
+  const later = new Session(createGame([first!, second!]));
+  later.life = session.life;
+  vi.advanceTimersByTime(8 * 3600 * 1000);
+  later.catchUp();
+  expect(later.life.pastimes[second!.id]!.opened).toBe(8 * 3600);
+});

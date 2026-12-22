@@ -380,7 +380,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
 
   function leave(away: number) {
     const before = known;
-    life = game.step(life, { do: 'return' });
+    life = game.step(life, { do: 'leave' });
     send({ do: 'pass', to: life.now + away }, 'left and came back');
     run.returns.push({
       at: run.attention, now: life.now, news: [], told: moments(life.story).length > 0, missed: known - before,
