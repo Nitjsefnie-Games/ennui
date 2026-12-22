@@ -397,6 +397,8 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
       rewrite();
     }
     const here = newest();
+    // Nobody comes back to a life that has just been finished.
+    if (over()) break;
     if (manner.visit && run.attention - arrived >= manner.visit.stays) leave(manner.visit.away);
     else if (manner.leaves && !left.has(here) && (trusted(here) || run.attention - run.spans[here]!.from > TRUST)) {
       left.add(here);
