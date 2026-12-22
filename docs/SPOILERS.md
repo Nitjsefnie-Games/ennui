@@ -60,7 +60,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **Crack:** the first one to look up comes back every few generations and asks for the place they had before. Granted three
   times, they remember you and quote something you really did. Then they ask for the Edge, and only a hand can let them
   go. Beyond it, voices, and one of them names a price.
-- **Pace** in simulated lives: a first every three or four minutes to about minute 45, thinner until the crack near minute 59.
+- **Pace** in simulated lives: a first every three to five minutes, and the crack near minute 48.
 
 ### 3, Bazaar
 
