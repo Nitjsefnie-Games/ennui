@@ -61,7 +61,11 @@ function why(game: Game, life: Life, habit: Habit): HTMLElement {
     h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - at)} ago${n > 1 ? `, and ${n === 2 ? 'once' : `${n - 1} times`} before that` : ''}. `), say))));
 }
 
-/** `own` is the pastime the player is looking at. */
+/** The habits a player has open to read; more than a few are folded up, or there is no finding one. */
+const unfolded = new Set<number>();
+const FEW = 4;
+
+/** `own` is the pastime the player is looking at: what does something there comes first. */
 export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number) => void): HTMLElement {
   const { life } = session;
   const tell = (habit: Habit) => {
@@ -71,11 +75,24 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const times = (n: number) => (n === 1 ? 'once' : n === 0 ? 'never' : `${n} times`);
     return `Called ${times(habit.heard)}, acted ${times(habit.done)}. Last called ${sayTime(life.now - last.at)} ago.${stopped}`;
   };
+  /** Its cards in one line, without the one it is named after. */
+  const brief = (habit: Habit) => {
+    const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
+      .filter((x) => x.replace(/^when /, '').toLowerCase() !== habit.name.toLowerCase());
+    const worn = Math.max(0, ...habit.wear.map(fray));
+    return capital(said.join(', ')) + (!habit.on ? '. Resting' : worn > 0 ? `. ${worn > 1 ? 'Worn through' : 'Fraying'}` : '');
+  };
+  const places = [...new Set([own, ...life.deal, ...life.habits.map((x) => x.dos[0]!.p)])]
+    .map((p) => ({ p, all: life.habits.filter((x) => x.dos[0]!.p === p) })).filter((x) => x.all.length > 0);
+  const few = life.habits.length <= FEW;
   return h('div', {},
     h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
-    ...life.habits.map((habit) => h('section', { class: `habit${habit.on ? '' : ' resting'}` },
-      h('h3', {}, habit.name),
+    ...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...all.map((habit) => h('details', {
+      class: `habit${habit.on ? '' : ' resting'}`, open: few || unfolded.has(habit.id),
+      ontoggle: (e: Event) => { unfolded[(e.currentTarget as HTMLDetailsElement).open ? 'add' : 'delete'](habit.id); },
+    },
+      h('summary', {}, h('span', {}, habit.name, h('small', {}, brief(habit)))),
       cards(game, life, habit, habit.calls.at(-1)?.card || -1),
       h('p', { class: 'note' }, habit.on ? tell(habit) : 'Resting.'),
       habit.on && habit.calls.some((c) => c.card > 0) && why(game, life, habit),
@@ -99,7 +116,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
             button.dataset.sure = 'yes';
             button.textContent = 'Really forget it';
           },
-        }, 'Forget it')))),
+        }, 'Forget it'))))]),
     life.habits.length > 0 && h('button', {
       class: 'wide',
       disabled: life.ennui < BLANK_COST,
@@ -140,6 +157,8 @@ const blank = (game: Game, life: Life, own: string): HabitDraft => {
 
 /** The deed a signal asks for, if it asks for any the player knows. With `any`, one that it does not ask for will do. */
 export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): HabitDraft | undefined {
+  // What only a hand can answer is no habit's fault.
+  if (Object.values(game.pastimes.get(when.p)!.deeds).some((d) => d.answers === when.key && d.handOnly)) return undefined;
   const known = handless(game, life, when.p).filter((d) => d.p === when.p);
   const deed = known.find((d) => game.pastimes.get(d.p)!.deeds[d.key]!.answers === when.key) ?? (any ? known[0] : undefined);
   if (!deed) return undefined;
@@ -174,9 +193,13 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     if (plain) draft.name = nameOf(game.pastimes, draft);
   };
   /** `at` finds the same choice again once the cards have been laid out anew. */
-  const choose = (at: string, label: string, value: string, options: [string, string][], set: (v: string) => void) => {
+  const choose = (at: string, label: string, value: string, options: [string, string][], set: (v: string) => void, sorted = false) => {
+    const option = ([v, say]: [string, string]) => h('option', { value: v, selected: v === value }, say);
+    const places = sorted ? [...new Set(options.map(([v]) => split(v).p))] : [];
     const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => set(el.value)); draw(); } },
-      ...options.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
+      ...(places.length > 1
+        ? places.map((p) => h('optgroup', { label: game.pastimes.get(p)!.name }, ...options.filter(([v]) => split(v).p === p).map(option)))
+        : options.map(option)));
     return el;
   };
   const name = (c: { p: string; key: string }) => `${c.p}.${c.key}`;
@@ -242,7 +265,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const asValue = (v: string): Value => (sense.steps ? Number(v) : v);
     return h('li', looks('if', c), grip('if', draft.ifs, i), 'if ',
       choose(`if${i}`, 'What to check', name(c), metOf(life, 'sense', own()).map((s) => [name(s), game.pastimes.get(s.p)!.senses[s.key]!.say]),
-        (v) => { draft.ifs[i] = firstIf(game, life, split(v)); }),
+        (v) => { draft.ifs[i] = firstIf(game, life, split(v)); }, true),
       choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
       choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }),
       drop(draft.ifs, i), note(c));
@@ -254,7 +277,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     return h('li', looks('do', c), grip('do', draft.dos, i), 'then ',
       choose(`do${i}`, 'What to do', name(c),
         handless(game, life, own()).map((d) => [name(d), game.pastimes.get(d.p)!.deeds[d.key]!.say.replace(/( ?\{\w+\})+/g, ' …')]),
-        (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }),
+        (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }, true),
       ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]!.s, true).map((o) => [o.value, o.say]),
         (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; })),
@@ -272,7 +295,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('li', looks('when', draft.when), 'When ',
           choose('when', 'What to wait for', name(draft.when),
             metOf(life, 'signal', own()).map((s) => [name(s), game.pastimes.get(s.p)!.signals[s.key]!.say]),
-            (v) => { draft.when = split(v); })),
+            (v) => { draft.when = split(v); }, true)),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },

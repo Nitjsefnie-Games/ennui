@@ -51,13 +51,15 @@ export function closeStory(life: Life): void {
 
 /**
  * The two or three moments that mattered, in the order they happened, no two of a kind. One of them is what a habit got
- * wrong, or else any habit's doing, if there was either: that is the one the player can answer.
+ * wrong, or else any habit's doing, if there was either: that is the one the player can answer. One is of the pastime
+ * `p`, if it had any: that is the one they care about.
  */
-export function moments(story: Story): Tale[] {
+export function moments(story: Story, p?: string): Tale[] {
   const sorted = [...story.best].sort((a, b) => b.w - a.w);
   const mine = story.fault?.tale ?? sorted.find((t) => t.h > 0);
   const kinds = new Set<string>();
-  return [...(mine ? [mine] : []), ...sorted]
+  const here = sorted.find((t) => t.p === p);
+  return [...(mine ? [mine] : []), ...(here ? [here] : []), ...sorted]
     .filter((t) => !kinds.has(t.p + t.kind) && kinds.add(t.p + t.kind))
     .slice(0, 3)
     .sort((a, b) => a.at - b.at);
