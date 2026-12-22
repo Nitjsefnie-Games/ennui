@@ -16,12 +16,14 @@ import { answerTo, canLookBack, cards, editor, habitList, kindOf, newWords, sayC
 import { family } from './family.ts';
 import { choosing } from './forget.ts';
 import { Session } from './session.ts';
+import { own, Speaker } from './sound.ts';
 import type { Instance } from './view.ts';
 import { sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 import { sayEach, weighAll } from './worth.ts';
 
 const game = createGame(pastimes, twists);
 const session = new Session(game);
+const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
 
 const stage = h('div', { class: 'stage' });
@@ -34,6 +36,7 @@ const habitsButton = h('button', { onclick: () => showHabits() }, 'Habits');
 const top = h('header', {}, tabs, mood,
   habitsButton,
   h('button', { onclick: () => showStory() }, 'Chronicle'),
+  speaker.button,
   h('button', { 'aria-label': 'Keep, move or end this life', onclick: () => showLife() }, '⋯'));
 const sheet = h('dialog', { class: 'sheet' });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
@@ -69,7 +72,7 @@ function show(id: string) {
 function doDeed(p: string, key: string, args: Record<string, string>) {
   session.catchUp();
   const before = session.life.lately.at(-1);
-  session.send({ do: 'deed', p, key, args });
+  if (session.send({ do: 'deed', p, key, args })) speaker.did(p, key);
   // What a hand does is answered at once, but only an answer cuts another line short.
   if (since(before).some((t) => t.p === p && t.w >= ALOUD)) {
     waiting.length = 0;
@@ -106,6 +109,7 @@ function refresh() {
     show(latest);
   }
   speak();
+  speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
   const offers = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
   const full = cardsHeld(life) >= mind(life) - 1;
@@ -213,6 +217,8 @@ function speak() {
   const { name, no } = game.pastimes.get(tale.p)!;
   voice.append(h('p', {}, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), text));
   whose();
+  // An absence makes no sound, and what has just happened is heard before it is written down.
+  if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
   quiet = performance.now() + (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
   lastSaid = quiet;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
@@ -249,6 +255,7 @@ function buy(key: string) {
     return;
   }
   const made = session.life.habits.at(-1)!;
+  speaker.say(own.made);
   const ways = new Set(life.watched[`${shown}.${key}`]?.map((x) => JSON.stringify(x.args)));
   open('Never again', h('div', {},
     h('p', {}, ways.size > 1 ? 'You have done this in more ways than one, and this one oftenest. So that is how it will be done.'
@@ -288,6 +295,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
   looked = session.life.now;
   const before = session.life.habits;
   open(habit.id === undefined ? 'Writing' : 'Rewriting', editor(game, session, habit, mark, (saved) => {
+    if (saved && habit.id === undefined) speaker.say(own.made);
     // The first habit written after an absence is what makes somebody think of living it again.
     if (saved && session.night() && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
     else back();
