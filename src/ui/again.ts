@@ -25,14 +25,42 @@ export interface Trial {
 
 export interface Panel {
   el: HTMLElement;
-  /** Whether it was worth it, in a line that belongs where it is always in sight. */
+  /** Whether it was worth it, in a line that belongs where it is always in sight. When `brief`, with the strips above it. */
   sum: HTMLElement;
   /** Lives the last absence again, and says how that went. */
   live(trial: Trial): void;
 }
 
-/** The last absence as it was, as it was the last time it was lived again, and as it would be now. */
-export function panel(game: Game, session: Session): Panel {
+/** What of a night is drawn. */
+export type Lived = Pick<Night, 'fared' | 'wrong'>;
+
+/** Two nights under each other, a word beside each of them, and one where they part. */
+export function strips() {
+  const row = () => ({ word: h('small'), canvas: h('canvas', { class: 'strip', 'aria-hidden': 'true' }) });
+  const rows = [row(), row()] as const;
+  const mark = h('i', {});
+  const said = h('small', { class: 'parted' });
+  return {
+    el: h('div', { class: 'strips' }, ...rows.flatMap((r) => [r.word, r.canvas]), said, h('div', { class: 'at', 'aria-hidden': 'true' }, mark)),
+    name(...words: [string, string]) { rows.forEach((r, i) => { r.word.textContent = words[i]!; }); },
+    draw(nights: readonly Lived[], p: string) { rows.forEach((r, i) => draw(r.canvas, nights[i]!, p)); },
+    /** `share` is how far into the night they part, if they do. */
+    part(share: number | undefined, say = '') {
+      mark.hidden = share === undefined;
+      mark.style.left = `${(share ?? 0) * 100}%`;
+      said.textContent = say;
+      // The word stands beside the line, on the side where there is room for it.
+      const right = (share ?? 0) > 0.5;
+      said.style.cssText = share === undefined ? '' : right ? `text-align:right;padding-right:${(1 - share) * 100}%` : `padding-left:${share * 100}%`;
+    },
+  };
+}
+
+/**
+ * The last absence as it was, as it was the last time it was lived again, and as it would be now. When `brief`, only the
+ * two that are held against each other, small enough to stay in sight while cards are changed.
+ */
+export function panel(game: Game, session: Session, brief = false): Panel {
   const row = (label: string) => {
     const canvas = h('canvas', { class: 'strip', 'aria-hidden': 'true' });
     const how = h('span', { class: 'how' });
@@ -40,10 +68,14 @@ export function panel(game: Game, session: Session): Panel {
   };
   const [was, last, now] = [row('That night'), row('The last time'), row('This time')];
   const verdict = h('p', { role: 'status' });
-  const sum = h('p', { class: 'sum', role: 'status' });
+  const line = h('p', { role: 'status' });
+  const two = strips();
+  const sum = h('div', { class: 'sum' }, brief && two.el, line);
   const tally = h('div', {});
-  const el = h('section', { class: 'again', 'aria-label': 'That night, again' }, was.el, last.el, now.el,
-    h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back')), verdict, tally);
+  const hows = h('p', { class: 'note' });
+  const parted = h('small', { class: 'parted' });
+  const el = h('section', { class: 'again', 'aria-label': 'That night, again' }, ...(brief ? [] : [was.el, last.el, now.el, parted,
+    h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back'))]), verdict, brief && hows, tally);
   let turn = 0;
 
   function live({ habits, before, p, then }: Trial) {
@@ -59,6 +91,7 @@ export function panel(game: Game, session: Session): Panel {
     const living = new Map(shown.filter((x) => !known.has(x.key)).map((x) => [x.key, again(game, left, x.with, night.to)]));
     el.classList.add('living');
     sum.classList.add('living');
+    if (brief) two.name(between ? 'as you had it' : 'as it was', 'like this');
     const frame = () => {
       if (mine !== turn || !el.isConnected) return;
       const until = performance.now() + BUDGET;
@@ -72,20 +105,29 @@ export function panel(game: Game, session: Session): Panel {
           if (!next.done) done = false;
         }
       } while (!done && performance.now() < until);
-      for (const x of shown) draw(x.row.canvas, (x.night = so.get(x.key)!), p);
+      for (const x of shown) x.night = so.get(x.key)!;
+      if (brief) two.draw(shown.slice(-2).map((x) => x.night!), p);
+      else for (const x of shown) draw(x.row.canvas, x.night!, p);
       if (!done) return void requestAnimationFrame(frame);
       for (const key of living.keys()) known.set(key, so.get(key)!);
       for (const key of [...known.keys()].slice(1)) if (known.size > KEPT && !shown.some((x) => x.key === key)) known.delete(key);
       el.classList.remove('living');
       sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
-      const fares = game.pastimes.get(p)?.fares;
-      for (const x of shown) x.row.how.textContent = fares?.say(onAverage(x.night!.fared[p] ?? [])) ?? '';
+      const how = shown.map((x) => game.pastimes.get(p)?.fares?.say(onAverage(x.night!.fared[p] ?? [])) ?? '');
+      shown.forEach((x, i) => { x.row.how.textContent = how[i]!; });
       const [a, b] = nights.slice(-2) as [Night, Night];
-      const parted = parting(a, b);
-      if (parted) for (const x of shown.slice(-2)) line(x.row.canvas, (parted.at - a.from) / (a.to - a.from));
+      const e = parting(a, b);
+      const share = e && (e.at - a.from) / (a.to - a.from);
+      const says = e ? `they part after ${sayTime(e.at - a.from)}` : 'the same night, to the second';
+      if (brief) {
+        two.part(share, says);
+        const [then, so] = how.slice(-2) as [string, string];
+        hows.textContent = then === so ? so : `Before: ${then} Now: ${so}`;
+      } else if (share !== undefined) for (const x of shown.slice(-2)) mark(x.row.canvas, share);
+      parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
       verdict.textContent = sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, x.name])));
-      sum.textContent = sayVerdict(game, a, b);
+      line.textContent = sayVerdict(game, a, b, brief);
       tally.replaceChildren(count(game, nights));
       then?.(b);
     };
@@ -106,7 +148,7 @@ function brush(canvas: HTMLCanvasElement) {
 }
 
 /** How it fared as light, and what went wrong as marks along the foot of it. */
-export function draw(canvas: HTMLCanvasElement, night: Night, p: string) {
+export function draw(canvas: HTMLCanvasElement, night: Lived, p: string) {
   const { g, w, height } = brush(canvas);
   g.clearRect(0, 0, w, height);
   const foot = 7;
@@ -123,7 +165,7 @@ export function draw(canvas: HTMLCanvasElement, night: Night, p: string) {
   }
 }
 
-function line(canvas: HTMLCanvasElement, at: number) {
+function mark(canvas: HTMLCanvasElement, at: number) {
   const { g, w, height } = brush(canvas);
   g.fillStyle = '#e8d9c3';
   g.fillRect(Math.min(w - 2, Math.round(at * w)), 0, 2, height);
@@ -158,12 +200,12 @@ function sayDifference(game: Game, life: Life, a: Night, b: Night, names: Readon
   return said.join(' ');
 }
 
-/** Whether it was worth it, and going by what. */
-function sayVerdict(game: Game, a: Night, b: Night): string {
+/** Whether it was worth it, and going by what, unless it has to be brief. */
+function sayVerdict(game: Game, a: Night, b: Night, brief: boolean): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
   if (better === 0) return 'By the morning it makes no difference.';
-  const by = `This is the ${better > 0 ? 'better' : 'worse'} night, going by ${(p && game.pastimes.get(p)?.fares?.by) ?? 'what went wrong'}.`;
+  const by = `This is the ${better > 0 ? 'better' : 'worse'} night${brief ? '' : `, going by ${(p && game.pastimes.get(p)?.fares?.by) ?? 'what went wrong'}`}.`;
   return mixed ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 

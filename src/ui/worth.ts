@@ -1,0 +1,173 @@
+import { again, gain, judge, onAverage, parting, type Night } from '../core/again.ts';
+import type { Game } from '../core/game.ts';
+import type { Habit, Life } from '../core/types.ts';
+import { BUDGET, strips, type Lived } from './again.ts';
+import { h } from './dom.ts';
+import type { Session } from './session.ts';
+import { sayCard } from './habits.ts';
+import { capital, sayTime } from './words.ts';
+
+/** How the last absence went for one habit, and how it would have gone without it. */
+export interface Worth {
+  /** Whether the absence is better (1) or worse (-1) without it, by how much, and what decided that. */
+  better: -1 | 0 | 1;
+  by: number;
+  p?: string | undefined;
+  /** How many more things go wrong without it. */
+  more: number;
+  /** When the two part, as a share of the absence, and after how many seconds. */
+  parts?: { share: number; after: number } | undefined;
+  /** The absence with it and without it, as far as the pastime goes that it is for. */
+  was: Lived;
+  without: Lived;
+}
+/** What was asked of a habit in an absence. */
+export interface Asked {
+  n: number;
+  did: number;
+  /** The card that held it back most often, and how often. */
+  held?: { card: number; n: number };
+  /** The deed for which there was most often nobody and nothing, and how often. */
+  none?: { card: number; n: number };
+}
+export interface Book {
+  /** The habits as they were during the absence. */
+  habits: readonly Habit[];
+  /** The absence as it was, once it has been lived again. */
+  was?: Night;
+  asked: Map<number, Asked>;
+  worth: Map<number, Worth>;
+  todo: Habit[];
+  going: { h?: Habit; nights: Generator<Night, Night> } | undefined;
+}
+
+/** One for each absence, so that nothing is worked out twice while it is the last. */
+const books = new WeakMap<Life, Book>();
+
+const only = (night: Night, p: string): Lived => ({ fared: { [p]: night.fared[p] ?? [] }, wrong: { [p]: night.wrong[p] ?? [] } });
+
+function ask(was: Night, habit: Habit): Asked {
+  const calls = was.calls.filter((c) => c.h === habit.id);
+  const count = new Map<number, number>();
+  const deeds = habit.dos.map((d) => JSON.stringify(d));
+  // A deed that was done and did no good is not one that found nobody.
+  for (const c of calls) if (c.card > 0 && (c.card <= habit.ifs.length || !c.did.some((d) => JSON.stringify(d) === deeds[c.card - habit.ifs.length - 1]))) count.set(c.card, (count.get(c.card) ?? 0) + 1);
+  const most = (of: (card: number) => boolean) => [...count].filter(([card]) => of(card)).map(([card, n]) => ({ card, n })).sort((a, b) => b.n - a.n)[0];
+  const [held, none] = [most((c) => c <= habit.ifs.length), most((c) => c > habit.ifs.length)];
+  return { n: calls.length, did: calls.filter((c) => c.did.length > 0).length, ...(held && { held }), ...(none && { none }) };
+}
+
+function weigh(was: Night, night: Night, habit: Habit): Worth {
+  const { better, p } = judge(was, night);
+  const parted = parting(was, night);
+  const own = habit.dos[0]!.p;
+  return {
+    better, p, by: gain(was, night), more: night.wrongs.length - was.wrongs.length, was: only(was, own), without: only(night, own),
+    parts: parted && { share: (parted.at - was.from) / (was.to - was.from), after: parted.at - was.from },
+  };
+}
+
+/**
+ * Lives the last absence again without each of the habits, one after the other, a little in each frame for as long as `alive`,
+ * and goes on where it was the next time it is asked. `then` hears each time something is known.
+ */
+export function weighAll(game: Game, session: Session, alive: () => boolean, then: (book: Book, h?: Habit) => void, own?: string): Book | undefined {
+  const [left, night] = [session.left, session.night()];
+  if (!left || !night) return undefined;
+  const book = books.get(left) ?? {
+    habits: left.habits, asked: new Map(), worth: new Map(), todo: left.habits.filter((x) => x.on), going: { nights: again(game, left, left.habits, night.to) },
+  } as Book;
+  books.set(left, book);
+  // What is on the page comes first.
+  if (own) book.todo.sort((a, b) => Number(b.dos[0]!.p === own) - Number(a.dos[0]!.p === own));
+
+  /** The next habit without which it could have gone otherwise. */
+  function turn() {
+    for (let x = book.todo.shift(); x; x = book.todo.shift()) {
+      const { id } = x;
+      // One that never did anything changed nothing, unless the rules of this life count how often a habit is called.
+      if (book.asked.get(id)!.did > 0 || left!.twists.length > 0) return { h: x, nights: again(game, left!, left!.habits.filter((y) => y.id !== id), night!.to) };
+      settle(x, book.was!);
+    }
+    return undefined;
+  }
+  function settle(x: Habit, without: Night) {
+    book.worth.set(x.id, weigh(book.was!, without, x));
+    then(book, x);
+  }
+  const frame = () => {
+    if (!alive()) return;
+    const until = performance.now() + BUDGET;
+    while (book.going && performance.now() < until) {
+      const next = book.going.nights.next();
+      if (!next.done) continue;
+      const { h: x } = book.going;
+      if (x) settle(x, next.value);
+      else {
+        book.was = next.value;
+        for (const y of left.habits) book.asked.set(y.id, ask(next.value, y));
+        then(book);
+      }
+      book.going = turn();
+    }
+    if (book.going) requestAnimationFrame(frame);
+  };
+  if (book.going) requestAnimationFrame(frame);
+  return book;
+}
+
+const RATHER = ['It would rather you had not looked.', 'It had hoped this would not come up.', 'It says that it meant well.', 'It has gone rather quiet.'];
+const rather = (h: Pick<Habit, 'id'>) => RATHER[h.id % RATHER.length]!;
+const wrong = (n: number) => `${n} more ${n === 1 ? 'thing goes' : 'things go'} wrong`;
+
+/** What the last absence would have been without a habit, in a sentence or two. */
+export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, p, more }: Worth): string {
+  if (better === 0) return 'Your last absence would have gone the same without it.';
+  const by = p && game.pastimes.get(p)?.fares?.by;
+  const going = by ? `, going by ${by}` : '';
+  return better < 0 ? `Without it, your last absence goes worse${going}.${more > 0 ? ` ${wrong(more)}.` : ''}` : `Without it, your last absence goes better${going}. ${rather(h)}`;
+}
+/** The same, short enough for a list. */
+export const sayWorthShort = (h: Pick<Habit, 'id'>, { better, more }: Worth): string =>
+  `Without it: ${better === 0 ? 'the same.' : better > 0 ? `better. ${rather(h)}` : `worse${more > 0 ? `, ${wrong(more)}` : ''}.`}`;
+
+/** The two absences under each other, with a word for each and for where they part. It is drawn as soon as it is on the page. */
+export function twoStrips({ was, without, parts }: Worth, p: string): HTMLElement {
+  const two = strips();
+  two.name('with it', 'without it');
+  two.part(parts?.share, parts && `they part after ${sayTime(parts.after)}`);
+  requestAnimationFrame(() => two.draw([was, without], p));
+  return two.el;
+}
+
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+/** What was asked of a habit, and which card held it back. `habit` is as it was then. */
+export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, none }: Asked): string {
+  if (n === 0) return 'Nothing asked it for anything.';
+  const said = [`It was asked ${times(n)}, and did something ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
+  if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
+  if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card.`);
+  return said.join(' ');
+}
+/** The same, short enough for a list. */
+export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, held, none }: Asked): string {
+  if (n === 0) return 'Never asked.';
+  const why = held && held.n >= (none?.n ?? 0) ? `“${sayCard(game, life, habit, held.card)}” held it back` : none && 'the rest found nobody and nothing';
+  if (did === 0) return held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and found nobody and nothing.`;
+  return did === n || !why ? `Did it ${times(did)}.` : `Did it ${did} of ${times(n)}: ${why}.`;
+}
+
+/** How each pastime went while nobody was there, and how much of that was the habits’ doing. */
+export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): HTMLElement[] {
+  if (!was) return [];
+  return life.deal.flatMap((id) => {
+    const spec = game.pastimes.get(id)!;
+    const fared = was.fared[id];
+    const mine = habits.filter((x) => x.dos[0]!.p === id && asked.get(x.id)!.did > 0);
+    const sum = mine.reduce((n, x) => n + asked.get(x.id)!.did, 0);
+    if (!fared || !spec.fares) return [];
+    const did = mine.length === 0 ? '' : ` ${mine.length === 1 ? 'One habit of yours' : `${mine.length} of your habits`} saw to it, ${times(sum)}.`;
+    return [h('p', { class: 'note' }, h('i', {}, `${spec.name}. `), spec.fares.say(onAverage(fared)), did)];
+  });
+}

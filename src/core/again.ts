@@ -135,6 +135,11 @@ export function firstWrong(a: Night, b: Night): { tale: Tale; again: boolean } |
 export const onAverage = (list: readonly number[]): number =>
   Math.round(list.reduce((sum, v) => sum + v, 0) / Math.max(1, list.length));
 
+/** How much better the second of two nights fared than the first, all pastimes taken together. */
+export const gain = (a: Night, b: Night): number => gains(a, b).reduce((sum, x) => sum + x.by, 0);
+const gains = (a: Night, b: Night) =>
+  Object.keys({ ...a.fared, ...b.fared }).map((p) => ({ p, by: onAverage(b.fared[p] ?? []) - onAverage(a.fared[p] ?? []) }));
+
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
 const MOVED = 5;
 
@@ -143,10 +148,9 @@ const MOVED = 5;
  * the pastime that decided it, if it was not what went wrong.
  */
 export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean; p?: string } {
-  const gains = Object.keys({ ...a.fared, ...b.fared }).map((p) => ({ p, by: onAverage(b.fared[p] ?? []) - onAverage(a.fared[p] ?? []) }));
-  const gain = gains.reduce((s, x) => s + x.by, 0);
+  const by = gain(a, b);
   const fewer = Math.sign(a.wrongs.length - b.wrongs.length) as -1 | 0 | 1;
-  if (Math.abs(gain) < MOVED) return { better: fewer, mixed: false };
-  const better = gain > 0 ? 1 : -1;
-  return { better, mixed: fewer === -better, p: gains.reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
+  if (Math.abs(by) < MOVED) return { better: fewer, mixed: false };
+  const better = by > 0 ? 1 : -1;
+  return { better, mixed: fewer === -better, p: gains(a, b).reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
 }
