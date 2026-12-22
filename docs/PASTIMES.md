@@ -54,6 +54,10 @@ smallest complete example.
 - **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
   that a night called worse says why. It has to count what goes on being wrong, which the tales do not: going dark once
   and staying dark is worse than going dark ten times.
+- **A life ends, and another begins.** `later` keeps a pastime out of first lives. `memories` offers what of it can be kept,
+  beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
+  at once. `ctx.again` counts the lives that have finished this pastime before: whoever has does not want its first hour
+  again. `ctx.before` holds the habits of the life before.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 
 ## What makes one good

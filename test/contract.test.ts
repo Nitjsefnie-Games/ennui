@@ -106,6 +106,6 @@ test.each(readdirSync(new URL('./saves/', import.meta.url)))('the old save %s st
   const { life } = read(readFileSync(new URL(`./saves/${name}`, import.meta.url), 'utf8'), game.pastimes);
   const back = game.step(game.step(life, { do: 'return' }), { do: 'pass', to: life.now + DAY });
   expect(back.now).toBe(life.now + DAY);
-  expect(back.deal).toEqual(pastimes.map((p) => p.id));
+  expect(back.deal).toEqual(pastimes.filter((p) => !p.later).map((p) => p.id));
   expect(back.habits.map((h) => h.id)).toEqual(life.habits.map((h) => h.id));
 });
