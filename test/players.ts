@@ -150,9 +150,9 @@ export function missing(game: Game, life: Life, p: string): HabitDraft[] {
 const shows = (deed: DeedSpec<unknown>) => !!(deed.handOnly && deed.light && deed.answers);
 
 /** Everything there is to decide on, by name, so that two visits can be compared. */
-function decisions(game: Game, life: Life): Set<string> {
+function decisions(game: Game, life: Life, offers: ReturnType<Game['offers']>): Set<string> {
   const all = new Set<string>();
-  for (const { p, key } of game.offers(life)) {
+  for (const { p, key } of offers) {
     const deed = game.pastimes.get(p)!.deeds[key]!;
     // Looking at what waits to be shown decides nothing. What it shows may.
     if (shows(deed)) continue;
@@ -199,6 +199,10 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   let last = new Set<string>();
   let lastVisit = last;
   const left = new Set<string>();
+
+  /** What is on offer is worked out once for each moment: it takes longer than living it. */
+  let asked: { of: Life; all: ReturnType<Game['offers']> } | undefined;
+  const offered = () => (asked?.of === life ? asked : (asked = { of: life, all: game.offers(life) })).all;
 
   const newest = () => life.deal.findLast((id) => life.pastimes[id])!;
   const open = () => life.deal.filter((id) => life.pastimes[id]);
@@ -289,7 +293,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
 
   /** One thing done by hand, if anything is worth doing. */
   function act(): boolean {
-    const offers = game.offers(life);
+    const offers = offered();
     // Whoever comes back looks at what has been waiting, however little else they mean to do.
     const lately = run.returns.at(-1);
     const waiting = lately && run.attention - lately.at <= SETTLING && offers.find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
@@ -378,7 +382,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   /** Takes in what there is to decide, and what of it was not there on the last visit. */
   function weigh() {
     const back = run.returns.at(-1);
-    for (const d of decisions(game, life)) {
+    for (const d of decisions(game, life, offered())) {
       if (back && run.attention - back.at <= SETTLING && !last.has(d) && !lastVisit.has(d)) back.news.push(d);
       last.add(d);
     }
