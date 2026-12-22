@@ -4,6 +4,7 @@ import {
   type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
 } from './fight.ts';
 import { tales } from './tales.ts';
+import { comes, due, endings, flipped, turned, went, type Twin } from './twin.ts';
 import { ACT_SAY, BANNER_SAY, BANNERS, BENT_SAY, CHECK_SAY, CHECK_SHORT, NAMES, SIDES, THEY_ASK, THING_SAY, THINGS, type Banner, type Thing } from './words.ts';
 
 /** Seconds without anybody there after which nothing new is shown: it waits for somebody to show it to. */
@@ -109,6 +110,8 @@ export interface Past {
   theirs: Foe[];
   taken: Partial<Record<Thing, Banner>>;
   far: boolean;
+  /** They stood as ours did, in this part of their story, and would have stood otherwise if ours had. */
+  now?: number;
   result: Result;
 }
 export interface Skirmish {
@@ -170,6 +173,8 @@ export interface Skirmish {
   rang: number;
   /** Their candle has gone out, and been lit again. */
   relit: boolean;
+  /** Those who come in a later life and stand as ours do. */
+  twin: Twin | null;
 }
 
 const order = (check: Check, then: Act, otherwise: Act): Order => ({ if: check, do: then, else: otherwise });
@@ -238,15 +243,18 @@ function meet(people: readonly Person[], line: readonly Spot[], theirs: readonly
 }
 
 /** Goes through a fight again, as it was or with somebody standing otherwise. */
-export function tellAgain(p: Past, line: readonly Spot[] = p.ours, people: readonly Person[] = p.people): { result: Result; told: Told; seats: number[]; band: Post[] } {
+export function tellAgain(p: Past, line: readonly Spot[] = p.ours, people: readonly Person[] = p.people): { result: Result; told: Told; seats: number[]; band: Post[]; foes: readonly Foe[] } {
   const told: Told = { turns: [], frames: [] };
-  const result = meet(people, line, p.theirs, p.banner, p.taken, told);
-  return { result, told, seats: seatsOf(people, line, p.taken), band: band(p.theirs, p.banner, p.taken, crew(people, line, p.taken)) };
+  const foes = opposite(p, line);
+  const result = meet(people, line, foes, p.banner, p.taken, told);
+  return { result, told, seats: seatsOf(people, line, p.taken), band: band(foes, p.banner, p.taken, crew(people, line, p.taken)), foes };
 }
+/** How they would have stood on that visit if ours had stood like this. */
+const opposite = (p: Past, line: readonly Spot[]): readonly Foe[] => (p.now === undefined ? p.theirs : turned(line, p.now));
 
 export const clanOf = (s: Skirmish, banner: Banner) => s.clans.find((c) => c.banner === banner);
 export const lastOf = (s: Skirmish): Past | null => (s.latest === '' ? null : clanOf(s, s.latest)!.past);
-const COUNT = ['none', 'one', 'two', 'three', 'four', 'five'];
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
 const times = (n: number) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 const isFar = (s: Skirmish) => s.banner === 'light';
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
@@ -260,19 +268,24 @@ const same = (a: readonly Spot[], b: readonly Spot[]) =>
   });
 const clone = (line: readonly Spot[]): Spot[] => line.map((p) => ({ ...p, order: { ...p.order } }));
 
-const theirs = (s: Skirmish): Foe[] => {
+/** Whether whoever is at the edge of the light does whatever ours do. */
+const copies = (s: Skirmish) => s.banner === 'match' && s.twin?.cast === 'now';
+const theirs = (s: Skirmish, ours: readonly Spot[] = s.line): Foe[] => {
+  if (copies(s)) return turned(ours, s.twin!.part);
   const { line } = clanOf(s, s.banner)!;
   return s.look ? line.map((f) => ({ ...f, order: order('always', 'wait', 'wait') })) : line;
 };
+/** The cards of whoever is at the edge of the light, as they are pinned on. */
+export const cards = (s: Skirmish): readonly Foe[] => (copies(s) ? theirs(s) : clanOf(s, s.banner)!.line);
 /** Everybody at the edge of the light, where they are going to start from. */
 export const waiting = (s: Skirmish): Post[] => band(theirs(s), s.banner, s.taken, crew(s.people, s.line, s.taken));
 /** How it would have ended against a band's last visit. */
 export const against = (s: Skirmish, p: Past, line: readonly Spot[] = s.line): boolean =>
-  meet(s.people, line, p.theirs, p.banner, p.taken).held !== p.far;
+  meet(s.people, line, opposite(p, line), p.banner, p.taken).held !== p.far;
 
 /** How it would end if they came now. */
 function trial(s: Skirmish, line = s.line): Result {
-  return meet(s.people, line, theirs(s), s.banner, s.taken);
+  return meet(s.people, line, theirs(s, line), s.banner, s.taken);
 }
 
 function free(line: readonly Spot[]): [number, number] {
@@ -359,12 +372,12 @@ function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
   } else if (best) clan.line = best;
 }
 
-function add(s: Skirmish, ctx: Ctx, banner: Banner): Clan {
+function add(s: Skirmish, ctx: Ctx, banner: Banner, quietly = false): Clan {
   const line = COMING.find((c) => c.banner === banner)?.line ?? [];
   const clan: Clan = { banner, line: line.map((f) => ({ ...f })), was: '', beaten: [], met: {}, wins: 0, easy: [], card: '', past: null };
   s.clans.push(clan);
   ctx.first('place', `banner-${banner}`);
-  ctx.tell(`new-${banner}`, 9);
+  if (!quietly) ctx.tell(`new-${banner}`, 9);
   return clan;
 }
 
@@ -446,7 +459,7 @@ function goOn(s: Skirmish, ctx: Ctx): Clan | undefined {
       return undefined;
     case 'look':
       s.look = true;
-      return s.clans.find((c) => c.banner !== s.banner);
+      return s.clans.find((c) => c.banner !== s.banner && c.banner !== 'match');
     case 'offer':
       s.offer = choose(s, ctx, ['gentle', 'stubborn', 'thrifty', 'why']);
       ctx.tell('offer', 9, { who: s.offer.name, trait: BENT_SAY[s.offer.trait]! });
@@ -460,6 +473,14 @@ function goOn(s: Skirmish, ctx: Ctx): Clan | undefined {
     default:
       return add(s, ctx, step as Banner);
   }
+}
+
+/** Those who stand as ours have stood, or as they stand. */
+function double(s: Skirmish, ctx: Ctx): Clan {
+  const clan = clanOf(s, 'match') ?? add(s, ctx, 'match', true);
+  const night = s.nights.reduce((a, b) => (b.used >= a.used ? b : a));
+  clan.line = comes(s, ctx, s.twin!.cast === 'now' ? s.line : night.line);
+  return clan;
 }
 
 /** What a band has taken is ours again. Returns what that was, in words. */
@@ -481,9 +502,11 @@ function arrive(s: Skirmish, ctx: Ctx) {
   if (!clan && rushed) clan = clanOf(s, s.rush.shift()!);
   // Once there is another light, nobody who is there can look at anything else.
   if (!clan && watched) clan = clanOf(s, 'light');
+  if (!clan && watched && due(s, ctx)) clan = double(s, ctx);
   if (!clan && winner && winner.banner !== 'light' && winner.wins < PROUD) clan = winner;
   if (!clan) {
-    const known = s.clans.filter((c) => c.banner !== 'light');
+    // Those with a match have a time of their own.
+    const known = s.clans.filter((c) => c.banner !== 'light' && c.banner !== 'match');
     const others = known.length > 1 ? known.filter((c) => c.banner !== s.banner) : known;
     clan = others[ctx.roll(4, others.length)]!;
     if (clan.wins >= PROUD) {
@@ -515,6 +538,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
 /** Tells the habits who has come. */
 function ring(s: Skirmish, ctx: Ctx) {
   s.rang = ctx.now;
+  if (s.banner === 'match') ctx.signal('like', s.banner);
   // What keeps people out is of no use at the other light, so no habit is asked for it.
   ctx.signal(isFar(s) ? 'other' : 'edge', s.banner);
 }
@@ -528,10 +552,12 @@ const foretold = (s: Skirmish, { past, line }: Clan): boolean => {
 
 function come(s: Skirmish, ctx: Ctx) {
   const clan = clanOf(s, s.banner)!;
+  // From here on nobody moves over there because somebody moves here.
+  if (copies(s)) clan.line = theirs(s);
   s.ready ||= foretold(s, clan);
   const past: Past = {
     id: s.raids + 1, banner: s.banner, ours: clone(s.line), people: s.people.map((p) => ({ ...p })), theirs: theirs(s).map((f) => ({ ...f })),
-    taken: { ...s.taken }, far: isFar(s), result: trial(s),
+    taken: { ...s.taken }, far: isFar(s), ...(copies(s) && { now: s.twin!.part }), result: trial(s),
   };
   clan.past = past;
   s.latest = s.banner;
@@ -591,6 +617,7 @@ function after(s: Skirmish, ctx: Ctx) {
     ctx.signal('held', clan.banner);
     return;
   }
+  if (past.banner === 'match') went(s, ctx, result.held);
   s.recent.unshift(result.held);
   if (s.recent.length > LATELY) s.recent.pop();
   if (result.held) {
@@ -750,6 +777,7 @@ const NIGHTS: Record<Banner, { of: string; say: readonly string[] }> = {
   ladle: { of: 'ladle', say: ['the night of the dent', 'the night something was served'] },
   goose: { of: 'goose', say: ['the night of the feathers', 'the night something hissed'] },
   pillow: { of: 'pillow', say: ['the night everybody slept well', 'the night of the yawning'] },
+  match: { of: 'match', say: ['the night with two of everybody', 'the night everybody looked familiar'] },
   light: { of: 'other light', say: [] },
 };
 
@@ -916,16 +944,17 @@ export const skirmish: Pastime<Skirmish> = {
   id: 'skirmish',
   no: 5,
   name: 'Skirmish',
-  v: 1,
+  v: 2,
+  migrations: { 1: (s) => ({ ...(s as object), twin: null }) },
 
   begin(ctx) {
     const s: Skirmish = {
       people: [], line: [], nights: [], clans: [], phase: 'quiet', banner: 'onion', until: 0, latest: '', acts: ['wait'], checks: ['before', 'always'],
-      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false,
+      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false, twin: null,
     };
     join(s, choose(s, ctx, ['looks', 'sings', 'counts', 'tells']));
     s.line[0] = { on: true, x: MIDDLE, y: OURS, order: order('before', 'wait', 'wait') };
-    ctx.tell('begin', 9, { who: s.people[0]!.name });
+    ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 9, { who: s.people[0]!.name });
     arrive(s, ctx);
     return s;
   },
@@ -975,6 +1004,7 @@ export const skirmish: Pastime<Skirmish> = {
     other: { say: 'there is a light where they come from' },
     stare: { say: 'nobody has moved' },
     home: { say: 'one of yours has gone home' },
+    like: { say: 'they stand the way you stood' },
   },
 
   senses: {
@@ -987,7 +1017,12 @@ export const skirmish: Pastime<Skirmish> = {
       say: 'what put it out', read: (s) => lastOf(s)?.result.end ?? '', show: (v) => HOW[String(v)] ?? 'nothing', options: () => Object.entries(HOW).map(([value, say]) => ({ value, say })),
     },
     holds: {
-      say: 'what you would keep out', show: (v) => `${['no', 'one', 'two', 'three', 'four', 'five'][Number(v)]} ${v === 1 ? 'band' : 'bands'}`, read: (s) => s.clans.filter((c) => c.past && !c.past.far && against(s, c.past)).length, steps: [1, 2, 3, 4, 5],
+      say: 'what you would keep out', show: (v) => `${['no', ...COUNT.slice(1)][Number(v)]} ${v === 1 ? 'band' : 'bands'}`, read: (s) => s.clans.filter((c) => c.past && !c.past.far && against(s, c.past)).length, steps: [1, 2, 3, 4, 5],
+    },
+    like: {
+      say: 'whom they stand like', read: (s) => (s.banner !== 'match' ? 'none' : copies(s) ? 'now' : 'late'),
+      show: (v) => ({ now: 'you, now', late: 'you, before' })[String(v)] ?? 'themselves',
+      options: () => [{ value: 'late', say: 'you, before' }, { value: 'now', say: 'you, now' }, { value: 'none', say: 'themselves' }],
     },
     known: {
       say: 'the way they stand', read: (s) => { const c = clanOf(s, s.banner); return c && c.was === shape(c.line) ? 'yes' : 'no'; },
@@ -1116,6 +1151,20 @@ export const skirmish: Pastime<Skirmish> = {
         return trial(s).held !== isFar(s);
       },
     },
+    flip: {
+      say: 'stand the other way round', chore: 'turning everybody round', answers: 'like', light: true,
+      can: (s, _, ctx) => !!s.twin && s.twin.part > 0 && s.phase !== 'fight' && !busy(s, ctx) && !same(flipped(s.line), s.line),
+      act(s, _, ctx) {
+        s.line = flipped(s.line);
+        think(s, ctx);
+        sound(s, ctx);
+        if (ctx.first('rule', 'flip')) ctx.tell('flip', 8);
+        if (s.phase !== 'edge') return true;
+        if (ctx.habit !== 0) [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
+        return trial(s).held !== isFar(s);
+      },
+    },
+    ...endings,
     come: {
       say: 'let them come', answers: 'edge', light: true,
       can: (s, _, ctx) => s.phase === 'edge' && !busy(s, ctx),

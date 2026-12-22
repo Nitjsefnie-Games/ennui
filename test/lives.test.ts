@@ -16,6 +16,7 @@ import { twists } from '../src/twists/index.ts';
 import { crowd, type Past } from '../src/twists/past.ts';
 import type { Thanks } from '../src/twists/thanks.ts';
 import { Session } from '../src/ui/session.ts';
+import { MANNERS, play } from './players.ts';
 import { took } from './speed.ts';
 
 /** What happens when a life ends, and what the next one is like. */
@@ -435,6 +436,18 @@ test('an absence in a later life can be lived again, and is the same night with 
   const known = new Set(one!.habits.map((h) => h.id));
   expect(one!.calls.filter((c) => !known.has(c.h))).toEqual([]);
 });
+
+test.each(pastimes.slice(2).flatMap((p) => [1, 2, 3].map((times) => [p.no, times, p] as const)))('pastime %i can be played by whoever has finished it so often: %i', (_, times, spec) => {
+  const by = createGame([{ ...spec, later: false }]);
+  // Whoever wears the hat was kept, and reads out every card there is.
+  const start = { ...by.begin(times), finished: { [spec.id]: times }, no: 1 + times };
+  if (spec.id === 'skirmish') (start.pastimes.skirmish!.s as { reader: boolean }).reader = true;
+  for (const manner of MANNERS.filter((m) => ['greedy', 'tinkerer'].includes(m.name))) {
+    const { life } = play(by, manner, times, { from: start, now: 1500 });
+    expect(life.now).toBeGreaterThanOrEqual(1500);
+    expect(Object.keys(life.firsts).length).toBeGreaterThan(20);
+  }
+}, 30_000);
 
 test('every rule has words for all it says, and is below the pastimes', () => {
   for (const t of twists as readonly Twist[]) {

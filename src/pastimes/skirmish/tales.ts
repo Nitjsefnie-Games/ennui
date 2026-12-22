@@ -86,7 +86,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     bad: true, many: 'nights they had been waiting for',
     say: [
       (d) => `Everybody stood as on ${d.night}. The ones with ${d.banner} remembered it as well, and had thought of something.`,
-      (d) => `It was ${d.night} again, for everybody but the ones with ${d.banner}, who had used the time.`,
+      (d) => `Everybody had gone back to ${d.night}, except for the ones with ${d.banner}, who had used the time.`,
     ],
   },
   blown: {
@@ -141,4 +141,22 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   'bent-why': { say: [(d) => `${d.who} asked why. By then it had begun.`] },
   'bent-hungry': { say: [(d) => `${d.who} will not do anything before there has been soup. They have the soup.`] },
   'bent-goat': { say: [() => 'The goat was given an order. It was a good order.'] },
+
+  // Those who come in a later life, and are known already.
+  'begin-again': { say: [(d) => `${d.who} has come up to stand in front of the light. Nobody has sent for ${d.who}. “It is Tuesday,” says ${d.who}, and looks into the dark as one looks at a door.`] },
+  'twin-late-1': { say: [() => 'There is a match on this banner, and they have come without a way of their own. They stand as yours stood the last time it worked, only that they have learnt it from across the cloth, and it has come out the wrong way round. The waiting they have left out.'] },
+  'twin-late-2': { say: [(d) => `The ones with the match again, and your last good night with them. ${d.more ? 'There is one more of them than there was of you. They thought that you had forgotten somebody.' : 'They have practised, and it is still the wrong way round. By now they think that it is yours that is.'}`] },
+  'twin-late-3': { say: [(d) => `The match once more. They know all your people by name, and have greeted them. ${d.more ? 'There is one more of them than of you again. Your people have made room.' : 'What you last did they now do without looking.'}`] },
+  'twin-asks-late': { say: [() => 'The ones with the match have not gone home. They stand there without standing in any way. They have now done everything that you have done, and would like to know what comes next.'] },
+  'did-teach': { say: [() => 'You showed them something. They practised it on your cloth until it was light, and washed up. They will be back, and it will be your own fault.'] },
+  'did-retire': { say: [() => 'You told them: one stands there, and it goes on burning, and that is mostly it. They thought about that. They have gone home to try it.'] },
+  'twin-now-1': { say: [() => 'A banner with a match on it, and nobody under it has a face you could not name. They have brought a mirror, or are one. What you do on the right they do on the left, and at the same time.'] },
+  'twin-now-2': { say: [(d) => (d.more ? 'The ones with the match have turned the mirror over. You put somebody a step to the left, and over there somebody goes a step to the left. There is one more of them than of you. You have counted yours twice.' : 'The ones with the match again. Your people have looked into the mirror until somebody had to blink. It was everybody.')] },
+  'twin-now-3': { say: [(d) => `What you do on the right they do on the left, still${d.more ? ', all of them and the one more' : ''}. Whoever is going to surprise them will have to surprise you first.`] },
+  'twin-asks-now': { say: [() => 'Everybody is standing opposite themselves, and nobody begins. Your people scratch their noses, to see. It has got quite late.'] },
+  'did-sit': { say: [() => 'Everybody sat down, and so did they, a little behind. Somebody told the one about the goat, and it was laughed at on both sides, by the same people. They ask whether you are free tomorrow.'] },
+  'did-snuff': { say: [() => 'You blew out your own candle. Over there, in the same moment, so did they. It was dark for a while. Then somebody laughed, on both sides at once, and went home in two directions.'] },
+  'twin-held': { say: [() => 'What was good enough yesterday has been sent home by what was good enough today. It would be nice to be there when they work it out.'] },
+  'twin-lost': { say: [() => 'You have been beaten by yourself. It was well done, and there is nobody to tell.'] },
+  flip: { say: [() => 'Everybody who was on the left is on the right. The candle has not noticed. One can stand the other way round, then, and nobody had thought of it in all that time.'] },
 };

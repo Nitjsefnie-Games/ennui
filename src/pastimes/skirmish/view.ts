@@ -2,10 +2,10 @@ import './view.css';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
+import { double, emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { against, BUSY, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { against, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THINGS, type Banner } from './words.ts';
 
 const state = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
@@ -156,7 +156,7 @@ export const skirmishView: View = {
     function lay(s: Skirmish): Scene {
       const past = pastOf(s);
       if (!past) {
-        const foes = clanOf(s, s.banner)!.line;
+        const foes = cards(s);
         const band = waiting(s);
         const seats = seatsOf(s.people, s.line, s.taken);
         const still = (x: number, y: number, ours: boolean): Figure => ({ ours, x, y, down: 0, low: false, held: false, gone: false, shoes: 2 });
@@ -166,11 +166,11 @@ export const skirmishView: View = {
         };
       }
       const other = !live(s) && !standing(s.line, past.ours);
-      const { told, seats, result, band } = other ? tellAgain(past, s.line, s.people) : tellAgain(past);
+      const { told, seats, result, band, foes } = other ? tellAgain(past, s.line, s.people) : tellAgain(past);
       const names = seats.map((i) => (other ? s.people : past.people)[i]!.name);
       const lost = !result.held && !past.far;
       const cause = lost ? causeOf(told.frames, told.turns, seats, (i) => names[i] ?? 'one of them', result.by, result.end) : undefined;
-      return { key: `past${past.id}`, cause, seats, foes: past.theirs, band, turns: told.turns, frames: told.frames, other, held: result.held !== past.far, names };
+      return { key: `past${past.id}`, cause, seats, foes: other ? foes : past.theirs, band, turns: told.turns, frames: told.frames, other, held: result.held !== past.far, names };
     }
 
     const nameOf = (i: number) => scene!.names[i] ?? (scene!.band[i - scene!.seats.length]?.bent === 'goat' ? 'the goat' : 'one of them');
@@ -310,7 +310,7 @@ export const skirmishView: View = {
         if (old?.dataset.is === key) return;
         const mine = i < seats.length;
         const el = h('button', { class: `one ${mine ? 'ours' : band[i - seats.length]!.bent === 'large' ? 'theirs large' : 'theirs'}`, 'data-is': key, onclick: () => pick(i) });
-        el.append(mine ? person(people[seats[i]!]!.trait, WOOL[seats[i]!]!) : band[i - seats.length]!.bent === 'goat' ? person('goat', '') : banner === 'light' ? person('', '#7681a8') : stranger(banner, i === seats.length ? loot : []));
+        el.append(mine ? person(people[seats[i]!]!.trait, WOOL[seats[i]!]!) : band[i - seats.length]!.bent === 'goat' ? person('goat', '') : banner === 'match' ? double(i - seats.length, i === seats.length ? loot : []) : banner === 'light' ? person('', '#7681a8') : stranger(banner, i === seats.length ? loot : []));
         if (mine) el.append(h('span', {}, people[seats[i]!]!.name));
         if (old) old.replaceWith(el);
         else folk.append(el);
