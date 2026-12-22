@@ -28,6 +28,9 @@ header {
 }
 header button { background: none; border-color: transparent; color: var(--dim); padding: 0.3em 0.6em; font-size: 0.9rem; }
 header button:hover, header [aria-current] { color: var(--paper); }
+header .ear { min-width: 40px; padding-block: 0; font-size: 1.25rem; }
+header .ear[aria-pressed='false'] { text-decoration: line-through; }
+header .ear[aria-pressed='true'] { color: var(--light); }
 header .fresh { position: relative; color: var(--light); }
 header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--light); }
 .tabs { margin-right: auto; display: flex; }
