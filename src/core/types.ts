@@ -37,6 +37,8 @@ export interface DeedSpec<S> {
   slots?: readonly SlotSpec<S>[];
   /** What a deed with slots is called by somebody sick of it: “deciding where people stand”. */
   chore?: string;
+  /** What a habit that does this is called, when many of them would otherwise be named after the same signal. */
+  called?(args: Args): string;
   /** The signal a hand usually answers with this deed. */
   answers?: string;
   /** Senses this deed is plainly about, so a new habit does not take them for a superstition. */

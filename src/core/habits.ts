@@ -78,15 +78,22 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
   }
   const dot = when.indexOf('.');
   const superstition = coincidence(p, spec.about ?? [], samples);
-  return {
-    name: title(spec.slots ? (p.signals[when.slice(dot + 1)]?.say ?? spec.say) : spec.say),
+  const draft: HabitDraft = {
+    name: '',
     when: { p: when.slice(0, dot), key: when.slice(dot + 1) },
     ifs: superstition ? [superstition] : [],
     dos: [{ p: p.id, key: deed, args }],
   };
+  return { ...draft, name: nameOf(new Map([[p.id, p]]), draft) };
 }
 
-const title = (say: string) => say[0]!.toUpperCase() + say.slice(1);
+/** What a habit is called until somebody finds a better name for it. */
+export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>): string {
+  const [first] = dos;
+  const deed = first && pastimes.get(first.p)?.deeds[first.key];
+  const say = first && deed?.called?.(first.args) || (deed && !deed.slots ? deed.say : pastimes.get(when.p)?.signals[when.key]?.say) || deed?.say || '';
+  return say.charAt(0).toUpperCase() + say.slice(1);
+}
 
 /** The narrowest thing that happened to be true every time. */
 function coincidence(p: Pastime, about: readonly string[], samples: readonly Sample[]): IfCard | undefined {

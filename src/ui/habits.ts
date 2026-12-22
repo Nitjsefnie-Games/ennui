@@ -1,5 +1,5 @@
 import { BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, mind, MOST_CARDS, refusal } from '../core/habits.ts';
+import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, refusal } from '../core/habits.ts';
 import type { DoCard, Habit, HabitDraft, IfCard, Life, Op, Value } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
@@ -86,11 +86,6 @@ const handless = (game: Game, life: Life) =>
   metOf(life, 'deed').filter((d) => !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly);
 
 const NEW = 'A new habit';
-const title = (game: Game, c: { p: string; key: string }): string => {
-  const say = game.pastimes.get(c.p)?.signals[c.key]?.say ?? '';
-  return say.charAt(0).toUpperCase() + say.slice(1);
-};
-
 const blank = (game: Game, life: Life): HabitDraft => ({
   name: NEW, when: metOf(life, 'signal')[0]!, ifs: [], dos: [firstDo(game, life, handless(game, life)[0]!)],
 });
@@ -104,7 +99,13 @@ export function editor(game: Game, session: Session, from: HabitDraft, mark: num
   const box = h('div', { class: 'editor' });
 
   const choose = (label: string, value: string, options: [string, string][], set: (v: string) => void) => {
-    const el = h('select', { 'aria-label': label, onchange: () => { set(el.value); draw(); } },
+    const el = h('select', { 'aria-label': label, onchange: () => {
+      // A name nobody chose goes with the cards it was taken from.
+      const plain = [nameOf(game.pastimes, draft), NEW].includes(draft.name);
+      set(el.value);
+      if (plain) draft.name = nameOf(game.pastimes, draft);
+      draw();
+    } },
       ...options.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
     return el;
   };
@@ -153,12 +154,7 @@ export function editor(game: Game, session: Session, from: HabitDraft, mark: num
         h('li', { class: 'card when' }, 'When ',
           choose('What to wait for', name(draft.when),
             metOf(life, 'signal').map((s) => [name(s), game.pastimes.get(s.p)!.signals[s.key]!.say]),
-            (v) => {
-              // A name nobody chose goes with the card it was taken from.
-              const plain = [title(game, draft.when), NEW].includes(draft.name);
-              draft.when = split(v);
-              if (plain) draft.name = title(game, draft.when);
-            })),
+            (v) => { draft.when = split(v); })),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
