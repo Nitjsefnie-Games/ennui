@@ -1,5 +1,4 @@
-import type { Night } from '../../core/again.ts';
-import type { Beside, Habit, HabitDraft, Plan, Tick, Value } from '../../core/types.ts';
+import type { Beside, Habit, HabitDraft, Lived, Plan, Tick, Value } from '../../core/types.ts';
 
 /** How long one visit is told for, and how far apart two moments of it are: as far as two beats next door. */
 export const SPAN = 1200;
@@ -18,29 +17,35 @@ export type Finger = string;
 export const NAIL = '-1.0';
 export const finger = (id: number, card: number): Finger => `${id}.${card}`;
 
+/** What comes next door, and when. */
+export interface Sent {
+  what: string;
+  at: Tick;
+}
+
 export type Card = HabitDraft & { id: number };
 
-export const planOf = ({ seed, age }: Hour, habits: readonly Card[], sent?: { what: string; at: Tick }): Plan => ({
+export const planOf = ({ seed, age }: Hour, habits: readonly Card[], sent: readonly Sent[] = []): Plan => ({
   house: { seed, deal: ['ember'], age }, habits, seconds: SPAN, closely: true,
   // They see to it that it burns before they go.
-  doings: [{ p: 'ember', key: 'light', args: {}, after: 0 }, ...(sent ? [{ p: 'ember', visit: sent.what, after: sent.at }] : [])],
+  doings: [{ p: 'ember', key: 'light', args: {}, after: 0 }, ...sent.map(({ what, at }) => ({ p: 'ember', visit: what, after: at }))],
 });
 
-const at = (night: Night, key: string): readonly Value[] => night.seen![`ember.${key}`]!;
+const at = (night: Lived, key: string): readonly Value[] => night.seen![`ember.${key}`]!;
 /** The look at which something could be seen that happened at this moment. */
-export const lookAt = (night: Night, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.floor((t - night.from) / STEP)));
+export const lookAt = (night: Lived, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.floor((t - night.from) / STEP)));
 
-const isDark = (night: Night): boolean[] => at(night, 'lit').map((x) => x === 'out');
-const darkness = (night: Night): number => isDark(night).filter(Boolean).length;
+const isDark = (night: Lived): boolean[] => at(night, 'lit').map((x) => x === 'out');
+const darkness = (night: Lived): number => isDark(night).filter(Boolean).length;
 /** What went out through no fault of a card: whatever was sent put it out, and that is what it came for. */
 const BLAMELESS = ['visited', 'drowned'];
-const faults = (night: Night) => night.wrongs.filter((t) => !BLAMELESS.includes(t.kind));
+const faults = (night: Lived) => night.wrongs.filter((t) => !BLAMELESS.includes(t.kind));
 
 /** So many looks of darkness more than there would have been are a card's doing. */
 const LONG = 4;
 
 /** Whether the second of two hours is no worse than the first, as far as a card can help it. */
-export const holds = (without: Night, night: Night): boolean =>
+export const holds = (without: Lived, night: Lived): boolean =>
   darkness(night) - darkness(without) < LONG && faults(night).length <= faults(without).length;
 
 export interface Blame {
@@ -56,7 +61,7 @@ export interface Blame {
 }
 
 /** Which cards gave way after something was sent, the first to fail first. None when the house took it well. */
-export function blame(without: Night, night: Night, sent: Tick, habits: readonly Card[]): Blame[] {
+export function blame(without: Lived, night: Lived, sent: Tick, habits: readonly Card[]): Blame[] {
   if (holds(without, night)) return [];
   const found: Blame[] = [];
   const add = (b: Blame) => { if (!found.some((x) => x.finger === b.finger)) found.push(b); };
@@ -104,7 +109,7 @@ export function blame(without: Night, night: Night, sent: Tick, habits: readonly
 }
 
 /** Whether what a card asks was sometimes so in this hour and sometimes not, which is all that makes it worth a finger. */
-function divides(night: Night, { ifs }: HabitDraft): boolean {
+function divides(night: Lived, { ifs }: HabitDraft): boolean {
   const c = ifs.at(-1)!;
   const yes = at(night, c.key).filter((v) => (c.op === 'atLeast' ? (v as number) >= (c.v as number) : (v as number) < (c.v as number))).length;
   return yes >= 25 && yes <= 100;
