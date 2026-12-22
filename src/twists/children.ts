@@ -150,7 +150,7 @@ export const children: Twist<Children> = {
         const child = ctx.mind!.write({ name: y.name, when: parent.when, ifs: y.ifs, dos: y.dos }, parent.id);
         ctx.mind!.rest(parent.id, false);
         s.young.splice(s.young.indexOf(y), 1);
-        s.lines[child.id] = { ...line(child, generation + 1), at: 2 * YOUNG };
+        s.lines[child.id] = line(child, generation + 1);
         s.after[child.id] = { parent: parent.id, cards: cardsOf(child) };
         // One that has a name of its own begins a family of its own.
         if (nameOf(ctx.mind!.pastimes, child) !== child.name) s.names[child.id] = s.names[parent.id] ?? titleOf(ctx.mind!.pastimes, parent);
@@ -233,7 +233,7 @@ function grown(which: string | undefined, ctx: Ctx) {
 function refused(s: Children, parent: Habit, who: string, how: 'bed' | 'sent', ctx: Ctx) {
   const l = (s.lines[parent.id] ??= line(parent));
   l.no.push(who);
-  later(l);
+  l.n = 0;
   const settled = l.no.length === ENOUGH;
   ctx.first('rule', settled ? 'settled' : how);
   if (settled) ctx.tell('settled', 12, { who: parent.name });
