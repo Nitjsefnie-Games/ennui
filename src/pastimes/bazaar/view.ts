@@ -35,7 +35,7 @@ function ticks(s: Bazaar, x: Sitter): boolean[] {
 
 /** Sets an attribute only when it changes, so that nothing is read out twice. */
 function put(el: Element, key: string, value: string) {
-  if (el.getAttribute(key) !== value) put(el, key, value);
+  if (el.getAttribute(key) !== value) el.setAttribute(key, value);
 }
 
 type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number } | { what: 'cry' | 'turn' | 'known' } | undefined;

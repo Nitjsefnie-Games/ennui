@@ -126,7 +126,9 @@
   [data-pastime='bazaar'] .cloth { padding: 4px 6px 14px; }
   [data-pastime='bazaar'] .thing { height: 64px; }
   [data-pastime='bazaar'] .thing svg { width: 42px; height: 42px; }
-  [data-pastime='bazaar'] .has svg { width: 36px; height: 36px; }
+  [data-pastime='bazaar'] .guest .who { width: 74%; align-self: flex-start; }
+  [data-pastime='bazaar'] .has { right: 2px; gap: 0; }
+  [data-pastime='bazaar'] .has svg { width: 38px; height: 38px; }
   [data-pastime='bazaar'] .say { min-height: 3.4rem; font-size: 0.86rem; padding-top: 4px; }
   [data-pastime='bazaar'] > .bar { padding-bottom: 6px; }
   [data-pastime='bazaar'] > .bar .deed button { min-height: 44px; padding-block: 2px; }

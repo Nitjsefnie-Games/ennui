@@ -75,3 +75,58 @@ test('everything that can happen to a thing or a visitor has words', () => {
   for (const key of Object.keys(ORDERS)) expect(tales).toHaveProperty(`after-${key}`);
   for (const key of Object.keys(STORY)) expect(tales).toHaveProperty(`hint-${key}`);
 });
+
+const jars = (key: 'jar1' | 'jar3') => (s: Bazaar) => {
+  s.sitters.push({ id: 80, key, name: 'The one with wet shoes', wants: [...STORY[key].wants], till: 0, ready: false });
+  s.past = { ...s.past, 'town': 0, [`sits-${key}`]: -9999, 'cow-sits': 0, 'home-sits': 0, home: 0, cow: 0 };
+};
+
+test('whoever sits for the last jars gets both in the end, with the sea road closed, and leaves something to follow', () => {
+  let life = table(['mud'], (s) => { jars('jar3')(s); s.roads = ['village', 'sea']; s.shut = 'sea'; });
+  const seen = () => at(life).guests.some((g) => g.has === 'mud');
+  for (let i = 0; i < 200 && !seen(); i++) {
+    life = structuredClone(game.step(life, { do: 'pass', to: life.now + 4, here: true }));
+    if (at(life).guests.length > 2 && !seen()) at(life).guests = [];
+  }
+  expect(seen()).toBe(true);
+  life = table(['mud', 'mud'], jars('jar3'));
+  life = game.step(life, { do: 'deed', p: 'bazaar', key: 'hand', args: { who: 's80' } });
+  life = game.step(life, { do: 'deed', p: 'bazaar', key: 'follow' });
+  expect(life.pastimes.bazaar!.folded).toBe(true);
+});
+
+test('a visitor with a story waits until somebody is there, whatever the habits would do', () => {
+  const life = table(['mud'], jars('jar1'));
+  life.firsts = { ...life.firsts, 'signal:bazaar.ready': 0, 'signal:bazaar.comes': 0, 'deed:bazaar.hand': 0 };
+  life.ennui = 100;
+  const habit = { name: 'hand', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'hand', args: { who: '@any' } }] };
+  const set = game.step(life, { do: 'write', habit });
+  const sits = (l: Life) => at(l).sitters.some((x) => x.key === 'jar1');
+  const away = structuredClone(set);
+  away.here = -9999;
+  expect(sits(pass(away, 1200))).toBe(true);
+  let there = set;
+  for (let i = 0; i < 30; i++) there = game.step(there, { do: 'pass', to: there.now + 4, here: true });
+  expect(sits(there)).toBe(false);
+});
+
+test('the caravan comes only when nobody is there, and one thing of three may be kept', () => {
+  const start = table(['egg'], (s) => { s.past.cow = 0; });
+  expect(at(game.step(start, { do: 'pass', to: start.now + 4 * 3600, here: true })).caravan).toEqual([]);
+  const back = pass(start, 5 * 3600);
+  const left = at(back).caravan;
+  expect(new Set(left).size).toBe(3);
+  const room = structuredClone(back);
+  at(room).table[4] = null;
+  const kept = game.step(room, { do: 'deed', p: 'bazaar', key: 'pick', args: { what: left[1]! } });
+  expect(lies(kept)).toContain(left[1]);
+  expect(at(kept).caravan).toEqual([]);
+});
+
+test('what has gone out of fashion is no longer taken, so its habit has had its day', () => {
+  const life = table(['wool'], stands('hen', 'warm'));
+  const swap = { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'wool', who: '@any' } } as const;
+  expect(lies(game.step(life, swap))).toEqual(['hen']);
+  at(life).dud = 'wool';
+  expect(game.step(life, swap)).toBe(life);
+});
