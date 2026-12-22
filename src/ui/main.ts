@@ -51,6 +51,7 @@ function show(id: string) {
   stage.replaceChildren();
   shown = id;
   root.dataset.pastime = id;
+  whose();
   instance = views[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise) });
   drawn = '';
@@ -138,6 +139,11 @@ function refresh() {
   if (focus) bar.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
 }
 
+/** A line about something else than what is on screen says what it is about. */
+function whose() {
+  for (const el of voice.querySelectorAll<HTMLElement>('small')) el.hidden = el.dataset.of === shown;
+}
+
 /** What has been told after this. */
 function since(tale: Tale | undefined): Tale[] {
   const { lately } = session.life;
@@ -156,7 +162,8 @@ function speak() {
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
-  voice.append(h('p', {}, tale.p !== shown && h('small', {}, `${game.pastimes.get(tale.p)!.name}: `), text));
+  voice.append(h('p', {}, h('small', { 'data-of': tale.p }, `${game.pastimes.get(tale.p)!.name}: `), text));
+  whose();
   quiet = performance.now() + 1200 + text.length * 35;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
