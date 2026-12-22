@@ -14,6 +14,7 @@ const MINUTE = 60 / BEAT;
 export const PLACES = 5;
 const STANDING = 3;
 const PATIENCE = 15;
+const HEIR = '’s eldest';
 const GOING = 4;
 /** Beats a fashion lasts at least, and at most twice that. */
 const FASHION = 120;
@@ -44,6 +45,7 @@ export interface Sitter {
   id: number;
   key: string;
   name: string;
+  road: Road;
   wants: Want[];
   /** The beat they give up, or 0 for never. */
   till: number;
@@ -101,6 +103,8 @@ export interface Bazaar {
   /** Beats that money is still good for. */
   boom: number;
   deaths: number;
+  /** How many had died when it was last looked who is still alive. */
+  buried: number;
   /** What the next few have all come for, because of something that happened. */
   fad: Want | '';
   fads: number;
@@ -196,6 +200,17 @@ function named(s: Bazaar, ctx: Ctx, road: Road, salt: number): string {
   return names[i]!;
 }
 
+const eldest = (name: string) => (name.endsWith(HEIR) ? name : name + HEIR);
+/** Nobody stands at the table who has just been buried: whoever comes after them takes their place in the queue. */
+function bury(s: Bazaar, ctx: Ctx) {
+  const deaths = ctx.world('deaths', 0);
+  if (deaths === s.buried) return;
+  s.buried = deaths;
+  const alive = new Set(ctx.world('people', [] as readonly { name: string }[]).map((p) => p.name));
+  for (const x of [...s.guests, ...s.sitters, ...s.due])
+    if (x.road === 'village' && !alive.has(x.name) && !NAMES.village.includes(x.name)) x.name = eldest(x.name);
+}
+
 const LIKES: Record<string, Quality> = {
   hungry: 'food', afraid: 'bright', gentle: 'soft', sings: 'loud', why: 'old', tells: 'loud', thrifty: 'holds', counts: 'old',
   restless: 'warm', stubborn: 'sharp',
@@ -288,7 +303,7 @@ function comesBack(s: Bazaar, ctx: Ctx, d: Due): Guest {
     const kind = child ? 'heir' : 'paid';
     ctx.first('rule', kind);
     ctx.tell(kind, 5, { who: d.name, what: GOODS[d.owes as Kind].say });
-    return { ...base, name: child ? `${d.name}’s eldest` : d.name, has: TREASURES[ctx.roll(14, TREASURES.length)]!, more: CARRIED[d.road][ctx.roll(32, CARRIED[d.road].length)]!, want: 'any', till: s.n + PATIENCE * 2 };
+    return { ...base, name: child ? eldest(d.name) : d.name, has: TREASURES[ctx.roll(14, TREASURES.length)]!, more: CARRIED[d.road][ctx.roll(32, CARRIED[d.road].length)]!, want: 'any', till: s.n + PATIENCE * 2 };
   }
   const [back, want] = GOODS[d.because].then!;
   const what: Kind = d.because === 'jar' && (d.road === 'sea' || s.post === 'sea') ? 'mud' : back;
@@ -420,9 +435,11 @@ function sits(s: Bazaar, ctx: Ctx, key: string) {
   const story = key in STORY;
   const { wants } = errand(key);
   const id = s.next++;
-  const name = key.startsWith('jar') ? 'The one with wet shoes' : named(s, ctx, s.roads[ctx.roll(17, s.roads.length)]!, 18);
+  const wet = key.startsWith('jar');
+  const road = wet ? 'sea' : s.roads[ctx.roll(17, s.roads.length)]!;
+  const name = wet ? 'The one with wet shoes' : named(s, ctx, road, 18);
   s.past[`sits-${key}`] ??= s.seen;
-  s.sitters.push({ id, key, name, wants: [...wants], till: story ? 0 : s.n + Math.floor((7 * MINUTE) / 2), ready: false });
+  s.sitters.push({ id, key, name, road, wants: [...wants], till: story ? 0 : s.n + Math.floor((7 * MINUTE) / 2), ready: false });
   s.sat = s.n;
   ctx.first('rule', `sits-${key}`);
   ctx.first('sense', 'lacking');
@@ -624,7 +641,7 @@ export const bazaar: Pastime<Bazaar> = {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', cries: 0, doubt: '', doubted: 0, past: {}, met: [], known: [],
-      gone: { kind: 'button', at: -99 }, rage: '', dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], sat: 0, order: '',
+      gone: { kind: 'button', at: -99 }, rage: '', dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], sat: 0, order: '',
     };
     lay(s, ctx, 'button', 2);
     ctx.tell('begin', 12);
@@ -638,6 +655,7 @@ export const bazaar: Pastime<Bazaar> = {
     if (away && ++s.idle * IDLE < LONG) return IDLE;
     s.idle = 0;
     s.n += 1;
+    bury(s, ctx);
     if (!ctx.folded) ahead(s, ctx);
     if (away && ++s.alone === CARAVAN && s.caravan.length === 0 && done(s, 'cow')) caravan(s, ctx);
     leaving(s, ctx);
@@ -695,16 +713,16 @@ export const bazaar: Pastime<Bazaar> = {
       options: (s) => [{ value: 'any', say: 'anything at all' }, ...QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })), ...kinds(s)],
     },
     lacking: {
-      say: 'the use of what they bring', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && lacking(s, g.has) ? 'yes' : 'no'; },
-      options: () => [{ value: 'yes', say: 'that whoever sits needs it' }, { value: 'no', say: 'none to whoever sits' }],
+      say: 'what they bring, for whoever sits,', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && lacking(s, g.has) ? 'yes' : 'no'; },
+      options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     dud: {
-      say: 'the fashion in what they bring', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && g.has === s.dud ? 'yes' : 'no'; },
+      say: 'the fashion for what they bring', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && g.has === s.dud ? 'yes' : 'no'; },
       options: () => [{ value: 'yes', say: 'over' }, { value: 'no', say: 'not over' }],
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
     ...Object.fromEntries(KINDS.map((k) => [`n-${k}`, {
-      say: `on the table, the number of times there is ${GOODS[k].say},`, read: (s: Bazaar) => count(s, k), steps: [1, 2],
+      say: `the number of ${GOODS[k].many} on the table`, read: (s: Bazaar) => count(s, k), steps: [1, 2],
     }])),
   },
 
