@@ -49,6 +49,8 @@ const opened = (life: Life) => life.deal.filter((id) => life.pastimes[id]);
 function show(id: string) {
   instance?.destroy();
   stage.replaceChildren();
+  // What a pastime has called the stage means something else to the next one.
+  stage.className = 'stage';
   shown = id;
   root.dataset.pastime = id;
   whose();
