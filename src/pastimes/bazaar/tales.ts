@@ -84,7 +84,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   muddy: { say: [(d) => `${d.who} has carried a jar of muddy water a very long way. Nobody has asked for one. Nobody has ever asked for one.`] },
   two: { say: [(d) => `${d.who} wanted ${d.what} and nothing else, and has put down two things for it. That is what wanting one thing costs.`] },
   pity: { say: [(d) => `${d.who} looks at how little there is on the table, and puts down two things instead of one. They do not say anything. It would have been better if they had.`] },
-  button: { many: 'buttons that were there all along', say: [() => 'There is nothing left on the table but a button. You could have sworn that you gave it away. There is always a button.'] },
+  button: { many: 'buttons that were there all along', say: [() => 'There was nothing left on the table that you could have given away, and then there was a button. You could have sworn that you gave it away. There is always a button.'] },
   same: { say: [(d) => `You gave ${d.who} ${d.what} for ${d.what}. You both walked away from it thinking you had won.`] },
   dropped: { many: 'things that fell off the end of the table', bad: true, say: [(d) => `${d.who} put down two things. There was room for one. Somebody further down the road is very pleased with ${d.what}.`] },
   left: { many: 'people who left with what they came with', bad: true, say: [
@@ -103,7 +103,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ] },
   called: { say: [(d) => `You call for anyone who has ${d.what}. They will come. They will have had the whole road to think about what you have got, and which of it they want.`] },
   dealt: { many: 'things your rules swapped for other things', say: [() => 'Something went, and something came.'] },
-  traded: { say: [(d) => `Your rules had made ${d.n} deals by the middle of the night, with nobody there to stop them. It began with ${d.first}. It had come to ${d.last}.`] },
+  traded: { say: [(d) => `Some hours in, your rules had made ${d.n} deals, with nobody there to stop them. It began with ${d.first}. It had come to ${d.last}.`] },
   waved: { many: 'people waved on', say: [(d) => `${d.who} was going anyway.`] },
   wasted: { many: 'things given away while somebody sat waiting for them', bad: true, say: [
     (d) => `${d.who} was given ${d.what}, for ${d.for}. ${d.sitter} had come a long way for ${d.what}, and watched it go.`,

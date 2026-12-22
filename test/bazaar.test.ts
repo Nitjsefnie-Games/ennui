@@ -4,7 +4,7 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
-import { bazaar, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { bazaar, easy, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -259,4 +259,63 @@ test('a rule left to itself is worked out by the road, until it is another rule'
   const other = pass(game.step(life, rule('@old', life.habits[0]!.id)), DAY / 2);
   expect(at(same).trick).toBe('@fit @any');
   expect(at(other).trick).not.toBe('@fit @any');
+});
+
+const act = (give: string, who = '@any') => ({ name: 'r', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give, who } }] });
+const known = (life: Life): Life => {
+  life.firsts = { ...life.firsts, 'signal:bazaar.comes': 0, 'deed:bazaar.swap': 0 };
+  life.ennui = 100;
+  return life;
+};
+
+test('a habit is asked again about whoever stands there when something else lies on the table', () => {
+  let life = known(table(['mud'], (s) => { for (const id of [90, 91, 92]) stands('wool', 'any', id)(s); s.guests.forEach((g) => { g.because = 'wool'; }); }));
+  life = game.step(life, { do: 'write', habit: act('button', '@it') });
+  life = structuredClone(game.step(life, { do: 'pass', to: life.now + 4, here: true }));
+  expect(at(life).swaps).toBe(10);
+  at(life).table[1] = { kind: 'button', since: at(life).n };
+  expect(at(game.step(life, { do: 'pass', to: life.now + 8, here: true })).swaps).toBe(11);
+});
+
+test('nobody has to wait long for somebody who can be served without robbing who sits', () => {
+  // All five lie there, three want what is kept for somebody, and those on the way back want nothing that is there.
+  for (const seed of [1, 2, 3, 4, 5]) {
+    let life = structuredClone(table(['needle', 'cheese', 'knife', 'egg', 'grain'], (s) => {
+      for (const id of [90, 91, 92]) stands('wool', 'needle', id)(s);
+      s.sitters.push({ id: 80, key: 'duel', name: 'Bram', road: 'village', since: -99, seen: true, wants: ['needle', 'sharp', 'sharp'], till: s.n + 900, ready: false });
+      for (let i = 0; i < 6; i++) s.due.push({ id: 200 + i, name: `Due ${i}`, road: 'village', at: s.n, because: 'hen', owes: '', found: '', pressed: false });
+      s.known = ['hen'];
+    }));
+    life.seed = seed;
+    let waited = 0;
+    for (; waited < 80 && !at(life).guests.some((g) => easy(at(life), g)); waited += 4) life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
+    expect(waited).toBeLessThanOrEqual(16);
+  }
+});
+
+test('while there is something to do for nobody, somebody new is not three minutes away', () => {
+  let life = table(['egg', 'wool'], (s) => { s.past = { ...s.past, cow: 0, 'cow-sits': 0, 'sits-cow': 0, voice: 0, 'voice-sits': 0, 'sits-voice': 0 }; s.sat = s.n; });
+  let quiet = 0;
+  for (let i = 0; i < 600; i++) {
+    life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
+    if (at(life).waits !== '') life = game.step(life, { do: 'deed', p: 'bazaar', key: 'look' });
+    quiet = at(life).sitters.length > 0 ? 0 : quiet + 4;
+    expect(quiet).toBeLessThanOrEqual(180);
+  }
+});
+
+test('no two people at one table have the same name, however small the village', () => {
+  const tiny: Pastime = { id: 'village', no: 9, name: 'Village', v: 1, begin: () => ({}), beat: () => 1000, signals: {}, senses: {}, deeds: {}, tales: {},
+    gives: { people: () => ['Osk', 'Thane', 'Wen', 'Bram'].map((name) => ({ name, trait: 'why' })), deaths: () => 0 } };
+  const both = createGame([tiny, bazaar] as unknown as Pastime[]);
+  let life = table(['egg', 'wool', 'candle']);
+  life.deal = ['village', 'bazaar'];
+  life.pastimes = { village: { v: 1, opened: 0, folded: true, next: life.now + 1000, s: {} }, ...life.pastimes };
+  for (let i = 0; i < 400; i++) {
+    life = both.step(life, { do: 'pass', to: life.now + 4, here: true });
+    const offer = both.offers(life).find((o) => o.key === 'swap' || o.key === 'look');
+    if (offer) life = both.step(life, { do: 'deed', ...offer });
+    const names = [...at(life).guests, ...at(life).sitters].map((x) => x.name);
+    expect(new Set(names).size, names.join()).toBe(names.length);
+  }
 });

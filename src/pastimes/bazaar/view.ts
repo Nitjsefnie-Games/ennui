@@ -42,7 +42,7 @@ function put(el: Element, key: string, value: string) {
 
 type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind } | { what: 'cry' | 'turn' | 'known' | 'book' } | undefined;
 /** How long a deal made by a rule is told, in milliseconds. */
-const TOLD = 9000;
+const TOLD = 18_000;
 const sayDeal = (d: Deal): string => `${capital(list(d.gave.map((k) => GOODS[k].say)))} to ${d.who}, for ${d.got.length > 0 ? list(d.got.map((k) => GOODS[k].say)) : 'nothing'}.`;
 
 export const bazaarView: View = {
@@ -200,8 +200,10 @@ export const bazaarView: View = {
       el.querySelectorAll('.list > span').forEach((li, i) => li.classList.toggle('met', met[i]!));
       const all = complete(s, x);
       mark(el, 'ready', all);
+      const going = x.till > 0 && x.till - s.n <= 8;
+      mark(el, 'going', going);
       mark(el, 'chosen', chosen?.what === 'sitter' && chosen.id === x.id);
-      put(el, 'aria-label', `${x.name} waits for ${x.wants.map((w, i) => `${sayWant(w)}${met[i] ? ', which you have' : ''}`).join('; ')}`);
+      put(el, 'aria-label', `${x.name} waits for ${x.wants.map((w, i) => `${sayWant(w)}${met[i] ? ', which you have' : ''}`).join('; ')}${going ? ', and will not wait much longer' : ''}`);
       return el;
     }
 
