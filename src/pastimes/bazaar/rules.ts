@@ -1,4 +1,4 @@
-import type { Args, Ctx, Option, Pastime } from '../../core/types.ts';
+import type { Args, Ctx, Option, Pastime, TaleData, Value } from '../../core/types.ts';
 import {
   CARRIED, errand, GOODS, KINDS, NAMES, ORDERS, QUALITIES, QUALITY_SAY, ROAD_SAY, sayWant, STORY, type Kind, type Quality, type Road, type Want,
 } from './goods.ts';
@@ -15,13 +15,15 @@ export const PLACES = 5;
 const STANDING = 3;
 const PATIENCE = 15;
 const HEIR = '’s eldest';
-const GOING = 4;
+const GOING = 3;
 /** Beats a fashion lasts at least, and at most twice that. */
 const FASHION = 120;
 /** Seconds since somebody was last here for which they are taken to be here still. */
-const LOOKING = 300;
+const LOOKING = 60;
 /** Beats without anybody after which the caravan has been: three hours. */
 const CARAVAN = 120;
+/** Beats into an absence after which it is told what the rules have been trading: two and a half hours. */
+const NIGHT = 100;
 /** Beats the goat stays. */
 const GOAT = 60;
 
@@ -46,18 +48,37 @@ export interface Sitter {
   key: string;
   name: string;
   road: Road;
+  since: number;
+  /** Somebody has seen them sit there: they do not get up again behind that somebody's back. */
+  seen: boolean;
   wants: Want[];
   /** The beat they give up, or 0 for never. */
   till: number;
   ready: boolean;
 }
 interface Due {
+  id: number;
   name: string;
   road: Road;
   at: number;
-  /** What they were given, or '' for nothing back: they owe for `owes`. */
+  /** What they were given, or '' for nothing back: they owe for `owes`, or have found `found` on the road. */
   because: Kind | '';
   owes: Kind | '';
+  found: Kind | '';
+  /** They have been reminded of it. */
+  pressed: boolean;
+}
+
+/** One deal, for showing it. */
+export interface Deal {
+  no: number;
+  habit: boolean;
+  gave: Kind[];
+  got: Kind[];
+  who: string;
+  /** The guest it was made with, or 0. */
+  guest: number;
+  place: number;
 }
 
 export interface Bazaar {
@@ -81,9 +102,14 @@ export interface Bazaar {
   shut: Road | '';
   post: Road | '';
   cry: Quality | '';
+  /** Whether those who want it are called, or those who bring it. */
+  how: 'want' | 'bring';
   /** How many more will have heard it. */
   cries: number;
-  /** What nobody believes you about any more, and until which beat. */
+  /** What was last called until the voice gave out, and how often in a row. */
+  spent: string;
+  calls: number;
+  /** What nobody comes for any more when you call it, and until which beat. */
   doubt: Quality | '';
   doubted: number;
   /** What has happened, each with what `seen` was at the time. */
@@ -91,6 +117,15 @@ export interface Bazaar {
   /** Kinds of things met, and those of which it is known what comes of them. */
   met: Kind[];
   known: Kind[];
+  /** How often each thing has been said, over the whole life. */
+  told: Record<string, number>;
+  /** The last deals, newest last, and how many rules have made since somebody was last here. */
+  deals: Deal[];
+  traded: number;
+  began: Kind | '';
+  /** People the road has buried, and those who have only just left. */
+  late: string[];
+  went: string[];
   /** The last thing to leave the table. */
   gone: { kind: Kind; at: number };
   rage: Kind | '';
@@ -162,6 +197,29 @@ export const kept = (s: Bazaar, place: number): boolean =>
 const lacking = (s: Bazaar, kind: Kind): boolean =>
   s.sitters.some((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants));
 
+/** What everyday things are worth saying: the first time, once more in other words if there are any, and then only to be counted. */
+function say(s: Bazaar, ctx: Ctx, kind: string, weight: number, data: TaleData = {}, about?: string) {
+  const n = (s.told[kind] = (s.told[kind] ?? 0) + 1);
+  const other = n === 2 && `${kind}-again` in tales;
+  ctx.tell(other ? `${kind}-again` : kind, n === 1 ? weight : n === 2 ? Math.min(weight, 4) : 1, data, about);
+}
+function keepLast(list: string[], name: string) {
+  if (list.includes(name)) return;
+  list.push(name);
+  if (list.length > 5) list.shift();
+}
+/** Whether somebody wants this thing at all. */
+const useful = (s: Bazaar, kind: Kind) => kind !== s.dud && GOODS[kind].is.length > 0;
+export const served = (s: Bazaar, g: Guest): boolean => s.table.some((t) => t !== null && fits(s, t.kind, g.want));
+function deal(s: Bazaar, ctx: Ctx, d: Omit<Deal, 'no' | 'habit'>) {
+  s.deals.push({ ...d, no: (s.deals.at(-1)?.no ?? 0) + 1, habit: ctx.habit !== 0 });
+  if (s.deals.length > 4) s.deals.shift();
+  if (ctx.habit === 0 || watched(ctx)) return;
+  s.traded += 1;
+  if (s.traded === 1) s.began = d.gave[0]!;
+  ctx.tell('dealt', 1);
+}
+
 function meet(s: Bazaar, ctx: Ctx, kind: Kind) {
   if (s.met.includes(kind)) return;
   s.met.push(kind);
@@ -182,10 +240,13 @@ function take(s: Bazaar, place: number): Kind {
   return kind;
 }
 
+/** Whoever has a story is given the time to tell it before a rule sends them off. */
+const settled = (s: Bazaar, x: Sitter) => !(x.key in STORY) || s.n - x.since >= 8;
+
 /** Tells whoever sits, once, that all of it is there. */
 function ready(s: Bazaar, ctx: Ctx) {
   for (const x of s.sitters) {
-    const now = complete(s, x);
+    const now = complete(s, x) && settled(s, x);
     if (now && !x.ready) ctx.signal('ready', `s${x.id}`);
     x.ready = now;
   }
@@ -194,7 +255,7 @@ function ready(s: Bazaar, ctx: Ctx) {
 function named(s: Bazaar, ctx: Ctx, road: Road, salt: number): string {
   const folk = road === 'village' ? ctx.world('people', [] as readonly { name: string; trait: string }[]) : [];
   const names = folk.length > 3 ? folk.map((p) => p.name) : NAMES[road];
-  const taken = (x: string) => s.guests.some((g) => g.name === x) || s.sitters.some((g) => g.name === x) || s.due.some((g) => g.name === x);
+  const taken = (x: string) => s.late.includes(x) || s.went.includes(x) || s.guests.some((g) => g.name === x) || s.sitters.some((g) => g.name === x) || s.due.some((g) => g.name === x);
   let i = ctx.roll(salt, names.length);
   for (let k = 0; k < names.length && taken(names[i]!); k++) i = (i + 1) % names.length;
   return names[i]!;
@@ -208,7 +269,10 @@ function bury(s: Bazaar, ctx: Ctx) {
   s.buried = deaths;
   const alive = new Set(ctx.world('people', [] as readonly { name: string }[]).map((p) => p.name));
   for (const x of [...s.guests, ...s.sitters, ...s.due])
-    if (x.road === 'village' && !alive.has(x.name) && !NAMES.village.includes(x.name)) x.name = eldest(x.name);
+    if (x.road === 'village' && !alive.has(x.name) && !x.name.endsWith(HEIR) && !NAMES.village.includes(x.name)) {
+      keepLast(s.late, x.name);
+      x.name = eldest(x.name);
+    }
 }
 
 const LIKES: Record<string, Quality> = {
@@ -219,14 +283,14 @@ const LIKES: Record<string, Quality> = {
 /** What somebody new would like, and whether nothing else will do. */
 function wish(s: Bazaar, ctx: Ctx, name: string, road: Road, own: Kind | ''): [Want, boolean] {
   const cast = ctx.roll(3, 100);
-  const say = (kind: string, weight: number, data = {}) => { if (watched(ctx) && !ctx.folded && ctx.first('rule', kind)) ctx.tell(kind, weight, data); };
-  if (s.cries > 0) {
+  const news = (kind: string, weight: number, data = {}) => { if (watched(ctx) && !ctx.folded && ctx.first('rule', kind)) ctx.tell(kind, weight, data); };
+  if (s.cries > 0 && s.how === 'want') {
     s.cries -= 1;
-    if (s.cries === 0) ctx.signal('hoarse');
+    if (s.cries === 0) hoarse(s, ctx);
     if (cast < 80) return [s.cry as Quality, false];
   }
   if (ctx.world('light', 700) < 150 && cast < 45) {
-    say('dark', 10);
+    news('dark', 10);
     return ['candle', true];
   }
   if (s.fads > 0) {
@@ -235,17 +299,17 @@ function wish(s: Bazaar, ctx: Ctx, name: string, road: Road, own: Kind | ''): [W
   }
   if (s.rage !== '' && cast < 22) return [s.rage, true];
   if (s.dud !== '' && cast < 34 && has(s, s.dud)) {
-    say('crank', 9, { what: GOODS[s.dud].say, who: name });
+    news('crank', 9, { what: GOODS[s.dud].say, who: name });
     return [s.dud, true];
   }
   if (done(s, 'bare') && s.n - s.gone.at < 9 && free(s) > 0 && cast < 40 && GOODS[s.gone.kind].is.length > 0) {
-    say('missed', 10, { what: GOODS[s.gone.kind].say, who: name });
+    news('missed', 10, { what: GOODS[s.gone.kind].say, who: name });
     return [s.gone.kind, true];
   }
   const all = s.table.filter((t) => t !== null);
   const shown = all.length > 0 ? all[ctx.roll(4, all.length)] : undefined;
   if (done(s, 'rumour') && shown && s.n - shown.since > 12 && cast < 50 && GOODS[shown.kind].is.length > 0) {
-    say('rumour', 10, { what: GOODS[shown.kind].say, who: name });
+    news('rumour', 10, { what: GOODS[shown.kind].say, who: name });
     return [shown.kind, true];
   }
   if (cast < 60 && ctx.world('winter', false)) return ['warm', false];
@@ -260,30 +324,84 @@ function wish(s: Bazaar, ctx: Ctx, name: string, road: Road, own: Kind | ''): [W
 
 const FIRST_COMERS: readonly [Kind, Want][] = [['thread', 'bright'], ['candle', 'soft'], ['egg', 'bright'], ['needle', 'food']];
 
+/** What the stranger who is `own`-handed has to want so that the table can answer at least one of those who stand there. */
+function modest(s: Bazaar, ctx: Ctx, own: Kind | ''): Want {
+  const lying = s.table.flatMap((t) => (t && useful(s, t.kind) && t.kind !== own ? [t.kind] : []));
+  const wants = lying.flatMap((k) => GOODS[k].is).filter((q) => own === '' || !GOODS[own].is.includes(q));
+  if (wants.length > 0) return wants[ctx.roll(39, wants.length)]!;
+  return lying.length > 0 ? lying[ctx.roll(39, lying.length)]! : 'any';
+}
+
+/** A road has only so many who will come for the same thing. */
+function hoarse(s: Bazaar, ctx: Ctx) {
+  const what = `${s.how} ${s.cry}`;
+  s.calls = s.spent === what ? s.calls + 1 : 1;
+  s.spent = what;
+  if (s.calls >= 3) {
+    [s.doubt, s.doubted, s.calls] = [s.cry, s.n + 8 * MINUTE, 0];
+    ctx.first('failure', 'emptied');
+    ctx.tell('emptied', 6, { what: sayWant(s.cry as Quality) }, 'hoarse');
+  }
+  ctx.signal('hoarse');
+}
+
+/** Somebody who has heard you call for what they carry. They have had the whole road to think about what it is worth. */
+function called(s: Bazaar, ctx: Ctx): { road: Road; own: Kind; more: Kind | ''; want: Want } | undefined {
+  if (s.cries === 0 || s.how !== 'bring') return undefined;
+  s.cries -= 1;
+  if (s.cries === 0) hoarse(s, ctx);
+  if (ctx.roll(3, 100) >= 85) return undefined;
+  const open = s.roads.filter((r) => r !== s.shut);
+  // Strictly, muddy water is held by something.
+  const muddy = s.cry === 'holds' && open.includes('sea') && done(s, 'mud');
+  const all = [...(muddy ? [{ road: 'sea' as Road, own: 'mud' as Kind }] : []),
+    ...open.flatMap((road) => CARRIED[road].filter((own) => own !== s.dud && GOODS[own].is.includes(s.cry as Quality)).map((own) => ({ road, own })))];
+  if (all.length === 0) return undefined;
+  const one = all[ctx.roll(40, all.length)]!;
+  const lying = s.table.flatMap((t) => (t && useful(s, t.kind) && t.kind !== one.own ? [t.kind] : []));
+  if (lying.length > 0) return { ...one, more: '', want: lying[ctx.roll(41, lying.length)]! };
+  // With nothing there to name, they take what there is, and leave something else as well.
+  const other = CARRIED[one.road].filter((k) => k !== one.own);
+  return { ...one, more: other[ctx.roll(41, other.length)]!, want: 'any' };
+}
+
 function stranger(s: Bazaar, ctx: Ctx): Guest {
-  const early = s.next <= FIRST_COMERS.length ? FIRST_COMERS[s.next - 1] : undefined;
-  const going = s.roads.filter((r) => r !== s.shut);
-  const road = s.post !== '' && s.post !== s.shut && ctx.roll(1, 10) < 7 ? s.post : going[ctx.roll(2, going.length)]!;
-  const pool = CARRIED[road];
-  const name = named(s, ctx, road, 7);
-  const base = { id: s.next++, name, road, till: s.n + PATIENCE, because: '' as const };
-  if (early) return { ...base, has: early[0], more: '', want: early[1] };
-  const muddy = road === 'sea' && done(s, 'mud') && ctx.roll(8, 100) < (s.sitters.some((x) => x.key.startsWith('jar')) ? 45 : 10);
+  const base = { id: s.next++, till: s.n + PATIENCE, because: '' as const };
+  const early = base.id <= FIRST_COMERS.length ? FIRST_COMERS[base.id - 1] : undefined;
   // Those who sit long enough are in luck in the end: somebody has what they lack, and is glad to be rid of it.
   const longest = s.sitters.find((x) => x.key in STORY && !x.ready && since(s, `sits-${x.key}`, 7));
   const luck = longest && s.n % 5 === 0 ? KINDS.filter((k) => covered(s, longest.wants, -1, k) > covered(s, longest.wants)) : [];
-  let own: Kind | '' = luck.length > 0 ? luck[ctx.roll(33, luck.length)]! : s.boom > 0 && ctx.roll(9, 10) < 7 ? 'coin' : muddy ? 'mud' : pool[ctx.roll(10, pool.length)]!;
-  if (done(s, 'poor') && s.boom === 0 && ctx.roll(11, 100) < 9) own = '';
+  const heard = early || luck.length > 0 ? undefined : called(s, ctx);
+  const going = s.roads.filter((r) => r !== s.shut);
+  const road = heard?.road ?? (s.post !== '' && s.post !== s.shut && ctx.roll(1, 10) < 7 ? s.post : going[ctx.roll(2, going.length)]!);
+  const name = named(s, ctx, road, 7);
+  if (early) return { ...base, name, road, has: early[0], more: '', want: early[1] };
+  if (heard) return { ...base, name, road, has: heard.own, more: heard.more, want: heard.want };
+  const pool = CARRIED[road];
+  const own = luck.length > 0 ? luck[ctx.roll(33, luck.length)]! : carried(s, ctx, road);
   let [want, only]: [Want, boolean] = luck.length > 0 ? ['any', false] : wish(s, ctx, name, road, own);
   if (own !== '' && (want === own || GOODS[own].is.includes(want as Quality))) {
     // Nobody walks all this way for what they are carrying.
-    const other = QUALITIES.filter((q) => !GOODS[own as Kind].is.includes(q));
+    const other = QUALITIES.filter((q) => !GOODS[own].is.includes(q));
     [want, only] = [other[ctx.roll(38, other.length)]!, false];
   }
+  // Nor do three people stand there who all want what is not to be had.
+  const g: Guest = { ...base, name, road, has: own, more: '', want };
+  if (!served(s, g) && !s.guests.some((x) => served(s, x))) [g.want, only] = [modest(s, ctx, g.has), false];
   // A bare table is seen from a long way off.
   const pity = free(s) > 1 && s.swaps > 6 && !only && ctx.roll(29, 2) === 0;
-  if (pity && ctx.first('rule', 'pity')) ctx.tell('pity', 8, { who: name });
-  return { ...base, has: own, more: (only || pity) && own !== '' ? pool[ctx.roll(12, pool.length)]! : '', want };
+  if (!(only || pity) || own === '') return g;
+  if (pity && watched(ctx) && ctx.first('rule', 'pity')) ctx.tell('pity', 8, { who: name });
+  const second = pool.filter((k) => k !== g.want && !GOODS[k].is.includes(g.want as Quality));
+  return { ...g, more: second.length > 0 ? second[ctx.roll(12, second.length)]! : '' };
+}
+
+function carried(s: Bazaar, ctx: Ctx, road: Road): Kind | '' {
+  if (done(s, 'poor') && s.boom === 0 && ctx.roll(11, 100) < 9) return '';
+  if (s.boom > 0 && ctx.roll(9, 10) < 7) return 'coin';
+  const wet = s.sitters.some((x) => x.key.startsWith('jar'));
+  if (road === 'sea' && done(s, 'mud') && ctx.roll(8, 100) < (wet ? 45 : 10)) return 'mud';
+  return CARRIED[road][ctx.roll(10, CARRIED[road].length)]!;
 }
 
 const TREASURES: readonly Kind[] = ['ring', 'honey', 'blanket', 'coat', 'mirror', 'goose', 'bell', 'letter'];
@@ -297,29 +415,46 @@ function caravan(s: Bazaar, ctx: Ctx) {
 }
 
 function comesBack(s: Bazaar, ctx: Ctx, d: Due): Guest {
-  const base = { id: s.next++, name: d.name, road: d.road, till: s.n + PATIENCE + 6, more: '' as const, because: d.because };
+  const base = { id: s.next++, name: d.name, road: d.road, till: s.n + PATIENCE + 6, more: '' as Kind | '', because: d.because };
+  if (d.found !== '') {
+    ctx.first('rule', 'returned');
+    ctx.tell('returned', s.told.returned ? 5 : 9, { who: d.name, what: GOODS[d.found].say });
+    s.told.returned = 1;
+    return { ...base, has: d.found, want: 'any' };
+  }
   if (d.because === '') {
-    const child = ctx.roll(13, 3) === 0;
-    const kind = child ? 'heir' : 'paid';
+    // Somebody from the village is only dead when the village says so.
+    const old = d.name.endsWith(HEIR) ? d.name.slice(0, -HEIR.length) : d.name;
+    const child = old !== d.name || (d.road !== 'village' && ctx.roll(13, 3) === 0);
+    if (child) keepLast(s.late, old);
+    const kind = d.pressed ? 'pressed' : child ? 'heir' : 'paid';
     ctx.first('rule', kind);
-    ctx.tell(kind, 5, { who: d.name, what: GOODS[d.owes as Kind].say });
-    return { ...base, name: child ? eldest(d.name) : d.name, has: TREASURES[ctx.roll(14, TREASURES.length)]!, more: CARRIED[d.road][ctx.roll(32, CARRIED[d.road].length)]!, want: 'any', till: s.n + PATIENCE * 2 };
+    ctx.tell(kind, 5, { who: kind === 'heir' ? old : child ? eldest(old) : old, what: GOODS[d.owes as Kind].say });
+    const more = d.pressed ? '' : CARRIED[d.road][ctx.roll(32, CARRIED[d.road].length)]!;
+    return { ...base, name: child ? eldest(old) : old, has: TREASURES[ctx.roll(14, TREASURES.length)]!, more, want: 'any', till: s.n + PATIENCE * 2 };
   }
   const [back, want] = GOODS[d.because].then!;
   const what: Kind = d.because === 'jar' && (d.road === 'sea' || s.post === 'sea') ? 'mud' : back;
   const tale = d.because === 'jar' && what === 'mud' ? 'came-jar-sea' : `came-${d.because}`;
   if (!s.known.includes(d.because)) s.known.push(d.because);
-  const news = ctx.first('rule', tale.slice(5) + '-comes-back');
-  ctx.tell(tale, news ? 7 : 2, { who: d.name });
+  ctx.first('rule', tale.slice(5) + '-comes-back');
+  say(s, ctx, tale, 7, { who: d.name });
   return { ...base, has: what, want };
 }
 
 function arrivals(s: Bazaar, ctx: Ctx) {
   const room = s.swaps < 1 ? 1 : s.swaps < 3 ? 2 : STANDING;
-  if (s.guests.length >= room) return;
+  if (s.guests.length >= room) {
+    // They look at the table, and at each other, and the one who has stood there longest goes.
+    if (s.table.some((t) => t && useful(s, t.kind)) && !s.guests.some((g) => served(s, g))) {
+      const first = s.guests.reduce((a, b) => (b.till < a.till ? b : a));
+      first.till = Math.min(first.till, s.n + 3);
+    }
+    return;
+  }
   let at = -1;
   // What nobody has heard yet is not told to an empty road.
-  const told = (d: Due) => d.because === '' || s.known.includes(d.because) || ctx.folded || watched(ctx);
+  const told = (d: Due) => (d.because === '' && d.found === '') || (d.because !== '' && s.known.includes(d.because)) || ctx.folded || watched(ctx);
   for (let i = 0; i < s.due.length; i++) if (s.due[i]!.at <= s.n && told(s.due[i]!) && (at < 0 || s.due[i]!.at < s.due[at]!.at)) at = i;
   // The last place is left for whoever is on the way back.
   if (at < 0 && s.guests.length === STANDING - 1 && s.due.some((d) => d.at < s.n + 4 && told(d))) return;
@@ -344,12 +479,13 @@ function leaving(s: Bazaar, ctx: Ctx) {
       s.word -= s.word >> (s.table.some((t) => t && fits(s, t.kind, g.want)) ? 6 : 7);
       s.past.waved ??= s.seen;
       ctx.tell('left', 2, { who: g.name, what: sayWant(g.want) }, 'comes');
-      if (g.want === s.cry && s.cries > 0 && !s.table.some((t) => t && fits(s, t.kind, g.want))) {
+      keepLast(s.went, g.name);
+      if (g.want === s.cry && s.how === 'want' && s.cries > 0 && !s.table.some((t) => t && fits(s, t.kind, g.want))) {
         [s.doubt, s.doubted, s.cries] = [s.cry, s.n + 8 * MINUTE, 0];
         ctx.first('failure', 'doubted');
         ctx.tell('doubted', 7, { who: g.name, what: sayWant(g.want) }, 'hoarse');
       }
-    } else if (s.n === g.till - GOING && s.table.some((t) => t && fits(s, t.kind, g.want))) ctx.signal('going', `g${g.id}`);
+    } else if (s.n === g.till - GOING) ctx.signal('going', `g${g.id}`);
   }
 }
 
@@ -370,12 +506,12 @@ function mischief(s: Bazaar, ctx: Ctx) {
       s.table[i] = { kind: 'smell', since: s.n };
       meet(s, ctx, 'smell');
       ctx.first('failure', 'smell');
-      ctx.tell('smell', 6, {}, 'turns');
+      say(s, ctx, 'smell', 6, {}, 'turns');
     } else if (t.kind === 'milk' && age >= 20) {
       s.table[i] = { kind: 'cheese', since: s.n };
       meet(s, ctx, 'cheese');
       ctx.first('rule', 'cheese');
-      ctx.tell('cheese', 4);
+      say(s, ctx, 'cheese', 6);
     } else if (t.kind === 'smell' && age >= 90) {
       s.table[i] = null;
       ctx.tell('walked', 5);
@@ -431,25 +567,35 @@ function goatComes(s: Bazaar, ctx: Ctx) {
   ctx.signal('goat');
 }
 
+/** Those who have been buried and are nobody's neighbour again. */
+function ghosts(s: Bazaar, ctx: Ctx): string[] {
+  const alive = new Set(ctx.world('people', [] as readonly { name: string }[]).map((p) => p.name));
+  return s.late.filter((x) => !alive.has(x));
+}
+
 function sits(s: Bazaar, ctx: Ctx, key: string) {
   const story = key in STORY;
   const { wants } = errand(key);
   const id = s.next++;
   const wet = key.startsWith('jar');
+  const dead = key === 'ghost' ? ghosts(s, ctx)[0] : undefined;
+  if (dead) s.late.splice(s.late.indexOf(dead), 1);
   const road = wet ? 'sea' : s.roads[ctx.roll(17, s.roads.length)]!;
-  const name = wet ? 'The one with wet shoes' : named(s, ctx, road, 18);
+  const name = wet ? 'The one with wet shoes' : dead ?? named(s, ctx, road, 18);
   s.past[`sits-${key}`] ??= s.seen;
-  s.sitters.push({ id, key, name, road, wants: [...wants], till: story ? 0 : s.n + Math.floor((7 * MINUTE) / 2), ready: false });
+  s.sitters.push({ id, key, name, road, since: s.n, seen: false, wants: [...wants], till: story ? 0 : s.n + Math.floor((7 * MINUTE) / 2), ready: false });
   s.sat = s.n;
   ctx.first('rule', `sits-${key}`);
   ctx.first('sense', 'lacking');
-  ctx.tell(`sits-${key}`, story ? 14 : 7, { who: name });
+  say(s, ctx, `sits-${key}`, story ? 14 : 8, { who: name });
   ctx.signal('sits', `s${id}`);
 }
 
 function sitters(s: Bazaar, ctx: Ctx) {
   for (let i = s.sitters.length - 1; i >= 0; i--) {
     const x = s.sitters[i]!;
+    if (watched(ctx)) x.seen = true;
+    else if (x.seen && x.till > 0) x.till += 1;
     if (x.till === 0 || s.n < x.till) continue;
     s.sitters.splice(i, 1);
     s.sat = s.n;
@@ -458,8 +604,8 @@ function sitters(s: Bazaar, ctx: Ctx) {
     ctx.tell('gaveup', 7, { who: x.name, what: x.wants.filter((w) => !s.table.some((t) => t && fits(s, t.kind, w))).map(sayWant)[0] ?? 'somebody to notice' }, 'sits');
   }
   // Those who have been before come back by themselves.
-  if (s.sitters.length > 1 || s.sitters.some((x) => x.till > 0) || s.n - s.sat < 3 * MINUTE || crowded(s)) return;
-  const again = Object.keys(ORDERS).filter((k) => k !== s.order && done(s, `sits-${k}`));
+  if (s.sitters.length > 1 || s.sitters.some((x) => x.till > 0 && !(x.seen && !watched(ctx))) || s.n - s.sat < 3 * MINUTE || crowded(s)) return;
+  const again = Object.keys(ORDERS).filter((k) => k !== s.order && done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0));
   if (again.length === 0) return;
   s.order = again[ctx.roll(19, again.length)]!;
   sits(s, ctx, s.order);
@@ -513,24 +659,25 @@ const AHEAD: readonly { key: string; minute: number; when?(s: Bazaar): boolean; 
   { key: 'cow-sits', minute: 1, go: (s, ctx) => sits(s, ctx, 'cow') },
   { key: 'rumour', minute: 2 },
   { key: 'hills', minute: 3, when: (s) => s.swaps >= 4, go: (s, ctx) => way(s, ctx, 'hills') },
+  { key: 'voice-sits', minute: 5, when: (s) => s.sitters.length < 2, go: (s, ctx) => sits(s, ctx, 'voice') },
   { key: 'sea', minute: 9, go: (s, ctx) => way(s, ctx, 'sea') },
   { key: 'home-sits', minute: 11, when: (s) => done(s, 'cow'), go: (s, ctx) => sits(s, ctx, 'home') },
   { key: 'poor', minute: 14 },
   { key: 'mud', minute: 16 },
   { key: 'bare', minute: 17 },
-  { key: 'town', minute: 18, go: (s, ctx) => way(s, ctx, 'town') },
-  { key: 'pair', minute: 21, when: (s) => done(s, 'home') && s.sitters.length === 0, go: (s, ctx) => {
-    sits(s, ctx, 'voice');
+  { key: 'town', minute: 19, go: (s, ctx) => way(s, ctx, 'town') },
+  { key: 'pair', minute: 16, when: (s) => done(s, 'home') && s.sitters.length === 0, go: (s, ctx) => {
+    sits(s, ctx, 'book');
     sits(s, ctx, 'post');
     ctx.tell('pair', 9);
-    for (const x of s.sitters) if (x.key === 'voice' || x.key === 'post') x.till = s.n + 7 * MINUTE;
+    for (const x of s.sitters) if (x.key === 'book' || x.key === 'post') x.till = s.n + 7 * MINUTE;
   } },
   { key: 'goat', minute: 24, go: goatComes },
   { key: 'orders', minute: 26 },
   { key: 'fashion', minute: 29, go: drift },
   { key: 'money', minute: 34, go: (s, ctx) => { s.money = 0; money(s, ctx); } },
-  { key: 'voice-sits', minute: 30, when: (s) => owed(s, 'voice'), go: (s, ctx) => sits(s, ctx, 'voice') },
-  { key: 'post-sits', minute: 32, when: (s) => owed(s, 'post'), go: (s, ctx) => sits(s, ctx, 'post') },
+  { key: 'post-sits', minute: 25, when: (s) => owed(s, 'post'), go: (s, ctx) => sits(s, ctx, 'post') },
+  { key: 'book-sits', minute: 27, when: (s) => owed(s, 'book'), go: (s, ctx) => sits(s, ctx, 'book') },
   { key: 'jar1-sits', minute: 40, when: (s) => done(s, 'home') && s.sitters.length < 2, go: (s, ctx) => sits(s, ctx, 'jar1') },
   { key: 'jar2-sits', minute: 43, when: (s) => done(s, 'jar1') && since(s, 'jar1', 2) && s.sitters.length < 2, go: (s, ctx) => sits(s, ctx, 'jar2') },
   { key: 'jar3-sits', minute: 46, when: (s) => done(s, 'jar2') && since(s, 'jar2', 2) && s.sitters.length < 2, go: (s, ctx) => sits(s, ctx, 'jar3') },
@@ -539,7 +686,7 @@ const AHEAD: readonly { key: string; minute: number; when?(s: Bazaar): boolean; 
 const crowded = (s: Bazaar) => AHEAD.some((e) => e.go && !done(s, e.key) && s.seen >= e.minute * MINUTE && e.when?.({ ...s, sitters: [] }) === true);
 /** Whether one of the two who do not get on is still owed a visit of their own. */
 const owed = (s: Bazaar, key: string) => done(s, 'pair') && since(s, 'pair', 8) && !done(s, key) && s.sitters.length < 2
-  && !s.sitters.some((x) => x.key === 'voice' || x.key === 'post');
+  && !s.sitters.some((x) => x.key === 'book' || x.key === 'post');
 /** Whether something happened at least so many minutes ago, or never. */
 const since = (s: Bazaar, key: string, minutes: number) => s.seen - (s.past[key] ?? -999) > minutes * MINUTE;
 
@@ -555,6 +702,21 @@ function ahead(s: Bazaar, ctx: Ctx) {
     return;
   }
   s.seen += 1;
+  // The voice is there within the first quarter of an hour, whatever becomes of its owner.
+  const tired = s.sitters.find((x) => x.key === 'voice');
+  if (tired && s.seen >= 11 * MINUTE && watched(ctx)) {
+    s.sitters.splice(s.sitters.indexOf(tired), 1);
+    s.past.voice = s.seen;
+    ctx.first('rule', 'voice-left');
+    ctx.tell('voice-left', 14, { who: tired.name });
+    return;
+  }
+  if (!done(s, 'drop') && s.seen >= 6 * MINUTE && watched(ctx) && s.table.some((t) => t && (!useful(s, t.kind) || (free(s) === 0 && s.n - t.since > 25)))) {
+    s.past.drop = s.seen;
+    ctx.first('rule', 'edge');
+    ctx.tell('edge', 10);
+    return;
+  }
   const next = s.after[0];
   if (next && s.seen >= next.at && s.fads === 0 && watched(ctx)) {
     s.after.shift();
@@ -574,7 +736,7 @@ function ahead(s: Bazaar, ctx: Ctx) {
     s.past[e.key] = s.seen;
   }
   if (!done(s, 'orders') || s.sitters.length > 1 || !since(s, 'fresh', 2) || crowded(s)) return;
-  const fresh = Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3);
+  const fresh = Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3);
   if (fresh.length > 0) wait(s, ctx, `sits-${fresh[ctx.roll(28, fresh.length)]}`);
 }
 function wait(s: Bazaar, ctx: Ctx, what: string) {
@@ -625,10 +787,15 @@ export const doubted = (s: Bazaar, what: string) => s.doubt === what && s.n < s.
 const seated = (s: Bazaar, who: string, ctx: Ctx) =>
   (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who, 's')))
     // Whoever has a story waits to tell it to somebody.
-    .find((x) => complete(s, x) && (ctx.habit === 0 || !(x.key in STORY) || watched(ctx)));
+    .find((x) => complete(s, x) && (ctx.habit === 0 || !(x.key in STORY) || (watched(ctx) && settled(s, x))));
 const lying = (s: Bazaar): Kind[] => [...new Set(s.table.filter((t) => t !== null).map((t) => t.kind))];
 const guest = (s: Bazaar, ctx: Ctx) => s.guests.find((g) => g.id === said(ctx.subject, 'g'));
 const stowable = (s: Bazaar, what: string) => (what === '@up' ? (s.under && free(s) > 0 ? s.table.indexOf(null) : -1) : s.table.findIndex((t) => t?.kind === what));
+/** What a card says that was written when more, or less, was known. */
+const sayStored = (v: Value): string => (v === 'nothing' ? 'nothing' : sayWant(v as Want));
+const roughly = (n: number): string => (n < 12 ? 'a few' : n < 20 ? 'a dozen or so' : n < 100 ? `some ${['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'][Math.floor(n / 10) - 2]}` : 'more than a hundred');
+/** Those who owe you, and have not set out yet to do something about it. */
+export const debtors = (s: Bazaar): Due[] => s.due.filter((d) => d.owes !== '' && d.at > s.n + 1);
 const kinds = (s: Bazaar): Option[] => s.met.map((k) => ({ value: k, say: GOODS[k].say }));
 
 export const bazaar: Pastime<Bazaar> = {
@@ -640,7 +807,7 @@ export const bazaar: Pastime<Bazaar> = {
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
-      swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', cries: 0, doubt: '', doubted: 0, past: {}, met: [], known: [],
+      swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
       gone: { kind: 'button', at: -99 }, rage: '', dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], sat: 0, order: '',
     };
     lay(s, ctx, 'button', 2);
@@ -651,12 +818,13 @@ export const bazaar: Pastime<Bazaar> = {
   beat(s, ctx) {
     // Beats stay short while time runs long, so that the first touch after an absence is felt at once.
     const away = !ctx.folded && ctx.now - ctx.here > HOUR;
-    if (!away) s.alone = 0;
+    if (!away) s.alone = s.traded = 0;
     if (away && ++s.idle * IDLE < LONG) return IDLE;
     s.idle = 0;
     s.n += 1;
     bury(s, ctx);
     if (!ctx.folded) ahead(s, ctx);
+    if (away && s.alone === NIGHT && s.traded > 2) ctx.tell('traded', 16, { n: roughly(s.traded), first: GOODS[s.began as Kind].say, last: GOODS[s.deals.findLast((d) => d.got.length > 0)?.got[0] ?? 'button'].say });
     if (away && ++s.alone === CARAVAN && s.caravan.length === 0 && done(s, 'cow')) caravan(s, ctx);
     leaving(s, ctx);
     mischief(s, ctx);
@@ -706,19 +874,19 @@ export const bazaar: Pastime<Bazaar> = {
   senses: {
     has: {
       say: 'what they bring', read: (s, ctx) => guest(s, ctx)?.has || 'nothing',
-      options: (s) => [{ value: 'nothing', say: 'nothing' }, ...kinds(s)],
+      show: (v) => sayStored(v), options: (s) => [{ value: 'nothing', say: 'nothing' }, ...kinds(s)],
     },
     want: {
       say: 'what they want', read: (s, ctx) => guest(s, ctx)?.want ?? 'nothing',
-      options: (s) => [{ value: 'any', say: 'anything at all' }, ...QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })), ...kinds(s)],
+      show: (v) => sayStored(v), options: (s) => [{ value: 'any', say: 'anything at all' }, ...QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })), ...kinds(s)],
     },
     lacking: {
       say: 'what they bring, for whoever sits,', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && lacking(s, g.has) ? 'yes' : 'no'; },
-      options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
+      show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     dud: {
       say: 'the fashion for what they bring', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && g.has === s.dud ? 'yes' : 'no'; },
-      options: () => [{ value: 'yes', say: 'over' }, { value: 'no', say: 'not over' }],
+      show: (v) => (v === 'yes' ? 'over' : 'not over'), options: () => [{ value: 'yes', say: 'over' }, { value: 'no', say: 'not over' }],
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
     ...Object.fromEntries(KINDS.map((k) => [`n-${k}`, {
@@ -773,10 +941,14 @@ export const bazaar: Pastime<Bazaar> = {
         if (g.has === kind && ctx.first('rule', 'same')) ctx.tell('same', 8, { who: g.name, what: GOODS[kind].say });
         if (s.swaps === 2) ctx.first('sense', 'free');
         if (g.want !== 'any' && (GOODS[kind].then || g.has === '')) {
-          if (s.due.length > 7) s.due.shift();
-          const soon = kind === 'goat' ? 60 : 3 + ctx.roll(30, 4);
-          s.due.push({ name: g.name, road: g.road, at: s.n + (g.has === '' ? 10 : soon), because: g.has === '' ? '' : kind, owes: kind });
-        }
+          const owes = g.has === '';
+          if (s.due.length > 8) s.due.splice(Math.max(0, s.due.findIndex((d) => d.owes === '')), 1);
+          s.due.push({
+            id: g.id, name: g.name, road: g.road, because: owes ? '' : kind, owes: owes ? kind : '', found: '', pressed: false,
+            at: s.n + (owes ? 50 + ctx.roll(30, 50) : kind === 'goat' ? 60 : 3 + ctx.roll(30, 4)),
+          });
+        } else keepLast(s.went, g.name);
+        deal(s, ctx, { gave: [kind], got: [g.has, g.more].filter((k) => k !== ''), who: g.name, guest: g.id, place });
         if (g.want === 'any' && kind === 'goat') ctx.tell('goatgone', 9, { who: g.name });
         const loser = s.sitters.find((x, i) => covered(s, x.wants) < before[i]!);
         if (loser && ctx.habit !== 0) {
@@ -798,18 +970,22 @@ export const bazaar: Pastime<Bazaar> = {
       act(s, args, ctx) {
         const x = seated(s, args.who ?? '', ctx)!;
         const { pays } = errand(x.key);
-        for (const place of answering(s, x.wants)!) take(s, place);
+        const places = answering(s, x.wants)!;
+        deal(s, ctx, { gave: places.map((i) => s.table[i]!.kind), got: [...pays], who: x.name, guest: 0, place: places[0]! });
+        for (const place of places) take(s, place);
         s.sitters.splice(s.sitters.indexOf(x), 1);
         s.sat = s.n;
         s.word += (1000 - s.word) >> 2;
+        keepLast(s.went, x.name);
         if (!done(s, x.key) && errand(x.key).after) s.after.push({ key: x.key, at: s.seen + 4 * MINUTE });
         s.past[x.key] ??= s.seen;
         for (const kind of pays) lay(s, ctx, kind);
         ctx.first('rule', `gets-${x.key}`);
-        ctx.tell(`gets-${x.key}`, x.key in STORY ? 15 : 8, { who: x.name });
+        // What became of somebody who was still sitting there last night is the first thing to be told in the morning.
+        say(s, ctx, `gets-${x.key}`, x.key in STORY || (x.seen && !watched(ctx)) ? 15 : 8, { who: x.name });
         if (x.key === 'home') ctx.first('place', 'under');
-        if (x.key === 'voice' || x.key === 'post') {
-          const other = s.sitters.find((y) => y.key === (x.key === 'voice' ? 'post' : 'voice'));
+        if (x.key === 'book' || x.key === 'post') {
+          const other = s.sitters.find((y) => y.key === (x.key === 'book' ? 'post' : 'book'));
           if (other) {
             s.sitters.splice(s.sitters.indexOf(other), 1);
             ctx.first('failure', 'offended');
@@ -833,7 +1009,8 @@ export const bazaar: Pastime<Bazaar> = {
         const g = s.guests.find((x) => reaches(args.who ?? '', x, ctx))!;
         s.past.waved ??= s.seen;
         s.guests.splice(s.guests.indexOf(g), 1);
-        s.word -= s.word >> 7;
+        s.word -= s.word >> (g.want === 'any' && g.because === '' ? 5 : 7);
+        keepLast(s.went, g.name);
         ctx.tell('waved', 1, { who: g.name });
         return true;
       },
@@ -860,15 +1037,18 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     cry: {
-      say: 'call out for those who want {what}', chore: 'shouting', answers: 'hoarse',
-      called: ({ what }) => `call for ${QUALITY_SAY[what as Quality] ?? 'something'}`,
-      slots: [{ name: 'what', options: (s) => (done(s, 'voice') ? QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })) : []) }],
-      can: (s, args) => done(s, 'voice') && QUALITIES.includes(args.what as Quality) && !(s.cries > 0 && s.cry === args.what) && !doubted(s, args.what ?? ''),
+      say: 'call out for those who {how} {what}', chore: 'shouting', answers: 'hoarse',
+      called: ({ how, what }) => `${how === 'bring' ? 'call for' : 'offer'} ${QUALITY_SAY[what as Quality] ?? 'something'}`,
+      slots: [{ name: 'how', options: (s) => (done(s, 'voice') ? [{ value: 'want', say: 'want' }, { value: 'bring', say: 'bring' }] : []) }, { name: 'what', options: (s) => (done(s, 'voice') ? QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })) : []) }],
+      can: (s, args) => done(s, 'voice') && QUALITIES.includes(args.what as Quality) && (args.how === 'bring' || args.how === 'want') && !doubted(s, args.what ?? '')
+        && !(s.cries > 0 && s.cry === args.what && s.how === args.how),
       act(s, args, ctx) {
         s.cry = args.what as Quality;
+        s.how = args.how as Bazaar['how'];
         s.cries = 6;
-        ctx.tell('cried', 1);
-        return s.table.some((t) => t && fits(s, t.kind, s.cry as Quality));
+        if (s.how === 'bring' && ctx.first('rule', 'called')) ctx.tell('called', 9, { what: QUALITY_SAY[s.cry] });
+        else ctx.tell('cried', 1);
+        return s.table.some((t) => t && (s.how === 'bring' ? useful(s, t.kind) : fits(s, t.kind, s.cry as Quality)));
       },
     },
     turn: {
@@ -880,6 +1060,30 @@ export const bazaar: Pastime<Bazaar> = {
         s.post = args.road as Road;
         if (s.post === s.shut) ctx.tell('nowhere', 5);
         return s.post !== s.shut;
+      },
+    },
+    drop: {
+      say: 'leave {what} on the road', light: true,
+      slots: [{ name: 'what', options: (s, forHabit) => (done(s, 'drop') ? forHabit ? kinds(s) : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
+      can: (s, args) => done(s, 'drop') && has(s, args.what as Kind),
+      act(s, args, ctx) {
+        const kind = take(s, s.table.findIndex((t) => t?.kind === args.what));
+        const road = s.roads[ctx.roll(42, s.roads.length)]!;
+        if (s.due.length > 8) s.due.splice(Math.max(0, s.due.findIndex((d) => d.owes === '')), 1);
+        s.due.push({ id: s.next++, name: named(s, ctx, road, 43), road, at: s.n + 25 + ctx.roll(44, 20), because: '', owes: '', found: kind, pressed: false });
+        if (ctx.first('rule', 'left-lying')) ctx.tell('left-lying', 8, { what: GOODS[kind].say });
+        ready(s, ctx);
+        return true;
+      },
+    },
+    remind: {
+      say: 'remind {who} of what they owe', light: true,
+      slots: [{ name: 'who', options: (s, forHabit) => (!done(s, 'book') ? [] : forHabit ? [{ value: '@any', say: 'whoever has owed you longest' }] : debtors(s).map((d) => ({ value: `d${d.id}`, say: d.name }))) }],
+      can: (s, args) => done(s, 'book') && debtors(s).some((d) => args.who === '@any' || args.who === `d${d.id}`),
+      act(s, args) {
+        const d = debtors(s).find((x) => args.who === '@any' || args.who === `d${x.id}`)!;
+        [d.at, d.pressed] = [s.n + 1, true];
+        return true;
       },
     },
     pick: {
@@ -915,8 +1119,9 @@ export const bazaar: Pastime<Bazaar> = {
   },
 
   gives: {
-    wanted: (s) => (s.cries > 0 && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
+    wanted: (s) => (s.cries > 0 && s.how === 'want' && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
     word: (s) => s.word,
+    goat: (s) => has(s, 'goat') || s.under?.kind === 'goat',
   },
 
   fares: {

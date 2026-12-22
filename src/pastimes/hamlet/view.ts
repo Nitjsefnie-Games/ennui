@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, TRAIT_SAY, wise, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, elsewhere, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, TRAIT_SAY, wise, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -151,7 +151,7 @@ function weather(s: Hamlet): string {
 export const hamletView: View = {
   describe(life) {
     const s = state(life);
-    const at = (x: Place | '') => s.people.filter((p) => p.at === x).map((p) => p.name).join(', ');
+    const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
     return [weather(s), pending(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
@@ -243,7 +243,7 @@ export const hamletView: View = {
 
       for (const at of ['', ...s.open] as (Place | '')[]) {
         const b = band(at);
-        const there = s.people.filter((p) => p.at === at).sort((a, c) => a.since - c.since || a.id - c.id);
+        const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
         write(b.note, note);
