@@ -21,7 +21,7 @@ export const LIMITS = {
   judged: 6 * HOUR,
   /** Hundredths of its firsts that a life may share with one dealt differently. */
   shared: 50,
-  /** Seconds of processor time for the whole test. */
+  /** Seconds of processor time for the lives of one player. */
   time: 60,
 };
 const SEEDS = [1, 2, 3];
@@ -210,7 +210,10 @@ function main(args: string[]): number {
         if (!ok) bored.push(`${who}: ${said}.`);
       }
     });
-    console.log(`  (${(spent() - from).toFixed(1)} s)`);
+    const took = spent() - from;
+    console.log(`  (${took.toFixed(1)} s)`);
+    // Listing every edit is for reading, and takes what it takes.
+    if (!args.includes('--edits') && took > LIMITS.time) bored.push(`${manner.name}: the boredom test itself took ${took.toFixed(0)} s.`);
   }
 
   // Two lives dealt alike have nothing to compare.
@@ -224,8 +227,6 @@ function main(args: string[]): number {
     if (share >= LIMITS.shared) bored.push(`seeds ${deals[0]!.seed} and ${other.seed}: lives with different deals share ${share} in 100 of their firsts.`);
   }
 
-  // Listing every edit is for reading, and takes what it takes.
-  if (!args.includes('--edits') && spent() > LIMITS.time) bored.push(`the boredom test itself took ${spent().toFixed(0)} s.`);
   console.log(bored.length === 0 ? `\nNot boring, as far as this can tell. (${spent().toFixed(0)} s)` : `\nBORING, in ${bored.length} places (${spent().toFixed(0)} s):`);
   for (const b of bored) console.log(`- ${b}`);
   return bored.length === 0 ? 0 : 1;

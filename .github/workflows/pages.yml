@@ -36,6 +36,11 @@ jobs:
   bored:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        # The players of test/players.ts, side by side: each has a minute.
+        player: [greedy, lazy, tinkerer, twice a day, a week away]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,7 +49,7 @@ jobs:
         with:
           node-version: 24
       # It reads the rules as they are written and needs nothing installed.
-      - run: npm run bored
+      - run: npm run bored -- --player '${{ matrix.player }}'
 
   deploy:
     if: github.event_name == 'push'

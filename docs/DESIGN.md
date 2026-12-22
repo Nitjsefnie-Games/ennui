@@ -67,8 +67,8 @@ goes without anything new.
   - the twice-a-day player finds at least one decision at every return that was not there at the last;
   - a set of habits left alone for three days does worse than the same set with one sensible edit;
   - two lives with different deals share less than half of their firsts.
-- It runs in under a minute, on fixed seeds, and prints the longest gap, where it was and what the player was
-  doing. A limit moves only with a playtest note that says why.
+- It runs on fixed seeds, the players side by side and each in under a minute, and prints the longest gap, where it was
+  and what the player was doing. A limit moves only with a playtest note that says why.
 
 Bots show where nothing happens. They cannot show whether what happens is any good, so every release is also
 played by hand in a real browser, and the notes from that go in the devlog, spoiler-free.
