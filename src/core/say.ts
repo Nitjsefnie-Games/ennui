@@ -1,0 +1,42 @@
+import { OPS } from './habits.ts';
+import type { DoCard, IfCard, Pastime, WhenCard } from './types.ts';
+
+/** The words of a card are those of the pastime that it is about. */
+interface Known {
+  readonly pastimes: ReadonlyMap<string, Pastime>;
+}
+
+export const sayWhen = (game: Known, c: WhenCard): string =>
+  `When ${game.pastimes.get(c.p)?.signals[c.key]?.say ?? 'something forgotten happens'}`;
+
+export function sayValue(game: Known, c: IfCard): string {
+  const sense = game.pastimes.get(c.p)?.senses[c.key];
+  return sense?.show?.(c.v) ?? String(c.v);
+}
+
+export const sayIf = (game: Known, c: IfCard): string =>
+  `if ${game.pastimes.get(c.p)?.senses[c.key]?.say ?? 'something forgotten'} ${OPS[c.op]} ${sayValue(game, c)}`;
+
+/** What a deed is called by itself, which it knows also for a choice that is not among those there are. */
+function sayCalled(game: Known, c: DoCard): string | undefined {
+  const called = game.pastimes.get(c.p)?.deeds[c.key]?.called?.(c.args);
+  // It was not made for what no card has ever said.
+  return called && !/undefined|@/.test(called) ? called.charAt(0).toLowerCase() + called.slice(1) : undefined;
+}
+
+/** One choice on a card, in words, also when it is not among those there are. `state` is undefined where the pastime has not opened. */
+export function sayChoice(game: Known, c: DoCard, name: string, state: unknown, forHabit = true): string {
+  const slot = state === undefined ? undefined : game.pastimes.get(c.p)?.deeds[c.key]?.slots?.find((s) => s.name === name);
+  return slot?.options(state, forHabit).find((o) => o.value === c.args[name])?.say ?? sayCalled(game, c) ?? (name.startsWith('who') ? 'somebody who is not here' : 'something that is not here');
+}
+
+export function sayDo(game: Known, c: DoCard, state: unknown, forHabit = true): string {
+  const deed = game.pastimes.get(c.p)?.deeds[c.key];
+  if (!deed) return 'do something forgotten';
+  const known = (name: string) => state !== undefined && deed.slots?.find((s) => s.name === name)?.options(state, forHabit).some((o) => o.value === c.args[name]);
+  if (deed.slots?.some((s) => !known(s.name))) {
+    const called = sayCalled(game, c);
+    if (called) return called;
+  }
+  return deed.say.replace(/\{(\w+)\}/g, (_, name: string) => sayChoice(game, c, name, state, forHabit));
+}
