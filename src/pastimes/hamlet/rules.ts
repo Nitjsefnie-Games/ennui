@@ -1,8 +1,8 @@
 import type { Args, Ctx, DeedSpec, Memory as Keepsake, Option, Pastime, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded or when nobody has been here for an hour. */
-const DAY = 20;
-const SLOW = 6;
+export const DAY = 20;
+export const SLOW = 6;
 const HOUR = 3600;
 /** Seconds without anybody there after which nobody shows anything new: they keep it until there is somebody to show. */
 const ALONE = 30;
@@ -358,6 +358,8 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.asking = false;
   }
   if (p.trait === 'goat') ctx.tell('goatgone', 10);
+  // Whom a hand has put somewhere is somebody the player knows.
+  else if (how === 'died' && p.kept && p.at !== '' && !elsewhere(s, p)) ctx.tell('yours', 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   else ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
@@ -1644,6 +1646,8 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who}. Belongs to ${d.a} and ${d.b}, and has already dropped something.`,
       (d) => `One more: ${d.who}. ${d.b} says it has ${d.a}’s ears. ${d.a} says nothing.`,
       (d) => `${d.a} went home with a stomach ache and came back with ${d.who}.`,
+      (d) => `${d.who} was there in the morning. ${d.b} is telling everybody how it was. ${d.a} knows how it was.`,
+      (d) => `There is a ${d.who} now. ${d.a} has slept since, and ${d.b} has not.`,
     ] },
     love: { many: 'couples', say: [
       (d) => `${d.a} and ${d.b} have started walking back from ${d.at} the long way.`,
@@ -1669,6 +1673,11 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} is dead. ${d.who} ${d.trait}, to the end.`,
       (d) => `They carried ${d.who} back from ${d.at}. It did not take many of them.`,
       (d) => `${d.who} lay down at ${d.at} and did not mind it.`,
+    ] },
+    yours: { many: 'people you had put somewhere yourself', say: [
+      (d) => `${d.who} is dead, who ${d.trait}. It was you who sent ${d.who} to ${d.at}. They were still there.`,
+      (d) => `${d.who} died at ${d.at}, where you had put them. Nobody has taken the place yet. They are leaving that to you.`,
+      (d) => `They found ${d.who} at ${d.at} in the morning. Nobody had ever told ${d.who} that you do not mean it for ever.`,
     ] },
     starved: { many: 'people who said they had already eaten', bad: true, say: [
       (d) => `${d.who} said they had already eaten. They had not.`,
