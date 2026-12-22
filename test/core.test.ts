@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
-import { cardsHeld, habitCost, mind, nameOf } from '../src/core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, nameOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -107,4 +107,10 @@ test('a deed that stays fun for longer cannot become a habit as soon as another'
   // Whoever has one already knows what they are sick of.
   const made = playsWell(game, game.begin(1), 400, (l) => l.habits.some((h) => h.dos.some((d) => d.key === 'trim')));
   expect(habitCost({ ...made, tired: { 'ember.trim': 3 } }, 'ember.trim', 12)).toBe(8);
+});
+
+test('a habit made of what a hand did unasked still chooses by what a thing is, not by which one it was', () => {
+  const sample = { at: 1, when: '', subject: '', args: { who: 'p1', to: 'field' }, sees: {}, fits: ['who=@youngest', 'to=field'] };
+  const life = { ...game.begin(1), watched: { 'hamlet.put': [sample, sample, sample] } };
+  expect(guess(life, game.pastimes.get('hamlet')!, 'put')!.dos[0]!.args).toEqual({ who: '@youngest', to: 'field' });
 });
