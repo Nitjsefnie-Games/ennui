@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
-import { cardsHeld, mind, nameOf } from '../src/core/habits.ts';
+import { cardsHeld, habitCost, mind, nameOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -97,4 +97,14 @@ test('a long story tells one thing that a habit got wrong, however often it did'
   for (const kind of ['winter', 'thaw', 'shadow', 'night']) record(life, tale(kind, 9, 300));
   expect(moments(life.story)).toHaveLength(3);
   expect(moments(life.story).map((t) => t.kind)).toContain('blown');
+});
+
+test('a deed that stays fun for longer cannot become a habit as soon as another', () => {
+  const life = { ...game.begin(1), tired: { 'ember.trim': 3 } };
+  expect(habitCost(life, 'ember.trim')).toBe(8);
+  expect(habitCost(life, 'ember.trim', 12)).toBe(Infinity);
+  expect(habitCost({ ...life, tired: { 'ember.trim': 12 } }, 'ember.trim', 12)).toBe(3);
+  // Whoever has one already knows what they are sick of.
+  const made = playsWell(game, game.begin(1), 400, (l) => l.habits.some((h) => h.dos.some((d) => d.key === 'trim')));
+  expect(habitCost({ ...made, tired: { 'ember.trim': 3 } }, 'ember.trim', 12)).toBe(8);
 });

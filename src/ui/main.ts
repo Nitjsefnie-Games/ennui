@@ -80,7 +80,7 @@ function refresh() {
   const rows = offers.map(({ key, args }) => {
     const deed = spec.deeds[key]!;
     const id = `${shown}.${key}`;
-    const cost = habitCost(life, id);
+    const cost = habitCost(life, id, deed.tires);
     const called = life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7);
     return {
       key, args, called,
@@ -92,7 +92,7 @@ function refresh() {
   });
   // Choosing among things is the view's business; growing sick of it is not.
   const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
-    const cost = habitCost(life, `${shown}.${key}`);
+    const cost = habitCost(life, `${shown}.${key}`, deed.tires);
     return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
   });
   const look = views[shown]!.describe(life);
