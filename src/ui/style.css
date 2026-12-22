@@ -28,6 +28,8 @@ header {
 }
 header button { background: none; border-color: transparent; color: var(--dim); padding: 0.3em 0.6em; font-size: 0.9rem; }
 header button:hover, header [aria-current] { color: var(--paper); }
+header .fresh { position: relative; color: var(--light); }
+header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--light); }
 .tabs { margin-right: auto; display: flex; }
 @media (max-width: 40rem) {
   header { gap: 0; padding: 4px 6px; }

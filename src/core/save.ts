@@ -1,5 +1,5 @@
 import { VERSION } from './game.ts';
-import type { Life, Pastime } from './types.ts';
+import type { Life, Pastime, Tick } from './types.ts';
 
 /** What is kept between visits. `wall` is the caller's clock in ms, so absence can be measured. */
 export interface Save {
@@ -7,6 +7,8 @@ export interface Save {
   life: Life;
   /** The life as it was at the last departure, for looking back at an absence. */
   left?: Life;
+  /** Up to which moment of the life the player has looked through the words there are for habits. */
+  read?: Tick;
 }
 
 type Old = Record<string, unknown>;
@@ -55,9 +57,10 @@ export function migrate(life: Old, pastimes: Known): Life {
 }
 
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as { wall?: unknown; life?: Old; left?: Old };
+  const raw = JSON.parse(text) as { wall?: unknown; life?: Old; left?: Old; read?: unknown };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const save: Save = { wall: Number(raw.wall) || 0, life: migrate(raw.life, pastimes) };
+  if (typeof raw.read === 'number') save.read = raw.read;
   if (raw.left) save.left = migrate(raw.left, pastimes);
   return save;
 }

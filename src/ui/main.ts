@@ -7,7 +7,7 @@ import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
-import { answerTo, canLookBack, cards, editor, habitList, kindOf, sayCard } from './habits.ts';
+import { answerTo, canLookBack, cards, editor, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { Session } from './session.ts';
 import type { Instance } from './view.ts';
 import { sayDo, sayTime, sayTired, sayWhen } from './words.ts';
@@ -29,6 +29,13 @@ const top = h('header', {}, tabs, mood,
   h('button', { 'aria-label': 'Keep, move or end this life', onclick: () => showLife() }, '⋯'));
 const sheet = h('dialog', { class: 'sheet' });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+/** When the words for habits were last put before the player. They stay new for as long as the sheet is open. */
+let looked: number | undefined;
+sheet.addEventListener('close', () => {
+  session.read = looked ?? session.read;
+  looked = undefined;
+  refresh();
+});
 const end = h('p', { class: 'end', hidden: true }, 'This is as far as the game has been written. What you made goes on without you, and so will this save.');
 root.append(stage, picture, top, voice, end, bar, sheet);
 
@@ -96,13 +103,15 @@ function refresh() {
     return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
   });
   const look = views[shown]!.describe(life);
-  const print = JSON.stringify([rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
+  const fresh = newWords(game, session, shown).length > 0;
+  const print = JSON.stringify([fresh, rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
   mood.textContent = life.ennui > 0 || life.habits.length > 0 ? `Ennui ${life.ennui}` : '';
   habitsButton.hidden = life.habits.length === 0;
-  habitsButton.textContent = `Habits ${cardsHeld(life)}/${mind(life)}`;
+  habitsButton.classList.toggle('fresh', fresh);
+  habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
   tabs.replaceChildren(...(open.length > 1 ? open.map((id) => h('button', {
     'aria-current': id === shown ? 'page' : undefined,
     onclick: () => { show(id); refresh(); },
@@ -173,6 +182,7 @@ function open(title: string, body: HTMLElement) {
 
 /** `at` is how far down the list they were. */
 function showHabits(at = 0) {
+  looked = session.life.now;
   open('Habits', habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back));
@@ -185,6 +195,7 @@ function showHabits(at = 0) {
  * and that is where they go from there.
  */
 function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void) {
+  looked = session.life.now;
   const before = session.life.habits;
   open(habit.id === undefined ? 'Writing' : 'Rewriting', editor(game, session, habit, mark, (saved) => {
     // The first habit written after an absence is what makes somebody think of living it again.

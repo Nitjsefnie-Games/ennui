@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
@@ -6,6 +7,7 @@ import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { newWords } from '../src/ui/habits.ts';
 import { playsWell } from './player.ts';
 
 const game = createGame(pastimes);
@@ -69,7 +71,17 @@ test('a new life opens with something said aloud', () => {
 
 test('a life is unchanged by saving and loading it', () => {
   const life = playsWell(game, game.begin(5), 240);
-  expect(read(write({ wall: 1, life }), game.pastimes).life).toEqual(life);
+  const save = { wall: 1, life, read: 100 };
+  expect(read(write(save), game.pastimes)).toEqual(save);
+});
+
+test('words met since the player last looked are new, and to who never looked, or not since this was kept, none are', () => {
+  const life = playsWell(game, game.begin(2), 400);
+  const words = (since?: number) => newWords(game, { life, read: since }, 'ember');
+  expect(words(-1).length).toBeGreaterThan(3);
+  expect(words(life.now)).toEqual([]);
+  const old = read(readFileSync(new URL('./saves/v3-pastime-2.json', import.meta.url), 'utf8'), game.pastimes);
+  expect(newWords(game, { life: old.life, read: old.read }, 'ember')).toEqual([]);
 });
 
 test('a habit does by itself what the hand did, and never holds more than fits in mind', () => {
