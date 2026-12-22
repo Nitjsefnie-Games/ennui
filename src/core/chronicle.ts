@@ -17,6 +17,12 @@ export function record(life: Life, tale: Tale): void {
   const worth = Math.floor((tale.w * 2) / (n + 1));
   lately.push({ ...tale, w: worth });
   if (lately.length > LATELY) lately.shift();
+  // One of each kind is kept, any of them as likely as another, so that a long absence is not told by its first hour.
+  const mine = story.best.findIndex((t) => t.p === tale.p && t.kind === tale.kind);
+  if (mine >= 0) {
+    story.best[mine] = { ...(mix(tale.at, n) % n === 0 ? tale : story.best[mine]!), w: worth };
+    return;
+  }
   if (worth < 1) return;
   let least = -1;
   for (let i = 0; i < story.best.length; i++)
