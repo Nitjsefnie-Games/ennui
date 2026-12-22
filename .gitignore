@@ -18,6 +18,7 @@ docs/*
 public/*
 !public/*.svg
 !public/*.webmanifest
+!public/devlog.html
 !src/
 src/*
 !src/**/

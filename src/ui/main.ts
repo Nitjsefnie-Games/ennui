@@ -430,7 +430,8 @@ function showLife() {
         }
       },
     }, 'Live this one instead'),
-    end)));
+    end),
+    h('p', { class: 'note' }, h('a', { href: './devlog.html' }, 'What was played, and what was dull'))));
 }
 
 document.addEventListener('keydown', (e) => {
