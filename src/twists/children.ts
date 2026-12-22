@@ -93,14 +93,16 @@ export const children: Twist<Children> = {
     if (!y) {
       l.n += 1;
       // The first of all does not keep anybody waiting.
-      if (l.n >= ('rule:children.born' in ctx.mind!.life.firsts ? l.at : SOON) && l.no.length < ENOUGH) conceive(s, l, h, ctx);
+      if (l.n >= ('rule:children.born' in ctx.mind!.life.firsts ? l.at : SOON) && l.no.length < ENOUGH && !full(s)) conceive(s, l, h, ctx);
     } else if (y.born < 0) grow(s, l, h, y, ctx);
     return true;
   },
 
   beat(s, ctx) {
     const { life } = ctx.mind!;
-    for (const list of [s.lines, s.names, s.after]) for (const id of Object.keys(list)) if (!life.habits.some((h) => h.id === Number(id))) delete list[id];
+    const there = new Set(life.habits.map((h) => String(h.id)));
+    for (const list of [s.lines, s.names, s.after]) for (const id of Object.keys(list)) if (!there.has(id)) delete list[id];
+    s.young = s.young.filter((y) => parentOf(life, y));
     const away = ctx.now - ctx.here > ABSENCE;
     if (away && !s.away) {
       s.young = s.young.filter((y) => y.nights < NIGHTS);
@@ -218,8 +220,6 @@ function returns(s: Children, which: string | undefined, ctx: Ctx): [Habit, stri
 /** Thinks of a child. Nobody hears of it until it has shown what it can do. */
 function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
-  s.young = s.young.filter((y) => parentOf(life, y));
-  if (s.young.length >= MOST) return;
   const old: HabitDraft = { name: s.names[h.id] ?? titleOf(pastimes, h), when: h.when, ifs: h.ifs, dos: h.dos };
   const spare = mind(life) - cardsHeld(life) + roomFor(life, h);
   const taken = new Set([...life.habits.map((x) => titleOf(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]);
@@ -240,12 +240,16 @@ function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
   grow(s, l, h, y, ctx);
 }
 
+/** Whether there are as many of them as there is time for in one night. Nobody else is born until one has gone. */
+const full = (s: Children) => s.young.filter((y) => y.born >= 0).length >= MOST;
+
 function later(l: Line) {
   [l.n, l.at] = [0, Math.min(LONGEST, l.at * 2)];
 }
 
 /** Holds a child that is not born yet against its parent, at a moment when the parent is called. */
 function grow(s: Children, l: Line, h: Habit, y: Young, ctx: Ctx) {
+  if (full(s)) return;
   const { life, pastimes } = ctx.mind!;
   const asked = Object.create(ctx, { habit: { value: h.id } }) as Ctx;
   const mine = wouldDo(pastimes, life, y, asked);

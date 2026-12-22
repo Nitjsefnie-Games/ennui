@@ -42,8 +42,8 @@ export function telling(session: Session, book: Book): Rival[] {
   const of = (r: Rival) => book.ways.get(keyOf(r));
   return rivals(session).filter((r) => {
     const way = of(r);
-    // Who did nothing at all, or nothing else, has nothing to say, and a parent speaks up only for something better.
-    return way?.worth.parts && way.night.calls.some((c) => c.h === r.h.id && c.did.length > 0) && (!r.parent || way.worth.better > 0);
+    // Who did nothing at all, or came to the same by the morning, has nothing to say, and a parent speaks up only for something better.
+    return !!way && way.worth.better !== 0 && way.night.calls.some((c) => c.h === r.h.id && c.did.length > 0) && (!r.parent || way.worth.better > 0);
   }).sort((a, b) => Number(!!b.parent) - Number(!!a.parent) || rank(of(b)!.worth) - rank(of(a)!.worth));
 }
 
@@ -76,27 +76,33 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
         : `It has a child, “${theirs}”, that would do it another way. ${tried ? 'The last time you were gone it would have come to the same.' : 'It is not allowed to touch anything, and gets to try the next time you are gone.'}`),
     way ? twoStrips(way.worth, r.h.dos[0]!.p, ways, card) : card,
     way && h('p', {}, sayVerdict(game, was!, way.night, false)),
-    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map([[r.h.id, mine]]), big)),
     h('div', { class: 'row' }, ...(r.parent
       ? [h('button', { class: 'main', disabled: !offered('back'), onclick: send('back', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
       : [h('button', { class: way && way.worth.better > 0 && 'main', disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
         h('button', { class: way && way.worth.better < 0 && 'main', onclick: send('back', `“${theirs}” has gone to bed. Everything stays as you wrote it.`) }, 'Send it to bed')]),
-    !r.parent && !offered('let') && h('span', { class: 'note' }, 'There is no room in your mind for its way.')));
+    !r.parent && !offered('let') && h('span', { class: 'note' }, 'There is no room in your mind for its way.')),
+    // What can be done about it comes before how it came about: on a small screen there is room for one of them.
+    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map([[r.h.id, mine]]), big)),
+  );
 }
 
 /** The place in the story of an absence where one of them after the other is heard, once all of them are through with it. */
 export function family(game: Game, session: Session) {
-  const el = h('section', { class: 'family', role: 'status' });
+  const el = h('section', { class: 'family', role: 'status', tabindex: '-1' });
   const all = rivals(session);
   const wait = () => el.replaceChildren(h('p', { class: 'note' }, 'Somebody lay awake while you were gone. They are still at it.'));
   const left = new Set<number>();
   const next = (book: Book, said = '') => {
     const first = telling(session, book).find((r) => !left.has(r.h.id));
-    const show = () => el.replaceChildren(first ? duel(game, session, first, book, (now) => next(book, now), () => { left.add(first.h.id); next(book); }) : '');
+    const show = () => {
+      el.replaceChildren(first ? duel(game, session, first, book, (now) => next(book, now), () => { left.add(first.h.id); next(book); }) : '');
+    };
     // One question is enough for one morning. Whoever wants more of them asks.
-    if (said) el.replaceChildren(h('p', {}, said), first ? h('button', { onclick: show }, 'Somebody else was awake as well') : '');
+    if (said) el.replaceChildren(h('p', {}, said), first ? h('button', { onclick: () => { show(); el.querySelector('button')?.focus(); } }, 'Somebody else was awake as well') : '');
     else show();
     el.hidden = !said && !first;
+    // The button that was pressed is gone.
+    if (said || left.size > 0) (el.querySelector('button') ?? el).focus();
   };
   if (all.length > 0) wait();
   else el.hidden = true;

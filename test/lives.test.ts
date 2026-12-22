@@ -1,17 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { again } from '../src/core/again.ts';
-import { createGame } from '../src/core/game.ts';
+import { again, judge } from '../src/core/again.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, cardsIn, habitCost, mind, roomFor } from '../src/core/habits.ts';
 import { MEMORIES } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
 import { nameVariant, variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rivals, telling } from '../src/ui/family.ts';
+import { keyOf, weighAll } from '../src/ui/worth.ts';
 import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
-
 import { crowd, type Past } from '../src/twists/past.ts';
 import type { Thanks } from '../src/twists/thanks.ts';
 import { Session } from '../src/ui/session.ts';
@@ -314,6 +315,38 @@ test('a life in which children had taken the places of their parents gives every
   };
   expect(won(0)).toEqual([[parent.id, true], [child.id, false]]);
   expect(won(1)).toEqual([[parent.id, false], [child.id, true]]);
+});
+
+test('the morning tells who would have done the night another way, by the night as it would have gone, and nobody who came to the same', () => {
+  vi.useFakeTimers({ now: 1e12, toFake: ['Date'] });
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const store: Record<string, string> = {};
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; } });
+  const morning = (life: Life) => {
+    store.ennui = write({ wall: 1e12 - 8 * 3600 * 1000, life });
+    const session = new Session(game);
+    const book = weighAll(game, session, () => true, () => {}, undefined, rivals(session))!;
+    for (let f = frames.shift(); f; f = frames.shift()) f();
+    return { session, book, all: rivals(session), told: telling(session, book) };
+  };
+  const { session, book, all, told } = morning(pass(born()[0], 600));
+  expect(all.length).toBeGreaterThan(0);
+  expect(told.length).toBeGreaterThan(0);
+  for (const r of all) {
+    const own = session.left!.habits.map((h) => (h.id === r.h.id ? { ...fresh({ ...h, ifs: r.ifs, dos: r.dos }, h.id, h.made) } : h));
+    const night = [...again(game, session.left!, own, session.life.now)].at(-1)!;
+    const { better } = judge(book.was!, night);
+    expect(book.ways.get(keyOf(r))!.worth.better).toBe(better);
+    expect(told.some((x) => keyOf(x) === keyOf(r))).toBe(better !== 0 && night.calls.some((c) => c.h === r.h.id && c.did.length > 0));
+  }
+  expect(book.ways.get(keyOf(told[0]!))!.worth.better).toBe(Math.max(...told.map((r) => book.ways.get(keyOf(r))!.worth.better)));
+  // One that did worse is let have its way. The night after that its parent has something to say, and the one after that no more.
+  const worse = told.find((r) => book.ways.get(keyOf(r))!.worth.better < 0)!;
+  session.send({ do: 'deed', p: 'children', key: 'let', args: { which: `h${worse.h.id}` } });
+  const then = morning(pass(session.life, 60));
+  expect(then.told[0]!.parent?.id).toBe(worse.h.id);
+  expect(morning(pass(then.session.life, 60)).all.some((r) => r.parent)).toBe(false);
 });
 
 test('a variation never has two cards that cannot both be true, and says in its name what is different', () => {
