@@ -1,189 +1,295 @@
-import { cardsHeld, mind, roomFor, titleOf } from '../core/habits.ts';
-import type { Ctx, Habit, HabitDraft, Life, Twist } from '../core/types.ts';
-import { variants } from '../core/vary.ts';
+import { cardsHeld, mind, nameOf, roomFor, titleOf } from '../core/habits.ts';
+import type { Ctx, Habit, HabitDraft, Life, Tick, Twist } from '../core/types.ts';
+import { nameVariant, variants, wouldDo } from '../core/vary.ts';
 
-/** A habit that has been called often enough has a child: itself, but for one card. The better of the two is the one that stays. */
+/**
+ * A habit that has been called often enough has a child: itself, but for one card. The child does nothing. It lies awake
+ * during an absence and goes through it its own way, which the page works out when it is asked, and it takes the place of
+ * its parent only when it is told to.
+ */
 interface Line {
-  /** How well things went each time it was called: how often, and together. */
+  /** How often it has been called since it last had a child, and after how many times it has one. */
   n: number;
-  sum: number;
-  /** After how many times it has a child. */
   at: number;
-  parent: number;
-  /** The card that tells it from its parent. */
-  card: number;
-  /** How many have come of this family. */
-  born: number;
-  /** How many of its children did no better than it. */
-  vain: number;
+  /** How many have come before it: a grandchild is of the third. */
+  generation: number;
+  /** The names of its children who were sent to bed. */
+  no: string[];
   /** When its cards were last written: whoever is rewritten is somebody else. */
-  made: number;
+  made: Tick;
 }
+export interface Young {
+  parent: number;
+  /** When the cards of its parent were written. */
+  made: Tick;
+  name: string;
+  ifs: Habit['ifs'];
+  dos: Habit['dos'];
+  /** What is different about it. */
+  what: What;
+  /** When it was born, or -1 while it has still to show that it can do anything, and anything else than its parent. */
+  born: Tick;
+  tries: number;
+  acts: boolean;
+  differs: boolean;
+  /** How many absences it has lain awake in. */
+  nights: number;
+}
+type What = 'less' | 'more' | 'number' | 'other';
 export interface Children {
   lines: Record<string, Line>;
-  /** What a parent was called before there were several. */
+  young: Young[];
+  /** What a habit was called before there were several. */
   names: Record<string, string>;
+  /** Whose place a child has taken. */
+  after: Record<string, number>;
+  away: boolean;
 }
 
 const YOUNG = 6;
 const SOON = 3;
 const LONGEST = 240;
-/** Children that did worse, after which a habit is as good as it gets. */
+/** How many of them there are at a time, in all families. */
+const MOST = 3;
+/** Children sent to bed, after which there are no more. */
 const ENOUGH = 3;
-/** How much worse, of 1000, a child may do without being sent away. */
-const PATIENCE = 15;
-const NUMERALS = ['', '', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+/** Calls in which a child has to have done something else than its parent, or it is never heard of. */
+const TRIES = 8;
+/** Absences after which one that nobody has answered grows out of it, and the seconds that make an absence. */
+const NIGHTS = 2;
+const ABSENCE = 900;
+const BEAT = 600;
 
-const line = (h: Habit): Line => ({ n: 0, sum: 0, at: YOUNG, parent: 0, card: -1, born: 1, vain: 0, made: h.made });
-const well = (l: Line) => Math.round(l.sum / Math.max(1, l.n));
+const line = (h: Habit, generation = 1): Line => ({ n: 0, at: YOUNG, generation, no: [], made: h.made });
+const stateOf = (life: Life) => life.pastimes.children?.s as Children | undefined;
+const parentOf = (life: Life, y: Young) => life.habits.find((h) => h.id === y.parent && h.on && !h.nature && h.made === y.made);
 
-/** Whose child a habit is, for as long as the two are still being compared. */
-export const parentOf = (life: Life, h: Habit): { parent: Habit; card: number } | undefined => {
-  const l = (life.pastimes.children?.s as Children | undefined)?.lines[h.id];
-  const parent = l && l.made === h.made ? life.habits.find((x) => x.id === l.parent) : undefined;
-  return parent && { parent, card: l!.card };
-};
+/** The child of a habit that waits to be let have its way, or to be sent to bed. */
+export const childOf = (life: Life, h: Habit): Young | undefined =>
+  stateOf(life)?.young.find((y) => y.parent === h.id && y.born >= 0 && parentOf(life, y) === h);
+
+/** Whose place a habit has taken, for as long as neither has been changed. */
+export function before(life: Life, h: Habit): Habit | undefined {
+  const s = stateOf(life);
+  return s?.lines[h.id]?.made === h.made ? life.habits.find((x) => x.id === s.after[h.id] && !x.on) : undefined;
+}
 
 export const children: Twist<Children> = {
-  id: 'children', no: -4, name: 'The family', v: 1,
+  id: 'children', no: -4, name: 'The family', v: 2,
   rule: 'Habits have children, and a child is not quite its parent.',
+  migrations: { 1: (s, life) => homecoming(s as Old, life) },
 
-  begin: () => ({ lines: {}, names: {} }),
+  begin: () => ({ lines: {}, young: [], names: {}, after: {}, away: false }),
 
-  // Whoever is called and does nothing has to be judged by that as well.
+  // What is second nature has none: nobody can change what they do not notice.
   may(s, h, ctx) {
-    if (h.dos[0]!.p === 'children') return true;
-    const { life, pastimes } = ctx.mind!;
+    if (h.nature || h.dos.some((d) => d.p === 'children')) return true;
     let l = s.lines[h.id];
-    if (!l || l.made !== h.made) l = s.lines[h.id] = line(h);
-    const place = h.dos[0]!.p;
-    l.n += 1;
-    const there = life.pastimes[place];
-    l.sum += (there && pastimes.get(place)?.fares?.read(there.s)) ?? 500;
-    // The first of all does not keep anybody waiting.
-    if (l.n < ('rule:children.born' in life.firsts || h.nature ? l.at : SOON)) return true;
-    const parent = life.habits.find((x) => x.id === l.parent);
-    if (l.vain >= ENOUGH) return true;
-    if (parent && !settle(s, l, h, parent, ctx)) return false;
-    bear(s, l, h, ctx);
+    if (l?.made !== h.made) {
+      l = s.lines[h.id] = line(h);
+      for (const list of [s.names, s.after]) delete list[h.id];
+    }
+    const y = s.young.find((x) => x.parent === h.id && x.made === h.made);
+    if (!y) {
+      l.n += 1;
+      // The first of all does not keep anybody waiting.
+      if (l.n >= ('rule:children.born' in ctx.mind!.life.firsts ? l.at : SOON) && l.no.length < ENOUGH) conceive(s, l, h, ctx);
+    } else if (y.born < 0) grow(s, l, h, y, ctx);
     return true;
   },
 
   beat(s, ctx) {
-    const { habits } = ctx.mind!.life;
-    for (const id of Object.keys(s.lines)) if (!habits.some((h) => h.id === Number(id))) delete s.lines[id];
-    return 3600;
+    const { life } = ctx.mind!;
+    for (const list of [s.lines, s.names, s.after]) for (const id of Object.keys(list)) if (!life.habits.some((h) => h.id === Number(id))) delete list[id];
+    const away = ctx.now - ctx.here > ABSENCE;
+    if (away && !s.away) {
+      s.young = s.young.filter((y) => y.nights < NIGHTS);
+      for (const y of s.young) if (y.born >= 0) y.nights += 1;
+    }
+    s.away = away;
+    return BEAT;
   },
 
   signals: { born: { say: 'a habit has had a child' } },
-  senses: {},
+  senses: {
+    what: {
+      say: 'what the child does differently', read: (s, ctx) => s.young.find((y) => `h${y.parent}` === ctx.subject)?.what ?? 'other',
+      show: (v) => WHAT.find((x) => x.value === v)!.say, options: () => WHAT,
+    },
+  },
   deeds: {
-    back: {
-      say: 'send the child away and have the parent back', chore: 'sending children away', answers: 'born',
-      slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [{ value: '@it', say: '' }] : Object.entries(s.lines).filter(([, l]) => l.parent).map(([id]) => ({ value: `h${id}`, say: 'the child' }))) }],
-      can: (s, args, ctx) => pair(s, args.which ?? '', ctx) !== undefined,
+    let: {
+      say: 'let {which} have its way', chore: 'giving in to children',
+      slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [{ value: '@it', say: 'the child' }] : s.young.filter((y) => y.born >= 0).map((y) => ({ value: `h${y.parent}`, say: 'the child' }))) }],
+      can(s, args, ctx) {
+        const { life } = ctx.mind!;
+        const y = youngOf(s, args.which, ctx);
+        return !!y && roomFor(life, { ...parentOf(life, y)!, ...y }) <= mind(life) - cardsHeld(life) + roomFor(life, parentOf(life, y)!);
+      },
       act(s, args, ctx) {
-        const { child, parent } = pair(s, args.which ?? '', ctx)!;
-        returns(s, child, parent, ctx);
-        if (!vain(s, parent, ctx)) ctx.tell('sent', 5, { who: child.name, parent: parent.name });
+        const y = youngOf(s, args.which, ctx)!;
+        const parent = parentOf(ctx.mind!.life, y)!;
+        const { generation } = s.lines[parent.id]!;
+        const child = ctx.mind!.write({ name: y.name, when: parent.when, ifs: y.ifs, dos: y.dos }, parent.id);
+        ctx.mind!.rest(parent.id, false);
+        s.young.splice(s.young.indexOf(y), 1);
+        s.lines[child.id] = { ...line(child, generation + 1), at: 2 * YOUNG };
+        s.after[child.id] = parent.id;
+        // One that has a name of its own begins a family of its own.
+        if (nameOf(ctx.mind!.pastimes, child) !== child.name) s.names[child.id] = s.names[parent.id] ?? titleOf(ctx.mind!.pastimes, parent);
+        if (generation > 1 && ctx.first('rule', 'third')) ctx.tell('third', 10, { who: child.name });
+        else {
+          ctx.first('rule', 'better');
+          ctx.tell('better', 6, { who: child.name, parent: parent.name });
+        }
+        return true;
+      },
+    },
+    back: {
+      say: 'send {which} to bed', chore: 'sending children to bed',
+      slots: [{
+        name: 'which',
+        options: (s, forHabit) => (forHabit ? [{ value: '@it', say: 'the child' }]
+          : [...s.young.filter((y) => y.born >= 0).map((y) => y.parent), ...Object.keys(s.after)].map((id) => ({ value: `h${id}`, say: 'the child' }))),
+      }],
+      can: (s, args, ctx) => !!youngOf(s, args.which, ctx) || !!grown(args.which, ctx),
+      act(s, args, ctx) {
+        const y = youngOf(s, args.which, ctx);
+        const [parent, who] = y ? [parentOf(ctx.mind!.life, y)!, y.name] : returns(s, args.which, ctx);
+        const l = (s.lines[parent.id] ??= line(parent));
+        if (y) s.young.splice(s.young.indexOf(y), 1);
+        l.no.push(who);
+        [l.n, l.at] = [0, Math.min(LONGEST, l.at * 2)];
+        if (l.no.length === ENOUGH) {
+          ctx.first('rule', 'settled');
+          ctx.tell('settled', 12, { who: parent.name });
+        } else {
+          ctx.first('rule', y ? 'bed' : 'sent');
+          ctx.tell(y ? 'bed' : 'sent', 5, { who, parent: parent.name });
+        }
         return true;
       },
     },
   },
   tales: {
-    born: { many: 'births among the habits', say: [
-      (d) => `“${d.parent}” has had a child. They have called it “${d.who}”. It does everything its parent did, but for one thing.`,
-      (d) => `There is a “${d.who}” now. “${d.parent}” has gone to lie down, and is telling it how things are done.`,
+    first: { say: [(d) => `“${d.parent}” has a child: “${d.who}”. It is not allowed to touch anything. When you are gone it lies awake and goes through all of it once more, its own way.`] },
+    born: { many: 'births among the habits', say: [(d) => `“${d.parent}” has had a child: “${d.who}”. It has been told not to touch anything.`] },
+    better: { many: 'habits that gave way to their children', say: [
+      (d) => `“${d.who}” does it now. “${d.parent}” has moved over, and is watching its hands.`,
+      (d) => `“${d.parent}” has gone to lie down. “${d.who}” has started before anybody had finished telling it how.`,
     ] },
-    better: { many: 'habits that did better than their parents', say: [
-      (d) => `“${d.who}” does it better than “${d.parent}” did. “${d.parent}” has said so, and left.`,
-      (d) => `“${d.parent}” has gone for good. “${d.who}” has kept the name and nothing else.`,
+    bed: { many: 'children sent to bed', say: [
+      (d) => `“${d.who}” has been sent to bed. It can be heard explaining it to the wall.`,
+      (d) => `“${d.who}” has gone to bed. “${d.parent}” had not noticed that anybody was up.`,
     ] },
-    worse: { bad: true, many: 'children who knew better, and did not', say: [
-      (d) => `“${d.who}” wanted to do it another way. It has been done another way. “${d.parent}” is back.`,
-      (d) => `“${d.parent}” has got up again, without a word, and taken the work out of “${d.who}”’s hands.`,
-    ] },
-    settled: { say: [(d) => `“${d.who}” has had three children who knew better. It will have no more. It has looked into every other way of doing this, and there is none.`] },
+    settled: { say: [(d) => `“${d.who}” has had three children who knew better, and you believed none of them. It will have no more.`] },
     third: { say: [(d) => `“${d.who}” is a grandchild. Nobody is left who heard you say what you wanted.`] },
     sent: { say: [(d) => `You sent “${d.who}” away. “${d.parent}” does not say thank you, and starts at once.`] },
+    // They stand in stories from when a child took the place of its parent without asking.
+    worse: { bad: true, many: 'children who knew better, and did not', say: [(d) => `“${d.who}” wanted to do it another way. It has been done another way. “${d.parent}” is back.`] },
     word: { say: [(d) => `“${d.who}” is waiting for something else than its parent waited for. Nobody has told it to.`] },
   },
 };
 
-function pair(s: Children, which: string, ctx: Ctx) {
-  const id = Number((which === '@it' ? ctx.subject : which).slice(1));
-  const { habits } = ctx.mind!.life;
-  const child = habits.find((h) => h.id === id);
-  const parent = child && habits.find((h) => h.id === s.lines[id]?.parent);
-  return parent && { child, parent };
-}
+const WHAT: readonly { value: What; say: string }[] = [
+  { value: 'less', say: 'to ask one thing less' }, { value: 'more', say: 'to ask one thing more' },
+  { value: 'number', say: 'to ask it a little differently' }, { value: 'other', say: 'to do it to somebody or something else' },
+];
 
-/** The child goes and the parent does it again, and takes its time before the next one. */
-function returns(s: Children, child: Habit, parent: Habit, ctx: Ctx) {
-  const l = (s.lines[parent.id] ??= line(parent));
-  l.born = s.lines[child.id]?.born ?? l.born;
-  l.at = Math.min(LONGEST, l.n + l.at * 2);
-  delete s.lines[child.id];
+const idOf = (which = '', ctx: Ctx) => Number((which === '@it' ? ctx.subject : which).slice(1));
+const youngOf = (s: Children, which: string | undefined, ctx: Ctx) => s.young.find((y) => y.parent === idOf(which, ctx) && y.born >= 0 && parentOf(ctx.mind!.life, y));
+
+/** A child that has the place of its parent, and room for the parent to have it back. */
+function grown(which: string | undefined, ctx: Ctx) {
+  const { life } = ctx.mind!;
+  const child = life.habits.find((h) => h.id === idOf(which, ctx));
+  const parent = child && before(life, child);
+  return parent && roomFor(life, parent) <= mind(life) - cardsHeld(life) + (child.on ? roomFor(life, child) : 0) ? { child, parent } : undefined;
+}
+function returns(s: Children, which: string | undefined, ctx: Ctx): [Habit, string] {
+  const { child, parent } = grown(which, ctx)!;
+  for (const list of [s.lines, s.names, s.after]) delete list[child.id];
+  s.young = s.young.filter((y) => y.parent !== child.id);
   ctx.mind!.forget(child.id);
   ctx.mind!.rest(parent.id, true);
+  return [parent, child.name];
 }
 
-/** One more child came to nothing. After a few of them there are no more. */
-function vain(s: Children, parent: Habit, ctx: Ctx): boolean {
-  if (++s.lines[parent.id]!.vain !== ENOUGH) return false;
-  ctx.first('rule', 'settled');
-  ctx.tell('settled', 12, { who: parent.name });
-  return true;
-}
-
-/** Whether the child stays. */
-function settle(s: Children, l: Line, h: Habit, parent: Habit, ctx: Ctx): boolean {
-  const old = s.lines[parent.id];
-  const names = { who: h.name, parent: parent.name };
-  // What was kept, or is second nature, gives way only to what is plainly better.
-  if (old && well(l) < well(old) + (parent.nature ? PATIENCE : -PATIENCE)) {
-    returns(s, h, parent, ctx);
-    ctx.first('failure', 'worse');
-    if (!vain(s, parent, ctx)) ctx.tell('worse', 7, names);
-    return false;
-  }
-  // What was kept from another life, or made second nature, is only laid aside.
-  if (!parent.nature) ctx.mind!.forget(parent.id);
-  delete s.lines[parent.id];
-  l.parent = 0;
-  if (l.born > 2 && ctx.first('rule', 'third')) ctx.tell('third', 10, { who: h.name });
-  else {
-    ctx.first('rule', 'better');
-    ctx.tell('better', 6, names);
-  }
-  return true;
-}
-
-function bear(s: Children, l: Line, h: Habit, ctx: Ctx) {
+/** Thinks of a child. Nobody hears of it until it has shown what it can do. */
+function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
-  const old: HabitDraft = { name: h.name, when: h.when, ifs: h.ifs, dos: h.dos };
-  const spare = mind(life) - cardsHeld(life) + (h.nature ? 0 : roomFor(life, h));
-  const fit = variants(pastimes, life, old).filter((v) => roomFor(life, v.draft) <= spare);
-  // A number is the likeliest thing to be got wrong. What it waits for comes last, and never in the first generation.
-  const weight = (card: number) => (card === 0 ? (l.born > 1 ? 1 : 0) : card === -1 ? 3 : 6);
-  const kinds = [...new Set(fit.map((v) => v.card))].filter((c) => weight(c) > 0);
-  if (kinds.length === 0) {
-    l.at += YOUNG;
-    return;
-  }
+  s.young = s.young.filter((y) => parentOf(life, y));
+  if (s.young.length >= MOST) return;
+  const old: HabitDraft = { name: s.names[h.id] ?? titleOf(pastimes, h), when: h.when, ifs: h.ifs, dos: h.dos };
+  const spare = mind(life) - cardsHeld(life) + roomFor(life, h);
+  const taken = new Set([...life.habits.map((x) => titleOf(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]);
+  // One that waits for something else is no child of this one.
+  const fit = variants(pastimes, life, old).filter((v) => v.card !== 0 && roomFor(life, v.draft) <= spare && !taken.has(nameVariant(pastimes, life, old, v)));
+  // A card too many is the least interesting thing to be told of.
+  const weight = (card: number) => (card === -1 ? 3 : 6);
+  const kinds = [...new Set(fit.map((v) => v.card))];
+  if (kinds.length === 0) return later(l);
   let lot = ctx.roll(h.id * 2, kinds.reduce((n, c) => n + weight(c), 0));
   const card = kinds.find((c) => (lot -= weight(c)) < 0)!;
   const alike = fit.filter((v) => v.card === card);
-  const { draft } = alike[ctx.roll(h.id * 2 + 1, alike.length)]!;
-  const name = (s.names[h.id] ?? titleOf(pastimes, h));
-  const born = l.born + 1;
-  ctx.mind!.rest(h.id, false);
-  const child = ctx.mind!.write({ ...draft, name: `${name} ${NUMERALS[born] ?? `the ${born}th`}` }, h.id);
-  s.names[child.id] = name;
-  s.lines[child.id] = { ...line(child), at: Math.min(LONGEST, l.at + (l.at >> 1)), parent: h.id, card: card === -1 ? draft.ifs.length : card, born };
-  const first = ctx.first('rule', 'born');
-  if (card === 0 && ctx.first('rule', 'word')) ctx.tell('word', 9, { who: child.name });
-  else ctx.tell('born', first ? 12 : 5, { who: child.name, parent: h.name });
-  ctx.signal('born', `h${child.id}`);
+  const pick = alike[ctx.roll(h.id * 2 + 1, alike.length)]!;
+  const { ifs, dos } = pick.draft;
+  const what = card === -1 ? 'more' : card > h.ifs.length ? 'other' : ifs.length < h.ifs.length ? 'less' : 'number';
+  const y: Young = { parent: h.id, made: h.made, name: nameVariant(pastimes, life, old, pick), ifs, dos, what, born: -1, tries: 0, acts: false, differs: false, nights: 0 };
+  s.young.push(y);
+  grow(s, l, h, y, ctx);
 }
 
+function later(l: Line) {
+  [l.n, l.at] = [0, Math.min(LONGEST, l.at * 2)];
+}
+
+/** Holds a child that is not born yet against its parent, at a moment when the parent is called. */
+function grow(s: Children, l: Line, h: Habit, y: Young, ctx: Ctx) {
+  const { life, pastimes } = ctx.mind!;
+  const asked = Object.create(ctx, { habit: { value: h.id } }) as Ctx;
+  const mine = wouldDo(pastimes, life, y, asked);
+  y.acts ||= mine.length > 0;
+  y.differs ||= JSON.stringify(mine) !== JSON.stringify(wouldDo(pastimes, life, h, asked));
+  if (!y.acts || !y.differs) {
+    if (++y.tries < TRIES) return;
+    s.young.splice(s.young.indexOf(y), 1);
+    return later(l);
+  }
+  y.born = ctx.now;
+  l.n = 0;
+  ctx.first('sense', 'what');
+  const names = { who: y.name, parent: titleOf(pastimes, h) };
+  // The first is news. The others are heard of when their night is.
+  if (ctx.first('rule', 'born')) ctx.tell('first', 12, names);
+  else ctx.tell('born', 1, names);
+  ctx.signal('born', `h${h.id}`);
+}
+
+/** What this rule kept when a child worked in the place of its parent, and the better of the two stayed. */
+interface Old {
+  lines: Record<string, { parent: number; born: number; made: number }>;
+  names: Record<string, string>;
+}
+
+/** Every parent has its place again, unless the player has laid the child that had it to rest. Nothing goes that a player has written. */
+function homecoming({ lines, names }: Old, life: Life): Children {
+  const s: Children = { lines: {}, young: [], names: {}, after: {}, away: false };
+  const wrote = (h: Habit) => !names[h.id] || lines[h.id]?.made !== h.made || lines[h.id]!.born < 2;
+  for (const child of life.habits.filter((h) => !wrote(h))) {
+    const parent = life.habits.find((h) => h.id === lines[child.id]!.parent);
+    if (!parent) continue;
+    parent.on ||= child.on;
+    life.habits = life.habits.filter((h) => h !== child);
+  }
+  // What was second nature was only laid aside, and whoever came after it stood beside it.
+  life.habits.forEach((h, i) => {
+    if (!h.nature || h.on) return;
+    const next = life.habits[i + 1];
+    if (next && names[next.id] && wrote(next)) return;
+    h.on = true;
+    if (next && !wrote(next)) next.on = false;
+  });
+  for (const h of life.habits) if (names[h.id]) s.names[h.id] = names[h.id]!;
+  return s;
+}

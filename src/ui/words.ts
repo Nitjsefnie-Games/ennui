@@ -1,9 +1,8 @@
 import type { Game } from '../core/game.ts';
-import type { DoCard, IfCard, Op, WhenCard } from '../core/types.ts';
+import { OPS } from '../core/habits.ts';
+import type { DoCard, IfCard, WhenCard } from '../core/types.ts';
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
-export const OPS: Record<Op, string> = { atLeast: 'is at least', under: 'is under', is: 'is', isNot: 'is not' };
 
 export const sayWhen = (game: Game, c: WhenCard): string =>
   `When ${game.pastimes.get(c.p)?.signals[c.key]?.say ?? 'something forgotten happens'}`;

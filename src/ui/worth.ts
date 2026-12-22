@@ -1,5 +1,5 @@
 import { again, gain, judge, onAverage, parting, type Night } from '../core/again.ts';
-import type { Game } from '../core/game.ts';
+import { fresh, type Game } from '../core/game.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { BUDGET, strips, type Lived } from './again.ts';
 import { h } from './dom.ts';
@@ -30,6 +30,13 @@ export interface Asked {
   /** The deed for which there was most often nobody and nothing, and how often. */
   none?: { card: number; n: number };
 }
+/** One habit done another way: the cards it has then. */
+export interface Way {
+  /** The habit that was in force. */
+  h: Habit;
+  ifs: Habit['ifs'];
+  dos: Habit['dos'];
+}
 export interface Book {
   /** The habits as they were during the absence. */
   habits: readonly Habit[];
@@ -37,12 +44,18 @@ export interface Book {
   was?: Night;
   asked: Map<number, Asked>;
   worth: Map<number, Worth>;
+  /** The absence as it would have gone another way, by `keyOf`. */
+  ways: Map<string, { night: Night; worth: Worth }>;
   todo: Habit[];
-  going: { h?: Habit; nights: Generator<Night, Night> } | undefined;
+  /** Other ways that somebody has asked about. They come before `todo`. */
+  wanted: Way[];
+  going: { h?: Habit; way?: Way; nights: Generator<Night, Night> } | undefined;
 }
 
 /** One for each absence, so that nothing is worked out twice while it is the last. */
 const books = new WeakMap<Life, Book>();
+
+export const keyOf = ({ h, ifs, dos }: Way): string => JSON.stringify([h.id, ifs, dos]);
 
 const only = (night: Night, p: string): Lived => ({ fared: { [p]: night.fared[p] ?? [] }, wrong: { [p]: night.wrong[p] ?? [] } });
 
@@ -69,20 +82,26 @@ function weigh(was: Night, night: Night, habit: Habit): Worth {
 
 /**
  * Lives the last absence again without each of the habits, one after the other, a little in each frame for as long as `alive`,
- * and goes on where it was the next time it is asked. `then` hears each time something is known.
+ * and goes on where it was the next time it is asked. `then` hears each time something is known. Before that come the `ways`,
+ * in each of which one habit has other cards.
  */
-export function weighAll(game: Game, session: Session, alive: () => boolean, then: (book: Book, h?: Habit) => void, own?: string): Book | undefined {
+export function weighAll(game: Game, session: Session, alive: () => boolean, then: (book: Book, h?: Habit) => void, own?: string, ways: readonly Way[] = []): Book | undefined {
   const [left, night] = [session.left, session.night()];
   if (!left || !night) return undefined;
   const book = books.get(left) ?? {
-    habits: left.habits, asked: new Map(), worth: new Map(), todo: left.habits.filter((x) => x.on), going: { nights: again(game, left, left.habits, night.to) },
+    habits: left.habits, asked: new Map(), worth: new Map(), ways: new Map(), wanted: [], todo: left.habits.filter((x) => x.on), going: { nights: again(game, left, left.habits, night.to) },
   } as Book;
   books.set(left, book);
   // What is on the page comes first.
   if (own) book.todo.sort((a, b) => Number(b.dos[0]!.p === own) - Number(a.dos[0]!.p === own));
 
-  /** The next habit without which it could have gone otherwise. */
-  function turn() {
+  book.wanted = ways.filter((w) => !book.ways.has(keyOf(w)) && !(book.going?.way && keyOf(book.going.way) === keyOf(w)));
+  if (book.was) book.going ??= turn();
+
+  /** The next habit without which it could have gone otherwise, or that could have gone about it otherwise. */
+  function turn(): Book['going'] {
+    const way = book.wanted.shift();
+    if (way) return { h: way.h, way, nights: again(game, left!, left!.habits.map((x) => (x.id === way.h.id ? { ...fresh({ ...x, ifs: way.ifs, dos: way.dos }, x.id, x.made), on: x.on } : x)), night!.to) };
     for (let x = book.todo.shift(); x; x = book.todo.shift()) {
       const { id } = x;
       // One that never did anything changed nothing, unless the rules of this life count how often a habit is called.
@@ -101,8 +120,11 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     while (book.going && performance.now() < until) {
       const next = book.going.nights.next();
       if (!next.done) continue;
-      const { h: x } = book.going;
-      if (x) settle(x, next.value);
+      const { h: x, way } = book.going;
+      if (way) {
+        book.ways.set(keyOf(way), { night: next.value, worth: weigh(book.was!, next.value, way.h) });
+        then(book, way.h);
+      } else if (x) settle(x, next.value);
       else {
         book.was = next.value;
         for (const y of left.habits) book.asked.set(y.id, ask(next.value, y));
@@ -132,9 +154,9 @@ export const sayWorthShort = (h: Pick<Habit, 'id'>, { better, more }: Worth): st
   `Without it: ${better === 0 ? 'the same.' : better > 0 ? `better. ${rather(h)}` : `worse${more > 0 ? `, ${wrong(more)}` : ''}.`}`;
 
 /** The two absences under each other, with a word for each and for where they part. It is drawn as soon as it is on the page. */
-export function twoStrips({ was, without, parts }: Worth, p: string): HTMLElement {
-  const two = strips();
-  two.name('with it', 'without it');
+export function twoStrips({ was, without, parts }: Worth, p: string, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
+  const two = strips(between);
+  two.name(...names);
   two.part(parts?.share, parts && `they part after ${sayTime(parts.after)}`);
   requestAnimationFrame(() => two.draw([was, without], p));
   return two.el;

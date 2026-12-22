@@ -6,10 +6,12 @@ import { cardsHeld, cardsIn, habitCost, mind, roomFor } from '../src/core/habits
 import { MEMORIES } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
+import { nameVariant, variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import type { Children } from '../src/twists/children.ts';
+import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
+
 import { crowd, type Past } from '../src/twists/past.ts';
 import type { Thanks } from '../src/twists/thanks.ts';
 import { Session } from '../src/ui/session.ts';
@@ -36,6 +38,8 @@ const pass = (life: Life, seconds: number, here = true, by = game) => {
   while (now.now < to) now = by.step(now, { do: 'pass', to: Math.min(to, now.now + (here ? 5 : seconds)), here });
   return now;
 };
+/** Habits that were kept are second nature. These can be changed, and there is room for them. */
+const awake = (life: Life): Life => ({ ...life, wonder: 100, habits: life.habits.map(({ nature: _, ...h }) => h) });
 const state = <T>(life: Life, id: string) => life.pastimes[id]!.s as T;
 
 test('a life can be ended when it is finished, and not before', () => {
@@ -243,24 +247,84 @@ test('a habit that nobody thanks does less, until somebody does', () => {
   expect(owed(thanked)).toBeLessThan(0);
 });
 
-test('a habit has a child that is like it but for one card, and what was kept is never lost to it', () => {
-  const next = under(['children'], [habit(old, 'Strike a match')]);
-  let life = next;
-  for (let i = 0; i < 300 && life.habits.length < 2; i++) life = pass(life, 10);
-  const [parent, child] = life.habits as [Habit, Habit];
-  expect(child.name).toBe(`${parent.name} II`);
-  expect([parent.on, child.on]).toEqual([false, true]);
-  expect(state<Children>(life, 'children').lines[child.id]).toMatchObject({ parent: parent.id });
-  const back = game.step(life, { do: 'deed', p: 'children', key: 'back', args: { which: `h${child.id}` } });
-  expect(back.habits.map((h) => [h.name, h.on])).toEqual([[parent.name, true]]);
-  // However long the two are compared, the one that was kept can be had back, and still takes no room.
-  const later = pass(life, 86_400, false);
-  const kept = later.habits.find((h) => h.id === parent.id)!;
-  expect(kept.nature).toBe(true);
-  const aside = { ...later, habits: later.habits.map((h) => (h === kept ? { ...h, on: false } : h)) };
-  const awake = game.step(aside, { do: 'rest', id: kept.id, on: true });
-  expect(awake.habits.find((h) => h.id === kept.id)!.on).toBe(true);
-  expect(cardsHeld(awake)).toBe(cardsHeld(aside));
+const cardsOf = (h: Pick<Habit, 'when' | 'ifs' | 'dos'>) => JSON.stringify([h.when, h.ifs, h.dos]);
+/** A life in which a habit has just had a child, and that habit. */
+function born(): [Life, Habit] {
+  let life = awake(under(['children'], [habit(old, 'Strike a match'), habit(old, 'Feed it tallow')]));
+  const parent = () => life.habits.find((h) => childOf(life, h));
+  for (let i = 0; i < 300 && !parent(); i++) life = pass(life, 10);
+  return [life, parent()!];
+}
+
+test('what a player has written stays in force as they wrote it, however many children it has and however long they are gone', () => {
+  const start = born()[0];
+  const later = pass(pass(start, 3000), 3 * 86_400, false);
+  expect(later.habits.map((h) => [h.id, h.on, cardsOf(h)])).toEqual(start.habits.map((h) => [h.id, true, cardsOf(h)]));
+  expect(later.habits.some((h) => childOf(later, h))).toBe(true);
+});
+
+test('a child is like its parent but for one card, takes its place when it is told to, and gives it back', () => {
+  const [life, parent] = born();
+  const child = childOf(life, parent)!;
+  const cards = (h: Pick<Habit, 'ifs' | 'dos'>) => [...h.ifs, ...h.dos].map((c) => JSON.stringify(c));
+  expect(cards(child).filter((c) => !cards(parent).includes(c)).length + cards(parent).filter((c) => !cards(child).includes(c)).length).toBeLessThanOrEqual(2);
+  expect(life.habits.map((h) => h.name)).not.toContain(child.name);
+  const tell = (l: Life, key: string, id: number) => game.step(l, { do: 'deed', p: 'children', key, args: { which: `h${id}` } });
+  const after = tell(life, 'let', parent.id);
+  const now = after.habits.find((h) => h.name === child.name)!;
+  expect(now).toMatchObject({ on: true, ifs: child.ifs, dos: child.dos });
+  expect(before(after, now)).toMatchObject({ id: parent.id, on: false });
+  const back = tell(after, 'back', now.id);
+  expect(back.habits.map((h) => [h.id, h.on])).toEqual(life.habits.map((h) => [h.id, h.on]));
+  expect(tell(life, 'back', parent.id).habits).toEqual(life.habits);
+});
+
+test('after three children that were sent to bed there are no more, and what is second nature never has any', () => {
+  let [life, parent] = born();
+  const sent = new Set<string>();
+  for (let i = 0; i < 2000; i++) {
+    const h = life.habits.find((x) => x.id === parent.id)!;
+    const child = childOf(life, h);
+    if (child) {
+      sent.add(child.name);
+      life = game.step(life, { do: 'deed', p: 'children', key: 'back', args: { which: `h${h.id}` } });
+    }
+    life = pass(life, 30);
+  }
+  expect(sent.size).toBe(3);
+  const natural = pass(under(['children'], [habit(old, 'Strike a match')]), 3000);
+  expect(natural.habits[0]!.done).toBeGreaterThan(10);
+  expect(state<Children>(natural, 'children').young).toEqual([]);
+});
+
+test('a life in which children had taken the places of their parents gives every parent its place back', () => {
+  const save = readFileSync(new URL('./saves/v5-second-life.json', import.meta.url), 'utf8');
+  type Raw = { life: Life & { pastimes: { children: { s: { lines: Record<string, { parent: number; born: number; made: number }> } } } } };
+  const raw = JSON.parse(save) as Raw;
+  const [parent, child] = raw.life.habits as [Habit, Habit];
+  expect([parent.on, child.on, raw.life.pastimes.children.s.lines[child.id]!.parent]).toEqual([false, true, parent.id]);
+  const { habits } = read(save, game.pastimes).life;
+  expect(habits.map((h) => [h.id, h.on])).toEqual(raw.life.habits.filter((h) => h !== child).map((h) => [h.id, true]));
+  // A child that had won against what was second nature makes room for it, and one that the player has rewritten since is theirs.
+  const won = (made: number) => {
+    const after = structuredClone(raw);
+    after.life.pastimes.children.s.lines[child.id]!.parent = 0;
+    after.life.habits[1]!.made += made;
+    return read(JSON.stringify(after), game.pastimes).life.habits.slice(0, 2).map((h) => [h.id, h.on]);
+  };
+  expect(won(0)).toEqual([[parent.id, true], [child.id, false]]);
+  expect(won(1)).toEqual([[parent.id, false], [child.id, true]]);
+});
+
+test('a variation never has two cards that cannot both be true, and says in its name what is different', () => {
+  const h: HabitDraft = { name: 'My “own” way', when: { p: 'ember', key: 'smoke' }, ifs: [{ p: 'ember', key: 'wick', op: 'atLeast', v: 700 }, { p: 'ember', key: 'wick', op: 'under', v: 800 }], dos: [{ p: 'ember', key: 'trim', args: {} }] };
+  const all = variants(game.pastimes, old, h);
+  const wick = all.map((v) => v.draft.ifs.filter((c) => c.key === 'wick').map((c) => `${c.op} ${c.v}`).join());
+  expect(wick).toContain('atLeast 600,under 800');
+  expect(wick).not.toContain('atLeast 800,under 800');
+  const names = all.filter((v) => v.card !== 0).map((v) => nameVariant(game.pastimes, old, h, v));
+  expect(new Set(names).size).toBe(names.length);
+  for (const name of names) expect(name).toMatch(/^My own way, [^“”]+$/);
 });
 
 test('what is written before it happens does happen, unless somebody does something about it', () => {
@@ -271,7 +335,7 @@ test('what is written before it happens does happen, unless somebody does someth
 });
 
 test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same life as watching where %s is the rule', (id) => {
-  const start = pass(under([id], [habit(old, 'Strike a match'), habit(old, 'Cup a hand round it')]), 200);
+  const start = pass(awake(under([id], [habit(old, 'Strike a match'), habit(old, 'Cup a hand round it')])), 200);
   const to = start.now + 5000;
   let watched = start;
   while (watched.now < to) watched = game.step(watched, { do: 'pass', to: Math.min(to, watched.now + 7) });
@@ -281,7 +345,7 @@ test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same
 test('thirty days away catch up quickly in a later life, whatever its rules are', () => {
   const kept = ['Strike a match', 'Cup a hand round it', 'Feed it tallow'].map((n) => habit(old, n));
   for (const rules of [['echo', 'thanks'], ['children', 'foretold']]) {
-    let life = under(rules, kept);
+    let life = awake(under(rules, kept));
     // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
     for (const next of life.deal.slice(1)) {
       life = pass(life, 30);

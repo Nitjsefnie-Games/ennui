@@ -1,4 +1,4 @@
-import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Pastime, Sample, SenseSpec, Value } from './types.ts';
+import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Value } from './types.ts';
 
 export const MOST_CARDS = 7;
 const SAMPLES = 6;
@@ -53,6 +53,8 @@ export const weary = (life: Life, deed: string): number => {
 
 /** Ennui gained by doing a deed for the nth time. */
 export const tedium = (n: number): number => Math.min(6, n - 1);
+
+export const OPS: Record<Op, string> = { atLeast: 'is at least', under: 'is under', is: 'is', isNot: 'is not' };
 
 export function passes(card: IfCard, seen: Value): boolean {
   switch (card.op) {

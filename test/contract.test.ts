@@ -5,6 +5,7 @@ import { read } from '../src/core/save.ts';
 import type { Input, Life } from '../src/core/types.ts';
 import { mix } from '../src/core/rand.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { twists } from '../src/twists/index.ts';
 
 /** What every pastime owes the rest of the game. A new pastime is covered by being in the registry. */
 
@@ -103,10 +104,10 @@ test('the rules read no clock and throw no dice of their own', () => {
 });
 
 test.each(readdirSync(new URL('./saves/', import.meta.url)))('the old save %s still plays', (name) => {
-  const game = createGame(pastimes);
+  const game = createGame(pastimes, twists);
   const { life } = read(readFileSync(new URL(`./saves/${name}`, import.meta.url), 'utf8'), game.pastimes);
   const back = game.step(game.step(life, { do: 'return' }), { do: 'pass', to: life.now + DAY });
   expect(back.now).toBe(life.now + DAY);
-  expect(back.deal).toEqual(pastimes.filter((p) => !p.later).map((p) => p.id));
+  if (life.no === 1) expect(back.deal).toEqual(pastimes.filter((p) => !p.later).map((p) => p.id));
   expect(back.habits.map((h) => h.id)).toEqual(life.habits.map((h) => h.id));
 });

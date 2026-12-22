@@ -50,6 +50,7 @@ test('a habit nobody had is told from one that was held back', () => {
   const parted = parting(was, now)!;
   expect(parted).toMatchObject({ how: 'freed', h: left.nextHabit, others: false });
   expect(parted.card).toBeUndefined();
+  expect(parted.none).toBeUndefined();
   // The first of the two strikes the match while it can. They part only once it is held back.
   expect(parted.at).toBe(was.calls.find((c) => c.h === match.id && c.card === 1)!.at);
 });

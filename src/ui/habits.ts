@@ -1,15 +1,16 @@
 import { withDraft } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, NATURAL, natureCost, refusal, roomFor, titleOf, UNNAMED } from '../core/habits.ts';
+import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, refusal, roomFor, titleOf, UNNAMED } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
+import { duel, rivalOf, rivals } from './family.ts';
 import type { Session } from './session.ts';
-import { parentOf } from '../twists/children.ts';
+import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { wantsThanks } from '../twists/thanks.ts';
-import { capital, OPS, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
+import { capital, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
 import { sayAsked, sayAskedShort, sayWorth, sayWorthShort, twoStrips, weighAll, type Book } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
@@ -141,12 +142,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => x.replace(/^when /, '').toLowerCase() !== titleOf(game.pastimes, habit).toLowerCase());
     const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
-    return capital(said.join(', ')) + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
+    return capital(said.join(', ')) + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
   };
-  // A parent that rests while its child is tried is spoken of there.
-  const listed = life.habits.filter((x) => x.on || !life.habits.some((c) => parentOf(life, c)?.parent === x));
   const places = [...new Set([own, ...life.deal, ...life.habits.map((x) => x.dos[0]!.p)])]
-    .map((p) => ({ p, all: listed.filter((x) => x.dos[0]!.p === p) })).filter((x) => x.all.length > 0);
+    .map((p) => ({ p, all: life.habits.filter((x) => x.dos[0]!.p === p) })).filter((x) => x.all.length > 0);
   const few = life.habits.length <= FEW;
   const words = newWords(game, session, own);
   const natures = life.habits.filter((x) => x.nature).length;
@@ -172,7 +171,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       cardsHeld(life) + roomFor(life, c.draft) > mind(life) && h('span', { class: 'note' }, 'There is no room for it.'))));
   const old = crowd(life);
   /** What is known of a habit by now, where it is told. */
-  const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement }>();
+  const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; kin: HTMLElement }>();
   const [so, named] = [h('p', {}), h('div', {})];
   const gone = h('section', { class: 'weighed' }, so, named);
   const visit = (id: number) => {
@@ -180,6 +179,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     row.open = true;
     row.scrollIntoView({ block: 'start' });
     row.querySelector('summary')!.focus({ preventScroll: true });
+  };
+  /** Puts the child of a habit beside it, with how the last absence would have gone its way, if it was there. */
+  const akin = (id: number, now?: Book) => {
+    const x = life.habits.find((y) => y.id === id)!;
+    const child = rivalOf(session, x);
+    if (child) rows.get(id)!.kin.replaceChildren(duel(game, session, child, now, redraw));
   };
   /** Says of a habit what the last absence would have been without it, and which card held it back. */
   const weighed = (book: Book, { id }: Pick<Habit, 'id'>) => {
@@ -212,8 +217,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   };
   const book = weighAll(game, session, () => gone.isConnected, (now, x) => {
     for (const y of x ? [x] : now.habits) weighed(now, y);
+    if (x && rows.has(x.id)) akin(x.id, now);
     tellGone(now);
-  }, own);
+  }, own, rivals(session).filter((r) => !r.parent));
   /** Fills in what is known already, once everything is laid out. */
   const known = (el: HTMLElement) => {
     if (book?.habits.some((x) => x.on)) {
@@ -234,7 +240,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
     ...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...all.map((habit) => {
-      const [line, more] = [h('small', { class: 'worth' }), h('div', { class: 'without' })];
+      const [line, more, kin] = [h('small', { class: 'worth' }), h('div', { class: 'without' }), h('div', {})];
       const row: HTMLDetailsElement = h('details', {
         // Of many only one is open, so that nobody rewrites the one above the one they mean.
         class: `habit${habit.on ? '' : ' resting'}`, open: few || unfolded === habit.id, name: few ? undefined : 'habit',
@@ -242,16 +248,18 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
           if (row.open) unfolded = habit.id;
           else if (unfolded === habit.id) unfolded = undefined;
           if (row.open && book) weighed(book, habit);
+          if (row.open) akin(habit.id, book);
         },
       },
       h('summary', {}, h('span', {}, titleOf(game.pastimes, habit), h('small', {}, brief(habit)), line)),
-      athome(life, habit) ? cards(game, life, habit, parentOf(life, habit)?.card ?? (habit.calls.at(-1)?.card || -1)) : h('p', {}, away(habit)),
+      athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
       more,
       h('p', { class: 'note' }, habit.on ? `${tell(habit)} ${sayTurn(game, life, habit)}` : 'Resting.'),
       wantsThanks(life, habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, 'Say thank you'),
         h('span', { class: 'note' }, 'Until somebody does, it lets two of three things pass.')),
-      parentOf(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'back', { which: `h${habit.id}` }) }, `Have “${parentOf(life, habit)!.parent.name}” back`),
-        h('span', { class: 'note' }, 'The marked card is what it does differently.')),
+      before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'back', { which: `h${habit.id}` }) }, `Have “${titleOf(game.pastimes, before(life, habit)!)}” back`),
+        h('span', { class: 'note' }, 'That is how you had written it.')),
+      kin,
       habit.on && habit.calls.some((c) => c.card > 0) && why(game, life, habit),
       canBe(habit) && h('div', { class: 'row' },
         h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`)),
@@ -277,7 +285,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
             button.textContent = 'Really forget it';
           },
         }, 'Forget it')));
-      rows.set(habit.id, { row, line, more });
+      rows.set(habit.id, { row, line, more, kin });
+      akin(habit.id, book);
       return row;
     })]),
     life.habits.length > 0 && h('button', {
