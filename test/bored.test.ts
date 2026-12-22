@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import type { Pastime } from '../src/core/types.ts';
 import { alone, excess, gaps, LIMITS } from './bored.ts';
-import { MANNERS, missing, play } from './player.ts';
+import { MANNERS, missing, play } from './players.ts';
 
 /** Something to answer every ten seconds, something new every so often, and a crack after an hour and a half. */
 const chore = (often: number, crack = 540): Pastime<{ n: number }> => ({

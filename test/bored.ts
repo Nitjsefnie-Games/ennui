@@ -2,7 +2,7 @@ import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { edits, MANNERS, missing, play, wrongs, type Manner, type Run } from './player.ts';
+import { edits, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
