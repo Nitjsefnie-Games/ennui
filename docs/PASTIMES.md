@@ -30,6 +30,8 @@ smallest complete example.
   four times as long, so what takes a time of its own is counted in beats, or in `ctx.now` where a late beat does no harm.
 - **`ctx.here` is when somebody was last there,** looking or doing. What is new waits for them, and what they come back to
   is something to decide. Whoever watches their habits work counts as there, although no hand moves.
+- **`ctx.written` is when a habit was last written.** One that waits for what is already so hears of it only if the pastime
+  signals it once more.
 - **Everything a player can do is a deed,** so everything can be a habit. Only what comes once is
   `handOnly`: following a crack, or a choice that a life offers a single time.
 - **A deed that chooses among things has slots.** The view brings the controls for it; the shared bar only offers to

@@ -84,6 +84,7 @@ export function createGame(list: readonly Pastime[]): Game {
       ctx = {
         get now() { return life.now; },
         get here() { return life.here; },
+        get written() { return life.habits.reduce((at, h) => Math.max(at, h.made), -1); },
         get folded() { return life.pastimes[id]!.folded; },
         get subject() { return subject; },
         get habit() { return actor?.id ?? 0; },
