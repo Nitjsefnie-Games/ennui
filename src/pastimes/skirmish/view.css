@@ -26,7 +26,7 @@
 [data-pastime='skirmish'] > .bar small { font-size: 0.68rem; line-height: 1.1; min-height: 0; max-height: 2.2em; overflow: hidden; }
 /* On a narrow screen five buttons are whole and in sight: the more there are, the smaller they are written. Of more than five, what there is to do comes first. */
 @media (max-width: 40rem) {
-  [data-pastime='skirmish'] > .bar { gap: 4px; padding-inline: 6px; }
+  [data-pastime='skirmish'] > .bar { display: flex; gap: 4px; padding-inline: 6px; }
   [data-pastime='skirmish'] > .bar .deed button { flex: 0 1 auto; max-width: 11rem; min-width: min-content; padding: 0.1em 0.2em; line-height: 1.08; font-size: 0.68rem; }
   [data-pastime='skirmish'] > .bar:is([data-n='1'], [data-n='2']) .deed button { font-size: 1rem; padding-inline: 0.45em; }
   [data-pastime='skirmish'] > .bar[data-n='3'] .deed button { font-size: 0.88rem; padding-inline: 0.4em; }

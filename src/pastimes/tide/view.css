@@ -71,6 +71,7 @@
 @media (max-width: 40rem) {
   [data-pastime='tide'] > .voice p:not(:last-child) { display: none; }
   /* All that there is to press is whole and in sight: the more there is, the smaller it is written. */
+  [data-pastime='tide'] > .bar, [data-pastime='tide'] > .bar .deed { display: flex; }
   [data-pastime='tide'] > .bar { gap: 5px; padding-inline: 6px; }
   [data-pastime='tide'] > .bar .asked .deed { flex: 0 1 auto; }
   [data-pastime='tide'] > .bar .deed button { padding: 0.1em 0.5em; line-height: 1.1; }
