@@ -13,6 +13,9 @@ export const BLANK_COST = 10;
 export const NAGGING = 3;
 /** How many of the last times it was called a habit remembers. */
 const CALLS = 5;
+/** Once nobody has been there for this long, everything goes this many times slower: a month away stays short to live. */
+const DESERTED = 3 * 86_400;
+const SLOWER = 4;
 
 /** Watches a life being lived without having any part in it. */
 export interface Witness {
@@ -50,11 +53,10 @@ export function createGame(list: readonly Pastime[]): Game {
     const gifts = new Map<string, unknown>();
     const unmet = new Map<string, string[]>();
     const heard = new Map<string, Map<string, string>>();
-    let going = opened();
 
     function opened() {
       return life.deal.filter((id) => life.pastimes[id]).map((id) => ({
-        id, place: life.pastimes[id]!, spec: pastimes.get(id)!,
+        id, place: life.pastimes[id]!, spec: pastimes.get(id)!, ctx: ctxOf(id),
       }));
     }
 
@@ -135,6 +137,7 @@ export function createGame(list: readonly Pastime[]): Game {
       contexts.set(id, ctx);
       return ctx;
     };
+    let going = opened();
 
     function open(id: string) {
       const spec = pastimes.get(id)!;
@@ -257,8 +260,9 @@ export function createGame(list: readonly Pastime[]): Game {
         const at = due.place.next;
         if (at > to) break;
         life.now = at;
-        gifts.clear();
-        due.place.next = at + Math.max(1, due.spec.beat(due.place.s, ctxOf(due.id)));
+        if (gifts.size > 0) gifts.clear();
+        const beat = Math.max(1, due.spec.beat(due.place.s, due.ctx));
+        due.place.next = at + (at - life.here > DESERTED ? SLOWER * beat : beat);
         if (queue.length > 0) settle();
       }
       life.now = Math.max(life.now, to);
@@ -272,7 +276,10 @@ export function createGame(list: readonly Pastime[]): Game {
     const r = run(life, witness);
     switch (input.do) {
       case 'pass':
-        if (input.here) life.here = Math.max(life.here, input.to);
+        if (input.here) {
+          wake(life);
+          life.here = Math.max(life.here, input.to);
+        }
         r.pass(input.to);
         break;
       case 'deed': {
@@ -282,6 +289,7 @@ export function createGame(list: readonly Pastime[]): Game {
         const args = input.args ?? {};
         if (!spec || !deed || !place || !deed.can(place.s, args, r.ctxOf(input.p))) return old;
         const id = `${input.p}.${input.key}`;
+        wake(life);
         life.here = life.now;
         const tires = !deed.light && watch(life, spec, input.key, args, r.ctxOf(input.p), place.s);
         r.act(input.p, input.key, args);
@@ -343,6 +351,7 @@ export function createGame(list: readonly Pastime[]): Game {
         }
         break;
       case 'return':
+        wake(life);
         if (life.here <= life.story.from) nag(life, life.story.unanswered);
         closeStory(life);
         // A first life goes on into whatever has been written since it was last played.
@@ -403,6 +412,12 @@ function copy<T>(value: T): T {
   const twin = { ...value };
   for (const key in twin) if (typeof twin[key] === 'object') twin[key] = copy(twin[key]);
   return twin;
+}
+
+/** Whoever comes back after long does not sit through the rest of a slow beat. */
+function wake(life: Life) {
+  if (life.now - life.here <= DESERTED) return;
+  for (const place of Object.values(life.pastimes)) place.next = Math.min(place.next, life.now + 1);
 }
 
 function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unknown): Args[] {
