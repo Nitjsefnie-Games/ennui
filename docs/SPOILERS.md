@@ -22,7 +22,7 @@ capable of ruining your day, at the end.
 | 4 | Tide | shape | A living landscape on a grid: water, silt and reeds under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
 | 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | They have a light of their own, and stand round it as you once stood | Pressure: threats that arrive at the other pastimes |
 | 6 | Statute | legislate | Write laws, in the same cards as Habits, for mortals who read them literally and hunt for loopholes. Then they start to write petitions back in the same cards | A law passes that you did not write | Rules: edits to how other pastimes work |
-| 7 | Cipher | decipher | A generated dead language, learned from inscriptions that have been in the background since the first minute | It is addressed to you, and it is a list of standing orders | Words: you can read what was always on the screen |
+| 7 | Cipher | decipher | A dead language, another in every life, in which whatever is said aloud happens. Later lives only | The wall is addressed to you, and it is a list of standing orders: the habits of your last life | Words: which sign is which, for what was always on the screen |
 | 8 | Understudy | outwit | The opponent runs the habits of your previous life, exactly as you left them. You know every weakness it has, because you wrote it | It is bored too | The choice at the end of a life |
 
 A first life meets five of these, 1 and 2 always among them, and ends at the Understudy. In a player's very first
@@ -236,6 +236,55 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **Pace** in simulated lives: a first at least every four minutes, and the crack between minute 40 and 55. In visits of five minutes twice a
   day it takes three days.
 - **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough.
+
+### 7, Cipher
+
+The other side of the wall of the first pastime: limestone, cut and painted. There is a yard with eight things in it as a
+frieze. What is awake has its colours, what sleeps is bare stone, and what has left is a hollow. Stones come through a slot.
+
+- **The verb** is *say this aloud*. The language is made from the seed of the life: twenty-three signs out of thirty-two, one of six
+  orders for who, does and whom, and the side on which “not” and “many” stand. Whatever is said happens, word for word. A name alone
+  makes its owner look up. A doing without a name is done by everybody. In the wrong order it says something else, and that happens.
+- **The slips.** Under each sign hangs the word that the player takes it for, chosen from what has been seen to happen. Nothing
+  says whether it is right. But the book keeps every row that was said with what came of it, and a changed word changes at once
+  what every old row, the stone in front of the player, their cards and the wall would say.
+- **Working it out.** From the fifth minute on somebody is there before their name is: a bird comes down on the wall, a wind gets
+  in, a cat, a door, the moon, and the stone that comes with each has two signs that nobody knows. The order of the words tells them
+  apart, for whoever has noticed it, or else saying one of them alone. Slips can be hung at any time, from a stone, the wall, the book or one's own
+  words, also under signs of the wall that no stone has had yet. `hint.ts` holds a solver that finds every word from what the page shows of
+  what was said and what came of it, and the tests play it through three dozen languages.
+- **What is new waits.** A stone with a new sign, hand or form on it is left alone by every habit while somebody is there.
+- **Four things to do with a stone:** say it, shelve it (the shelf holds four, and the oldest says itself on the way down), send it
+  back (only what can be read can be refused, and the next ones are cut deeper and want worse things), and later turn it round or read one word on it for another.
+- **The yard** has a few rules of its own: large water puts the fire out unless that is in the air, a strong wind blows it out unless
+  the door is shut, a large fire eats the tree, the cat eats a bird on the ground, a tree without water dries up, and whatever nobody
+  speaks to dozes off and in the end leaves. Without the fire, or the moon where it belongs, nothing can be read, but what is known by
+  heart can still be said.
+- **Orders that stay.** “Not” hangs an order on a nail: the fire may not sleep. “Then” hangs one that waits: each time the fire
+  sleeps, the fire. They are habits in the language itself. After sixteen times a sign falls off, and it says something else.
+- **Hands.** The old one wrote from the other side, so its stones have to be turned round. The small one learns by listening to the
+  player and mixes up two words, and not always the same two. From the middle on, some stones say two things, and a card that only asks
+  about the first lets the second pass.
+- **Habits** are written in the player's own words, so a wrong slip is carried out all night. They read (*if the one it is about is the
+  fire, and what they are to do is sleep*), turn, exchange words, answer, and speak.
+- **Odd things** wait for a few words that put them right in whatever way the player finds: the moon lying in the yard, two fires, a
+  bird too large for its tree, a cat on the wall, somebody small crying behind it when the moon has gone.
+- **Drift:** a card that has said the same two dozen times is not listened to for a day, or until it says something else, the small one mixes up
+  another pair, and the orders on the nails wear out.
+- **Crack:** the wall has been there since the first minute, and fills with the player's words. A third of the way in there is a stone
+  with the sign on it that stands at the head of every stone: saying it makes nobody move, but the player looks up. Then the lines give
+  in one by one, each an order to the player, and each a habit from the life before, by its name. Six can be read by the fire. The seventh
+  shows only by the moon, with the fire asleep: *you do not go*. The wall can be read aloud to the end, or be told that *you go*.
+- **A night** is told by what it was like: nobody knew the word for the fire, or they left one after another, or somebody said the same thing until it
+  was a noise, or it was quiet.
+- **The end** waits for whoever is there: a door in the wall, and nobody goes through it but the player.
+- **Pace** in simulated lives: a first at least every three minutes, the first order on a nail after minute 12, and the crack between minutes 40 and 75, or 100 for
+  whoever lets every other thing go by. In
+  visits of five minutes twice a day it takes three to four days.
+- **What is kept:** a word, whose sign is then the same in the next life, or an order on its nail. Whoever has been here before
+  begins with the first eight words.
+- **Folds into** words: which sign means what in this life. The fire in the yard then turns out to be the candle, so a stone that puts
+  the one to sleep blows out the other.
 
 ## Habits
 
