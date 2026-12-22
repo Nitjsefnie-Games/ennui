@@ -132,6 +132,28 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .weighed .harm button { border: 1px dashed #e8694a; color: #f08a6c; }
 .weighed .good button { border-color: var(--light); color: var(--light); }
+.weighed .row { margin: 8px 0 2px; }
+.asleep { border: 1px dashed var(--edge); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
+.asleep p { margin: 0; }
+.asleep .row { margin: 6px 0 0; }
+.card .lost { color: #9c3a1c; }
+.idle { color: #f08a6c; font-size: 0.92rem; }
+.of { color: var(--dim); }
+/* Several left out at once: each a wide key that stays down, and what comes of it always in sight below. */
+.together h3 { margin: 1em 0 6px; }
+.together .pick { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 5px; padding: 6px 10px; text-align: left; border-left-width: 4px; }
+.together .pick span { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.together .pick::before { content: ''; flex: none; width: 18px; height: 18px; border: 1px solid var(--dim); border-radius: 5px; }
+.together .pick small { display: block; color: var(--dim); font-size: 0.8rem; }
+.together .pick.good { border-left-color: var(--light); }
+.together .pick.harm { border-left: 4px dashed #e8694a; }
+.together .pick[aria-pressed='true'] { background: #0a0705; }
+.together .pick[aria-pressed='true']::before { content: '×'; display: grid; place-items: center; color: var(--light); border-color: var(--light); line-height: 1; }
+.together .pick[aria-pressed='true'] span { opacity: 0.6; }
+.together .foot { border-top: 1px solid var(--edge); }
+/* The words change with every press, and the list above them does not move. */
+.together .sum p { min-height: 4.4em; }
+.sheet:has(.together) { max-height: 97dvh; height: 97dvh; scroll-padding: 66px 0 230px; }
 .each { margin: 12px 0; }
 .each p { margin: 0 0 4px; }
 .why { margin: 0.4em 0; padding-left: 1.2em; }

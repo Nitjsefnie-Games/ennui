@@ -1,4 +1,4 @@
-import { fresh, type Game } from './game.ts';
+import { fresh, type Game, type Witness } from './game.ts';
 import type { Call, DoCard, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
 /** How many looks are taken at an absence while it is lived. */
@@ -34,17 +34,20 @@ export interface Night {
 
 /**
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
- * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe.
+ * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
+ * what is told, and why a card did no good.
  */
-export function* again(game: Game, left: Life, habits: readonly Habit[], to: Tick): Generator<Night, Night> {
+export function* again(game: Game, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>): Generator<Night, Night> {
   const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
-  const witness = {
+  const witness: Witness = {
+    ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     call: (h: Habit, { at, card }: Call, did: readonly DoCard[]) => {
       night.calls.push({ at, h: h.id, card, did });
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
       if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
     },
     tale: (t: Tale) => {
+      also?.tale(t);
       night.told[`${t.p}.${t.kind}`] ??= t;
       if (!game.pastimes.get(t.p)?.tales[t.kind]?.bad) return;
       night.wrongs.push(t);
@@ -175,4 +178,23 @@ export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean;
   if (Math.abs(by) < MOVED) return { better: fewer, mixed: false };
   const better = by > 0 ? 1 : -1;
   return { better, mixed: fewer === -better, p: gains(a, b).reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
+}
+
+/** What is odd about an absence without several habits, held against what it would have been without each of them alone. */
+export type Find = 'amends' | 'spare' | 'gang' | 'nothing' | 'less' | 'missed';
+/**
+ * `alone` is what leaving out each of them comes to, `all` what leaving out all of them does. `h` is the habit it is about, where it
+ * is about one: the one that would do more good alone, or whom it goes worst without.
+ */
+export function oddity(alone: readonly { h: number; better: number; by: number }[], all: { better: number; by: number }): { find: Find; h?: number } | undefined {
+  if (alone.length < 2) return undefined;
+  const [harm, good] = [alone.filter((x) => x.better > 0), alone.filter((x) => x.better < 0)];
+  if (all.better < 0) {
+    if (good.length === 0) return { find: harm.length > 0 ? 'amends' : 'spare' };
+    return harm.length > 0 ? { find: 'missed', h: good.reduce((x, y) => (y.by < x.by ? y : x)).h } : undefined;
+  }
+  if (all.better === 0) return harm.length + good.length > 0 ? { find: 'nothing' } : undefined;
+  if (harm.length === 0) return { find: 'gang' };
+  const best = harm.reduce((x, y) => (y.by > x.by ? y : x));
+  return best.by - all.by >= MOVED ? { find: 'less', h: best.h } : undefined;
 }

@@ -25,6 +25,8 @@ export interface Witness {
   /** `did` are the deeds that could be done, whether or not they did any good. */
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
   tale(t: Tale): void;
+  /** A card of a habit could not be done, or did no good when it was (`tried`). The state is as it is at that moment, and only to be read. */
+  stuck?(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void;
 }
 
 export interface Game {
@@ -345,7 +347,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (done !== undefined) did.push(card);
         const good = done === true;
         wearDown(h, h.ifs.length + i, good);
-        if (!good) call.card = doing.card;
+        if (!good) {
+          call.card = doing.card;
+          witness?.stuck?.(h, doing.card, done === false, life.pastimes[card.p]?.s, ctxOf(card.p));
+        }
       }
       doing.actor = undefined;
       if (did.length > 0) h.done += 1;

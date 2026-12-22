@@ -1091,7 +1091,7 @@ export const statute: Pastime<Statute> = {
           name: 'to',
           options: (s, forHabit) => [
             ...(forHabit ? [{ value: '@why', say: 'their reason' }, { value: '@it', say: 'what they did' }] : []),
-            ...s.words.filter((a) => (speaks(s) || !YOURS.has(a)) && (kindOf(a) !== 'why' || HONEST_WHY.includes(a))).map((value) => ({ value, say: `“${sayWord(value)}”` })),
+            ...s.words.filter((a) => (speaks(s) || !YOURS.has(a)) && (kindOf(a) !== 'why' || (s.can.why && HONEST_WHY.includes(a))) && (kindOf(a) !== 'when' || s.can.when)).map((value) => ({ value, say: `“${sayWord(value)}”` })),
             { value: 'none', say: 'nothing at all' }, ...(s.can.must ? [{ value: 'all:who:grown', say: '“Everybody”' }] : []),
           ],
         },

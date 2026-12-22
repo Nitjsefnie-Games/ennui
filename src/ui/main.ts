@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -18,7 +18,9 @@ import { choosing } from './forget.ts';
 import { Session } from './session.ts';
 import { own, Speaker } from './sound.ts';
 import type { Instance } from './view.ts';
-import { sayDo, sayTime, sayTired, sayWhen } from './words.ts';
+import { together } from './together.ts';
+import { introduced } from './why.ts';
+import { nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 import { sayEach, weighAll } from './worth.ts';
 
 const game = createGame(pastimes, twists);
@@ -135,7 +137,7 @@ function refresh() {
   const asked: { key: string; say: string; note: string; go: () => void }[] = [];
   const offered = (p: string, key: string) => life.pastimes[p] && game.offers(life).find((o) => o.p === p && o.key === key);
   const sad = life.habits.find((x) => wantsThanks(life, x));
-  if (sad) asked.push({ key: 'thank', say: 'Say thank you', note: titleOf(game.pastimes, sad), go: () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }) });
+  if (sad) asked.push({ key: 'thank', say: 'Say thank you', note: nameIn(game, life, sad), go: () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }) });
   if (offered('echo', 'still')) asked.push({ key: 'still', say: 'Hold your hand still', note: `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] })}`, go: () => doDeed('echo', 'still', {}) });
   if (shown === latest && offered('past', 'go')) asked.push({ key: 'go', say: 'Go on without this', note: 'you know how it ends', go: () => doDeed('past', 'go', {}) });
   if (session.ended) asked.push({ key: 'back', say: 'Take it back', note: 'the life before is still warm', go: () => { session.takeBack(); renew(); } });
@@ -186,6 +188,10 @@ function whose() {
   for (const el of voice.querySelectorAll<HTMLElement>('small')) el.hidden = el.dataset.of === shown;
 }
 
+/** A line in the words of its pastime. Whoever is spoken of in one about somewhere else need not be known here. */
+const sayHere = (tale: Tale): string =>
+  (tale.p === shown || game.pastimes.get(tale.p)!.no < 0 ? sayTale(tale, game.pastimes) : introduced(tale, sayTale(tale, game.pastimes)));
+
 /** What has been told after this. */
 function since(tale: Tale | undefined): Tale[] {
   const { lately } = session.life;
@@ -209,7 +215,7 @@ function speak() {
   const next = mine >= 0 ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);
   if (next < 0) return;
   const [tale] = waiting.splice(next, 1);
-  const text = tale ? sayTale(tale, game.pastimes) : '';
+  const text = tale ? sayHere(tale) : '';
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
@@ -283,8 +289,12 @@ function showHabits(at = 0) {
   open('Habits', habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back));
-  }));
+  }, showTogether));
   sheet.scrollTop = at;
+}
+
+function showTogether() {
+  open('Without several of them', together(game, session, shown, () => { showHabits(); refresh(); }));
 }
 
 /**
@@ -333,9 +343,10 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
 }
 
 /** The habit and the card behind a moment, or behind a silence. The card opens the habit where it is to be rewritten. */
-function behind(habit: Habit, card: number, how: string, back: () => void, leave?: () => void): HTMLElement {
+function behind(habit: Habit, card: number, how: string, back: () => void, leave?: () => void, reason?: HTMLElement): HTMLElement {
   return h('div', { class: 'behind' },
     h('p', { class: 'note' }, how),
+    reason,
     h('button', { class: `card ${kindOf(habit, card)}`, onclick: () => edit(habit, card, back, leave) },
       sayCard(game, session.life, habit, card), h('small', {}, 'rewrite it')));
 }
@@ -347,9 +358,9 @@ function tellBehind(tale: Tale, from: number, back: () => void, leave?: () => vo
   if (tale.h === 0) return plain('');
   const habit = session.life.habits.find((x) => x.id === tale.h);
   if (!habit) return plain(' Behind it was a habit you have since forgotten.');
-  if (habit.made > tale.at) return plain(` Behind it was “${habit.name}”, as it was before you rewrote it.`);
+  if (habit.made > tale.at) return plain(` Behind it was “${nameIn(game, session.life, habit)}”, as it was before you rewrote it.`);
   const how = tale.card === 0 ? 'did as it was told.' : tale.card <= habit.ifs.length ? 'was held back by this card.' : 'tried this.';
-  return behind(habit, tale.card, `${at} “${habit.name}” ${how}`, back, leave);
+  return behind(habit, tale.card, `${at} “${nameIn(game, session.life, habit)}” ${how}`, back, leave);
 }
 
 /** Wakes a habit that rests, if there is room for it. */
@@ -377,10 +388,12 @@ interface Unanswered {
   told?: readonly number[];
   back(): void;
   leave?(): void;
+  /** Is given a place for the reason why a habit did no good, which may take a moment to find out. */
+  why?(h: Habit, card: number, at: HTMLElement): void;
 }
 
 /** What kept coming up and was not answered. */
-function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: Unanswered): HTMLElement[] {
+function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, why }: Unanswered): HTMLElement[] {
   const { life } = session;
   return Object.entries(unanswered).sort((a, b) => b[1] - a[1]).flatMap(([name, n]) => {
     const dot = name.indexOf('.');
@@ -393,11 +406,13 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: 
     // Too long ago to know what stopped it, or told already.
     if (!stuck && mine.length > 0 && !mine.some((x) => x.made >= session.night()!.to)) return [];
     if (stuck && told.includes(stuck.id)) return [];
+    const reason = h('p', { class: 'note' });
+    if (stuck && stop(stuck)! > stuck.ifs.length) why?.(stuck, stop(stuck)!, reason);
     return [h('article', {},
       h('p', {}, `${sayWhen(game, when).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
-      stuck ? behind(stuck, stop(stuck)!, `“${stuck.name}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave)
+      stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, reason)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
-          : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${titleOf(game.pastimes, all[0])}” is resting.`), waking(all[0], back))
+          : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, all[0])}” is resting.`), waking(all[0], back))
           : seeTo(draft, back, leave))];
   }).slice(0, 3);
 }
@@ -405,7 +420,8 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back }: 
 function tellStory(story: Story, back: () => void): HTMLElement {
   const night = session.night();
   const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
-  const best = moments(story, opened(session.life).at(-1));
+  const newest = opened(session.life).at(-1);
+  const best = moments(story, newest);
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
     const dot = key.indexOf('.');
     const tale = game.pastimes.get(key.slice(0, dot))?.tales[key.slice(dot + 1)];
@@ -414,23 +430,39 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   }).slice(0, 4);
   // How every place went, also one of which there is no tale. It takes a moment to find out.
   const each = h('div', { class: 'each' });
+  // Of the newest it is told in any case, and first when nothing else is.
+  const [silent, lead] = [!best.some((t) => t.p === newest), h('p', { class: 'lead' }, '…')];
+  const reasons: { h: Habit; card: number; at: HTMLElement }[] = [];
   const kin = story === night && family(game, session);
+  let known = () => {};
   if (kin) {
-    const tell = (book: Parameters<typeof sayEach>[2]) => each.replaceChildren(...sayEach(game, session.life, book));
+    const tell = (book: Parameters<typeof sayEach>[2]) => {
+      const all = sayEach(game, session.life, book);
+      const of = silent ? all.find((x) => x.p === newest) : undefined;
+      if (of) lead.replaceChildren(...of.el.childNodes);
+      lead.hidden = !of;
+      each.replaceChildren(...all.filter((x) => x !== of).map((x) => x.el));
+      for (const { h: x, card, at } of reasons) at.textContent = book.why.mostly(x.id, card) ?? '';
+    };
     const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); kin.tell(now); }, undefined, kin.ways);
-    if (book?.was) tell(book);
-    if (book) kin.tell(book);
+    known = () => {
+      if (book?.was) tell(book);
+      if (book) kin.tell(book);
+    };
   }
-  return h('div', {},
+  const page = h('div', {},
+    kin && silent && lead,
     best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
     ...best.map((tale) => h('article', {},
-      h('p', {}, sayTale(tale, game.pastimes)),
+      h('p', {}, tale.p !== shown && game.pastimes.get(tale.p)!.no > 0 && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), sayHere(tale)),
       tellBehind(tale, story.from, back, story === night ? back : undefined))),
     kin && kin.el,
-    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back }) : []),
+    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
     each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
     story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'));
+  known();
+  return page;
 }
 
 function showStory() {

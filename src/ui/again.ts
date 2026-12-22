@@ -5,7 +5,7 @@ import { livedWith } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
-import { capital, sayDo, sayIf, sayTime } from './words.ts';
+import { capital, nameIn, sayDo, sayIf, sayTime } from './words.ts';
 
 /** Milliseconds of each frame that may go into living. */
 export const BUDGET = 12;
@@ -20,6 +20,12 @@ export interface Trial {
   before?: readonly Habit[] | undefined;
   /** The pastime it is mostly about. */
   p: string;
+  /** What the two that are held against each other are called. */
+  names?: [string, string];
+  /** What there is to say about them, if not only which is better. They are then drawn as the pastime went that decided it. */
+  says?: (was: Night, night: Night) => string;
+  /** The absence as it was, where that is known already. */
+  was?: Night | undefined;
   then?: (night: Night) => void;
 }
 
@@ -29,6 +35,8 @@ export interface Panel {
   sum: HTMLElement;
   /** Lives the last absence again, and says how that went. */
   live(trial: Trial): void;
+  /** Nobody wants to know any more. */
+  stop(): void;
 }
 
 /** What of a night is drawn. */
@@ -78,12 +86,13 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back'))]), verdict, brief && hows, tally);
   let turn = 0;
 
-  function live({ habits, before, p, then }: Trial) {
+  function live({ habits, before, p, names, says: sentence, was: lately, then }: Trial) {
     const mine = ++turn;
     const [left, night] = [session.left, session.night()];
     if (!left || !night) return;
     const known = lived.get(left) ?? new Map<string, Night>();
     lived.set(left, known);
+    if (lately) known.set(livedWith(left.habits), lately);
     const between = before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
     last.el.hidden = !between;
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
@@ -91,7 +100,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const living = new Map(shown.filter((x) => !known.has(x.key)).map((x) => [x.key, again(game, left, x.with, night.to)]));
     el.classList.add('living');
     sum.classList.add('living');
-    if (brief) two.name(between ? 'as you had it' : 'as it was', 'like this');
+    if (brief) two.name(...(names ?? [between ? 'as you had it' : 'as it was', 'like this'] as [string, string]));
     const frame = () => {
       if (mine !== turn || !el.isConnected) return;
       const until = performance.now() + BUDGET;
@@ -114,7 +123,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       el.classList.remove('living');
       sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
-      const how = shown.map((x) => game.pastimes.get(p)?.fares?.say(onAverage(x.night!.fared[p] ?? [])) ?? '');
+      const at = (sentence && judge(nights.at(-2)!, nights.at(-1)!).p) ?? p;
+      if (at !== p) two.draw(nights.slice(-2), at);
+      const how = shown.map((x) => game.pastimes.get(at)?.fares?.say(onAverage(x.night!.fared[at] ?? [])) ?? '');
       shown.forEach((x, i) => { x.row.how.textContent = how[i]!; });
       const [a, b] = nights.slice(-2) as [Night, Night];
       const e = parting(a, b);
@@ -126,14 +137,14 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         hows.textContent = then === so ? so : `Before: ${then} Now: ${so}`;
       } else if (share !== undefined) for (const x of shown.slice(-2)) mark(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
-      verdict.textContent = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, x.name]))));
-      line.textContent = sayVerdict(game, a, b, brief);
+      verdict.textContent = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)]))));
+      line.textContent = sentence ? sentence(a, b) : sayVerdict(game, a, b, brief);
       tally.replaceChildren(count(game, nights));
       then?.(b);
     };
     requestAnimationFrame(frame);
   }
-  return { el, sum, live };
+  return { el, sum, live, stop: () => { turn += 1; } };
 }
 
 function brush(canvas: HTMLCanvasElement) {

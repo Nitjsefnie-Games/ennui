@@ -1,8 +1,17 @@
 import type { Game } from '../core/game.ts';
 import { OPS } from '../core/habits.ts';
-import type { DoCard, IfCard, WhenCard } from '../core/types.ts';
+import type { DoCard, Habit, IfCard, Life, WhenCard } from '../core/types.ts';
+import { titles } from '../core/vary.ts';
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+const called = new WeakMap<Life, ReadonlyMap<number, string>>();
+/** What a habit is called where others are named beside it. A life never changes, so its names are looked for once. */
+export function nameIn(game: Game, life: Life, h: Pick<Habit, 'id' | 'name'>): string {
+  let names = called.get(life);
+  if (!names) called.set(life, (names = titles(game.pastimes, life)));
+  return names.get(h.id) ?? h.name;
+}
 
 export const sayWhen = (game: Game, c: WhenCard): string =>
   `When ${game.pastimes.get(c.p)?.signals[c.key]?.say ?? 'something forgotten happens'}`;
@@ -18,10 +27,15 @@ export const sayIf = (game: Game, c: IfCard): string =>
 export function sayDo(game: Game, c: DoCard, state: unknown): string {
   const deed = game.pastimes.get(c.p)?.deeds[c.key];
   if (!deed) return 'do something forgotten';
-  return deed.say.replace(/\{(\w+)\}/g, (_, name: string) => {
-    const slot = deed.slots?.find((s) => s.name === name);
-    return slot?.options(state, true).find((o) => o.value === c.args[name])?.say ?? '…';
+  const missing: string[] = [];
+  const said = deed.say.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const say = deed.slots?.find((s) => s.name === name)?.options(state, true).find((o) => o.value === c.args[name])?.say;
+    if (say === undefined) missing.push(name);
+    return say ?? '…';
   });
+  // What is not among the choices here may still have a name of its own.
+  const called = missing.length > 0 && deed.called?.(c.args);
+  return called ? called.charAt(0).toLowerCase() + called.slice(1) : said;
 }
 
 export function sayTime(seconds: number): string {

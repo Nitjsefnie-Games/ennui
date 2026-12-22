@@ -49,6 +49,11 @@ smallest complete example.
   hesitate.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
+- **A habit that did nothing says why,** and has it from the pastime without being told. When a deed did no good, that is the tale it told
+  at that moment, if it was a bad one or worth 3 or more. When it could not be done, it is another choice that would have done, or
+  else what its `about` senses saw: name first whatever has to be so. A choice that is not among the `options` for a habit, and
+  can do nothing, is said to be gone, so what has gone may not stay among them, and what cannot be yet is not offered.
+- **In a tale's data a name is a name and nothing else** (`{ who: 'Dov' }`): in a line about somewhere else, people are introduced.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
   up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.

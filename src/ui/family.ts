@@ -60,7 +60,7 @@ export function telling(session: Session, book: Book): Rival[] {
 }
 
 /** Both sides of a night that is better in one thing and worse in another. */
-function sayBoth(game: Game, { up, down, more }: Sides): string {
+export function sayBoth(game: Game, { up, down, more }: Sides): string {
   const by = (all: string[]) => `going by ${all.map((p) => game.pastimes.get(p)!.fares!.by).join(', and by ')}`;
   const n = Math.abs(more);
   const wrong = `${n} ${more > 0 ? 'more' : 'fewer'} ${n === 1 ? 'thing goes' : 'things go'} wrong in it`;
