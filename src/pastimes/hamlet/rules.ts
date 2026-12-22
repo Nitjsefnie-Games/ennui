@@ -1137,6 +1137,8 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
     pick: (s) => s.open.filter((x) => x !== 'edge').reduce((a, b) => (s.people.filter((p) => p.at === b).length < s.people.filter((p) => p.at === a).length ? b : a)),
   },
 };
+/** The signals that are about somebody who can still be told where to stand. */
+const ABOUT_ONE = ['grown', 'quarrel', 'wish', 'strike', 'last', 'cough', 'ending', 'shows'];
 const sayWho = (who: string): string => WHO[who]?.say
   ?? (who.startsWith('@from-') ? `someone from ${PLACE_SAY[who.slice(6) as Place]}` : `someone who ${TRAIT_SAY[who.slice(4) as Trait]}`);
 const sayWhere = (to: string): string => WHERE[to]?.say ?? `at ${PLACE_SAY[to as Place]}`;
@@ -1321,6 +1323,7 @@ export const hamlet: Pastime<Hamlet> = {
       chore: 'telling people where to stand',
       answers: 'grown',
       about: ['wish', 'knows'],
+      starts: (signal = ''): Args => (ABOUT_ONE.includes(signal) ? {} : { who: '@youngest' }),
       slots: [
         {
           name: 'who',

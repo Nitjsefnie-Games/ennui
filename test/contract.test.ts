@@ -83,6 +83,13 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       if (tale.say[0]!.length > 0 && (later.story.counts[`${spec.id}.${kind}`] ?? 0) > 20) expect(tale.many, kind).toBeTruthy();
     for (const deed of Object.values(spec.deeds)) if (deed.answers) expect(spec.signals).toHaveProperty(deed.answers);
   });
+
+  test('what a new habit begins with can be chosen', () => {
+    const { s } = game.begin(1).pastimes[spec.id]!;
+    for (const deed of Object.values(spec.deeds)) for (const signal of [undefined, ...Object.keys(spec.signals)])
+      for (const [slot, value] of Object.entries(deed.starts?.(signal) ?? {}))
+        expect(deed.slots!.find((x) => x.name === slot)!.options(s, true).map((o) => o.value), `${signal} ${slot}`).toContain(value);
+  });
 });
 
 test('the rules read no clock and throw no dice of their own', () => {

@@ -115,11 +115,11 @@ const metOf = (life: Life, kind: string, own: string): { p: string; key: string 
     return { p: name.slice(0, dot), key: name.slice(dot + 1) };
   }).sort((a, b) => Number(b.p === own) - Number(a.p === own));
 
-function firstDo(game: Game, life: Life, at: { p: string; key: string }): DoCard {
+function firstDo(game: Game, life: Life, at: { p: string; key: string }, when: WhenCard): DoCard {
+  const deed = game.pastimes.get(at.p)!.deeds[at.key]!;
   const args: Record<string, string> = {};
-  for (const slot of game.pastimes.get(at.p)!.deeds[at.key]!.slots ?? [])
-    args[slot.name] = slot.options(life.pastimes[at.p]!.s, true)[0]?.value ?? '';
-  return { ...at, args };
+  for (const slot of deed.slots ?? []) args[slot.name] = slot.options(life.pastimes[at.p]!.s, true)[0]?.value ?? '';
+  return { ...at, args: { ...args, ...deed.starts?.(when.p === at.p ? when.key : undefined) } };
 }
 
 function firstIf(game: Game, life: Life, at: { p: string; key: string }): IfCard {
@@ -133,16 +133,17 @@ const handless = (game: Game, life: Life, own: string) =>
 
 const NEW = 'A new habit';
 
-const blank = (game: Game, life: Life, own: string): HabitDraft => ({
-  name: NEW, when: metOf(life, 'signal', own)[0]!, ifs: [], dos: [firstDo(game, life, handless(game, life, own)[0]!)],
-});
+const blank = (game: Game, life: Life, own: string): HabitDraft => {
+  const when = metOf(life, 'signal', own)[0]!;
+  return { name: NEW, when, ifs: [], dos: [firstDo(game, life, handless(game, life, own)[0]!, when)] };
+};
 
 /** The deed a signal asks for, if it asks for any the player knows. With `any`, one that it does not ask for will do. */
 export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): HabitDraft | undefined {
   const known = handless(game, life, when.p).filter((d) => d.p === when.p);
   const deed = known.find((d) => game.pastimes.get(d.p)!.deeds[d.key]!.answers === when.key) ?? (any ? known[0] : undefined);
   if (!deed) return undefined;
-  const dos = [firstDo(game, life, deed)];
+  const dos = [firstDo(game, life, deed, when)];
   return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos };
 }
 
@@ -253,7 +254,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     return h('li', looks('do', c), grip('do', draft.dos, i), 'then ',
       choose(`do${i}`, 'What to do', name(c),
         handless(game, life, own()).map((d) => [name(d), game.pastimes.get(d.p)!.deeds[d.key]!.say.replace(/( ?\{\w+\})+/g, ' …')]),
-        (v) => { draft.dos[i] = firstDo(game, life, split(v)); }),
+        (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }),
       ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]!.s, true).map((o) => [o.value, o.say]),
         (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; })),
@@ -276,7 +277,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
         h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(firstIf(game, life, metOf(life, 'sense', own())[0]!)); draw(); } }, '+ if'),
-        h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(firstDo(game, life, handless(game, life, own())[0]!)); draw(); } }, '+ then')),
+        h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(firstDo(game, life, handless(game, life, own())[0]!, draft.when)); draw(); } }, '+ then')),
       h('p', { class: 'note', role: 'status' }, no || `${cardsIn(draft)} cards.${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''}`),
       night?.el ?? '',
       h('div', { class: 'row foot' },

@@ -35,6 +35,11 @@ export interface DeedSpec<S> {
   /** An order: "trim the wick". `{slot}` is replaced by the chosen option. */
   say: string;
   slots?: readonly SlotSpec<S>[];
+  /**
+   * What a new habit begins with, where the first option of a slot can do nothing about the signal it waits for.
+   * No signal means one of another pastime.
+   */
+  starts?(signal?: string): Args;
   /** What a deed with slots is called by somebody sick of it: “deciding where people stand”. */
   chore?: string;
   /** How often it is done before its first habit can be had: 3 unless it says more, for a deed that is fun for longer. */
