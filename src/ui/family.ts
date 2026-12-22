@@ -1,18 +1,22 @@
 import { titleOf } from '../core/habits.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, HabitDraft } from '../core/types.ts';
-import { before, childOf } from '../twists/children.ts';
+import { before, childOf, likeTheLast } from '../twists/children.ts';
+import { sides, type Sides } from '../core/again.ts';
 import { sayDifference, sayVerdict } from './again.ts';
 import { h } from './dom.ts';
 import { kindOf, sayCard } from './habits.ts';
 import type { Session } from './session.ts';
-import { keyOf, twoStrips, type Book, type Way, type Worth } from './worth.ts';
+import { capital } from './words.ts';
+import { keyOf, twoStrips, type Book, type Way } from './worth.ts';
 
 /** A habit, and somebody of its family who would have done the last absence another way. */
 export interface Rival extends Way {
   name: string;
   /** Whose place the habit has taken. None for a child that has not been let have its way yet. */
   parent?: Habit;
+  /** It asks the same kind of thing as the last one that was answered. */
+  again?: boolean;
 }
 
 /** Whether a habit was there during the last absence, as it is now. */
@@ -20,7 +24,7 @@ const wasThere = (session: Session, x: Habit) => session.left?.habits.some((y) =
 
 export function rivalOf(session: Session, x: Habit): Rival | undefined {
   const child = childOf(session.life, x);
-  return child && { h: x, ifs: child.ifs, dos: child.dos, name: child.name };
+  return child && { h: x, ifs: child.ifs, dos: child.dos, name: child.name, again: likeTheLast(session.life, child) };
 }
 
 /** Everybody who lay awake during the last absence. A parent does so for the first absence that is not its own any more. */
@@ -37,15 +41,32 @@ export function rivals(session: Session): Rival[] {
   });
 }
 
-const rank = ({ better, by }: Worth) => (better > 0 ? 2000 : 0) + Math.abs(by);
-/** Who has something to show for the last absence: whoever did best first, and of those who did worse, whoever did worst. */
+/**
+ * Who has something to show for the last absence. Whoever asks something else than the last one comes first, and then whoever is
+ * hardest to answer, whoever did best, and of those who did worse whoever did worst.
+ */
 export function telling(session: Session, book: Book): Rival[] {
-  const of = (r: Rival) => book.ways.get(keyOf(r));
+  const of = (r: Rival) => book.ways.get(keyOf(r))!;
   return rivals(session).filter((r) => {
     const way = of(r);
     // Who did nothing at all, or came to the same by the morning, has nothing to say, and a parent speaks up only for something better.
-    return !!way && way.worth.better !== 0 && way.night.calls.some((c) => c.h === r.h.id && c.did.length > 0) && (!r.parent || way.worth.better > 0);
-  }).sort((a, b) => Number(!!b.parent) - Number(!!a.parent) || rank(of(b)!.worth) - rank(of(a)!.worth));
+    return way && way.night.calls.some((c) => c.h === r.h.id && c.did.length > 0)
+      && (r.parent ? way.worth.better > 0 : way.worth.better !== 0 || sides(book.was!, way.night).torn > 0);
+  }).map((r) => {
+    const { night, worth } = of(r);
+    const { torn } = sides(book.was!, night);
+    return { r, by: [Number(!!r.parent), Number(!r.again), torn, Number(worth.better > 0), Math.abs(worth.by)] };
+  }).sort((a, b) => b.by.map((x, i) => x - a.by[i]!).find((x) => x !== 0) ?? 0).map((x) => x.r);
+}
+
+/** Both sides of a night that is better in one thing and worse in another. */
+function sayBoth(game: Game, { up, down, more }: Sides): string {
+  const by = (all: string[]) => `going by ${all.map((p) => game.pastimes.get(p)!.fares!.by).join(', and by ')}`;
+  const n = Math.abs(more);
+  const wrong = `${n} ${more > 0 ? 'more' : 'fewer'} ${n === 1 ? 'thing goes' : 'things go'} wrong in it`;
+  const say = up.length > 0 && down.length > 0 ? `${by(up)} it is the better night, and ${by(down)} the worse one.${n > 0 ? ` ${wrong}.` : ''}`
+    : `${by([...up, ...down])} it is the ${up.length > 0 ? 'better' : 'worse'} night, but ${wrong}.`;
+  return capital(say);
 }
 
 /** The cards that are only on one of the two. What the habit has now is crossed out. */
@@ -65,6 +86,9 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
   const tried = book?.ways.get(keyOf(r));
   const [was, way] = tried?.worth.parts ? [book!.was, tried] : [];
   const card = differing(game, session, r);
+  const both = way && sides(was!, way.night);
+  /** Nothing is held out to be pressed where there is something to be said for either. */
+  const lit = (better: number) => both?.torn === 0 && way!.worth.better === better && 'main';
   const send = (key: 'let' | 'back' | 'home', said: string) => () => {
     if (session.send({ do: 'deed', p: 'children', key, args: { which: `h${r.h.id}` } })) done(said);
   };
@@ -76,14 +100,14 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
       : way ? `“${mine}” did as you had written. Its child lay awake beside it, and went through all of it its own way.`
         : `It has a child, “${theirs}”, that would do it another way. ${tried ? 'The last time you were gone it would have come to the same.' : wasThere(session, r.h) && session.night() ? 'It lay awake while you were gone, and is still at it.' : 'It is not allowed to touch anything, and gets to try the next time you are gone.'}`),
     way ? twoStrips(way.worth, r.h.dos[0]!.p, ways, card) : card,
-    way && h('p', {}, sayVerdict(game, was!, way.night, false)),
+    way && h('p', {}, both!.torn > 0 ? sayBoth(game, both!) : sayVerdict(game, was!, way.night, false)),
     h('div', { class: 'row' }, ...(r.parent
-      ? [h('button', { class: 'main', disabled: !offered('home'), onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
-      : [h('button', { class: way && way.worth.better > 0 && 'main', disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
-        h('button', { class: way && way.worth.better < 0 && 'main', onclick: send('back', `“${theirs}” has gone to bed. Everything stays as you wrote it.`) }, 'Send it to bed')]),
+      ? [h('button', { class: lit(1), disabled: !offered('home'), onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
+      : [h('button', { class: lit(1), disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
+        h('button', { class: lit(-1), onclick: send('back', `“${theirs}” has gone to bed. Everything stays as you wrote it.`) }, 'Send it to bed')]),
     !r.parent && !offered('let') && h('span', { class: 'note' }, 'There is no room in your mind for its way.')),
     // What can be done about it comes before how it came about: on a small screen there is room for one of them.
-    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map([[r.h.id, mine]]), big)),
+    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map(way.night.habits.map((x) => [x.id, titleOf(game.pastimes, x)])), big)),
   );
 }
 

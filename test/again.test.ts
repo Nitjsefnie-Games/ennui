@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { again, firstWrong, judge, onAverage, parting, withDraft, type Night } from '../src/core/again.ts';
+import { again, firstWrong, judge, onAverage, parting, sides, withDraft, type Night } from '../src/core/again.ts';
 import { always, BLANK_COST, createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
@@ -114,6 +114,14 @@ test('a night is judged by how it fared, and by what went wrong only when that d
   expect(judge(night(174, 20), night(160, 10))).toEqual({ better: -1, mixed: true, p: 'hamlet' });
   expect(judge(night(160, 10), night(164, 20))).toEqual({ better: -1, mixed: false });
   expect(judge(night(160, 10), night(160, 10))).toEqual({ better: 0, mixed: false });
+});
+
+test('a night that is better in one thing and worse in another has two sides, and one that is only better has not', () => {
+  const night = (ember: number, hamlet: number, wrongs: number): Night => ({ ...was, fared: { ember: [ember], hamlet: [hamlet] }, wrongs: Array(wrongs).fill(was.wrongs[0]) as Night['wrongs'] });
+  const from = night(500, 500, 100);
+  expect(sides(from, night(600, 500, 90))).toEqual({ up: ['ember'], down: [], more: -10, torn: 0 });
+  expect(sides(from, night(600, 480, 100))).toEqual({ up: ['ember'], down: ['hamlet'], more: 0, torn: 20 });
+  expect(sides(from, night(600, 498, 110))).toEqual({ up: ['ember'], down: [], more: 10, torn: 100 });
 });
 
 test('a habit whose every deed was refused has not acted, and what it was asked stays unanswered', () => {

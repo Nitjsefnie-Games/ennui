@@ -145,6 +145,26 @@ const gains = (a: Night, b: Night) =>
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
 const MOVED = 5;
 
+/** What speaks for the second of two nights, and what against it. */
+export interface Sides {
+  /** The pastimes that fare better in it, and those that fare worse. */
+  up: string[];
+  down: string[];
+  /** How many more things go wrong in it. */
+  more: number;
+  /** How hard it is to say which is the better one: 0 when everything speaks for the same, or else what the weaker side comes to, of 1000. */
+  torn: number;
+}
+export function sides(a: Night, b: Night): Sides {
+  const moved = gains(a, b).filter((x) => Math.abs(x.by) >= MOVED);
+  const more = b.wrongs.length - a.wrongs.length;
+  const all = [...moved.map((x) => x.by), (-more * 1000) / Math.max(1, a.wrongs.length)];
+  return {
+    up: moved.filter((x) => x.by > 0).map((x) => x.p), down: moved.filter((x) => x.by < 0).map((x) => x.p), more,
+    torn: Math.min(Math.max(0, ...all), Math.max(0, ...all.map((x) => -x))),
+  };
+}
+
 /**
  * Whether the second of two nights went better (1) or worse (-1), whether as much goes wrong in it as that suggests, and
  * the pastime that decided it, if it was not what went wrong.

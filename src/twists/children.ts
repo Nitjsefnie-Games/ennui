@@ -43,6 +43,8 @@ export interface Children {
   names: Record<string, string>;
   /** Whose place a child has taken, and the cards it did so with. */
   after: Record<string, { parent: number; cards: string }>;
+  /** What kind of child was answered last. */
+  last: string;
   away: boolean;
 }
 
@@ -73,6 +75,10 @@ const parentOf = (life: Life, y: Young) => life.habits.find((h) => h.id === y.pa
 /** The room there is for a child in the place of its parent, which may take none. */
 const roomBy = (life: Life, parent: Habit) => mind(life) - cardsHeld(life) + (parent.nature ? 0 : roomFor(life, parent));
 
+/** Those of one pastime with the same kind of card changed are the same question over again. */
+const kindOf = (y: Young) => `${y.dos[0]!.p} ${y.what}`;
+export const likeTheLast = (life: Life, y: Young): boolean => stateOf(life)?.last === kindOf(y);
+
 /** The child of a habit that waits to be let have its way, or to be sent to bed. */
 export const childOf = (life: Life, h: Habit): Young | undefined =>
   stateOf(life)?.young.find((y) => y.parent === h.id && y.born >= 0 && parentOf(life, y) === h);
@@ -88,7 +94,7 @@ export const children: Twist<Children> = {
   rule: 'Habits have children, and a child is not quite its parent.',
   migrations: { 1: (s, life) => homecoming(s as Old, life) },
 
-  begin: () => ({ lines: {}, young: [], names: {}, after: {}, away: false }),
+  begin: () => ({ lines: {}, young: [], names: {}, after: {}, last: '', away: false }),
 
   may(s, h, ctx) {
     if (settledDown(ctx.mind!.life, h) || h.dos.some((d) => d.p === 'children')) return true;
@@ -149,7 +155,7 @@ export const children: Twist<Children> = {
         const { generation } = s.lines[parent.id]!;
         const child = ctx.mind!.write({ name: y.name, when: parent.when, ifs: y.ifs, dos: y.dos }, parent.id);
         ctx.mind!.rest(parent.id, false);
-        s.young.splice(s.young.indexOf(y), 1);
+        answered(s, y);
         s.lines[child.id] = line(child, generation + 1);
         s.after[child.id] = { parent: parent.id, cards: cardsOf(child) };
         // One that has a name of its own begins a family of its own.
@@ -171,7 +177,7 @@ export const children: Twist<Children> = {
       can: (s, args, ctx) => !!youngOf(s, args.which, ctx),
       act(s, args, ctx) {
         const y = youngOf(s, args.which, ctx)!;
-        s.young.splice(s.young.indexOf(y), 1);
+        answered(s, y);
         refused(s, parentOf(ctx.mind!.life, y)!, y.name, 'bed', ctx);
         return true;
       },
@@ -229,6 +235,11 @@ function grown(which: string | undefined, ctx: Ctx) {
   return parent && (parent.nature || roomFor(life, parent) <= mind(life) - cardsHeld(life) + (child.on ? roomFor(life, child) : 0)) ? { child, parent } : undefined;
 }
 
+function answered(s: Children, y: Young) {
+  s.young.splice(s.young.indexOf(y), 1);
+  s.last = kindOf(y);
+}
+
 /** One more way that the player does not want, and after a few of them it is asked no more. */
 function refused(s: Children, parent: Habit, who: string, how: 'bed' | 'sent', ctx: Ctx) {
   const l = (s.lines[parent.id] ??= line(parent));
@@ -272,7 +283,8 @@ function later(l: Line) {
 
 /** Holds a child that is not born yet against its parent, at a moment when the parent is called. */
 function grow(s: Children, l: Line, h: Habit, y: Young, ctx: Ctx) {
-  if (full(s)) return;
+  // It waits for its like to be answered, so that those who are born ask different things.
+  if (full(s) || s.young.some((x) => x.born >= 0 && kindOf(x) === kindOf(y))) return;
   const { life, pastimes } = ctx.mind!;
   const asked = Object.create(ctx, { habit: { value: h.id } }) as Ctx;
   const mine = wouldDo(pastimes, life, y, asked);
@@ -301,7 +313,7 @@ interface Old {
 
 /** Every parent has its place again, unless the player has laid the child that had it to rest. Nothing goes that a player has written. */
 function homecoming({ lines, names }: Old, life: Life): Children {
-  const s: Children = { lines: {}, young: [], names: {}, after: {}, away: false };
+  const s: Children = { lines: {}, young: [], names: {}, after: {}, last: '', away: false };
   const wrote = (h: Habit) => !names[h.id] || lines[h.id]?.made !== h.made || lines[h.id]!.born < 2;
   for (const child of life.habits.filter((h) => !wrote(h))) {
     const parent = life.habits.find((h) => h.id === lines[child.id]!.parent);
