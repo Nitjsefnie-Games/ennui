@@ -194,18 +194,15 @@ function decisions(game: Game, life: Life): Set<string> {
 }
 
 export interface Until {
-  deal?: readonly string[];
   /** Stops once this many seconds of attention have gone by without a first. */
   gap?: number;
   /** Stops at this moment of the life. */
   now?: Tick;
-  done?(life: Life): boolean;
 }
 
 /** Plays a life until its last pastime has folded, or until it is told to stop. */
-export function play(game: Game, manner: Manner, start: Life | number, until: Until = {}): Run {
-  let life = typeof start === 'number' ? game.begin(start, until.deal) : start;
-  const seed = life.seed;
+export function play(game: Game, manner: Manner, seed: number, until: Until = {}): Run {
+  let life = game.begin(seed);
   const run: Run = { life, attention: 0, firsts: [], doings: [], returns: [], undone: [], spans: {}, before: {} };
   let known = 0;
   let fresh = 0;
@@ -410,7 +407,7 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
   look();
   run.spans[newest()] = { from: 0 };
   const over = () => until.now === undefined && life.pastimes[life.deal.at(-1)!]?.folded;
-  while (!over() && !until.done?.(life)) {
+  while (!over()) {
     if (run.attention - fresh >= (until.gap ?? Infinity) || life.now >= (until.now ?? Infinity)) break;
     const acted = act();
     if (manner.visit || manner.leaves) weigh();
