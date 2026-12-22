@@ -1,4 +1,4 @@
-import { DEEP, OURS, type Figure, type Turn } from './fight.ts';
+import { DEEP, MIDDLE, OURS, type Figure, type Turn } from './fight.ts';
 import { ACT_SAY, BENT_SAY, DID, SIDES } from './words.ts';
 
 export interface Cause {
@@ -33,7 +33,25 @@ export function causeOf(frames: readonly Figure[][], turns: readonly Turn[], sea
       say: `${name(by)} ${floor}, and was ${end === 'rolled' ? 'rolled' : 'pushed'} into it${behind ? ' by two of them, one behind the other' : ''}.` };
   }
   const foe = by - n;
-  if (end === 'shot') return { foe, say: 'Nobody stood between the shoe and the candle.' };
+  if (end === 'shot') {
+    // Candle and shoe are in one line, so it is about who was in it, and who nearly was.
+    const now = frames.at(-1)!;
+    const from = now[by]!.y;
+    const ours = seats.map((_, i) => i).filter((i) => !now[i]!.gone);
+    const under = ours.find((i) => now[i]!.x === MIDDLE && now[i]!.y > from && (now[i]!.down > 0 || now[i]!.low));
+    if (under !== undefined) {
+      const hit = !now[under]!.low && turns.findLast((t) => t.to === under && t.who !== under && t.fate === 'hit');
+      return { ...card(under), foe, say: hit ? `One shoe hit ${name(under)}. The next one went over ${name(under)}, and hit the candle.` : `The shoe went over ${name(under)}, who was ${now[under]!.low ? 'lying down' : 'on the floor'}.` };
+    }
+    const past = ours.find((i) => now[i]!.x === MIDDLE && now[i]!.y < from);
+    if (past !== undefined) return { ...card(past), foe, say: `It had got past ${name(past)} before it threw the shoe.` };
+    const left = seats.findIndex((_, i) => frames[0]![i]!.x === MIDDLE && frames[0]![i]!.y > from);
+    if (left >= 0) return { ...card(left), foe, say: `${name(left)} had stood in the way of the shoe, and did not any more when it came.` };
+    const next = ours.toSorted((a, b) => Math.abs(now[a]!.x - MIDDLE) - Math.abs(now[b]!.x - MIDDLE))[0];
+    if (next === undefined) return { foe, say: 'The shoe came straight down the middle, and nobody was left to mind.' };
+    const off = now[next]!.x - MIDDLE;
+    return { foe, say: `The shoe came straight down the middle. ${name(next)} was ${Math.abs(off) === 1 ? 'one step' : 'two steps'} too far to the ${off < 0 ? 'left' : 'right'}.` };
+  }
   const way = new Set(frames.filter((f) => f[by]!.y >= OURS).map((f) => f[by]!.x));
   const side = (i: number) => frames.at(-1)![i]!.x;
   // Whoever stood where it came through, and does not any more: it may have been another one who saw to that.
