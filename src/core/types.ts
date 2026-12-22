@@ -117,6 +117,8 @@ export interface Ctx {
   readonly now: Tick;
   /** When somebody was last there, whether or not they did anything. */
   readonly here: Tick;
+  /** When a habit was last written, or -1 while there is none: one that waits for what is already so has to be told of it. */
+  readonly written: Tick;
   /** True once the pastime has become a working part of the next one. */
   readonly folded: boolean;
   /** What the signal being answered was about, such as a person's id. */

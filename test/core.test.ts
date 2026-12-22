@@ -43,6 +43,17 @@ test('a pastime can tell whether somebody is there', () => {
   expect(here()).toBe(70);
 });
 
+test('a pastime can tell when a habit was last written', () => {
+  let life: Life = { ...game.begin(1), now: 50, ennui: 100, firsts: { 'signal:ember.smoke': 0, 'deed:ember.trim': 0 } };
+  const written = () => game.look(life, 'ember').written;
+  expect(written()).toBe(-1);
+  const habit = { name: 'x', when: { p: 'ember', key: 'smoke' }, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }] };
+  life = game.step(life, { do: 'write', habit });
+  expect(written()).toBe(50);
+  life = game.step({ ...life, now: 60 }, { do: 'write', habit: { ...habit, id: life.habits[0]!.id } });
+  expect(written()).toBe(60);
+});
+
 test('thirty days away catch up quickly, with everything open', () => {
   let start = playsWell(game, game.begin(3), 1500);
   // Nobody plays that long for a test: each finished pastime opens the next, and is then taken for unfinished again.
