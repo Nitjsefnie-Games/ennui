@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
-import { bazaar, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { bazaar, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 
 const game = createGame([bazaar] as unknown as Pastime[]);
@@ -14,6 +14,7 @@ function table(kinds: Kind[], change: (s: Bazaar) => void = () => {}): Life {
   const s = at(life);
   s.table = [0, 1, 2, 3, 4].map((i) => (kinds[i] ? { kind: kinds[i], since: s.n } : null));
   s.swaps = 10;
+  s.next = 100;
   s.guests = [];
   change(s);
   return life;
@@ -38,7 +39,7 @@ test('nobody takes what they did not come for', () => {
 });
 
 test('whoever sits down takes everything at once, and one thing does not count twice', () => {
-  const sits = (s: Bazaar) => s.sitters.push({ id: 80, key: 'home', name: 'Bram', road: 'village', wants: ['blanket', 'holds'], till: 0, ready: false });
+  const sits = (s: Bazaar) => s.sitters.push({ id: 80, key: 'home', name: 'Bram', road: 'village', since: -99, seen: false, wants: ['blanket', 'holds'], till: 0, ready: false });
   const hand = { do: 'deed', p: 'bazaar', key: 'hand', args: { who: 's80' } } as const;
   const short = table(['blanket', 'egg'], sits);
   expect(game.step(short, hand)).toBe(short);
@@ -60,7 +61,7 @@ test('a table that nobody wants anything from still ends up with a button', () =
 
 test('what somebody sits waiting for is not spare', () => {
   const life = table(['ring'], (s) => {
-    s.sitters.push({ id: 80, key: 'cow', name: 'Bram', road: 'village', wants: ['ring'], till: 0, ready: true });
+    s.sitters.push({ id: 80, key: 'cow', name: 'Bram', road: 'village', since: -99, seen: false, wants: ['ring'], till: 0, ready: true });
     s.past['home-sits'] = 0;
     stands('egg', 'bright')(s);
   });
@@ -77,7 +78,7 @@ test('everything that can happen to a thing or a visitor has words', () => {
 });
 
 const jars = (key: 'jar1' | 'jar3') => (s: Bazaar) => {
-  s.sitters.push({ id: 80, key, name: 'The one with wet shoes', road: 'village', wants: [...STORY[key].wants], till: 0, ready: false });
+  s.sitters.push({ id: 80, key, name: 'The one with wet shoes', road: 'village', since: -99, seen: false, wants: [...STORY[key].wants], till: 0, ready: false });
   s.past = { ...s.past, 'town': 0, [`sits-${key}`]: -9999, 'cow-sits': 0, 'home-sits': 0, home: 0, cow: 0 };
 };
 
@@ -145,4 +146,67 @@ test('nobody who has been buried goes on standing at the table', () => {
   expect(later(0)).toContain('Oda');
   expect(later(1)).toContain('Oda’s eldest');
   expect(later(1)).not.toContain('Oda');
+});
+
+test('three people who all want what is not to be had do not stand there for long', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    let life = structuredClone(table(['egg'], (s) => { for (const id of [90, 91, 92]) stands('wool', 'sharp', id)(s); }));
+    life.seed = seed;
+    const some = () => at(life).guests.some((g) => served(at(life), g));
+    let waited = 0;
+    for (; waited < 60 && !some(); waited += 4) life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
+    expect(waited).toBeLessThanOrEqual(24);
+  }
+});
+
+test('those who are called to bring something bring it, and name a thing on the table for it', () => {
+  let life = table(['egg'], (s) => { s.past.voice = 0; s.roads = ['village', 'hills']; });
+  life = game.step(life, { do: 'deed', p: 'bazaar', key: 'cry', args: { how: 'bring', what: 'loud' } });
+  const came = new Map<number, Bazaar['guests'][number]>();
+  for (let i = 0; i < 40; i++) {
+    life = structuredClone(game.step(life, { do: 'pass', to: life.now + 4, here: true }));
+    for (const g of at(life).guests) if (at(life).how === 'bring' && !came.has(g.id)) came.set(g.id, g);
+    if (at(life).cries === 0) break;
+    at(life).guests = [];
+  }
+  const loud = [...came.values()].filter((g) => g.has !== '' && GOODS[g.has].is.includes('loud'));
+  expect(loud.length).toBeGreaterThanOrEqual(3);
+  expect(loud.some((g) => g.want === 'egg')).toBe(true);
+});
+
+test('what is left on the road is brought back by somebody who will take anything', () => {
+  let life = table(['smell', 'egg'], (s) => { s.past.drop = 0; });
+  life = game.step(life, { do: 'deed', p: 'bazaar', key: 'drop', args: { what: 'smell' } });
+  expect(lies(life)).toEqual(['egg']);
+  const back = () => at(life).guests.find((g) => g.has === 'smell');
+  for (let i = 0; i < 80 && !back(); i++) life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
+  expect(back()).toMatchObject({ want: 'any' });
+});
+
+test('nobody who comes for the first time wants what they have brought themselves', () => {
+  let life = game.begin(7);
+  for (let i = 0; i < 1500; i++) {
+    life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
+    const offer = game.offers(life).find((o) => o.key === 'swap');
+    if (offer) life = game.step(life, { do: 'deed', ...offer });
+    // Those who come back have a story to say why.
+    for (const g of at(life).guests.filter((x) => x.because === '')) for (const own of [g.has, g.more])
+      if (own !== '' && g.want !== 'any') expect(own === g.want || GOODS[own].is.includes(g.want as never), `${g.name}: ${own}, ${g.want}`).toBe(false);
+  }
+});
+
+test('a card says a stored value in the words it was chosen by', () => {
+  const { has, want } = bazaar.senses;
+  for (const sense of [has!, want!]) for (const { value, say } of sense.options!(at(table(['egg'])))) expect(sense.show!(value)).toBe(say);
+});
+
+test('a road that is always asked for the same thing runs out of it for a while', () => {
+  let life = table(['egg', 'wool'], (s) => { s.past.voice = 0; s.roads = ['village', 'hills']; });
+  const cry = { do: 'deed', p: 'bazaar', key: 'cry', args: { how: 'bring', what: 'loud' } } as const;
+  for (let i = 0; i < 200 && at(life).doubt === ''; i++) {
+    life = structuredClone(game.step(game.step(life, cry), { do: 'pass', to: life.now + 4, here: true }));
+    at(life).guests = [];
+  }
+  expect(at(life).doubt).toBe('loud');
+  expect(game.step(life, cry)).toBe(life);
 });

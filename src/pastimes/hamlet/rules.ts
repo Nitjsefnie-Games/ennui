@@ -219,6 +219,8 @@ export const grown = (s: Hamlet, p: Person): boolean => age(s, p) >= GROWN;
 export const season = (day: number): number => Math.floor((day % YEAR) / 6);
 const able = (s: Hamlet, p: Person) =>
   grown(s, p) && p.hurt <= s.day && p.ill <= s.day && !p.sulks && p.trait !== 'goat' && p.wish !== 'edge';
+/** Whether this is the goat, and it is at some other pastime. Nothing else ever hurts it. */
+export const elsewhere = (s: Hamlet, p: Person): boolean => p.trait === 'goat' && p.hurt > s.day;
 export function goatAt(s: Hamlet): Place | '' {
   for (const p of s.people) if (p.trait === 'goat') return p.at;
   return '';
@@ -1222,6 +1224,9 @@ export const hamlet: Pastime<Hamlet> = {
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
     s.day += 1;
+    // It cannot be in two places. While it is elsewhere it is here only as somebody who cannot be moved.
+    const roamer = s.people.find((p) => p.trait === 'goat');
+    if (roamer && ctx.world('goat', false)) [roamer.at, roamer.hurt] = ['', s.day + 1];
     if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= LOOKING)) reveal(s, ctx, s.waits, find(s, s.holder));
     if (s.waits === '' && (watched(s, ctx) || s.story - s.seen < UNSEEN)) s.story += 1;
     if (watched(s, ctx)) s.seen = s.story;
@@ -1432,7 +1437,7 @@ export const hamlet: Pastime<Hamlet> = {
       s.soil = Math.min(1000, s.soil + 300);
       ctx.tell('leave-wood', 6);
     }, (s) => { s.fuel -= 100; }),
-    'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat'), (s, ctx) => {
+    'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), (s, ctx) => {
       s.people.find((p) => p.trait === 'goat')!.at = '';
       s.grain = Math.min(FULL, s.grain + 50);
       ctx.tell('leave-goat', 6);

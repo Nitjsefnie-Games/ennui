@@ -99,7 +99,8 @@ export interface Errand {
 export const STORY = {
   cow: { wants: ['ring'], pays: ['cow'] },
   home: { wants: ['blanket', 'holds'], pays: [] },
-  voice: { wants: ['honey', 'loud'], pays: [] },
+  voice: { wants: ['sweet'], pays: [] },
+  book: { wants: ['letter', 'sharp'], pays: [] },
   post: { wants: ['sharp', 'old', 'holds'], pays: [] },
   jar1: { wants: ['mud'], pays: ['goose', 'ring'] },
   jar2: { wants: ['mud', 'jar'], pays: ['honey', 'coat'] },

@@ -1,6 +1,6 @@
 import type { Hint } from '../hint.ts';
-import { GOODS, KINDS, type Kind, type Want } from './goods.ts';
-import { complete, doubted, fits, kept, type Bazaar } from './rules.ts';
+import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
+import { complete, debtors, doubted, fits, kept, type Bazaar } from './rules.ts';
 
 /** How much each kind of thing is worth to somebody who knows what comes of what: most to whoever sits, less with each step away. */
 function worth(s: Bazaar): Record<string, number> {
@@ -24,10 +24,18 @@ export const hint: Hint<Bazaar> = {
     if (s.caravan.length > 0 && s.table.includes(null)) return { key: 'pick', args: { what: s.caravan[0]! } };
     if (s.waits !== '') return { key: 'look' };
     if (s.past.jar3 !== undefined && call === undefined) return { key: 'follow' };
+    const junk = s.table.find((x) => x && (GOODS[x.kind].is.length === 0 || x.kind === s.dud) && !s.sitters.some((q) => q.wants.includes(x.kind)));
+    if (junk && s.past.drop !== undefined && !s.table.includes(null)) return { key: 'drop', args: { what: junk.kind } };
     if (s.past.voice !== undefined && s.cries === 0) {
+      // Whoever sits lacks something: that is what to ask for.
+      const lacks = s.sitters.flatMap((x) => x.wants).filter((q) => !s.table.some((x) => x && fits(s, x.kind, q)))
+        .flatMap((q) => (q in GOODS ? GOODS[q as Kind].is : [q as Quality]));
+      const call = lacks.find((q) => !doubted(s, q));
+      if (call) return { key: 'cry', args: { how: 'bring', what: call } };
       const lying = s.table.find((t, i) => t && !kept(s, i) && GOODS[t.kind].is.length > 0);
-      if (lying && !doubted(s, GOODS[lying.kind].is[0]!)) return { key: 'cry', args: { what: GOODS[lying.kind].is[0]! } };
+      if (lying && !doubted(s, GOODS[lying.kind].is[0]!)) return { key: 'cry', args: { how: 'want', what: GOODS[lying.kind].is[0]! } };
     }
+    if (s.past.book !== undefined && s.table.includes(null) && debtors(s)[0]) return { key: 'remind', args: { who: `d${debtors(s)[0]!.id}` } };
     const wantsMud = s.sitters.some((x) => x.wants.includes('mud'));
     if (s.past.post !== undefined && wantsMud && s.post !== 'sea' && s.shut !== 'sea') return { key: 'turn', args: { road: 'sea' } };
     const w = worth(s);

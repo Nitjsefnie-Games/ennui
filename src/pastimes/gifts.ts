@@ -17,4 +17,6 @@ export interface Gifts {
   wanted: string;
   /** 0 … 1000: how well the road there speaks of whoever keeps the table. */
   word: number;
+  /** Whether the goat is there, and so nowhere else. */
+  goat: boolean;
 }

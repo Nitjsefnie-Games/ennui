@@ -94,15 +94,21 @@ the daylight is still the candle.
   out). There are thirty-odd things, and what comes of each is learnt once and then written down. People are the machine, and
   the player decides what goes in. The list is in `goods.ts`.
 - **Those who sit down** want several things at once, all on the table together. The first has a cow and needs a ring: a
-  button becomes a cow in about seven swaps. The second has been living under the table, and leaves that place to you. Then two
-  who cannot stand each other: one leaves you their voice, so you can call out for those who want something, the other a
-  signpost that turns, so you choose which road people come by. Whoever is not served first goes away offended.
+  button becomes a cow in about seven swaps. The second leaves you their voice, which has to be there by minute eleven: with it
+  you call for people who bring something, and who then name what they want for it, or for people who want something. A third
+  has been living under the table, and leaves that place to you. Then two who cannot stand each other: one leaves a signpost
+  that turns, so you choose which road people come by, the other the book of who owes you. Those who are reminded pay at once,
+  and less. Whoever is not served first goes away offended.
+- **Never stuck.** Of those who stand there, one can always be served as long as the table holds anything of use, and when none
+  can be, one of them soon gives up. A call for the same thing three times over empties the road of it for a while.
+- **The edge of the table.** Anything can be left on the road. Somebody finds it, brings it back and will take anything for
+  their trouble: junk is moved on, not destroyed.
 - **Dust on the road.** Whatever is new waits until a hand looks up. The roads open one after another: hills, sea, town.
 - **Wants have causes.** A dark candle makes everyone want a candle, a death flowers. What lies long is talked about, and the
   one who comes for exactly that brings two things. An empty place makes people want what was there. Ten errands (a duel, a
   ghost, a king) each change what the road wants for a while, some minutes after they are done.
-- **Favours:** some bring nothing. They or their eldest return later with something good and take anything at all, which is
-  the only way to be rid of the goat.
+- **Favours:** some bring nothing. They or their eldest return some minutes later with something good and take anything at all,
+  the goat included. Only the buried come back as ghosts, and the goat is never in the village and on the table at once.
 - **Things live together badly:** cats and fish, geese and bread, hens and grain. Hens lay and cows give milk while there is
   room. Fish turns, milk becomes cheese, and the goat, who is back, eats what it likes.
 - **Habits** are links: *when someone stops, give grain to whoever brings wool.* A set of them is a chain. Broader words come
@@ -110,7 +116,9 @@ the daylight is still the candle.
 - **Failing:** somebody invents money. Everyone takes it for four minutes, then somebody asks what it is for.
 - **Drift:** fashions change (nobody takes what is out, except one crank), roads close, and nobody believes a voice that calls
   people to an empty table.
-- **After an absence** the caravan has been, and has left three things. One may be kept.
+- **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
+  the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.
+- **Lines** about everyday things are told once, once more in other words, and are then only counted.
 - **Crack:** somebody with wet shoes pays far too much for jars of muddy water. An empty jar that goes home by the sea comes
   back full of it. On the third visit the mud in both jars settles into the same line, and the footprints lead down the sea road.
 - **Pace** in simulated lives: a first every two minutes or less to minute 45, rarely more than five without one after that,
