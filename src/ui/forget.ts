@@ -88,7 +88,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     const el = known && [...tiles].find(([k]) => k.kind === 'habit' && k.key === id)?.[1].querySelector('.without');
     const habit = life.habits.find((x) => String(x.id) === id);
     if (!known || !el || !habit) return;
-    el.replaceChildren(h('p', {}, sayWorth(game, habit, known)), ...(known.better === 0 ? [] : [twoStrips(known, habit.dos[0]!.p)]));
+    el.replaceChildren(h('p', {}, sayWorth(game, habit, known)), ...(known.better === 0 ? [] : [twoStrips(known)]));
   }
 
   function show() {

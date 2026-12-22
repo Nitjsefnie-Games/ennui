@@ -1371,11 +1371,11 @@ export const hamlet: Pastime<Hamlet> = {
     light: { say: 'their sky', read: (_, ctx) => ctx.world('light', 700), steps: [150, 400, 600, 800], show: (v) => ({ 150: 'dusk', 400: 'grey', 600: 'fair', 800: 'bright' })[Number(v)] ?? String(v) },
     wish: {
       say: 'the mood of the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p && p.at !== p.wish ? 'unhappy' : 'content'; },
-      options: () => [{ value: 'unhappy', say: 'unhappy where they are' }, { value: 'content', say: 'content' }],
+      show: (v) => (v === 'unhappy' ? 'unhappy where they are' : 'content'), options: () => [{ value: 'unhappy', say: 'unhappy where they are' }, { value: 'content', say: 'content' }],
     },
     knows: {
       say: 'the head of the one it is about', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
-      options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
+      show: (v) => (v === 'something' ? 'full of something' : 'empty'), options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
     },
     people: { say: 'how many people there are', read: (s) => s.people.filter((p) => p.trait !== 'goat').length, steps: [4, 6, 8, 10, 12, 15, 18] },
     rarest: {
@@ -1383,7 +1383,7 @@ export const hamlet: Pastime<Hamlet> = {
       read: (s) => Math.min(...FINDINGS.filter((f) => s.found[f.craft] !== undefined).map((f) => s.people.filter((p) => p.knows & f.bit).length), 20),
       steps: [1, 2, 3, 4],
     },
-    gave: { say: 'what was last left on the post', read: (s) => s.gave, options: () => GIFTS },
+    gave: { say: 'what was last left on the post', read: (s) => s.gave, show: (v) => GIFTS.find((o) => o.value === v)?.say ?? 'nothing', options: () => GIFTS },
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
       say: WAY[t], read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),

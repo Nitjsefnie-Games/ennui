@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { sayBoth } from './family.ts';
 import type { Session } from './session.ts';
 import { nameIn } from './words.ts';
-import { weighAll, type Book, type Worth } from './worth.ts';
+import { sayWhere, weighAll, type Book, type Worth } from './worth.ts';
 
 /** Which habits are left out of the last absence together, for as long as it is the last. */
 const marked = new WeakMap<Life, Set<number>>();
@@ -16,18 +16,20 @@ const marked = new WeakMap<Life, Set<number>>();
 export const spared = (session: Session): Habit[] =>
   session.life.habits.filter((x) => x.on && !x.nature && session.left?.habits.some((y) => y.id === x.id && y.on));
 
-/** Those that were laid to rest together, and the one press that wakes them. */
+/** Those that were laid to rest together, and for each such lot the one press that wakes them. */
 export function asleep(game: Game, session: Session, redraw: () => void): HTMLElement | false {
   const { life } = session;
-  const all = session.asleep();
-  if (all.length === 0) return false;
-  let room = mind(life) - cardsHeld(life);
-  let fit = 0;
-  for (const x of all) if (roomFor(life, x) <= room) [room, fit] = [room - roomFor(life, x), fit + 1];
-  const said = all.length === 1 ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`;
-  return h('section', { class: 'asleep' }, h('p', {}, said),
-    h('div', { class: 'row' }, h('button', { disabled: fit === 0, onclick: () => { session.wake(); redraw(); } }, all.length === 1 ? 'Wake it again' : fit < all.length && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again'),
-      fit < all.length && h('span', { class: 'note' }, fit === 0 ? 'There is no room in your mind for any of them.' : 'There is no room in your mind for the others.')));
+  const lots = session.asleep();
+  if (lots.length === 0) return false;
+  return h('section', { class: 'asleep' }, ...lots.map((all) => {
+    let room = mind(life) - cardsHeld(life);
+    let fit = 0;
+    for (const x of all) if (roomFor(life, x) <= room) [room, fit] = [room - roomFor(life, x), fit + 1];
+    const [one, some] = [all.length === 1, fit < all.length];
+    return h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
+      h('div', { class: 'row' }, h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again'),
+        some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
+  }));
 }
 
 const them = (n: number) => (n === 1 ? 'it' : 'them');
@@ -36,7 +38,7 @@ const them = (n: number) => (n === 1 ? 'it' : 'them');
 export function sayTogether(game: Game, life: Life, was: Night, night: Night, ids: readonly number[], alone: ReadonlyMap<number, Worth>): string {
   if (!parting(was, night)) return 'The same night, to the second.';
   const both = sides(was, night);
-  const said = both.torn > 0 ? sayBoth(game, both) : sayVerdict(game, was, night, false);
+  const said = both.torn > 0 ? sayBoth(game, both) : sayVerdict(game, was, night);
   const each = ids.flatMap((id) => { const w = alone.get(id); return w ? [{ h: id, better: w.better, by: w.by }] : []; });
   const odd = each.length === ids.length ? oddity(each, { better: judge(was, night).better, by: gain(was, night) }) : undefined;
   const x = odd?.h !== undefined && life.habits.find((y) => y.id === odd.h);
@@ -70,12 +72,12 @@ export function together(game: Game, session: Session, own: string, back: () => 
 
   const better = (id: number) => book?.worth.get(id)?.better;
   const harmful = () => all.filter((x) => better(x.id) === 1).map((x) => x.id);
-  const say = ({ id }: Habit) => {
-    const w = book?.worth.get(id);
+  const say = (x: Habit) => {
+    const w = book?.worth.get(x.id);
     if (!w) return 'still to be gone through';
     if (w.better === 0) return 'the same without it';
     const n = Math.abs(w.more);
-    return `${w.better > 0 ? 'better' : 'worse'} without it${n > 0 ? `, ${n} ${w.more > 0 ? 'more' : 'fewer'} ${n === 1 ? 'thing goes' : 'things go'} wrong` : ''}`;
+    return `${w.better > 0 ? 'better' : 'worse'} without it${sayWhere(game, x, w)}${n > 0 ? `, ${n} ${w.more > 0 ? 'more' : 'fewer'} ${n === 1 ? 'thing goes' : 'things go'} wrong` : ''}`;
   };
   const tell = (x: Habit) => {
     const { el, line } = rows.get(x.id)!;

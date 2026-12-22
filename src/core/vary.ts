@@ -1,5 +1,5 @@
 import { nameOf, OPS, passes, titleOf } from './habits.ts';
-import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Pastime } from './types.ts';
+import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
 export interface Variant {
   /** What is different, for whoever reads the boredom test. */
@@ -42,14 +42,15 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
 function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft): string[] {
   const only = <T>(mine: readonly T[], others: readonly T[]) => mine.filter((c) => !others.some((x) => JSON.stringify(x) === JSON.stringify(c)));
   const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
-  const say = (c: IfCard) =>
-    `if ${spec(c).say} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? spec(c).options?.(life.pastimes[c.p]?.s).find((o) => o.value === c.v)?.say ?? c.v}`;
+  // A habit that was kept may be about a pastime that has not opened, and there is nothing to choose from there.
+  const chosen = (p: string, v: unknown, options?: (s: unknown) => readonly Option[]) => (life.pastimes[p] ? options?.(life.pastimes[p].s).find((o) => o.value === v)?.say : undefined);
+  const say = (c: IfCard) => `if ${spec(c).say} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? chosen(c.p, c.v, spec(c).options) ?? c.v}`;
   const [more, less] = [only(now.ifs, old.ifs), only(old.ifs, now.ifs)];
   const deeds = only(now.dos, old.dos).map((is) => {
     const was = old.dos.find((d) => d.p === is.p && d.key === is.key);
     const deed = pastimes.get(is.p)!.deeds[is.key]!;
     const slot = was && deed.slots?.find((x) => is.args[x.name] !== was.args[x.name]);
-    return slot ? `or rather ${slot.options(life.pastimes[is.p]?.s, true).find((o) => o.value === is.args[slot.name])?.say ?? 'something else'}`
+    return slot ? `or rather ${chosen(is.p, is.args[slot.name], (s) => slot.options(s, true)) ?? deed.called?.(is.args) ?? 'something else'}`
       : `and ${deed.called?.(is.args) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`;
   });
   return [

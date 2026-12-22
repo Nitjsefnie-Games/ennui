@@ -18,7 +18,8 @@ export interface Worth {
   more: number;
   /** When the two part, as a share of the absence, and after how many seconds. */
   parts?: { share: number; after: number } | undefined;
-  /** The absence with it and without it, as far as the pastime goes that it is for. */
+  /** The absence with it and without it, as far as the pastime `of` goes: the one that decided it, or else the one it is for. */
+  of: string;
   was: Lived;
   without: Lived;
 }
@@ -82,9 +83,9 @@ function ask(was: Night, habit: Habit): Asked {
 function weigh(was: Night, night: Night, habit: Habit): Worth {
   const { better, p } = judge(was, night);
   const parted = parting(was, night);
-  const own = habit.dos[0]!.p;
+  const of = p ?? habit.dos[0]!.p;
   return {
-    better, p, by: gain(was, night), more: night.wrongs.length - was.wrongs.length, was: only(was, own), without: only(night, own),
+    better, p, by: gain(was, night), more: night.wrongs.length - was.wrongs.length, of, was: only(was, of), without: only(night, of),
     parts: parted && { share: (parted.at - was.from) / (was.to - was.from), after: parted.at - was.from },
   };
 }
@@ -159,16 +160,18 @@ export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, p, more }: 
   const going = by ? `, going by ${by}` : '';
   return better < 0 ? `Without it, your last absence goes worse${going}.${more > 0 ? ` ${wrong(more)}.` : ''}` : `Without it, your last absence goes better${going}. ${rather(h)}`;
 }
-/** The same, short enough for a list. */
-export const sayWorthShort = (h: Pick<Habit, 'id'>, { better, more }: Worth): string =>
-  `Without it: ${better === 0 ? 'the same.' : better > 0 ? `better. ${rather(h)}` : `worse${more > 0 ? `, ${wrong(more)}` : ''}.`}`;
+/** The place that decided it, where that is another one than the habit is for. */
+export const sayWhere = (game: Game, h: Pick<Habit, 'dos'>, { p }: Pick<Worth, 'p'>): string => (p && p !== h.dos[0]!.p ? ` in the ${game.pastimes.get(p)?.name}` : '');
+/** The same as `sayWorth`, short enough for a list. */
+export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'dos'>, { better, more, p }: Worth): string =>
+  `Without it: ${better === 0 ? 'the same.' : better > 0 ? `better${sayWhere(game, h, { p })}. ${rather(h)}` : `worse${sayWhere(game, h, { p })}${more > 0 ? `, ${wrong(more)}` : ''}.`}`;
 
 /** The two absences under each other, with a word for each and for where they part. It is drawn as soon as it is on the page. */
-export function twoStrips({ was, without, parts }: Worth, p: string, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
+export function twoStrips({ was, without, parts, of }: Worth, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
   const two = strips(between);
   two.name(...names);
   two.part(parts?.share, parts && `they part after ${sayTime(parts.after)}`);
-  requestAnimationFrame(() => two.draw([was, without], p));
+  requestAnimationFrame(() => two.draw([was, without], of));
   return two.el;
 }
 
@@ -179,9 +182,9 @@ export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, n
   if (n === 0) return 'Nothing asked it for anything while you were gone.';
   const said = [`It was asked ${times(n)}, and did something ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
   if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
-  const mostly = (card: number) => { const say = why?.mostly(habit.id, card); return say && say !== NOTHING ? say : ''; };
-  if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card. ${mostly(none.card)}`.trim());
-  if (vain) said.push(`${capital(times(vain.n))} it did “${sayCard(game, life, habit, vain.card)}” for nothing. ${mostly(vain.card)}`.trim());
+  const mostly = (card: number, tried: boolean) => { const say = why?.mostly(habit.id, card, tried); return say && say !== NOTHING ? say : ''; };
+  if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card. ${mostly(none.card, false)}`.trim());
+  if (vain) said.push(`${capital(times(vain.n))} it did “${sayCard(game, life, habit, vain.card)}” for nothing. ${mostly(vain.card, true)}`.trim());
   return said.join(' ');
 }
 /** The same, short enough for a list. */

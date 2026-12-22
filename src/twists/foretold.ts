@@ -78,7 +78,7 @@ export const foretold: Twist<Foretold> = {
   senses: {
     where: {
       say: 'the place it is about', read: (_, ctx) => ctx.subject,
-      options: (s) => s.places,
+      show: (v) => `the ${String(v).charAt(0).toUpperCase()}${String(v).slice(1)}`, options: (s) => s.places,
     },
   },
   deeds: {},

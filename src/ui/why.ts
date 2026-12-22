@@ -52,7 +52,7 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck'> {
   readonly #life: () => Life;
   #tales: Tale[] = [];
   readonly #last = new Map<number, { at: number; say: string }[]>();
-  /** For each card, how often each kind of reason came up, and what it was the last time. */
+  /** For each card, and for what was done in vain apart from what could not be done, how often each kind of reason came up, and what it was the last time. */
   readonly #often = new Map<string, Map<string, { n: number; say: string }>>();
   constructor(game: Game, life: () => Life) {
     this.#game = game;
@@ -72,18 +72,19 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck'> {
     this.#last.set(h.id, [...last.filter((x) => x.at !== ctx.now), { at: ctx.now, say }].slice(-LAST));
     // Tales of one kind differ in whom they name, and are the same reason.
     const kind = tale ? tale.kind : say;
-    const often = this.#often.get(`${h.id} ${card}`) ?? new Map<string, { n: number; say: string }>();
+    const of = `${h.id} ${card} ${tried}`;
+    const often = this.#often.get(of) ?? new Map<string, { n: number; say: string }>();
     often.set(kind, { n: (often.get(kind)?.n ?? 0) + 1, say });
-    this.#often.set(`${h.id} ${card}`, often);
+    this.#often.set(of, often);
   }
 
   /** Why it did no good at that moment, for whoever was listening then. */
   at(h: number, at: number): string | undefined {
     return this.#last.get(h)?.find((x) => x.at === at)?.say;
   }
-  /** What most often kept a card from doing any good. */
-  mostly(h: number, card: number): string | undefined {
-    return [...(this.#often.get(`${h} ${card}`)?.values() ?? [])].reduce<{ n: number; say: string } | undefined>((a, b) => (a && a.n >= b.n ? a : b), undefined)?.say;
+  /** What most often kept a card from doing any good: when it was done (`tried`), when it could not be, or either way. */
+  mostly(h: number, card: number, tried?: boolean): string | undefined {
+    return [true, false].filter((x) => tried === undefined || x === tried).flatMap((x) => [...(this.#often.get(`${h} ${card} ${x}`)?.values() ?? [])]).reduce<{ n: number; say: string } | undefined>((a, b) => (a && a.n >= b.n ? a : b), undefined)?.say;
   }
 }
 
@@ -107,7 +108,8 @@ export const lostCards = (game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'if
 
 /** Why a habit that is being written could do nothing, as far as that is known before anything has called it. */
 export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
-  if (!possible(draft)) return 'It could never do anything: two of its cards cannot both be so.';
+  // Doing the same thing twice may be meant.
+  if (!possible({ ifs: draft.ifs, dos: [] })) return 'It could never do anything: two of its cards cannot both be so.';
   if (lostCards(game, life, draft).length > 0) return 'One of its cards goes on about something that is not here.';
   if (draft.id !== undefined) return '';
   for (const card of draft.dos) {

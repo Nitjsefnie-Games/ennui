@@ -333,11 +333,11 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   const p = habit?.dos[0]?.p ?? shown;
   twice.live({
     habits: life.habits, before, p,
-    then: (night) => {
+    then: (night, why) => {
       session.send({ do: 'lookBack', unanswered: night.unanswered });
       refresh();
       const stop = (x: Habit) => night.calls.findLast((c) => c.h === x.id && c.card > 0)?.card;
-      left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back }));
+      left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back, why: (x, card, at) => { at.textContent = why?.mostly(x.id, card) ?? ''; } }));
     },
   });
 }
@@ -421,7 +421,7 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   const night = session.night();
   const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
   // One that has opened since was not there to tell of.
-  const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < story.to);
+  const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const best = moments(story, newest);
   const met = new Set<string>();
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {

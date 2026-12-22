@@ -9,8 +9,8 @@ export interface Save {
   left?: Life;
   /** Up to which moment of the life the player has looked through the words there are for habits. */
   read?: Tick;
-  /** The habits that were last laid to rest together, by their ids. */
-  laid?: readonly number[];
+  /** Habits that were laid to rest together, by their ids, the last of them first. */
+  laid?: readonly (readonly number[])[];
   /** The life before, for as long as its end can be taken back. */
   ended?: Ended;
 }
@@ -74,7 +74,7 @@ export function read(text: string, pastimes: Known): Save {
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const one = ({ life, left, read: looked, laid }: Raw): Ended => ({
     life: migrate(life!, pastimes), ...(left && { left: migrate(left, pastimes) }), ...(typeof looked === 'number' && { read: looked }),
-    ...(Array.isArray(laid) && { laid: laid.filter((id) => typeof id === 'number') }),
+    ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
   });
   return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }) };
 }

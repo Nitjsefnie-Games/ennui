@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, oddity, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
@@ -11,6 +11,7 @@ import { twists } from '../src/twists/index.ts';
 import { sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayTogether, spared } from '../src/ui/together.ts';
+import { sayChoice } from '../src/ui/words.ts';
 import { introduced, lostCards, Reasons, sayIdle } from '../src/ui/why.ts';
 import { playsWell } from './player.ts';
 
@@ -56,7 +57,7 @@ test('two habits that make up for each other are missed only when both are gone'
   const both = life.habits.filter((h) => h.dos[0]!.key === 'light');
   expect(both.length).toBe(2);
   const [was, without] = [life.habits, life.habits.filter((h) => !both.includes(h))].map((habits) => live(life, habits)) as [Night, Night];
-  const none = { better: 0, by: 0, more: 0, was, without } as const;
+  const none = { of: 'ember', better: 0, by: 0, more: 0, was, without } as const;
   const said = sayTogether(game, life, was, without, both.map((h) => h.id), new Map(both.map((h) => [h.id, none])));
   expect(said).toMatch(/worse night/);
   expect(said).toMatch(/All of them cannot/);
@@ -72,8 +73,13 @@ test('what was laid to rest together can be woken together, also after the page 
   const later = open();
   // One that was woken by itself is not asleep any more.
   later.send({ do: 'rest', id: ids[0]!, on: true });
-  expect(later.asleep().map((h) => h.id)).toEqual(ids.slice(1));
-  later.wake();
+  expect(later.asleep().map((all) => all.map((h) => h.id))).toEqual([ids.slice(1)]);
+  // Another lot is woken by itself.
+  later.lay(ids.slice(0, 1));
+  expect(later.asleep().map((all) => all.map((h) => h.id))).toEqual([ids.slice(0, 1), ids.slice(1)]);
+  later.wake(later.asleep()[1]!);
+  expect(later.asleep().map((all) => all.map((h) => h.id))).toEqual([ids.slice(0, 1)]);
+  later.wake(later.asleep()[0]!);
   expect(later.life.habits.every((h) => h.on)).toBe(true);
   expect(later.asleep()).toEqual([]);
 });
@@ -83,9 +89,9 @@ test('as many are woken as there is room for, and the others stay together', () 
   const ids = spared(session).map((h) => h.id);
   session.lay(ids);
   session.life = { ...session.life, wonder: 0 };
-  session.wake();
+  session.wake(session.asleep()[0]!);
   expect(cardsHeld(session.life)).toBeLessThanOrEqual(mind(session.life));
-  const left = session.asleep().map((h) => h.id);
+  const left = session.asleep().flat().map((h) => h.id);
   expect(left.length).toBeGreaterThan(0);
   expect(left.length).toBeLessThan(ids.length);
 });
@@ -109,6 +115,14 @@ test('of habits with the same name all but the first say what is different', () 
     'Strike a match', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match, once more']);
 });
 
+test('habits whose pastime has not opened yet are told apart as well', () => {
+  const give = (who: string): HabitDraft => ({ name: 'Give a needle', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'needle', who } }] });
+  const life = add({ ...evening, habits: [] }, give('@it'), give('@any'), { ...give('@any'), ifs: [{ p: 'bazaar', key: 'has', op: 'is', v: 'wool' }] });
+  expect(life.pastimes.bazaar).toBeUndefined();
+  const names = [...titles(game.pastimes, life).values()];
+  expect(new Set(names).size).toBe(3);
+});
+
 test('a habit says why it did no good: in the words of what happened, or by what was so', () => {
   const at = (when: string, key: string): HabitDraft => ({ name: key, when: { p: 'ember', key: when }, ifs: [], dos: [{ p: 'ember', key, args: {} }] });
   const life = add({ ...evening, habits: [] }, at('smoke', 'trim'), at('smoke', 'trim'), at('smoke', 'light'), at('dark', 'feed'), at('dark', 'light'));
@@ -118,7 +132,8 @@ test('a habit says why it did no good: in the words of what happened, or by what
   // The second of them trims what the first has left, and puts the candle out.
   const last = night.calls.findLast((c) => c.h === twice.id && c.card === 1)!;
   expect(why.at(twice.id, last.at)).toMatch(/wick/);
-  expect(why.mostly(twice.id, 1)).toMatch(/wick/);
+  expect(why.mostly(twice.id, 1, true)).toMatch(/wick/);
+  expect(why.mostly(twice.id, 1, false) ?? '').not.toMatch(/nothing came of it/);
   // A match can always be struck then, and never before.
   expect(why.mostly(late.id, 1)).toBeUndefined();
   const alone = add({ ...evening, habits: [] }, at('smoke', 'light'), at('dark', 'feed'), at('dark', 'light'));
@@ -137,11 +152,34 @@ test('a card that goes on about something that is gone says so, and one that can
   expect(sayIdle(game, life, { name, when, ifs, dos })).toMatch(/not here/);
   expect(sayIdle(game, life, { name, when, dos: fine.dos, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 700 }, { p: 'ember', key: 'wax', op: 'under', v: 300 }] })).toMatch(/both/);
   expect(sayIdle(game, life, { name, when, ifs, dos: fine.dos })).toBe('');
+  expect(sayIdle(game, life, { name, when, ifs, dos: [...fine.dos, ...fine.dos] })).toBe('');
 });
 
-test('a card with a choice that this life has not come across says its words', () => {
-  const life = { ...evening, pastimes: { ...evening.pastimes, tide: { ...evening.pastimes.ember!, s: { ...(pastimes.find((p) => p.id === 'tide')!.begin(game.look({ ...evening, pastimes: { ...evening.pastimes, tide: { ...evening.pastimes.ember! } } }, 'tide')) as object) } } } };
-  expect(sayCard(game, life, { when: { p: 'tide', key: 'turn' }, ifs: [], dos: [{ p: 'tide', key: 'dig', args: { at: '@high' } }] }, 1)).not.toContain('…');
+test('every word on a card has its words, in a life that has not come across it, and where its pastime has not opened', () => {
+  const seen = new Map<string, Set<string>>();
+  const note = (key: string, values: readonly { value: string }[]) => { for (const { value } of values) (seen.get(key) ?? seen.set(key, new Set()).get(key)!).add(value); };
+  const saves = readdirSync(new URL('./saves/', import.meta.url)).map((f) => read(readFileSync(new URL(`./saves/${f}`, import.meta.url), 'utf8'), game.pastimes).life);
+  const fresh = new Map(pastimes.map((p) => [p.id, game.begin(4, [p.id])]));
+  for (const life of [...saves, ...fresh.values()])
+    for (const [p, { s }] of Object.entries(life.pastimes)) {
+      const spec = game.pastimes.get(p)!;
+      for (const [key, deed] of Object.entries(spec.deeds)) if (!deed.handOnly) for (const slot of deed.slots ?? []) note(`${p} ${key} ${slot.name}`, slot.options(s, true));
+      for (const [key, sense] of Object.entries(spec.senses)) {
+        expect(sense.say).not.toBe('');
+        for (const o of sense.options?.(s) ?? []) expect(sayCard(game, life, { when: { p, key }, ifs: [{ p, key, op: 'is', v: o.value }], dos: [] }, 1)).toBe(`if ${sense.say} is ${o.say}`);
+      }
+    }
+  expect(seen.size).toBeGreaterThan(20);
+  for (const [name, values] of seen) {
+    const [p, key, slot] = name.split(' ') as [string, string, string];
+    const others = Object.fromEntries(game.pastimes.get(p)!.deeds[key]!.slots!.map((x) => [x.name, [...(seen.get(`${p} ${key} ${x.name}`) ?? ['nowhere'])][0]!]));
+    for (const value of [...values, '@nobody'])
+      for (const life of [fresh.get(p) ?? evening, { ...evening, pastimes: {} }]) {
+        const card = { p, key, args: { ...others, [slot]: value } };
+        const state = life.pastimes[p]?.s;
+        for (const said of [sayCard(game, life, { when: { p, key }, ifs: [], dos: [card] }, 1), sayChoice(game, card, slot, state)]) expect(said, `${name} ${value}`).toMatch(/^(?!.*(…|@|undefined|\{))./);
+      }
+  }
 });
 
 test('whoever is named in a line about somewhere else is introduced once', () => {
