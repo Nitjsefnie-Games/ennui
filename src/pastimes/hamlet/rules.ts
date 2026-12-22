@@ -867,17 +867,17 @@ export const hamlet: Pastime<Hamlet> = {
     soil: { say: 'the soil', read: (s) => s.soil, steps: [500, 600, 700, 800, 900], show: (v) => ({ 500: 'grey', 600: 'thin', 700: 'fair', 800: 'good', 900: 'black' })[Number(v)] ?? String(v) },
     light: { say: 'their sky', read: (_, ctx) => ctx.world('light', 700), steps: [150, 400, 600, 800], show: (v) => ({ 150: 'dusk', 400: 'grey', 600: 'fair', 800: 'bright' })[Number(v)] ?? String(v) },
     wish: {
-      say: 'the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p && p.at !== p.wish ? 'unhappy' : 'content'; },
+      say: 'the mood of the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p && p.at !== p.wish ? 'unhappy' : 'content'; },
       options: () => [{ value: 'unhappy', say: 'unhappy where they are' }, { value: 'content', say: 'content' }],
     },
     knows: {
-      say: 'the one it is about', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
-      options: () => [{ value: 'something', say: 'someone who knows a craft' }, { value: 'nothing', say: 'someone who knows nothing' }],
+      say: 'the head of the one it is about', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
+      options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
     },
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
-      say: `the one it is about, who ${TRAIT_SAY[t]},`, read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
-      options: () => [{ value: 'yes', say: 'so' }, { value: 'no', say: 'otherwise' }],
+      say: `whether the one it is about ${TRAIT_SAY[t]}`, read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
+      options: () => [{ value: 'yes', say: 'yes' }, { value: 'no', say: 'no' }],
     }])),
     ...Object.fromEntries((['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'] as const).map((x) => [`at-${x}`, {
       say: `the number at ${PLACE_SAY[x]}`, read: (s: Hamlet) => working(s, x).length, steps: [1, 2, 3, 4, 5, 6, 8],
@@ -887,6 +887,7 @@ export const hamlet: Pastime<Hamlet> = {
   deeds: {
     put: {
       say: 'put {who} {to}',
+      chore: 'telling people where to stand',
       answers: 'grown',
       about: ['wish', 'knows'],
       slots: [
@@ -960,7 +961,7 @@ export const hamlet: Pastime<Hamlet> = {
       },
     },
     see: {
-      say: 'see what they have for you', answers: 'shows', handOnly: true, light: true,
+      say: 'see what it is', answers: 'shows', handOnly: true, light: true,
       can: (s) => s.waits !== '',
       act(s, _, ctx) {
         s.hand = ctx.now;
@@ -1004,19 +1005,27 @@ export const hamlet: Pastime<Hamlet> = {
     born: { many: 'births', say: [
       (d) => `${d.a} and ${d.b} have a child. ${d.who}. Everyone agrees about the name for once.`,
       (d) => `${d.who} is born, loudly. ${d.a} blames ${d.b}.`,
+      (d) => `${d.who}. Belongs to ${d.a} and ${d.b}, and has already dropped something.`,
+      (d) => `One more: ${d.who}. ${d.b} says it has ${d.a}’s ears. ${d.a} says nothing.`,
+      (d) => `${d.a} went home with a stomach ache and came back with ${d.who}.`,
     ] },
     love: { many: 'couples', say: [
       (d) => `${d.a} and ${d.b} have started walking back from ${d.at} the long way.`,
       (d) => `At ${d.at}, ${d.a} laughs at something ${d.b} said. It was not funny.`,
+      (d) => `${d.b} has carried the same basket past ${d.a} four times today.`,
+      (d) => `${d.a} has washed. At ${d.at} they are all looking at ${d.b}.`,
     ] },
     hate: { many: 'people not speaking to somebody', say: [
       (d) => `${d.a} and ${d.b} are not speaking. It is about a bucket.`,
       (d) => `${d.a} has said something about ${d.b}’s mother. Nobody at ${d.at} is saying anything.`,
+      (d) => `${d.a} and ${d.b} now take turns not being at ${d.at}.`,
     ] },
     mended: { many: 'grudges dropped, on your supposed instructions', say: [(d) => `${d.a} forgave ${d.b}, in front of witnesses, on instructions they believe are yours.`] },
     fight: { many: 'fights', bad: true, say: [
       (d) => `${d.a} and ${d.b} came to blows at ${d.at}. Whoever stood them next to each other might have known.`,
       (d) => `Blood at ${d.at}. ${d.a} says ${d.b} started it. ${d.b} cannot say much at the moment.`,
+      (d) => `${d.a} hit ${d.b} with the nearest thing at ${d.at}. The nearest thing was a shovel.`,
+      (d) => `It was about the bucket after all. ${d.a} and ${d.b} have both let go of it now.`,
     ] },
     died: { many: 'funerals', say: [
       (d) => `${d.who} died at ${d.at}, after ${d.days} days. That is a long life. They count differently.`,
