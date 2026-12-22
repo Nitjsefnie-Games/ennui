@@ -78,6 +78,8 @@ let newest = '';
 /** What is still to be said, and until when the last thing said needs the silence. */
 const waiting: Tale[] = [];
 let quiet = 0;
+/** What a line has to be worth to be left standing for a while. */
+const GRAVE = 12;
 
 function refresh() {
   const { life } = session;
@@ -158,14 +160,15 @@ function speak() {
   while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (b.w < a.w ? b : a))), 1);
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || performance.now() < quiet) return;
-  const tale = waiting.shift();
+  // What is on screen is spoken of before what is not.
+  const [tale] = waiting.splice(Math.max(0, waiting.findIndex((t) => t.p === shown)), 1);
   const text = tale ? sayTale(tale, game.pastimes) : '';
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
   voice.append(h('p', {}, h('small', { 'data-of': tale.p }, `${game.pastimes.get(tale.p)!.name}: `), text));
   whose();
-  quiet = performance.now() + 1200 + text.length * 35;
+  quiet = performance.now() + (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
 
