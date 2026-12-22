@@ -110,7 +110,7 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   does needs a reason to exist.
 - **Life 2** is the life after the one that the same player has just finished, played to the same limits: `--life 2` plays it
   alone. What was met in the first is not new in it. It says how many of its firsts, by the same names, were met before: less
-  than half may be, once there are three pastimes that only later lives are dealt. How habits fare when left alone is judged in
+  than half may be, once there are two pastimes that only later lives are dealt. How habits fare when left alone is judged in
   first lives only, since a later one may leave a pastime half done.
 - **BORING** at the end lists every broken limit, with its seed and minute. A player that found no crack is there with
   the gap it gave up in: either the crack is hidden too well or the pastime needs a hint.
