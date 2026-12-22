@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import type { Pastime } from '../src/core/types.ts';
 import { alone, excess, gaps, LIMITS } from './bored.ts';
-import { MANNERS, play } from './player.ts';
+import { MANNERS, missing, play } from './player.ts';
 
 /** Something to answer every ten seconds, something new every so often, and a crack after an hour and a half. */
 const chore = (often: number, crack = 540): Pastime<{ n: number }> => ({
@@ -55,18 +55,27 @@ test('time away is no attention, and a return with nothing new to decide is seen
 test('a return is judged by what there is to decide in its first half minute, and looking is not deciding', () => {
   const twice = MANNERS.find((m) => m.visit)!;
   const visits = (spec: Pastime<{ n: number }>) =>
-    play(createGame([spec] as unknown as Pastime[]), twice, 1, { now: 50_000 }).returns[0]!;
+    play(createGame([spec] as unknown as Pastime[]), twice, 1, { now: 50_000 });
   const plain = chore(300, Infinity);
-  const back = visits(plain).now;
+  const back = visits(plain).returns[0]!.now;
   const from = (after: number) => ({ say: 'do that', can: (_: unknown, __: unknown, ctx: { now: number }) => ctx.now >= back + after, act: () => true });
-  const { now, news } = visits({
+  const { returns, doings } = visits({
     ...plain,
     deeds: { ...plain.deeds, soon: from(15), late: from(45), see: { ...from(0), answers: 'due', handOnly: true, light: true } },
   });
+  const { at, now, news } = returns[0]!;
   expect(now).toBe(back);
+  expect(doings.find((d) => d.at >= at && d.what.startsWith('chore.'))!.what).toBe('chore.see, on coming back');
   expect(news).toContain('chore.soon');
   expect(news).not.toContain('chore.late');
   expect(news).not.toContain('chore.see');
+});
+
+test('a full set of habits has one for each signal, not one for each way to answer it', () => {
+  const plain = chore(300, Infinity);
+  const game = createGame([{ ...plain, deeds: { ...plain.deeds, other: plain.deeds.do! } }] as unknown as Pastime[]);
+  const life = game.step(game.begin(1), { do: 'pass', to: 60 });
+  expect(missing(game, life, 'chore').map((h) => h.dos[0]!.key)).toEqual(['do']);
 });
 
 /** A lamp that wants oil: how much is right depends on `wants`, which may change with time. */

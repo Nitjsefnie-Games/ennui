@@ -1,6 +1,6 @@
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
-import type { Life, Pastime } from '../src/core/types.ts';
+import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { edits, MANNERS, missing, play, wrongs, type Manner, type Run } from './player.ts';
 
@@ -25,6 +25,8 @@ export const LIMITS = {
   time: 60,
 };
 const SEEDS = [1, 2, 3];
+/** A prime larger than any number of edits. */
+const STRIDE = 15_485_863;
 
 export interface Gap {
   from: number;
@@ -98,15 +100,22 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   const full = added.reduce((life, habit) => game.step({ ...life, ennui: BLANK_COST, wonder: 1000 }, { do: 'write', habit }), start);
   const judge = (life: Life) => {
     const { after, wrong, fares } = unattended(list, life, LIMITS.judged);
-    const acts = new Map(after.habits.map((h) => [h.id, h.done - (life.habits.find((x) => x.id === h.id)?.done ?? 0)]));
-    return { well: game.pastimes.get(id)!.fares ? fares(id) : 0 - wrong, acts };
+    const since = (h: Habit, key: 'done' | 'heard') => h[key] - (life.habits.find((x) => x.id === h.id)?.[key] ?? 0);
+    const acts = new Map(after.habits.map((h) => [h.id, since(h, 'done')]));
+    const called = new Set(after.habits.filter((h) => since(h, 'heard') > 0).map((h) => h.id));
+    return { well: game.pastimes.get(id)!.fares ? fares(id) : 0 - wrong, acts, called };
   };
   const fresh = judge(full).well;
   const { after: left } = unattended(list, full, LIMITS.alone * DAY);
-  const { well: kept, acts } = judge(left);
+  const { well: kept, acts, called } = judge(left);
   const enough = kept + Math.max(1, (Math.abs(kept) * LIMITS.help) / 100);
   const tried: { well: number; say: string; stops: boolean }[] = [];
-  for (const { say, draft } of edits(game, left, id)) {
+  const every = edits(game, left, id);
+  for (let i = 0; i < every.length; i++) {
+    // In long strides, so that every habit has its turn early.
+    const { say, draft } = every[(i * STRIDE) % every.length]!;
+    // What nothing calls for goes the same whatever else is on its cards.
+    if (!called.has(draft.id!) && draft.when.key === left.habits.find((h) => h.id === draft.id)!.when.key) continue;
     const now = judge(game.step(left, { do: 'write', habit: draft }));
     const stops = now.acts.get(draft.id!)! * 10 < acts.get(draft.id!)!;
     tried.push({ well: now.well, say, stops });

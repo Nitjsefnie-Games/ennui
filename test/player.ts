@@ -3,7 +3,7 @@ import { moments } from '../src/core/chronicle.ts';
 import { BLANK_COST, fray, type Game } from '../src/core/game.ts';
 import { cardsHeld, cardsIn, guess, habitCost, mind, refusal } from '../src/core/habits.ts';
 import { mix } from '../src/core/rand.ts';
-import type { Args, Habit, HabitDraft, Input, Life, Story, Tick } from '../src/core/types.ts';
+import type { Args, DeedSpec, Habit, HabitDraft, Input, Life, Story, Tick } from '../src/core/types.ts';
 import type { Hint } from '../src/pastimes/hint.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
@@ -150,15 +150,24 @@ export function edits(game: Game, life: Life, only?: string): { say: string; dra
   return all;
 }
 
-/** The plainest habit for every deed of a pastime that plainly answers a signal and that no habit does yet. */
+/**
+ * The plainest habit for every deed of a pastime that plainly answers a signal and that no habit does yet. Deeds that
+ * answer the same signal are a choice: one of them is enough.
+ */
 export function missing(game: Game, life: Life, p: string): HabitDraft[] {
+  const chosen = new Set<string>();
   return met(life, 'deed').filter((d) => d.p === p).flatMap(({ key }) => {
     const deed = game.pastimes.get(p)!.deeds[key]!;
     if (!deed.answers || deed.slots || deed.handOnly || !(`signal:${p}.${deed.answers}` in life.firsts)) return [];
     if (life.habits.some((h) => h.on && h.dos.some((d) => d.p === p && d.key === key))) return [];
+    if (chosen.has(deed.answers)) return [];
+    chosen.add(deed.answers);
     return [{ name: deed.say, when: { p, key: deed.answers }, ifs: [], dos: [{ p, key, args: {} }] }];
   });
 }
+
+/** Whether a deed only looks at what has been waiting. */
+const shows = (deed: DeedSpec<unknown>) => !!(deed.handOnly && deed.light && deed.answers);
 
 /** Everything there is to decide on, by name, so that two visits can be compared. */
 function decisions(game: Game, life: Life): Set<string> {
@@ -166,7 +175,7 @@ function decisions(game: Game, life: Life): Set<string> {
   for (const { p, key } of game.offers(life)) {
     const deed = game.pastimes.get(p)!.deeds[key]!;
     // Looking at what waits to be shown decides nothing. What it shows may.
-    if (deed.handOnly && deed.light && deed.answers) continue;
+    if (shows(deed)) continue;
     all.add(`${p}.${key}`);
     if (habitCost(life, `${p}.${key}`) <= life.ennui && !deed.handOnly) all.add(`a habit of ${p}.${key}`);
   }
@@ -295,6 +304,10 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
   /** One thing done by hand, if anything is worth doing. */
   function act(): boolean {
     const offers = game.offers(life);
+    // Whoever comes back looks at what has been waiting, however little else they mean to do.
+    const back = run.returns.at(-1);
+    const waiting = back && run.attention - back.at <= SETTLING && offers.find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
+    if (waiting) return hand(waiting, ', on coming back');
     const ways = offers.filter((o) => game.pastimes.get(o.p)!.deeds[o.key]!.handOnly);
     for (const c of calls.values()) {
       if (c.over || life.now - c.at < manner.patience) continue;
