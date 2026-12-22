@@ -155,11 +155,11 @@ export function edits(game: Game, life: Life, only?: string): { say: string; dra
  * answer the same signal are a choice: one of them is enough.
  */
 export function missing(game: Game, life: Life, p: string): HabitDraft[] {
-  const chosen = new Set<string>();
+  const deeds = game.pastimes.get(p)!.deeds;
+  const chosen = new Set(life.habits.filter((h) => h.on).flatMap((h) => h.dos.filter((d) => d.p === p).map((d) => deeds[d.key]!.answers)));
   return met(life, 'deed').filter((d) => d.p === p).flatMap(({ key }) => {
-    const deed = game.pastimes.get(p)!.deeds[key]!;
+    const deed = deeds[key]!;
     if (!deed.answers || deed.slots || deed.handOnly || !(`signal:${p}.${deed.answers}` in life.firsts)) return [];
-    if (life.habits.some((h) => h.on && h.dos.some((d) => d.p === p && d.key === key))) return [];
     if (chosen.has(deed.answers)) return [];
     chosen.add(deed.answers);
     return [{ name: deed.say, when: { p, key: deed.answers }, ifs: [], dos: [{ p, key, args: {} }] }];
@@ -305,8 +305,8 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
   function act(): boolean {
     const offers = game.offers(life);
     // Whoever comes back looks at what has been waiting, however little else they mean to do.
-    const back = run.returns.at(-1);
-    const waiting = back && run.attention - back.at <= SETTLING && offers.find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
+    const lately = run.returns.at(-1);
+    const waiting = lately && run.attention - lately.at <= SETTLING && offers.find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
     if (waiting) return hand(waiting, ', on coming back');
     const ways = offers.filter((o) => game.pastimes.get(o.p)!.deeds[o.key]!.handOnly);
     for (const c of calls.values()) {
