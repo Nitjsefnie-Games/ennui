@@ -28,21 +28,24 @@ export const withoutPast = (life: Life): Life => ({ ...life, past: [], watched: 
 
 const cardsOf = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
 
-/** The habits of a plan, as they are before anything has called them. Whoever has not been rewritten stays as they are. */
+/** The number of the next habit that is written. */
+const after = (habits: readonly Habit[], least = 1) => Math.max(least, ...habits.map((h) => h.id + 1));
+
+/** The habits of a plan, as they are before anything has called them. Whoever is in force as they stand stays as they are. */
 function settledIn(habits: NonNullable<Plan['habits']>, had: readonly Habit[], now: Tick): Habit[] {
-  let spare = Math.max(0, ...habits.map((h) => h.id ?? 0));
+  let spare = Math.max(0, ...[...habits, ...had].map((h) => h.id ?? 0));
   return habits.filter((h) => !('on' in h) || h.on)
-    .map((h) => had.find((x) => x.id === h.id && cardsOf(x) === cardsOf(h)) ?? fresh(h, h.id ?? ++spare, now));
+    .map((h) => had.find((x) => x.on && x.id === h.id && cardsOf(x) === cardsOf(h)) ?? fresh(h, h.id ?? ++spare, now));
 }
 
 /**
- * Nights are remembered, so that asking for more of one goes on where it was. Nobody can tell, except by the time it takes:
- * what is given back depends on the plan and never on what was asked before.
+ * Nights in houses are remembered, so that asking for more of one goes on where it was. Nobody can tell, except by the time it
+ * takes: what is given back depends on the plan and never on what was asked before. This life may change within a moment, so
+ * a night in it is lived each time.
  */
 export function createBeside({ pastimes, along, offers, house }: Core): (life: Life, id: string) => Beside {
-  /** By what was known when the life began, which all copies of a life share, and by the life itself for the nights lived in it. */
-  const inHouses = new WeakMap<Life['known'], Map<string, Stay>>();
-  const here = new WeakMap<Life, { now: Tick; stays: Map<string, Stay> }>();
+  /** By what was known when the life began, which all copies of a life share. */
+  const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
   function* stay(it: Stay, begin: () => Life, { seconds, doings = [] }: Plan): Generator<Tick, void> {
     const left = begin();
@@ -59,36 +62,36 @@ export function createBeside({ pastimes, along, offers, house }: Core): (life: L
     /** This life, as it is at this moment. */
     function fromHere({ habits, twists = [] }: Plan): Life {
       const rules = life.twists.filter((x) => twists.includes(x));
+      const mine = habits ? settledIn(habits, life.habits, life.now) : life.habits;
       return {
         ...withoutPast(life), deal: others(life.deal), twists: rules,
         pastimes: Object.fromEntries([...others(life.deal), ...rules].flatMap((x) => (life.pastimes[x] ? [[x, life.pastimes[x]]] : []))),
-        habits: habits ? settledIn(habits, life.habits, life.now) : life.habits,
+        habits: mine, nextHabit: after(mine, life.nextHabit),
       };
     }
 
-    function shelf(plan: Plan): Map<string, Stay> {
-      if (plan.house) return inHouses.get(life.known) ?? inHouses.set(life.known, new Map()).get(life.known)!;
-      let at = here.get(life);
-      if (at?.now !== life.now) here.set(life, (at = { now: life.now, stays: new Map() }));
-      return at.stays;
-    }
-
-    function lived(plan: Plan, upTo = Infinity): Stay {
-      const stays = shelf(plan);
-      const { habits = [], ...rest } = plan;
-      const key = JSON.stringify([rest, plan.habits && settledIn(habits, [], 0).map((h) => [h.id, h.when, h.ifs, h.dos]), finished, id]);
-      let it = stays.get(key);
-      if (!it) {
-        it = { lived: 0 } as Stay;
-        const begin = () => (plan.house
-          ? house(life, { ...plan.house, deal: others(plan.house.deal) }, settledIn(habits, [], 0), plan.twists ?? [])
-          : fromHere(plan));
+    /** The night of a plan as far as it is at hand, or not begun yet. */
+    function found(plan: Plan): Stay {
+      const begun = (begin: () => Life) => {
+        const it = { lived: 0 } as Stay;
         it.going = stay(it, begin, plan);
-      }
+        return it;
+      };
+      const { house: place, habits = [], ...rest } = plan;
+      if (!place) return begun(() => fromHere(plan));
+      const mine = settledIn(habits, [], 0);
+      const stays = remembered.get(life.known) ?? remembered.set(life.known, new Map()).get(life.known)!;
+      const key = JSON.stringify([place, rest, mine.map((h) => [h.id, h.name, h.when, h.ifs, h.dos]), finished, id]);
+      const it = stays.get(key) ?? begun(() => ({ ...house(life, { ...place, deal: others(place.deal) }, mine, plan.twists ?? []), nextHabit: after(mine) }));
       // Whoever was asked for last goes last.
       stays.delete(key);
       stays.set(key, it);
       if (stays.size > AT_HAND) stays.delete(stays.keys().next().value!);
+      return it;
+    }
+
+    function lived(plan: Plan, upTo = Infinity): Stay {
+      const it = found(plan);
       while (it.lived < upTo) {
         const next = it.going.next();
         if (next.done) break;
