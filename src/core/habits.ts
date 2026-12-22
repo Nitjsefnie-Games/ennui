@@ -174,8 +174,8 @@ function coincidence(p: Pastime, about: readonly string[], samples: readonly Sam
   return best;
 }
 
-/** Why a habit cannot be written as it stands, or undefined when it can. */
-export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft): string | undefined {
+/** Why a habit cannot be written as it stands, or undefined when it can. Whoever asks about many at once counts the cards that are held only once. */
+export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft, held = cardsHeld(life)): string | undefined {
   const old = life.habits.find((h) => h.id === draft.id);
   // What stands on its cards already has been met, wherever that was.
   const own = old ? { signal: [old.when], sense: old.ifs, deed: old.dos } : undefined;
@@ -190,7 +190,7 @@ export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draf
     || draft.dos.some((c) => Object.values(c.args).includes(''))) return 'There is a gap on one of the cards.';
   if (draft.dos.some((c: DoCard) => pastimes.get(c.p)?.deeds[c.key]?.handOnly)) return 'Only a hand can do that.';
   if (old?.nature) return 'You no longer notice doing it. Break the habit first.';
-  const others = cardsHeld(life) - (old?.on ? roomFor(life, old) : 0);
+  const others = held - (old?.on ? roomFor(life, old) : 0);
   if ((old?.on ?? true) && others + roomFor(life, draft) > mind(life)) return 'That is more than you can keep in mind.';
   return undefined;
 }
