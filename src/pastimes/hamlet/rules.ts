@@ -1586,7 +1586,7 @@ export const hamlet: Pastime<Hamlet> = {
     'goat-shrine': { say: [() => 'The goat stood in the Shrine for a whole day without moving. There has been a meeting about it, and it is now holy.'] },
     cough: { many: 'coughs that came from nowhere', say: [(d) => `${d.who} has a cough. At ${d.at} they are all standing very close and asking whether it is catching.`] },
     spread: { many: 'coughs passed on', bad: true, say: [
-      (d) => `${d.b} has it now. ${d.b} was standing next to ${d.a}.`,
+      (d) => `${d.b} has the cough now. ${d.b} was standing next to ${d.a}.`,
       (d) => `The cough has gone round ${d.at}, from ${d.a} to ${d.b}, like good news.`,
       (d) => `${d.b} has caught it from ${d.a}. They share everything at ${d.at}.`,
     ] },
