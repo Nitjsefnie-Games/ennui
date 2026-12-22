@@ -38,7 +38,7 @@ export const planOf = ({ seed, age }: Hour, habits: readonly Card[], sent: reado
 
 const at = (night: Lived, key: string): readonly Value[] => night.seen![`ember.${key}`]!;
 /** The look at which something could be seen that happened at this moment. */
-export const lookAt = (night: Lived, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.floor((t - night.from) / STEP)));
+export const lookAt = (night: Lived, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.ceil((t - night.from) / STEP) - 1));
 
 const isDark = (night: Lived): boolean[] => at(night, 'lit').map((x) => x === 'out');
 const darkness = (night: Lived): number => isDark(night).filter(Boolean).length;
