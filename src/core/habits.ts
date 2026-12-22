@@ -42,7 +42,7 @@ export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx
   for (const [key, sense] of Object.entries(p.senses))
     if (`sense:${p.id}.${key}` in life.firsts) sees[key] = sense.read(s, ctx);
   const list = (life.watched[`${p.id}.${deed}`] ??= []);
-  list.push({ at: life.now, when: match?.key ?? '', args, sees });
+  list.push({ at: life.now, when: match?.key ?? '', subject: match?.subject ?? '', args, sees });
   if (list.length > SAMPLES) list.shift();
 }
 
@@ -73,7 +73,7 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
     name: (spec.say[0]!.toUpperCase() + spec.say.slice(1)).replace(/\{\w+\}/g, '…'),
     when: { p: when.slice(0, dot), key: when.slice(dot + 1) },
     ifs: superstition ? [superstition] : [],
-    dos: [{ p: p.id, key: deed, args: commonest(samples.map((x) => x.args)) ?? {} }],
+    dos: [{ p: p.id, key: deed, args: spec.habitual?.(samples, life.pastimes[p.id]!.s) ?? commonest(samples.map((x) => x.args)) ?? {} }],
   };
 }
 

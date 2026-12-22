@@ -5,7 +5,7 @@ import type { Args, Ctx, FirstKind, Habit, HabitDraft, Input, Life, Pastime, Tal
 
 declare function structuredClone<T>(value: T): T;
 
-export const VERSION = 1;
+export const VERSION = 2;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -31,7 +31,7 @@ export function createGame(list: readonly Pastime[]): Game {
     let actorCard = 0;
     let subject = '';
     let answered = 0;
-    let gifts: Record<string, number> | undefined;
+    let gifts: Record<string, unknown> | undefined;
     const unmet = new Map<string, string[]>();
     const heard = new Map<string, Map<string, string>>();
     let going = opened();
@@ -75,14 +75,24 @@ export function createGame(list: readonly Pastime[]): Game {
           record(life, { at: life.now, p: id, kind, d, w, h, card });
         },
         first: (kind, key) => first(kind, `${id}.${key}`),
-        world: (key, otherwise) => {
+        world: <T>(key: string, otherwise: T): T => {
           if (!gifts) {
             gifts = {};
             for (const { place, spec } of going) {
               if (spec.gives) Object.assign(gifts, spec.gives(place.s));
             }
           }
-          return gifts[key] ?? otherwise;
+          return (gifts[key] as T | undefined) ?? otherwise;
+        },
+        send: (key, n) => {
+          let taken = false;
+          for (const { id: to, place, spec } of going) {
+            const take = spec.takes?.[key];
+            if (!take) continue;
+            take(place.s, n, ctxOf(to));
+            taken = true;
+          }
+          return taken;
         },
         crack: () => {
           const place = life.pastimes[id]!;
@@ -98,7 +108,7 @@ export function createGame(list: readonly Pastime[]): Game {
 
     function open(id: string) {
       const spec = pastimes.get(id)!;
-      life.pastimes[id] = { opened: life.now, folded: false, next: life.now + 1, s: undefined };
+      life.pastimes[id] = { v: spec.v, opened: life.now, folded: false, next: life.now + 1, s: undefined };
       first('pastime', id);
       going = opened();
       life.pastimes[id].s = spec.begin(ctxOf(id));
@@ -277,6 +287,13 @@ export function createGame(list: readonly Pastime[]): Game {
       }
       case 'return':
         closeStory(life);
+        // A first life goes on into whatever has been written since it was last played.
+        if (life.deal.every((id, i) => id === list[i]?.id)) {
+          const last = life.deal.at(-1);
+          life.deal = list.map((p) => p.id);
+          const next = list[life.deal.indexOf(last ?? '') + 1];
+          if (last && life.pastimes[last]?.folded && next && !life.pastimes[next.id]) r.open(next.id);
+        }
         break;
     }
     return life;

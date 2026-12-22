@@ -134,7 +134,15 @@ export const emberView: View = {
           const wide = Math.min(w, 640) * zoom;
           const left = w / 2 - wide / 2;
           const floor = hgt * (0.4 + 0.28 * eye.turn);
-          const strength = Math.min(1, bright * (0.25 + 0.55 * eye.turn));
+          const strength = Math.min(1, bright * (0.3 + 1.1 * eye.turn));
+          if (eye.turn > 0.02) {
+            const lit = g.createRadialGradient(w / 2, floor, 4, w / 2, floor, Math.max(w, hgt) * 0.62);
+            lit.addColorStop(0, `rgba(236, 150, 78, ${0.62 * bright * eye.turn})`);
+            lit.addColorStop(0.5, `rgba(150, 82, 40, ${0.42 * bright * eye.turn})`);
+            lit.addColorStop(1, 'rgba(40, 20, 10, 0)');
+            g.fillStyle = lit;
+            g.fillRect(0, 0, w, hgt);
+          }
           const ink = `rgba(14, 7, 4, ${strength})`;
           const u = wide / 1000;
           HOUSES.forEach(([hx, hw, hh], i) => {

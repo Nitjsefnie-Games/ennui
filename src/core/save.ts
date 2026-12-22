@@ -1,5 +1,5 @@
 import { VERSION } from './game.ts';
-import type { Life } from './types.ts';
+import type { Life, Pastime } from './types.ts';
 
 /** What is kept between visits. `wall` is the caller's clock in ms, so absence can be measured. */
 export interface Save {
@@ -10,10 +10,18 @@ export interface Save {
 }
 
 type Old = Record<string, unknown>;
+type Known = ReadonlyMap<string, Pastime>;
 /** `migrations[n]` turns a life of version n into version n + 1. Never edited once released. */
-const migrations: Record<number, (life: Old) => Old> = {};
+const migrations: Record<number, (life: Old) => Old> = {
+  1: (life) => {
+    for (const place of Object.values(life.pastimes as Record<string, Old>)) place.v = 1;
+    for (const samples of Object.values(life.watched as Record<string, Old[]>))
+      for (const sample of samples) sample.subject = '';
+    return life;
+  },
+};
 
-export function migrate(life: Old): Life {
+export function migrate(life: Old, pastimes: Known): Life {
   let now = life;
   for (let v = Number(now.v); v < VERSION; v = Number(now.v)) {
     const up = migrations[v];
@@ -21,14 +29,24 @@ export function migrate(life: Old): Life {
     now = { ...up(now), v: v + 1 };
   }
   if (now.v !== VERSION) throw new Error('This save is from a later version of the game.');
-  return now as unknown as Life;
+  const ready = now as unknown as Life;
+  for (const [id, place] of Object.entries(ready.pastimes)) {
+    const spec = pastimes.get(id);
+    if (!spec || place.v > spec.v) throw new Error('This save is from a later version of the game.');
+    for (; place.v < spec.v; place.v++) {
+      const up = spec.migrations?.[place.v];
+      if (!up) throw new Error(`No way forward from version ${place.v} of pastime ${spec.no}.`);
+      place.s = up(place.s);
+    }
+  }
+  return ready;
 }
 
-export function read(text: string): Save {
+export function read(text: string, pastimes: Known): Save {
   const raw = JSON.parse(text) as { wall?: unknown; life?: Old; left?: Old };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
-  const save: Save = { wall: Number(raw.wall) || 0, life: migrate(raw.life) };
-  if (raw.left) save.left = migrate(raw.left);
+  const save: Save = { wall: Number(raw.wall) || 0, life: migrate(raw.life, pastimes) };
+  if (raw.left) save.left = migrate(raw.left, pastimes);
   return save;
 }
 

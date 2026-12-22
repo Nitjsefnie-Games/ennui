@@ -1,0 +1,65 @@
+# Building a pastime
+
+Spoiler-free. [`DESIGN.md`](DESIGN.md) holds the laws; this file says how a pastime fits the code and what makes one
+good. What each pastime is about is in [`SPOILERS.md`](SPOILERS.md).
+
+## The parts
+
+A pastime is one folder, `src/pastimes/<id>/`:
+
+- `rules.ts` implements `Pastime` from `src/core/types.ts`: state, beats, signals (*when*), senses (*if*), deeds
+  (*do*), tales (the Chronicle's words). Pure: no DOM, clock or `Math.random`. `tsconfig.core.json` checks it without
+  the DOM types.
+- `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing.
+- its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
+
+It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, and, when it gives other
+pastimes something, `src/pastimes/gifts.ts`. `test/contract.test.ts` then covers it. `src/pastimes/ember/` is the
+smallest complete example.
+
+## Rules of the contract
+
+- **State is plain JSON of whole numbers, strings and booleans.** Work in integers from 0 to 1000.
+- **Chance is `ctx.roll(salt, n)`.** It depends on the life, the moment and the salt, never on what the player did, so
+  the same night can be lived again with a different habit. Use a different salt for every question asked in one beat.
+- **A beat returns the ticks until the next one.** A tick is a second. Pick the slowest beat that still feels alive, and
+  a slower one once `ctx.folded`. Thirty days of every pastime together must catch up in half a second in CI, so
+  aim for 60 ms of thirty days each, folded, and 120 ms open.
+- **Everything a player can do is a deed,** so everything can be a habit. Only following a crack is `handOnly`.
+- **A deed that chooses among things has slots.** Offer habits selectors that keep meaning something later: "the
+  youngest", "the one it is about" (`ctx.subject`), "wherever the last one was". Turn what a hand chose into such a
+  selector in `habitual`.
+- **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. Sense what would make
+  someone hesitate.
+- **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
+  happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
+- **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame.
+- **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
+
+## What makes one good
+
+1. **One verb, and the first minute teaches it without a word of instruction.** One thing on screen, one thing to do.
+   The second control arrives when the player needs it.
+2. **Two things pull against each other in every deed,** so doing it always, or never, is wrong. That is what makes a
+   habit worth writing and worth rewriting.
+3. **It surprises on a schedule.** Something new, as `DESIGN.md` defines it, at least every four minutes of attention, by hand or by habit.
+   Write the list of firsts before the code, with the minute each should arrive.
+4. **It goes stale honestly.** Something in the world drifts, over hours, so that yesterday's habit is good, not best,
+   and one sensible edit repairs it. Never to ruin.
+5. **Failing is a line worth reading** and teaches the thing that failed.
+6. **It finishes.** The crack shows itself, is followed by playing well, and the pastime then becomes something the next
+   ones feel: it gives or sends an amount they can read, and it can still go wrong.
+7. **It looks like nothing before it.** Its own palette, type and layout, made for a thumb at 390 px first, then for
+   a desk. Working with a keyboard and a screen reader is part of done: real buttons, `describe`, focus that stays put.
+
+## The voice
+
+One narrator: dry, brief, a little bitter, fonder of the player than it admits. It reports; it never instructs, never
+explains a rule, never congratulates. No exclamation marks, no jokes about games, no numbers where a word will do.
+One or two sentences. If a line would work in another game, cut it. Kinds told often need several tellings.
+
+## Before it is ready
+
+- `npm run check` and the tests of what changed; CI runs the rest, the boredom test included.
+- Play it in a real browser at 390 px and on a wide screen, from its first minute to its crack, and once from a save left
+  alone for eight hours. Fix what bored you.

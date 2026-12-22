@@ -43,6 +43,11 @@ export interface DeedSpec<S> {
   handOnly?: boolean;
   /** Doing it again is not tiresome, so it earns no Ennui and forms no habit. */
   light?: boolean;
+  /**
+   * What a habit made from these samples should be told, where that is not simply what was told most often: a hand
+   * says "p12", a habit has to say "@youngest".
+   */
+  habitual?(samples: readonly Sample[], s: S): Args;
   can(s: S, args: Args, ctx: Ctx): boolean;
   /** Changes `s`. Returns whether it did any good. */
   act(s: S, args: Args, ctx: Ctx): boolean;
@@ -66,6 +71,9 @@ export interface Pastime<S = unknown> {
   /** What players and commits call it. */
   no: number;
   name: string;
+  /** The version of its state. A change to the state's shape raises it and adds `migrations[old]`. */
+  v: number;
+  migrations?: Readonly<Record<number, (s: unknown) => unknown>>;
   begin(ctx: Ctx): S;
   /** Lives through one beat. Returns how many ticks until the next one, at least 1. */
   beat(s: S, ctx: Ctx): number;
@@ -73,10 +81,10 @@ export interface Pastime<S = unknown> {
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
   tales: Readonly<Record<string, TaleSpec>>;
-  /** Named amounts other pastimes may read through `ctx.world`, folded or not. */
-  gives?(s: S): Readonly<Record<string, number>>;
-  /** Words for a first of kind "place" or "failure", shown when it is met. */
-  firsts?: Readonly<Record<string, string>>;
+  /** What other pastimes may read through `ctx.world`, folded or not. The names are listed in `pastimes/gifts.ts`. */
+  gives?(s: S): Readonly<Record<string, unknown>>;
+  /** What other pastimes may send here through `ctx.send`. */
+  takes?: Readonly<Record<string, (s: S, n: number, ctx: Ctx) => void>>;
 }
 
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';
@@ -100,8 +108,10 @@ export interface Ctx {
   tell(kind: string, weight: number, data?: TaleData, about?: string): void;
   /** Meets something new. True the first time. */
   first(kind: FirstKind, key: string): boolean;
-  /** An amount another pastime gives, or `otherwise` while none does. */
-  world(key: string, otherwise: number): number;
+  /** What another pastime gives under this name, or `otherwise` while none does. Read it, never change it. */
+  world<T>(key: string, otherwise: T): T;
+  /** Hands an amount to whichever open pastimes take it. True when one did. */
+  send(key: string, n: number): boolean;
   /** The crack has been followed: this pastime folds and the next one opens. */
   crack(): void;
 }
@@ -169,6 +179,8 @@ export interface Story {
 export interface Sample {
   at: Tick;
   when: string;
+  /** What that signal was about. */
+  subject: string;
   args: Args;
   sees: Record<string, Value>;
 }
@@ -179,7 +191,7 @@ export interface Life {
   seed: number;
   now: Tick;
   deal: string[];
-  pastimes: Record<string, { opened: Tick; folded: boolean; next: Tick; s: unknown }>;
+  pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown }>;
   habits: Habit[];
   nextHabit: number;
   firsts: Record<string, Tick>;

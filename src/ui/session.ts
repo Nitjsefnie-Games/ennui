@@ -26,7 +26,7 @@ export class Session {
     const text = localStorage.getItem(KEY);
     if (text) {
       try {
-        this.#take(read(text));
+        this.#take(read(text, this.#game.pastimes));
       } catch (error) {
         localStorage.setItem(`${KEY}-unreadable`, text);
         this.trouble = error instanceof Error ? error.message : String(error);
@@ -77,7 +77,7 @@ export class Session {
 
   /** Replaces this life with one from exported text. Throws when it cannot be read, and then changes nothing. */
   bring(text: string): void {
-    this.#take(read(text));
+    this.#take(read(text, this.#game.pastimes));
     this.keep();
   }
 

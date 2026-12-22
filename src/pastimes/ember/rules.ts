@@ -66,7 +66,7 @@ function wind(s: Ember, ctx: Ctx) {
     s.coming -= 1;
     if (s.coming > 0 || !s.lit) return;
     if (s.shield > 0) {
-      if (s.force === 3) ctx.tell('held', 4);
+      if (s.force === 3 && ctx.first('rule', 'held')) ctx.tell('held', 4);
       return;
     }
     const survives = s.force === 1 ? flame(s) >= 400 : s.force === 2 && flame(s) >= 700;
@@ -148,6 +148,7 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
+  v: 1,
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell('begin', 1), {

@@ -42,7 +42,7 @@ test('thirty days away catch up quickly', () => {
 
 test('a life is unchanged by saving and loading it', () => {
   const life = playsWell(game, game.begin(5), 240);
-  expect(read(write({ wall: 1, life })).life).toEqual(life);
+  expect(read(write({ wall: 1, life }), game.pastimes).life).toEqual(life);
 });
 
 test('a habit does by itself what the hand did, and never holds more than fits in mind', () => {
