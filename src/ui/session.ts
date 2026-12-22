@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { read, write, type Save } from '../core/save.ts';
-import type { Input, Life, Story } from '../core/types.ts';
+import type { Input, Life, Story, Tick } from '../core/types.ts';
 
 const KEY = 'ennui';
 /** Shorter absences than this are not worth a story. */
@@ -15,6 +15,8 @@ export class Session {
   life: Life;
   /** The life as it was at the last departure. */
   left: Life | undefined;
+  /** Up to which moment the player has looked through the words for habits, once they have looked at all. */
+  read: Tick | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
   away = 0;
   /** An unreadable save is kept aside, never overwritten in silence. */
@@ -40,6 +42,7 @@ export class Session {
   #take(save: Save) {
     this.life = save.life;
     this.left = save.left;
+    this.read = save.read;
     this.wall = save.wall || Date.now();
     this.catchUp();
   }
@@ -85,6 +88,7 @@ export class Session {
   text(): string {
     const save: Save = { wall: this.wall, life: this.life };
     if (this.left) save.left = this.left;
+    if (this.read !== undefined) save.read = this.read;
     return write(save);
   }
 
@@ -101,6 +105,7 @@ export class Session {
   restart(): void {
     this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
     this.left = undefined;
+    this.read = undefined;
     this.wall = Date.now();
     this.keep();
   }
