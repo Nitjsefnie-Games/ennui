@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { again, judge } from '../src/core/again.ts';
+import { again, judge, sides } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, cardsIn, habitCost, mind, roomFor } from '../src/core/habits.ts';
 import { MEMORIES } from '../src/core/lives.ts';
@@ -290,13 +290,14 @@ test('a child is like its parent but for one card, takes its place when it is to
 });
 
 test('after three children that were sent to bed there are no more, and what has become second nature never has any', () => {
-  let [life, parent] = born();
+  const [first, parent] = born();
+  let life = first;
   const sent = new Set<string>();
   for (let i = 0; i < 2000; i++) {
-    const h = life.habits.find((x) => x.id === parent.id)!;
-    const child = childOf(life, h);
-    if (child) {
-      sent.add(child.name);
+    for (const h of life.habits) {
+      const child = childOf(life, h);
+      if (!child) continue;
+      if (h.id === parent.id) sent.add(child.name);
       life = game.step(life, { do: 'deed', p: 'children', key: 'back', args: { which: `h${h.id}` } });
     }
     life = pass(life, 30);
@@ -361,9 +362,19 @@ test('the morning tells who would have done the night another way, by the night 
     const night = [...again(game, session.left!, own, session.life.now)].at(-1)!;
     const { better } = judge(book.was!, night);
     expect(book.ways.get(keyOf(r))!.worth.better).toBe(better);
-    expect(told.some((x) => keyOf(x) === keyOf(r))).toBe(better !== 0 && night.calls.some((c) => c.h === r.h.id && c.did.length > 0));
+    expect(told.some((x) => keyOf(x) === keyOf(r))).toBe((better !== 0 || sides(book.was!, night).torn > 0) && night.calls.some((c) => c.h === r.h.id && c.did.length > 0));
   }
-  expect(book.ways.get(keyOf(told[0]!))!.worth.better).toBe(Math.max(...told.map((r) => book.ways.get(keyOf(r))!.worth.better)));
+  const torn = told.map((r) => sides(book.was!, book.ways.get(keyOf(r))!.night).torn);
+  expect(torn[0]).toBe(Math.max(...torn));
+  // No two of them ask the same kind of thing, and whoever is like the last one that was answered waits for the others.
+  const young = state<Children>(session.life, 'children').young.filter((y) => y.born >= 0).map((y) => `${y.dos[0]!.p} ${y.what}`);
+  expect(new Set(young).size).toBe(young.length);
+  const { children } = session.life.pastimes;
+  const first = childOf(session.life, told[0]!.h)!;
+  const { life } = session;
+  session.life = { ...life, pastimes: { ...life.pastimes, children: { ...children!, s: { ...(children!.s as Children), last: `${first.dos[0]!.p} ${first.what}` } } } };
+  expect(telling(session, book).map((r) => r.h.id)).toEqual([...told.slice(1), told[0]!].map((r) => r.h.id));
+  session.life = life;
   // One that did worse is let have its way. The night after that its parent has something to say, and the one after that no more.
   const worse = told.find((r) => book.ways.get(keyOf(r))!.worth.better < 0)!;
   session.send({ do: 'deed', p: 'children', key: 'let', args: { which: `h${worse.h.id}` } });

@@ -437,6 +437,8 @@ own, so that a habit can be written about it.
   between them, where they parted and what came of it: let it have its way, or send it to bed. Nobody has to answer, and nothing is
   lost: a child that hears nothing for two absences grows out of it.
   - A child is not heard of before it has shown that it would do something, and something else than its parent. Three at a time lie awake.
+  - Where its way is better in one thing and worse in another, both are said and neither answer is held out. Those are asked about
+    first, and never the same kind of thing twice running while there is another: another pastime, or another kind of card.
   - Its name says what is different: “Strike a match, never mind the wick”, “Dig under the race”.
   - Whoever is let have its way takes the place of its parent, which rests and can be had back. For the first absence after that the
     parent lies awake, and speaks up if its way was the better one: this is where a clever short cut shows its hole.
