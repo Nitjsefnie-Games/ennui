@@ -174,7 +174,8 @@ export interface Beside {
   readonly deal: readonly string[];
   /**
    * The night, once all of it is asked for. With `upTo` only so many seconds of it are lived, and the next
-   * call goes on from there: that is how a night in a house is spread over beats. Here it is always lived at one go.
+   * call goes on from there: that is how a night in a house is spread over beats. Here it is always lived at one go, each time it is
+   * asked for: hold on to it for as long as the beat lasts.
    */
   live(plan: Plan, upTo?: Tick): Night | undefined;
   /** What a hand could do at the end of such a night, and what each of these is called. */

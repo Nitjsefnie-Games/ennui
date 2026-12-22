@@ -111,6 +111,31 @@ test('nothing that is done next door or thought through here reaches the life ou
   expect(life).toEqual(before);
 });
 
+test('a night is the same whatever was asked before it, in another game, and after something has changed here', () => {
+  const plan: Plan = { house: { seed: 3, deal: start.deal.slice(0, 2) }, habits: save('v5-second-life').before, seconds: HOUR };
+  const at = game.look(life, 'lookout').beside!;
+  expect(at.live(plan, 600)).toBeUndefined();
+  for (let seed = 10; seed < 13; seed++) at.live({ ...plan, house: { seed, deal: ['ember'] } });
+  const other = joined({ ...start, known: { ...known } }, lookout as unknown as Pastime<never>);
+  expect(at.live(plan)).toEqual(other.game.look(other.life, 'lookout').beside!.live(plan));
+  // Habits act in the middle of a moment, and whoever asks once more is told how it is now.
+  const now = structuredClone(life);
+  const here = game.look(now, 'lookout').beside!;
+  const lit = here.live({ seconds: 60, habits: [] })!;
+  Object.assign(now.pastimes.ember!.s as object, { lit: false });
+  expect(here.live({ seconds: 60, habits: [] })!.fared.ember).not.toEqual(lit.fared.ember);
+});
+
+test('a habit that rests can be tried, and one without a number gets one that nobody has', () => {
+  const [h] = start.habits as [Habit];
+  const resting = { ...life, habits: life.habits.map((x) => (x.id === h.id ? { ...x, on: false } : x)) };
+  const at = game.look(resting, 'lookout').beside!;
+  const { id: _, ...draft } = four[1]!;
+  const night = at.live({ seconds: HOUR, habits: [{ ...h, on: true }, draft] })!;
+  expect(night.habits.map((x) => x.on)).toEqual([true, true]);
+  expect(start.habits.map((x) => x.id)).not.toContain(night.habits[1]!.id);
+});
+
 const alone = createGame(pastimes, twists);
 test('a night here that has not been is the night that comes, with the same things done by hand', () => {
   const at = game.look(life, 'lookout').beside!;
@@ -149,7 +174,7 @@ test('a night next door is short work, and thirty days away stay within their ti
     const own = life.deal.slice(0, deal);
     return took(`a night in a house of ${deal}`, () => beside().live({ house: { seed: 1, deal: own }, habits: all.filter((h) => own.includes(h.dos[0]!.p)), seconds: 8 * HOUR }), 15);
   };
-  // A phone is about four times slower, and has sixteen milliseconds for a picture.
+  // A phone is about four times slower: a house of two is one short stutter, and a larger one is spread over beats.
   expect(eight(2)).toBeLessThan(20);
   expect(eight(5)).toBeLessThan(40);
   // Its own copy of what is known, or the nights would be remembered from the last time.

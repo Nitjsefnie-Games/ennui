@@ -78,14 +78,16 @@ life outside.
 - **In a house** (`house: { seed, deal }`) everything dealt is open, folded and finished before, chance comes from that seed, and
   only the `habits` of the plan look after it. Take the deal from `beside.deal`. **Here**, without a house, it is this life from
   this moment on, with the player's habits unless the plan has others. Two nights here can only be held against each other when
-  both are asked for in the same beat.
+  both are asked for in the same beat, and each is lived anew every time it is asked for.
 - **`twists` are the rules of that life:** none, unless the plan names them.
 - **`doings` go through the same code as a hand's.** `offers(plan)` says what a hand could do at the end of a night: ask it of a plan
   that is only as long as the moment is late.
-- **`variants(plan, habit)` are the ways to change one card.** `parting` between the night that went wrong and the same night with the
-  better card names the card that gave way.
+- **`variants(plan, habit)` are the ways to change one card,** and `card` in each says which: 0 is the *when*, and -1 one that was added.
+  With the better habit found, that names what gave way. `parting` between the two nights says when it mattered, and gives an
+  *if* that held the habit back on one of them: the old one when it was dropped or loosened, the new one when one was added,
+  and none when it was a *when* or a *do* that changed.
 - **Spread the work.** `live(plan, upTo)` lives a night in a house only so far and gives nothing back until it is whole. Count in the
-  state how far it is, raise that in each beat, and count the ways that have been tried. What has been lived is remembered beside
+  state how far it is, raise that in each beat, and count the ways that have been tried. What has been lived in houses is remembered beside
   the state, for the last eight nights, so nothing is lived twice, and after a load it is lived again up to where it was.
 - **What it costs,** in milliseconds on a CI machine, of which a phone takes four times as many:
 
@@ -103,8 +105,9 @@ life outside.
   gave way, over an hour, and it is answered in four minutes, or in one with four such hours to a beat. Every card of thirty-four
   habits over eight hours takes more than two hours of attention: do not. Here, one or two nights in an evening, when
   something is about to be shown anyway.
-- **With nobody there** do nothing a minute after `ctx.here`, and go on when somebody is back. One night for the whole absence is all right,
-  thirty days included; a search is not.
+- **With nobody there** do nothing a minute after `ctx.here`, and go on when somebody is back. One night of eight hours for the whole absence is
+  all right, however long that was. A search is not, and neither is a night as long as the absence: thirty days in a house of two
+  take 110, in a house of five 290.
 - **An hour tells more than a night.** One deed more or less changes a few things in the hour after it. After eight hours a village has
   gone another way altogether, and which night was worse says little about the deed.
 
