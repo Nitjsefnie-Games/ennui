@@ -1,0 +1,46 @@
+import type { Hint } from '../hint.ts';
+import { GOODS, KINDS, type Kind, type Want } from './goods.ts';
+import { complete, doubted, fits, kept, type Bazaar } from './rules.ts';
+
+/** How much each kind of thing is worth to somebody who knows what comes of what: most to whoever sits, less with each step away. */
+function worth(s: Bazaar): Record<string, number> {
+  const w: Record<string, number> = Object.fromEntries(KINDS.map((k) => [k, k === 'mud' || k === 'smell' || k === 'goat' || k === 'coin' ? -30 : 4]));
+  for (const x of s.sitters) for (const want of x.wants) {
+    const open = !s.table.some((t) => t && fits(s, t.kind, want)) || want === 'mud';
+    for (const k of KINDS) if (fits(s, k, want)) w[k] = Math.max(w[k]!, open ? (k === want ? 100 : 60) : k === want ? 40 : 10);
+  }
+  if (s.sitters.some((x) => x.wants.includes('mud'))) w.jar = 60;
+  for (let i = 0; i < 6; i++) for (const k of KINDS) {
+    const then = GOODS[k].then;
+    if (then) w[k] = Math.max(w[k]!, Math.floor((w[then[0]]! * 7) / 10));
+  }
+  return w;
+}
+
+export const hint: Hint<Bazaar> = {
+  play(s, _, call) {
+    const all = s.sitters.find((x) => complete(s, x));
+    if (all) return { key: 'hand', args: { who: `s${all.id}` } };
+    if (s.caravan.length > 0 && s.table.includes(null)) return { key: 'pick', args: { what: s.caravan[0]! } };
+    if (s.waits !== '') return { key: 'look' };
+    if (s.past.jar3 !== undefined && call === undefined) return { key: 'follow' };
+    if (s.past.voice !== undefined && s.cries === 0) {
+      const lying = s.table.find((t, i) => t && !kept(s, i) && GOODS[t.kind].is.length > 0);
+      if (lying && !doubted(s, GOODS[lying.kind].is[0]!)) return { key: 'cry', args: { what: GOODS[lying.kind].is[0]! } };
+    }
+    const wantsMud = s.sitters.some((x) => x.wants.includes('mud'));
+    if (s.past.post !== undefined && wantsMud && s.post !== 'sea' && s.shut !== 'sea') return { key: 'turn', args: { road: 'sea' } };
+    const w = worth(s);
+    let best: { key: string; args: Record<string, string> } | undefined;
+    // Unasked, a poor swap is better than none.
+    let most = call ? 0 : -60;
+    for (const g of s.guests) for (const [i, t] of s.table.entries()) {
+      if (!t || !fits(s, t.kind, g.want as Want) || t.kind === g.has) continue;
+      const then = GOODS[t.kind].then;
+      const back: Kind | '' = t.kind === 'jar' && g.road === 'sea' ? 'mud' : g.want !== 'any' && then ? then[0] : '';
+      const gain = (g.has ? w[g.has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0);
+      if (gain > most) [most, best] = [gain, { key: 'swap', args: { give: t.kind, who: `g${g.id}` } }];
+    }
+    return best;
+  },
+};
