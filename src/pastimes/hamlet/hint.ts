@@ -18,8 +18,6 @@ function bestPlace(s: Hamlet, p: Person): Place {
 }
 
 export const hint: Hint<Hamlet> = {
-  // A village does well when it has many people in it who know many things.
-  fares: (s) => Math.min(1000, s.people.length * 30 + FINDINGS.filter((f) => known(s, f.bit)).length * 45),
   play(s, _, call) {
     const put = (p: Person | undefined, to: Place | undefined) =>
       (p && to && mayStand(s, p, to) ? { key: 'put', args: { who: `p${p.id}`, to } } : undefined);
