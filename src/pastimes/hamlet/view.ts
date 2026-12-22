@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, elsewhere, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, TRAIT_SAY, wise, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, learning, mayStand, PLACE_SAY, season, SLOW, TRAIT_SAY, wise, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -84,17 +84,24 @@ function caption(s: Hamlet, at: Place): string {
   return s.holy === at ? 'holy, some days' : '';
 }
 
+/** What is on the stones: the last few who were put there, and how many there were before them. */
+function names(s: Hamlet): string {
+  if (s.dead.length === 0) return 'The dead, with their names on.';
+  const older = s.deaths - s.dead.length;
+  return `The dead, with their names on: ${s.dead.map((d) => d.name).join(', ')}${older > 0 ? `, and ${older} before them` : ''}.`;
+}
+
 /** What a place is good for, for whoever asks it with nobody in hand. */
 function about(life: Life, at: Place | ''): string {
   const s = state(life);
-  if (at !== '' && lostAt(s, at)) return 'Nobody knows how to do this any more.';
+  if (at !== '' && lostAt(s, at)) return `${at === 'hill' ? `${names(s)} ` : ''}Nobody knows how to do this any more.`;
   switch (at) {
     case '': return 'Children, and whoever has not been told what to do.';
     case 'field': return 'Grain, except in winter. Too many hands wear it out. With grain to spare, couples have children.';
     case 'wood': return 'Wood for the winter. Without it they burn the chairs, and then get old quickly.';
     case 'chandlery': return 'Tallow for your candle. It is possible to send too much.';
     case 'watch': return 'While somebody stands here, nobody walks off when the sky goes out.';
-    case 'hill': return 'rule:hamlet.recalled' in life.firsts ? 'The dead. Whoever reads the stones for a week works out something that was forgotten.' : 'The dead, with their names on.';
+    case 'hill': return `${names(s)} ${'rule:hamlet.recalled' in life.firsts ? 'Whoever reads the stones for a week works out something that was forgotten.' : ''}`.trim();
     case 'school': return 'What one person here knows, the others learn, twice as fast as anywhere else. Children may come early.';
     case 'shrine': return 'They decide here what is holy. Now and then two people make up.';
     case 'edge': return s.customs.includes('post') ? 'Whoever you put here goes out to ask, and is back in a week with somebody.' : 'A post. This is where the light stops.';
@@ -117,6 +124,8 @@ function pending(s: Hamlet): string {
   return '';
 }
 
+/** Whoever has seen through the card that moves them says so in one of these ways. */
+const KNOWS = ['Knows what you are going to say next, and is not hurrying.', 'Hums while you are deciding. It is the song about you.', 'Was on the way there before you had thought of it, and has turned back.', 'Moves their lips along when they are told where to go.'];
 const YEARS = ['a child', 'young', 'grown', 'getting on', 'old'] as const;
 const years = (s: Hamlet, p: Person) => YEARS[!grown(s, p) ? 0 : age(s, p) < 10 ? 1 : age(s, p) < 19 ? 2 : age(s, p) < 25 ? 3 : 4];
 
@@ -128,7 +137,7 @@ function portrait(s: Hamlet, p: Person): string[] {
   if (p.ill > s.day) more.push('Has a cough.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
   if (p.sulks) more.push('Will not work here any more.');
-  if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push('Knows what you are going to say next, and is not hurrying.');
+  if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
   if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
   if (p.id === s.holder) more.push('Has something to show you.');
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
@@ -274,7 +283,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me ? portrait(s, me) : asked !== undefined ? [about(life, asked), ''] : [weather(s), pending(s)];
+      const [first, rest] = me ? portrait(s, me) : asked !== undefined ? [about(life, asked), ''] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days are long here, since you left it to itself.' : ''), pending(s)];
       const say = `${me?.name ?? ''}|${first}|${rest}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
@@ -300,7 +309,11 @@ export const hamletView: View = {
         const flick = 1 + (t ? 0.015 * Math.sin(t * 7.3) + 0.012 * Math.sin(t * 12.1 + 1) : 0);
         const k = lit < 0.15 ? lit * 1.4 : (0.62 + 0.38 * lit) * flick;
         const tone = (r: number, gr: number, b: number) => `rgb(${Math.round(r * k)} ${Math.round(gr * k)} ${Math.round(b * k)})`;
-        const paper = g.createRadialGradient(w / 2, hgt * 0.42, 10, w / 2, hgt * 0.42, Math.max(w, hgt) * 0.75);
+        // The light goes across once a day, so that a long one can be seen to pass.
+        const { next } = life.pastimes.hamlet!;
+        const day = life.pastimes.hamlet!.folded ? DAY * SLOW : DAY;
+        const x = w * (0.8 - 0.6 * Math.max(0, Math.min(1, (next - life.now) / day)));
+        const paper = g.createRadialGradient(x, hgt * 0.42, 10, x, hgt * 0.42, Math.max(w, hgt) * 0.75);
         paper.addColorStop(0, tone(255, 232, 178));
         paper.addColorStop(0.55, tone(244, 194, 122));
         paper.addColorStop(1, tone(196, 122, 62));

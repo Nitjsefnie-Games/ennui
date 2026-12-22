@@ -58,7 +58,9 @@
 [data-pastime='hamlet'] .place { flex: 0 0 82px; opacity: 1 !important; }
 [data-pastime='hamlet'] .place svg { opacity: 0.78; }
 [data-pastime='hamlet'] .place span { font-style: italic; }
-[data-pastime='hamlet'] .band > small { position: absolute; right: 2px; top: 2px; pointer-events: none; font-size: 0.72rem; line-height: 1.1; color: var(--dim); font-style: italic; white-space: nowrap; }
+/* It has a place of its own at the end of the row, so that it is not written over anybody’s hat. */
+[data-pastime='hamlet'] .band > small { flex: none; width: min-content; min-width: 4rem; padding: 2px 2px 0 6px; pointer-events: none; font-size: 0.72rem; line-height: 1.1; color: var(--dim); font-style: italic; text-align: right; }
+[data-pastime='hamlet'] .band > small:empty { display: none; }
 [data-pastime='hamlet'] .lost .place svg { opacity: 0.32; }
 [data-pastime='hamlet'] .band.open .place { color: var(--light); cursor: pointer; }
 [data-pastime='hamlet'] .band.open .place svg { fill: var(--light); opacity: 1; }
