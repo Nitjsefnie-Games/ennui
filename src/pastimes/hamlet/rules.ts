@@ -4,6 +4,8 @@ import type { Args, Ctx, Option, Pastime } from '../../core/types.ts';
 const DAY = 20;
 const SLOW = 6;
 const HOUR = 3600;
+/** Seconds without a hand after which nobody shows anything new: they keep it until there is somebody to show. */
+const ALONE = 300;
 const YEAR = 24;
 const GROWN = 4;
 const MOST = 20;
@@ -16,6 +18,8 @@ export type Trait = (typeof TRAITS)[number];
 export const PLACES = ['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'] as const;
 export type Place = (typeof PLACES)[number];
 export type Craft = 'candles' | 'watching' | 'calendar' | 'feasts' | 'graves' | 'lullaby' | 'letters' | 'faith' | 'road';
+/** What comes of two crafts in one place. Unlike a craft it is never lost: everybody does it and nobody knows why. */
+export type Custom = 'lantern' | 'wake' | 'reckoning' | 'verses' | 'procession' | 'post';
 
 export interface Person {
   id: number;
@@ -60,6 +64,13 @@ interface Memory {
 
 export interface Hamlet {
   day: number;
+  /** Days of the story. It stands still while something waits to be shown. */
+  story: number;
+  /** What is waiting until a hand is here: a craft, a custom or somebody at the edge of the light. */
+  waits: string;
+  /** Who has it to show, or 0. They do not die before they have. */
+  holder: number;
+  customs: Custom[];
   /** When a hand last did something here. */
   hand: number;
   /** Beats let pass since the last day, while days are long. */
@@ -78,7 +89,7 @@ export interface Hamlet {
   found: Partial<Record<Craft, number>>;
   lost: Craft[];
   /** Days in a row that someone fit to find it has stood in the right place. */
-  brewing: Partial<Record<Craft, number>>;
+  brewing: Partial<Record<Craft | Custom | 'lights', number>>;
   lastFind: number;
   short: { grain: boolean; fuel: boolean };
   dark: number;
@@ -112,6 +123,16 @@ export const FINDINGS: readonly Finding[] = [
   { craft: 'faith', bit: 128, trait: 'tells', at: ['hill', 'watch'], day: 104, opens: 'shrine', taught: 'shrine' },
   { craft: 'road', bit: 256, trait: 'restless', at: ['wood'], day: 126, opens: 'edge', taught: 'wood' },
 ];
+export const CUSTOMS: readonly { custom: Custom; of: readonly [Craft, Craft]; day: number }[] = [
+  { custom: 'lantern', of: ['candles', 'watching'], day: 36 },
+  { custom: 'wake', of: ['feasts', 'graves'], day: 62 },
+  { custom: 'reckoning', of: ['calendar', 'graves'], day: 76 },
+  { custom: 'verses', of: ['lullaby', 'letters'], day: 92 },
+  { custom: 'procession', of: ['calendar', 'faith'], day: 112 },
+  { custom: 'post', of: ['letters', 'road'], day: 132 },
+];
+/** Days somebody is away asking for people. */
+const ERRAND = 8;
 const WISH: Record<Trait, Place> = {
   looks: 'field', thrifty: 'chandlery', counts: 'field', afraid: 'chandlery', hungry: 'field', gentle: 'hill',
   sings: 'watch', why: 'school', tells: 'shrine', restless: 'wood', stubborn: 'field', goat: 'field',
@@ -170,6 +191,29 @@ function known(s: Hamlet): number {
   return all;
 }
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
+const custom = (s: Hamlet, key: Custom) => s.customs.includes(key);
+
+/** Shows something new now if a hand has been here lately. If not, it waits, and the story with it. */
+function show(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
+  if (ctx.folded || ctx.now - s.hand <= ALONE) return reveal(s, ctx, what, holder);
+  s.waits = what;
+  s.holder = holder?.id ?? 0;
+  if (holder) ctx.tell('holds', 15, { who: holder.name });
+  else ctx.tell('outside', 15);
+  ctx.signal('shows', holder && `p${holder.id}`);
+}
+
+function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
+  s.waits = '';
+  s.holder = 0;
+  if (what === 'goat') return goatComes(s, ctx);
+  if (what === 'back') return comesBack(s, ctx);
+  if (!holder) return;
+  if (what === 'lights') return ctx.first('rule', 'lights') && ctx.tell('lights', 10, { who: holder.name });
+  const f = FINDINGS.find((x) => x.craft === what);
+  if (f) discover(s, ctx, f, holder);
+  else settleOn(s, ctx, what as Custom, holder);
+}
 
 function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Person[], salt: number, name?: string): Person {
   let n = ctx.roll(salt, NAMES.length);
@@ -195,9 +239,15 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   }
   ctx.first('failure', how);
   const days = age(s, p);
+  if (custom(s, 'wake') && p.at !== '' && s.grain >= 100) {
+    s.grain -= 50;
+    const sour = s.people.filter((x) => x.at === p.at && x.hate !== 0);
+    for (const x of sour) x.hate = 0;
+    if (sour.length > 0) ctx.tell('wake', 5, { who: p.name, at: PLACE_SAY[p.at] });
+  }
   if (p.name === s.soul) {
     // The last return waits until there is somewhere to ask for.
-    s.memory.due = Math.max(s.day + 18, s.memory.granted >= 2 ? 144 : 0);
+    s.memory.due = Math.max(s.story + 18, s.memory.granted >= 2 ? 144 : 0);
     s.memory.asking = false;
   }
   ctx.tell(how, how === 'died' ? 4 : 9, { who: p.name, days, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
@@ -226,7 +276,7 @@ function work(s: Hamlet, ctx: Ctx) {
   }
   if (!winter) {
     const crop = Math.floor((farmers * 40 * s.soil) / 10_000);
-    s.grain = Math.min(FULL, s.grain + (light < 200 ? crop >> 1 : crop));
+    s.grain = Math.min(FULL, s.grain + (light < 200 && !custom(s, 'lantern') ? crop >> 1 : crop));
   }
   s.soil = Math.max(400, Math.min(1000, s.soil + (winter ? 30 : 24 - Math.floor((farmers * 4) / 5))));
   if (s.soil < 600 && !s.tired) {
@@ -251,7 +301,7 @@ function work(s: Hamlet, ctx: Ctx) {
     // The oldest go without first. Nobody asked them to.
     const eldest = s.people.reduce((a, b) => (a.born <= b.born ? a : b));
     eldest.till -= 4;
-    if (eldest.till <= s.day && s.people.length > 3) die(s, ctx, eldest, 'starved', 'hungry');
+    if (eldest.till <= s.day && s.people.length > 3 && eldest.id !== s.holder) die(s, ctx, eldest, 'starved', 'hungry');
   }
   if (freezing) {
     for (const p of s.people) p.till -= 1;
@@ -330,7 +380,7 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
 /** The trait the village is still waiting for, if nobody alive has it. */
 function missing(s: Hamlet): Trait | undefined {
   const all = known(s);
-  const due = FINDINGS.filter((f) => !(all & f.bit) && s.day >= f.day - 8);
+  const due = FINDINGS.filter((f) => !(all & f.bit) && s.story >= f.day - 8);
   const next = due.find((f) => s.found[f.craft] === undefined) ?? due[0];
   return next && !s.people.some((p) => p.trait === next.trait) ? next.trait : undefined;
 }
@@ -340,6 +390,13 @@ function birth(s: Hamlet, ctx: Ctx, a: Person, b: Person, turn: number) {
   const trait = cast < 3 ? (cast < 2 ? a : b).trait : (missing(s) ?? BORN[ctx.roll(21, BORN.length)]!);
   const child = join(s, ctx, trait === 'looks' ? 'gentle' : trait, s.day, [a, b], 30 + turn * 100);
   ctx.tell('born', 3, { who: child.name, a: a.name, b: b.name });
+  if (!custom(s, 'verses')) return;
+  // The craft fewest people have is the one that gets sung.
+  const rarest = FINDINGS.filter((f) => (a.knows | b.knows) & f.bit)
+    .map((f) => ({ f, n: s.people.filter((p) => p.knows & f.bit).length })).sort((x, y) => x.n - y.n)[0]?.f;
+  if (!rarest) return;
+  child.knows = rarest.bit;
+  ctx.tell('verse', 3, { who: child.name, what: CRAFT_SAY[rarest.craft] });
 }
 
 function arrivals(s: Hamlet, ctx: Ctx) {
@@ -359,14 +416,15 @@ function arrivals(s: Hamlet, ctx: Ctx) {
   }
 }
 
+function goatComes(s: Hamlet, ctx: Ctx) {
+  const p = join(s, ctx, 'goat', s.day - 10, [], 45, 'The goat');
+  p.till = s.day + 400;
+  if (ctx.first('rule', 'goat')) ctx.tell('goat', 11);
+  else ctx.tell('goatagain', 9);
+}
+
 function goat(s: Hamlet, ctx: Ctx) {
-  if (s.day === GOAT_DAY) {
-    const p = join(s, ctx, 'goat', s.day - 10, [], 45, 'The goat');
-    p.till = s.day + 400;
-    ctx.first('rule', 'goat');
-    ctx.tell('goat', 11);
-    return;
-  }
+  if (s.story >= GOAT_DAY && s.waits === '' && !s.people.some((p) => p.trait === 'goat')) return show(s, ctx, 'goat');
   const at = goatAt(s);
   if (at !== '' && ctx.first('rule', `goat-${at}`)) ctx.tell(`goat-${at}`, 9);
 }
@@ -400,11 +458,89 @@ function cough(s: Hamlet, ctx: Ctx) {
   if (spread > 0) ctx.first('failure', 'spread');
 }
 
+function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
+  s.brewing[f.craft] = 0;
+  who.knows |= f.bit;
+  const again = s.found[f.craft] !== undefined;
+  if (!again) s.lastFind = s.story;
+  s.found[f.craft] = s.day;
+  s.lost = s.lost.filter((c) => c !== f.craft);
+  if (f.opens && !s.open.includes(f.opens)) {
+    s.open.push(f.opens);
+    ctx.first('place', f.opens);
+  }
+  ctx.first('rule', f.craft);
+  ctx.tell(again ? 'again' : `found-${f.craft}`, again ? 6 : 14, { who: who.name, what: CRAFT_SAY[f.craft] });
+}
+
+function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
+  s.brewing[key] = 0;
+  s.lastFind = s.story;
+  s.customs.push(key);
+  if (key === 'reckoning') ctx.first('sense', 'left');
+  ctx.first('rule', key);
+  ctx.tell(`custom-${key}`, 14, { who: who.name });
+}
+
+/** Two crafts side by side for three days, in two heads or in one, become a custom. */
+function customs(s: Hamlet, ctx: Ctx) {
+  if (s.waits !== '' || s.story - s.lastFind < 6) return;
+  const all = known(s);
+  for (const { custom: key, of, day } of CUSTOMS) {
+    const both = BIT[of[0]] | BIT[of[1]];
+    if (s.story < day || custom(s, key) || (all & both) !== both) continue;
+    const [x, y] = [BIT[of[0]], BIT[of[1]]];
+    const fit = s.people.filter((p) => p.knows & both && p.at !== '' && able(s, p));
+    const who = fit.find((p) => p.knows & x && fit.some((q) => q.at === p.at && q.knows & y));
+    if (who) {
+      const days = (s.brewing[key] = (s.brewing[key] ?? 0) + 1);
+      const other = fit.find((q) => q.at === who.at && q.knows & y)!;
+      if (days === 1) ctx.tell(other === who ? 'mulls' : 'talk', 5, { who: who.name, with: other.name, a: CRAFT_SAY[of[0]], b: CRAFT_SAY[of[1]] });
+      if (days > 3) show(s, ctx, key, who);
+      return;
+    }
+    s.brewing[key] = 0;
+    if (s.story % 6 !== 3) continue;
+    const [a, b] = of.map((c) => s.people.find((p) => p.knows & BIT[c])) as [Person, Person];
+    ctx.tell('apart', 4, { a: a.name, x: CRAFT_SAY[of[0]], b: b.name, y: CRAFT_SAY[of[1]] });
+    return;
+  }
+}
+
+/** Everybody takes the place of the next one. As many stand everywhere as before. */
+function procession(s: Hamlet, ctx: Ctx) {
+  if (!custom(s, 'procession') || s.day % YEAR !== 1) return;
+  const line = s.people.filter((p) => p.at !== '' && p.at !== 'edge' && able(s, p) && p.name !== s.soul);
+  if (line.length < 3) return;
+  const places = line.map((p) => p.at);
+  line.forEach((p, i) => {
+    const to = places[(i + 1) % places.length]!;
+    if (to === p.at) return;
+    p.at = to;
+    p.since = s.day;
+    p.lesson = 0;
+  });
+  ctx.tell('procession', 6);
+}
+
+/** Whoever was sent to the Edge comes back with somebody the village has too few of. */
+function errands(s: Hamlet, ctx: Ctx) {
+  for (const p of [...s.people]) {
+    if (p.at !== 'edge' || s.day - p.since < ERRAND) continue;
+    p.at = '';
+    const few = BORN.map((trait) => ({ trait, n: s.people.filter((x) => x.trait === trait).length })).sort((a, b) => a.n - b.n)[0]!;
+    const guest = join(s, ctx, few.trait, s.day - GROWN - ctx.roll(47, 5), [], 46);
+    ctx.tell('brought', 6, { who: p.name, guest: guest.name, trait: TRAIT_SAY[guest.trait] });
+    ctx.signal('grown', `p${p.id}`);
+    ctx.signal('grown', `p${guest.id}`);
+  }
+}
+
 function finds(s: Hamlet, ctx: Ctx) {
   const all = known(s);
   for (const f of FINDINGS) {
-    if (s.day < f.day || all & f.bit) continue;
-    if (s.found[f.craft] === undefined && s.day - s.lastFind < 8) continue;
+    if (s.story < f.day || all & f.bit) continue;
+    if (s.found[f.craft] === undefined && (s.waits !== '' || s.story - s.lastFind < 8)) continue;
     let who: Person | undefined;
     let idler: Person | undefined;
     for (const p of s.people) {
@@ -421,18 +557,8 @@ function finds(s: Hamlet, ctx: Ctx) {
     }
     const days = (s.brewing[f.craft] = (s.brewing[f.craft] ?? 0) + 1);
     if (days < 3) continue;
-    s.brewing[f.craft] = 0;
-    who.knows |= f.bit;
-    const again = s.found[f.craft] !== undefined;
-    if (!again) s.lastFind = s.day;
-    s.found[f.craft] = s.day;
-    s.lost = s.lost.filter((c) => c !== f.craft);
-    if (f.opens && !s.open.includes(f.opens)) {
-      s.open.push(f.opens);
-      ctx.first('place', f.opens);
-    }
-    ctx.first('rule', f.craft);
-    ctx.tell(again ? 'again' : `found-${f.craft}`, again ? 6 : 14, { who: who.name, what: CRAFT_SAY[f.craft] });
+    if (s.found[f.craft] !== undefined) discover(s, ctx, f, who);
+    else show(s, ctx, f.craft, who);
     return;
   }
 }
@@ -500,14 +626,16 @@ function nights(s: Hamlet, ctx: Ctx) {
   // Those who were going to walk off do it in the first days. After that it is only now and then.
   if (![2, 4, 7].includes(s.dark) && s.dark % 24 !== 0) return;
   if (s.people.length <= 4) return;
+  if (custom(s, 'lantern') && staffed(s, 'chandlery')) return;
   if (alive(s, 'lullaby') || (alive(s, 'watching') && (staffed(s, 'watch') || goatAt(s) === 'watch'))) return;
   const lost = s.people[ctx.roll(50, s.people.length)]!;
+  if (lost.id === s.holder) return;
   die(s, ctx, lost, 'strayed', 'dark');
 }
 
 function wishes(s: Hamlet, ctx: Ctx) {
   if (s.day % 4 !== 1) return;
-  const asking = s.people.filter((p) => able(s, p) && p.at !== p.wish && p.at !== '' && s.open.includes(p.wish) && s.day - p.since > 3);
+  const asking = s.people.filter((p) => able(s, p) && p.at !== p.wish && p.at !== '' && p.at !== 'edge' && s.open.includes(p.wish) && s.day - p.since > 3);
   const p = asking[ctx.roll(60, Math.max(1, asking.length))];
   if (!p || p.name === s.soul) return;
   ctx.first('sense', 'wish');
@@ -525,6 +653,7 @@ function wishes(s: Hamlet, ctx: Ctx) {
 
 /** A grudge is left to the children, with the furniture. */
 function inherit(s: Hamlet, ctx: Ctx, p: Person) {
+  if (custom(s, 'wake')) return;
   for (const id of p.parents) {
     const foe = find(s, id)?.hate;
     const other = s.people.find((q) => q !== p && q.hate === 0 && grown(s, q) && (q.id === foe || (foe && q.parents.includes(foe))));
@@ -537,8 +666,11 @@ function inherit(s: Hamlet, ctx: Ctx, p: Person) {
 }
 
 function omens(s: Hamlet, ctx: Ctx) {
-  if (s.day < 130 || s.day % 8 !== 0 || (!staffed(s, 'watch') && goatAt(s) !== 'watch')) return;
-  if (ctx.first('rule', 'lights')) ctx.tell('lights', 10, { who: working(s, 'watch')[0]?.name ?? 'The goat' });
+  if (s.story < 120 || s.waits !== '' || s.brewing.lights) return;
+  const who = working(s, 'watch')[0] ?? s.people.find((p) => p.trait === 'goat' && p.at === 'watch');
+  if (!who) return;
+  s.brewing.lights = 1;
+  show(s, ctx, 'lights', who);
 }
 
 function faith(s: Hamlet, ctx: Ctx) {
@@ -553,23 +685,25 @@ function faith(s: Hamlet, ctx: Ctx) {
   if (was !== busiest) ctx.tell(`law-${ctx.roll(70, 3)}`, 8, { at: PLACE_SAY[busiest] });
 }
 
+function comesBack(s: Hamlet, ctx: Ctx) {
+  const m = s.memory;
+  const parents = s.people.filter((p) => p.love !== 0 && grown(s, p)).slice(0, 1);
+  const p = join(s, ctx, 'looks', s.day - GROWN, parents, 80, s.soul);
+  p.till = s.day + 18;
+  p.wish = m.to !== '' && s.open.includes(m.to) ? m.to : 'field';
+  m.due = 0;
+  m.lives += 1;
+  m.asking = true;
+  ctx.first('rule', `back-${Math.min(m.lives, 3)}`);
+  if (m.granted >= 3) p.wish = 'edge';
+  ctx.tell(m.granted >= 3 ? 'backlast' : m.lives === 1 ? 'back' : 'backagain', 12, { who: p.name, at: PLACE_SAY[p.wish], lives: m.lives });
+  ctx.signal('grown', `p${p.id}`);
+}
+
 /** The one who comes back. */
 function returns(s: Hamlet, ctx: Ctx) {
   const m = s.memory;
-  if (m.due > 0 && s.day >= m.due && s.found.graves !== undefined) {
-    const parents = s.people.filter((p) => p.love !== 0 && grown(s, p)).slice(0, 1);
-    const p = join(s, ctx, 'looks', s.day - GROWN, parents, 80, s.soul);
-    p.till = s.day + 18;
-    p.wish = m.to !== '' && s.open.includes(m.to) ? m.to : 'field';
-    m.due = 0;
-    m.lives += 1;
-    m.asking = true;
-    ctx.first('rule', `back-${Math.min(m.lives, 3)}`);
-    if (m.granted >= 3) p.wish = 'edge';
-    ctx.tell(m.granted >= 3 ? 'backlast' : m.lives === 1 ? 'back' : 'backagain', 12, { who: p.name, at: PLACE_SAY[p.wish], lives: m.lives });
-    ctx.signal('grown', `p${p.id}`);
-    return;
-  }
+  if (m.due > 0 && s.story >= m.due && s.waits === '' && s.found.graves !== undefined) return show(s, ctx, 'back');
   if (!m.asking) return;
   const p = s.people.find((x) => x.name === s.soul);
   if (!p || p.at !== p.wish) return;
@@ -635,22 +769,26 @@ function where(s: Hamlet, arg: string, ctx: Ctx, person: Person): Place | '' {
 
 /** Children may go to the School early; everyone else waits until they are grown. */
 export const mayStand = (s: Hamlet, p: Person, at: Place) =>
-  p.at !== at && p.hurt <= s.day && !(p.trait === 'goat' && at === 'edge') && s.open.includes(at) && (at !== 'edge' || p.wish === 'edge')
+  p.at !== at && p.at !== 'edge' && p.hurt <= s.day && s.open.includes(at)
+  && (at !== 'edge' || (custom(s, 'post') && p.trait !== 'goat' && p.name !== s.soul && s.people.length > 4))
   && (grown(s, p) || (at === 'school' && age(s, p) >= 2));
 
 const subject = (s: Hamlet, ctx: Ctx) => find(s, said(ctx.subject));
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800];
-const met = (s: Hamlet) => s.open.filter((x) => x !== 'edge');
+const met = (s: Hamlet) => s.open.filter((x) => x !== 'edge' || custom(s, 'post'));
 
 export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 1,
+  v: 2,
+  migrations: {
+    1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [] }),
+  },
 
   begin(ctx) {
     const s: Hamlet = {
-      day: 0, hand: ctx.now, idle: 0, next: 1, people: [], dead: [], deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
+      day: 0, story: 0, waits: '', holder: 0, customs: [], hand: ctx.now, idle: 0, next: 1, people: [], dead: [], deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
       found: {}, lost: [], brewing: {}, lastFind: 0, short: { grain: false, fuel: false }, dark: 0, holy: '', cough: 94, tired: false, soul: '',
       memory: { lives: 0, granted: 0, from: '', to: '', snow: false, moves: 0, due: 0, asking: false },
     };
@@ -665,10 +803,15 @@ export const hamlet: Pastime<Hamlet> = {
     if (!ctx.folded && ctx.now - s.hand > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
     s.day += 1;
+    if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= ALONE)) reveal(s, ctx, s.waits, find(s, s.holder));
+    if (s.waits === '') s.story += 1;
     // Backwards, since the dead leave the list.
     for (let i = s.people.length - 1; i >= 0; i--) {
       const p = s.people[i]!;
-      if (s.day >= p.till) die(s, ctx, p, 'died');
+      if (p.id === s.holder) {
+        if (s.day === p.till) ctx.tell('overdue', 14, { who: p.name });
+      } else if (s.day >= p.till) die(s, ctx, p, 'died');
+      else if (custom(s, 'reckoning') && p.till - s.day === 7 && grown(s, p) && p.trait !== 'goat') ctx.signal('ending', `p${p.id}`);
       else if (age(s, p) === GROWN && p.at === '') {
         ctx.tell('grown', 2, { who: p.name, trait: TRAIT_SAY[p.trait] });
         ctx.signal('grown', `p${p.id}`);
@@ -686,7 +829,10 @@ export const hamlet: Pastime<Hamlet> = {
     omens(s, ctx);
     goat(s, ctx);
     cough(s, ctx);
+    procession(s, ctx);
+    errands(s, ctx);
     finds(s, ctx);
+    customs(s, ctx);
     lessons(s, ctx);
     nights(s, ctx);
     wishes(s, ctx);
@@ -711,6 +857,8 @@ export const hamlet: Pastime<Hamlet> = {
     thaw: { say: 'the snow goes' },
     dark: { say: 'their sky goes dark' },
     dawn: { say: 'their sky comes back' },
+    ending: { say: 'someone has a week left' },
+    shows: { say: 'someone has something to show you' },
   },
 
   senses: {
@@ -726,11 +874,12 @@ export const hamlet: Pastime<Hamlet> = {
       say: 'the one it is about', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
       options: () => [{ value: 'something', say: 'someone who knows a craft' }, { value: 'nothing', say: 'someone who knows nothing' }],
     },
+    left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
       say: `the one it is about, who ${TRAIT_SAY[t]},`, read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
       options: () => [{ value: 'yes', say: 'so' }, { value: 'no', say: 'otherwise' }],
     }])),
-    ...Object.fromEntries((['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine'] as const).map((x) => [`at-${x}`, {
+    ...Object.fromEntries((['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'] as const).map((x) => [`at-${x}`, {
       say: `the number at ${PLACE_SAY[x]}`, read: (s: Hamlet) => working(s, x).length, steps: [1, 2, 3, 4, 5, 6, 8],
     }])),
   },
@@ -771,7 +920,7 @@ export const hamlet: Pastime<Hamlet> = {
       can(s, args: Args, ctx) {
         const p = who(s, args.who ?? '', ctx);
         const to = p && where(s, args.to ?? '', ctx, p);
-        return !!p && !!to && to !== 'edge' && mayStand(s, p, to);
+        return !!p && !!to && mayStand(s, p, to);
       },
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
@@ -808,6 +957,15 @@ export const hamlet: Pastime<Hamlet> = {
         for (const p of s.people) p.hate = 0;
         ctx.tell(sour > 0 ? 'feast' : 'feast-idle', sour > 0 ? 6 : 3, { n: sour });
         return sour > 0;
+      },
+    },
+    see: {
+      say: 'see what they have for you', answers: 'shows', handOnly: true, light: true,
+      can: (s) => s.waits !== '',
+      act(s, _, ctx) {
+        s.hand = ctx.now;
+        reveal(s, ctx, s.waits, find(s, s.holder));
+        return true;
       },
     },
     let: {
@@ -933,6 +1091,35 @@ export const hamlet: Pastime<Hamlet> = {
     'law-0': { many: 'commandments', say: [(d) => `It is now known that you wish nobody to work at ${d.at} every sixth day. They are very sure.`] },
     'law-1': { many: 'commandments, holier', say: [(d) => `A commandment: ${d.at} is holy. One day in six it is too holy to do anything at.`] },
     'law-2': { many: 'commandments, in your honour', say: [(d) => `They have watched what you do with them, and concluded that ${d.at} is your favourite. It gets a day off in your honour.`] },
+    holds: { say: [
+      (d) => `${d.who} has something to show you, and is not going to do it to an empty sky.`,
+      (d) => `${d.who} has thought of something. They keep looking up to see whether you are there.`,
+    ] },
+    outside: { say: [() => 'There is something just outside the light. It seems to be waiting for you to look.'] },
+    overdue: { say: [(d) => `${d.who} ought to be dead by now, and has put it off. There is something they want you to see first.`] },
+    goatagain: { say: [() => 'There is a goat. It is not the same goat. It looks at you as if it were.'] },
+    apart: { many: 'people who ought to have met', say: [
+      (d) => `${d.a} knows ${d.x}. ${d.b} knows ${d.y}. Nobody has thought of standing them together.`,
+      (d) => `There is one head down there with ${d.x} in it, and another with ${d.y}. ${d.a} and ${d.b} nod to each other, at a distance.`,
+    ] },
+    talk: { say: [(d) => `${d.who} knows ${d.a}. ${d.with} knows ${d.b}. They have been talking since breakfast, and drawing in the dirt.`] },
+    mulls: { say: [(d) => `${d.who} knows ${d.a}, and now ${d.b} as well, and has stopped in the middle of a sentence.`] },
+    'custom-lantern': { say: [(d) => `${d.who} carried a candle on the Watch, to see what was being watched. Now everyone has one. It does not matter so much, down there, whether you are lit.`] },
+    'custom-wake': { say: [(d) => `${d.who} says the dead would want everyone to have something to eat. Funerals are now well attended. It is difficult to hate anyone with your mouth full.`] },
+    'custom-reckoning': { say: [(d) => `${d.who} compared the notches with the stones and has worked out how long everyone has. It was asked not to be read aloud. It was read aloud.`] },
+    'custom-verses': { say: [(d) => `${d.who} has put everything worth knowing into songs for children. They do not rhyme. The children know them before they know what they are about.`] },
+    'custom-procession': { say: [(d) => `${d.who} announces that on the first day of spring everyone is to change places, in your honour. You have never said a word about spring.`] },
+    'custom-post': { say: [(d) => `${d.who} has written “come here” on a piece of bark. Anybody you put at the Edge will take it out there and see who can read.`] },
+    procession: { many: 'processions', say: [
+      () => 'Spring. Everyone has gone round one place, singing. The candles are being made by somebody who has only ever dug.',
+      () => 'The procession. They all changed places, and are being very patient with each other.',
+    ] },
+    wake: { many: 'grudges buried with somebody', say: [(d) => `They ate for ${d.who}, at ${d.at}, and the ones who were not speaking passed each other the bread.`] },
+    verse: { many: 'children born singing instructions', say: [(d) => `${d.who} was sung to, and knows ${d.what}. ${d.who} cannot walk yet.`] },
+    brought: { many: 'people fetched out of the dark', say: [
+      (d) => `${d.who} is back, with somebody. ${d.guest} ${d.trait}, and could read the sign.`,
+      (d) => `${d.who} came back out of the dark holding ${d.guest} by the sleeve. ${d.guest} ${d.trait}.`,
+    ] },
     back: { say: [(d) => `${d.who} is the name on the oldest stone on the Hill. It is also the name of someone who arrived this morning and asked for ${d.at}. “Where I was,” they said.`] },
     backagain: { say: [(d) => `Another ${d.who}. The same way of standing. They want ${d.at}, please, as before.`] },
     backlast: { say: [(d) => `${d.who} again. They do not ask for work this time. They look past you, at ${d.at}.`] },
