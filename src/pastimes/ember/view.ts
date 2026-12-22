@@ -37,12 +37,19 @@ export const emberView: View = {
       canvas.height = hgt * ratio;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
     };
-    const watcher = new ResizeObserver(fit);
+    // The candle stands on whatever there is to press, however much that is.
+    const bar = stage.parentElement?.querySelector<HTMLElement>('.bar');
+    let ground = 1;
+    const watcher = new ResizeObserver(() => {
+      fit();
+      ground = 1 - (bar?.offsetHeight ?? 0) / Math.max(1, hgt) - 0.03;
+    });
     watcher.observe(stage);
+    if (bar) watcher.observe(bar);
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78 };
     let last = 0;
     const toward = (key: keyof typeof eye, goal: number, rate: number, dt: number) => {
       eye[key] += (goal - eye[key]) * Math.min(1, rate * dt);
@@ -63,13 +70,14 @@ export const emberView: View = {
         toward('glow', s.lit ? 1 : 0, s.lit ? 4 : 9, dt);
         toward('turn', s.looking ? 1 : 0, 1.6, dt);
         toward('seen', s.met.shadow ? 0.12 + (0.88 * s.seen) / WATCHED : 0, 1, dt);
+        toward('foot', Math.min(0.78, ground), 4, dt);
         toward('dark', s.lit ? 0 : 1, 0.4, dt);
 
         const flicker = 1 + calm * (0.03 * Math.sin(t * 9.1) + 0.025 * Math.sin(t * 14.7 + 1) + 0.03 * Math.sin(t * 5.3));
         const sway = calm * (0.05 * Math.sin(t * 2.1) + 0.03 * Math.sin(t * 5.7)) + eye.lean * (1 + 0.15 * calm * Math.sin(t * 21));
         const size = Math.min(w, hgt * 0.75);
         const x = w / 2;
-        const foot = hgt * 0.78 + eye.turn * hgt * 0.42;
+        const foot = hgt * eye.foot + eye.turn * hgt * 0.42;
         const thick = size * 0.13;
         const body = size * (0.14 + 0.36 * eye.wax);
         const top = foot - body;

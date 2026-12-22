@@ -15,7 +15,7 @@
 [data-pastime='bazaar'] .sheet button { background: rgb(28 19 12 / 0.85); }
 [data-pastime='bazaar'] .sheet .drop, [data-pastime='bazaar'] .sheet .head button { background: none; }
 
-[data-pastime='bazaar'] > header, [data-pastime='bazaar'] > .voice, [data-pastime='bazaar'] > .end, [data-pastime='bazaar'] > .bar, [data-pastime='bazaar'] > .stage { position: static; }
+[data-pastime='bazaar'] > header, [data-pastime='bazaar'] > .voice, [data-pastime='bazaar'] > .bar, [data-pastime='bazaar'] > .stage { position: static; }
 [data-pastime='bazaar'] > header { order: 0; background: repeating-linear-gradient(90deg, #c93f2e 0 28px, #fff4da 28px 56px) 0 100% / 100% 7px no-repeat; padding-bottom: 9px; }
 [data-pastime='bazaar'] > header button, [data-pastime='bazaar'] > header .mood { color: var(--paper); }
 [data-pastime='bazaar'] > header [aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
@@ -26,7 +26,6 @@
 [data-pastime='bazaar'] > .voice p { margin: 0; }
 [data-pastime='bazaar'] > .voice p:not(:last-child) { display: none; }
 [data-pastime='bazaar'] > .voice.long { height: auto; min-height: 5.7rem; }
-[data-pastime='bazaar'] > .end { order: 2; margin-block: 0; }
 [data-pastime='bazaar'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: min(60rem, 100%); margin: 0 auto; position: relative !important; display: flex; flex-direction: column; justify-content: safe flex-end; overflow: hidden auto; }
 [data-pastime='bazaar'] > .bar { order: 4; width: 100%; padding-top: 4px; }
 [data-pastime='bazaar'] > .bar button, [data-pastime='bazaar'] .chip { background: var(--bubble); border: 2px solid var(--paper); border-radius: 4px; }

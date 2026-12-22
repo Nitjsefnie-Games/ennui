@@ -39,7 +39,11 @@ export interface Night {
 export function* again(game: Game, left: Life, habits: readonly Habit[], to: Tick): Generator<Night, Night> {
   const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
   const witness = {
-    call: (h: Habit, { at, card }: Call, did: readonly DoCard[]) => { night.calls.push({ at, h: h.id, card, did }); },
+    call: (h: Habit, { at, card }: Call, did: readonly DoCard[]) => {
+      night.calls.push({ at, h: h.id, card, did });
+      // Where habits come and go by themselves, one may turn up that was not there at the beginning.
+      if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
+    },
     tale: (t: Tale) => {
       night.told[`${t.p}.${t.kind}`] ??= t;
       if (!game.pastimes.get(t.p)?.tales[t.kind]?.bad) return;

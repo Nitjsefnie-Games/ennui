@@ -938,6 +938,13 @@ export const bazaar: Pastime<Bazaar> = {
     return ctx.folded ? FOLDED : away ? IDLE : BEAT;
   },
 
+  memories: {
+    offer: (s) => lying(s).map((k) => ({ kind: 'thing', key: k, say: GOODS[k].say.replace(/^./, (c) => c.toUpperCase()), more: 'It lies on your table.', data: k })),
+    take(s, { data }, ctx) {
+      if (lay(s, ctx, data as Kind)) ctx.tell('kept', 12, { what: GOODS[data as Kind].say });
+    },
+  },
+
   signals: {
     comes: { say: 'someone stands at the table' },
     back: { say: 'someone comes back' },

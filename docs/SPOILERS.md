@@ -271,17 +271,56 @@ can find its cards, open them and edit them, and it notices.
 
 ## Forgetting
 
-At the end of a life you keep three memories and lose the rest. A memory is a Habit, a person, a word of the
-language or a law. Then the next life is dealt: five pastimes and two Twists.
+A life is finished when its last pastime has folded. It goes on for as long as the player likes; “Look back on this life” ends it,
+and until something has been done in the next one the end can be taken back.
 
-Twists rewrite one rule for a whole life. Drafts:
+- **The choice.** Everything the player wrote is laid out, by pastime, what did most first: its cards, how often it did what it
+  does, and how the last absence would have gone without it, as two strips of light. Three things are kept.
+  - *A habit* is there from the first moment, as second nature, and takes no room. When its pastime has not opened yet it makes itself
+    useful with whatever nobody answers (“Dig under the bell” has decided to trim the wick), and goes home when it can.
+  - *Somebody* of the Hamlet, the goat included, walks in on the first day with all they know, and the places for it are open.
+  - *A word* off the cards is known from the start and takes no room on any card.
+  - *The rest*: a custom of the Hamlet, a thing from the table or out of the mud, or a rule of this life, which is then a rule of the
+    next one on top of its own two. The pastime it belongs to is dealt third, and until then the thing lies by the candle, facing the
+    door: whoever has it may leave what is known by heart after half as much.
+- **What is left behind** says something as it goes, the one that did most first.
+- **The deal.** Pastimes 1 and 2, then three others by the seed: up to two that something was kept of, then whatever was never
+  played, never the same three twice running, and in another order while there are only three.
+- **What is known by heart is short.** A first life has no shortcuts. Later:
+  - a chore that was once a habit is one again after a single go;
+  - a pastime that was finished before can be left as soon as habits have done a dozen things there with no hand in between, or
+    after six minutes in any state, and it is always the player who goes. A pastime that was left like this stays as open as it was: it
+    does not fold, and its crack can still be followed;
+  - the candle begins dark, with everything known, and somebody on the wall is looking up already;
+  - the Hamlet begins with five people, runs through its story three times as fast, and has a stone by the doors that says where
+    everybody is to go: the player's own words, from the habit that placed most of them in the life before. Whoever is not told
+    otherwise keeps to it, except those who ask why. It can be turned round.
+- **The old hands.** When a pastime opens that was finished before, up to six habits the player had there come to see it. One of them can
+  stay, exactly as it was.
+- **The door.** Habits that were left behind turn up again when it has been quiet for a while, those of the newest pastime first,
+  each with one card changed. They can be let in for nothing, if there is room, or sent away. The first that nobody answers
+  lets itself in. One will not say which card it is. Two come at once, and there is room for one. One has not changed at all, and says so twice. One brings the ennui it has gathered. One that was never
+  used has been practising. One asks for the place of a habit that waits for the same thing. One that was sent away comes back under another name. Whoever is let in and never called on leaves after ten minutes.
 
-- Ennui can be traded at the Bazaar, and the mortals catch it.
-- Every Habit must end with a sentence of thanks, and some are insincere.
-- Time in the Hamlet runs backwards; you assign people to the jobs they had.
-- You may hold only one Habit, of any length.
-- The Chronicle is written before the events and is usually right.
-- Two pastimes share a screen and one set of controls.
+**Twists** rewrite one rule for a whole life, and know no pastime by name. Two are dealt, those never met first. Each has cards of its
+own, so that a habit can be written about it.
+
+- **The hand** does again whatever it did, twenty-five seconds later, to whoever a habit would have meant by it. It drowns the candle, and
+  it can be used. It can be held still, and goes to sleep for a while when that happens too often. After a while it does things a third time, and what it has done again five times it makes a
+  habit of, without asking.
+- **Manners.** A habit that has done ten things without being thanked lets two of three calls pass. A hand's thanks last three times
+  as long as a habit's. Whoever writes a habit that says thank you finds that nobody thanks it, and that two which thank each other
+  do nothing else; and thanks that always come from the same one are no longer believed. Whoever a hand has thanked three times never asks again.
+- **The family.** A habit that has been called often enough has a child, which is like it but for one card, and does the work while the
+  parent rests. When it has been called as often, whichever of them things went better with stays. So habits get better by
+  themselves, in ways nobody wrote, until three children have come to nothing. A child can be sent away. What was kept, or is second nature, gives way only
+  to what is plainly better, is only ever laid aside, and can be had back.
+- **The Chronicle** is written before the events. It says what will be told within the next minute if nobody does anything. Whoever does
+  something makes it cross that out. A habit can wait for something bad to be written. After
+  a day with nobody there to read it, it stops.
+
+Drafts for more: ennui can be traded and is catching; one habit only, of any length; two pastimes share a screen and one set of
+controls.
 
 ## Kept for last
 

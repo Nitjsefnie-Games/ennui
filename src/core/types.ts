@@ -134,6 +134,41 @@ export interface Memory {
   data?: unknown;
 }
 
+/** What a rule of a whole life may do to it. Only a `Twist` gets one. */
+export interface Mind {
+  readonly life: Life;
+  readonly pastimes: ReadonlyMap<string, Pastime>;
+  /** Beats again at this moment, if it would not before. */
+  wake(at: Tick): void;
+  /** Does something as a hand that nobody told to, or as this habit. Undefined when it cannot be done. */
+  act(card: DoCard, as?: Habit, subject?: string): boolean | undefined;
+  /** Puts a habit in that nobody has paid for, in the place after another one, or last. */
+  write(draft: HabitDraft, after?: number): Habit;
+  forget(id: number): void;
+  rest(id: number, on: boolean): void;
+  /** What will be told in the seconds to come if nobody does anything, of what is worth at least so much. */
+  ahead(seconds: number, worth: number): { tale: Tale; text: string; bad: boolean }[];
+  /** The player goes on from the newest pastime, which stays open, and the next one opens. */
+  go(): void;
+}
+
+/**
+ * Rewrites one rule for a whole life. It has words, deeds and tales like a pastime, whose name it never needs to know,
+ * no place on the page, and a few more hooks. Its `no` is below 0.
+ */
+export interface Twist<S = unknown> extends Pastime<S> {
+  /** The rule, for whoever has met it. */
+  rule: string;
+  /** Asked when a habit is called: false, and it does not look at its cards. */
+  may?(s: S, h: Readonly<Habit>, ctx: Ctx): boolean;
+  /** Something was done, by a habit or, when there is none, by a hand. `fits` is as in `DeedSpec`. */
+  did?(s: S, what: { h?: Habit; cards: readonly DoCard[]; good: boolean; fits: readonly string[] }, ctx: Ctx): void;
+  /** Something was signalled, and no habit did anything about it. */
+  unanswered?(s: S, signal: WhenCard, subject: string, ctx: Ctx): void;
+  /** Something is about to be told. False keeps it from being said aloud. */
+  told?(s: S, tale: Readonly<Tale>, text: () => string, ctx: Ctx): boolean;
+}
+
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';
 
 export interface Ctx {
@@ -148,9 +183,11 @@ export interface Ctx {
   readonly again: number;
   /** The habits of the life before, as they were when it ended. None in a first life. */
   readonly before: readonly Habit[];
+  /** Only for what rewrites the rules of a life, never for a pastime. */
+  readonly mind?: Mind;
   /** What the signal being answered was about, such as a person's id. */
   readonly subject: string;
-  /** The habit doing this, or 0 for a hand or the world itself. */
+  /** The habit doing this, 0 for a hand or the world itself, or -1 for a hand that nobody told to. */
   readonly habit: number;
   /** Chance: 0 … n-1, the same for the same life, moment and salt whatever the player did. */
   roll(salt: number, n: number): number;
@@ -259,15 +296,35 @@ export interface Sample {
   fits?: readonly string[];
 }
 
+/** What a player may keep when a life ends: of a pastime, a rule of that life, a habit, or a word off their cards. */
+export interface Keepsake extends Omit<Memory, 'kind'> {
+  kind: Memory['kind'] | 'habit' | 'word';
+  /** Whose it is: a pastime or a rule. */
+  p: string;
+}
+
 export interface Life {
   /** The save version this shape belongs to. */
   v: number;
   seed: number;
+  /** Which life this is, the first being 1. */
+  no: number;
+  /** What rewrites the rules of this life. */
+  twists: string[];
+  /** What was kept of the life before. */
+  kept: Keepsake[];
+  /** Everything that was met in any life before, by its name in `firsts`. It never changes while a life lasts. */
+  known: Readonly<Record<string, true>>;
+  /** How many lives before have finished each pastime. */
+  finished: Record<string, number>;
+  /** The habits of the life before, as they were when it ended. They never change either. */
+  before: readonly Habit[];
   now: Tick;
   /** When somebody was last there. */
   here: Tick;
   deal: string[];
-  pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown }>;
+  /** `left` is a pastime known from another life that the player has gone on from: it stays as open as it was. */
+  pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown; left?: true }>;
   habits: Habit[];
   nextHabit: number;
   firsts: Record<string, Tick>;
@@ -302,6 +359,8 @@ export type Input =
   | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>> }
   /** The player goes: what happens from here on is another story. */
   | { do: 'leave' }
+  /** A finished life ends, and the next one begins with what is kept of it. */
+  | { do: 'end'; keep: readonly Pick<Keepsake, 'kind' | 'p' | 'key'>[] }
   | { do: 'return' };
 
 export type HabitDraft = Pick<Habit, 'name' | 'when' | 'ifs' | 'dos'> & { id?: number };

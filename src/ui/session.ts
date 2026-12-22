@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
-import { read, write, type Save } from '../core/save.ts';
-import type { Input, Life, Story, Tick } from '../core/types.ts';
+import { read, write, type Ended, type Save } from '../core/save.ts';
+import type { Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 
 const KEY = 'ennui';
 /** Shorter absences than this are not worth a story. */
@@ -10,6 +10,9 @@ const STILL = 600;
 /** Nobody is made to wait for more than this to be worked out. */
 const LONGEST = 60 * 86_400;
 
+/** What happens without anybody doing anything. */
+const PASSING: readonly Input['do'][] = ['pass', 'leave', 'return'];
+
 /** Keeps the life in step with the clock and in the browser's storage. The only place that reads a clock. */
 export class Session {
   life: Life;
@@ -17,6 +20,8 @@ export class Session {
   left: Life | undefined;
   /** Up to which moment the player has looked through the words for habits, once they have looked at all. */
   read: Tick | undefined;
+  /** The life before this one, until something has been done in this one. */
+  ended: Ended | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
   away = 0;
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
@@ -45,6 +50,7 @@ export class Session {
     this.life = save.life;
     this.left = save.left;
     this.read = save.read;
+    this.ended = save.ended;
     this.wall = save.wall || Date.now();
     this.catchUp();
   }
@@ -52,8 +58,28 @@ export class Session {
   send(input: Input): boolean {
     const next = this.#game.step(this.life, input);
     const changed = next !== this.life;
+    if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     this.life = next;
     return changed;
+  }
+
+  /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */
+  end(keep: readonly Keepsake[]): void {
+    const { life, left, read: looked } = this;
+    if (!this.send({ do: 'end', keep })) return;
+    this.ended = { life, ...(left && { left }), ...(looked !== undefined && { read: looked }) };
+    this.left = undefined;
+    this.read = undefined;
+    // Whatever was still to be told is of the life before.
+    this.away = 0;
+    this.keep();
+  }
+
+  takeBack(): void {
+    if (!this.ended) return;
+    ({ life: this.life, left: this.left, read: this.read } = { left: undefined, read: undefined, ...this.ended });
+    this.ended = undefined;
+    this.keep();
   }
 
   /** Somebody moved: there is somebody. */
@@ -95,6 +121,7 @@ export class Session {
     const save: Save = { wall: this.wall, life: this.life };
     if (this.left) save.left = this.left;
     if (this.read !== undefined) save.read = this.read;
+    if (this.ended) save.ended = this.ended;
     return write(save);
   }
 
@@ -112,6 +139,7 @@ export class Session {
     this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
     this.left = undefined;
     this.read = undefined;
+    this.ended = undefined;
     this.wall = Date.now();
     this.keep();
   }

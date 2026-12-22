@@ -69,7 +69,7 @@ test.each(dealt.map((all) => [all.map((p) => p.no).join(', '), all] as const))('
     start.pastimes[last]!.folded = false;
   }
   expect(Object.keys(start.pastimes)).toEqual(all.map((p) => p.id));
-  const took = [1, 2, 3].map(() => {
+  const took = [1, 2, 3, 4, 5].map(() => {
     const before = performance.now();
     game.step(start, { do: 'pass', to: start.now + 30 * DAY });
     return Math.round(performance.now() - before);
@@ -144,8 +144,10 @@ test('a habit does by itself what the hand did, and never holds more than fits i
 test('a habit is named after its deed, unless the deed says how or chooses among things', () => {
   const name = (key: string, args = {}) => nameOf(game.pastimes, { when: { p: 'ember', key: 'smoke' }, dos: [{ p: key === 'put' ? 'hamlet' : 'ember', key, args }] });
   expect(name('trim')).toBe('Trim the wick');
-  expect(name('put')).toBe('The wick smokes');
+  expect(name('put', { who: '@youngest', to: 'wood' })).toBe('Put the youngest at the Wood');
   const ember = game.pastimes.get('ember')!;
+  const plain = { ...ember, deeds: { ...ember.deeds, trim: { ...ember.deeds.trim!, slots: [] } } };
+  expect(nameOf(new Map([['ember', plain]]), { when: { p: 'ember', key: 'smoke' }, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe('The wick smokes');
   const named = { ...ember, deeds: { ...ember.deeds, trim: { ...ember.deeds.trim!, called: () => 'trim it again' } } };
   expect(nameOf(new Map([['ember', named]]), { when: { p: 'ember', key: 'smoke' }, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe('Trim it again');
 });
@@ -183,6 +185,14 @@ test('a story tells something of the pastime the player cares about, however lit
   for (const t of [tale('ember', 'blown', 10), tale('ember', 'starved', 11), tale('ember', 'winter', 12), tale('hamlet', 'love', 3)]) record(life, t);
   expect(moments(life.story).map((t) => t.p)).not.toContain('hamlet');
   expect(moments(life.story, 'hamlet').map((t) => t.p)).toContain('hamlet');
+});
+
+test('of what matters the same, a story tells the later: everybody remembers how it began', () => {
+  const life = game.begin(1);
+  life.story = newStory(0);
+  for (const [at, kind] of [[1, 'winter'], [2, 'thaw'], [3, 'shadow'], [900, 'night'], [901, 'moved'], [902, 'wall1']] as const)
+    record(life, { at, p: 'ember', kind, d: {}, w: 12, h: 0, card: 0 });
+  expect(moments(life.story).map((t) => t.at)).toEqual([900, 901, 902]);
 });
 
 test('a deed done many times in one go tires once, and is remembered as one', () => {

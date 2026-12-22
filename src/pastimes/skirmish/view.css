@@ -17,16 +17,10 @@
 [data-pastime='skirmish'] > .voice.long { font-size: 0.86rem; line-height: 1.2; }
 [data-pastime='skirmish'] > .voice p { margin: 0; }
 [data-pastime='skirmish'] > .voice p:not(:last-child) { display: none; }
-/* Said once in the place of the voice, after what came last has been read: the cloth keeps its size. */
-[data-pastime='skirmish'] > .end {
-  position: relative; z-index: 60; order: 2; flex: none; inset: auto; height: 4.2rem; margin: -4.2rem auto 0; width: min(42rem, 96%); display: grid; place-items: center; font-size: 0.9rem; line-height: 1.25;
-  background: var(--linen); opacity: 0; pointer-events: none; animation: said 34s linear;
-}
-@keyframes said { 0%, 38% { opacity: 0; } 41%, 96% { opacity: 1; } 100% { opacity: 0; } }
 [data-pastime='skirmish'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: 100%; margin: 0 auto; display: flex; flex-direction: column; }
 [data-pastime='skirmish'] > .bar { order: 4; width: 100%; padding: 4px 10px calc(8px + env(safe-area-inset-bottom)); height: calc(68px + env(safe-area-inset-bottom)); flex: none; flex-wrap: nowrap; align-items: stretch; overflow-x: auto; justify-content: safe center; }
 /* One row, whatever there is to press: the cloth keeps its size. */
-[data-pastime='skirmish'] > .bar .deed { display: contents; }
+[data-pastime='skirmish'] > .bar .asked, [data-pastime='skirmish'] > .bar .deed { display: contents; }
 [data-pastime='skirmish'] > .bar .deed button { flex: 0 1 11rem; width: auto; min-width: 5.4rem; padding: 0.2em 0.5em; line-height: 1.15; }
 [data-pastime='skirmish'] > .bar button { background: var(--linen); border: 2px solid var(--thread); border-radius: 3px; min-height: 50px; outline: 1px dashed rgb(58 44 34 / 0.5); outline-offset: -6px; }
 [data-pastime='skirmish'] > .bar small { font-size: 0.68rem; line-height: 1.1; min-height: 0; max-height: 2.2em; overflow: hidden; }
@@ -168,7 +162,6 @@
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
   [data-pastime='skirmish'] > .voice { z-index: 50; position: relative; inset: auto; margin-bottom: -4.2rem; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
   [data-pastime='skirmish'] > .voice p { padding: 3px 10px 5px; background: rgb(43 51 82 / 0.94); color: #f0e6cf; border-radius: 0 0 8px 8px; animation: told 14s ease-out forwards; }
-  [data-pastime='skirmish'] > .end { margin: 0 auto -4.2rem; }
   /* Two rows go over the thread and the flags, and leave the cloth alone. */
   [data-pastime='skirmish'] .choices.long { display: grid; grid: repeat(2, 42px) / auto-flow max-content; overflow-x: auto; }
 }

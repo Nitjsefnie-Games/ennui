@@ -55,7 +55,8 @@ export function closeStory(life: Life): void {
  * `p`, if it had any: that is the one they care about.
  */
 export function moments(story: Story, p?: string): Tale[] {
-  const sorted = [...story.best].sort((a, b) => b.w - a.w);
+  // Of those that are worth the same, the later: the beginning of a story is what everybody remembers anyway.
+  const sorted = [...story.best].sort((a, b) => b.w - a.w || b.at - a.at);
   const mine = story.fault?.tale ?? sorted.find((t) => t.h > 0);
   const kinds = new Set<string>();
   const here = sorted.find((t) => t.p === p);

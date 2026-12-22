@@ -1,18 +1,24 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, cardsIn, refusal } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
+import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
+import { twists } from '../twists/index.ts';
+import { coming } from '../twists/echo.ts';
+import { callers, crowd } from '../twists/past.ts';
+import { wantsThanks } from '../twists/thanks.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, habitList, kindOf, newWords, sayCard } from './habits.ts';
+import { choosing } from './forget.ts';
 import { Session } from './session.ts';
 import type { Instance } from './view.ts';
 import { sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 
-const game = createGame(pastimes);
+const game = createGame(pastimes, twists);
 const session = new Session(game);
 const root = document.getElementById('game')!;
 
@@ -38,8 +44,7 @@ sheet.addEventListener('close', () => {
   looked = undefined;
   refresh();
 });
-const end = h('p', { class: 'end', hidden: true }, 'This is as far as the game has been written. What you made goes on without you, and so will this save.');
-root.append(stage, picture, top, voice, end, bar, sheet);
+root.append(stage, picture, top, voice, bar, sheet);
 
 let shown = '';
 let instance: Instance | undefined;
@@ -103,7 +108,7 @@ function refresh() {
     return {
       key, args, called,
       say: sayDo(game, { p: shown, key, args }, life.pastimes[shown]!.s),
-      tired: deed.light ? '' : sayTired(life.tired[id] ?? 0),
+      tired: deed.light ? '' : sayTired(weary(life, id)),
       never: !deed.handOnly && cost <= life.ennui && !life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)),
       cost,
     };
@@ -113,9 +118,20 @@ function refresh() {
     const cost = habitCost(life, `${shown}.${key}`, deed.tires);
     return deed.slots && !deed.handOnly && cost <= life.ennui ? [{ key, cost, say: deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …') }] : [];
   });
+  // What the rules of this life ask for, or the life before.
+  const asked: { key: string; say: string; note: string; go: () => void }[] = [];
+  const offered = (p: string, key: string) => life.pastimes[p] && game.offers(life).find((o) => o.p === p && o.key === key);
+  if (callers(life).length > 0) asked.push({ key: 'door', say: 'See who is at the door', note: callers(life).map((c) => c.draft.name).join(', '), go: () => showHabits() });
+  if (crowd(life).length > 0) asked.push({ key: 'crowd', say: 'See who has come', note: 'one of your old habits can stay', go: () => showHabits() });
+  const sad = life.habits.find((x) => wantsThanks(life, x));
+  if (sad) asked.push({ key: 'thank', say: 'Say thank you', note: titleOf(game.pastimes, sad), go: () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }) });
+  if (offered('echo', 'still')) asked.push({ key: 'still', say: 'Hold your hand still', note: `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] })}`, go: () => doDeed('echo', 'still', {}) });
+  if (shown === latest && offered('past', 'go')) asked.push({ key: 'go', say: 'Go on without this', note: 'you know how it ends', go: () => doDeed('past', 'go', {}) });
+  if (session.ended) asked.push({ key: 'back', say: 'Take it back', note: 'the life before is still warm', go: () => { session.takeBack(); renew(); } });
+  if (isOver(life) && shown === latest) asked.push({ key: 'over', say: 'Look back on this life', note: 'it is finished, and goes on until you end it', go: () => showEnd() });
   const look = views[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
-  const print = JSON.stringify([fresh, rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
+  const print = JSON.stringify([asked.map((a) => [a.key, a.note]), fresh, rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -127,14 +143,12 @@ function refresh() {
     'aria-current': id === shown ? 'page' : undefined,
     onclick: () => { show(id); refresh(); },
   }, game.pastimes.get(id)!.name)) : []));
-  const over = life.pastimes[latest]!.folded && life.deal.at(-1) === latest;
-  // The others have no room for it.
-  end.hidden = !over || shown !== latest;
   const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
   const known = new Set([...bar.querySelectorAll<HTMLElement>('[data-key]')].map((x) => x.dataset.key));
   const never = (key: string, note: string) => h('button', { class: 'never', 'data-key': `never-${key}`, onclick: () => form(key) },
     full ? 'No room to forget this' : 'Never again', h('small', {}, note));
-  bar.replaceChildren(...sick.map((r) => h('div', { class: known.has(`never-${r.key}`) ? 'deed' : 'deed new' },
+  bar.replaceChildren(asked.length > 0 && h('div', { class: 'asked' }, ...asked.map((a) => h('div', { class: known.has(a.key) ? 'deed' : 'deed new' },
+    h('button', { 'data-key': a.key, title: a.note, onclick: a.go }, a.say, h('span', { class: 'unseen' }, `, ${a.note}`))))) || '', ...sick.map((r) => h('div', { class: known.has(`never-${r.key}`) ? 'deed' : 'deed new' },
     never(r.key, `${r.say}, ${r.cost} ennui`))), ...rows.map((r, i) => h('div', { class: known.has(r.key) ? 'deed' : 'deed new' },
     r.never && never(r.key, `${r.cost} ennui`),
     h('button', {
@@ -169,7 +183,9 @@ function speak() {
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
-  voice.append(h('p', {}, h('small', { 'data-of': tale.p }, `${game.pastimes.get(tale.p)!.name}: `), text));
+  // What rewrites the rules is nowhere, and is not said to be anywhere.
+  const { name, no } = game.pastimes.get(tale.p)!;
+  voice.append(h('p', {}, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), text));
   whose();
   quiet = performance.now() + (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
@@ -181,7 +197,7 @@ function form(key: string) {
   const { life } = session;
   const draft = guess(life, game.pastimes.get(shown)!, key);
   if (!session.send({ do: 'form', p: shown, key }) || session.life.habits.length === before) {
-    if (draft && cardsHeld(life) + cardsIn(draft) - draft.ifs.length > mind(life)) showHabits();
+    if (draft && cardsHeld(life) + roomFor(life, { ...draft, ifs: [] }) > mind(life)) showHabits();
     return;
   }
   const made = session.life.habits.at(-1)!;
@@ -361,6 +377,22 @@ function welcomeBack() {
   tell();
 }
 
+/** Another life is on the page than a moment ago. */
+function renew() {
+  sheet.close();
+  voice.replaceChildren();
+  waiting.length = 0;
+  quiet = 0;
+  newest = '';
+  spoken = session.ended ? undefined : session.life.lately.at(-1);
+  refresh();
+}
+
+function showEnd() {
+  session.catchUp();
+  open('What you will remember', choosing(game, session, (keep) => { session.end(keep); renew(); }, () => sheet.close()));
+}
+
 function showLife() {
   const text = h('textarea', { 'aria-label': 'This life, as text', rows: 5, spellcheck: 'false' });
   text.value = btoa(unescape(encodeURIComponent(session.text())));
@@ -375,7 +407,12 @@ function showLife() {
       end.textContent = 'Really forget everything';
     },
   }, 'Start from nothing');
-  open('This life', h('div', {}, text, status, h('div', { class: 'row' },
+  const rules = session.life.twists.slice(1).filter((id) => Object.keys(session.life.firsts).some((k) => k.startsWith(`rule:${id}.`)));
+  open(session.life.no === 1 ? 'This life' : `This life, which is number ${session.life.no}`, h('div', {},
+    rules.length > 0 && h('div', {}, h('p', {}, 'What is so in this one:'), h('ul', {}, ...rules.map((id) => h('li', {}, twists.find((t) => t.id === id)!.rule)))),
+    isOver(session.life) && h('button', { class: 'wide', onclick: () => showEnd() }, 'Look back on this life'),
+    session.ended && h('button', { class: 'wide', onclick: () => { session.takeBack(); renew(); } }, 'Take the end of the last one back'),
+    text, status, h('div', { class: 'row' },
     h('button', {
       onclick: async () => {
         text.select();
@@ -399,7 +436,7 @@ function showLife() {
 document.addEventListener('keydown', (e) => {
   if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input, textarea, select')) return;
   const n = Number(e.key);
-  if (n >= 1) bar.querySelectorAll<HTMLElement>('.deed > button:not(.never)')[n - 1]?.click();
+  if (n >= 1) bar.querySelectorAll<HTMLElement>(':scope > .deed > button:not(.never)')[n - 1]?.click();
 });
 // A screen reader or a switch only ever clicks.
 for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove', 'click', 'input'])

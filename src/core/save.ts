@@ -9,7 +9,10 @@ export interface Save {
   left?: Life;
   /** Up to which moment of the life the player has looked through the words there are for habits. */
   read?: Tick;
+  /** The life before, for as long as its end can be taken back. */
+  ended?: Ended;
 }
+export type Ended = Pick<Save, 'life' | 'left' | 'read'>;
 
 type Old = Record<string, unknown>;
 type Known = ReadonlyMap<string, Pastime>;
@@ -33,6 +36,7 @@ const migrations: Record<number, (life: Old) => Old> = {
     life.looked = '';
     return life;
   },
+  4: (life) => ({ ...life, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [] }),
 };
 
 export function migrate(life: Old, pastimes: Known): Life {
@@ -56,13 +60,19 @@ export function migrate(life: Old, pastimes: Known): Life {
   return ready;
 }
 
+interface Raw {
+  life?: Old;
+  left?: Old;
+  read?: unknown;
+}
+
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as { wall?: unknown; life?: Old; left?: Old; read?: unknown };
+  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
-  const save: Save = { wall: Number(raw.wall) || 0, life: migrate(raw.life, pastimes) };
-  if (typeof raw.read === 'number') save.read = raw.read;
-  if (raw.left) save.left = migrate(raw.left, pastimes);
-  return save;
+  const one = ({ life, left, read: looked }: Raw): Ended => ({
+    life: migrate(life!, pastimes), ...(left && { left: migrate(left, pastimes) }), ...(typeof looked === 'number' && { read: looked }),
+  });
+  return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }) };
 }
 
 export const write = (save: Save): string => JSON.stringify(save);

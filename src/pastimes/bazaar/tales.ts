@@ -4,6 +4,7 @@ const cap = (x: string | number | undefined): string => String(x).replace(/^./, 
 
 /** What the narrator makes of it. */
 export const tales: Readonly<Record<string, TaleSpec>> = {
+  kept: { say: [(d) => `There is something else on the table, and you know it. It is ${d.what}. Nobody saw who put it there.`] },
   begin: { say: [() => 'Past the post there is a road, and beside the road a table with a button on it. The table has been here longer than the road. It seems to be yours.'] },
 
   // What comes of things.

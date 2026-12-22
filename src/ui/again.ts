@@ -8,7 +8,7 @@ import type { Session } from './session.ts';
 import { capital, sayDo, sayIf, sayTime } from './words.ts';
 
 /** Milliseconds of each frame that may go into living. */
-const BUDGET = 12;
+export const BUDGET = 12;
 
 /** Nights lived so far of one absence, by what they were lived with, so that each is worked out once. */
 const lived = new WeakMap<Life, Map<string, Night>>();
@@ -106,7 +106,7 @@ function brush(canvas: HTMLCanvasElement) {
 }
 
 /** How it fared as light, and what went wrong as marks along the foot of it. */
-function draw(canvas: HTMLCanvasElement, night: Night, p: string) {
+export function draw(canvas: HTMLCanvasElement, night: Night, p: string) {
   const { g, w, height } = brush(canvas);
   g.clearRect(0, 0, w, height);
   const foot = 7;
