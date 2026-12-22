@@ -77,8 +77,8 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
 
   'gave-up': { say: [() => 'There was nobody there after all. There is a flat place where somebody had been sitting, and it is still filling with water. So that will have been the trouble.'] },
   lapsed: { many: 'visitors who got no answer', say: [
-    (d) => `${d.what} waited two tides for somebody to say something, and then did what it was going to do anyway.`,
-    (d) => `${d.what} has settled the matter by itself. You were asked. It will say so, if it comes up.`,
+    (d) => `${d.what} waited two tides for somebody to say something, and then went ahead anyway.`,
+    (d) => `${d.what} settled the matter without you. You were asked. You will hear so, if it comes up.`,
   ] },
 
   // Things that surface.
