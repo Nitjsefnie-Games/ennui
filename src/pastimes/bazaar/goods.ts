@@ -79,7 +79,7 @@ export const NAMES: Record<Road, readonly string[]> = {
   village: ['Oda', 'Bram', 'Tilda', 'Pell', 'Marl', 'Hesper', 'Quill', 'Una', 'Ibb', 'Dov'],
   hills: ['Old Berrin', 'Asa of the Goats', 'Hilde Two-Coats', 'Torv', 'Runa', 'Little Skarn', 'Gudrun', 'Ferrick', 'Ma Thistle', 'Brock'],
   sea: ['Captain Lull', 'Nerys', 'Wet Tom', 'Coralie', 'Ebb', 'Mother Kelp', 'Finnegan', 'Pilchard', 'Sal', 'Marisol'],
-  town: ['Mr Pym', 'Widow Auster', 'Lucasta', 'Mr Quillon, Notary', 'Dr Vole', 'Miss Inch', 'Ambrose', 'Mrs Quillon, Also Notary', 'Perpetua', 'Mr Pym’s brother'],
+  town: ['Mr Pym', 'Widow Auster', 'Lucasta', 'Quillon, Notary', 'Dr Vole', 'Miss Inch', 'Ambrose', 'Quillon, Notary too', 'Perpetua', 'Mr Pym’s brother'],
 };
 
 export const sayWant = (w: Want): string => (w === 'any' ? 'anything at all' : w in QUALITY_SAY ? QUALITY_SAY[w as Quality] : GOODS[w as Kind].say);
