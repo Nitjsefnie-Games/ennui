@@ -1,6 +1,5 @@
 import './view.css';
-import type { Night } from '../../core/again.ts';
-import type { Life } from '../../core/types.ts';
+import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { finger, LATEST, NAIL, planOf, SPAN, STEP, type Blame, type Card, type Finger } from './hour.ts';
@@ -11,11 +10,10 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2,
 const DRAUGHT = ['', 'a sigh', 'a gust', 'a gale'];
 const tenths = (v: unknown) => `${Math.round(Number(v) / 100)}`;
 
-const seen = (night: Night, key: string) => night.seen![`ember.${key}`]!;
-/** Whether a hand is round it: the air in it grows older. */
-const handUp = (night: Night, i: number) => i > 0 && (seen(night, 'stale')[i] as number) > (seen(night, 'stale')[i - 1] as number);
+const seen = (night: Lived, key: string) => night.seen![`ember.${key}`]!;
+const handUp = (night: Lived, i: number) => seen(night, 'hand')[i] === 'up';
 /** When draughts set out and arrive. A slow one is heard at the door. */
-function draughts(night: Night) {
+function draughts(night: Lived) {
   const heard = night.heard!.map((x) => ({ key: x.key, at: x.at - night.from }));
   return heard.filter((x) => x.key === 'draught').map(({ at }) => {
     const slow = heard.some((x) => x.key === 'door' && x.at > at && x.at <= at + 70);
@@ -68,7 +66,7 @@ export const understudyView: View = {
       }
     };
 
-    function paint(night: Night, other: Night | undefined, s: Understudy) {
+    function paint(night: Lived, other: Lived | undefined, s: Understudy) {
       const ratio = Math.min(devicePixelRatio || 1, 2);
       const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
       canvas.width = w * ratio;
@@ -77,7 +75,7 @@ export const understudyView: View = {
       g.scale(ratio, ratio);
       g.font = '10px sans-serif';
       const x = (t: number) => (t / SPAN) * w;
-      const lane = (n: Night, top: number, high: number) => {
+      const lane = (n: Lived, top: number, high: number) => {
         const y = (v: number) => top + high - 14 - (v / 1000) * (high - 34);
         // Where it is dark.
         seen(n, 'lit').forEach((v, i) => { if (v === 'out') { g.fillStyle = '#22252b'; g.fillRect(x(i * STEP), top, x(STEP) + 0.5, high - 13); } });
@@ -121,7 +119,7 @@ export const understudyView: View = {
         if (what === s.last && !s.sent) what = '';
         if (!s.sent && on && !(on === NAIL || s.wall.some((c) => on === finger(c.id, 0) || c.ifs.some((_, i) => on === finger(c.id, i + 1))))) on = '';
         const night = beside.live(planOf(s.hour, s.wall))!;
-        const other = s.sent ? beside.live(planOf(s.hour, s.wall, s.sent)) : undefined;
+        const other = s.sent ? beside.live(planOf(s.hour, s.wall, [s.sent])) : undefined;
         strip.classList.toggle('told', !!other);
         minute.hidden = things.hidden = !!s.sent;
         paint(night, other, s);

@@ -61,7 +61,7 @@ function mend(s: Understudy, ctx: Ctx) {
   const till = Math.min(ways.length, s.tried + WAYS);
   for (; s.tried < till; s.tried++) {
     const next = ways[(start + s.tried) % ways.length]!;
-    if (holds(without, beside.live(planOf(hour, next, sent))!)) return done(next, 'mended');
+    if (holds(without, beside.live(planOf(hour, next, [sent]))!)) return done(next, 'mended');
   }
   if (s.tried >= ways.length) done(wall, 'given up');
 }
@@ -113,7 +113,7 @@ export const understudy: Pastime<Understudy> = {
         const [what, at, on] = [args.what!, Number(args.at), args.card!];
         const beside = ctx.beside!;
         const without = beside.live(planOf(s.hour, s.wall))!;
-        const gave = blame(without, beside.live(planOf(s.hour, s.wall, { what, at }))!, at, s.wall);
+        const gave = blame(without, beside.live(planOf(s.hour, s.wall, [{ what, at }]))!, at, s.wall);
         const end = gave.length === 0 ? 'none' : gave.some((b) => b.finger === on) ? 'right' : 'wrong';
         s.sent = { what, at, finger: on, gave, end };
         if (end === 'right') s.mine += 1;
