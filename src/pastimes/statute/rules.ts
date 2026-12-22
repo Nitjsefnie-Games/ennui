@@ -1059,7 +1059,7 @@ export const statute: Pastime<Statute> = {
   deeds: {
     count: {
       say: 'count {what} as {as}', chore: 'saying what counts as what', answers: 'round', tires: 9, about: ['times', 'size'],
-      called: ({ what = '', as = '' }) => (what === '@it' ? `count ${WHAT_SAY[what]} as the word` : `count ${sayAtom(what)} as ${as === '@word' ? 'the word' : sayAtom(as)}`),
+      called: ({ what = '', as = '' }) => `count ${WHAT_SAY[what] ?? sayAtom(what)} as ${as === '@word' ? 'the word' : sayAtom(as)}`,
       starts: () => ({ what: '@it', as: '@word' }),
       slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
       fits: (s, args, ctx) => slipFits(s, args, ctx, true),
@@ -1068,7 +1068,7 @@ export const statute: Pastime<Statute> = {
     },
     uncount: {
       say: 'no longer count {what} as {as}', chore: 'taking back what counts', answers: 'round', tires: 4, about: ['size', 'reason'],
-      called: ({ what = '', as = '' }) => (what === '@it' ? 'no longer count what they did' : `no longer count ${sayAtom(what)} as ${as === '@word' ? 'the word' : sayAtom(as)}`),
+      called: ({ what = '', as = '' }) => `no longer count ${WHAT_SAY[what] ?? sayAtom(what)}${what === '@it' && as === '@word' ? '' : ` as ${as === '@word' ? 'the word' : sayAtom(as)}`}`,
       starts: () => ({ what: '@it', as: '@word' }),
       slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
       fits: (s, args, ctx) => slipFits(s, args, ctx, false),

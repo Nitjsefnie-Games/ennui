@@ -177,6 +177,13 @@ test('a hand that takes back what got somebody past an exception has made a habi
   expect(guess(life, game.pastimes.get('statute')!, 'uncount')).toMatchObject({ when: { key: 'round' }, dos: [{ args: { what: '@it', as: '@word' } }] });
 });
 
+test('two habits that count what they did as different words have different names', () => {
+  for (const key of ['count', 'uncount'] as const) {
+    const names = ['@word', 'act:eat', 'thing:goose'].map((as) => statute.deeds[key]!.called!({ what: '@it', as }));
+    expect(new Set(names).size).toBe(3);
+  }
+});
+
 test('to count and no longer to count each do what they say', () => {
   const start = structuredClone(lived(1, 900));
   // Nobody else writes on the board in the meantime.
