@@ -65,6 +65,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         const well = spec.fares.read(life.pastimes[spec.id]!.s);
         expect(Number.isInteger(well) && well >= 0 && well <= 1000, String(well)).toBe(true);
         expect(spec.fares.say(well)).toBeTruthy();
+        expect(spec.fares.by).toMatch(/^[a-z].*[a-z]$/);
       }
     }
   });

@@ -48,8 +48,9 @@ smallest complete example.
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
   up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
-- **`fares` says how well it goes,** from 0 to 1000, and puts an average of that into a sentence. It has to count what goes
-  on being wrong, which the tales do not: going dark once and staying dark is worse than going dark ten times.
+- **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
+  that a night called worse says why. It has to count what goes on being wrong, which the tales do not: going dark once
+  and staying dark is worse than going dark ten times.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 
 ## What makes one good

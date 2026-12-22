@@ -1483,6 +1483,7 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   fares: {
+    by: 'how many lived there and what they knew',
     // A village does well when it has many people in it who know many things.
     read(s) {
       const all = known(s);

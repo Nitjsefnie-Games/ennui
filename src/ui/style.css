@@ -107,7 +107,9 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .again .night { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1em; margin: 8px 0 2px; font-size: 0.9rem; }
 .again .how, .ends { color: var(--dim); font-style: italic; }
 .again.living .how { visibility: hidden; }
-.again.living [role='status'], .again.living .tally { opacity: 0.35; }
+.again.living [role='status'], .again.living .tally, .sum.living { opacity: 0.35; }
+.sum { flex-basis: 100%; margin: 0; font-size: 0.9rem; }
+.sum:empty { display: none; }
 .strip { display: block; width: 100%; height: 38px; background: #060403; border-radius: 4px; }
 .ends { display: flex; justify-content: space-between; margin: 2px 0 0; font-size: 0.78rem; }
 .tally { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }

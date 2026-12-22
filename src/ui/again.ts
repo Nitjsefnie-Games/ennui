@@ -25,6 +25,8 @@ export interface Trial {
 
 export interface Panel {
   el: HTMLElement;
+  /** Whether it was worth it, in a line that belongs where it is always in sight. */
+  sum: HTMLElement;
   /** Lives the last absence again, and says how that went. */
   live(trial: Trial): void;
 }
@@ -38,6 +40,7 @@ export function panel(game: Game, session: Session): Panel {
   };
   const [was, last, now] = [row('That night'), row('The last time'), row('This time')];
   const verdict = h('p', { role: 'status' });
+  const sum = h('p', { class: 'sum', role: 'status' });
   const tally = h('div', {});
   const el = h('section', { class: 'again', 'aria-label': 'That night, again' }, was.el, last.el, now.el,
     h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back')), verdict, tally);
@@ -55,6 +58,7 @@ export function panel(game: Game, session: Session): Panel {
       .map((x) => ({ ...x, key: livedWith(x.with), night: undefined as Night | undefined }));
     const living = new Map(shown.filter((x) => !known.has(x.key)).map((x) => [x.key, again(game, left, x.with, night.to)]));
     el.classList.add('living');
+    sum.classList.add('living');
     const frame = () => {
       if (mine !== turn || !el.isConnected) return;
       const until = performance.now() + BUDGET;
@@ -73,6 +77,7 @@ export function panel(game: Game, session: Session): Panel {
       for (const key of living.keys()) known.set(key, so.get(key)!);
       for (const key of [...known.keys()].slice(1)) if (known.size > KEPT && !shown.some((x) => x.key === key)) known.delete(key);
       el.classList.remove('living');
+      sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
       const fares = game.pastimes.get(p)?.fares;
       for (const x of shown) x.row.how.textContent = fares?.say(onAverage(x.night!.fared[p] ?? [])) ?? '';
@@ -80,12 +85,13 @@ export function panel(game: Game, session: Session): Panel {
       const parted = parting(a, b);
       if (parted) for (const x of shown.slice(-2)) line(x.row.canvas, (parted.at - a.from) / (a.to - a.from));
       verdict.textContent = sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, x.name])));
+      sum.textContent = sayVerdict(game, a, b);
       tally.replaceChildren(count(game, nights));
       then?.(b);
     };
     requestAnimationFrame(frame);
   }
-  return { el, live };
+  return { el, sum, live };
 }
 
 function brush(canvas: HTMLCanvasElement) {
@@ -123,7 +129,7 @@ function line(canvas: HTMLCanvasElement, at: number) {
   g.fillRect(Math.min(w - 2, Math.round(at * w)), 0, 2, height);
 }
 
-/** Where the two nights parted, by which card, what came of it, and whether it was worth it. */
+/** Where the two nights parted, by which card, and what came of it. */
 function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>): string {
   const e = parting(a, b);
   if (!e) {
@@ -149,13 +155,16 @@ function sayDifference(game: Game, life: Life, a: Night, b: Night, names: Readon
     const tale = `“${sayTale(wrong.tale, game.pastimes)}”`;
     said.push(wrong.again ? `${after}, something goes wrong that did not: ${tale}` : `${after}, something does not happen: ${tale}`);
   }
-  const { better, mixed } = judge(a, b);
-  said.push(better === 0 ? 'By the morning it makes no difference.'
-    : mixed ? (better > 0 ? 'This is the better night, and more goes wrong in it. There is more of it to go wrong.'
-      : 'This is the worse night, though less goes wrong in it. There is less left to go wrong.')
-      : better > 0 ? 'This is the better night. You were not there for either of them.'
-        : 'This is the worse night. You had been doing so well.');
   return said.join(' ');
+}
+
+/** Whether it was worth it, and going by what. */
+function sayVerdict(game: Game, a: Night, b: Night): string {
+  if (!parting(a, b)) return '';
+  const { better, mixed, p } = judge(a, b);
+  if (better === 0) return 'By the morning it makes no difference.';
+  const by = `This is the ${better > 0 ? 'better' : 'worse'} night, going by ${(p && game.pastimes.get(p)?.fares?.by) ?? 'what went wrong'}.`;
+  return mixed ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */

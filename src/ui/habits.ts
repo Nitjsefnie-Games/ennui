@@ -332,7 +332,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(firstDo(game, life, handless(game, life, own())[0]!, draft.when)); draw(); } }, '+ then')),
       h('p', { class: 'note', role: 'status' }, no || `${cardsIn(draft)} cards.${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''}`),
       night?.el ?? '',
-      h('div', { class: 'row foot' },
+      h('div', { class: 'row foot' }, night?.sum ?? '',
         h('button', {
           class: 'main', disabled: no !== '',
           onclick: () => { if (session.send({ do: 'write', habit: draft })) close(true); },
