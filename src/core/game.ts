@@ -3,7 +3,7 @@ import { fresh, guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCos
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
-import type { Args, ByHand, Call, Ctx, DoCard, FirstKind, Habit, HabitDraft, House, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Wear } from './types.ts';
+import type { Args, Call, Ctx, DoCard, Doing, FirstKind, Habit, HabitDraft, House, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Visit, Wear } from './types.ts';
 
 export { fresh } from './habits.ts';
 
@@ -41,7 +41,7 @@ export interface Game {
    * Time passing, with a stop at each of these moments, as cheap as one pass. It is the same life each time and goes on
    * changing: whoever wants to keep something of it copies it. With `doings`, however few, it is a life that is only looked at.
    */
-  along(life: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly ByHand[]): Generator<Readonly<Life>, void>;
+  along(life: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly Doing[]): Generator<Readonly<Life>, void>;
   /** What a hand can do now. */
   offers(life: Life): { p: string; key: string; args: Args }[];
   /** Reads a pastime's senses and amounts without changing anything. */
@@ -51,7 +51,7 @@ export interface Game {
 }
 
 /** Who is doing what just now: a habit with one of its cards, or else a hand, and what the signal being answered is about. */
-interface Doing {
+interface Turn {
   actor: Habit | undefined;
   card: number;
   /** A hand is doing something that nobody told it to. */
@@ -66,8 +66,8 @@ interface Doing {
 class Moment {
   readonly life: Life;
   readonly place: Life['pastimes'][string] | undefined;
-  readonly doing: Doing;
-  constructor(life: Life, id: string, doing: Doing) {
+  readonly doing: Turn;
+  constructor(life: Life, id: string, doing: Turn) {
     this.life = life;
     this.place = life.pastimes[id];
     this.doing = doing;
@@ -88,7 +88,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   /** `ahead` is a life that is only looked at: nobody asks what else could be done in it. */
   function run(life: Life, witness?: Witness, ahead = false) {
     const queue: { p: string; key: string; subject: string }[] = [];
-    const doing: Doing = { actor: undefined, card: 0, astray: false, subject: '' };
+    const doing: Turn = { actor: undefined, card: 0, astray: false, subject: '' };
     let answered = 0;
     /** When it is the turn of another than the one that beats now. */
     let soonest = 0;
@@ -333,6 +333,16 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       return true;
     }
 
+    /** Something comes from outside, if it can. Nobody was there, and no hand did it. */
+    function come({ p, visit }: Visit) {
+      const spec = pastimes.get(p)?.visits?.[visit];
+      const place = life.pastimes[p];
+      if (!spec || !place || !spec.can(place.s, ctxOf(p))) return;
+      gifts.clear();
+      spec.come(place.s, ctxOf(p));
+      settle();
+    }
+
     /** Lets the rules of this life hear of what was done. */
     function did(what: Parameters<NonNullable<Twist['did']>>[1]) {
       for (const x of rules) x.spec.did?.(x.place.s, what, x.ctx);
@@ -441,7 +451,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       life.now = Math.max(life.now, to);
     }
 
-    return { first, meetWords, open, hand, settle, pass, ctxOf };
+    return { first, meetWords, open, hand, come, settle, pass, ctxOf };
   }
 
   /** A life as it is before anything in it has opened. */
@@ -601,7 +611,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     return small;
   }
 
-  function* along(old: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly ByHand[]): Generator<Readonly<Life>, void> {
+  function* along(old: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly Doing[]): Generator<Readonly<Life>, void> {
     const life = twinOf(old);
     const r = run(life, witness, !!doings);
     const todo = (doings ?? []).toSorted((a, b) => a.after - b.after);
@@ -609,7 +619,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       while (todo[0] && old.now + todo[0].after <= stop) {
         const next = todo.shift()!;
         r.pass(old.now + next.after);
-        r.hand(next);
+        if ('visit' in next) r.come(next);
+        else r.hand(next);
       }
       r.pass(stop);
       yield life;
@@ -628,7 +639,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     });
   }
 
-  const beside = createBeside({ pastimes, along, offers, house });
+  const look = (life: Life, p: string) => run(life).ctxOf(p);
+  const beside = createBeside({ pastimes, along, offers, look, house });
 
   return {
     pastimes,
@@ -642,7 +654,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     },
     along,
     offers,
-    look: (life, p) => run(life).ctxOf(p),
+    look,
     keepable: (life) => keepable(life, pastimes),
   };
 }

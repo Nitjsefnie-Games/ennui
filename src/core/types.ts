@@ -69,6 +69,16 @@ export interface DeedSpec<S> {
   act(s: S, args: Args, ctx: Ctx): boolean;
 }
 
+/** Something that comes to a pastime from outside, whoever sends it. In a player's own life nobody can. */
+export interface VisitSpec<S> {
+  /** What it is, by itself: “a gale”. */
+  say: string;
+  /** Whether it can come at this moment. */
+  can(s: S, ctx: Ctx): boolean;
+  /** It comes, by the same code as when it does so by itself, so that the same is signalled and told. */
+  come(s: S, ctx: Ctx): void;
+}
+
 export interface TaleSpec {
   /** Something went wrong: Hindsight counts these. */
   bad?: boolean;
@@ -102,6 +112,8 @@ export interface Pastime<S = unknown> {
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
   tales: Readonly<Record<string, TaleSpec>>;
+  /** What can be sent to it, in a life beside this one alone: see `Beside`. */
+  visits?: Readonly<Record<string, VisitSpec<S>>>;
   /** What other pastimes may read through `ctx.world`, folded or not. The names are listed in `pastimes/gifts.ts`. */
   gives?: Readonly<Record<string, (s: S) => unknown>>;
   /** What other pastimes may send here through `ctx.send`. */
@@ -142,10 +154,13 @@ export interface Memory {
   data?: unknown;
 }
 
-/** Something done by hand so many seconds into a night that is only looked at. */
-export interface ByHand extends DoCard {
-  after: Tick;
+/** One of the `visits` of a pastime. */
+export interface Visit {
+  p: string;
+  visit: string;
 }
+/** Something done by hand, or sent, so many seconds into a night that is only looked at. */
+export type Doing = (DoCard | Visit) & { after: Tick };
 
 /** A small life: what is dealt to it is all open from its first moment, and was finished in a life before. */
 export interface House {
@@ -162,7 +177,7 @@ export interface Plan {
   /** Which rules it has. None unless this says so, and here only those that this life has. */
   twists?: readonly string[];
   seconds: Tick;
-  doings?: readonly ByHand[];
+  doings?: readonly Doing[];
 }
 
 /**
@@ -178,8 +193,8 @@ export interface Beside {
    * asked for: hold on to it for as long as the beat lasts.
    */
   live(plan: Plan, upTo?: Tick): Night | undefined;
-  /** What a hand could do at the end of such a night, and what each of these is called. */
-  offers(plan: Plan): readonly (DoCard & { say: string })[];
+  /** What a hand could do at the end of such a night, and after that what could be sent (`visit`), and what each is called. */
+  offers(plan: Plan): readonly ((DoCard | Visit) & { say: string })[];
   /** Every way in which a habit can differ by one card, for whoever lives where this night ends. */
   variants(plan: Plan, h: HabitDraft): readonly Variant[];
   /** Whether the second of two nights went better, and where and by which card they first parted. */

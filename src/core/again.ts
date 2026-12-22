@@ -1,6 +1,6 @@
 import type { Game, Witness } from './game.ts';
 import { fresh } from './habits.ts';
-import type { ByHand, Call, DoCard, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
+import type { Call, DoCard, Doing, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
 /** How many looks are taken at an absence while it is lived. */
 export const LOOKS = 120;
@@ -36,10 +36,10 @@ export interface Night {
 /**
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
  * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
- * what is told, and why a card did no good. `doings` are done by hand on the way, in a night that is not one of the player's.
+ * what is told, and why a card did no good. `doings` are done or sent on the way, in a night that is not one of the player's.
  */
 export function* again(
-  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>, doings?: readonly ByHand[],
+  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>, doings?: readonly Doing[],
 ): Generator<Night, Night> {
   const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
   const witness: Witness = {
