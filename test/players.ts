@@ -123,10 +123,11 @@ const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) =
 
 /** Every way to change one card of one habit that the editor would allow, of the habits of one pastime or of all. */
 export function edits(game: Game, life: Life, only?: string): Variant[] {
+  const held = cardsHeld(life);
   return life.habits
     .filter((h) => h.on && athome(life, h) && (only === undefined || h.when.p === only || h.dos.some((d) => d.p === only)))
     .flatMap((h) => variants(game.pastimes, life, draftOf(h)).map((v) => ({ ...v, say: `“${h.name}”: ${v.say}` })))
-    .filter((v) => !refusal(life, game.pastimes, v.draft));
+    .filter((v) => !refusal(life, game.pastimes, v.draft, held));
 }
 
 /**
