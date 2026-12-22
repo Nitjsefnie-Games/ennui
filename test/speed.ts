@@ -21,9 +21,10 @@ const time = (work: () => void) => {
 };
 
 /**
- * The milliseconds `work` takes, the best of `tries`, as they would be on a CI machine of the usual speed: some are half as fast. A faster machine is given no credit for it.
+ * The milliseconds `work` takes, as they would be on a CI machine of the usual speed: some are half as fast. A faster
+ * machine is given no credit for it. The best of `tries` counts, since the first few time the compiler and not the game.
  */
-export function took(what: string, work: () => void, tries = 5): number {
+export function took(what: string, work: () => void, tries = 10): number {
   const [ms, yard] = [[] as number[], [] as number[]];
   for (let i = 0; i < tries; i++) {
     yard.push(time(yardstick));
