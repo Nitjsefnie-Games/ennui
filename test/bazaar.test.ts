@@ -88,7 +88,7 @@ test('whoever sits for the last jars gets both in the end, with the sea road clo
     life = structuredClone(game.step(life, { do: 'pass', to: life.now + 4, here: true }));
     if (at(life).guests.length > 2 && !seen()) at(life).guests = [];
   }
-  expect(seen()).toBe(true);
+  expect(at(life).guests.find((g) => g.has === 'mud')?.want).toBe('any');
   life = table(['mud', 'mud'], jars('jar3'));
   life = game.step(life, { do: 'deed', p: 'bazaar', key: 'hand', args: { who: 's80' } });
   life = game.step(life, { do: 'deed', p: 'bazaar', key: 'follow' });
