@@ -4,11 +4,11 @@ import {
 } from './goods.ts';
 import { tales } from './tales.ts';
 
-/** A beat is four seconds, a minute and a half when nobody has been here for an hour, and two minutes once folded. */
+/** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded. */
 const BEAT = 4;
-const LONG = 90;
+const LONG = 150;
 const IDLE = 30;
-const FOLDED = 120;
+const FOLDED = 180;
 const HOUR = 3600;
 const MINUTE = 60 / BEAT;
 export const PLACES = 5;
@@ -21,15 +21,15 @@ const FASHION = 120;
 /** Seconds since somebody was last here for which they are taken to be here still. */
 const LOOKING = 60;
 /** Deals made behind your back after which the road knows a rule better than you do. */
-const KNOWN = 90;
+const KNOWN = 60;
 /** What it takes to forget a rule that makes no more deals: five each beat while somebody watches, two while nobody does. */
 const MEMORY = 120;
 /** What is good enough for somebody whose answer is known beforehand. */
 const RUBBISH: readonly Kind[] = ['button', 'jar', 'boot', 'smell'];
 /** Beats without anybody after which the caravan has been: three hours. */
-const CARAVAN = 120;
+const CARAVAN = 72;
 /** Beats into an absence after which it is told what the rules have been trading: two and a half hours. */
-const NIGHT = 100;
+const NIGHT = 60;
 /** Beats the goat stays. */
 const GOAT = 60;
 
@@ -209,7 +209,11 @@ function answering(s: Bazaar, wants: readonly Want[], used: number[] = []): numb
 export const complete = (s: Bazaar, who: Sitter): boolean => covered(s, who.wants) === who.wants.length;
 /** Whether whoever sits is waiting for what lies in this place. */
 export const kept = (s: Bazaar, place: number): boolean =>
-  s.sitters.some((x) => covered(s, x.wants, place) < covered(s, x.wants));
+  s.sitters.some((x) => {
+    const kind = s.table[place]?.kind;
+    // Most of what lies there is nothing to them, and need not be weighed.
+    return kind !== undefined && x.wants.some((w) => fits(s, kind, w)) && covered(s, x.wants, place) < covered(s, x.wants);
+  });
 const lacking = (s: Bazaar, kind: Kind): boolean =>
   s.sitters.some((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants));
 
