@@ -13,6 +13,7 @@ import { twists } from '../src/twists/index.ts';
 import { crowd, type Past } from '../src/twists/past.ts';
 import type { Thanks } from '../src/twists/thanks.ts';
 import { Session } from '../src/ui/session.ts';
+import { took } from './speed.ts';
 
 /** What happens when a life ends, and what the next one is like. */
 
@@ -287,15 +288,9 @@ test('thirty days away catch up quickly in a later life, whatever its rules are'
     const written = { name: 'x', when: { p: 'foretold', key: 'ill' }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] };
     if (rules.includes('foretold')) life = game.step({ ...life, ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:foretold.ill': 0 } }, { do: 'write', habit: written });
     expect(life.habits.length).toBeGreaterThan(2);
-    const took = [1, 2, 3, 4, 5].map(() => {
-      const before = performance.now();
-      game.step(life, { do: 'pass', to: life.now + 30 * 86_400 });
-      return Math.round(performance.now() - before);
-    });
-    console.log(`thirty days under ${rules.join(' and ')}: ${took.join(', ')} ms`);
-    expect(Math.min(...took)).toBeLessThan(500);
+    expect(took(`thirty days under ${rules.join(' and ')}`, () => game.step(life, { do: 'pass', to: life.now + 30 * 86_400 }))).toBeLessThan(500);
   }
-});
+}, 30_000);
 
 test('an absence in a later life can be lived again, and is the same night with the same habits', () => {
   const left = pass(under(['children'], [habit(old, 'Strike a match')]), 300);

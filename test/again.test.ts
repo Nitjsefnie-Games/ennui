@@ -7,6 +7,7 @@ import type { Habit, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
+import { took } from './speed.ts';
 
 const game = createGame(pastimes);
 const NIGHT = 8 * 3600;
@@ -126,15 +127,12 @@ test('a habit whose every deed was refused has not acted, and what it was asked 
 });
 
 test('living a night twice takes well under a second on a phone', () => {
-  const took = [1, 2, 3].map(() => {
-    const before = performance.now();
+  const night = took('a night, twice', () => {
     live(left.habits);
     live(change({ ...match, ifs: [] }));
-    return Math.round(performance.now() - before);
-  });
-  console.log(`a night, twice: ${took.join(', ')} ms`);
+  }, 3);
   // A phone is about four times slower than the machine this runs on.
-  expect(Math.min(...took)).toBeLessThan(200);
+  expect(night).toBeLessThan(200);
 });
 
 test('what nobody answered all night can be answered in the morning, however little ennui there was', () => {
