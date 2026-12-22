@@ -160,7 +160,7 @@ export const bazaarView: View = {
       const el = keep(`s${x.id}`, () => {
         const b = h('button', { class: 'sitter', onclick: () => choose({ what: 'sitter', id: x.id }) });
         b.append(html(h('span', { class: 'who' }), person(x.id, x.key.startsWith('jar') ? 'sea' : s.roads[x.id % s.roads.length]!, true)),
-          h('span', { class: 'list' }, ...x.wants.map((w) => h('span', {}, sayWant(w).replace(/^something (?=\w+$)/, '')))));
+          h('span', { class: 'list' }, ...x.wants.map((w) => h('span', {}, sayWant(w).replace(/^something (?=\w+$)|^an? (jar of )?/, '')))));
         if (x.key.startsWith('jar')) mark(b, 'wet', true);
         return b;
       });

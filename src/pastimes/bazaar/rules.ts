@@ -4,10 +4,11 @@ import {
 } from './goods.ts';
 import { tales } from './tales.ts';
 
-/** A beat is four seconds, a minute when nobody has been here for an hour, and two once folded. */
+/** A beat is four seconds, a minute and a half when nobody has been here for an hour, and two minutes once folded. */
 const BEAT = 4;
-const LONG = 60;
-const IDLE = 20;
+const LONG = 90;
+const IDLE = 30;
+const FOLDED = 120;
 const HOUR = 3600;
 const MINUTE = 60 / BEAT;
 export const PLACES = 5;
@@ -16,8 +17,10 @@ const PATIENCE = 15;
 const GOING = 4;
 /** Beats a fashion lasts at least, and at most twice that. */
 const FASHION = 120;
+/** Seconds since somebody was last here for which they are taken to be here still. */
+const LOOKING = 300;
 /** Beats without anybody after which the caravan has been: three hours. */
-const CARAVAN = 180;
+const CARAVAN = 120;
 /** Beats the goat stays. */
 const GOAT = 60;
 
@@ -601,7 +604,8 @@ function match(s: Bazaar, args: Args, ctx: Ctx): { guest: Guest; place: number }
 export const doubted = (s: Bazaar, what: string) => s.doubt === what && s.n < s.doubted;
 const seated = (s: Bazaar, who: string, ctx: Ctx) =>
   (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who, 's')))
-    .find((x) => complete(s, x));
+    // Whoever has a story waits to tell it to somebody.
+    .find((x) => complete(s, x) && (ctx.habit === 0 || !(x.key in STORY) || ctx.now - ctx.here < LOOKING));
 const lying = (s: Bazaar): Kind[] => [...new Set(s.table.filter((t) => t !== null).map((t) => t.kind))];
 const guest = (s: Bazaar, ctx: Ctx) => s.guests.find((g) => g.id === said(ctx.subject, 'g'));
 const stowable = (s: Bazaar, what: string) => (what === '@up' ? (s.under && free(s) > 0 ? s.table.indexOf(null) : -1) : s.table.findIndex((t) => t?.kind === what));
@@ -657,7 +661,7 @@ export const bazaar: Pastime<Bazaar> = {
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
     ready(s, ctx);
-    return ctx.folded ? 2 * LONG : away ? IDLE : BEAT;
+    return ctx.folded ? FOLDED : away ? IDLE : BEAT;
   },
 
   signals: {
