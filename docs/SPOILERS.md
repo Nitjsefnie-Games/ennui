@@ -20,7 +20,7 @@ capable of ruining your day, at the end.
 | 2 | Hamlet | assign | A few dozen named mortals, who live about ten minutes each. You give them work; they have opinions, families and grudges | The same names come back, and one of them remembers you | People, with their traits, who staff everything after |
 | 3 | Bazaar | trade | Barter with no money. Prices are what the people of the Hamlet want today, so you can cause a price instead of predicting it | Somebody is buying the one thing nobody needs | Wants: the forces that move every later system |
 | 4 | Tide | shape | A living landscape on a grid: water, silt and reeds under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
-| 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | The enemy's formation is an old one of yours | Pressure: threats that arrive at the other pastimes |
+| 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | They have a light of their own, and stand round it as you once stood | Pressure: threats that arrive at the other pastimes |
 | 6 | Statute | legislate | Write laws, in the same cards as Habits, for mortals who read them literally and hunt for loopholes. Then they start to write petitions back in the same cards | A law passes that you did not write | Rules: edits to how other pastimes work |
 | 7 | Cipher | decipher | A generated dead language, learned from inscriptions that have been in the background since the first minute | It is addressed to you, and it is a list of standing orders | Words: you can read what was always on the screen |
 | 8 | Understudy | outwit | The opponent runs the habits of your previous life, exactly as you left them. You know every weakness it has, because you wrote it | It is bored too | The choice at the end of a life |
@@ -185,28 +185,57 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
 
 ### 5, Skirmish
 
-Someone else has seen the light, and comes to put it out.
+Someone else has seen the light, and comes to put it out. A battle in wool on linen, like an old tapestry: the far end of the
+cloth is in the dark, everybody leaves a line of stitches behind them, and a needle on a thread winds the fight back and forth.
 
-- **The verb** is *stand here and do this*. Five people of the Hamlet on a small board, each with one order: a card of the kind
-  the player already writes, *if somebody is before you, shove, otherwise wait*. Then hands off for ten beats.
-- **A fight has no luck in it.** The same line-up against the same enemy ends the same way every time. It can be wound back
-  and forth beat by beat, and touching a figure on any beat shows what its card saw. A lost fight is a fault with a trace, and
-  the fun is finding the one word that was wrong.
-- **Orders are met, never bought:** hold, shove, step, throw, swap places, pick up, lie down; before me, beside me, behind me, when one
-  of ours falls, on the first beat. An order is learnt by having it done to you. A trait bends an order: whoever is afraid steps back
-  first, a stubborn one cannot be shoved, the goat does as it likes, always in the same way.
-- **The enemy is written in the same cards,** and somebody who has stood next to one of them and got up again can read
-  its card. What the rest will do has to be guessed from their banners, or found out by losing to it.
-- **It learns.** Before it comes back it tries what it knows against the line-up that beat it last, and brings what wins. So a
-  line-up that worked is good for a while and then it is not, the answer is a rotation, and a rotation is a habit.
-- **Habits** call line-ups by the name they earned (*as on the night of the left shoes*): when they are at the edge of the
-  light, if their banner is the onion, stand as on that night. Sensed: their banner, what won last, what they have seen too often,
-  who is fit to stand.
-- **Failing** costs something silly: they take the left shoes, then the soup, then the door. What they took turns up on them the next
-  time, and can be won back.
-- **Crack:** their line-up tonight is one of yours, from a while ago, down to the mistake. Their cards can be read without having stood
-  next to them, because they are in your words.
-- **Folds into** pressure: raids that arrive in other pastimes, and are met by the line-ups that are kept.
+- **The verb** is *stand here and do this*. Up to five people of the Hamlet, and a goat, on a cloth five wide and six deep, each with
+  one order: *if one of them is before you, shove, otherwise wait*. Then hands off for ten beats, yours first in each. If the
+  candle still burns after that, the others get bored and go home.
+- **A fight has no luck in it.** It can be wound back beat by beat, and whoever is touched shows which half of the card was
+  followed and what came of it. A word that is changed, or somebody put elsewhere, tells the rest of the fight anew at once: a
+  lost fight is a fault with a trace.
+- **Few rules, each found out by its happening:** nobody does the same thing four times running (the fourth time they look at the
+  ceiling); one can shove as many as there are behind, and a large one counts for two; whoever shoves the air, or somebody who
+  holds on, falls over; whoever has fallen is stepped over, and whoever lay down on purpose is fallen over; a shoe hits the first
+  who stands in its way, on either side, and over everybody who lies there it hits the candle.
+- **Orders are met, never bought:** an act is learnt when it is done to one of yours, a question by standing next to one of them and
+  getting up again, which is how their cards are read. At first there is only waiting. Later a card has room for a second *if*.
+- **Tempers bend an order:** whoever is afraid steps back first, a stubborn one can neither be moved nor move, a restless one waits by
+  walking, a gentle one says excuse me and changes places, a thrifty one keeps the shoe, whoever asks why misses the first beat,
+  and the hungry do nothing for two beats while the soup is gone. The goat does as it likes, always in the same way.
+- **Five bands,** each with a banner and a way of its own: the onion (walks and shoves), the boot (throws), the ladle (holds on, in a row,
+  and later brings a large one), the goose (goes round and changes places), the pillow (lies down and helps up).
+- **They learn.** Before a band comes back it tries a few changes, a word or a place each (sixteen with somebody there, four without, two dozen against a card that they have seen through), against the line-up that sent it home
+  last, and brings what wins; where nothing does, and they are fewer than your people, it brings a cousin. A band that has won twice running stops trying, makes its old
+  mistake again with one fewer, and leaves what it took.
+- **Nights** are the line-ups that worked, by the name they earned (*as when Bram lay down*). The eight last of use come to mind, and a
+  habit can still call two dozen. The last visit of every band is kept as well, and the hem of its flag shows whether the people as they
+  stand now would have kept it out: five questions to one answer. A line-up worked out too late can be remembered as the night a boot kept you
+  awake, and the next of them by what was changed: the night Bram was told to hold on. While an old visit is open nobody comes, whatever
+  the habits say, until three minutes after a hand last moved.
+- **Habits** call nights (that one, the one these have not seen for longest, the one that sent them home last), by banner, by whether they
+  stand as they did, by what put the candle out. They can also change an order (*when they have got through, tell whoever fell
+  first to hold on*), put somebody where they got through, and remember what would have worked: a line-up that repairs itself. No habit
+  changes anything, or lets anybody come, for half a minute after a hand has, and what a hand last worked out can always be called back.
+- **Failing** costs something silly that is seen on them the next time and won back by sending them home: the left shoes (one shoe each to
+  throw), the soup, the door (the last of them comes in where it was, unless somebody stands there), the goat (it is theirs
+  now). And the candle of the first pastime goes out. With no light, only their eyes can be seen.
+- **The story** goes on every two and a half minutes of company and never in an empty room: after an absence it goes on at once.
+  Somebody joins or a new band comes in turn; then the second *if*, the large one, the goat, an evening when they have only come to
+  look and can be offered soup, the night they would all come if they were asked, somebody who would like to stand in another's place,
+  and one of theirs who has not
+  gone home: given a hat, it sits by the wall and reads the others' cards out.
+- **Drift:** what worked is answered, a card that has answered them fifty times is seen through until another takes its place, and with nobody there one of the people goes home about once a day, and somebody with another temper
+  stands there with the same card.
+  After eight days of nobody they hardly bother: a raid every four hours.
+- **Crack:** nobody comes. Far off there is a small light, and they are standing round it as you stood on one of your own nights, down to
+  the mistake, in your words. Ten beats of looking at each other, after which both candles are
+  said to be burning still, and that it is five steps from their light to yours. For the first time somebody has to go over there. When their
+  candle is out, somebody in the dark strikes a match, at once: you know that habit, you wrote it. There are roofs behind it. After that they come when they are
+  shown a light, or every four hours.
+- **Pace** in simulated lives: a first at least every four minutes, and the crack between minute 40 and 55. In visits of five minutes twice a
+  day it takes three days.
+- **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough.
 
 ## Habits
 

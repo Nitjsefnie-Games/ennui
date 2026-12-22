@@ -23,4 +23,6 @@ export interface Gifts {
   ground: number;
   /** The id of whoever has moved there from pastime 2, and so is nowhere else, or 0. */
   settler: number;
+  /** 0 … 1000: how badly those who come for the candle in pastime 5 are kept out, and how much they have taken. */
+  pressure: number;
 }

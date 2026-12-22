@@ -1,0 +1,534 @@
+import './view.css';
+import type { Life } from '../../core/types.ts';
+import { h, reduced } from '../../ui/dom.ts';
+import type { View } from '../../ui/view.ts';
+import { emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
+import { causeOf, type Cause } from './cause.ts';
+import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
+import { against, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THINGS, type Banner } from './words.ts';
+
+const state = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
+const capital = (x: string) => x[0]!.toUpperCase() + x.slice(1);
+/** Milliseconds of half a beat. */
+const HALF = 500;
+/** Seconds of peace left under which a hand that moves asks for more. */
+const HOLD = 150;
+/** As in the style sheet: a phone with the bars of its browser. */
+const SHORT = '(max-width: 59.99rem) and (max-height: 50rem)';
+
+const sayOrder = ({ if: check, do: then, if2, do2, else: otherwise }: Order) =>
+  (check === 'always' ? capital(ACT_SAY[then]) : `If ${CHECK_SAY[check]}, ${ACT_SAY[then]}, ${if2 && do2 ? `or if ${CHECK_SAY[if2]}, ${ACT_SAY[do2]}, ` : ''}otherwise ${ACT_SAY[otherwise]}`);
+const standing = (a: readonly Spot[], b: readonly Spot[]) => JSON.stringify(a.filter((p) => p.on)) === JSON.stringify(b.filter((p) => p.on))
+  && a.every((p, i) => p.on === (b[i]?.on ?? false));
+
+/** All of a state that the cloth and what is beside it are drawn from. */
+const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready]);
+
+/** While there is only one band, both sides are shown card against card. */
+const first = (s: Skirmish) => s.clans.length < 2;
+
+function put(el: Element, key: string, value: string) {
+  if (el.getAttribute(key) !== value) el.setAttribute(key, value);
+}
+function write(el: Element, text: string) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+type Part = 'if' | 'do' | 'if2' | 'do2' | 'else';
+/** What is laid out on the cloth: the fight to come, or one that has been. */
+interface Scene {
+  key: string;
+  frames: Figure[][];
+  turns: Turn[];
+  seats: number[];
+  names: string[];
+  foes: readonly Foe[];
+  /** All who are on the other side: the foes, and the goat if they have it. */
+  band: readonly Post[];
+  /** Who it was, on either side, that it came down to, and what there is to say about it. Only where the candle went out. */
+  cause?: Cause | undefined;
+  /** Whether it is not how it went, but how it would have gone. */
+  other: boolean;
+  held: boolean;
+}
+
+const didWhat = (t: Turn, name: (i: number) => string, foe: boolean, friend: boolean): string => {
+  const to = t.to >= 0 ? name(t.to) : '';
+  if (t.act === 'fallen') return 'is still lying there';
+  if (t.act === 'rise') return 'gets up';
+  if (t.act === 'bored') return 'has done that three times running, and looks at the ceiling';
+  switch (t.act) {
+    case 'wait': return 'waits';
+    case 'hold': return 'holds on';
+    case 'lie': return 'lies down';
+    case 'help': return to ? `helps ${to} up` : 'looks for somebody to help up';
+    case 'throw': return t.fate === 'hit' ? `throws a shoe, and hits ${to}` : t.fate === 'candle' ? 'throws a shoe, and hits the candle' : t.fate === 'nothing' ? 'has no shoe left to throw' : 'throws a shoe at nobody';
+    case 'swap': return t.fate === 'moved' ? `changes places with ${to}` : to ? `wants to change places, but ${to} holds on` : 'has nobody to change places with';
+    case 'shove':
+      switch (t.fate) {
+        case 'nothing': return 'shoves the air, and falls over';
+        case 'moved': return `shoves ${to} ${friend ? 'forward' : 'back'}`;
+        case 'braced': return `shoves ${to}, who holds on, and sits down`;
+        case 'many': return `shoves ${to}, who has somebody behind, and sits down`;
+        case 'gone': return `shoves ${to} out of the light`;
+        case 'both': return `shoves ${to} into the one behind, and both fall`;
+        case 'candle': return `shoves ${to} into the candle`;
+        default: return `shoves ${to} over`;
+      }
+    default: {
+      const way = t.act === 'step' ? 'steps forward' : t.act === 'back' ? 'steps back' : `steps to the ${t.act}`;
+      if (t.fate === 'candle') return foe ? 'walks up to the candle and blows' : 'reaches their candle';
+      if (t.fate === 'over') return `steps over ${to}`;
+      if (t.fate === 'tripped') return `falls over ${to}`;
+      if (t.fate === 'blocked') return `would have ${way.replace('steps', 'stepped')}, but there is no room`;
+      return way;
+    }
+  }
+};
+
+export const skirmishView: View = {
+  describe(life) {
+    const s = state(life);
+    const where = (p: { x: number; y: number }) => `row ${p.y + 1}, place ${p.x + 1}`;
+    return [
+      s.phase === 'edge' ? `At the edge of the light, ${s.dark ? 'somebody, too far in the dark to count' : `under ${BANNER_SAY[s.banner]}: ${waiting(s).map((p) => (p.bent === 'goat' ? `the goat, ${where(p)}` : where(p))).join('; ')}`}.` : s.phase === 'fight' ? 'They are coming.' : 'Nobody is at the edge of the light.',
+      ...s.line.map((p, i) => `${s.people[i]!.name}: ${s.taken.goat && s.people[i]!.trait === 'goat' ? 'taken.' : p.on ? `${where(p)}. ${sayOrder(p.order)}.` : 'by the wall.'}`),
+      'The candle is in row 6, place 3.', s.banner === 'light' && 'Theirs is in row 1, place 3.',
+    ].filter(Boolean).join(' ');
+  },
+
+  mount(stage, host) {
+    const lines = svg('svg', { class: 'lines', viewBox: `0 0 ${WIDE * 10} ${DEEP * 10}`, 'aria-hidden': 'true' });
+    const light = (cls: string) => svg('svg', { class: `candle ${cls}`, viewBox: '0 0 40 50', 'aria-hidden': 'true' },
+      svg('path', { d: 'M20 4c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14z', class: 'flame' }), svg('path', { d: 'M14 27h12v17H14z', class: 'wax' }), svg('path', { d: 'M7 44h26l-4 5H11z', class: 'dish' }));
+    const candle = light('home');
+    const cells = h('div', { class: 'cells' });
+    const folk = h('div', { class: 'folk' });
+    const cloth = h('div', { class: 'cloth' });
+    cloth.append(lines, cells, candle, light('away'), folk);
+    const slide = h('input', { type: 'range', min: 0, step: 0.05, value: 0, 'aria-label': 'Wind it back and forth' });
+    const marks = h('div', { class: 'marks', 'aria-hidden': 'true' });
+    const verdict = h('p', { class: 'verdict', role: 'status' });
+    const spool = h('div', { class: 'spool' }, marks, slide);
+    const thread = h('div', { class: 'thread' }, spool, verdict);
+    const card = h('div', { class: 'order' });
+    /** The other side of the first fights, card against card. */
+    const facing = h('div', { class: 'facing' });
+    const nights = h('div', { class: 'nights', role: 'group', 'aria-label': 'Stand as you once did' });
+    const flags = h('div', { class: 'flags', role: 'group', 'aria-label': 'Every band, as it last came' });
+    const side = h('div', { class: 'side' }, flags, thread, card, facing, nights);
+    stage.append(h('div', { class: 'frame' }, cloth), side);
+
+    let last: Life | undefined;
+    let scene: Scene | undefined;
+    /** Who is looked at: a seat, or a stranger by place in their line. */
+    let chosen: { seat: number } | { foe: number } = { seat: 0 };
+    let asking: '' | Part = '';
+    /** Somebody is to be told what the next one touched has been told. */
+    let copying = false;
+    /** Half beats since the start, in parts, and whether it runs by itself. */
+    let t = 0;
+    let running = 0;
+    let fightSeen = lastOf(state(host.life()))?.id ?? 0;
+    /** The band whose last visit is laid out, when it is not simply the latest thing. */
+    let pinned: Banner | undefined;
+    /** The last fight whose end has been taken in. */
+    let judged = fightSeen;
+    const bodies: HTMLButtonElement[] = [];
+
+    const now = () => state(host.life());
+    const pastOf = (s: Skirmish): Past | null => (pinned && clanOf(s, pinned)!.past) ?? (s.phase === 'edge' ? null : lastOf(s));
+    /** What is going on cannot be changed. What has been can. */
+    const live = (s: Skirmish) => s.phase === 'fight' && !pinned;
+    const max = () => (scene ? scene.frames.length - 1 : 0);
+
+    function lay(s: Skirmish): Scene {
+      const past = pastOf(s);
+      if (!past) {
+        const foes = clanOf(s, s.banner)!.line;
+        const band = waiting(s);
+        const seats = seatsOf(s.people, s.line, s.taken);
+        const still = (x: number, y: number, ours: boolean): Figure => ({ ours, x, y, down: 0, low: false, held: false, gone: false, shoes: 2 });
+        return {
+          key: `edge${s.raids}`, seats, foes, band, turns: [], other: false, held: true, names: seats.map((i) => s.people[i]!.name),
+          frames: [[...seats.map((i) => still(s.line[i]!.x, s.line[i]!.y, true)), ...band.map((f) => still(f.x, f.y, false))]],
+        };
+      }
+      const other = !live(s) && !standing(s.line, past.ours);
+      const { told, seats, result, band } = other ? tellAgain(past, s.line, s.people) : tellAgain(past);
+      const names = seats.map((i) => (other ? s.people : past.people)[i]!.name);
+      const lost = !result.held && !past.far;
+      const cause = lost ? causeOf(told.frames, told.turns, seats, (i) => names[i] ?? 'one of them', result.by, result.end) : undefined;
+      return { key: `past${past.id}`, cause, seats, foes: past.theirs, band, turns: told.turns, frames: told.frames, other, held: result.held !== past.far, names };
+    }
+
+    const nameOf = (i: number) => scene!.names[i] ?? (scene!.band[i - scene!.seats.length]?.bent === 'goat' ? 'the goat' : 'one of them');
+    const friends = (x: Turn) => (x.who < scene!.seats.length) === (x.to < scene!.seats.length);
+    /** The turn somebody is having at this moment, or has just had. */
+    const turnOf = (i: number): Turn | undefined => {
+      const half = Math.ceil(t - 0.001) - 1;
+      const beat = Math.floor(half / 2);
+      const mine = i < scene!.seats.length;
+      // Theirs is the second half of a beat.
+      return half < 0 ? undefined : scene!.turns.find((x) => x.who === i && x.beat === (mine || half % 2 === 1 ? beat : beat - 1));
+    };
+    const spoken = (): string => {
+      const half = Math.round(t) - 1;
+      if (half < 0) return 'Before it began.';
+      const mine = half % 2 === 0;
+      return scene!.turns.filter((x) => x.beat === Math.floor(half / 2) && x.who < scene!.seats.length === mine)
+        .map((x) => `${capital(nameOf(x.who))} ${didWhat(x, nameOf, !mine, friends(x))}.`).join(' ') || 'Nothing.';
+    };
+
+    /** As long as an old visit is open and somebody is at it, nobody comes. */
+    const plan = () => host.deed('plan', { of: pinned ?? '' });
+    for (const el of [cloth, side]) for (const sign of ['pointerdown', 'keydown', 'input'])
+      el.addEventListener(sign, () => { if (pinned && now().hand - host.life().now < HOLD) plan(); });
+
+    const pick = (i: number) => {
+      const mine = i < scene!.seats.length;
+      asking = '';
+      if (copying && mine && 'seat' in chosen) {
+        copying = false;
+        host.deed('same', { who: `s${chosen.seat}`, as: `s${scene!.seats[i]}` });
+        return update(host.life());
+      }
+      copying = false;
+      chosen = mine ? { seat: scene!.seats[i]! } : { foe: i - scene!.seats.length };
+      side.scrollTop = 0;
+      update(host.life());
+    };
+    const tell = (what: string) => {
+      if (!('seat' in chosen)) return;
+      asking = '';
+      host.deed('tell', { who: `s${chosen.seat}`, what });
+      update(host.life());
+      // From the moment looked at it goes on as it would have gone.
+      if (scene!.turns.length > 0 && t > 0.5) running = performance.now() - Math.max(0, Math.min(t, max()) - 1.5) * HALF;
+    };
+    const place = (to: string) => {
+      if (!('seat' in chosen)) return;
+      host.deed('place', { who: `s${chosen.seat}`, to });
+      update(host.life());
+    };
+
+    for (let y = OURS; y < DEEP; y++) for (let x = 0; x < WIDE; x++) {
+      if (x === MIDDLE && y === DEEP - 1) continue;
+      const el = h('button', { class: 'cell', 'data-to': `c${x}${y}`, onclick: () => place(`c${x}${y}`) });
+      el.style.cssText = `--x:${x};--y:${y}`;
+      cells.append(el);
+    }
+
+    slide.addEventListener('input', () => {
+      running = 0;
+      t = Number(slide.value);
+      pose();
+      drawCard();
+    });
+    slide.addEventListener('keydown', (e) => {
+      const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (by === undefined) return;
+      e.preventDefault();
+      running = 0;
+      t = Math.max(0, Math.min(max(), Math.round(t) + by));
+      pose();
+      drawCard();
+    });
+
+    /** Puts everybody where they are at this moment. */
+    function pose() {
+      if (!scene) return;
+      const { frames } = scene;
+      const i = Math.min(max(), Math.floor(t));
+      const [a, b] = [frames[i]!, frames[Math.min(max(), i + 1)]!];
+      const part = t - i;
+      const ease = reduced() ? Math.round(part) : part * part * (3 - 2 * part);
+      a.forEach((p, k) => {
+        const q = b[k]!;
+        const el = bodies[k];
+        if (!el) return;
+        const turn = scene!.turns.find((x) => x.who === k && x.beat === Math.floor(i / 2) && (i % 2 === 0) === p.ours);
+        // Whoever does something leans into it.
+        const reach = part > 0 && part < 1 && turn && ['shove', 'throw', 'swap'].includes(turn.act) ? Math.sin(part * Math.PI) * (p.ours ? -0.22 : 0.22) : 0;
+        const gone = q.gone && !p.gone;
+        const x = p.x + (q.x - p.x) * ease;
+        const y = (gone ? p.y - ease * 0.9 : p.y + (q.y - p.y) * ease) + reach;
+        el.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+        el.style.zIndex = String(10 + Math.round(y * 10));
+        el.style.opacity = p.gone ? '0' : gone ? String(1 - ease) : '1';
+        const s = part > 0.5 ? q : p;
+        el.classList.toggle('flat', s.down > 0 || s.low);
+        el.classList.toggle('low', s.low);
+        el.classList.toggle('held', s.held);
+        el.classList.toggle('busy', reach !== 0);
+      });
+      const end = t >= max() - 0.02 && !scene.held;
+      const far = cloth.parentElement!.parentElement!.classList.contains('far');
+      cloth.classList.toggle('out', end && !far);
+      cloth.classList.toggle('won', far && t >= max() - 0.02 && scene.held && scene.turns.length > 0);
+      slide.value = String(t);
+      put(slide, 'aria-valuetext', spoken());
+      cloth.classList.toggle('start', t < 0.05);
+      for (const el of lines.querySelectorAll<SVGPathElement>('.done')) el.setAttribute('d', trail(Number(el.dataset.who), t));
+    }
+
+    function trail(k: number, until: number): string {
+      const { frames } = scene!;
+      const shift = ((k % 5) - 2) * 0.7;
+      const at = (p: Figure) => `${(p.x * 10 + 5 + shift).toFixed(2)} ${(p.y * 10 + 7.5 + shift * 0.4).toFixed(2)}`;
+      let d = `M${at(frames[0]![k]!)}`;
+      for (let i = 1; i <= Math.min(max(), Math.floor(until)); i++) if (!frames[i]![k]!.gone) d += `L${at(frames[i]![k]!)}`;
+      const i = Math.floor(until);
+      if (i < max()) {
+        const [p, q] = [frames[i]![k]!, frames[i + 1]![k]!];
+        if (!q.gone) d += `L${at({ ...p, x: p.x + (q.x - p.x) * (until - i), y: p.y + (q.y - p.y) * (until - i) })}`;
+      }
+      return d;
+    }
+
+    function drawBodies(s: Skirmish) {
+      const { seats, band } = scene!;
+      const past = pastOf(s);
+      const people = past && !scene!.other ? past.people : s.people;
+      const banner = past ? past.banner : s.banner;
+      const taken = past ? past.taken : s.taken;
+      const loot = THINGS.filter((x) => taken[x] === banner);
+      const want = [...seats.map((i) => `o${i}${people[i]!.name}${people[i]!.trait}`), ...band.map((f, i) => `t${i}${banner}${f.bent}${i === 0 ? loot.join() : ''}`)];
+      want.forEach((key, i) => {
+        const old = bodies[i];
+        if (old?.dataset.is === key) return;
+        const mine = i < seats.length;
+        const el = h('button', { class: `one ${mine ? 'ours' : band[i - seats.length]!.bent === 'large' ? 'theirs large' : 'theirs'}`, 'data-is': key, onclick: () => pick(i) });
+        el.append(mine ? person(people[seats[i]!]!.trait, WOOL[seats[i]!]!) : band[i - seats.length]!.bent === 'goat' ? person('goat', '') : banner === 'light' ? person('', '#7681a8') : stranger(banner, i === seats.length ? loot : []));
+        if (mine) el.append(h('span', {}, people[seats[i]!]!.name));
+        if (old) old.replaceWith(el);
+        else folk.append(el);
+        bodies[i] = el;
+      });
+      while (bodies.length > want.length) bodies.pop()!.remove();
+      bodies.forEach((el, i) => {
+        const on = i < seats.length ? 'seat' in chosen && chosen.seat === seats[i] : 'foe' in chosen && chosen.foe === i - seats.length;
+        el.classList.toggle('chosen', on);
+        put(el, 'aria-pressed', String(on));
+        put(el, 'aria-label', i < seats.length ? `${nameOf(i)}, ${BENT_SAY[people[seats[i]!]!.trait]}` : `${capital(nameOf(i))}, number ${i - seats.length + 1} on their side`);
+      });
+      lines.replaceChildren(...bodies.flatMap((_, k) => {
+        const colour = k < seats.length ? WOOL[seats[k]!]! : '#2b3352';
+        const far = trail(k, max());
+        return [svg('path', { d: far, class: 'yet', stroke: colour }), svg('path', { d: '', class: 'done', stroke: colour, 'data-who': k })];
+      }));
+      const knots = scene!.frames.slice(1).flatMap((f, i) => f.flatMap((p, k) => {
+        const before = scene!.frames[i]![k]!;
+        return (p.down > 0 && before.down === 0) || (p.gone && !before.gone) ? [h('i', { class: p.ours ? 'ours' : 'theirs', style: `left:${((i + 1) / max()) * 100}%` })] : [];
+      }));
+      marks.replaceChildren(...knots);
+    }
+
+    function drawCard() {
+      const s = now();
+      if (!scene) return;
+      const locked = live(s);
+      const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
+      const word = (part: Part, text: string, lit: boolean, can: boolean) => {
+        return can && (part.startsWith('if') ? s.checks.length > 2 || s.people.length > 1 : s.acts.length > 1)
+          ? h('button', { class: `word${lit ? ' lit' : ''}${blamed === part ? ' blamed' : ''}${asking === part ? ' open' : ''}`, 'data-key': part, 'aria-expanded': asking === part, onclick: () => { asking = asking === part ? '' : part; drawCard(); } }, text)
+          : h('b', { class: lit ? 'lit' : '' }, text);
+      };
+      const why = !locked && !scene.other ? scene.cause : undefined;
+      const blamed = why && 'seat' in chosen && chosen.seat === why.seat ? why.part : undefined;
+      let title: string;
+      let note = '';
+      let parts: HTMLElement[] = [];
+      const clause = (...of: (Node | string)[]) => parts.push(h('span', { class: 'clause' }, ...of));
+      if ('foe' in chosen && scene.band[chosen.foe]?.bent === 'goat') {
+        const turn = turnOf(scene.seats.length + chosen.foe);
+        title = 'The goat is with them now.';
+        if (turn) note = `It ${didWhat(turn, nameOf, true, friends(turn))}.`;
+        clause('It does not seem to have noticed the difference.');
+      } else if ('foe' in chosen && scene.foes[chosen.foe]) {
+        const f = scene.foes[chosen.foe]!;
+        const turn = turnOf(scene.seats.length + chosen.foe);
+        title = f.large ? 'A large one.' : 'One of them.';
+        if (turn) note = `It ${didWhat(turn, nameOf, true, friends(turn))}.`;
+        if (s.dark && !pastOf(s)) clause('There is not enough light to see more than the eyes.');
+        else if (f.read) sentence(f.order, turn, false, pastOf(s)?.far ?? s.banner === 'light' ? CHECK_SAY : THEY_ASK);
+        else clause('It has a card pinned to its sleeve. Nobody has stood next to this one and got up again.');
+      } else {
+        const seat = 'seat' in chosen && s.people[chosen.seat] ? chosen.seat : 0;
+        const p = s.people[seat]!;
+        const i = scene.seats.indexOf(seat);
+        const turn = i < 0 ? undefined : turnOf(i);
+        title = first(s) ? `${p.name} has been told:` : `${p.name} ${BENT_SAY[p.trait]}.`;
+        if (!s.line[seat]!.on) note = 'By the wall, watching.';
+        else if (turn) note = `${turn.bent ? 'Never mind the card: ' : ''}${p.name} ${didWhat(turn, nameOf, false, friends(turn))}.`;
+        sentence(s.line[seat]!.order, turn, !locked);
+      }
+      function sentence(o: Order, turn: Turn | undefined, can: boolean, ask = CHECK_SAY) {
+        const real = turn && turn.act !== 'fallen' && turn.act !== 'rise' && turn.act !== 'bored' && !turn.bent;
+        const lit = (part: Turn['part']) => !!real && turn.part === part;
+        if (o.if === 'always') return void clause(word('if', 'Always', false, can), ' ', word('do', ACT_SAY[o.do], lit('do'), can), '.');
+        const more = s.also && can && !o.if2 && h('button', { class: 'word', 'data-key': 'more', 'aria-label': 'And a second half', onclick: () => tell(`if2:${s.checks.find((c) => c !== 'always' && c !== o.if) ?? 'always'}`) }, '+');
+        clause('If ', word('if', ask[o.if], false, can), ', ', word('do', ACT_SAY[o.do], lit('do'), can), '.');
+        if (o.if2 && o.do2) clause('Or if ', word('if2', ask[o.if2], false, can), ', ', word('do2', ACT_SAY[o.do2], lit('do2'), can), '.');
+        // What there is no other word for yet is not worth saying.
+        if (s.acts.length > 2 || o.else !== 'wait') clause('Otherwise ', word('else', ACT_SAY[o.else], lit('else'), can), '. ', more || '');
+      }
+      const able = 'seat' in chosen && !locked && s.people.length > 2 && s.people[chosen.seat]?.trait !== 'goat';
+      const on = 'seat' in chosen && s.line[chosen.seat]?.on;
+      const tools = able ? h('span', { class: 'tools' },
+        on && h('button', { class: 'word', 'data-key': 'sit', onclick: () => place('wall') }, 'sit down'),
+        h('button', { class: `word${copying ? ' open' : ''}`, 'data-key': 'same', 'aria-pressed': String(copying), onclick: () => { copying = !copying; asking = ''; drawCard(); } }, copying ? 'as whom?' : 'same as …')) : '';
+      (parts.at(-1) as HTMLElement).append(tools);
+      const choices = asking === '' || !('seat' in chosen) || locked ? [] : asking.startsWith('if')
+        ? [...s.checks.map((c): [string, string] => [c, c === 'always' ? 'always' : CHECK_SAY[c]]), ...(asking === 'if2' ? [['none', 'leave this out'] as [string, string]] : [])] : s.acts.map((a): [string, string] => [a, ACT_SAY[a]]);
+      const cur = 'seat' in chosen ? s.line[chosen.seat]?.order : undefined;
+      card.replaceChildren(
+        h('p', { class: 'title' }, title, h('span', { class: 'did' }, note)),
+        h('p', { class: parts.length > 2 ? 'says full' : 'says' }, ...parts),
+        choices.length > 0 && cur ? h('div', { class: 'choices', role: 'group', 'aria-label': 'Another word' }, ...choices.map(([v, say]) =>
+          h('button', { 'data-key': `w-${v}`, 'aria-pressed': String(cur[asking as 'do'] === v), onclick: () => (cur[asking as 'do'] === v ? ((asking = ''), drawCard()) : tell(`${asking}:${v}`)) }, say))) : '');
+      const mine = parts;
+      parts = [];
+      facing.hidden = !first(s) || !('seat' in chosen);
+      const f = scene.foes[scene.cause?.foe ?? 0];
+      if (!facing.hidden && f) {
+        const turn = turnOf(scene.seats.length + (scene.cause?.foe ?? 0));
+        if (f.read) sentence(f.order, turn, false, THEY_ASK);
+        else clause('Nobody has read this one yet.');
+        facing.replaceChildren(
+          h('p', { class: 'title' }, scene.foes.length > 1 ? 'The card of one of them:' : 'The card of the other:', h('span', { class: 'did' }, turn ? `It ${didWhat(turn, nameOf, true, friends(turn))}.` : '')),
+          h('p', { class: 'says' }, ...parts));
+      }
+      parts = mine;
+      const list = card.querySelector<HTMLElement>('.choices');
+      if (list) {
+        // Both cards stay in sight: it goes over the thread, or under the card where that is too little, and only then over the cloth.
+        const short = matchMedia(SHORT).matches;
+        if (short && list.offsetHeight > 110) list.classList.add('long');
+        const under = card.querySelector<HTMLElement>('.says')!;
+        const top = under.offsetTop + under.offsetHeight;
+        const fits = !short && list.offsetHeight > thread.offsetHeight + 6 && list.offsetHeight <= innerHeight - card.getBoundingClientRect().top - top;
+        list.style.top = `${fits ? top : -list.offsetHeight}px`;
+        if (short) side.scrollTop = 0;
+      }
+      if (focus) card.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
+    }
+
+    /** Every band is a question about how they stand now. */
+    function drawFlags(s: Skirmish) {
+      const all = s.clans.filter((c) => c.past && !(c.past.id === lastOf(s)?.id && s.phase === 'fight'));
+      flags.hidden = s.clans.length < 2;
+      const shown = pinned ?? '';
+      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, against(s, c.past!)]), pinned, s.phase, s.banner]);
+      if (flags.dataset.say === say) return;
+      flags.dataset.say = say;
+      const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
+      const flag = (key: Banner | '', cls: string, label: string, ...inside: (Node | string)[]) =>
+        h('button', { class: cls, 'data-key': `flag-${key}`, 'aria-pressed': String(shown === key), 'aria-label': label, onclick: () => {
+          pinned = key === '' ? undefined : key;
+          plan();
+          [running, t, asking] = [0, key === '' && now().phase !== 'edge' ? Infinity : 0, ''];
+          update(host.life());
+        } }, ...inside);
+      flags.replaceChildren(
+        flag('', `now ${s.phase}`, s.phase === 'edge' ? `At the edge of the light: ${s.dark ? 'somebody' : BANNER_SAY[s.banner]}` : 'Back to now', ...(s.dark ? [] : [emblem(s.banner)]), 'now'),
+        ...all.map((c) => {
+          const ok = against(s, c.past!);
+          return flag(c.banner, ok ? 'holds' : 'fails', `${capital(BANNER_SAY[c.banner])}: as you stand now, ${ok ? 'that visit would come to nothing' : 'that visit would go badly'}`, emblem(c.banner));
+        }));
+      if (focus?.startsWith('flag-')) flags.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
+    }
+
+    function chip(as: string, line: readonly Spot[], short: string, long: string, banner: Banner | '' = ''): HTMLElement {
+      const el = h('button', { 'aria-label': `Stand ${long}${banner ? `, ${BANNER_SAY[banner]}` : ''}`, 'aria-pressed': String(standing(line, now().line)), onclick: () => { host.deed('stand', { as }); update(host.life()); } });
+      el.append(sampler(line.flatMap((p, seat) => (p.on ? [{ ...p, seat }] : []))), ...(banner ? [emblem(banner)] : []), h('span', {}, short));
+      return el;
+    }
+
+    function update(life: Life) {
+      last = life;
+      const s = state(life);
+      const past = lastOf(s);
+      if (past && past.id !== fightSeen) {
+        fightSeen = past.id;
+        // What is happening comes before any other night that is being gone through.
+        [pinned, asking] = [undefined, ''];
+        if (live(s)) [t, running] = [0, performance.now()];
+        else t = Infinity;
+      }
+      const next = lay(s);
+      const fresh = scene?.key !== next.key;
+      const len = next.frames.length - 1;
+      if (fresh && !running) t = next.key.startsWith('edge') ? 0 : Math.min(t, len);
+      scene = next;
+      if (past && past.id !== judged && !live(s)) {
+        judged = past.id;
+        // The one it came down to is the one to ask.
+        if (!pinned && next.cause?.seat !== undefined) chosen = { seat: next.cause.seat };
+        else if (!pinned && !('seat' in chosen)) chosen = { seat: 0 };
+      }
+      t = Math.min(t, len);
+      put(slide, 'max', String(Math.max(1, len)));
+      stage.classList.toggle('edge', !pastOf(s));
+      stage.classList.toggle('dim', s.dark && !pastOf(s));
+      stage.classList.toggle('far', pastOf(s)?.far ?? s.banner === 'light');
+      spool.style.visibility = pastOf(s) ? '' : 'hidden';
+      drawBodies(s);
+      for (const el of cells.children as HTMLCollectionOf<HTMLButtonElement>) {
+        const who = 'seat' in chosen ? s.people[chosen.seat]?.name : undefined;
+        el.disabled = live(s) || !who || s.people.length < 2;
+        put(el, 'aria-label', `Put ${who ?? 'nobody'} in row ${Number(el.dataset.to![2]) + 1}, place ${Number(el.dataset.to![1]) + 1}`);
+      }
+      write(verdict, live(s) ? '' : !pastOf(s) ? (s.ready ? 'Everybody knows what to do. Here they come.' : '') : !scene.other ? (scene.cause?.say ?? (pastOf(s)?.far ? (scene.held ? 'That is how it went.' : 'Both candles are still burning.') : 'They went home, and the candle is still burning.'))
+        : scene.held ? (pastOf(s)?.far ? 'Like this, theirs would go out.' : 'Like this, the candle would still be burning.') : `Not like this either. ${scene.cause?.say ?? 'Both candles would still be burning.'}`);
+      verdict.classList.toggle('bad', !live(s) && !scene.other && !!scene.cause);
+      verdict.classList.toggle('good', !live(s) && !!pastOf(s) && !pastOf(s)!.far && scene.held);
+      drawFlags(s);
+      const seat = 'seat' in chosen ? chosen.seat : 0;
+      const offer = s.offer && s.people[seat]?.trait !== 'goat' ? s.offer.name : '';
+      // Until there is a second band, the other card is what to look at, and there is room for one of the two.
+      const show = s.nights.length > 1 && !first(s);
+      const draft = s.draft && s.draft.length === s.line.length && !standing(s.draft, s.line) && s.phase !== 'fight' ? s.draft : undefined;
+      const sitting = s.line.flatMap((p, i) => (p.on || (s.taken.goat && s.people[i]!.trait === 'goat') ? [] : [i]));
+      nights.hidden = !show && !draft && !offer && sitting.length === 0;
+      const say = JSON.stringify([show, s.nights.map((n) => n.id), s.line, offer, seat, sitting, draft]);
+      if (nights.dataset.say !== say) {
+        nights.dataset.say = say;
+        const away = sitting.map((i) => {
+          const el = h('button', { class: 'sits', 'aria-pressed': String('seat' in chosen && seat === i), onclick: () => { [chosen, asking, copying] = [{ seat: i }, '', false]; t = 0; update(host.life()); } });
+          el.append(person(s.people[i]!.trait, WOOL[i]!), h('span', {}, `${s.people[i]!.name}, by the wall`));
+          return el;
+        });
+        nights.replaceChildren(...away, offer && h('button', { class: 'offer', onclick: () => { host.deed('relieve', { new: offer, who: `s${seat}` }); update(host.life()); } },
+          `let ${offer === 'Somebody' ? 'the one by the wall' : offer} stand for ${s.people[seat]!.name}`), ...(draft ? [chip('@draft', draft, 'what you were working out', 'as you last worked it out')] : []),
+          ...(show ? recalled(s).reverse().map((n) => {
+          // What tells one from another comes first, and whom it sent home is on it.
+          const short = n.name.replace(/^the night (of )?/, '');
+          return chip(nightArg(n), n.line, short, sayNight(n), n.banner);
+        }) : []));
+      }
+      pose();
+      drawCard();
+    }
+
+    return {
+      draw(life) {
+        if (life !== last) {
+          const old = last && state(last);
+          const s = state(life);
+          // Every second is a new life. Only what is on the cloth has to be laid out again.
+          if (!old || said(old) !== said(s)) update(life);
+          else last = life;
+        }
+        if (running) {
+          t = Math.min(max(), (performance.now() - running) / HALF);
+          if (t >= max()) running = 0;
+          pose();
+          if (Math.floor(t * 4) % 2 === 0 || !running) drawCard();
+        }
+      },
+      destroy() { /* Nothing outlives the stage. */ },
+    };
+  },
+};
