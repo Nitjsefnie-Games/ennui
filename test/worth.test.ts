@@ -6,7 +6,7 @@ import { write } from '../src/core/save.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
-import { weighAll, type Book } from '../src/ui/worth.ts';
+import { sayAskedShort, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -84,6 +84,18 @@ test('a card that held a habit back is told from one that found nobody', () => {
   expect(late.n).toBeGreaterThan(late.did);
   expect(late.none).toEqual({ card: 1, n: late.n - late.did });
   expect(late.held).toBeUndefined();
+});
+
+test('a list says in a few words what was asked of a habit, and what kept it from acting', () => {
+  const { life } = morning();
+  const h = life.habits.find((x) => x.ifs.length > 0)!;
+  const say = (asked: Parameters<typeof sayAskedShort>[3]) => sayAskedShort(game, life, h, asked);
+  const [held, none] = [{ card: 1, n: 1 }, { card: h.ifs.length + 1, n: 1 }];
+  expect(say({ n: 0, did: 0 })).toBe('Never asked.');
+  expect(say({ n: 2, did: 2 })).toBe('Did it twice.');
+  expect(say({ n: 2, did: 1, held })).toMatch(/^Did it 1 of 2 times: “if .*” held it back\.$/);
+  expect(say({ n: 1, did: 0, held })).toMatch(/^“if .*” held it back once\.$/);
+  expect(say({ n: 1, did: 0, none })).toBe('Asked once, and found nobody and nothing.');
 });
 
 test('habits that wait for the same thing say in which order they are asked', () => {

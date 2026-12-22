@@ -1,3 +1,5 @@
+import { quoted } from '../core/chronicle.ts';
+
 type Child = Node | string | false | undefined;
 
 /** Makes an element. Props starting with "on" are listeners, the rest attributes; false and undefined are left out. */
@@ -12,7 +14,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
     if (key.startsWith('on')) el.addEventListener(key.slice(2), value as EventListener);
     else el.setAttribute(key, value === true ? '' : String(value));
   }
-  el.append(...children.filter((c): c is Node | string => c !== false && c !== undefined));
+  el.append(...children.filter((c): c is Node | string => c !== false && c !== undefined).map((c) => (typeof c === 'string' ? quoted(c) : c)));
   return el;
 }
 
