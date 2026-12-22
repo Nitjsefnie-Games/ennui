@@ -1,0 +1,35 @@
+# Contributing to Ennui
+
+## Run and test
+
+With Node 22.12 or newer:
+
+```
+npm ci          # install the pinned dependencies
+npm run dev     # play locally
+npm run check   # type check
+npm test        # tests, the boredom test included
+```
+
+## Design
+
+Read [`docs/DESIGN.md`](docs/DESIGN.md) before changing anything: its laws
+bind every change. [`docs/PASTIMES.md`](docs/PASTIMES.md) covers the pastimes,
+and [`docs/SPOILERS.md`](docs/SPOILERS.md) holds the content, a draft to
+improve on.
+
+## Spoilers
+
+Issue titles, pull request titles, commit subjects, release notes, the devlog
+and screenshots reveal nothing a player would enjoy finding. Name a pastime by
+its number. Details go under a "Spoilers" heading in the body.
+
+## Commit messages
+
+Every commit message follows Conventional Commits: `type(scope)!: subject`, the
+scope and `!` optional, the type one of `build`, `chore`, `ci`, `docs`, `feat`,
+`fix`, `perf`, `refactor`, `revert`, `style` or `test`. A workflow's name is a
+commit scope only with the `ci` type: `ci(claim)`, not `fix(claim)`.
+
+A commit written with an LLM or coding agent names the model in a
+`Co-Authored-By:` trailer.
