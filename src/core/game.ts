@@ -99,7 +99,7 @@ export function createGame(list: readonly Pastime[]): Game {
           }
           const tale = { at: life.now, p: id, kind, d, w, h, card };
           witness?.tale(tale);
-          record(life, tale);
+          record(life, tale, pastimes.get(id)!.tales[kind]?.bad);
         },
         first: meet,
         world: <T>(key: string, otherwise: T): T => {
