@@ -264,7 +264,10 @@ export function play(game: Game, manner: Manner, start: Life | number, until: Un
   }
 
   const minded = (c: { p: string; key: string; at: Tick }) =>
-    life.habits.some((h) => h.on && h.when.p === c.p && h.when.key === c.key && h.last.at >= c.at && h.last.card === 0);
+    life.habits.some((h) => {
+      const last = h.calls.at(-1);
+      return h.on && h.when.p === c.p && h.when.key === c.key && !!last && last.at >= c.at && last.card === 0;
+    });
 
   function hand(d: { p: string; key: string; args?: Args }, why: string): boolean {
     if (!send({ do: 'deed', ...d }, `${name(d)}${why}`)) return false;
