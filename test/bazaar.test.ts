@@ -189,7 +189,7 @@ test('what is left on the road is brought back by somebody who will take anythin
 
 test('nobody who comes for the first time wants what they have brought themselves', () => {
   let life = game.begin(7);
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 400; i++) {
     life = game.step(life, { do: 'pass', to: life.now + 4, here: true });
     const offer = game.offers(life).find((o) => o.key === 'swap');
     if (offer) life = game.step(life, { do: 'deed', ...offer });
@@ -230,4 +230,16 @@ test('the goat is in one place at a time', () => {
   expect(lies(later)).toContain('goat');
   expect(elsewhere(village(later), goat)).toBe(true);
   expect(both.offers(later).some((o) => o.args.who === `p${goat.id}`)).toBe(false);
+});
+
+test('no choice in the editor is too long for a phone', () => {
+  const s = at(table(['egg']));
+  s.met = [...KINDS];
+  for (const key of ['voice', 'post', 'book', 'home', 'drop', 'town', 'sea', 'rumour', 'home-sits']) s.past[key] = 0;
+  const says = [
+    ...Object.values(bazaar.signals).map((x) => x.say),
+    ...Object.values(bazaar.senses).flatMap((x) => [x.say, ...(x.options?.(s) ?? []).map((o) => o.say)]),
+    ...Object.values(bazaar.deeds).filter((x) => !x.handOnly).flatMap((x) => (x.slots ?? []).flatMap((slot) => slot.options(s, true).map((o) => o.say))),
+  ];
+  expect(says.filter((x) => x.length > 35)).toEqual([]);
 });

@@ -757,7 +757,7 @@ function lookUp(s: Bazaar, ctx: Ctx) {
 /** What a habit means by a thing it has not named, and since when it can be said. */
 const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: number): boolean }> = {
   '@fit': { say: 'whatever they will take', from: 'town', ok: () => true },
-  '@spare': { say: 'whatever they will take that nobody sitting needs', from: 'home-sits', ok: (s, i) => !kept(s, i) },
+  '@spare': { say: 'something nobody sitting needs', from: 'home-sits', ok: (s, i) => !kept(s, i) },
   '@two': { say: 'something you have two of', from: 'rumour', ok: (s, i) => count(s, s.table[i]!.kind) > 1 },
   '@old': { say: 'whatever has lain there longest', from: 'sea', ok: (s, i) => !s.table.some((t) => t && t.since < s.table[i]!.since) },
 };
@@ -858,7 +858,7 @@ export const bazaar: Pastime<Bazaar> = {
     back: { say: 'someone comes back' },
     going: { say: 'someone is about to give up' },
     sits: { say: 'someone sits down' },
-    ready: { say: 'all that someone sat down for is there' },
+    ready: { say: 'someone can be given all they need' },
     bare: { say: 'a place on the table stays empty' },
     turns: { say: 'the fish begins to turn' },
     eaten: { say: 'something has been eaten' },
@@ -890,7 +890,7 @@ export const bazaar: Pastime<Bazaar> = {
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
     ...Object.fromEntries(KINDS.map((k) => [`n-${k}`, {
-      say: `the number of ${GOODS[k].many} on the table`, read: (s: Bazaar) => count(s, k), steps: [1, 2],
+      say: `the number of ${GOODS[k].many}`, read: (s: Bazaar) => count(s, k), steps: [1, 2],
     }])),
   },
 
