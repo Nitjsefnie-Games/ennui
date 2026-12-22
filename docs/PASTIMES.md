@@ -27,7 +27,8 @@ smallest complete example.
   aim for 60 ms of thirty days each, folded, and 120 ms open.
 - **`ctx.here` is when somebody was last there,** looking or doing. What is new waits for them, and what they come back to
   is something to decide. Whoever watches their habits work counts as there, although no hand moves.
-- **Everything a player can do is a deed,** so everything can be a habit. Only following a crack is `handOnly`.
+- **Everything a player can do is a deed,** so everything can be a habit. Only what comes once is
+  `handOnly`: following a crack, or a choice that a life offers a single time.
 - **A deed that chooses among things has slots.** The view brings the controls for it; the shared bar only offers to
   make it a habit. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
