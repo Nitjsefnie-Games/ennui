@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { guess } from '../src/core/habits.ts';
 import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
 import { harms, meanings, misses, outcome, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
@@ -167,6 +168,15 @@ test('a duty that is granted is kept for days, and so is one that nobody has sai
   }
 });
 
+test('a hand that takes back what got somebody past an exception has made a habit that does it for everybody', () => {
+  // Whoever asks the goose has asked.
+  let life = lived(1, 2400, (s) => retold(s).some((o) => o.end === 'wrong' && o.misses.join() === 'why'));
+  const [i, o] = [...retold(of(life)).entries()].find(([, x]) => x.end === 'wrong' && x.misses.join() === 'why')!;
+  life = { ...life, watched: {}, heard: [{ at: life.now, key: 'statute.over', subject: '' }, { at: life.now, key: 'statute.round', subject: `p${i}` }] };
+  life = deed(life, 'uncount', { what: o.way.why, as: of(life).laws.find((l) => l.id === o.law)!.why });
+  expect(guess(life, game.pastimes.get('statute')!, 'uncount')).toMatchObject({ when: { key: 'round' }, dos: [{ args: { what: '@it', as: '@word' } }] });
+});
+
 test('to count and no longer to count each do what they say', () => {
   const start = structuredClone(lived(1, 900));
   // Nobody else writes on the board in the meantime.
@@ -239,7 +249,9 @@ test('they write laws against whoever writes, who gets past each by its letter, 
   expect(of(deed(bare, 'restore')).laws.length).toBeGreaterThan(2);
   // Whoever goes away without a word finds it as well as they remember it.
   expect(of(pass(bare, 6 * 2400, false)).laws.length).toBeGreaterThan(2);
-  const past = pass(bare, 200);
+  // Nobody is taken on to what comes next before they go themselves.
+  expect(pass(bare, 200).pastimes.statute!.folded).toBe(false);
+  const past = deed(bare, 'trace');
   expect(past.pastimes.statute!.folded).toBe(true);
   // While somebody is there and says nothing, it is they who write.
   let theirs = past;

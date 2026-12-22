@@ -448,8 +448,7 @@ function dawn(s: Statute, ctx: Ctx) {
     // One night is enough to remember how it is done.
     s.due = s.day + 1;
     ctx.tell('anew', 14);
-    // There is something else to look at once somebody has seen what has become of this.
-  } else if (s.end === DONE_WITH && seen) ctx.crack();
+  }
   // Whatever is written now is written on a new board.
   if (s.kept && s.laws.length > 0) s.kept = null;
   const trouble = [...had.values()].filter(bad).length;
@@ -1067,7 +1066,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, true), 'add'),
     },
     uncount: {
-      say: 'no longer count {what} as {as}', chore: 'taking back what counts', answers: 'without', tires: 4, about: ['size', 'reason'],
+      say: 'no longer count {what} as {as}', chore: 'taking back what counts', answers: 'round', tires: 4, about: ['size', 'reason'],
       called: ({ what = '', as = '' }) => (what === '@it' ? 'no longer count what they did' : `no longer count ${sayAtom(what)} as ${as === '@word' ? 'the word' : sayAtom(as)}`),
       starts: () => ({ what: '@it', as: '@word' }),
       slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
@@ -1226,6 +1225,16 @@ export const statute: Pastime<Statute> = {
       act(s, _, ctx) {
         ctx.tell('line', 24);
         s.end = LOOKED;
+        return true;
+      },
+    },
+    // The page turns when a hand turns it, once the last of it has been read.
+    trace: {
+      say: 'copy the letters out', handOnly: true, light: true,
+      can: (s, _, ctx) => s.end === DONE_WITH && !s.last.still && !ctx.folded,
+      act(_, __, ctx) {
+        ctx.tell('traced', 20);
+        ctx.crack();
         return true;
       },
     },

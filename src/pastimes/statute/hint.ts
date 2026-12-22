@@ -70,6 +70,7 @@ export const hint: Hint<Statute> = {
     }
     if (move) return move;
     if (call && call.key !== 'over') return undefined;
-    return ctx.folded ? undefined : { key: 'morning' };
+    // The board is in order, and there is something that it cannot explain.
+    return ctx.folded ? undefined : { key: s.end === 9 ? 'trace' : 'morning' };
   },
 };
