@@ -288,8 +288,8 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
 - **After that** the board is empty and every word means itself again. They remember in one night how it is done. The first morning belongs to whoever is there, and no habit writes on it. After that it is they who say which
   line is missing, and write it down themselves. The old lines can be written down again for as long as there is no new one, and whoever
   goes away without a word finds them written down from memory. The next pastime opens when the player copies the letters out.
-- **Pace** in simulated lives: a first every three minutes or sooner, five at most for whoever lets every other call go by. The way
-  onward is found between minutes 41 and 63, and by the slowest at 77. In visits of five minutes twice a day it takes four days.
+- **Pace** in simulated lives: never much more than three minutes without a first, or five for whoever lets every other call
+  go by. The way onward is found between minutes 41 and 66, and by the slowest at 77. In visits of five minutes twice a day it takes four days.
 - **What is kept** of it: a line, with everything that its words had come to mean.
 - **Folds into** order: how many get what they want without anybody being the worse for it.
 
