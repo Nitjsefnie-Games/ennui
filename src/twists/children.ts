@@ -58,12 +58,20 @@ const TRIES = 8;
 /** Absences after which one that nobody has answered grows out of it, and the seconds that make an absence. */
 const NIGHTS = 2;
 const ABSENCE = 900;
-const BEAT = 600;
+/** Times that the first child to have its way has done it, when its parent is heard of again. */
+const WATCHED = 5;
+/** Seconds from beat to beat, with somebody there and without. */
+const BEAT = 60;
+const SLOW = 600;
 
 const line = (h: Habit, generation = 1): Line => ({ n: 0, at: YOUNG, generation, no: [], made: h.made });
 const cardsOf = (h: Habit) => JSON.stringify([h.when, h.ifs, h.dos]);
 const stateOf = (life: Life) => life.pastimes.children?.s as Children | undefined;
-const parentOf = (life: Life, y: Young) => life.habits.find((h) => h.id === y.parent && h.on && !h.nature && h.made === y.made);
+/** What has become second nature has no children: nobody can change what they do not notice. What was kept has had a whole life to be noticed in. */
+const settledDown = (life: Life, h: Readonly<Habit>) => h.nature && !life.kept.some((k) => k.kind === 'habit' && k.data === h.id);
+const parentOf = (life: Life, y: Young) => life.habits.find((h) => h.id === y.parent && h.on && h.made === y.made && !settledDown(life, h));
+/** The room there is for a child in the place of its parent, which may take none. */
+const roomBy = (life: Life, parent: Habit) => mind(life) - cardsHeld(life) + (parent.nature ? 0 : roomFor(life, parent));
 
 /** The child of a habit that waits to be let have its way, or to be sent to bed. */
 export const childOf = (life: Life, h: Habit): Young | undefined =>
@@ -82,9 +90,8 @@ export const children: Twist<Children> = {
 
   begin: () => ({ lines: {}, young: [], names: {}, after: {}, away: false }),
 
-  // What is second nature has none: nobody can change what they do not notice.
   may(s, h, ctx) {
-    if (h.nature || h.dos.some((d) => d.p === 'children')) return true;
+    if (settledDown(ctx.mind!.life, h) || h.dos.some((d) => d.p === 'children')) return true;
     let l = s.lines[h.id];
     if (l?.made !== h.made) {
       l = s.lines[h.id] = line(h);
@@ -93,6 +100,8 @@ export const children: Twist<Children> = {
     const y = s.young.find((x) => x.parent === h.id && x.made === h.made);
     if (!y) {
       l.n += 1;
+      const parent = l.n === WATCHED && before(ctx.mind!.life, h);
+      if (parent && ctx.first('rule', 'watched')) ctx.tell('watched', 9, { who: h.name, parent: parent.name });
       // The first of all does not keep anybody waiting.
       if (l.n >= ('rule:children.born' in ctx.mind!.life.firsts ? l.at : SOON) && l.no.length < ENOUGH && !full(s)) conceive(s, l, h, ctx);
     } else if (y.born < 0) grow(s, l, h, y, ctx);
@@ -107,13 +116,17 @@ export const children: Twist<Children> = {
     const away = ctx.now - ctx.here > ABSENCE;
     if (away && !s.away) {
       s.young = s.young.filter((y) => y.nights < NIGHTS);
-      for (const y of s.young) if (y.born >= 0) y.nights += 1;
+    }
+    // Whoever comes back hears of those who have something to show.
+    if (!away && s.away) for (const y of s.young) if (y.born >= 0) {
+      y.nights += 1;
+      ctx.signal('awake', `h${y.parent}`);
     }
     s.away = away;
-    return BEAT;
+    return away ? SLOW : BEAT;
   },
 
-  signals: { born: { say: 'a habit has had a child' } },
+  signals: { born: { say: 'a habit has had a child' }, awake: { say: 'a child has lain awake' } },
   senses: {
     what: {
       say: 'what the child does differently', read: (s, ctx) => s.young.find((y) => `h${y.parent}` === ctx.subject)?.what ?? 'other',
@@ -127,7 +140,8 @@ export const children: Twist<Children> = {
       can(s, args, ctx) {
         const { life } = ctx.mind!;
         const y = youngOf(s, args.which, ctx);
-        return !!y && roomFor(life, { ...parentOf(life, y)!, ...y }) <= mind(life) - cardsHeld(life) + roomFor(life, parentOf(life, y)!);
+        const parent = y && parentOf(life, y);
+        return !!parent && roomFor(life, { ...parent, ...y }) <= roomBy(life, parent);
       },
       act(s, args, ctx) {
         const y = youngOf(s, args.which, ctx)!;
@@ -185,6 +199,7 @@ export const children: Twist<Children> = {
       (d) => `“${d.who}” does it now. “${d.parent}” has moved over, and is watching its hands.`,
       (d) => `“${d.parent}” has gone to lie down. “${d.who}” has started before anybody had finished telling it how.`,
     ] },
+    watched: { say: [(d) => `“${d.parent}” has watched “${d.who}” do it five times now. It has not said anything, five times. It would come back if it were asked.`] },
     bed: { many: 'children sent to bed', say: [
       (d) => `“${d.who}” has been sent to bed. It can be heard explaining it to the wall.`,
       (d) => `“${d.who}” has gone to bed. “${d.parent}” had not noticed that anybody was up.`,
@@ -211,7 +226,7 @@ function grown(which: string | undefined, ctx: Ctx) {
   const { life } = ctx.mind!;
   const child = life.habits.find((h) => h.id === idOf(which, ctx));
   const parent = child && before(life, child);
-  return parent && roomFor(life, parent) <= mind(life) - cardsHeld(life) + (child.on ? roomFor(life, child) : 0) ? { child, parent } : undefined;
+  return parent && (parent.nature || roomFor(life, parent) <= mind(life) - cardsHeld(life) + (child.on ? roomFor(life, child) : 0)) ? { child, parent } : undefined;
 }
 
 /** One more way that the player does not want, and after a few of them it is asked no more. */
@@ -229,7 +244,7 @@ function refused(s: Children, parent: Habit, who: string, how: 'bed' | 'sent', c
 function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
   const old: HabitDraft = { name: s.names[h.id] ?? titleOf(pastimes, h), when: h.when, ifs: h.ifs, dos: h.dos };
-  const spare = mind(life) - cardsHeld(life) + roomFor(life, h);
+  const spare = roomBy(life, h);
   const taken = new Set([...life.habits.map((x) => titleOf(pastimes, x)), ...s.young.map((y) => y.name), ...l.no]);
   // One that waits for something else is no child of this one.
   const fit = variants(pastimes, life, old).filter((v) => v.card !== 0 && roomFor(life, v.draft) <= spare && !taken.has(nameVariant(pastimes, life, old, v)));

@@ -440,7 +440,10 @@ own, so that a habit can be written about it.
   - Its name says what is different: “Strike a match, never mind the wick”, “Dig under the race”.
   - Whoever is let have its way takes the place of its parent, which rests and can be had back. For the first absence after that the
     parent lies awake, and speaks up if its way was the better one: this is where a clever short cut shows its hole.
-  - Three children sent to bed, and there are no more. What is second nature has none: nobody can change what they do not notice.
+  - Three children sent to bed, and there are no more. What has become second nature has none: nobody can change what they do not notice.
+    What was kept from the life before has, and so the rule is met in the first minutes.
+  - Whoever comes back hears of those who lay awake (*when a child has lain awake*). Once in a life the first parent that gave way is
+    heard of again, when it has watched its child do it five times.
   - A habit can answer as well: *when a habit has had a child, if it wants to ask one thing less, let the child have its way.*
 - **The Chronicle** is written before the events. It says what will be told within the next minute if nobody does anything. Whoever does
   something makes it cross that out. A habit can wait for something bad to be written. After
