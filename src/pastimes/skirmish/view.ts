@@ -425,7 +425,7 @@ export const skirmishView: View = {
         if (matchMedia(NARROW).matches && list.offsetHeight > 110) list.classList.add('long');
         const under = card.querySelector<HTMLElement>('.says')!;
         const top = under.offsetTop + under.offsetHeight;
-        const fits = !short && list.offsetHeight > thread.offsetHeight + 6 && list.offsetHeight <= innerHeight - card.getBoundingClientRect().top - top;
+        const fits = !short && !list.classList.contains('long') && list.offsetHeight > thread.offsetHeight + 6 && list.offsetHeight <= innerHeight - card.getBoundingClientRect().top - top;
         list.style.top = `${fits ? top : -list.offsetHeight}px`;
         if (short) side.scrollTop = 0;
       }

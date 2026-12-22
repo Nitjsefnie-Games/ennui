@@ -160,16 +160,16 @@
   /* Two rows go over the thread and the flags, and leave the cloth alone. */
   [data-pastime='skirmish'] .choices.long { display: grid; grid: repeat(2, 42px) / auto-flow max-content; overflow-x: auto; }
 }
-/* A phone with the bars of its browser: the cloth has its share first, the voice lies over the dark end of it for a while, and what does not fit under it is scrolled to. */
+/* A phone with the bars of its browser: the cloth has its share first, the voice lies over the names of the pastimes for a while, and what does not fit under it is scrolled to. */
 @media (max-width: 59.99rem) and (max-height: 50rem) {
   [data-pastime='skirmish'] .frame { min-height: 42dvh; }
   [data-pastime='skirmish'] .side { flex: 0 1 17.6rem; height: auto; min-height: 0; overflow: hidden auto; }
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
-  [data-pastime='skirmish'] > .voice { z-index: 50; position: relative; inset: auto; margin-bottom: -4.2rem; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
-  [data-pastime='skirmish'] > .voice p { padding: 3px 10px 5px; background: rgb(43 51 82 / 0.94); color: #f0e6cf; border-radius: 0 0 8px 8px; animation: told 14s ease-out forwards; }
+  [data-pastime='skirmish'] > .voice { z-index: 50; position: absolute; inset: env(safe-area-inset-top) 0 auto; height: auto; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
+  [data-pastime='skirmish'] > .voice p { padding: 3px 10px 5px; background: rgb(43 51 82 / 0.94); color: #f0e6cf; border-radius: 0 0 8px 8px; animation: told 11s ease-out forwards; }
 }
 /* What is said goes again also for whoever wants nothing to move. */
-@media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told 14s forwards !important; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told 11s forwards !important; } }
 @keyframes told { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
 @media (min-width: 60rem) {
   [data-pastime='skirmish'] > .stage { flex-direction: row; justify-content: center; gap: 28px; max-width: 74rem; }
