@@ -109,6 +109,29 @@ export interface Pastime<S = unknown> {
     /** What `read` goes by. Completes “This is the better night, going by …”. */
     by: string;
   };
+  /** Dealt to later lives only: a first life never opens it. */
+  later?: boolean;
+  /** What of it can be kept when a life ends, beside habits and words, which are not its to offer. */
+  memories?: {
+    offer(s: S): readonly Memory[];
+    /** Takes in what was kept, right after `begin` in the next life. */
+    take(s: S, memory: Memory, ctx: Ctx): void;
+  };
+}
+
+/** Something that can be kept from one life to the next. */
+export interface Memory {
+  kind: 'person' | 'law' | 'thing';
+  /** Tells it from all else the pastime offers. */
+  key: string;
+  /** What it is called: “Oda”. */
+  say: string;
+  /** What it was in the life that ends, in a sentence. */
+  more?: string;
+  /** What is said as it is left behind. */
+  parting?: string;
+  /** Whatever the pastime needs to take it back in: plain JSON, like its state. */
+  data?: unknown;
 }
 
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';
@@ -121,6 +144,10 @@ export interface Ctx {
   readonly written: Tick;
   /** True once the pastime has become a working part of the next one. */
   readonly folded: boolean;
+  /** How many lives before this one have finished this pastime. What is known by heart can be shorter, or begin further on. */
+  readonly again: number;
+  /** The habits of the life before, as they were when it ended. None in a first life. */
+  readonly before: readonly Habit[];
   /** What the signal being answered was about, such as a person's id. */
   readonly subject: string;
   /** The habit doing this, or 0 for a hand or the world itself. */

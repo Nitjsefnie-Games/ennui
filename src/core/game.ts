@@ -42,6 +42,7 @@ export interface Game {
 
 export function createGame(list: readonly Pastime[]): Game {
   const pastimes = new Map(list.map((p) => [p.id, p]));
+  const firstDeal = list.filter((p) => !p.later).map((p) => p.id);
 
   function run(life: Life, witness?: Witness) {
     const queue: { p: string; key: string; subject: string }[] = [];
@@ -86,6 +87,8 @@ export function createGame(list: readonly Pastime[]): Game {
         get here() { return life.here; },
         get written() { return life.habits.reduce((at, h) => Math.max(at, h.made), -1); },
         get folded() { return life.pastimes[id]!.folded; },
+        again: 0,
+        before: [],
         get subject() { return subject; },
         get habit() { return actor?.id ?? 0; },
         roll: (salt, n) => mix(life.seed, no, life.now, salt) % n,
@@ -376,11 +379,11 @@ export function createGame(list: readonly Pastime[]): Game {
         life.here = life.now;
         closeStory(life);
         // A first life goes on into whatever has been written since it was last played.
-        if (life.deal.every((id, i) => id === list[i]?.id)) {
-          const last = life.deal.at(-1);
-          life.deal = list.map((p) => p.id);
-          const next = list[life.deal.indexOf(last ?? '') + 1];
-          if (last && life.pastimes[last]?.folded && next && !life.pastimes[next.id]) r.open(next.id);
+        if (life.deal.every((id) => firstDeal.includes(id) || life.pastimes[id])) {
+          const last = life.deal.findLast((id) => life.pastimes[id]);
+          life.deal = list.map((p) => p.id).filter((id) => firstDeal.includes(id) || life.pastimes[id]);
+          const next = life.deal.find((id) => !life.pastimes[id]);
+          if (last && life.pastimes[last]!.folded && next) r.open(next);
         }
         break;
     }
@@ -390,7 +393,7 @@ export function createGame(list: readonly Pastime[]): Game {
   return {
     pastimes,
     step,
-    begin(seed, deal = list.map((p) => p.id)) {
+    begin(seed, deal = firstDeal) {
       const life: Life = {
         v: VERSION, seed, now: 0, here: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, firsts: {}, wonder: 0,
         ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],

@@ -4,7 +4,7 @@ import { createGame, fray } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, record } from '../src/core/chronicle.ts';
 import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Life } from '../src/core/types.ts';
+import type { Life, Pastime } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { newWords } from '../src/ui/habits.ts';
@@ -95,6 +95,19 @@ test('a hand is felt at once in a village that has been left alone', () => {
   const touch = game.offers(life).find((o) => o.key === 'put')!;
   expect(later(life)).toBe(5);
   expect(later(game.step(life, { do: 'deed', ...touch }))).toBe(30);
+});
+
+test('a first life never opens what is kept for later ones, and one that has it open keeps it', () => {
+  const [first, second, third] = pastimes as readonly [Pastime, Pastime, Pastime];
+  const now = createGame([first, second, { ...third, later: true }]);
+  const finish = (life: Life, id: string) => ({ ...life, pastimes: { ...life.pastimes, [id]: { ...life.pastimes[id]!, folded: true } } });
+  const back = (at: typeof now, life: Life) => at.step(life, { do: 'return' });
+  const done = finish(back(now, finish(now.begin(1), first.id)), second.id);
+  expect(back(now, done).deal).toEqual([first.id, second.id]);
+  expect(Object.keys(back(now, done).pastimes)).toEqual([first.id, second.id]);
+  const open = back(createGame([first, second, third]), done);
+  expect(Object.keys(open.pastimes)).toContain(third.id);
+  expect(back(now, open).deal).toEqual([first.id, second.id, third.id]);
 });
 
 test('a new life opens with something said aloud', () => {
