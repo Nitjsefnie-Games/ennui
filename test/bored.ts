@@ -2,7 +2,7 @@ import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { edits, hints, MANNERS, play, wrongs, type Manner, type Run } from './player.ts';
+import { edits, hints, MANNERS, missing, play, wrongs, type Manner, type Run } from './player.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
@@ -35,11 +35,12 @@ export interface Gap {
 
 const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-/** Every stretch of attention without a first, the one it stopped in included. */
+/** Every stretch of attention without a first, the one it stopped in included. A habit made is no news to its maker. */
 export function gaps(run: Run): Gap[] {
   const all: Gap[] = [];
   let [from, after] = [0, 'the beginning'];
   for (const { at, key } of run.firsts) {
+    if (key.startsWith('habit:')) continue;
     if (at > from) all.push({ from, to: at, after, before: key });
     [from, after] = [at, key];
   }
@@ -86,25 +87,38 @@ function unattended(list: readonly Pastime[], life: Life, seconds: number) {
   return { after, wrong: wrongs(watched, after.story), fares: (id: string) => Math.round(seen.get(id)!.sum / Math.max(1, seen.get(id)!.ticks)) };
 }
 
-/** Leaves a life alone, then looks for one edit after which one of its pastimes goes on better than as it is. */
+/**
+ * Leaves a life alone with a full set of habits, then looks for one edit after which one of its pastimes goes on better
+ * than as it is. An edit that all but stops a habit is no sensible one: it says the deed is not worth doing.
+ */
 export function alone(game: Game, start: Life, id: string, all = false) {
   const list = [...game.pastimes.values()];
-  const { after: left } = unattended(list, start, LIMITS.alone * DAY);
-  const later = (life: Life) => {
-    const { wrong, fares } = unattended(list, life, LIMITS.judged);
-    return hints.get(id)?.fares ? fares(id) : -wrong;
+  const added = missing(game, start, id);
+  // Room for them is made by hand: what is judged is the pastime, not how far this player got.
+  const full = added.reduce((life, habit) => game.step({ ...life, ennui: BLANK_COST, wonder: 1000 }, { do: 'write', habit }), start);
+  const judge = (life: Life) => {
+    const { after, wrong, fares } = unattended(list, life, LIMITS.judged);
+    const acts = new Map(after.habits.map((h) => [h.id, h.done - (life.habits.find((x) => x.id === h.id)?.done ?? 0)]));
+    return { well: hints.get(id)?.fares ? fares(id) : 0 - wrong, acts };
   };
-  const kept = later(left);
+  const fresh = judge(full).well;
+  const { after: left } = unattended(list, full, LIMITS.alone * DAY);
+  const { well: kept, acts } = judge(left);
   const enough = kept + Math.max(1, (Math.abs(kept) * LIMITS.help) / 100);
-  const tried: { well: number; say: string }[] = [];
+  const tried: { well: number; say: string; stops: boolean }[] = [];
   for (const { say, draft } of edits(game, left, id)) {
-    const well = later(game.step({ ...left, ennui: Math.max(left.ennui, BLANK_COST) }, { do: 'write', habit: draft }));
-    tried.push({ well, say });
+    const now = judge(game.step(left, { do: 'write', habit: draft }));
+    const stops = now.acts.get(draft.id!)! * 10 < acts.get(draft.id!)!;
+    tried.push({ well: now.well, say, stops });
     // Any edit that helps will do, unless somebody wants to read them all.
-    if (!all && well >= enough) break;
+    if (!all && !stops && now.well >= enough) break;
   }
   tried.sort((a, b) => b.well - a.well);
-  return { kept, tried, ok: tried.length > 0 && tried[0]!.well >= enough };
+  const best = tried.find((t) => !t.stops);
+  return {
+    added: added.map((h) => h.name), fresh, kept, tried, best, ok: !!best && best.well >= enough,
+    idle: tried.find((t) => t.stops && t.well >= enough),
+  };
 }
 
 function timeline(run: Run) {
@@ -153,19 +167,21 @@ function main(args: string[]): number {
         + `${habits.length} habits, ${cardsHeld(run.life)} of ${mind(run.life)} cards, ${wrongs(game, run.life.story)} things gone wrong${run.returns.length > 0 ? ' since the last return' : ''}.`);
       console.log(`  Longest gap: ${tell(run, longest)}`);
       for (const g of all) if (excess(g) > 0) bored.push(`${who}: ${tell(run, g)}`);
-      run.returns.forEach(({ at: when, news, told, missed }, n) => {
-        console.log(`  Return ${n + 1} at ${clock(when)}: ${news.length} new decisions${news.length > 0 ? ` (${news.slice(0, 3).join(', ')})` : ''}, and ${missed} firsts happened with nobody there.`);
+      run.returns.forEach(({ at: when, news, told, missed, met }, n) => {
+        console.log(`  Return ${n + 1} at ${clock(when)}: ${news.length} new decisions${news.length > 0 ? ` (${news.slice(0, 3).join(', ')})` : ''}, ${met} new cards and places. ${missed} firsts happened with nobody there.`);
         if (news.length === 0) bored.push(`${who}: return ${n + 1}, at ${at(run, when)}, had nothing new to decide.`);
         if (!told) bored.push(`${who}: return ${n + 1}, at ${at(run, when)}, had no story.`);
       });
+      if (run.undone.length > 0) console.log(`  On offer and never done by hand: ${run.undone.join(', ')}.`);
       if (args.includes('--firsts') || (i === 0 && manner === players[0])) timeline(run);
       if (args.includes('--doings')) for (const d of run.doings) console.log(`    ${clock(d.at).padStart(6)}  ${d.what}`);
       if (manner.leaves) for (const [id, life] of Object.entries(run.before)) {
-        const { kept, tried, ok } = alone(game, life, id, args.includes('--edits'));
-        const best = ok ? `and ${tried[0]!.well} with one edit (${tried[0]!.say})` : `and no single edit makes it ${LIMITS.help} in 100 better`;
-        const said = `pastime ${game.pastimes.get(id)!.no}, its habits left alone for ${LIMITS.alone} days, fares ${kept} after that, ${best}`;
+        const { added, fresh, kept, tried, best, ok, idle } = alone(game, life, id, args.includes('--edits'));
+        const helped = ok ? `one edit makes it ${best!.well} (${best!.say})` : `no sensible edit makes it ${LIMITS.help} in 100 better`;
+        const said = `pastime ${game.pastimes.get(id)!.no} left alone${added.length > 0 ? `, with habits added to ${added.join(' and ')},` : ''} fares ${fresh} at first and ${kept} after ${LIMITS.alone} days; ${helped}`;
         console.log(`  ${said[0]!.toUpperCase()}${said.slice(1)}.`);
-        if (args.includes('--edits')) for (const { well, say } of tried.slice(0, 12)) console.log(`    ${String(well).padStart(6)}  ${say}`);
+        if (idle) console.log(`    Not worth doing: it fares ${idle.well} when a habit all but stops (${idle.say}).`);
+        if (args.includes('--edits')) for (const { well, say, stops } of tried.slice(0, 12)) console.log(`    ${String(well).padStart(6)}  ${say}${stops ? ', which all but stops it' : ''}`);
         if (!ok) bored.push(`${who}: ${said}.`);
       }
     });
