@@ -33,7 +33,8 @@ smallest complete example.
   make it a habit. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
   When many habits would answer the same signal with it, `called` names each after what it does. When doing it is a
-  puzzle for a while, `tires` keeps "Never again" away until it no longer is.
+  puzzle for a while, `tires` keeps "Never again" away until it no longer is. A habit written from nothing begins with the
+  first option of every slot; where that can do nothing about a signal, `starts` names one that can.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
   hesitate.

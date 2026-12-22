@@ -137,3 +137,14 @@ test('they see through a card that has said the same for years, and one other wo
   const other = game.step(bored, { do: 'write', habit: { ...put('@bare'), id: habit.id } });
   expect(wise(village(pass(other, years(3))))).toBe(false);
 });
+
+test('whatever a new habit is told to wait for, what it begins with can do something about it', () => {
+  const start = hamlet.deeds.put!;
+  const first = Object.fromEntries(start.slots!.map((x) => [x.name, x.options(village(settled()), true)[0]!.value]));
+  for (const key of ['died', 'hungry', 'cold']) {
+    let life: Life = { ...settled(), habits: [], ennui: 100 };
+    life.here = life.now - 4000;
+    life = game.step(life, { do: 'write', habit: { name: key, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { ...first, ...start.starts!(key) } }] } });
+    expect(pass(life, 86_400).habits[0]!.done, key).toBeGreaterThan(0);
+  }
+});
