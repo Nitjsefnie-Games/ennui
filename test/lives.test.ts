@@ -289,7 +289,7 @@ test('a child is like its parent but for one card, takes its place when it is to
   expect(before(written, written.habits.find((h) => h.id === now.id)!)).toBeUndefined();
 });
 
-test('after three children that were sent to bed there are no more, and what is second nature never has any', () => {
+test('after three children that were sent to bed there are no more, and what has become second nature never has any', () => {
   let [life, parent] = born();
   const sent = new Set<string>();
   for (let i = 0; i < 2000; i++) {
@@ -302,9 +302,23 @@ test('after three children that were sent to bed there are no more, and what is 
     life = pass(life, 30);
   }
   expect(sent.size).toBe(3);
-  const natural = pass(under(['children'], [habit(old, 'Strike a match')]), 3000);
+  const kept = under(['children'], [habit(old, 'Strike a match')]);
+  const natural = pass({ ...kept, kept: [] }, 3000);
   expect(natural.habits[0]!.done).toBeGreaterThan(10);
   expect(state<Children>(natural, 'children').young).toEqual([]);
+});
+
+test('what was kept has children as well, and waits to be had back without taking any room', () => {
+  let life = under(['children'], [habit(old, 'Strike a match')]);
+  for (let i = 0; i < 300 && !childOf(life, life.habits[0]!); i++) life = pass(life, 10);
+  const [kept] = life.habits as [Habit];
+  const after = game.step(life, { do: 'deed', p: 'children', key: 'let', args: { which: `h${kept.id}` } });
+  const child = after.habits.find((h) => h.on && h.when.key === kept.when.key)!;
+  expect(before(after, child)).toMatchObject({ id: kept.id, nature: true });
+  expect(cardsHeld(after)).toBe(cardsHeld(life) + roomFor(after, child));
+  const back = game.step(after, { do: 'deed', p: 'children', key: 'home', args: { which: `h${child.id}` } });
+  expect(back.habits.find((h) => h.id === kept.id)).toMatchObject({ on: true, nature: true });
+  expect(cardsHeld(back)).toBe(cardsHeld(life));
 });
 
 test('a life in which children had taken the places of their parents gives every parent its place back', () => {
@@ -387,8 +401,7 @@ test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same
 test('thirty days away catch up quickly in a later life, whatever its rules are', () => {
   const kept = ['Strike a match', 'Cup a hand round it', 'Feed it tallow'].map((n) => habit(old, n));
   for (const rules of [['echo', 'thanks'], ['children', 'foretold']]) {
-    // What is second nature has no children, and would cost that rule nothing.
-    let life = rules.includes('children') ? awake(under(rules, kept)) : under(rules, kept);
+    let life = under(rules, kept);
     // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
     for (const next of life.deal.slice(1)) {
       life = pass(life, 30);
