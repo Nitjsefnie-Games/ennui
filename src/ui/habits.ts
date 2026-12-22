@@ -195,18 +195,19 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const tellGone = (book: Book) => {
     const all = [...book.worth].filter(([id]) => rows.has(id));
     const of = book.habits.filter((x) => x.on).length;
+    const done = book.worth.size === of;
     const by = (better: number) => all.filter(([, w]) => w.better === better).sort(([, a], [, b]) => Math.abs(b.by) - Math.abs(a.by) || Math.abs(b.more) - Math.abs(a.more));
     const [harm, good] = [by(1), by(-1)];
     const name = ([id]: [number, unknown]) => h('button', { onclick: () => visit(id) }, titleOf(game.pastimes, life.habits.find((x) => x.id === id)!));
-    so.textContent = book.going ? `You go through your last absence again, leaving out one of them each time. ${book.worth.size} of ${of}.` : 'You have gone through your last absence again, leaving out one of them each time.';
+    so.textContent = !done ? `You go through your last absence again, leaving out one of them each time. ${book.worth.size} of ${of}.` : 'You have gone through your last absence again, leaving out one of them each time.';
     // Under a finger nothing is put anew that has not changed.
-    const print = JSON.stringify([harm.slice(0, HARM).map(([id]) => id), harm.length, good[0]?.[0], !book.going]);
+    const print = JSON.stringify([harm.slice(0, HARM).map(([id]) => id), harm.length, good[0]?.[0], done]);
     if (print === named.dataset.print) return;
     named.dataset.print = print;
     named.replaceChildren(
       harm.length > 0 ? h('div', { class: 'harm' }, h('span', {}, 'It goes better without'), ...harm.slice(0, HARM).map(name), harm.length > HARM && h('span', {}, `and ${harm.length - HARM} more`)) : '',
       good.length > 0 ? h('div', { class: 'good' }, h('span', {}, 'It goes worst without'), name(good[0]!)) : '',
-      !book.going && harm.length + good.length === 0 ? h('p', { class: 'note' }, 'It came to the same, whichever you left out.') : '');
+      done && harm.length + good.length === 0 ? h('p', { class: 'note' }, 'It came to the same, whichever you left out.') : '');
   };
   const book = weighAll(game, session, () => gone.isConnected, (now, x) => {
     for (const y of x ? [x] : now.habits) weighed(now, y);
