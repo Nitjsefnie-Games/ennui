@@ -44,7 +44,7 @@ const LANDMARK: Record<Place | '', string> = {
 const SNOWED = 'M0 60c6-7 14-9 22-6 8-6 20-6 27 0 8-3 17-1 23 6z';
 
 /** What hangs over somebody's head after a signal about them. */
-const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–' };
+const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…' };
 const ASKING = 30;
 
 function svg(box: string): [SVGSVGElement, SVGPathElement] {
@@ -79,6 +79,7 @@ function caption(s: Hamlet, at: Place): string {
   const n = Math.max(1, s.people.length);
   if (at === 'field') return enough(s.grain / (n * 10), 'grain');
   if (at === 'wood') return enough(s.fuel / (n * 7), 'wood');
+  if (at === 'edge') return s.people.some((p) => p.at === at) ? 'gone to ask' : '';
   if (lostAt(s, at)) return 'nobody knows how';
   return s.holy === at ? 'holy, some days' : '';
 }
@@ -95,6 +96,8 @@ function portrait(s: Hamlet, p: Person): string[] {
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
   if (p.sulks) more.push('Will not work.');
   if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
+  if (p.id === s.holder) more.push('Has something to show you.');
+  if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);
   if (grown(s, p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
@@ -148,7 +151,7 @@ export const hamletView: View = {
       host.deed('put', { who: `p${p.id}`, to });
       update(host.life());
     };
-    const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && to !== 'edge' && mayStand(s, p, to);
+    const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && mayStand(s, p, to);
     const drop = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && chosen) pick(chosen);
     };
@@ -191,6 +194,7 @@ export const hamletView: View = {
       if (!me) chosen = 0;
       stage.classList.toggle('night', light < 0.15);
       stage.closest<HTMLElement>('#game')!.classList.toggle('dark', light < 0.15);
+      stage.classList.toggle('lanterns', s.customs.includes('lantern'));
       const focus = document.activeElement;
 
       for (const at of ['', ...s.open] as (Place | '')[]) {
@@ -210,15 +214,16 @@ export const hamletView: View = {
           if (b.folk.children[i] !== el) b.folk.insertBefore(el, b.folk.children[i] ?? null);
           const news = life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died');
           const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
-          const mark = waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : news ? (MARK[news.key.slice(7)] ?? '') : '';
+          const shows = p.id === s.holder;
+          const mark = shows ? '✦' : waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : news ? (MARK[news.key.slice(7)] ?? '') : '';
           const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
           const cls = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) || p.trait === 'goat' ? '' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
-            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}`;
+            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}`;
           if (el.className !== cls) el.className = cls;
           if (mark) put(el, 'data-mark', mark);
           else el.removeAttribute('data-mark');
           put(el, 'aria-pressed', String(p === me));
-          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${waits ? ', waiting to be told what to do' : ''}`);
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}`);
         });
         while (b.folk.children.length > there.length) b.folk.lastElementChild!.remove();
       }
@@ -266,7 +271,7 @@ export const hamletView: View = {
       destroy() {
         watcher.disconnect();
         stage.removeEventListener('keydown', drop);
-        stage.classList.remove('night');
+        stage.classList.remove('night', 'lanterns');
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
     };
