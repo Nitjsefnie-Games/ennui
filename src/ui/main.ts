@@ -257,6 +257,8 @@ document.addEventListener('keydown', (e) => {
   const n = Number(e.key);
   if (n >= 1) bar.querySelectorAll<HTMLElement>('.deed > button:not(.never)')[n - 1]?.click();
 });
+for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'])
+  addEventListener(sign, () => session.stir(), { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) session.keep();
   else tick();

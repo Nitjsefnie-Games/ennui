@@ -19,6 +19,8 @@ const migrations: Record<number, (life: Old) => Old> = {
       for (const sample of samples) sample.subject = '';
     return life;
   },
+  // A page is saved while somebody looks at it, or as they leave.
+  2: (life) => ({ ...life, here: life.now }),
 };
 
 export function migrate(life: Old, pastimes: Known): Life {

@@ -3,7 +3,7 @@ import { mix } from './rand.ts';
 import { closeStory, newStory, record } from './chronicle.ts';
 import type { Args, Ctx, FirstKind, Habit, HabitDraft, Input, Life, Pastime, TaleData, Tick } from './types.ts';
 
-export const VERSION = 2;
+export const VERSION = 3;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -64,6 +64,7 @@ export function createGame(list: readonly Pastime[]): Game {
       };
       ctx = {
         get now() { return life.now; },
+        get here() { return life.here; },
         get folded() { return life.pastimes[id]!.folded; },
         get subject() { return subject; },
         get habit() { return actor?.id ?? 0; },
@@ -234,6 +235,7 @@ export function createGame(list: readonly Pastime[]): Game {
     const r = run(life);
     switch (input.do) {
       case 'pass':
+        if (input.here) life.here = Math.max(life.here, input.to);
         r.pass(input.to);
         break;
       case 'deed': {
@@ -243,6 +245,7 @@ export function createGame(list: readonly Pastime[]): Game {
         const args = input.args ?? {};
         if (!spec || !deed || !place || !deed.can(place.s, args, r.ctxOf(input.p))) return old;
         const id = `${input.p}.${input.key}`;
+        life.here = life.now;
         if (!deed.light) watch(life, spec, input.key, args, r.ctxOf(input.p), place.s);
         r.act(input.p, input.key, args);
         if (!deed.light) {
@@ -314,7 +317,7 @@ export function createGame(list: readonly Pastime[]): Game {
     step,
     begin(seed, deal = list.map((p) => p.id)) {
       const life: Life = {
-        v: VERSION, seed, now: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, firsts: {}, wonder: 0,
+        v: VERSION, seed, now: 0, here: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, firsts: {}, wonder: 0,
         ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], lately: [],
       };
       const r = run(life);

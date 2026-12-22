@@ -25,6 +25,8 @@ smallest complete example.
 - **A beat returns the ticks until the next one.** A tick is a second. Pick the slowest beat that still feels alive, and
   a slower one once `ctx.folded`. Thirty days of every pastime together must catch up in half a second in CI, so
   aim for 60 ms of thirty days each, folded, and 120 ms open.
+- **`ctx.here` is when somebody was last there,** looking or doing. What is new waits for them, and what they come back to
+  is something to decide. Whoever watches their habits work counts as there, although no hand moves.
 - **Everything a player can do is a deed,** so everything can be a habit. Only following a crack is `handOnly`.
 - **A deed that chooses among things has slots.** The view brings the controls for it; the shared bar only offers to
   make it a habit. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"

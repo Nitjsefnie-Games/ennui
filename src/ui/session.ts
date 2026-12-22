@@ -5,6 +5,8 @@ import type { Input, Life } from '../core/types.ts';
 const KEY = 'ennui';
 /** Shorter absences than this are not worth a story. */
 const ABSENCE = 60;
+/** Seconds without a sign of life after which an open page is taken for a forgotten one. */
+const STILL = 600;
 /** Nobody is made to wait for more than this to be worked out. */
 const LONGEST = 60 * 86_400;
 
@@ -18,6 +20,7 @@ export class Session {
   /** An unreadable save is kept aside, never overwritten in silence. */
   trouble = '';
   private wall = Date.now();
+  #stirred = Date.now();
   readonly #game: Game;
 
   constructor(game: Game) {
@@ -48,6 +51,11 @@ export class Session {
     return changed;
   }
 
+  /** Somebody moved: there is somebody. */
+  stir(): void {
+    this.#stirred = Date.now();
+  }
+
   /** Lives through whatever time has passed. */
   catchUp(): void {
     const passed = Math.floor((Date.now() - this.wall) / 1000);
@@ -61,7 +69,8 @@ export class Session {
       this.left = this.life;
       this.away = passed;
     }
-    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST) });
+    const here = passed < ABSENCE && Date.now() - this.#stirred < STILL * 1000;
+    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here });
     this.wall += passed * 1000;
   }
 

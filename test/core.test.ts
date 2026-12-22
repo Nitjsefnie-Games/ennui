@@ -31,6 +31,16 @@ test('time away gives the same life as watching', () => {
   expect(away).toEqual(watched);
 });
 
+test('a pastime can tell whether somebody is there', () => {
+  let life = game.step(game.begin(1), { do: 'pass', to: 50 });
+  const here = () => game.look(life, 'ember').here;
+  expect(here()).toBe(0);
+  life = game.step(life, { do: 'pass', to: 60, here: true });
+  expect(here()).toBe(60);
+  life = game.step(game.step(life, { do: 'pass', to: 70 }), { do: 'deed', p: 'ember', key: 'light' });
+  expect(here()).toBe(70);
+});
+
 test('thirty days away catch up quickly, with everything open', () => {
   const start = playsWell(game, game.begin(3), 1500);
   expect(Object.keys(start.pastimes)).toEqual(pastimes.map((p) => p.id));
