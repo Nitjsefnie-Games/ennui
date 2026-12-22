@@ -149,7 +149,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => x.replace(/^when /, '').toLowerCase() !== nameIn(game, life, habit).toLowerCase());
     const worn = Math.max(0, ...habit.wear.map((_, i) => fray(habit, i)));
-    return capital(said.join(', ')) + (lostCards(game, life, habit).length > 0 ? '. It goes on about something that is not here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
+    return capital(said.join(', ')) + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn > 0 ? `. ${capital(FRAY[worn]!)}` : '');
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map((x) => x.dos[0]!.p)])]
     .map((p) => ({ p, all: life.habits.filter((x) => x.dos[0]!.p === p) })).filter((x) => x.all.length > 0);
@@ -177,6 +177,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       i === 0 && h('button', { onclick: act('past', 'away') }, callers(life).length > 1 ? 'Send them both away' : 'Send it away'),
       cardsHeld(life) + roomFor(life, c.draft) > mind(life) && h('span', { class: 'note' }, 'There is no room for it.'))));
   const old = crowd(life);
+  const astray = life.habits.filter((x) => x.on && athome(life, x) && lostCards(game, life, x).length > 0);
   /** What is known of a habit by now, where it is told. */
   const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; kin: HTMLElement }>();
   const [so, named] = [h('p', {}), h('div', {})];
@@ -245,6 +246,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     ...visitors,
     asleep(game, session, redraw),
     gone,
+    !few && astray.length > 0 && h('div', { class: 'row astray' }, h('span', {}, 'On about something that is not here:'), ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, nameIn(game, life, x))),
+      astray.length > HARM && h('span', {}, `and ${astray.length - HARM} more`)),
     h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
     (natures > life.kept.filter((k) => k.kind === 'habit').length || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
     words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
@@ -261,7 +264,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
           if (row.open) akin(habit.id, book);
         },
       },
-      h('summary', {}, h('span', {}, nameIn(game, life, habit), h('small', {}, brief(habit)), line)),
+      h('summary', {}, h('span', {}, nameIn(game, life, habit), h('small', {}, brief(habit)), astray.includes(habit) && h('small', { class: 'lost' }, 'It goes on about something that is not here.'), line)),
       athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
       more,
       h('p', { class: 'note' }, habit.on ? `${tell(habit)} ${sayTurn(game, life, habit)}` : 'Resting.'),

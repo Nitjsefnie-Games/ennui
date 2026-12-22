@@ -25,19 +25,25 @@ function instead(game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { 
   return undefined;
 }
 
+const missing = (value: string, options: readonly { value: string }[]) => plain(value) && options.length > 0 && !options.some((o) => o.value === value);
+
+/** What is said when nothing is known but that it could not be done. */
+export const NOTHING = 'There was nothing to do it to just then.';
 /** What kept a deed from being done, at the moment it was asked for. */
 export function sayStuck(game: Game, life: Life, card: DoCard, s: unknown, ctx: Ctx): string {
   const spec = game.pastimes.get(card.p);
   const deed = spec?.deeds[card.key];
   if (!spec || !deed || s === undefined) return 'There was nowhere to do it.';
+  const gone = deed.slots?.some((slot) => missing(card.args[slot.name] ?? '', slot.options(s, true)));
   const other = instead(game, card, s, ctx);
+  if (gone && !other) return 'What it goes on about was not there.';
   if (other) {
     const was = other.slot.options(s, true).find((o) => o.value === card.args[other.slot.name])?.say;
     return `${was ? `${quote(was)} would not do just then.` : 'What it goes on about was not there.'}${other.say ? ` ${quote(other.say)} would have.` : ''}`;
   }
   const about = (deed.about ?? []).filter((k) => `sense:${card.p}.${k}` in life.firsts).slice(0, 3)
     .map((k) => `${spec.senses[k]!.say} was ${sayValue(game, { p: card.p, key: k, op: 'is', v: spec.senses[k]!.read(s, ctx) })}`);
-  return about.length > 0 ? `There was no doing it: ${about.length > 1 ? `${about.slice(0, -1).join(', ')} and ${about.at(-1)}` : about[0]}.` : 'There was nothing to do it to just then.';
+  return about.length > 0 ? `There was no doing it: ${about.length > 1 ? `${about.slice(0, -1).join(', ')} and ${about.at(-1)}` : about[0]}.` : NOTHING;
 }
 
 /** Listens while a life is lived, and remembers what kept each habit from doing any good. */
@@ -86,7 +92,6 @@ export function lost(game: Game, life: Life, card: IfCard | DoCard, habit = 0): 
   const s = life.pastimes[card.p]?.s;
   const spec = game.pastimes.get(card.p);
   if (s === undefined || !spec) return false;
-  const missing = (value: string, options: readonly { value: string }[]) => plain(value) && options.length > 0 && !options.some((o) => o.value === value);
   const ctx = Object.create(game.look(life, card.p), { habit: { value: habit } }) as Ctx;
   if ('args' in card) {
     const deed = spec.deeds[card.key];
@@ -111,19 +116,20 @@ export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
     // Whom it would find is known only once it is called. What it names itself is known now.
     if (!deed.slots || s === undefined || !Object.values(card.args).every(plain)) continue;
     const ctx = Object.create(game.look(life, card.p), { habit: { value: life.nextHabit } }) as Ctx;
-    if (!deed.can(s, card.args, ctx) && instead(game, card, s, ctx)) return `As things stand it could not do anything: “${sayDo(game, card, s)}” is not to be done now, or is so already.`;
+    if (!deed.can(s, card.args, ctx)) return `As things stand it could not do anything: “${sayDo(game, card, s)}” is not to be done now, or is so already.`;
   }
   return '';
 }
 
-/** The first names in a line about somewhere else belong to people whom nobody here has to know. */
+/** Whoever is named in a line about somewhere else need not be known here, and is introduced, once for each `met`. */
 const CERTAIN = ['a certain', 'somebody called', 'one'];
-export function introduced({ d, at }: Tale, text: string): string {
+export function introduced({ d, at }: Tale, text: string, met = new Set<string>()): string {
   let said = text;
   let n = at;
   for (const name of new Set(Object.values(d).filter((v): v is string => typeof v === 'string' && /^\p{Lu}\p{Ll}+$/u.test(v)))) {
     const i = said.search(new RegExp(`(?<![\\p{L}“‘-])${name}(?!\\p{L})`, 'u'));
-    if (i < 0) continue;
+    if (i < 0 || met.has(name)) continue;
+    met.add(name);
     const how = CERTAIN[n++ % CERTAIN.length]!;
     const begins = /(^|[.?!:]\s)$/.test(said.slice(0, i));
     said = `${said.slice(0, i)}${begins ? how[0]!.toUpperCase() + how.slice(1) : how} ${said.slice(i)}`;

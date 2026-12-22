@@ -5,7 +5,7 @@ import { BUDGET, strips, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
-import { Reasons } from './why.ts';
+import { NOTHING, Reasons } from './why.ts';
 import { capital, sayTime } from './words.ts';
 
 /** How the last absence went for one habit, and how it would have gone without it. */
@@ -179,7 +179,7 @@ export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, n
   if (n === 0) return 'Nothing asked it for anything while you were gone.';
   const said = [`It was asked ${times(n)}, and did something ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
   if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
-  const mostly = (card: number) => why?.mostly(habit.id, card) ?? '';
+  const mostly = (card: number) => { const say = why?.mostly(habit.id, card); return say && say !== NOTHING ? say : ''; };
   if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card. ${mostly(none.card)}`.trim());
   if (vain) said.push(`${capital(times(vain.n))} it did “${sayCard(game, life, habit, vain.card)}” for nothing. ${mostly(vain.card)}`.trim());
   return said.join(' ');

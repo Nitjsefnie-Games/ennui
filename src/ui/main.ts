@@ -188,9 +188,9 @@ function whose() {
   for (const el of voice.querySelectorAll<HTMLElement>('small')) el.hidden = el.dataset.of === shown;
 }
 
-/** A line in the words of its pastime. Whoever is spoken of in one about somewhere else need not be known here. */
-const sayHere = (tale: Tale): string =>
-  (tale.p === shown || game.pastimes.get(tale.p)!.no < 0 ? sayTale(tale, game.pastimes) : introduced(tale, sayTale(tale, game.pastimes)));
+/** A line in the words of its pastime. In one about somewhere else, people are introduced who have not been `met`. */
+const sayHere = (tale: Tale, met?: Set<string>): string =>
+  (tale.p === shown || game.pastimes.get(tale.p)!.no < 0 ? sayTale(tale, game.pastimes) : introduced(tale, sayTale(tale, game.pastimes), met));
 
 /** What has been told after this. */
 function since(tale: Tale | undefined): Tale[] {
@@ -420,8 +420,10 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wh
 function tellStory(story: Story, back: () => void): HTMLElement {
   const night = session.night();
   const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
-  const newest = opened(session.life).at(-1);
+  // One that has opened since was not there to tell of.
+  const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < story.to);
   const best = moments(story, newest);
+  const met = new Set<string>();
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
     const dot = key.indexOf('.');
     const tale = game.pastimes.get(key.slice(0, dot))?.tales[key.slice(dot + 1)];
@@ -454,7 +456,7 @@ function tellStory(story: Story, back: () => void): HTMLElement {
     kin && silent && lead,
     best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
     ...best.map((tale) => h('article', {},
-      h('p', {}, tale.p !== shown && game.pastimes.get(tale.p)!.no > 0 && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), sayHere(tale)),
+      h('p', {}, tale.p !== shown && game.pastimes.get(tale.p)!.no > 0 && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), sayHere(tale, met)),
       tellBehind(tale, story.from, back, story === night ? back : undefined))),
     kin && kin.el,
     ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),

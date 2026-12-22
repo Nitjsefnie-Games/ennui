@@ -137,6 +137,9 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .asleep p { margin: 0; }
 .asleep .row { margin: 6px 0 0; }
 .card .lost { color: #9c3a1c; }
+.habit > summary .lost { color: #f08a6c; }
+.astray { font-size: 0.92rem; }
+.astray button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .idle { color: #f08a6c; font-size: 0.92rem; }
 .of { color: var(--dim); }
 /* Several left out at once: each a wide key that stays down, and what comes of it always in sight below. */
