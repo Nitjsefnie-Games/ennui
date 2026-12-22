@@ -12,10 +12,12 @@ A pastime is one folder, `src/pastimes/<id>/`:
   the DOM types.
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
+- `sounds.ts`, if it is to be heard, exports `Sounds` from `src/ui/hearing.ts`: a few touches of one material for a deed that is
+  done, for a signal that comes, for a tale, and one for whatever goes wrong. What has no line there is silent.
 - `hint.ts`, for the boredom test alone, implements `Hint` from `src/pastimes/hint.ts`: what somebody good at it would do,
   when trying everything on offer in turn is no way to play it.
 
-It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, and, when it gives other
+It is added to `src/pastimes/index.ts` (the order of a first life), `src/pastimes/views.ts`, `src/pastimes/sounds.ts`, and, when it gives other
 pastimes something, `src/pastimes/gifts.ts`. `test/contract.test.ts` then covers it. `src/pastimes/ember/` is the
 smallest complete example.
 
@@ -75,6 +77,18 @@ smallest complete example.
    ones feel: it gives or sends an amount they can read, and it can still go wrong.
 7. **It looks like nothing before it.** Its own palette, type and layout, made for a thumb at 390 px first, then for
    a desk. Working with a keyboard and a screen reader is part of done: real buttons, `describe`, focus that stays put.
+
+## The sounds
+
+They are for a player who has the page open beside other work, and tell what a habit does from what goes wrong. They are off until
+asked for, and tell nothing that cannot be seen as well, on the pastime's own page or in the Chronicle.
+
+- **One material for each pastime,** unlike all the others, made of tones and of air (`Touch`), without recordings.
+- **What is done is a touch or two. What comes, comes nearer. What goes wrong falls, and takes longer about it:** the same in every
+  material, so that whoever knows one pastime can tell it in the next. It is never an alarm.
+- **Few.** What happens oftenest is best left out. The ear (`src/ui/hearing.ts`) lets two through at once, gets used to each sound
+  and forgets it again within minutes, and hears a pastime that is not on the page through a wall. Two things that share a sound
+  tire it together, so a small mishap that is told often has one of its own and does not use up the large ones.
 
 ## The voice
 
