@@ -1,8 +1,8 @@
 import type { Game } from '../core/game.ts';
+import { waitsLike } from '../core/habits.ts';
 import { takers, type Taker } from '../core/harm.ts';
 import type { Life, Tick } from '../core/types.ts';
 import { h } from './dom.ts';
-import { waitsLike } from '../core/habits.ts';
 import { nameIn, sayTime, sayWhen } from './words.ts';
 
 /** So many are named, and the others counted. */
@@ -52,9 +52,9 @@ const called = (game: Game, life: Life, all: readonly Taker[], { h: x }: Taker):
   (all.some((y) => y.h !== x && waitsLike(y.h, x)) ? nameIn(game, life, x) : sayWhen(game, x.when, life));
 
 /** The sentence, with a way to each of those that had a hand in it. */
-export function sayHarm(game: Game, life: Life, { say, all }: Harm, open: (x: Taker) => void, rest: () => void): (HTMLElement | string)[] {
+export function sayHarm(game: Game, life: Life, { say, all }: Harm, open: (id: number) => void, rest: () => void): (HTMLElement | string)[] {
   const [some, more] = [all.slice(0, NAMED), all.length - NAMED];
-  const keys = [...some.map((x) => h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); open(x); } }, `“${called(game, life, all, x)}”`)),
+  const keys = [...some.map((x) => h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); open(x.h.id); } }, `“${called(game, life, all, x)}”`)),
     ...(more > 0 ? [h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); rest(); } }, `${more} more`)] : [])];
   return [`${say} ${COUNT[all.length] ?? 'Many'} of your habits had a hand in it: `, ...keys.flatMap((key, i) => (i === 0 ? [key] : [i === keys.length - 1 ? ' and ' : ', ', key])), '.'];
 }
