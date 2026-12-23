@@ -158,6 +158,21 @@ test.each(['v4-finished', 'v5-own'])('in the save %s no two nights begin with th
   }
 }, 30_000);
 
+test('a life with forty stories behind it is told at once, also where nobody has taken note of how the old ones were told', () => {
+  let l = all.step(save('v7-finished'), { do: 'pass', to: save('v7-finished').now, here: true });
+  for (let night = 0; night < 21; night++) {
+    l = all.step(all.step(all.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 8 * HOUR }), { do: 'return' });
+    l = all.step(l, { do: 'pass', to: l.now + 300, here: true });
+  }
+  expect(l.past).toHaveLength(40);
+  const begun = performance.now();
+  for (const story of l.past.slice(-8)) tell(all.pastimes, l, story);
+  const { telling: _, ...others } = l.pastimes;
+  all.step({ ...l, pastimes: others }, { do: 'pass', to: l.now + 1, here: true });
+  // A hundredth of a second each, where telling every night twice for the one after it would take minutes.
+  expect(performance.now() - begun).toBeLessThan(2000);
+}, 30_000);
+
 const deed = (l: Life, key: string, args = {}) => all.step(l, { do: 'deed', p: 'telling', key, args });
 const there = (l: Life, minutes: number) => {
   for (let i = 0; i < minutes * 6; i++) l = all.step(l, { do: 'pass', to: l.now + 10, here: true });

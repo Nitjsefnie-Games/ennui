@@ -87,7 +87,7 @@ smallest complete example.
   Whoever has the last minutes lived again is told the same where their own hand could not do this time what it did then.
 - **`stands` is what a hand arranges and leaves standing when it goes:** where somebody is and what they have been told, what a line says, a slip under a sign. In the morning the night is lived once more with each
   thing that a hand had changed in the evening put back as it was, so that the hand gets its due like any habit. `by` names the deeds that arrange it, `read` gives each thing by a name of its own as short text, `back` puts some of them back,
-  with all that is only there because of them, and `say` completes “With your own hands you …”. What a habit has changed after the hand is not the hand's, and nobody has to see to that here. A place takes part only where all three are
+  with all that is only there because of them, and `say` completes “With your own hands you …”. What a habit has changed after the hand is not the hand's, and nobody has to see to that here. The save keeps that text for an evening and a night, so `back` has to take what an older version of `read` has written. A place takes part only where all three are
   so: it is still there after hours, it can be put back by itself, and a night with it differs from one without it in the same direction whatever chance does. A candle that is trimmed, somebody
   who is put somewhere in a village that dies out and is born anew several times a night, and a channel that the sea has worked on since are none of that, and such a place says nothing.
 - **`touches` says what on the page a deed does something to,** by the name under which the view asks for it, and what was done, seen from there:

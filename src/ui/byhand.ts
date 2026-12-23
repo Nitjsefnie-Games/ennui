@@ -11,7 +11,7 @@ import { sayHow, type Arrangement, type Book } from './worth.ts';
 export function sayMostly(game: Game, { p, worth: { better, odds }, over }: Pick<Arrangement, 'p' | 'worth' | 'over'>, at = ''): string {
   const say = (much: string, more = '') => (at ? `In the ${at}: ${much} without that${more}` : `Without that: ${much}${more}`);
   if (!odds || odds.torn) return `${say('it goes either way')}.`;
-  if (odds.better === 0) return `${say('the same', at ? ', on most nights' : ' on most nights')}${better === 0 && over ? ', and by the morning it was not like that any more' : ''}.`;
+  if (odds.better === 0) return `${say('the same', at ? ', on most nights' : ' on most nights')}${better === 0 && over ? ', and it is not like that any more' : ''}.`;
   return `${say(`${odds.better > 0 ? 'better' : 'worse'} by about ${points(odds.by)}`, `${at ? ', on' : ' on'} most nights`)}${sayChangesShort(game, odds.changes, odds.better, odds.changes[0]?.p, p)}.`;
 }
 /** What the last night would have been, in what, and whether that was luck. */
@@ -26,7 +26,7 @@ export function ownHands(game: Game, { left, stood }: Pick<Session, 'left' | 'st
   if (all.length === 0) return undefined;
   const each = h('ul', {});
   const line = lateFold('You go through a few nights without that.', 'by-hand', each);
-  const did = listed(all.map((x) => (all.length > 1 ? `in the ${x.name} ${x.say}` : x.say)));
+  const did = listed(all.map((x) => (all.length > 1 ? `${x.say} in the ${x.name}` : x.say)));
   let told = false;
   return {
     el: h('section', { class: 'morning' }, h('p', {}, `With your own hands you ${did}.`), line.el),

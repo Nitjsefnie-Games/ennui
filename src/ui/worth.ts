@@ -1,5 +1,5 @@
 import { again, changes as changesOf, gain, judge, parting, type Change, type Night } from '../core/again.ts';
-import { standing, without } from '../core/byhand.ts';
+import { isLeft, without } from '../core/byhand.ts';
 import { changed, undo, undoAll, wasNight, type How, type Said } from '../core/evening.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { inTurn, isLeave, leaves, livedWith, placeOf, waitsLike, written } from '../core/habits.ts';
@@ -57,7 +57,7 @@ export interface Deed {
 export interface Arrangement {
   p: string;
   worth: Worth;
-  /** Nothing of it was there any more in the morning. */
+  /** Nothing of it is there any more, whatever has changed it. */
   over: boolean;
 }
 /** What was asked of a habit in an absence. */
@@ -195,7 +195,7 @@ function ask(was: Night, habit: Habit): Asked {
 /** Whether there was another in its place before. */
 export const replaces = ({ how }: Pick<Deed, 'how'>): boolean => how === 'rewritten' || how === 'instead';
 
-/** `of` is the habit that makes the difference, or the place in which something does. */
+/** `about` is the habit that makes the difference, or the place in which something does. */
 function weigh(was: Night, night: Night, about: Habit | string): Worth {
   const { better, p } = judge(was, night);
   const parted = parting(was, night);
@@ -328,8 +328,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
         const [other] = (yield* nightsOf(game, life, night!.to, [habits])) as [Night];
         const worth = weigh(book.was!, other, p);
         worth.odds = yield* oddsBetween(game, night!.to - left!.now, { life: left!, habits }, { life, habits });
-        const mine = { [p]: Object.fromEntries(Object.entries(pastimes.get(p)!.stands!.read(left!.pastimes[p]!.s) ?? {}).filter(([thing]) => thing in was).map(([thing, is]) => [thing, ['', is] as const])) };
-        all.push({ p, worth, over: Object.keys(standing(mine, pastimes, session.life)).length === 0 });
+        all.push({ p, worth, over: !isLeft(pastimes, p, Object.keys(was), left!, session.life) });
       }
       const much = ({ worth: { odds, by } }: Arrangement) => (odds!.better !== 0 ? 1e6 + Math.abs(odds!.by) : Math.abs(by));
       book.hands = all.sort((a, b) => much(b) - much(a));

@@ -847,9 +847,16 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wa
 
 /** What the numbers are of is said on so many mornings. */
 const TAUGHT = 3;
-const numbers = () => (session.said.scale ?? 0) < TAUGHT && scale();
+/** The last absence with which it has been said: whatever is done on that sheet, it stays there. */
+let explained: Life | undefined;
+const numbers = () => ((session.said.scale ?? 0) < TAUGHT || (!!explained && explained === session.left)) && scale();
 /** Some words that lead to a place. */
 const wayTo = (p: string, say: string) => h('button', { class: 'who-did', onclick: () => { sheet.close(); show(p); refresh(); } }, say);
+/** What of these sentences about a place has not been said already with how it stands there. */
+function notSaid(p: string, say: string): string {
+  const now = (p === session.stayedAt && pages[p]?.now?.(session.life)) || '';
+  return say.split(/(?<=\.) /).filter((x) => !now.includes(x)).join(' ');
+}
 /** How it stands now in the place where somebody spent the evening before this night, and whether they were told the same the morning before. */
 function howItStands(night: Story): { el: HTMLElement; again: boolean } | undefined {
   const { life, stayedAt: p = '' } = session;
@@ -1004,12 +1011,15 @@ function welcomeBack() {
   const tell = () => {
     cures = [];
     // After what happened, and before how each place went.
-    const story = tellStory(session.night()!, tell, [], [...lacks.filter(({ p, say }) => p !== session.stayedAt || !pages[p]?.now?.(session.life).includes(say)).map(({ p, say }) => h('p', {}, h('small', { class: 'of' }, `${game.pastimes.get(p)!.name}: `), wayTo(p, say))), hint() || false]);
+    const story = tellStory(session.night()!, tell, [], [...lacks.flatMap(({ p, say }) => { const rest = notSaid(p, say); return rest ? [{ p, say: rest }] : []; }).map(({ p, say }) => h('p', {}, h('small', { class: 'of' }, `${game.pastimes.get(p)!.name}: `), wayTo(p, say))), hint() || false]);
     if (unbored) story.prepend(h('p', { class: 'note' }, 'You have not been bored once in all that time. It is being here that does it.'));
     open(`You were gone for ${sayTime(away)}`, story);
   };
   tell();
-  if (sheet.querySelector('.scale')) session.saying('scale');
+  if (sheet.querySelector('.scale')) {
+    session.saying('scale');
+    explained = session.left;
+  }
 }
 
 /** Another life is on the page than a moment ago. */

@@ -282,13 +282,12 @@ const linesOf = (pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
 /**
  * What a night is told by when nobody has said how: as many moments as ever, but it begins with what was not so the night before, what a habit got
  * wrong before all else. After that comes what a habit gets wrong as always, and then the rest in its order. Whatever was told of
- * the night before, in these words or in others, waits, or is counted when it is a habit that goes on getting it wrong.
+ * the night before (`old`), in these words or in others, waits, or is counted when it is a habit that goes on getting it wrong.
  */
-function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, rows: readonly Row[][]): Chosen[] {
+function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, rows: readonly Row[][], old: readonly Line[]): Chosen[] {
   const best = moments(story, placeOfStory(life, story));
   const last = before(life, story);
   if (!last || story === life.story) return best.map((t) => ({ t }));
-  const old = linesOf(pastimes, life, last);
   // What was said the evening before is as stale by the morning as what was told of the last night.
   const evening = life.past[placeIn(life, story) - 1];
   const said = new Set([...old.map(({ t }) => t), ...(evening?.best ?? [])].map((t) => gist(t, pastimes)));
@@ -367,12 +366,13 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   const like = (t: Tale, u: Tale | undefined) => !!u && t.p === u.p && t.kind === u.kind;
   const all: (Line & { how: How; w: number; bad: boolean })[] = [];
   /** What was told of the night before, in these words or in others: it is no news, whoever asks for it first. Of what goes on just now nothing has been told yet. */
-  const old = new Set(last && story !== life.story ? linesOf(pastimes, life, last).map(({ t }) => gist(t, pastimes)) : []);
-  const stale = ({ t }: Pick<Line, 't'>) => old.has(gist(t, pastimes));
+  const old = last && story !== life.story ? linesOf(pastimes, life, last) : [];
+  const heard = new Set(old.map(({ t }) => gist(t, pastimes)));
+  const stale = ({ t }: Pick<Line, 't'>) => heard.has(gist(t, pastimes));
   /** Nobody has said anything about it, and it is told as ever. */
   const asEver = isPlain(tellers);
   const happened = rowsOf(pastimes, life, story, book);
-  const picks: readonly Chosen[] = s?.old && !asEver ? moments(story, placeOfStory(life, story)).map((t) => ({ t })) : morning(pastimes, life, story, happened);
+  const picks: readonly Chosen[] = s?.old && !asEver ? moments(story, placeOfStory(life, story)).map((t) => ({ t })) : morning(pastimes, life, story, happened, old);
   const best = picks.map((x) => x.t);
   for (const rows of happened) {
     const written = rows.reduce((sum, r) => sum + r.n, 0);
@@ -429,7 +429,8 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   };
   const inOrder = [...lines.filter((x) => x.how.first !== undefined), ...lines.filter((x) => x.how.first === undefined).sort((a, b) => leads(a) - leads(b) || a.t.at - b.t.at)];
   // No two nights begin with the same line, as long as there is another.
-  const opens = Math.max(0, inOrder.findIndex((x) => !stale(x)));
+  const fresh = inOrder.findIndex((x) => !stale(x));
+  const opens = Math.max(0, fresh >= 0 || !old[0] ? fresh : inOrder.findIndex((x) => gist(x.t, pastimes) !== gist(old[0]!.t, pastimes)));
   return {
     lines: [...inOrder.slice(opens, opens + 1), ...inOrder.slice(0, opens), ...inOrder.slice(opens + 1)].map(line),
     rest: all.filter((x) => !lines.includes(x) && !isAccount(x.t)).sort((a, b) => Number(b.bad) - Number(a.bad) || by(a, b)).map(line),
