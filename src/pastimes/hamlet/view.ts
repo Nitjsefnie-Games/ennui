@@ -1,6 +1,7 @@
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
+import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { writeNames } from './names.ts';
@@ -155,7 +156,7 @@ function names(s: Hamlet): string {
 }
 
 /** What a place is good for, for whoever asks it with nobody in hand. */
-function about(life: Life, at: Place | ''): string {
+function purpose(life: Life, at: Place | ''): string {
   const s = state(life);
   if (at !== '' && lostAt(s, at)) return `${at === 'hill' ? `${names(s)} ` : ''}Nobody knows how to do this any more.${s.open.includes('hill') && at !== 'hill' ? ' It is on a stone on the Hill.' : ''}`;
   switch (at) {
@@ -351,18 +352,26 @@ export const hamletView: View = {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
     const places = h('div', { class: 'places' });
     const who = h('div', { class: 'who' });
+    // The places keep their room, whatever there is to say. What is too much for the rest of the page is written smaller, and what does not fit even so goes on below.
+    const about = beyond(who, () => who.children, () => []);
+    const fitWho = () => {
+      who.classList.remove('tight', 'tighter');
+      for (const how of ['tight', 'tighter']) if (who.scrollHeight > who.clientHeight + 1) who.classList.add(how);
+      about.look();
+    };
     /** The evening: everybody there is, and everybody there is something to tell of. */
     const sitUp = h('button', { class: 'situp', onclick: () => evening(true) });
     const [dead, living, flame] = [h('div', { class: 'gone', role: 'group', 'aria-label': 'About whom' }), h('div', { class: 'round', role: 'group', 'aria-label': 'Whom you tell' }), h('i', { class: 'flame', 'aria-hidden': 'true' })];
     const [hour, spoken, before, tell, bed] = [h('p', { class: 'hour' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => evening(false) }, 'Good night')];
     const night = h('div', { class: 'evening', hidden: true }, hour, dead, flame, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), h('div', { class: 'choice' }, tell, bed));
-    stage.append(canvas, places, who, sitUp, night);
+    stage.append(canvas, places, about.el, sitUp, night);
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
     const fit = () => {
       [w, hgt] = [canvas.clientWidth, canvas.clientHeight];
       [canvas.width, canvas.height] = [w, hgt];
       writeAll();
+      fitWho();
     };
     const watcher = new ResizeObserver(fit);
     watcher.observe(canvas);
@@ -589,7 +598,7 @@ export const hamletView: View = {
       const focus = document.activeElement;
       late &&= tellable(s).length > 0;
       stage.classList.toggle('late', late);
-      [places.hidden, who.hidden, night.hidden] = [late, late, !late];
+      [places.hidden, about.el.hidden, night.hidden] = [late, late, !late];
       // It is there from the first question on, whether or not anybody asks, so that nothing moves for it.
       sitUp.hidden = late || !s.asks.ever || tellable(s).length === 0;
       const asker = askerOf(s);
@@ -601,6 +610,9 @@ export const hamletView: View = {
       const told = tells(life);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
       places.classList.toggle('many', rows.length > 6);
+      // Two in a row, but for those that have one of their own.
+      const wide = Number(s.people.some((p) => p.at === '' && !elsewhere(s, p))) + 1 + Number(s.open.includes('edge'));
+      put(places, 'style', `--rows: ${wide + Math.ceil(s.open.filter((x) => x !== 'field' && x !== 'edge').length / 2)}`);
       for (const at of rows) {
         const b = band(at);
         if (at === 'edge' && places.lastElementChild !== b.row) places.append(b.row);
@@ -643,7 +655,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : asked !== undefined ? shortAt(s, asked, host.world('light', 700), Math.floor(host.world('cold', 0) / 60)) ?? [about(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : asked !== undefined ? shortAt(s, asked, host.world('light', 700), Math.floor(host.world('cold', 0) / 60)) ?? [purpose(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
       const { hidden, dataset: { what, quiet } } = host.harm;
@@ -658,6 +670,8 @@ export const hamletView: View = {
         const leads = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lack.say);
         if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} ${rest}`), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
         else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
+        who.scrollTop = 0;
+        fitWho();
       }
     }
 
