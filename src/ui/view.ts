@@ -11,6 +11,11 @@ export interface Host {
    * called: “the Field”. Nothing where no habit has, or where there are so few that nobody loses their way among them.
    */
   habits(what: string, name: string): HTMLElement | undefined;
+  /**
+   * What the place lacks because of several habits together (`fares.lacks`), in a sentence that names them. Hidden while there is nothing to say, and `data-what` is the thing on the page that it is about. The view of a pastime
+   * that can lack something puts it where the eye is, into room that is there in any case: nothing may move for it.
+   */
+  harm: HTMLElement;
   /** Lives beside this one, for a pastime that `asks`. */
   beside(): Beside | undefined;
   /** Opens the editor with a habit that the pastime has found, for the player to write down or not. */

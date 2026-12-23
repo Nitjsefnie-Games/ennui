@@ -556,8 +556,15 @@ export function soilGoes(s: Hamlet): { dug: boolean; day: number; six: number } 
   return { dug: farmers > 0, day, six: 5 * day + (s.holy === 'field' && staffed(s, 'shrine') ? turns(false, 0) : day) };
 }
 
+/** What becomes of them without grain is said once in a life, to whoever is there, on the day before the first of them goes without. */
+function hunger(s: Hamlet, ctx: Ctx) {
+  if (s.grain < s.people.length * 10 && ctx.now - ctx.here <= ALONE && ctx.first('rule', 'hunger')) ctx.tell('hunger', 14);
+}
+
 /** `counts`: whether anything of this day leaves the village. */
 function work(s: Hamlet, ctx: Ctx, counts: boolean) {
+  // After an absence that day may have come already.
+  hunger(s, ctx);
   const winter = season(s.day) === 3;
   const goat = goatAt(s);
   const light = ctx.world('light', 700);
@@ -606,6 +613,7 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
     ctx.first('failure', 'froze');
     ctx.tell('froze', 8, {}, 'cold');
   }
+  hunger(s, ctx);
   const low = s.grain < s.people.length * 30;
   if (low && (!s.short.grain || s.day % 6 === 0)) {
     ctx.first('sense', 'grain');
@@ -2331,6 +2339,7 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} did not find the light. ${d.who} found ${d.guest}, sitting on a sack, and brought back both. ${d.guest} ${d.trait}.`,
       (d) => `${d.who} came back with somebody who had been looking for a light as well, and had taken yours for it. ${d.guest} ${d.trait}.`,
     ] },
+    hunger: { say: [() => 'The last sack is empty. From now on the oldest goes without, so that the others need not. The oldest never go without for long.'] },
     starved: { many: 'people who said they had already eaten', bad: true, say: [
       (d) => `${d.who} said they had already eaten. They had not.`,
       (d) => `There was no grain, and ${d.who} was the oldest. They have a rule about that.`,
