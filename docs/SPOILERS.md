@@ -553,7 +553,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   look for, in this order: whoever wants an answer, the three that did most harm and are still at it, whatever was changed since, those that had their first
   night like this, the most worn, and the two that did most good. All others are folded up in one line for each place, which counts them and says what they
   did: “Hamlet: 9 more, and none of them made a difference.” In there those that wait for
-  the same thing stand together under its name, in the order in which they are asked. Each line says how often it has acted and when it last did, and one thing about what it was worth, and the rest is told by whoever is opened. Before anybody has
+  the same thing stand together under its name, in the order in which they are asked. Each line says how often it has acted and when that last went well, and one thing about what it was worth, and the rest is told by whoever is opened. Before anybody has
   been away nothing is known of any of them, and the place that the player comes from is laid out. Where a rule of the life has each nudge the one
   below it, all of a place stay together in their order, and those that stand out are only named.
 - **A night that is kept.** One press beside the strips keeps the last absence as it was. It costs nothing, there is room for one, and it ends with the life. From the next absence on
