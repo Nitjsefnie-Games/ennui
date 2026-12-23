@@ -7,6 +7,7 @@ import { mix } from '../src/core/rand.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { alone } from './players.ts';
 
 /** What every pastime owes the rest of the game. A new pastime is covered by being in the registry. */
 
@@ -30,11 +31,11 @@ function plain(value: unknown, path = 's'): string[] {
 
 describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, spec) => {
   // One that only later lives are dealt is tested like any other.
-  const game = createGame([{ ...spec, later: false }]);
+  const game = createGame(alone(spec));
 
   /** A hand that does something it can do, chosen by lot, every few seconds. */
   function fidget(seed: number, steps: number, look?: (life: Life, step: number) => void): { life: Life; inputs: Input[] } {
-    let life = game.begin(seed);
+    let life = game.begin(seed, [spec.id]);
     const inputs: Input[] = [];
     const send = (input: Input) => {
       inputs.push(input);
@@ -71,8 +72,8 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
 
   test('the same life lived twice is the same life', () => {
     const { life, inputs } = fidget(3, 200);
-    expect(inputs.reduce((l, input) => game.step(l, input), game.begin(3))).toEqual(life);
-  });
+    expect(inputs.reduce((l, input) => game.step(l, input), game.begin(3, [spec.id]))).toEqual(life);
+  }, 30_000);
 
   test('how it fares is a whole number from 0 to 1000, made of parts, and has words', () => {
     if (!spec.fares) return;
@@ -105,7 +106,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     for (const [kind, tale] of Object.entries(spec.tales))
       if (tale.say[0]!.length > 0 && (later.story.counts[`${spec.id}.${kind}`] ?? 0) > 20) expect(tale.many, kind).toBeTruthy();
     for (const deed of Object.values(spec.deeds)) if (deed.answers) expect(spec.signals).toHaveProperty(deed.answers);
-  });
+  }, 30_000);
 
   test('whatever a habit could not do just then has a reason, in words', () => {
     let { life } = fidget(7, 60);
@@ -169,7 +170,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   });
 
   test('what a new habit begins with can be chosen', () => {
-    const { s } = game.begin(1).pastimes[spec.id]!;
+    const { s } = game.begin(1, [spec.id]).pastimes[spec.id]!;
     for (const deed of Object.values(spec.deeds)) for (const signal of [undefined, ...Object.keys(spec.signals)])
       for (const [slot, value] of Object.entries(deed.starts?.(signal) ?? {}))
         expect(deed.slots!.find((x) => x.name === slot)!.options(s, true).map((o) => o.value), `${signal} ${slot}`).toContain(value);

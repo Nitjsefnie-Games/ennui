@@ -172,6 +172,8 @@ export interface Pastime<S = unknown> {
   };
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;
+  /** Every later life ends with it: it comes after those that the seed deals, and takes the place of none of them. */
+  last?: true;
   /** It wants `ctx.beside`. */
   asks?: true;
   /** What of it can be kept when a life ends, beside habits and words, which are not its to offer. */

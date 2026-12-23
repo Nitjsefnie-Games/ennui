@@ -5,7 +5,7 @@ import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
+import { alone as byItself, edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
 import { pacer } from './speed.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
@@ -178,7 +178,7 @@ function main(args: string[]): number {
   const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
   const only = option('--pastime');
   // Alone, one that only later lives are dealt is played like any other.
-  const list = only === undefined ? pastimes : pastimes.filter((p) => p.no === Number(only)).map((p) => ({ ...p, later: false }));
+  const list = only === undefined ? pastimes : pastimes.filter((p) => p.no === Number(only)).flatMap(byItself);
   const players: readonly Manner[] = option('--player') === undefined ? MANNERS : MANNERS.filter((m) => m.name === option('--player'));
   const seeds = option('--seed') === undefined ? SEEDS : [Number(option('--seed'))];
   const lives = option('--life') === undefined ? (only === undefined ? [1, 2] : [1]) : [Number(option('--life'))];
@@ -200,7 +200,7 @@ function main(args: string[]): number {
     pace = pacer();
     console.log(`\n${manner.name.toUpperCase()}`);
     for (const [i, { seed, no }] of seeds.flatMap((seed) => lives.map((no) => ({ seed, no }))).entries()) {
-      let start = no === 1 ? game.begin(seed) : firstLives.get(`${manner.name} ${seed}`) ?? play(game, manner, seed, { gap: LIMITS.late * 1.5 }).life;
+      let start = no === 1 ? game.begin(seed, only === undefined ? undefined : list.slice(-1).map((p) => p.id)) : firstLives.get(`${manner.name} ${seed}`) ?? play(game, manner, seed, { gap: LIMITS.late * 1.5 }).life;
       const from = spent();
       const who = `${manner.name}, seed ${seed}, life ${no}`;
       if (no === 2) {

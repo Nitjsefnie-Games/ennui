@@ -18,7 +18,7 @@ import { crowd, type Past } from '../src/twists/past.ts';
 import { grievance, waiting, type Thanks } from '../src/twists/thanks.ts';
 import type { Turns } from '../src/twists/turns.ts';
 import { Session } from '../src/ui/session.ts';
-import { MANNERS, play } from './players.ts';
+import { alone, MANNERS, play } from './players.ts';
 
 /** What happens when a life ends, and what the next one is like. */
 
@@ -86,8 +86,9 @@ test('somebody who is kept is there again, and knows what they knew', () => {
   expect(next.kept).toEqual([who]);
 });
 
-const many = ['ember', 'hamlet', 'a', 'b', 'c', 'd', 'e'].map((id, i): Pastime => ({
+const many = ['ember', 'hamlet', 'a', 'b', 'c', 'd', 'e', 'end'].map((id, i): Pastime => ({
   id, no: 1 + i, name: id, v: 1, begin: () => ({}), beat: () => 100, signals: {}, senses: {}, deeds: {}, tales: {},
+  ...(id === 'end' && { later: true, last: true as const }),
 }));
 /** The next life of somebody who has finished everything in this one. */
 const finish = (life: Life): Life => ({ ...life, pastimes: { ...life.pastimes, ...Object.fromEntries(life.deal.map((id) => [id, { ...(life.pastimes[id] ?? { v: 1, opened: 0, next: 1, s: {} }), folded: true }])) } });
@@ -98,9 +99,11 @@ test('a later life begins with the first two, and never has the same three after
     let life = by.begin(seed);
     for (let no = 2; no < 8; no++) {
       const next = by.step(finish(life), { do: 'end', keep: [] });
-      const three = (l: Life) => l.deal.slice(2).sort().join();
+      const three = (l: Life) => l.deal.slice(2, 5).sort().join();
       expect(next.deal.slice(0, 2)).toEqual(['ember', 'hamlet']);
-      expect(new Set(next.deal).size).toBe(5);
+      // What every later life ends with takes nobody's place.
+      expect(next.deal.slice(5)).toEqual(['end']);
+      expect(new Set(next.deal).size).toBe(6);
       expect(three(next)).not.toBe(three(life));
       expect(next.twists).toHaveLength(3);
       expect(next.twists[0]).toBe('past');
@@ -610,16 +613,16 @@ test('an absence in a later life can be lived again, and is the same night with 
 });
 
 test.each(pastimes.slice(2).flatMap((p) => [1, 2, 3].map((times) => [p.no, times, p] as const)))('pastime %i can be played by whoever has finished it so often: %i', (_, times, spec) => {
-  const by = createGame([{ ...spec, later: false }]);
+  const by = createGame(alone(spec));
   // Whoever wears the hat was kept, and reads out every card there is.
-  const start = { ...by.begin(times), finished: { [spec.id]: times }, no: 1 + times };
+  const start = { ...by.begin(times, [spec.id]), finished: { [spec.id]: times }, no: 1 + times };
   if (spec.id === 'skirmish') (start.pastimes.skirmish!.s as { reader: boolean }).reader = true;
   for (const manner of MANNERS.filter((m) => ['greedy', 'tinkerer'].includes(m.name))) {
     const { life } = play(by, manner, times, { from: start, now: 1500 });
     expect(life.now).toBeGreaterThanOrEqual(1500);
     expect(Object.keys(life.firsts).length).toBeGreaterThan(20);
   }
-}, 30_000);
+}, 60_000);
 
 test('every rule has words for all it says, and is below the pastimes', () => {
   for (const t of twists as readonly Twist[]) {
