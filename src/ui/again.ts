@@ -1,4 +1,4 @@
-import { again, firstWrong, gain, judge, LOOKS, onAverage, parting, type Night } from '../core/again.ts';
+import { again, firstWrong, gain, judge, LOOKS, morning, onAverage, parting, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
@@ -318,6 +318,10 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
 
+/** What somebody sees who goes and looks at the place in the morning, where that is not what the whole night came to. */
+export const sayMorning = (a: Lived, b: Lived, p: string, better: number): string =>
+  ({ [-1]: 'It ends in a worse morning, though.', 0: '', 1: 'It ends in a better morning, though.' })[morning(a, b, p, better)];
+
 /** Whether it was worth it, by how much, and going by what. When `brief`, not why something else speaks against it. */
 export function sayVerdict(game: Game, a: Night, b: Night, brief = false): string {
   if (!parting(a, b)) return '';
@@ -326,6 +330,8 @@ export function sayVerdict(game: Game, a: Night, b: Night, brief = false): strin
   const how = better > 0 ? 'better' : 'worse';
   if (!p) return `This is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
   const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}.`;
+  const ends = sayMorning(a, b, p, better);
+  if (ends) return `${by} ${ends}`;
   return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 

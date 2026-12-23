@@ -9,7 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
 import { points, sayVerdict } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
-import { keyOf, sayAskedShort, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
+import { keyOf, sayAskedShort, sayFared, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -134,6 +134,12 @@ test('how much better or worse a night is comes to the same number wherever it i
   const w = book.worth.get(book.habits[0]!.id)!;
   expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', better: -1, by: -123, more: -2 })).toMatch(/^worse by 12.*, going by .*, though 2 fewer things go wrong$/);
   expect(sayHow(game, book.habits[0]!, { ...w, p: undefined, better: -1, by: -3, more: 1 })).toBe('worse by a hair, 1 more thing goes wrong');
+});
+
+test('a night that ends as something else than it was says so', () => {
+  const { fares } = game.pastimes.get('ember')!;
+  expect(sayFared(fares!, [500, 500, 500])).toBe('Light, nearly all of it.');
+  expect(sayFared(fares!, [900, 900, 0])).toBe('Light, nearly all of it. By the morning, dark, all of it.');
 });
 
 test('what a card saw is said in the words of the card, also between two of them', () => {

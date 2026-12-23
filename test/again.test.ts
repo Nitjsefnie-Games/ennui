@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { again, firstWrong, judge, onAverage, parting, sides, withDraft, type Night } from '../src/core/again.ts';
+import { again, firstWrong, judge, morning, onAverage, parting, sides, withDraft, type Night } from '../src/core/again.ts';
 import { always, BLANK_COST, createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
@@ -127,6 +127,14 @@ test('a night that is better in one thing and worse in another has two sides, an
   expect(sides(from, night(600, 500, 90))).toEqual({ up: ['ember'], down: [], more: -10, by: 100, torn: 0 });
   expect(sides(from, night(600, 480, 100))).toEqual({ up: ['ember'], down: ['hamlet'], more: 0, by: 80, torn: 20 });
   expect(sides(from, night(600, 498, 110))).toEqual({ up: ['ember'], down: [], more: 10, by: 98, torn: 100 });
+});
+
+test('a better night that ends in a worse morning is not told without saying so', () => {
+  const night = (...well: number[]): Night => ({ ...was, fared: { hamlet: well } });
+  expect(morning(night(300, 500), night(600, 400), 'hamlet', 1)).toBe(-1);
+  expect(morning(night(600, 400), night(300, 500), 'hamlet', -1)).toBe(1);
+  expect(morning(night(300, 500), night(600, 480), 'hamlet', 1)).toBe(0);
+  expect(morning(night(300, 500), night(600, 700), 'hamlet', 1)).toBe(0);
 });
 
 test('a habit whose every deed was refused has not acted, and what it was asked stays unanswered', () => {
