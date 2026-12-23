@@ -430,7 +430,8 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   at most, and find it if on one of them the candle goes out once more than it did, or stays dark half a minute longer. That is the whole rule, and
   each time it goes out is drawn, however short. Tonight goes into their book, whatever came of it.
 - **An evening is a strip of light,** twenty minutes long: the tallow stands in it, the wick is a line across it, draughts arrive from above, the hand is
-  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by. A filled ring is a no.
+  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by. A ring that is
+  pressed says all four numbers at that minute, each beside the least and the most there was on their evenings. A filled ring is a no.
   What tonight would look like is shown before the card is slipped in. What becomes of their evenings has to be thought.
 - **What is wanted** changes. First it is two minutes of darkness, whenever. From the seventh evening on somebody may pass, and it has to go out
   just then: a match mends the dark, but not having been seen. Later somebody sits down opposite for two minutes, or two pass, and the second has to see
@@ -444,12 +445,12 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **A card that comes back** brings the evening, the minute and what it did there, and may be followed by a second one the same evening.
 - **They write as well,** four times. They write whatever makes everything go best, so they get better because of the player, and the better it burns, the more
   there is to think about. What they know hangs on the card that it was about, and goes with it.
-- **Over here** they do the same: three evenings, two kinds of card that they have asked about, and one evening that would show up either. It comes three or four times,
+- **Over here** they do the same: three evenings, two kinds of card that they have asked about, and one evening that would show up either. It comes twice at most,
   only when there is something to choose, and once more to somebody who has been out.
 - **Habits** look for one kind of thought, on one card or on any: *slip in two noes in a row, on the feeding card*. The words for it are the thoughts that the
   player has had. They also choose the evening to keep and leave the neighbour alone.
 - **Drift:** what has fooled them is known, so a habit that always looks for the same finds nothing until they write that card anew.
-- **Crack:** after sixteen evenings they hang up one of the player's cards themselves, and it goes dark while somebody passes. The next evening it is the same card
+- **Crack:** after fifteen evenings they hang up one of the player's cards themselves, and it goes dark while somebody passes. The next evening it is the same card
   at the same minute. On the third nobody looks after anything: the cards are down, and one is left, *when somebody comes over, strike a match*.
 - **Pace:** an evening takes one to four minutes, the whole of it about forty.
 - **Taking home:** they have looked at the player's wall as well, and there is a card of theirs that they would put there. It opens in the editor.

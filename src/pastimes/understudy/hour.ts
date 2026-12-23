@@ -134,7 +134,7 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[], goa
       if (why?.kind === 'drowned') add({ finger: finger(why.h, -2), why: 'drown', at: why.at - night.from });
       else if (why) out(why);
       add({ finger: finger(c.h, 0), why: 'lent', at: c.at - night.from });
-    } else if (c.card > 0) {
+    } else if (c.card > 0 && (night.heard!.find((x) => x.key === 'dark' && x.at === c.at)?.saw.wax as number) < 60) {
       const low = night.calls.findLast((x) => x.at <= c.at && sees(x.h, 'low', 'feed'));
       if (!low) add({ finger: NAIL, why: 'nobody', at: c.at - night.from, key: 'low' });
       else if (isIf(low.h, low.card)) add(refused(low.h, low.card, low.at));

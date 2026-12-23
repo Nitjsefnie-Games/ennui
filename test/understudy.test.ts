@@ -183,6 +183,15 @@ test('what is said of a card that did not do is what really happened: what it sa
   expect([...said]).toEqual(expect.arrayContaining(['refused', 'out', 'empty', 'lent']));
 });
 
+test('an evening can be written down and read again', () => {
+  for (const life of [evenings[4]!, answered(evenings[7]!), games[0]!.at(-1)!]) expect(JSON.parse(JSON.stringify(at(life)))).toEqual(at(life));
+});
+
+test('a habit that is made of what a hand did always has something to look for', () => {
+  for (const life of evenings.filter((l) => !at(l).none)) for (const f of at(life).open)
+    expect(understudy.deeds.slip!.fits!(at(life), { habit: String(f.id), way: f.key }, game.look(life, 'understudy')).some((x) => x.startsWith('way=@'))).toBe(true);
+});
+
 test('over here one of three evenings shows up whatever they try, and with the others something gets past', () => {
   let homes = 0;
   for (const life of evenings) {

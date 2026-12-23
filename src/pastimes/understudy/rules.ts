@@ -164,23 +164,22 @@ const ACTS: readonly Act[] = [
   { goal: 'dark', want: 'thought', who: [['blow'], ['matches'], ['matches', 'blow'], ['tallow']], writes: true },
   { goal: 'dark', want: 'thought', who: [['matches'], ['matches', 'gale'], ['matches', 'blow']] },
   { goal: 'dark', want: 'nothing', who: ANY, twin: true },
-  { goal: 'seen', want: 'look', who: [[]], home: true },
+  { goal: 'seen', want: 'look', who: [[]] },
   { goal: 'dark', want: 'thought', who: ANY, writes: true },
   { goal: 'seen', want: 'thought', who: QUIET },
   { goal: 'dark', want: 'thought', who: ANY, home: true },
   { goal: 'seen', want: 'thought', who: QUIET },
   { goal: 'stay', want: 'thought', who: ANY, writes: true },
   { goal: 'seen', want: 'nothing', who: QUIET, home: true },
-  { goal: 'seen', want: 'thought', who: QUIET },
-  { goal: 'dark', want: 'thought', who: ANY, writes: true },
-  { goal: 'two', want: 'thought', who: ANY, home: true },
+  { goal: 'seen', want: 'thought', who: QUIET, writes: true },
+  { goal: 'two', want: 'thought', who: ANY },
 ];
 /** Whoever has been here before knows what a match does, and that somebody can pass. */
-const AGAIN: readonly Act[] = [ACTS[6]!, ACTS[7]!, ACTS[8]!, ACTS[11]!, ACTS[12]!, ACTS[13]!, ACTS[14]!, ACTS[15]!];
+const AGAIN: readonly Act[] = [ACTS[6]!, ACTS[7]!, ACTS[8]!, ACTS[11]!, ACTS[12]!, ACTS[13]!, ACTS[14]!];
 /** What they overlook on purpose is not hard to see. */
 const HOLE: Act = { goal: 'dark', want: 'look', who: [['blow'], ['tallow'], ['blow', 'tallow']] };
 /** Once both of them know, it goes on without an end. */
-const AFTER: readonly Act[] = [ACTS[8]!, ACTS[7]!, ACTS[13]!, ACTS[14]!];
+const AFTER: readonly Act[] = [ACTS[8]!, ACTS[7]!, ACTS[10]!, ACTS[9]!];
 
 const actsOf = (ctx: Ctx) => (ctx.again > 0 ? AGAIN : ACTS);
 const actOf = (s: Understudy, ctx: Ctx, n: number): Act => (s.end >= 4 ? AFTER[n % AFTER.length]! : actsOf(ctx)[n] ?? HOLE);
@@ -617,10 +616,11 @@ export const understudy: Pastime<Understudy> = {
         { name: 'habit', options: (s, forHabit) => (forHabit ? [{ value: '@any', say: 'whichever card it is on' }, ...namesOf(s.wall)] : s.wall.map((h) => ({ value: String(h.id), say: String(h.id) }))) },
       ],
       called: ({ way }) => `slip in ${LOOKS_FOR[way?.slice(1) as Thought] ?? 'a card'}`,
-      fits: (s, { habit, way }) => [
-        ...(s.open.find((a) => !s.none && a.id === Number(habit) && a.key === way)?.tags ?? ['number' as const]).filter((t) => LOOKS_FOR[t]).map((t) => `way=@${t}`),
-        ...namesOf(s.wall).filter((x) => x.id === Number(habit)).map((x) => `habit=${x.value}`),
-      ],
+      fits(s, { habit, way }) {
+        const seen = (s.open.find((a) => !s.none && a.id === Number(habit) && a.key === way)?.tags ?? []).filter((t) => LOOKS_FOR[t]);
+        // What there is no word for yet is looked for as anybody would.
+        return [...(seen.length > 0 ? seen : ['number']).map((t) => `way=@${t}`), ...namesOf(s.wall).filter((x) => x.id === Number(habit)).map((x) => `habit=${x.value}`)];
+      },
       can: (s, args, ctx) => lives(ctx) && undecided(s) && (args.way?.startsWith('@') ? !!pick(s, args) : !s.slipped && !!args.habit && !!args.way),
       because(s, { habit, way }) {
         if (!s.tonight || s.slipped) return 'there was no evening to slip a card into';
