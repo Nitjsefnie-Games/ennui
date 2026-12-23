@@ -23,7 +23,9 @@ improve on.
 
 Issue titles, pull request titles, commit subjects, release notes, the devlog
 and screenshots reveal nothing a player would enjoy finding. Name a pastime by
-its number. Details go under a "Spoilers" heading in the body.
+its number. In the body, details go under a "Spoilers" heading in an issue, and
+after a plain line "Spoilers:" under Changes in a pull request, whose check
+takes only the headings of the template.
 
 ## Commit messages
 

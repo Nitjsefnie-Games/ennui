@@ -5,8 +5,9 @@ laws bind every change, and the boredom test is a required check. [`docs/SPOILER
 content and is a draft to improve on. [`docs/PASTIMES.md`](docs/PASTIMES.md) says how to build a pastime.
 
 - **Spoilers:** issue titles, pull request titles, commit subjects, release notes, the devlog and screenshots
-  reveal nothing a player would enjoy finding. Name a pastime by its number. Details go under a "Spoilers" heading
-  in the body.
+  reveal nothing a player would enjoy finding. Name a pastime by its number. In the body, details
+  go under a "Spoilers" heading in an issue, and after a plain line "Spoilers:" under Changes in a pull request, whose
+  check takes only the headings of the template.
 - **The core stays pure:** no clock, DOM, randomness outside the seeded generator, or pastime name in it.
 - **A pastime lives in its own folder** and touches the core only through the contract. A change to the contract is
   its own pull request.
