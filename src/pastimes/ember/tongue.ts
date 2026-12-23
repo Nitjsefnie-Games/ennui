@@ -13,7 +13,8 @@ const { told, tell: speak } = tongue<Ember>({
   day: (s) => Math.floor(s.said.company / DAY),
   // In the first minutes each time is worth a word.
   answers: (s, ctx) => !ctx.folded || byHand(s.said, ctx),
-  aside: ['lit', 'catches', 'kindled', 'weathered', 'barred'],
+  // What has gone well is to be seen, and needs no word that has been heard. What has gone wrong gets one.
+  aside: ['lit', 'catches', 'kindled', 'weathered', 'barred', 'caught', 'waved', 'picked', 'joined', 'dog', 'dusk', 'flat', 'shy', 'moth', 'thief', 'fox'],
 });
 export { told };
 

@@ -93,6 +93,12 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'They have sent more tallow. It is kindly meant, and stands a little higher than the rim.',
     () => 'The tallow trembles when anybody goes past it. Nobody had better go past it.',
   ] },
+  night: { many: 'times that it was dark for a while', say: [
+    () => 'It is very dark. Something near the wall stops moving a moment after you do.',
+    () => 'In the dark the chair is not where it was.',
+    () => 'You could strike a match. You could also go on listening to who else is breathing here.',
+    works(1, 6, () => 'It is dark. On the wall they go on hammering for a moment, and then somebody cries out, and then nobody does.'),
+  ] },
   nothing: { many: 'matches over an empty dish', say: [
     () => 'You struck a match over an empty dish. It was a nice match.',
     () => 'The match burns down to your fingers. There is nothing in the dish that would want it.',

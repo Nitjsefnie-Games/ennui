@@ -38,7 +38,25 @@ Each is a brief, not a specification: whoever builds one changes what turns out 
 A candle, and four things that a hand can do to it: a hand round it for a draught, scissors for the wick, tallow for the dish, a match for the dark. It is over within five minutes, runs on four habits
 that everybody writes alike, and is what everything else sees by.
 
-- **How a candle ends.** After an hour and five minutes of company (fifty in a later life), once nobody has asked for anything that takes a great deal for eight minutes, it is noticed that nobody has ever sat down and let one burn to its end. It takes
+- **What they put up on the wall** in the hour after that. The picture comes first: from about minute ten a stake stands in the empty place between two roofs, then a heap, then something round with a ladder, which
+  outgrows the roofs behind planks and more ladders. Close to the end something thin sticks out of the top, the ladders go, and they stand round it. Once somebody has thought of how a candle ends they sit there on chairs, turned to
+  the player. When the next one is poured theirs is lit as well, and burns for the rest of the life: it was a candle.
+  - Four lines speak of it, each once and some minutes after it could be seen, and none says what it is. Pressing the name of the page says that they are putting something up. Only the fox seems to know.
+  - In a later life they have begun already. A thing that has to wait for something else that takes a great deal stands there finished for as long.
+- **Who comes to the light.** From minute ten on, first a moth, then a thief in the candle, then a fox on the wall, the first time only for somebody who is looking. While somebody looks one of them comes about every fifty seconds, stays for eighteen, and is
+  answered on the left or on the right of the candle. Doing nothing about them costs next to nothing. A habit can do either, and has the words for asking first.
+
+  | | on the left | on the right | which |
+  |---|---|---|---|
+  | a moth | *catch* it: it sits in the crack of the door, and no sigh gets in for a while, and nothing larger at full strength. The hand is away for some breaths | *wave it away*: the hand stays round the flame, and the draught that was coming goes with the moth | *if the air is still*. Whoever goes to the door while it is moving lets it in |
+  | a thief | *pick it out*: a wick that is too long loses its burnt end, and is never cut too short | *a place at the wick*: a great deal of light for a while, and nearly half a dish of tallow at once | *if the tallow is at least 5 tenths*. Else it takes the light as well |
+  | a fox | *a dog*, made with a hand: they all put a light in their windows | *the dark*: a hand before the flame, and they bolt their doors | *if the flame is at least 6 tenths*. By a lower one the dog is a thumb, a hen is gone, and a door is open for the next draught. The sixth dog without a night between them is seen through |
+
+  - In simulated nights of eight hours, at all times of the year, with the four plain habits: 492 of a thousand of light without any of them, 496 where nobody does anything, 558 with all three answered like that, and with one answer always the same for the thief 473. A better wall gains
+    as much: 573, and 619. For beeswax, which wants to be left alone, most answers do harm.
+- **What is said** of draughts, wicks and matches has about a hundred tellings, half of them for one occasion: the hand that was at the door with a moth, the match that is still warm. In the first minutes everything is said as it always was. After that nothing comes back within
+  an hour, and what a hand does and sees for itself is only counted once all of it has been heard.
+- **How a candle ends.** After an hour and five minutes of company (fifty minutes in a later life), once nobody has asked for anything that takes a great deal for eight minutes, it is noticed that nobody has ever sat down and let one burn to its end. It takes
   25 minutes at most until it is thought of all the same, but never while ennui is put by for anything else. Whoever lets it be for 25 minutes is asked for other such things as well.
   - It takes as much ennui as there is candle: 45 with an empty dish, 60 with a full one, so it is cheapest when the tallow is low. A scratch in it holds the price where it stands, and no habit spends what is put by. It can be rubbed out.
   - Somebody sits there and does nothing, seven times, each paid for as it is watched. The candle gets lower, the roofs on the wall grow, and everybody down there comes out to look. Nothing happens to the real one for two and a half minutes after each part, and whoever gets up goes on later and pays no more.

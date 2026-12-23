@@ -3,37 +3,48 @@ import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
+import { answers } from './answers.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
 import { flame, flames, smokes } from './kinds.ts';
 import { WATCHED, type Ember } from './rules.ts';
+import { busyAt, chair, dog, flutter, fox, moth, shows, works, type Wall } from './shadows.ts';
+import { BURNS, CHAIRS, FINISHED, height as raised, stage as built } from './works.ts';
 import { called, overnight, owing, vigil } from './vigil.ts';
 
 const state = (life: Life) => life.pastimes.ember!.s as Ember;
 
-/** Houses on the wall: left edge, width and height, in thousandths of the wall. */
+/** Houses on the wall: left edge, width and height, in thousandths of the wall. There is an empty place between two of them. */
 const HOUSES = [
-  [90, 110, 90], [215, 90, 130], [320, 130, 100], [470, 80, 190], [565, 120, 95], [700, 95, 140], [810, 120, 85],
+  [90, 110, 90], [215, 90, 130], [320, 130, 100], [458, 78, 190], [544, 84, 95], [722, 90, 140], [818, 115, 85],
 ] as const;
 const FOLK = [180, 300, 455, 545, 610, 690, 800] as const;
 const TWO_LINES = 62;
+/** Who is there, for whoever cannot see it. */
+const THERE = { moth: 'a moth goes round it', thief: 'a thief burns its way down the side', fox: 'a fox is on the wall' };
+/** What stands on the wall, for as long as nobody knows what it is. */
+const seenOn = (n: number): string => (n === 0 || n === BURNS ? '' : n >= CHAIRS ? ' On the wall they have brought chairs.' : n >= FINISHED ? ' On the wall something tall is finished.' : ' On the wall they are putting something up.');
+
+/** How the candle is doing, or whoever is looking at it. */
+function candle(life: Life): string {
+  const s = state(life);
+  if (watching(s, { now: life.now, looked: life.at === 'ember' })) return `You are sitting there and doing nothing. ${ALL_PARTS[s.end.told - 1]!.left}`;
+  if (s.looking) return 'You are looking at the wall, away from the candle.';
+  if (!s.lit) return 'The candle is out. It is dark.';
+  const parts = [flame(s) > 750 ? 'The flame is tall' : flame(s) > 500 ? 'The flame is steady' : 'The flame is low'];
+  if (s.two) parts.push(s.two.lit ? 'both wicks burn' : 'one of the two wicks is out');
+  if (s.flat > 0) parts.push('it lies flat');
+  if (s.kind === 'thick' && s.pool >= s.wick - 200) parts.push('the puddle stands nearly as high as the wick');
+  if (smokes(s)) parts.push('the wick is long and smoking');
+  if (s.wax < 300) parts.push('there is little tallow left');
+  if (s.shield > 0) parts.push('your hand is round it');
+  else if (s.coming > 0) parts.push('it leans in a draught');
+  if (s.guests.who !== '') parts.push(THERE[s.guests.who]);
+  return parts.join(', ') + '.';
+}
 
 export const emberView: View = {
-  describe(life) {
-    const s = state(life);
-    if (watching(s, { now: life.now, looked: life.at === 'ember' })) return `You are sitting there and doing nothing. ${ALL_PARTS[s.end.told - 1]!.left}`;
-    if (s.looking) return 'You are looking at the wall, away from the candle.';
-    if (!s.lit) return 'The candle is out. It is dark.';
-    const parts = [flame(s) > 750 ? 'The flame is tall' : flame(s) > 500 ? 'The flame is steady' : 'The flame is low'];
-    if (s.two) parts.push(s.two.lit ? 'both wicks burn' : 'one of the two wicks is out');
-    if (s.flat > 0) parts.push('it lies flat');
-    if (s.kind === 'thick' && s.pool >= s.wick - 200) parts.push('the puddle stands nearly as high as the wick');
-    if (smokes(s)) parts.push('the wick is long and smoking');
-    if (s.wax < 300) parts.push('there is little tallow left');
-    if (s.shield > 0) parts.push('your hand is round it');
-    else if (s.coming > 0) parts.push('it leans in a draught');
-    return parts.join(', ') + '.';
-  },
-  now: (life) => owing(state(life)) || emberView.describe(life),
+  describe: (life) => candle(life) + (state(life).looking ? '' : seenOn(built(state(life)))),
+  now: (life) => owing(state(life)) || candle(life),
   became: (_, life, since) => overnight(state(life), since),
   nothing: [
     'It makes no difference to the candle.',
@@ -43,6 +54,8 @@ export const emberView: View = {
   left(life) {
     const { end } = state(life);
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
+    const n = built(state(life));
+    if (isDone(life, 'ember') && n > 0 && n < BURNS) return n >= FINISHED ? 'They have finished what they were putting up on the wall, and are waiting for something, and have not said for what.' : 'They are putting something up on the wall, and nobody down there will say what it is going to be.';
     if (isDone(life, 'ember')) return 'Nothing here is waiting for you, except perhaps the wick.';
     return state(life).met.shadow ? 'There is something on the wall that you have not seen to the end.' : 'You keep it burning, and that is not all there is to it.';
   },
@@ -73,12 +86,14 @@ export const emberView: View = {
     };
     const watch = vigil(host, () => sit(false));
     const way = h('button', { class: 'burns-down', hidden: true, onclick: () => sit(true) });
-    stage.append(way, watch.el);
+    const by = answers(host, () => bar?.querySelector('button')?.focus({ preventScroll: true }));
+    stage.append(way, by.el, watch.el);
     function show(life: Life) {
       const s = state(life);
       sits &&= ending(s);
       watch.el.hidden = !sits;
       if (sits) watch.update(s, life.ennui);
+      by.update(s, sits);
       way.hidden = sits || !ending(s);
       const say = called(s, life.ennui);
       if (way.textContent !== say) way.textContent = say;
@@ -102,10 +117,12 @@ export const emberView: View = {
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: -1, fox: 0, dog: 0, windows: 0, night: 0, thief: 0, flare: 0, moth: 0 };
     /** The same for each flame, from the left. */
     const fires = [0, 1].map(() => ({ wick: 0.4, tall: 0.6, glow: 1 }));
     let last = 0;
+    /** The dog on the wall is a small one. */
+    let small = false;
     const toward = (key: keyof typeof eye, goal: number, rate: number, dt: number) => {
       eye[key] += (goal - eye[key]) * Math.min(1, rate * dt);
     };
@@ -133,6 +150,19 @@ export const emberView: View = {
         toward('dark', lit ? 0 : 1, 0.4, dt);
         toward('sits', sits ? 1 : 0, 2, dt);
         toward('gone', low === undefined ? 0 : 1 - low, 1.2, dt);
+        const { guests } = s;
+        const hand1 = low === undefined ? shows(guests) : '';
+        if (hand1) small = hand1 === 'small';
+        toward('clear', life.pastimes.ember!.folded ? 1 : 0, 0.6, dt);
+        eye.grown = eye.grown < 0 ? raised(s) / 1000 : eye.grown + (raised(s) / 1000 - eye.grown) * Math.min(1, dt);
+        toward('dog', hand1 ? 1 : 0, hand1 ? 9 : 5, dt);
+        toward('windows', guests.windows > 0 ? 1 : 0, 2, dt);
+        toward('night', guests.dim > 0 ? 1 : 0, 7, dt);
+        toward('flare', guests.flare > 0 ? 1 : 0, 4, dt);
+        toward('moth', guests.who === 'moth' && low === undefined ? 1 : 0, 3, dt);
+        // It is somewhere else each time, and does not run back.
+        if (guests.who === 'fox') { if (eye.fox === 0) eye.fox = 0.01; toward('fox', 1, 0.11, dt); } else if (eye.fox > 0) eye.fox = Math.max(0, eye.fox - dt * 1.4);
+        if (guests.who === 'thief') { if (eye.thief === 0) eye.thief = 0.01; toward('thief', 1, 0.1, dt); } else eye.thief = 0;
         fires.forEach((f, i) => {
           const goal = seen[i];
           f.wick += ((goal?.wick ?? 0) / 1000 - f.wick) * Math.min(1, 3 * dt);
@@ -154,6 +184,7 @@ export const emberView: View = {
         const { size } = eye;
         const x = w / 2;
         const foot = hgt * eye.foot + eye.turn * hgt * 0.42;
+        if (!by.el.hidden) by.el.style.top = `${Math.round(hgt * eye.foot - Math.min(size * 0.36, hgt * 0.2))}px`;
         const thick = size * (s.kind === 'thick' ? 0.24 : s.kind === 'two' ? 0.17 : 0.13);
         const body = size * (0.14 + 0.36 * eye.wax);
         const top = foot - body;
@@ -170,7 +201,7 @@ export const emberView: View = {
         g.fillStyle = halo;
         g.fillRect(0, 0, w, hgt);
 
-        if (eye.seen > 0.01) wall(light, sway);
+        if (eye.seen > 0.01) wall(light * (1 - 0.85 * eye.night), sway);
         if (eye.dark > 0.75 && s.steady >= 5) {
           const blink = Math.sin(t * 0.7) > 0.96 ? 0 : 1;
           g.fillStyle = `rgba(200, 190, 160, ${0.28 * blink * (eye.dark - 0.75) * 4})`;
@@ -235,6 +266,26 @@ export const emberView: View = {
           }
           if (low === undefined ? (f.wick * 1000 >= (bees ? 900 : 700) && f.glow > 0.5) || (!s.lit && s.steady < 4) : low > 0.6 && low < 0.8) smoke(tip.x + sway * high, tip.y - high * 0.9, t * calm);
         });
+        if (eye.flare > 0.02) fire(x + thick * 0.3, top + 2, size * 0.2 * eye.flare * flicker, sway + 0.18);
+        if (eye.thief > 0 && !sits) {
+          const [tx, ty] = [x + thick * 0.47, top + (foot - top) * (0.06 + 0.8 * eye.thief)];
+          g.strokeStyle = shade(86, 48, 26, light);
+          g.lineWidth = Math.max(2, size * 0.01);
+          g.beginPath();
+          g.moveTo(x + thick * 0.42, top + 2);
+          g.lineTo(tx, ty);
+          g.stroke();
+          for (const [r, paint] of [[9, 'rgba(255, 120, 30, 0.25)'], [5, 'rgba(255, 150, 50, 0.6)'], [2.4, '#fff2c8']] as const) {
+            g.fillStyle = paint;
+            dot(tx, ty, r * (1 + 0.15 * calm * Math.sin(t * 9)));
+          }
+        }
+        if (eye.moth > 0.05 && !sits) {
+          const at = flutter(t * calm + 2);
+          g.globalAlpha = eye.moth;
+          moth(g, x + at.x * size * 0.24, top - tall * 0.6 + at.y * size * 0.2, size * 0.045, t * calm + 1, shade(214, 190, 150, light));
+          g.globalAlpha = 1;
+        }
         if (eye.hand > 0.02) hand(x, top - tall * 0.35, size * 0.3);
         if (s.coming > 0 && calm === 1 && !sits) dust(t);
 
@@ -245,7 +296,17 @@ export const emberView: View = {
           // Whoever sits there sees both, and the lower the light, the taller whatever stands before it.
           const floor = hgt * (0.4 + 0.28 * eye.turn) * (1 - eye.sits) + foot * eye.sits;
           const rise = 1 + 2.6 * eye.gone;
-          const strength = Math.min(1, bright * (0.3 + 1.1 * eye.turn + 0.8 * eye.sits));
+          // Once somebody has looked back out of it, the wall is never quite without light again.
+          const aside = eye.clear * (1 - eye.turn) * (1 - eye.sits);
+          const strength = Math.min(1, bright * (0.3 + 0.55 * aside + 1.1 * eye.turn + 0.8 * eye.sits));
+          if (aside > 0.02) {
+            const lit = g.createRadialGradient(w / 2, floor, 4, w / 2, floor, wide * 0.62);
+            lit.addColorStop(0, `rgba(196, 116, 56, ${0.4 * bright * aside})`);
+            lit.addColorStop(0.6, `rgba(130, 70, 34, ${0.26 * bright * aside})`);
+            lit.addColorStop(1, 'rgba(40, 20, 10, 0)');
+            g.fillStyle = lit;
+            g.fillRect(0, 0, w, hgt);
+          }
           if (eye.turn > 0.02) {
             const lit = g.createRadialGradient(w / 2, floor, 4, w / 2, floor, Math.max(w, hgt) * 0.62);
             lit.addColorStop(0, `rgba(236, 150, 78, ${0.62 * bright * eye.turn})`);
@@ -256,6 +317,9 @@ export const emberView: View = {
           }
           const ink = `rgba(14, 7, 4, ${strength})`;
           const u = wide / 1000;
+          const n = built(s);
+          const on: Wall = { g, left, floor, u, ink, light: (much) => `rgba(255, 196, 112, ${much * strength})`, lean, rise, t: t * calm };
+          works(on, n, eye.grown);
           HOUSES.forEach(([hx, hw, hh], i) => {
             const shown = Math.max(0, Math.min(1, eye.seen * HOUSES.length * 1.3 - ((i * 3) % 7)));
             if (shown <= 0) return;
@@ -270,16 +334,18 @@ export const emberView: View = {
             g.lineTo(left + (hx + hw) * u, floor);
             g.fill();
             if (eye.seen > 0.55) {
-              g.fillStyle = `rgba(255, 190, 110, ${0.5 * strength * (eye.seen - 0.55) * 2})`;
+              g.fillStyle = `rgba(255, 190, 110, ${Math.min(1, (0.5 + 0.6 * eye.windows) * strength * (eye.seen - 0.55) * 2 + 0.4 * eye.windows * strength)})`;
               g.fillRect(left + (hx + hw * 0.42) * u + tilt * 0.3, floor - roof * 0.42, hw * 0.16 * u, hw * 0.16 * u);
             }
           });
           if (eye.seen < 0.45) return;
-          const alone = eye.seen > 0.9;
+          const alone = eye.seen > 0.9 && eye.clear < 0.5;
           FOLK.forEach((fx, i) => {
-            const walk = alone ? 0 : Math.sin(t * (0.25 + i * 0.05) * calm + i * 2) * 26;
-            const px = left + (fx + walk) * u;
-            const tallness = (24 + (i % 3) * 5) * u * (1 + 0.5 * eye.sits) * rise;
+            const goes = alone ? { x: fx, y: 0 } : busyAt(i, n, eye.grown, fx, t * calm);
+            if (goes.sits) chair(on, goes.x);
+            const px = left + (goes.x) * u;
+            const floor = on.floor - (goes.y + (goes.sits ? 9 : 0)) * u * rise;
+            const tallness = (24 + (i % 3) * 5) * u * (1 + 0.5 * eye.sits + 0.35 * aside) * rise;
             g.fillStyle = `rgba(14, 7, 4, ${strength * Math.min(1, (eye.seen - 0.45) * 5)})`;
             const broad = tallness / (24 + (i % 3) * 5);
             dot(px, floor - tallness, 5 * broad);
@@ -298,6 +364,13 @@ export const emberView: View = {
               g.stroke();
             }
           });
+          if (eye.sits > 0.5) return;
+          if (eye.fox > 0) fox({ ...on, ink: `rgba(12, 6, 3, ${Math.min(1, strength * 1.5)})` }, 940 - 260 * eye.fox);
+          if (eye.dog > 0.03) dog({ ...on, ink: `rgba(12, 6, 3, ${Math.min(1, strength * 1.3) * eye.dog})` }, small ? 760 : 90, small ? 0.6 : 4.1);
+          if (eye.moth > 0.05) {
+            const at = flutter(t * calm + 2);
+            moth(g, left + (430 - at.x * 330) * u, floor - (150 + at.y * 150) * u, 120 * u, t * calm + 1, `rgba(14, 7, 4, ${strength * 0.7 * eye.moth})`);
+          }
         }
       },
       destroy() {

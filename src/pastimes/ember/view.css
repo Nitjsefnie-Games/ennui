@@ -28,3 +28,8 @@
   [data-pastime='ember'] .vigil.asks .answers button { min-height: 42px; }
   [data-pastime='ember'] .vigil .answers .kind { font-size: 0.8rem; line-height: 1.22; }
 }
+/* Somebody has come to the light: an answer on each side of the candle, where there is nothing else. */
+[data-pastime='ember'] .comes-by { position: absolute; left: 50%; translate: -50% 0; width: min(100% - 16px, 30rem); display: flex; justify-content: space-between; pointer-events: none; }
+[data-pastime='ember'] .comes-by[hidden] { display: none; }
+[data-pastime='ember'] .comes-by button { pointer-events: auto; width: min(33%, 9.5rem); min-height: 58px; padding: 6px 8px; font-size: 0.95rem; line-height: 1.2; border-color: var(--light); transition: opacity 1.5s; }
+[data-pastime='ember'] .comes-by.going button { opacity: 0.6; }
