@@ -157,7 +157,7 @@ export const past: Twist<Past> = {
     ctx.tell('lent', 10, { who: called(h, ctx), say: spec.chore ?? spec.say });
   },
 
-  signals: { knock: { say: 'an old habit is at the door' }, crowd: { say: 'all the old habits of a place are here' } },
+  signals: { knock: { say: 'an old habit is at the door', once: true }, crowd: { say: 'all the old habits of a place are here', once: true } },
   senses: {
     did: { say: 'how often it was called on in the last life', read: (s) => s.door?.done ?? 0, steps: [1, 30, 100, 500, 2000], show: (v) => `${v} times` },
   },

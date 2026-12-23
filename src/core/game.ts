@@ -1,13 +1,13 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { fresh, guess, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
+import { canLeave, fresh, guess, habitCost, inTurn, isLeave, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
-import type { Args, Call, Ctx, DoCard, Doing, FirstKind, Habit, HabitDraft, House, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Visit, Wear } from './types.ts';
+import type { Args, Call, Ctx, DoCard, Doing, FirstKind, Habit, HabitDraft, House, Hush, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Visit, Wear } from './types.ts';
 
 export { fresh } from './habits.ts';
 
-export const VERSION = 5;
+export const VERSION = 6;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -19,6 +19,8 @@ export const NAGGING = 3;
 const CALLS = 5;
 /** How many of the last signals are remembered. */
 const HEARD = 8;
+/** How many things are left be at a time. Whoever is asked again about the oldest of more than that can leave it be again. */
+const HUSHED = 40;
 /** Once nobody has been there for this long, everything goes this many times slower: a month away stays short to live. */
 const DESERTED = 3 * 86_400;
 const SLOWER = 4;
@@ -306,7 +308,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
 
     function act(id: string, key: string, args: Args): boolean | undefined {
-      if (isLeave({ p: id, key })) return true;
+      if (isLeave({ p: id, key })) return leaveBe({ p: id, key, args });
       const place = life.pastimes[id];
       const deed = pastimes.get(id)?.deeds[key];
       if (!place || !deed) return undefined;
@@ -314,6 +316,22 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (!deed.can(place.s, args, ctx)) return undefined;
       gifts.clear();
       return deed.act(place.s, args, ctx);
+    }
+
+    /** The habit whose turn it is leaves be what it was asked about. */
+    function leaveBe(card: DoCard): boolean | undefined {
+      if (!canLeave(card, life)) return undefined;
+      const { actor, subject } = doing;
+      if (!actor || card.args.long !== 'back' || pastimes.get(actor.when.p)?.signals[actor.when.key]?.once) return true;
+      keepLast(life.quiet, { ...actor.when, subject, at: life.now, by: actor.id }, HUSHED);
+      return true;
+    }
+
+    /** Whether this has been left be until somebody is back. What is over is forgotten. */
+    function hushed(p: string, key: string, subject: string): Hush | undefined {
+      if (life.quiet.length === 0) return undefined;
+      life.quiet = life.quiet.filter((x) => life.here <= x.at && life.habits.some((h) => h.id === x.by && h.on && h.made <= x.at));
+      return life.quiet.find((x) => x.key === key && x.p === p && x.subject === subject);
     }
 
     /** Something done by hand. False when it cannot be done, and then nothing has changed. */
@@ -354,15 +372,16 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       for (const x of rules) x.spec.did?.(x.place.s, what, x.ctx);
     }
 
-    function answer(h: Habit) {
-      for (const x of rules) if (x.spec.may?.(x.place.s, h, x.ctx) === false) return false;
+    /** Returns the deeds that could be done, as `carryOut` does. */
+    function answer(h: Habit): DoCard[] {
+      for (const x of rules) if (x.spec.may?.(x.place.s, h, x.ctx) === false) return [];
       h.heard += 1;
       const call: Call = { at: life.now, card: 0 };
       keepLast(h.calls, call, CALLS);
       const cards = carryOut(h, call);
       witness?.call(h, call, cards);
       if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: [] });
-      return cards.length > 0;
+      return cards;
     }
 
     /** Returns the deeds that could be done. */
@@ -412,22 +431,22 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           first('failure', 'mind.knot');
           break;
         }
-        let answers = false;
+        const hush = hushed(p, key, about);
         /** Who has left it be, so that nobody after them is asked. */
-        let by = 0;
+        let by = hush?.by;
+        let answers = !!hush;
         for (const h of life.habits) {
           if (!h.on || h.when.key !== key || h.when.p !== p) continue;
-          if (by > 0) {
-            const call: Call = { at: life.now, card: 0, by };
+          if (by !== undefined) {
+            const call: Call = { at: life.now, card: 0, by, ...(hush && { back: true }) };
             keepLast(h.calls, call, CALLS);
             witness?.call(h, call, []);
             continue;
           }
           doing.subject = about;
           const did = answer(h);
-          answers ||= did;
-          // Leaving it be can always be done, so whoever did anything that has it on a card has done that as well.
-          if (did && leaves(h)) by = h.id;
+          answers ||= did.length > 0;
+          if (did.some(isLeave)) by = h.id;
           for (const card of h.dos) if (!touched.includes(card.p)) touched.push(card.p);
         }
         doing.subject = '';
@@ -475,7 +494,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   /** A life as it is before anything in it has opened. */
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
-    now: 0, here: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, firsts: {}, wonder: 0,
+    now: 0, here: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], firsts: {}, wonder: 0,
     ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 

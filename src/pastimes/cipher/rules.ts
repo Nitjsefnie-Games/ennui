@@ -986,7 +986,7 @@ export const cipher: Pastime<Cipher> = {
   },
 
   signals: {
-    stone: { say: 'a stone comes' },
+    stone: { say: 'a stone comes', once: true },
     dark: { say: 'it is too dark to read' },
     asleep: { say: 'something dozes off' },
     gone: { say: 'something has left the yard' },

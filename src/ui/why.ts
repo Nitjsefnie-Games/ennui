@@ -1,5 +1,6 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game, Witness } from '../core/game.ts';
+import { isLeave } from '../core/habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, SlotSpec, Tale } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
 import { capital, sayDo, sayValue } from './words.ts';
@@ -31,6 +32,7 @@ const missing = (value: string, options: readonly { value: string }[]) => plain(
 export const NOTHING = 'There was nothing to do it to just then.';
 /** What kept a deed from being done, at the moment it was asked for. */
 export function sayStuck(game: Game, life: Life, card: DoCard, s: unknown, ctx: Ctx): string {
+  if (isLeave(card)) return 'Somebody was there.';
   const spec = game.pastimes.get(card.p);
   const deed = spec?.deeds[card.key];
   if (!spec || !deed || s === undefined) return 'There was nowhere to do it.';
@@ -110,6 +112,8 @@ export const lostCards = (game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'if
 export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
   // Doing the same thing twice may be meant.
   if (!possible({ ifs: draft.ifs, dos: [] })) return 'It could never do anything: two of its cards cannot both be so.';
+  if (game.pastimes.get(draft.when.p)?.signals[draft.when.key]?.once && draft.dos.some((d) => isLeave(d) && d.args.long !== 'now'))
+    return 'This comes once, and then waits. It can be left be for the moment and no longer, or nobody would ask about it again.';
   if (lostCards(game, life, draft).length > 0) return 'One of its cards goes on about something that is not here.';
   if (draft.id !== undefined) return '';
   for (const card of draft.dos) {

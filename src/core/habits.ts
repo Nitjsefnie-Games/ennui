@@ -2,11 +2,20 @@ import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, S
 
 /** What belongs to no pastime, but to how habits stand to each other. It never opens, has no state, and a hand does none of it. */
 export const MIND = 'mind';
+const LONG = { now: 'just now', back: 'until somebody is back' };
 export const mindful: Pastime = {
   id: MIND, no: 0, name: 'Nothing', v: 1, begin: () => ({}), beat: () => 3600, signals: {}, senses: {}, tales: {},
-  // Whoever does this has settled what was called: no habit after it is asked.
-  deeds: { leave: { say: 'leave it be', can: () => true, act: () => true } },
+  // Whoever does this has settled what was called: no habit after it is asked. The core does it, see `leaveBe` in game.ts.
+  deeds: {
+    leave: {
+      say: 'leave it be {long}', called: ({ long }) => `leave it be${long === 'back' ? ` ${LONG.back}` : ''}`,
+      slots: [{ name: 'long', options: () => Object.entries(LONG).map(([value, say]) => ({ value, say })) }],
+      can: () => true, act: () => true,
+    },
+  },
 };
+/** Whether there is any leaving it be: until somebody is back means nothing to whoever is there. */
+export const canLeave = (c: DoCard, { now, here }: { now: Tick; here: Tick }): boolean => c.args.long !== 'back' || now > here;
 export const isLeave = (c: Pick<DoCard, 'p' | 'key'>): boolean => c.p === MIND && c.key === 'leave';
 export const leaves = (h: Pick<Habit, 'dos'>): boolean => h.dos.some(isLeave);
 /** The pastime a habit is for: where it does something, or where it leaves something be. */

@@ -16,6 +16,8 @@ export interface Option {
 export interface SignalSpec {
   /** Completes "When …". */
   say: string;
+  /** It comes once and then waits for an answer, so it can be left be for the moment and no longer: nobody would ask about it again. */
+  once?: true;
 }
 
 export interface SenseSpec<S> {
@@ -328,8 +330,9 @@ export interface Call {
   card: number;
   /** What the if-card that stopped it saw. */
   saw?: Value;
-  /** It was not asked at all: this habit had its turn before, and left it be. */
+  /** It was not asked at all: this habit had left it be, and had done so until somebody is back if `back`. */
   by?: number;
+  back?: true;
 }
 
 export interface Habit {
@@ -350,6 +353,14 @@ export interface Habit {
   calls: Call[];
   /** Second nature: it takes no room in the mind, and cannot be changed until it is broken. */
   nature?: true;
+}
+
+/** Something that has been left be until somebody is back: until then no habit is asked about it again. */
+export interface Hush extends WhenCard {
+  subject: string;
+  at: Tick;
+  /** The habit that left it be. It holds for as long as that one stands as it did. */
+  by: number;
 }
 
 export interface Tale {
@@ -417,6 +428,8 @@ export interface Life {
   pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown; left?: true }>;
   habits: Habit[];
   nextHabit: number;
+  /** What is left be until somebody is back. */
+  quiet: Hush[];
   firsts: Record<string, Tick>;
   wonder: number;
   ennui: number;

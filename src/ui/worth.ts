@@ -34,7 +34,7 @@ export interface Asked {
   none?: { card: number; n: number };
   /** The deed that was done and did no good most often, and how often. */
   vain?: { card: number; n: number };
-  /** Who most often left it be before its turn came, and how often anybody did. Then it was not asked. */
+  /** Who most often had left it be, itself perhaps, and how often anybody had. Then it was not asked. */
   by?: { h: Habit; n: number };
 }
 /** One habit done another way: the cards it has then. */
@@ -189,7 +189,7 @@ const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times
 
 /** What was asked of a habit, which card held it back, and why. `habit` is as it was then. */
 export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, none, vain, by }: Asked, why?: Reasons): string {
-  const before = by && `“${nameIn(game, life, by.h)}” left it be before its turn came`;
+  const before = by && (by.h.id === habit.id ? 'it had left it be itself' : `“${nameIn(game, life, by.h)}” had left it be`);
   if (n === 0) return before ? `It was not asked while you were gone. ${capital(times(by.n))}, ${before}.` : 'Nothing asked it for anything while you were gone.';
   const said = [`It was asked ${times(n)}, and ${onlyLeaves(habit) ? 'left it be' : 'did something'} ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
   if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
@@ -201,7 +201,7 @@ export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, n
 }
 /** The same, short enough for a list. */
 export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, held, none, vain, by }: Asked): string {
-  const before = by ? `“${nameIn(game, life, by.h)}” left it be before its turn, ${times(by.n)}.` : '';
+  const before = !by ? '' : by.h.id === habit.id ? `Then it let it be, ${times(by.n)}.` : `“${nameIn(game, life, by.h)}” had left it be, ${times(by.n)}.`;
   if (n === 0) return before || 'Never asked.';
   const idle = vain ? ` ${vain.n === did ? (did === 1 ? 'It did no good' : 'None of them did any good') : `${capital(times(vain.n))} for nothing`}.` : '';
   const why = held && held.n >= (none?.n ?? 0) ? `“${sayCard(game, life, habit, held.card)}” held it back` : none && 'the rest found nobody and nothing';

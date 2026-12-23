@@ -132,7 +132,7 @@ export const children: Twist<Children> = {
     return away ? SLOW : BEAT;
   },
 
-  signals: { born: { say: 'a habit has had a child' }, awake: { say: 'a child has lain awake' } },
+  signals: { born: { say: 'a habit has had a child' }, awake: { say: 'a child has lain awake', once: true } },
   senses: {
     what: {
       say: 'what the child does differently', read: (s, ctx) => s.young.find((y) => `h${y.parent}` === ctx.subject)?.what ?? 'other',
