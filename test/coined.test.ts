@@ -3,14 +3,16 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
-import { sayCarved } from '../src/pastimes/cipher/below.ts';
+import { belowTales, sayCarved } from '../src/pastimes/cipher/below.ts';
+import { cutTales } from '../src/pastimes/cipher/chisel.ts';
+import { tales } from '../src/pastimes/cipher/tales.ts';
 import { goodFor, type Carved } from '../src/pastimes/cipher/carved.ts';
 import { ROOM_FOR, sayWant } from '../src/pastimes/cipher/coined.ts';
 import { hint } from '../src/pastimes/cipher/hint.ts';
 import { VERBS } from '../src/pastimes/cipher/made.ts';
 import { cipher, reading, sayReading, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { clause, isMade, makeTongue, parse, partsOf, sayOut, shapeOf, signOf, wordOf, wordsOf, type Clause, type Made, type Tongue, type Word } from '../src/pastimes/cipher/tongue.ts';
-import { WANTS } from '../src/pastimes/cipher/words.ts';
+import { coinedTales, WANTS } from '../src/pastimes/cipher/words.ts';
 import { YARD } from '../src/pastimes/cipher/yard.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -44,13 +46,17 @@ const old = (): Life => {
   const { life } = read(readFileSync(new URL('./saves/v12-pastime-7.json', import.meta.url), 'utf8'), game.pastimes);
   return altered({ ...life, habits: life.habits.map((h) => ({ ...h, on: h.when.p !== 'cipher' && !h.dos.some((d) => d.p === 'cipher') })) }, (s) => { everybody(s); s.nails = []; });
 };
-/** The same on the day after, with the first of these words said. */
-const second = (): Life => {
-  let life = pass(altered(away(pass(old(), 30), NIGHT), everybody), 6);
-  expect(told(life)).toContain('word-first');
-  life = does(altered(life, everybody), 'say');
-  return life;
+/** The same on the day after. What had been wished for lies there first, and then the first of these words. */
+const morning = (): Life => {
+  let life = altered(away(pass(old(), 30), NIGHT), everybody);
+  for (let i = 0; i < 20 && !told(life).includes('joined'); i++) {
+    if (of(life).bed?.mine) life = does(life, 'say');
+    life = pass(altered(life, everybody), 3);
+  }
+  expect(told(life)).toContain('joined');
+  return altered(life, everybody);
 };
+const second = (): Life => does(morning(), 'say');
 /** Goes on until something is asked for. */
 const wanted = (life: Life): Life => {
   for (let i = 0; i < 100 && !of(life).coined.want; i++) life = pass(altered(life, everybody), 3);
@@ -262,6 +268,8 @@ test('of each line it is said below what it will do there', () => {
   expect(good(clause('water', 'grow'), clause('water', 'shrink'))).toBe('tames');
   expect(good(clause('stone', 'come'), clause('bird', 'go', '', { not: true }))).toBe('stay');
   expect(good(clause('bird', 'grow'), clause('tree', 'fall'))).toBe('none');
+  // A word that is made of two is worth what the two of them do.
+  expect(good(clause('cat', 'come'), clause('bird', 'shrink+go'))).toBe('harm');
   expect(sayCarved({ when: clause('bird', 'grow'), then: clause('tree', 'grow'), also: clause('bird', 'shrink') })).toBe('Each time the bird grows, let the tree grow. Let the bird shrink.');
 });
 
@@ -269,4 +277,59 @@ test('whoever has read out a stone that was an order is told in the morning that
   const s = of(old());
   s.nails = [{ id: 1, row: wordsOf(clause('fire', 'go', '', { not: true }), s.tongue).map((w) => signOf(s.tongue, w)), says: { all: [clause('fire', 'go', '', { not: true })], stray: [] }, n: 0 }];
   expect(cipher.stands!.say(s, { 'nail 1': '' })).toBe('said “Let the fire not go” aloud, and it hangs on a nail now');
+});
+
+test('no two things that are told have the same name', () => {
+  const names = [tales, cutTales, belowTales, coinedTales].flatMap((x) => Object.keys(x));
+  expect(names.filter((x, i) => names.indexOf(x) !== i)).toEqual([]);
+});
+
+test('what somebody had wished for before they left lies there when they come back, and nobody has said it', () => {
+  // What had been asked for in a save from before that is a wish as well.
+  const start = pass(old(), 24);
+  expect(of(start).bed).toMatchObject({ mine: true, news: true });
+  const row = of(start).bed!.mind;
+  const { habits } = read(readFileSync(new URL('./saves/v12-pastime-7.json', import.meta.url), 'utf8'), game.pastimes).life;
+  const night = away({ ...start, habits }, NIGHT);
+  expect(of(night).book.some((e) => e.row.join(' ') === row)).toBe(false);
+  expect(told(night)).not.toContain('true');
+  const back = pass(altered(night, everybody), 12);
+  expect(of(back).bed).toMatchObject({ mine: true, mind: row });
+  expect(now(does(altered(back, everybody), 'say'))).toContain('true');
+});
+
+test('a wish that there is an order against is told as that', () => {
+  const law = clause('cat', 'sing', '', { not: true });
+  const barred = altered(pass(old(), 24), (s) => { everybody(s); s.nails = [{ id: 1, row: wordsOf(law, s.tongue).map((w) => signOf(s.tongue, w)), says: { all: [law], stray: [] }, n: 0 }]; });
+  expect(now(does(barred, 'say'))).toContain('wish-barred');
+});
+
+test('whoever sends the first of the new words back is asked for others all the same', () => {
+  expect(of(does(morning(), 'back')).coined.step).toBe(2);
+});
+
+test('no new word is among those for a slip', () => {
+  let life = say(altered(ask(third(), 'moon', 'fire'), everybody), clause('moon+fire', 'come'));
+  life = does(life, 'speak', row(life, ...wordsOf(clause('cat', 'sleep+sing'), of(life).tongue), 'then', ...wordsOf(clause('door', 'go'), of(life).tongue)));
+  expect(of(life).seen.filter((w) => w.includes('+'))).toEqual([]);
+});
+
+test('a line of the wall that forbids something takes no nail, and forbids it from the first time it is called for', () => {
+  const lines: Carved[] = [{ id: 1, name: 'one', when: clause('cat', 'come'), then: clause('bird', 'go', '', { not: true }) }];
+  const life = altered(old(), (s) => {
+    cipher.memories!.take(s, { kind: 'thing', key: 'wall', say: '', data: { lines } }, { before: [] } as never);
+    s.lines = [s.wall.findIndex((l) => l.name === 'one')];
+  });
+  expect(of(say(life, clause('bird', 'go'))).yard.bird.n).toBe(0);
+  const law = say(life, clause('cat', 'come'));
+  expect(of(law).nails).toEqual([]);
+  expect(of(say(law, clause('bird', 'go'))).yard.bird.n).toBe(1);
+  expect(of(say(does(law, 'heed', { line: String(of(law).lines[0]) }), clause('bird', 'go'))).yard.bird.n).toBe(0);
+});
+
+test('whoever plays it has the wall read to its end although something calls them all the time', () => {
+  const life = altered(old(), (s) => { s.door = false; });
+  const moves = Array.from({ length: 60 }, (_, i) => hint.play(of(life), { ...game.look({ ...life, now: life.now + i }, 'cipher') }, { key: 'gone', subject: 'cat' })?.key);
+  expect(moves).toContain('obey');
+  expect(moves).toContain('speak');
 });

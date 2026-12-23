@@ -50,7 +50,7 @@ export function belowPage(s: Cipher, life: Life, host: Host, laid: Laid, redraw:
   const { signs } = s.tongue;
   const mine = lines.map((l) => {
     const now = life.habits.find((x) => x.id === l.id);
-    const old = !now ? ' It is gone up there by now.' : now.name !== l.name || sayCarved(inFewWords(now)) !== sayCarved(l) ? ' You have written it anew since.' : '';
+    const old = !now ? ' It is gone up there by now.' : now.name !== l.name || (l.at !== undefined && now.made > l.at) ? ' You have written it anew since.' : '';
     return h('div', { class: 'groove' }, h('p', {}, h('b', {}, l.name), h('span', { class: 'read' }, sayCarved(l)), h('small', {}, `${HEAPS[goodFor(l)][1]}${old}`)),
       h('button', { 'data-at': `spare-${l.id}`, 'aria-label': `Have “${l.name}” rubbed out`, onclick: () => host.deed('spare', { habit: `h${l.id}` }) }, 'Rub out'));
   });

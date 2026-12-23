@@ -176,6 +176,8 @@ export const cipherView: View = {
 
     function ownPage(s: Cipher): HTMLElement {
       row = row.filter((x) => s.signs.includes(x));
+      // While somebody waits for a word there is nothing to press for the other.
+      if (sayWant(s) !== '') writing = false;
       if (s.step <= from('water')) return h('section', { class: 'page own-page', 'aria-label': 'Your words' }, h('p', { class: 'note' }, 'You do not know enough of it yet to say anything yourself.'));
       const say = () => {
         host.deed('speak', { who: `=${row.join(' ')}`, does: 'name', whom: 'none' });
