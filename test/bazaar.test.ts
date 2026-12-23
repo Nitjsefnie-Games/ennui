@@ -444,7 +444,7 @@ const go = (life: Life, long: string) => game.step(life, { do: 'deed', p: 'bazaa
 /** Two people sitting beside the table for a clock, who get up after so many rounds. */
 const stools = (a: number, b: number, ennui: number, change: (s: Bazaar) => void = () => {}): Life => {
   const life = table(['egg', 'cake'], (s) => {
-    s.sale = { lot: 'clock', round: 0, paid: 0, at: 0, asked: false, rivals: [a, b].map((last, i) => ({ id: 70 + i, name: ['Torv', 'Mr Pym'][i]!, road: i ? 'town' : 'hills', trait: '', last, sign: 'calm', line: 0 })) };
+    s.sale = { lot: 'clock', round: 0, paid: 0, skips: 0, at: 0, asked: false, rivals: [a, b].map((last, i) => ({ id: 70 + i, name: ['Torv', 'Mr Pym'][i]!, road: i ? 'town' : 'hills', trait: '', last, sign: 'calm', line: 0 })) };
     change(s);
   });
   life.ennui = ennui;

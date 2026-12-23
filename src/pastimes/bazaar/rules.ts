@@ -1285,11 +1285,11 @@ export const bazaar: Pastime<Bazaar> = {
     },
     lot: {
       say: 'what there is for sitting', read: (s) => s.sale?.lot ?? 'nothing',
-      show: (v) => LOTS[v as Lot]?.say ?? 'nothing', options: () => lots,
+      show: (v) => LOTS[v as Lot]?.say ?? 'nothing', options: lots,
     },
     nail: {
       say: 'what hangs over the table', read: (s) => lotOf(s) ?? 'nothing',
-      show: (v) => LOTS[v as Lot]?.say ?? 'nothing', options: () => [{ value: 'nothing', say: 'nothing' }, ...lots],
+      show: (v) => LOTS[v as Lot]?.say ?? 'nothing', options: (s) => [{ value: 'nothing', say: 'nothing' }, ...lots(s)],
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
     ...Object.fromEntries(KINDS.map((k) => [`n-${k}`, {
