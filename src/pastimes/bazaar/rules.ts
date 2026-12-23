@@ -5,7 +5,7 @@ import {
 import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Over } from './over.ts';
 import { tales } from './tales.ts';
 
-/** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded. */
+/** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded and not looked at. */
 const BEAT = 4;
 const LONG = 150;
 const IDLE = 30;
@@ -918,6 +918,7 @@ export const bazaar: Pastime<Bazaar> = {
     return s;
   },
 
+  beats: { looked: BEAT, folded: FOLDED },
   beat(s, ctx) {
     // Beats stay short while time runs long, so that the first touch after an absence is felt at once.
     const away = !ctx.folded && ctx.now - ctx.here > HOUR;
@@ -966,7 +967,7 @@ export const bazaar: Pastime<Bazaar> = {
       ctx.signal('sits', `s${x.id}`);
     }
     ready(s, ctx);
-    return ctx.folded ? FOLDED : away ? IDLE : BEAT;
+    return ctx.folded && !ctx.looked ? FOLDED : away ? IDLE : BEAT;
   },
 
   memories: {
