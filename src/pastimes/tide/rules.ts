@@ -1,6 +1,9 @@
 import type { Args, Ctx, DeedSpec, Option, Part, Pastime, Touch, Value } from '../../core/types.ts';
+import { attend, newVoice, type Voice } from '../tongue.ts';
+import * as so from './occasion.ts';
 import { tales } from './tales.ts';
-import { ahead, deeds as told, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
+import { ahead, deeds as marching, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
+import { tell, told } from './tongue.ts';
 import { base, carve, flow, lay, N, run, SEA, TIDE, W, type Land } from './water.ts';
 
 export { TIDE };
@@ -18,13 +21,13 @@ const LOOKING = 60;
 /** Tides for which the story goes on with nobody there. */
 const UNSEEN = 1;
 const LOW = 120;
-const HIGH = [225, 225, 205, 225, 225, 252, 225] as const;
+export const HIGH = [225, 225, 205, 225, 225, 252, 225] as const;
 /** As high as it can. */
 const TALL = 270;
 /** A spadeful, and how many of them the bucket holds. */
 const LOAD = 60;
 export const ROOM = 6;
-const STEADY = 20;
+export const STEADY = 20;
 const FLOOD = 24;
 /** Tides in a year of the river, and how much more or less of it there is at the height of either. */
 const YEAR = 136;
@@ -129,6 +132,15 @@ export interface Tide extends Land {
   runs: number;
   /** Who crosses the shore in a later life. */
   march: March | null;
+  voice: Voice;
+  /** What the shore remembers of those who have gone. */
+  past: Partial<Record<Kind, so.Past>>;
+  /** Where the river came in before it moved over, the last place first. */
+  beds: number[];
+  /** What each of those who came ashore was answered the last time, or `none`. */
+  did: Record<string, string>;
+  /** Where somebody last dug, at which moment, and whether that was a habit. */
+  dug: { at: number; t: number; habit: boolean };
 }
 
 const EVERY = Array.from({ length: N }, (_, i) => i);
@@ -136,7 +148,7 @@ const LAND = EVERY.filter((i) => i < SEA);
 const NEAR: readonly (readonly number[])[] = EVERY.map((i) =>
   [i + W, i % W > 0 ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W].filter((j) => j >= 0 && j < N));
 const row = (i: number) => Math.floor(i / W);
-const close = (a: number, b: number) => a >= 0 && b >= 0 && Math.abs((a % W) - (b % W)) <= 1 && Math.abs(row(a) - row(b)) <= 1;
+export const close = (a: number, b: number) => a >= 0 && b >= 0 && Math.abs((a % W) - (b % W)) <= 1 && Math.abs(row(a) - row(b)) <= 1;
 export const tideNo = (s: Tide): number => Math.floor(s.t / TIDE);
 
 /** How high the sea stands. */
@@ -224,7 +236,7 @@ const best = (cells: readonly number[], score: (i: number) => number): number =>
   return at;
 };
 const dry = (s: Land, i: number) => s.water[i]! <= 2;
-const fresh = (s: Tide, i: number) => s.salt[i] === 0;
+export const fresh = (s: Tide, i: number) => s.salt[i] === 0;
 const pool = (s: Tide, i: number) => s.water[i]! >= 25 && fresh(s, i) && rush(s, i) < 12;
 
 /** What a habit can call a place. A place is what it is, so its name goes with it when the water moves it. */
@@ -428,7 +440,7 @@ const here = (ctx: Ctx) => ctx.folded || ctx.now - ctx.here <= ALONE;
 function show(s: Tide, ctx: Ctx, what: string) {
   if (here(ctx)) return reveal(s, ctx, what);
   s.waits = what;
-  ctx.tell('waits', 15);
+  tell(s, ctx, 'waits', 15);
   ctx.signal('waits');
 }
 
@@ -439,13 +451,15 @@ function reveal(s: Tide, ctx: Ctx, what: string) {
     s.choice = what;
     s.until = tideNo(s) + CHOOSING;
     s.spot = CHOICES[what]![0] * W + 3 + ctx.roll(50, 5);
-    return s.again ? ctx.tell('again', 14, { what: CALLED[what]! }) : ctx.tell(`odd-${what}`, 14, { it: afloat(s) });
+    if (s.again) tell(s, ctx, 'again', 14, { what: CALLED[what]!, key: `${what} ${s.did[what] ?? ''}` });
+    else ctx.tell(`odd-${what}`, 14, { it: afloat(s) });
+    return;
   }
   const kind = what as Kind;
   // It came for something, and that has to be there still.
   const spot = seek(s, ctx, kind, road(s));
   if (spot >= 0) return settleIn(s, ctx, kind, spot);
-  ctx.tell('gave-up', 12);
+  tell(s, ctx, 'gave-up', 12);
 }
 
 function settleIn(s: Tide, ctx: Ctx, kind: Kind, spot: number) {
@@ -466,22 +480,27 @@ function settleIn(s: Tide, ctx: Ctx, kind: Kind, spot: number) {
     named(s, ctx, '@hut');
     s.hut = spot;
   }
-  ctx.tell(again ? `back-${kind}` : kind, again ? (kind === 'folk' ? 11 : 7) : 14, { who: name });
+  if (again) tell(s, ctx, `back-${kind}`, kind === 'folk' ? 11 : 7, { who: name }, undefined, () => so.back(s, ctx, kind, spot, settler?.id ?? 0));
+  else ctx.tell(kind, 14, { who: name });
   ctx.signal('came', `c${spot}`);
 }
 
-/** Leaves. What drove it away may have been told already. */
-function goes(s: Tide, ctx: Ctx, kind: Kind, told = false) {
+/** What somebody has to have done. */
+const BY_HAND: readonly so.Why[] = ['dug', 'heaped', 'bell', 'door', 'stone', 'shout', 'fetch'];
+/** Leaves. What drove it away may be `known` already. */
+function goes(s: Tide, ctx: Ctx, kind: Kind, why: so.Why, known = false) {
   const d = s.folk[kind];
   if (!d) return;
   delete s.folk[kind];
   s.away[kind] = tideNo(s);
+  const n = s.past[kind]?.n;
+  s.past[kind] = { why, hand: ctx.habit === 0 && BY_HAND.includes(why), at: d.at, high: s.ground[d.at]!, id: d.id, n: { ...n, [why]: (n?.[why] ?? 0) + 1 } };
   if (kind === 'otter' && s.raft !== '') {
     // It has no pockets. What it had turns up in the mud again.
     s.found = s.found.filter((x) => x !== s.raft);
     s.raft = '';
   }
-  if (!told) ctx.tell(`left-${kind}`, 8, { who: d.name });
+  if (!known) tell(s, ctx, `left-${kind}`, 8, { who: d.name }, undefined, () => so.going(s, kind, d));
   ctx.signal('gone', `c${d.at}`);
 }
 
@@ -507,7 +526,7 @@ const CHOICES: Readonly<Record<string, readonly [number, Way, Way]>> = {
   boat: [9, { key: 'moor', say: 'leave it where it is', act: (s) => change(s, [s.spot - 1, s.spot, s.spot + 1], 110) },
     { key: 'launch', say: 'push it off again', act: (s) => change(s, [s.spot, s.spot + W, s.spot + 2 * W], -60) }],
   geese: [8, { key: 'graze', say: 'let them eat', act: (s) => { for (const i of LAND) s.reeds[i] = damp(s, i) ? 1 : 0; } },
-    { key: 'shout', say: 'run at them, shouting', act: (s, ctx) => { for (const kind of ['heron', 'crab', 'otter'] as const) goes(s, ctx, kind, true); } }],
+    { key: 'shout', say: 'run at them, shouting', act: (s, ctx) => { for (const kind of ['heron', 'crab', 'otter'] as const) goes(s, ctx, kind, 'shout', true); } }],
   egg: [10, { key: 'cover', say: 'cover it up with sand', act: (s) => change(s, [s.spot], 150) },
     { key: 'carry', say: 'carry it up to the reeds', act(s) {
       change(s, [s.spot], -70);
@@ -528,7 +547,7 @@ const CHOICES: Readonly<Record<string, readonly [number, Way, Way]>> = {
     s.raft = afloat(s);
     if (s.raft !== '') s[s.raft] = NONE;
   } },
-    { key: 'fetch', say: 'go in after it', act: (s, ctx) => { for (const kind of ['otter', 'heron'] as const) goes(s, ctx, kind, true); } }],
+    { key: 'fetch', say: 'go in after it', act: (s, ctx) => { for (const kind of ['otter', 'heron'] as const) goes(s, ctx, kind, 'fetch', true); } }],
   storm: [12, { key: 'indoors', say: 'go indoors', act: (s) => { for (const i of LAND) if (!fresh(s, i)) lay(s, i, (base(i) - s.ground[i]!) >> 1); } },
     { key: 'wall', say: 'heap up everything you can', act(s) {
       change(s, EVERY.filter((i) => row(i) === 9 && s.water[i]! < 12), 70);
@@ -548,6 +567,7 @@ const CHOOSING = 2;
 const DUE = [11, 14, 17, 999, 999, 999, 999, 999, 999, 999];
 
 function choose(s: Tide, ctx: Ctx, way: Way) {
+  s.did[s.choice] = way.key;
   way.act(s, ctx);
   s.news = s.story;
   // Some answers have only begun.
@@ -609,7 +629,7 @@ function grow(s: Tide, ctx: Ctx) {
     if (r > 0 && s.reeds[i] === 0) lay(s, i, 10);
   }
   const thick = s.reeds.filter((r) => r >= 3).length;
-  if (thick >= 80 && !s.over) ctx.tell('overgrown', 11);
+  if (thick >= 80 && !s.over) tell(s, ctx, 'overgrown', 11);
   s.over = thick >= (s.over ? 60 : 80);
   if (!sown || s.names.includes('@reeds')) return;
   named(s, ctx, '@reeds');
@@ -628,18 +648,18 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
     const bank = s.banks.find((b) => dry(s, b.at))?.at;
     if (heron) {
       if (ctx.first('rule', 'eats-crab')) ctx.tell('eats-crab', 10);
-      goes(s, ctx, 'crab', true);
+      goes(s, ctx, 'crab', 'eaten', true);
     } else if (bank !== undefined && n % 2 === 0) {
       lay(s, bank, -30);
       s.folk.crab!.at = bank;
-      ctx.tell('burrow', 3);
+      tell(s, ctx, 'burrow', 3, {}, undefined, () => so.others(s));
     }
   }
   if (settled('eel')) {
     if (heron && way.some((i) => close(i, heron.at)) && ctx.roll(61, 3) === 0) {
       ctx.first('rule', 'eats-eel');
-      ctx.tell('eats-eel', 7);
-      goes(s, ctx, 'eel', true);
+      tell(s, ctx, 'eats-eel', 7, {}, undefined, () => so.others(s));
+      goes(s, ctx, 'eel', 'eaten', true);
     } else {
       lay(s, bar(s, way), -40);
       s.folk.eel!.at = way[ctx.roll(62, way.length)]!;
@@ -653,15 +673,15 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
       lay(s, i, LOAD + 30);
       s.reeds[from] = Math.max(0, s.reeds[from]! - 5);
       s.reeds[i] = 2;
+      tell(s, ctx, 'dams', 4, {}, undefined, () => so.dams(s, i, beaver.at));
       beaver.at = i;
-      ctx.tell('dams', 4);
       ctx.signal('dammed', `c${i}`);
     }
   }
   const hut = settled('folk');
   if (hut && hut.id > 0 && !ctx.world('people', [] as readonly { id: number }[]).some((p) => p.id === hut.id)) {
-    ctx.tell('hut-died', 13, { who: hut.name });
-    goes(s, ctx, 'folk', true);
+    tell(s, ctx, 'hut-died', 13, { who: hut.name });
+    goes(s, ctx, 'folk', 'died', true);
     return;
   }
   if (hut && (n - hut.since) % 3 === 0) {
@@ -672,8 +692,8 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
   const swan = settled('swan');
   if (swan && n - swan.since === 6) {
     ctx.first('rule', 'hatched');
-    ctx.tell('hatched', 9);
-  } else if (swan && n - swan.since > 10) goes(s, ctx, 'swan');
+    tell(s, ctx, 'hatched', 9, {}, undefined, () => ({ ...so.others(s), ...(s.past.swan?.n.drowned && { drowned: 1 }) }));
+  } else if (swan && n - swan.since > 10) goes(s, ctx, 'swan', 'done');
   const otter = settled('otter');
   if (otter && n - otter.since >= 2 && !s.odd.includes('raft') && afloat(s) !== '' && s.choice === '' && s.waits === '') {
     s.odd.push('raft');
@@ -691,7 +711,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
       lay(s, from, -50);
       lay(s, to, 50);
       otter.at = to;
-      ctx.tell('slide', 3);
+      tell(s, ctx, 'slide', 3, {}, undefined, () => so.others(s));
     }
   }
   if (Object.keys(s.folk).length >= 4 && ctx.first('rule', 'company')) ctx.tell('company', 11);
@@ -704,7 +724,7 @@ function visitors(s: Tide, ctx: Ctx, way: readonly number[]) {
     const want = WANT[kind];
     if (d) {
       d.sour = want.stay(s, d, way) ? 0 : d.sour + 1;
-      if (d.sour >= 2) goes(s, ctx, kind);
+      if (d.sour >= 2) goes(s, ctx, kind, 'place');
       continue;
     }
     if (s.story < want.from) continue;
@@ -735,7 +755,7 @@ function surfaces(s: Tide, ctx: Ctx) {
   if (sand.length === 0) return;
   s.glint = next[0];
   s.lies = sand[ctx.roll(63, sand.length)]!;
-  ctx.tell('glint', 5);
+  tell(s, ctx, 'glint', 5);
   ctx.signal('glint', `c${s.lies}`);
 }
 
@@ -811,7 +831,7 @@ function scribes(s: Tide, ctx: Ctx, i: number, dug: boolean) {
     if (s.stirred === tideNo(s)) return;
     s.stirred = tideNo(s);
     ctx.first('failure', 'smudge');
-    ctx.tell('smudge', 8);
+    tell(s, ctx, 'smudge', 8);
     return;
   }
   const [to, from] = dug ? [s.along, s.across] : [s.across, s.along];
@@ -842,12 +862,12 @@ function ends(s: Tide, ctx: Ctx, which: 'along' | 'across') {
 
 /** Near enough for a heron to have noticed. */
 const beside = (i: number, at: number): boolean => Math.abs((i % W) - (at % W)) <= 2 && Math.abs(row(i) - row(at)) <= 2;
-function stir(s: Tide, ctx: Ctx, i: number) {
+function stir(s: Tide, ctx: Ctx, i: number, why: so.Why) {
   const heron = s.folk.heron;
   if (!heron || !beside(i, heron.at)) return;
   ctx.first('failure', 'startled');
-  ctx.tell('startled', 9);
-  goes(s, ctx, 'heron', true);
+  tell(s, ctx, 'startled', 9, {}, undefined, () => so.disturbed(s, ctx, heron, why));
+  goes(s, ctx, 'heron', why, true);
 }
 
 /** Tides of being dug at in the same place by the same card before the shore is used to it. */
@@ -867,7 +887,7 @@ function learns(s: Tide, ctx: Ctx, way: readonly number[]) {
   s.runs = Math.min(s.runs, USED + 7);
   if (s.runs === USED) {
     ctx.first('failure', 'used');
-    ctx.tell('used', 12, { at: WHERE[s.rule.slice(s.rule.indexOf('|') + 1)]?.say ?? 'there' });
+    tell(s, ctx, 'used', 12, { at: WHERE[s.rule.slice(s.rule.indexOf('|') + 1)]?.say ?? 'there' });
   }
   for (const i of way) if (i >= 2 * W) lay(s, i, 4);
   // And it heaps the bar up across the river, higher than the habit left it.
@@ -881,11 +901,12 @@ function ebb(s: Tide, ctx: Ctx) {
   if (here(ctx)) s.seen = s.story;
   for (const i of LAND) lay(s, i, Math.trunc((base(i) - s.ground[i]!) / 40));
   if (n % 10 === 9) {
+    s.beds = [s.spring, ...s.beds].slice(0, 2);
     s.spring += s.spring <= 3 ? 1 : s.spring >= 8 ? -1 : ctx.roll(64, 2) * 2 - 1;
-    ctx.tell('moved', 9);
+    tell(s, ctx, 'moved', 9, {}, undefined, () => so.moved(s));
   }
-  if (n % YEAR === YEAR / 8) ctx.tell('broad', 6);
-  if (n % YEAR === (YEAR * 5) / 8) ctx.tell('thin', 6);
+  if (n % YEAR === YEAR / 8) tell(s, ctx, 'broad', 6);
+  if (n % YEAR === (YEAR * 5) / 8) tell(s, ctx, 'thin', 6);
   if (n > s.rain) s.rain = n + 6 + ctx.roll(65, 5);
   const way = road(s);
   learns(s, ctx, way);
@@ -895,19 +916,19 @@ function ebb(s: Tide, ctx: Ctx) {
   const choked = way.some((x) => x >= W && x < SEA && s.water[x]! === 0);
   if (choked && s.story > 1 && !s.choked) {
     ctx.first('failure', 'choked');
-    ctx.tell('choked', 6, {}, 'turn');
+    tell(s, ctx, 'choked', 6, {}, 'turn', () => ({ ...so.others(s), ...(used(s) && { used: 1 }) }));
   }
   if (choked && s.story > 1) ctx.signal('choked', `c${i}`);
   s.choked = choked;
   if (n === s.rain) {
     named(s, ctx, '@quick');
     ctx.first('sense', 'river');
-    ctx.tell('spate', 6);
+    tell(s, ctx, 'spate', 6, {}, undefined, () => so.weather(s, ctx));
     ctx.signal('spate');
   }
   if (n % HIGH.length === 5) {
     ctx.first('sense', 'next');
-    ctx.tell('big', 5);
+    tell(s, ctx, 'big', 5, {}, undefined, () => so.weather(s, ctx));
   }
   if (s.story === 2) named(s, ctx, '@high');
   grow(s, ctx);
@@ -915,7 +936,8 @@ function ebb(s: Tide, ctx: Ctx) {
   if (!here(ctx)) oddTide(s, ctx);
   visitors(s, ctx, way);
   if (s.choice !== '' && n >= s.until) {
-    ctx.tell('lapsed', 8, { what: CALLED[s.choice]! });
+    tell(s, ctx, 'lapsed', 8, { what: CALLED[s.choice]!, key: s.path > 0 ? 'begun' : s.choice, it: afloat(s) });
+    s.did[s.choice] = 'none';
     CHOICES[s.choice]![1].act(s, ctx);
     s.choice = '';
     s.path = 0;
@@ -935,7 +957,7 @@ function flood(s: Tide, ctx: Ctx) {
   ctx.signal('full');
   if (n + 1 === s.rain) {
     named(s, ctx, '@low');
-    ctx.tell('rain', 5);
+    tell(s, ctx, 'rain', 5, {}, undefined, () => so.weather(s, ctx));
     ctx.signal('rain');
   }
   islands(s, ctx);
@@ -975,7 +997,7 @@ function islands(s: Tide, ctx: Ctx) {
   if (most.includes(s.isle)) return;
   s.isle = most.length > 0 ? most.reduce((a, b) => (s.ground[b]! > s.ground[a]! ? b : a)) : NONE;
   if (s.isle < 0 || s.story < 3) return;
-  ctx.tell('isle', s.names.includes('@isle') ? 4 : 9);
+  tell(s, ctx, 'isle', s.names.includes('@isle') ? 4 : 9, {}, undefined, () => so.island(s));
   named(s, ctx, '@isle');
   ctx.signal('isle', `c${s.isle}`);
 }
@@ -993,7 +1015,7 @@ function leans(s: Tide, ctx: Ctx) {
     named(s, ctx, '@break');
     ctx.first('failure', 'broke');
     ctx.first('sense', 'depth');
-    ctx.tell('broke', 6, {}, 'rain');
+    tell(s, ctx, 'broke', 6, {}, 'rain', () => so.broke(s, b.at, b.t));
     ctx.signal('broke', `c${b.at}`);
   }
   const { swan, folk } = s.folk;
@@ -1001,8 +1023,8 @@ function leans(s: Tide, ctx: Ctx) {
     const rim = Math.max(...NEAR[swan.at]!.map((j) => (s.water[j]! > 2 ? s.ground[j]! + s.water[j]! : 0)));
     if (s.water[swan.at]! > 6) {
       ctx.first('failure', 'drowned');
-      ctx.tell('drowned', 12, {}, 'nest');
-      goes(s, ctx, 'swan', true);
+      tell(s, ctx, 'drowned', 12, {}, 'nest', () => so.nest(s, swan));
+      goes(s, ctx, 'swan', 'drowned', true);
     } else if (rim > s.ground[swan.at]! - 45 && s.warned !== tideNo(s)) {
       s.warned = tideNo(s);
       ctx.signal('nest', `c${swan.at}`);
@@ -1010,8 +1032,8 @@ function leans(s: Tide, ctx: Ctx) {
   }
   if (folk && s.water[folk.at]! > 8) {
     ctx.first('failure', 'hut-wet');
-    ctx.tell('hut-wet', 11, { who: folk.name }, 'rain');
-    goes(s, ctx, 'folk', true);
+    tell(s, ctx, 'hut-wet', 11, { who: folk.name }, 'rain');
+    goes(s, ctx, 'folk', 'drowned', true);
   }
   if (s.bell >= 0) {
     const wet = s.water[s.bell]! >= 8;
@@ -1020,7 +1042,7 @@ function leans(s: Tide, ctx: Ctx) {
     if (s.water[s.bell]! > 50 && rush(s, s.bell) > 34) {
       const to = NEAR[s.bell]!.reduce((a, b) => (s.ground[b]! + s.water[b]! < s.ground[a]! + s.water[a]! ? b : a));
       if (to < SEA) s.bell = to;
-      ctx.tell('swept', 5);
+      tell(s, ctx, 'swept', 5);
     }
   }
 }
@@ -1100,12 +1122,13 @@ function reached(s: Tide, args: Args, ctx: Ctx): number {
   found = undefined;
   return i;
 }
-function touch(s: Tide, ctx: Ctx, i: number) {
+function touch(s: Tide, ctx: Ctx, i: number, how: 'dug' | 'heaped' | 'bell' | 'door' | 'stone') {
   if (ctx.habit === 0) {
     s.hand = ctx.now;
     s.touched = i;
   }
-  stir(s, ctx, i);
+  if (how === 'dug') s.dug = { at: i, t: s.t, habit: ctx.habit !== 0 };
+  stir(s, ctx, i, how);
   // A hand that comes back to slow water sees it move at once. A habit does not look.
   if (ctx.habit === 0) settle(s, s.slow ? 12 : 2);
   else if (!s.slow) settle(s, 2);
@@ -1133,7 +1156,7 @@ const sets = (key: 'bell' | 'door' | 'stone', say: string, did: string) => ({
       // Hung in the water, it rings at once.
       s.rung = false;
     }
-    touch(s, ctx, s[key]);
+    touch(s, ctx, s[key], key);
     return true;
   },
 });
@@ -1145,19 +1168,22 @@ const deep = (v: unknown) => ({ 5: 'a wet foot', 10: 'the ankle', 20: 'the shin'
 /** The two answers to what has come ashore. */
 export const ways = (s: Tide): readonly Way[] => (s.choice === '' || s.path > 0 ? [] : CHOICES[s.choice]!.slice(1) as Way[]);
 
+/** Nobody has said anything yet, and nobody remembers anything. */
+const unspoken = (): Pick<Tide, 'voice' | 'past' | 'beds' | 'did' | 'dug'> => ({ voice: newVoice(), past: {}, beds: [], did: {}, dug: { at: NONE, t: 0, habit: false } });
+
 export const tide: Pastime<Tide> = {
   id: 'tide',
   no: 4,
   name: 'Tide',
-  v: 2,
-  migrations: { 1: (s) => ({ ...(s as object), march: null }) },
+  v: 3,
+  migrations: { 1: (s) => ({ ...(s as object), march: null }), 2: (s) => ({ ...(s as object), ...unspoken() }) },
 
   begin(ctx) {
     const s: Tide = {
       ground: [], water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: NONE, stone: NONE,
       t: 0, story: 0, news: 0, seen: 0, waits: '', hand: ctx.now, idle: 0, slow: false, salt: Array<number>(N).fill(0), spring: 5, rain: 6, still: -1, fog: -1,
       bucket: '', touched: NONE, first: [], banks: [], broke: NONE, isle: NONE, bell: NONE, rung: false, choked: false,
-      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null,
+      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null, ...unspoken(),
     };
     const knob = (x: number, y: number) => ctx.roll(100 + y * 8 + x, 70);
     for (let i = 0; i < N; i++) {
@@ -1184,6 +1210,8 @@ export const tide: Pastime<Tide> = {
 
   beat(s, ctx) {
     const away = ctx.now - ctx.here;
+    // It beats every second while somebody is there, and the count goes by twos.
+    if (away > ALONE || ctx.now % 2 === 0) attend(s.voice, ctx, 2);
     if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= LOOKING)) reveal(s, ctx, s.waits);
     if (away <= GONE && !(ctx.folded && away > ALONE)) {
       s.idle = 0;
@@ -1267,7 +1295,7 @@ export const tide: Pastime<Tide> = {
           const next = NEAR[i]!.filter((j) => j < SEA).reduce((a, b) => (s.ground[b]! > s.ground[a]! ? b : a));
           lay(s, next, LOAD);
           ctx.first('failure', 'full');
-          ctx.tell('full', 4);
+          tell(s, ctx, 'full', 4, {}, undefined, () => so.dug(s, args.at));
         } else s.bucket += s.reeds[i]! >= 3 ? 'r' : 's';
         ctx.first('sense', 'bucket');
         s.reeds[i] = 0;
@@ -1277,12 +1305,12 @@ export const tide: Pastime<Tide> = {
         const card = `${ctx.habit}|${args.at}`;
         const stale = used(s) && card === s.rule;
         if (ctx.habit !== 0) s.uses[card] = (s.uses[card] ?? 0) + 1;
-        if (stale) ctx.tell('back-again', 6);
+        if (stale) tell(s, ctx, 'back-again', 6, {}, undefined, () => so.dug(s, args.at));
         lay(s, i, stale ? -LOAD >> 2 : -LOAD);
         s.banks = s.banks.filter((b) => b.at !== i);
         if (ctx.habit === 0) begins(s, i);
         if (s.glint !== '' && s.lies === i) takes(s, ctx);
-        touch(s, ctx, i);
+        touch(s, ctx, i, 'dug');
         scribes(s, ctx, i, true);
         frees(s, ctx, i);
         return !full && !stale;
@@ -1297,7 +1325,7 @@ export const tide: Pastime<Tide> = {
         const i = reached(s, args, ctx);
         if (s.bucket === '') {
           ctx.first('failure', 'empty');
-          ctx.tell('empty', 4);
+          tell(s, ctx, 'empty', 4);
           return false;
         }
         if (s.bucket.endsWith('r')) {
@@ -1307,7 +1335,7 @@ export const tide: Pastime<Tide> = {
         s.bucket = s.bucket.slice(0, -1);
         lay(s, i, LOAD);
         s.banks = [{ at: i, t: s.t }, ...s.banks.filter((b) => b.at !== i)].slice(0, 24);
-        touch(s, ctx, i);
+        touch(s, ctx, i, 'heaped');
         scribes(s, ctx, i, false);
         return true;
       },
@@ -1324,7 +1352,7 @@ export const tide: Pastime<Tide> = {
         return true;
       },
     },
-    ...told,
+    ...marching,
     // What comes once in a life has nothing for a habit to repeat.
     ...Object.fromEntries(Object.entries(CHOICES).flatMap(([what, [, ...ways]]) => ways.map((way): [string, DeedSpec<Tide>] => [way.key, {
       say: way.say, handOnly: true, light: true,
@@ -1363,5 +1391,5 @@ export const tide: Pastime<Tide> = {
     ground: (s) => Math.min(1000, LAND.filter((i) => dry(s, i) && fresh(s, i)).length * 8),
   },
 
-  tales,
+  tales: told(tales),
 };
