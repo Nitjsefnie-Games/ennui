@@ -302,6 +302,31 @@ test('what habits did is known for as long as somebody has listened, and what is
   expect(handsIn(game, session, field).find((y) => y.x.id === id)).toMatchObject({ still: false });
 });
 
+test('what habits did while somebody looked is known also after the page has been opened again, and what nobody kept is said to be that', () => {
+  const { left: _, ...rest } = JSON.parse(old) as Record<string, unknown>;
+  const open = page(JSON.stringify(rest));
+  let session = open();
+  const ask = (what: string) => sayLatest(session, latestOf(handsIn(game, session, { p: 'hamlet', what })));
+  // A save from before it was kept says nothing of what was done, and not that nothing was.
+  expect(session.life.hands).toEqual([]);
+  expect(ask('field')).toBe('What any of them did here before now was not written down.');
+  expect(sayHand(session, session.life.habits[0]!, undefined)).toBe('What it did here before now was not written down.');
+  session.page = 'hamlet';
+  for (let i = 0; i < 60; i++) {
+    session.stir();
+    vi.advanceTimersByTime(20_000);
+    session.catchUp();
+  }
+  session.keep();
+  session = open();
+  expect(session.why.did('hamlet', 'field')).toBeUndefined();
+  const { by, what, say } = session.life.hands.findLast((x) => x.p === 'hamlet' && /^[a-z]+$/.test(x.what))!;
+  const all = handsIn(game, session, { p: 'hamlet', what });
+  expect(latestOf(all)).toMatchObject({ x: { id: by }, did: { say } });
+  expect(sayLatest(session, latestOf(all))).toMatch(/^The last to do anything, /);
+  expect(ask('nowhere')).toMatch(/^None of them did anything here in the last \d+ minutes?\. What any of them did here before that was not written down\.$/);
+});
+
 test('a page that lies open with nobody at it goes on listening', () => {
   const session = page()();
   sleep(session);
