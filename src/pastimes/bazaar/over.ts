@@ -1,6 +1,7 @@
 import type { Ctx, Habit } from '../../core/types.ts';
 import { GOODS, type Kind } from './goods.ts';
 import { say, type Bazaar } from './rules.ts';
+import { tell } from './tongue.ts';
 
 /**
  * The table across the road, for whoever has kept this one before. It goes by a card and by nothing else. In a second life
@@ -173,7 +174,7 @@ export function carry(s: Bazaar, ctx: Ctx, place: number, needed: boolean): bool
   const what = GOODS[kind].say;
   if (o.card.takes !== 'any' && o.card.takes !== kind) {
     ctx.first('failure', 'over-none');
-    ctx.tell('over-none', 6, { what });
+    tell(s, ctx, 'over-none', 6, { what });
     return false;
   }
   s.table[place] = null;
@@ -181,7 +182,7 @@ export function carry(s: Bazaar, ctx: Ctx, place: number, needed: boolean): bool
   keeps(o, kind);
   if (o.left === 0) {
     ctx.first('failure', 'over-empty');
-    ctx.tell('over-empty', 6, { what }, 'card');
+    tell(s, ctx, 'over-empty', 6, { what }, 'card');
     return false;
   }
   o.left -= 1;
