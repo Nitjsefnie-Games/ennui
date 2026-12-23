@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, judge } from '../src/core/again.ts';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, cardsIn, habitCost, mind, roomFor } from '../src/core/habits.ts';
 import { isOver, MEMORIES } from '../src/core/lives.ts';
@@ -712,4 +713,20 @@ test('the end of a life can be taken back until something has been done in the n
   second.send({ do: 'deed', p: 'ember', key: 'light' });
   second.takeBack();
   expect(second.life.no).toBe(2);
+});
+
+test('an old habit that goes away unanswered says that there was no room only where there was none', () => {
+  const life = under(['past']);
+  const told = (wonder: number): string => {
+    const now = structuredClone(life);
+    const [mine] = life.before;
+    // It has let itself in once already, and does so no more.
+    Object.assign(now, { wonder, firsts: { ...now.firsts, 'failure:past.itself': 0 } });
+    Object.assign(state<Past>(now, 'past'), { came: 1, since: 80, door: { id: mine!.id, card: -1, done: 1, draft: { name: 'Hum', when: mine!.when, ifs: [], dos: mine!.dos } } });
+    const gone = pass(now, 60).lately.find((t) => t.p === 'past' && t.kind === 'gone')!;
+    return sayTale(gone, game.pastimes);
+  };
+  const [room, none] = [told(200), told(-24)];
+  expect(room).toBe('“Hum” waited for a while, and is not there any more.');
+  expect(none).toBe('“Hum” waited for a while, and is not there any more. There was no room in any case.');
 });

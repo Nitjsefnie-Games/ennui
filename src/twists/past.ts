@@ -219,7 +219,7 @@ export const past: Twist<Past> = {
         ctx.mind!.rest(old.id, false);
         ctx.mind!.write(draft, old.id);
         ctx.first('rule', 'swapped');
-        ctx.tell('swapped', 9, { who: called(draft, ctx), other: called(old, ctx) });
+        ctx.tell('swapped', 9, { who: atDoor(draft, ctx), other: called(old, ctx) });
         return true;
       },
     },
@@ -231,7 +231,7 @@ export const past: Twist<Past> = {
         const again = s.sent.includes(id);
         s.sent.push(id);
         ctx.first('rule', 'away');
-        ctx.tell(again ? 'awayagain' : 'away', 5, { who: called(draft, ctx) });
+        ctx.tell(again ? 'awayagain' : 'away', 5, { who: atDoor(draft, ctx) });
         close(s);
         return true;
       },
@@ -298,7 +298,7 @@ export const past: Twist<Past> = {
     ] },
     awayagain: { say: [() => 'You sent it away for the second time. It took the false name with it.'] },
     itself: { say: [(d) => `Nobody opened, so “${d.who}” has let itself in. The key was where you always leave it.`] },
-    gone: { say: [(d) => `“${d.who}” waited for a while, and is not there any more. There was no room in any case.`] },
+    gone: { say: [(d) => `“${d.who}” waited for a while, and is not there any more.${d.full ? ' There was no room in any case.' : ''}`] },
     last: { say: [() => 'Nobody is at the door. You looked. Everything you left behind has been by.'] },
   },
 };
@@ -376,20 +376,21 @@ function enter(s: Past, { draft, gift = 0 }: Caller, ctx: Ctx) {
   ctx.mind!.life.ennui += gift;
   s.inside[ctx.mind!.write(draft).id] = ctx.now;
   ctx.first('rule', 'in');
-  ctx.tell('in', 5, { who: called(draft, ctx) });
+  ctx.tell('in', 5, { who: atDoor(draft, ctx) });
 }
 
 /** Nobody has answered it. */
 function itself(s: Past, ctx: Ctx) {
   const { draft } = s.door!;
-  if (fits(ctx.mind!.life, draft) && ctx.first('failure', 'itself')) {
+  const room = fits(ctx.mind!.life, draft);
+  if (room && ctx.first('failure', 'itself')) {
     close(s);
     ctx.mind!.write(draft);
-    ctx.tell('itself', 9, { who: called(draft, ctx) });
+    ctx.tell('itself', 9, { who: atDoor(draft, ctx) });
   } else {
     close(s);
     ctx.first('failure', 'gone');
-    ctx.tell('gone', 7, { who: called(draft, ctx) });
+    ctx.tell('gone', 7, { who: atDoor(draft, ctx), ...(!room && { full: 1 }) });
   }
 }
 
@@ -406,6 +407,8 @@ function caller(h: Habit, ctx: Ctx, changed = true): Caller {
 }
 
 const called = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
+/** Whoever is at the door goes by the name they had, also where a card has been changed since: they say that one has, and not which. */
+const atDoor = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h);
 
 interface Queue {
   /** Whose turn it is, and everybody else who has not been here yet. */

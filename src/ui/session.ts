@@ -178,7 +178,12 @@ export class Session {
       // What had been said was said of something else.
       if (JSON.stringify(old) !== JSON.stringify(this.#evening)) this.#promise = isForetold(next) ? null : undefined;
     }
-    if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
+    if (changed && input.do === 'deed') {
+      const { stands } = this.#game.pastimes.get(input.p) ?? {};
+      // Where a habit has answered in the same moment it is asked what the hand alone would have left.
+      const both = stands && this.called.some(({ did }) => did.some((d) => d.p === input.p && stands.by.includes(d.key)));
+      this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, both ? this.#game.step({ ...this.life, habits: [] }, input) : next);
+    }
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
     const earned = told.filter((t) => t.w >= EARNED && this.#game.pastimes.get(t.p)!.no > 0 && (t.h > 0 ? last.some((x) => x.h === t.h && x.at === t.at) : input.do === 'deed' && t.p === input.p));

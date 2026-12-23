@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, type Night } from '../src/core/again.ts';
 import { arrange, standing, without, type Arranged } from '../src/core/byhand.ts';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Habit, Life } from '../src/core/types.ts';
+import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import type { Skirmish, Spot } from '../src/pastimes/skirmish/rules.ts';
 import { rooms } from '../src/rooms.ts';
@@ -189,4 +189,26 @@ test('what was said of a place on the morning before is known, also after the pa
   const second = later.night()!.to;
   expect(later.stands(second, 'It is quiet there.', first)).toBe(true);
   expect(later.stands(second, 'It is loud there.', first)).toBe(false);
+});
+
+test('what a habit does in the same moment as the hand is not the hand’s', () => {
+  /** Two pegs, a red one and a blue one, and something can be hung on each. */
+  const hangs = (peg: 'red' | 'blue'): Pastime<Record<'red' | 'blue', string>>['deeds'][string] => ({
+    say: `hang something on the ${peg} one`, light: true, can: () => true, because: () => 'there was nothing to hang', act: (s, _, ctx) => { s[peg] = 'hat'; if (peg === 'red') ctx.signal('hung'); return true; },
+  });
+  const pegs: Pastime<Record<'red' | 'blue', string>> = {
+    id: 'pegs', no: 1, name: 'Pegs', v: 1, begin: () => ({ red: '', blue: '' }), beat: () => 60, signals: { hung: { say: 'something is hung up' } }, senses: {}, tales: {},
+    deeds: { red: hangs('red'), blue: hangs('blue') },
+    stands: { by: ['red', 'blue'], read: (s) => ({ ...s }), back: (s, was) => { Object.assign(s, was); }, say: () => 'hung something up' },
+  };
+  const room = createGame([pegs as Pastime]);
+  vi.useFakeTimers({ now: 0, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+  const session = new Session(room);
+  session.life = { ...session.life, habits: [fresh({ name: 'Hang one more', when: { p: 'pegs', key: 'hung' }, ifs: [], dos: [{ p: 'pegs', key: 'blue', args: {} }] }, 1, 0)] };
+  session.send({ do: 'deed', p: 'pegs', key: 'red' });
+  expect(session.life.pastimes.pegs!.s).toEqual({ red: 'hat', blue: 'hat' });
+  vi.advanceTimersByTime(8 * 3_600_000);
+  session.catchUp();
+  expect(session.stood).toEqual({ pegs: { red: '' } });
 });

@@ -35,8 +35,8 @@ export interface Around {
  */
 export const follow = (shown: string, now: string, untouched: number): string => (now === '' || untouched >= UNTOUCHED ? now : shown);
 
-/** What can be read on a button, also while the player has written nothing on it. */
-export const sayKey = (which: Which, { name }: Pick<Button, 'name'>): string => name || `${sayButton(which)}, still blank`;
+/** What can be read on a button, also while the player has written nothing on it. It is blank only for as long as nothing is on anybody's cards about it. */
+export const sayKey = (which: Which, { name }: Pick<Button, 'name'>, used = false): string => name || `${sayButton(which)}, ${used ? 'with nothing written on it' : 'still blank'}`;
 
 /** So many of the things that were done are named, and the rest counted. */
 const NAMED = 4;
@@ -179,7 +179,7 @@ export class Mine {
         this.#keys.set(which, (key = { el, left }));
       }
       const { el, left } = key;
-      const say = sayKey(which, b);
+      const say = sayKey(which, b, users(life, which).length > 0);
       if (el.firstChild!.textContent !== say) el.firstChild!.textContent = say;
       el.classList.toggle('bare', b.name === '');
       if (b.stays === 0) el.removeAttribute('aria-pressed');
@@ -198,6 +198,7 @@ export class Mine {
     if (!reduced()) el.animate([{ translate: '0 3px' }, {}], 180);
     const said = sayPress(this.#to.game, this.#life, sayButton(which, b), called);
     if (said) this.#to.say(said);
-    if (users(this.#life, which).length === 0) this.write();
+    // Where nothing comes of it, and nothing is written on it either, somebody is looking for the place to do that.
+    if (users(this.#life, which).length === 0 || (b.name === '' && !isDown(b) && called.every(({ did }) => did.length === 0))) this.write();
   }
 }
