@@ -513,6 +513,18 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   down the side marks those that did good and those that did harm, and the worst few are named at the top. Of one that has been rewritten
   since it says what that has made of the absence. Where several did harm one by one and it goes worse, or the same, with all of them left out, that is said right under the count of them:
   they have been making up for each other.
+- **The morning after a change.** The sheet that greets somebody begins with what they changed before they left, by name, and what came of it, where they have changed anything: “Before you left you
+  rewrote “Cup a hand round it”. That did good: it goes better by 11 (more light). Tried on the night before, it was better by 9 (more light).” It is the last absence held against the same absence without that change, so the number is the
+  one that the editor and the page of habits go by, and what the night before had promised stands beside it, also where it came out otherwise.
+  - *Several changes.* What all of them came to together is said first, then the one that mattered most, by name. The others are counted, and one press says of each what it had promised and what came of it.
+  - *The old one being gone.* What a rewritten habit does by itself is told from what comes of the old one not being there any more: “By itself it does harm by 5, but the old one did more.”
+  - *One night proves little,* and the sheet says so. It counts how many habits did good and how many did harm, beside the night before, and how many of those that did harm had done good then. Wherever a habit is said to do harm, there and on the
+    page of habits, it is said what the night before says of it as well. One of which the two nights do not agree is not among those that stand out for their harm.
+  - *The one that cost the most* is named, whether or not anything was told of it, and its name leads to its cards. One that did harm on both nights comes before one of which only one night is known.
+  - *What a place has none of,* such as grain, is told once when it is new, and again when it is worse or after three days. It is so at that moment, for whoever goes and looks.
+  - *What somebody has cured* is not brought up: a signal that they have taken a habit away from, to have it wait for something else, is theirs to leave unanswered.
+  - *Nothing moves.* What is known only after a while has its room from the beginning. With the sheet closed the habits go on being weighed, a little in each frame, or the next morning would have nothing to hold against them.
+  - *What gave way:* the less memorable things, the places that went as the night before, and one of the three moments where a change has been told of. What came up unanswered the night before as well is folded into one line.
 - **Many of them.** From eight habits on the page has an order of its own, and with fewer it has none of what follows. Every habit is a mark on
   one line, up for the good it did and down for the harm, so that one look says how many matter. Below it stand the few that somebody comes to
   look for, in this order: whoever wants an answer, the three that did most harm and are still at it, whatever was changed since, those that had their first
@@ -707,13 +719,13 @@ to less, and no other card made it more), and no habit doing anything twice runn
   - **In the next life** the buttons are there from the beginning, with what is written on them, and nothing there has been taken from a hand for them.
 - **Whoever tells it** is a habit, and is built, in `src/twists/telling.ts` and `src/ui/telling.ts`. *When something happens, if it matters at least a
   little, say it.* It has done that far more often than any other habit, and nobody has written it.
-  - **It is found** by whoever reads the story of a night to its end, where it has put itself last, after the less memorable things: “And 4530 things that were said.
+  - **It is found** by whoever reads the story of a night to its end, where it has put itself last: “And 4530 things that were said.
     Nobody has ever asked by whom.” That stands there in a first life a quarter of an hour of company after the first button has asked to be let go (minutes 100 to 200 in simulated lives), and
     in a later one from minute twelve on.
   - **For whoever has said nothing about it a night begins with what was not so the night before,** what a habit got wrong first of all. After that comes one thing
     that a habit gets wrong as always, a different one each morning if there are several, and then the rest in the order in which it happened. How often it was the night before stands beside what was much more: “14 times. None the night before.”
-    Nothing is told two mornings running in the same words: it waits, or is counted when a habit goes on getting it wrong. There are three moments, as there always were. What came up
-    unanswered the night before as well stands below what is new, in one line that opens, and places that went as the night before share a sentence. Whoever had
+    Nothing is told two mornings running in the same words: it waits, or is counted when a habit goes on getting it wrong. There are three moments, or two after what came of a change. What came up
+    unanswered the night before as well stands below what is new, in one line that opens, and of places that went as the night before nothing is said. Whoever had
     cards of their own before that keeps exactly their way.
   - **Its cards can be changed, and others put beside it,** nine at most, for nothing and without taking room in the mind. All are asked in turn, and where they disagree the last is right.
     They wait for something to happen, for something to go wrong, or for a habit to say how it did, and ask how often it happens, also against the night before, how much it matters, where it is,

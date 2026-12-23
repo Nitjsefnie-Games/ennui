@@ -41,7 +41,9 @@ export function theFew(session: Session, book: Book | undefined, asks: (x: Habit
 }
 
 /** How much better or worse it is, and in what most of all. */
-const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better === 0 ? 'the same' : `${w.better > 0 ? 'better' : 'worse'} by ${w.p ? points(w.by) : 'a hair'}${sayWhere(game, x, w)}${sayChangesShort(game, w.changes, w.better, w.p, w.p)}`);
+export const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better === 0 ? 'the same' : `${w.better > 0 ? 'better' : 'worse'} by ${w.p ? points(w.by) : 'a hair'}${sayWhere(game, x, w)}${sayChangesShort(game, w.changes, w.better, w.p, w.p)}`);
+/** The same with nothing of what speaks against it, for where there is room for one reason. */
+export const sayMain = (game: Game, x: Habit, w: Worth): string => sayMuch(game, x, { ...w, changes: w.changes.filter((c) => c.by * w.better > 0) });
 /** What there is to know of one among many. The rest is told when it is opened. */
 export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked, since = false): string =>
   `${sayWithout(since)} ${w ? `${sayMuch(game, x, w)}.${sayThen(w)}` : '….'}${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
