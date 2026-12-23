@@ -9,6 +9,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { forGood, howNow, isFound, plain, sayLine, tell, tellBy, tellingOf, type Line, type Teller } from '../src/twists/telling.ts';
 import { inSight } from '../src/ui/telling.ts';
+import { took } from './speed.ts';
 
 /** A road by which things come at their own times, most of them often, and a habit that waves at some. */
 const road = {
@@ -165,12 +166,12 @@ test('a life with forty stories behind it is told at once, also where nobody has
     l = all.step(l, { do: 'pass', to: l.now + 300, here: true });
   }
   expect(l.past).toHaveLength(40);
-  const begun = performance.now();
-  for (const story of l.past.slice(-8)) tell(all.pastimes, l, story);
-  const { telling: _, ...others } = l.pastimes;
-  all.step({ ...l, pastimes: others }, { do: 'pass', to: l.now + 1, here: true });
   // A hundredth of a second each, where telling every night twice for the one after it would take minutes.
-  expect(performance.now() - begun).toBeLessThan(2000);
+  expect(took('eight stories of a life with forty', 2000, () => {
+    for (const story of l.past.slice(-8)) tell(all.pastimes, l, story);
+    const { telling: _, ...others } = l.pastimes;
+    all.step({ ...l, pastimes: others }, { do: 'pass', to: l.now + 1, here: true });
+  }, 3)).toBeLessThan(2000);
 });
 
 const deed = (l: Life, key: string, args = {}) => all.step(l, { do: 'deed', p: 'telling', key, args });
