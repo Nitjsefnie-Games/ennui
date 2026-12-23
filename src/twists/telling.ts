@@ -293,7 +293,7 @@ function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
   const evening = life.past[placeIn(life, story) - 1];
   const said = new Set([...old.map(({ t }) => t), ...(evening?.best ?? [])].map((t) => sayTale(t, pastimes)));
   const pace = (story.to - story.from) / (last.to - last.from);
-  const all = rows.filter(([r]) => !isAccount(r!.t) && pastimes.get(r!.t.p)!.no > 0).map((of) => {
+  const all = rows.filter(([r]) => !isAccount(r!.t)).map((of) => {
     const name = nameOf(of[0]!.t);
     const n = story.counts[name] ?? of.reduce((sum, r) => sum + r.n, 0);
     const bad = pastimes.get(of[0]!.t.p)!.tales[of[0]!.t.kind]?.bad === true;
@@ -309,8 +309,8 @@ function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
   const [fault] = all.filter((x) => x.mine && x.worth >= FAULT && !news.includes(x)).sort((x, y) => heard(x) - heard(y) || by(x, y));
   const lead = [...news.slice(0, best.length - Number(!!fault)), ...(fault ? [fault] : [])]
     .map(({ t, again, more }): Chosen => ({ t, lead: true, ...(again && { again: true }), ...((more || again) && { than: true }) }));
-  const rest = all.filter((x) => !x.again && best.some((t) => nameOf(t) === nameOf(x.t)) && !lead.some(({ t }) => t === x.t)).sort((x, y) => x.t.at - y.t.at);
-  return [...lead, ...rest.map(({ t }) => ({ t }))].slice(0, best.length);
+  const rest = all.filter((x) => !x.again && best.some((t) => nameOf(t) === nameOf(x.t)) && !lead.some(({ t }) => t === x.t)).sort((x, y) => Number(y.mine) - Number(x.mine) || x.t.at - y.t.at);
+  return [...lead, ...rest.map(({ t, mine }): Chosen => ({ t, ...(mine && { lead: true }) }))].slice(0, best.length);
 }
 
 /** What there is to tell of a story. Of one that was over before anybody wrote it down only its best moments are known. */
@@ -402,7 +402,7 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   for (const x of all) {
     const pick = pickOf(x);
     if (asEver) x.how = { say: !!pick };
-    if (pick && x.how.say) x.how = { ...x.how, ...(pick.again && { short: true as const }), ...(pick.than && { than: true as const }) };
+    if (pick && x.how.say) x.how = { ...x.how, ...(pick.again && x.how.first === undefined && { short: true as const }), ...(pick.than && { than: true as const }) };
   }
   const said = all.filter((x) => x.how.say);
   const firsts = said.filter((x) => x.how.first !== undefined).sort((a, b) => b.how.first! - a.how.first! || by(a, b));

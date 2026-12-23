@@ -391,3 +391,14 @@ test('whatever is new is in sight, in the order in which it is told', () => {
   expect(inSight(lines, (x) => x > 5, 5)).toEqual([1, 2, 6, 7]);
   expect(inSight(lines.slice(0, 5), () => false, 5)).toEqual([1, 2, 3, 4, 5]);
 });
+
+test('what a habit got wrong by a rule of the life is told like any other fault', () => {
+  const start = save('v7-finished');
+  let l = start;
+  const heard = new Set<string>();
+  for (let i = 0; i < 4; i++) {
+    l = night(there(l, 10));
+    for (const x of tell(all.pastimes, l, l.past.at(-1)!).lines) if (all.pastimes.get(x.t.p)!.no < 0 && x.t.h > 0) heard.add(`${x.t.p}.${x.t.kind}`);
+  }
+  expect(heard).toContain('thanks.hollow');
+});

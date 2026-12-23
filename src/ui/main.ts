@@ -639,7 +639,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wa
     // Too long ago to know what stopped it, or told already.
     if (!stuck && mine.length > 0 && !mine.some((x) => x.made >= session.night()!.to)) return [];
     if (stuck && told.includes(stuck.id)) return [];
-    // Whoever has just had it wait for something else is not sold what they have taken away.
+    // One that does it already and waits for something else is named, and whoever has only just had it wait for that is not sold what they have taken away.
     const other = doesElsewhere(life, draft);
     const reason = h('p', { class: 'note' });
     if (stuck && stop(stuck)! > stuck.ifs.length) why?.(stuck, stop(stuck)!, reason);
@@ -647,9 +647,9 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wa
     const what = stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, reason)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
           : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, all[0])}” is resting.`), waking(all[0], back))
-          : other ? behind(other, 0, `“${nameIn(game, life, other)}” does what there is to do about it, and waits for something else:`, back, leave)
+          : other ? h('div', {}, behind(other, 0, `“${nameIn(game, life, other)}” does what there is to do about it, and waits for something else:`, back, leave), other.made < session.night()!.to && seeTo(draft, back, leave))
           : seeTo(draft, back, leave);
-    return [heard(name) ? h('details', { class: 'brief' }, h('summary', {}, h('span', {}, say)), what) : h('article', {}, h('p', {}, say), what)];
+    return [heard(name) ? h('details', { class: 'heard' }, h('summary', {}, h('span', {}, say)), what) : h('article', {}, h('p', {}, say), what)];
   }).slice(0, 3);
 }
 
@@ -686,7 +686,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): H
       if (of) lead.replaceChildren(...of.el.childNodes);
       lead.hidden = !of;
       // Nobody is told of a place in the words of the night before.
-      const was = session.went(story.to, Object.fromEntries(all.map((x) => [x.p, x.say])));
+      const was = session.went(story.to, Object.fromEntries(all.map((x) => [x.p, x.say])), before(session.life, story)?.to);
       const [same, other] = [true, false].map((so) => all.filter((x) => x !== of && (was[x.p] === x.say) === so)) as [typeof all, typeof all];
       each.replaceChildren(...other.map((x) => x.el), same.length > 0 ? h('p', { class: 'note' }, `${listed(same.map((x) => game.pastimes.get(x.p)!.name))} went as the night before.`) : '');
       for (const { h: x, card, at } of reasons) at.textContent = book.why.mostly(x.id, card) ?? '';
@@ -700,7 +700,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): H
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   const page = h('div', {},
     kin && silent && lead,
-    best.length + but.length === 0 && h('p', {}, rest.length > 0 ? (tellers.asEver ? 'It all went as it did the night before.' : 'Nothing is said about it.') : 'Nothing happened. It took its time about it.'),
+    best.length + but.length === 0 && h('p', {}, rest.length > 0 ? (tellers.asEver ? 'What happened has been told before, and the rest was not much.' : 'Nothing is said about it.') : 'Nothing happened. It took its time about it.'),
     ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
     kept?.el,
