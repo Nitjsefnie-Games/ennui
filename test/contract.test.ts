@@ -16,8 +16,6 @@ const game = createGame(pastimes, twists);
 // The figures of one page are drawn once, as it is loaded.
 vi.stubGlobal('Path2D', class {});
 const { views } = await import('../src/pastimes/views.ts');
-/** Pastimes whose name does not say yet what is still open there. This list only gets shorter. */
-const SILENT = ['hamlet', 'bazaar', 'tide', 'skirmish', 'statute', 'cipher'];
 /** One sentence and nothing else, where what somebody has said may be quoted. */
 const SENTENCE = /^\p{Lu}[^.?!]*[.?]$/u;
 
@@ -118,9 +116,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   });
 
   test('whoever asks what is still open hears one sentence, finished or not, and nothing changes by it', () => {
-    const left = views[spec.id]!.left;
-    expect(left === undefined).toBe(SILENT.includes(spec.id));
-    if (!left) return;
+    const left = views[spec.id]!.left!;
     const ask = (life: Life) => {
       const before = JSON.stringify(life);
       const said = left(life);
@@ -263,7 +259,7 @@ test('the rules read no clock and throw no dice of their own', () => {
 test.each(readdirSync(new URL('./saves/', import.meta.url)))('the old save %s still plays', (name) => {
   const game = createGame(pastimes, twists, rooms);
   const { life } = read(readFileSync(new URL(`./saves/${name}`, import.meta.url), 'utf8'), game.pastimes);
-  for (const id of life.deal) if (life.pastimes[id] && views[id]!.left) expect(views[id]!.left!(life), id).toMatch(SENTENCE);
+  for (const id of life.deal) if (life.pastimes[id]) expect(views[id]!.left!(life), id).toMatch(SENTENCE);
   const back = game.step(game.step(life, { do: 'return' }), { do: 'pass', to: life.now + DAY });
   expect(back.now).toBe(life.now + DAY);
   if (life.no === 1) expect(back.deal).toEqual(pastimes.filter((p) => !p.later).map((p) => p.id));

@@ -1,11 +1,11 @@
-import type { Args, Ctx, Memory, Option, Pastime, Touch } from '../../core/types.ts';
+import type { Args, Ctx, Habit, Memory, Option, Pastime, Touch } from '../../core/types.ts';
 import {
   bad, boardOf, countsAs, edited, harms, lawWords, meanings, misses, MOST, nearest, outcome, sayLaw, sayWay, tell, versus, waysOf,
   type Amend, type Board, type Day, type Edit, type End, type Law, type Outcome, type Person, type Way,
 } from './law.ts';
 import { AGAIN, FOUND, tales } from './tales.ts';
 import { WANTS } from './wants.ts';
-import { keyOf, kindOf, KINDS, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
+import { keyOf, kindOf, KINDS, sayAtom, sayCount, sayWord, THINGS, WHO, WHY, type Kind } from './words.ts';
 
 /** Seconds without anybody there after which nobody thinks of anything new. */
 const ALONE = 30;
@@ -989,7 +989,14 @@ export const statute: Pastime<Statute> = {
   id: 'statute',
   no: 6,
   name: 'Statute',
-  v: 1,
+  v: 2,
+  migrations: {
+    // A habit keeps the name that it was given, and what one of the words was called meant nothing a week later.
+    1: (old, life) => {
+      for (const h of [...life.habits, ...(life.before as Habit[])]) h.name = h.name.replace('asking the thing itself', WHY.askit!.ing);
+      return old;
+    },
+  },
   later: true,
 
   begin(ctx) {
@@ -1197,7 +1204,7 @@ export const statute: Pastime<Statute> = {
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
         ctx.first('rule', 'granted');
-        ctx.tell('granted', 3, { who: by });
+        ctx.tell('granted', 3, { who: by, ...(ctx.habit > 0 && { habit: 1 }) });
         return better.length >= worse.length;
       },
     },
@@ -1210,7 +1217,7 @@ export const statute: Pastime<Statute> = {
         const { better, worse } = valid(s, edit) ? effect(s, edit) : { better: [], worse: [] };
         [s.petition, s.due] = [null, s.day + PEN];
         ctx.first('rule', 'refused');
-        ctx.tell('refused', 3, { who: by });
+        ctx.tell('refused', 3, { who: by, ...(ctx.habit > 0 && { habit: 1 }) });
         return better.length <= worse.length;
       },
     },

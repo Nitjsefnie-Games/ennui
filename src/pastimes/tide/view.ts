@@ -1,4 +1,5 @@
 import './view.css';
+import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
@@ -101,6 +102,11 @@ export const tideView: View = {
       s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? `${crowd(s.march)}, ${Math.floor(s.march.at / W) + 1} from the hills and ${(s.march.at % W) + 1} along. They want to get to ${Math.floor(s.march.to / W) + 1} and ${(s.march.to % W) + 1}. ${crossing(s).say}` : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${Math.floor(s.lies / W) + 1} from the hills and ${(s.lies % W) + 1} along.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
     ].filter(Boolean).join(' ');
   },
+  left(life) {
+    const s = state(life);
+    if (isDone(life, 'tide')) return 'Nothing out there wants an answer from you any more, except the usual visitors.';
+    return s.signs > 0 || s.drawn ? 'Something out there has begun to write, and it has not finished.' : 'The shore has not shown you everything that it does.';
+  },
 
   mount(stage, host) {
     const land = h('canvas', { 'aria-hidden': 'true' });
@@ -111,6 +117,7 @@ export const tideView: View = {
     }, land, over);
     const ask = h('div', { class: 'ask', role: 'group', 'aria-label': 'What to do about it' });
     const says = h('p', { class: 'says' });
+    const alone = h('p', { class: 'alone' });
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Who is here' });
     const tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'What your hand is for' });
     stage.append(h('div', { class: 'sea' }, frame), spoken, h('div', { class: 'slot' }, ask, says), h('div', { class: 'deck' }, chips, tools));
@@ -312,6 +319,13 @@ export const tideView: View = {
         ask.replaceChildren(...answers.map(({ key, say }) => h('button', { 'data-key': key, onclick: () => { host.deed(key); show(); } }, say[0]!.toUpperCase() + say.slice(1), ...(key === 'march' ? [h('small', {})] : []))));
         if (held) (ask.querySelector('button') ?? frame).focus();
       }
+      // What has come ashore does not wait for ever, and says so.
+      if (s.choice !== '' && s.path === 0) {
+        if (!alone.isConnected) ask.append(alone);
+        const tides = s.until - tideNo(s);
+        const say = `Say nothing, and it settles that itself ${tides > 1 ? 'in two tides' : 'with the next tide'}.`;
+        if (alone.textContent !== say) alone.textContent = say;
+      } else alone.remove();
       const how = ask.querySelector('small');
       if (how && m && how.textContent !== crossing(s).say) how.textContent = crossing(s).say;
       const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, host.world('light', 700) < 150);

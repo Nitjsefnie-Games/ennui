@@ -1,12 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { guess } from '../src/core/habits.ts';
+import { read } from '../src/core/save.ts';
 import type { Args, Ctx, Life, Pastime } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
 import { harms, meanings, misses, outcome, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
 import { bad, retold, sayLaw, statute, type Statute } from '../src/pastimes/statute/rules.ts';
 import { WANTS } from '../src/pastimes/statute/wants.ts';
 import { ACTS, kindOf, KINDS, THINGS, WHEN, WHO, WHY } from '../src/pastimes/statute/words.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 
 const game = createGame([{ ...statute, later: false } as unknown as Pastime]);
 const of = (life: Life) => life.pastimes.statute!.s as Statute;
@@ -286,4 +291,20 @@ test('a word that cannot be made to mean another says why not', () => {
   const why = (what: string, as: string) => statute.deeds.count!.because!(of(life), { what, as }, ctx);
   expect(why('act:take', 'thing:goose')).toBe('the one could never count as the other');
   expect(why('thing:goose', 'thing:goose')).toBe('that was how it counted already');
+});
+
+test('a habit from an old save is called by words that say what it does', () => {
+  const save = JSON.parse(readFileSync(new URL('./saves/v7-finished.json', import.meta.url), 'utf8')) as { life: Life };
+  const [first, second] = save.life.habits;
+  [first!.name, second!.name] = ['No longer count asking the thing itself as asking', 'My own words'];
+  const { life } = read(JSON.stringify(save), createGame(pastimes, twists, rooms).pastimes);
+  expect(life.habits.slice(0, 2).map((h) => h.name)).toEqual([`No longer count ${WHY.askit!.ing} as asking`, 'My own words']);
+});
+
+test('whoever had a petition answered by a habit is told that it was one', () => {
+  for (const kind of ['granted', 'refused']) {
+    const [say] = statute.tales[kind]!.say;
+    expect(say!({ who: 'Oda', habit: 1 })).toMatch(/habit/);
+    expect(say!({ who: 'Oda' })).not.toMatch(/habit/);
+  }
 });

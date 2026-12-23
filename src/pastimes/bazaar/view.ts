@@ -1,4 +1,5 @@
 import './view.css';
+import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
@@ -59,6 +60,11 @@ export const bazaarView: View = {
       s.caravan.length > 0 && `The caravan has left ${list(s.caravan.map((k) => GOODS[k].say))}, and you may keep one.`,
       s.waits !== '' && 'There is dust on the road.',
     ].filter(Boolean).join(' ');
+  },
+  left(life) {
+    const { past } = state(life);
+    if (isDone(life, 'bazaar')) return 'The road has nothing left to ask of you, and people stop here all the same.';
+    return past.jar3 !== undefined ? 'Somebody has left wet footprints, and nobody has asked where they go.' : past.jar1 !== undefined ? 'Somebody pays far too much for muddy water, and you do not know what for.' : 'Not everybody who means to sit down at this table has been here yet.';
   },
 
   mount(stage, host) {

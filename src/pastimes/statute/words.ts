@@ -125,7 +125,7 @@ export const WHY: Readonly<Record<string, { say: string; ing: string }>> = {
   own: { say: 'it is their own', ing: 'its being their own' },
   claim: { say: 'they say it is theirs', ing: 'saying that it is theirs' },
   asked: { say: 'they have asked', ing: 'asking' },
-  askit: { say: 'they have asked it', ing: 'asking the thing itself' },
+  askit: { say: 'they have asked it', ing: 'asking the thing instead of its owner' },
   sleep: { say: 'they asked somebody asleep', ing: 'asking somebody who is asleep' },
   ill: { say: 'somebody is ill', ing: 'somebody’s being ill' },
   cough: { say: 'they are coughing', ing: 'coughing' },
