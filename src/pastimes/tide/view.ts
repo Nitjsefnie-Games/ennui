@@ -102,6 +102,12 @@ export const tideView: View = {
       s.choice === '' ? '' : tales[`odd-${s.choice}`]!.say[0]!({ it: afloat(s) }), s.march && s.march.at >= 0 ? `${crowd(s.march)}, ${Math.floor(s.march.at / W) + 1} from the hills and ${(s.march.at % W) + 1} along. They want to get to ${Math.floor(s.march.to / W) + 1} and ${(s.march.to % W) + 1}. ${crossing(s).say}` : '', s.waits === '' ? '' : 'Something waits for you to see what it is.', s.glint ? `Something shows in the mud, ${Math.floor(s.lies / W) + 1} from the hills and ${(s.lies % W) + 1} along.` : '', s.drawn ? `${line(s)} It is ${2 * s.signs + 2} and ${2 * s.signs + 3} along, from 11 to 16 from the hills.` : '',
     ].filter(Boolean).join(' ');
   },
+  now(life) {
+    const s = state(life);
+    const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
+    const some = living.length > 3 ? [...living.slice(0, 2), 'others'] : living;
+    return `${s.choice !== '' || s.waits !== '' ? 'Something out there is waiting for you.' : s.choked ? 'The river does not reach the sea.' : 'The river reaches the sea.'} ${some.length === 0 ? 'Nobody lives on the shore' : `On the shore: ${some.length < 2 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}`}`}.`;
+  },
   left(life) {
     const s = state(life);
     if (isDone(life, 'tide')) return 'Nothing out there wants an answer from you any more, except the usual visitors.';

@@ -37,6 +37,17 @@ export const statuteView: View = {
       s.end >= 7 && 'Under everything there is a line in letters nobody can read.', s.petition && `${s.petition.by} has a petition: ${sayEdit(s, s.petition.edit)}.`,
     ].filter(Boolean).join(' ');
   },
+  now(life) {
+    const s = state(life);
+    const wait = waits(s);
+    const num = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n] ?? String(n);
+    const wrong = retold(s).filter(bad).length;
+    return [
+      wait && { petition: `${s.petition?.by} has asked you for something, and is waiting.`, reader: 'Somebody at the door is waiting for an answer.', line: 'There is a line on the board that is not yours.', still: 'The board is empty, and they are waiting for you.' }[wait],
+      !wait && (s.laws.length === 0 ? 'Nothing stands on the board' : s.laws.length === 1 ? 'One line stands on the board' : `${cap(num(s.laws.length))} lines stand on the board`),
+      wait !== 'still' && `${wait ? 'Yesterday' : ', and yesterday'} ${wrong === 0 ? 'nothing went wrong' : `it went wrong for ${num(wrong)} of them`}.`,
+    ].filter(Boolean).join(' ').replace(' ,', ',');
+  },
   left(life) {
     const s = state(life);
     if (isDone(life, 'statute')) return 'Nobody here is waiting for a law, and they get round the old ones as well as they can.';

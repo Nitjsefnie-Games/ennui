@@ -25,6 +25,7 @@ export const emberView: View = {
     else if (s.coming > 0) parts.push('it leans in a draught');
     return parts.join(', ') + '.';
   },
+  now: (life) => emberView.describe(life),
   left(life) {
     if (isDone(life, 'ember')) return 'Nothing here is waiting for you, except perhaps the wick.';
     return state(life).met.shadow ? 'There is something on the wall that you have not seen to the end.' : 'You keep it burning, and that is not all there is to it.';

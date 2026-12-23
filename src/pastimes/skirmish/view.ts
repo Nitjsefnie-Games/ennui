@@ -8,7 +8,7 @@ import { double, emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
 import { against, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
-import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THINGS, type Banner } from './words.ts';
+import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THING_SAY, THINGS, type Banner } from './words.ts';
 
 const state = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
 const capital = (x: string) => x[0]!.toUpperCase() + x.slice(1);
@@ -99,6 +99,18 @@ export const skirmishView: View = {
       s.phase === 'edge' ? `At the edge of the light, ${s.dark ? 'somebody, too far in the dark to count' : `under ${BANNER_SAY[s.banner]}: ${waiting(s).map((p) => (p.bent === 'goat' ? `the goat, ${where(p)}` : where(p))).join('; ')}`}.` : s.phase === 'fight' ? 'They are coming.' : 'Nobody is at the edge of the light.',
       ...s.line.map((p, i) => `${s.people[i]!.name}: ${s.taken.goat && s.people[i]!.trait === 'goat' ? 'taken.' : p.on ? `${where(p)}. ${sayOrder(p.order)}.` : 'by the wall.'}`),
       'The candle is in row 6, place 3.', s.banner === 'light' && 'Theirs is in row 1, place 3.',
+    ].filter(Boolean).join(' ');
+  },
+  now(life) {
+    const s = state(life);
+    const been = s.clans.flatMap((c) => (c.past && !c.past.far ? [c.past] : []));
+    const kept = been.filter((p) => against(s, p)).length;
+    const lost = THINGS.filter((t) => s.taken[t]).map((t) => THING_SAY[t]);
+    const count = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n);
+    return [
+      been.length === 0 ? 'Nobody has got as far as the candle yet.' : been.length === 1 ? `As they stand now, the only ones who have been here ${kept ? 'would not get through' : 'would get through'}.`
+        : kept === 0 ? 'As they stand now, everybody who has been here would get through.' : kept === been.length ? 'As they stand now, nobody who has been here would get through.' : `As they stand now, ${count(been.length - kept)} of the ${count(been.length)} who have been here would get through.`,
+      lost.length > 0 && `They still have ${lost.length === 1 ? lost[0] : `${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}`}.`,
     ].filter(Boolean).join(' ');
   },
   left(life) {
