@@ -122,7 +122,7 @@ test('its cards go by what is written on it', () => {
 });
 
 test.each(['v1', 'v4-pastime-5', 'v5-second-life'])('the save %s from before there were any opens as it was', (name) => {
-  const all = createGame(pastimes, twists, rooms);
+  const all = createGame(pastimes, twists, [own as never]);
   const { life: old } = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), all.pastimes);
   expect(old.pastimes).not.toHaveProperty('own');
   const now = all.step(old, { do: 'pass', to: old.now, here: true });
