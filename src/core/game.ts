@@ -107,6 +107,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     const gifts = new Map<string, unknown>();
     const unmet = new Map<string, string[]>();
     const heard = new Map<string, Map<string, string>>();
+    /** Habits that a rule has asked, and whose words are known. */
+    const worded = new Set<Habit>();
 
     function opened() {
       return placesOf(life).filter((id) => life.pastimes[id]).map((id) => ({
@@ -119,7 +121,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     const ruling = () => {
       const all = (going as unknown as { place: { s: unknown }; spec: Twist; ctx: Ctx }[]).filter((x) => x.spec.no < 0 && x.place.s !== undefined);
       const who = (hook: 'may' | 'did' | 'unanswered' | 'told' | 'bars') => all.filter((x) => x.spec[hook]);
-      return { may: who('may'), did: who('did'), unanswered: who('unanswered'), told: who('told'), bars: who('bars') };
+      // Whether a habit is meant at all comes before whether it would rather not, whatever order the rules were dealt in.
+      return { may: who('may').sort((a, b) => Number(!!b.spec.single) - Number(!!a.spec.single)), did: who('did'), unanswered: who('unanswered'), told: who('told'), bars: who('bars') };
     };
 
     const first = (kind: FirstKind, key: string): boolean => {
@@ -152,7 +155,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         signal: (key: string, about = '') => { queue.push({ p: id, key, subject: about }); },
         ...(no < 0 && { mind: mindOf(id) }),
         ...(asks && { beside: beside(life, id) }),
-        tell: (kind: string, w: number, d: TaleData = {}, about?: string) => {
+        tell: (kind: string, w: number, d: TaleData = {}, about?: string | number) => {
           let name = told.get(kind);
           if (name === undefined) {
             told.set(kind, (name = `${id}.${kind}`));
@@ -160,7 +163,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           }
           let h = doing.actor?.id ?? 0;
           let card = doing.actor ? doing.card : 0;
-          if (!doing.actor && about !== undefined) {
+          if (typeof about === 'number') [h, card] = [about, life.habits.find((x) => x.id === about)?.calls.at(-1)?.card ?? 0];
+          else if (!doing.actor && about !== undefined) {
             // Whoever was called last.
             let at = -1;
             for (const x of life.habits) {
@@ -232,6 +236,18 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         Object.assign(doing, was);
         if (as && done !== undefined) as.done += 1;
         return done;
+      },
+      ask(of, about = '') {
+        const h = life.habits.find((x) => x.id === of && x.on);
+        if (!h) return false;
+        // Its signal no longer says that there is something to do, so its cards need the words for that.
+        if (!worded.has(h)) for (const c of h.dos) for (const key of pastimes.get(c.p)?.deeds[c.key]?.about ?? []) first('sense', `${c.p}.${key}`);
+        worded.add(h);
+        const { actor, card, astray, subject } = doing;
+        [doing.actor, doing.card, doing.astray, doing.subject] = [undefined, 0, false, about];
+        const did = answer(h, true).length > 0;
+        [doing.actor, doing.card, doing.astray, doing.subject] = [actor, card, astray, subject];
+        return did;
       },
       write(draft, after) {
         const h = settled(draft, life);
@@ -347,7 +363,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     function leaveBe(card: DoCard): boolean | undefined {
       if (!canLeave(card, life)) return undefined;
       const { actor, subject } = doing;
-      if (!actor || card.args.long !== 'back' || pastimes.get(actor.when.p)?.signals[actor.when.key]?.once) return true;
+      // One that a rule has asked was not asked about anything that has come.
+      if (!actor || actor.calls.at(-1)?.asked || card.args.long !== 'back' || pastimes.get(actor.when.p)?.signals[actor.when.key]?.once) return true;
       keepLast(life.quiet, { ...actor.when, subject, at: life.now, by: actor.id }, HUSHED);
       return true;
     }
@@ -397,11 +414,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       for (const x of rules.did) x.spec.did!(x.place.s, what, x.ctx);
     }
 
-    /** Returns the deeds that could be done, as `carryOut` does. */
-    function answer(h: Habit): DoCard[] {
-      for (const x of rules.may) if (x.spec.may!(x.place.s, h, x.ctx) === false) return [];
+    /** Returns the deeds that could be done, as `carryOut` does. One that is `asked` by a rule of this life does not get to say that it would rather not. */
+    function answer(h: Habit, asked = false): DoCard[] {
+      if (!asked) for (const x of rules.may) if (x.spec.may!(x.place.s, h, x.ctx) === false) return [];
       h.heard += 1;
-      const call: Call = { at: life.now, card: 0 };
+      const call: Call = { at: life.now, card: 0, ...(asked && { asked }) };
       keepLast(h.calls, call, CALLS);
       const cards = carryOut(h, call);
       witness?.call(h, call, cards);
@@ -418,7 +435,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const sense = pastimes.get(card.p)?.senses[card.key];
         const saw = place && sense?.read(place.s, ctxOf(card.p));
         const ok = saw !== undefined && passes(card, saw);
-        wearDown(h, i, ok);
+        if (!call.asked) wearDown(h, i, ok);
         if (!ok) {
           call.card = i + 1;
           if (saw !== undefined) call.saw = saw;
@@ -428,12 +445,13 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       doing.actor = h;
       for (let i = 0; i < h.dos.length; i++) {
         const card = h.dos[i]!;
+        if (pastimes.get(card.p)?.deeds[card.key]?.aside) continue;
         doing.card = h.ifs.length + i + 1;
         const done = act(card.p, card.key, card.args);
         if (done !== undefined) did.push(card);
         const good = done === true;
         // What means nothing to whoever is there has not failed them.
-        if (done !== undefined || !isLeave(card)) wearDown(h, h.ifs.length + i, good);
+        if (!call.asked && (done !== undefined || !isLeave(card))) wearDown(h, h.ifs.length + i, good);
         if (!good) {
           call.card = doing.card;
           witness?.stuck?.(h, doing.card, done === false, life.pastimes[card.p]?.s, ctxOf(card.p));
@@ -464,6 +482,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         for (const h of life.habits) {
           if (!h.on || h.when.key !== key || h.when.p !== p) continue;
           if (by !== undefined) {
+            if (!hush && rules.may[0]?.spec.single) continue;
             const call: Call = { at: life.now, card: 0, by, ...(hush && { back: true }) };
             keepLast(h.calls, call, CALLS);
             witness?.call(h, call, []);
@@ -477,8 +496,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
         doing.subject = '';
         if (answers) continue;
-        for (const x of rules.unanswered) x.spec.unanswered!(x.place.s, { p, key }, about, x.ctx);
-        life.story.unanswered[name] = (life.story.unanswered[name] ?? 0) + 1;
+        let seen = false;
+        for (const x of rules.unanswered) if (x.spec.unanswered!(x.place.s, { p, key }, about, x.ctx) === true) seen = true;
+        if (!seen && !pastimes.get(p)!.signals[key]?.quiet) life.story.unanswered[name] = (life.story.unanswered[name] ?? 0) + 1;
       }
       queue.length = 0;
       answered = 0;
