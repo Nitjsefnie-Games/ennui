@@ -334,6 +334,8 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .topic button { flex: none; }
 /* Where it happened that is asked about. */
 .strips .at i.it { inset: auto auto -9px; width: 0; margin-left: -5px; border: 5px solid transparent; border-bottom-color: #f08a6c; background: none; }
+.further { margin: 0 0 10px; }
+.further:empty { display: none; }
 .card .hint:empty { display: none; }
 .card .hint { flex-basis: 100%; color: #7a3a10; font-style: italic; }
 .last-night .sum p { margin-top: 5px; min-height: 2.6em; line-height: 1.3; }

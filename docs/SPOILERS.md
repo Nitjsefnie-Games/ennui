@@ -536,6 +536,14 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - *A reason to try one thing and not another:* while the player reads, every other word on the cards of that habit is tried. A card on which one would have stopped it says so, and what
     another one there would have brought on. It never says which word. Where none would have, that is said, and there is no need to turn anything. A word that only keeps the habit
     from doing anything does not count where the thing does not happen without the habit.
+  - *Where no word on it would have,* the page says the last moment at which a hand could still have stopped it, and with what: “give a ring to Rook”. That is something they have met, that could be done at that moment and
+    costs no ennui, and what concerns whoever it happened to comes first. The second strip and its number are then those minutes with that hand in them,
+    so that it can be seen what it would have been good for. One press, which says it as a habit would (“someone who sings”, and no name), begins a habit that does it, with everything filled in but its moment. Which moment catches it is
+    theirs to find: each one that they choose is answered at once, and many do not. Where a hand was too late as well, it says so, and what that place had lacked all the while. What a cure
+    would have brought on instead is said with it.
+  - Asked further, it goes through their other habits that were called in those minutes, whoever did something last before it first: one that would have stopped it by resting is named, or else one that would have with one other
+    word, but not which word. In two old saves a hand would have helped in twenty of thirty such cases, and another habit in eight.
+  - It says that it is looking, and when it has given up.
   - It is kept in memory and not in the save, and an absence ends it.
 - **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
   harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is

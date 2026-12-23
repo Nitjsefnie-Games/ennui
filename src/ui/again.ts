@@ -126,6 +126,9 @@ export function sayFared({ say }: Pick<NonNullable<Pastime['fares']>, 'say'>, fa
   return last === all ? all : `${all} By the morning, ${last[0]!.toLowerCase()}${last.slice(1)}`;
 }
 
+/** What the minutes are called in which a hand does one thing more. */
+export const BY_HAND = 'with a hand';
+
 /** What of a night is drawn. */
 export type Lived = Pick<Night, 'fared' | 'wrong'>;
 
@@ -216,7 +219,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const all = !stretch && !!before && livedWith(before) === livedWith(habits) && livedWith(habits) !== livedWith(left.habits);
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
       // What was written in those minutes is part of how they were, and so they are no minutes with one set of habits.
-      .map((x) => ({ ...x, key: stretch && x.row === was ? 'was' : livedWith(x.with), night: undefined as Night | undefined }));
+      .map((x) => ({ ...x, key: !stretch ? livedWith(x.with) : x.row === was ? 'was' : `${stretch.hands.length} ${livedWith(x.with)}`, night: undefined as Night | undefined }));
     const latest = shown.at(-1)!.key;
     const why = brief || (known.has(latest) && reasons.has(known.get(latest)!)) ? undefined : new Reasons(game);
     const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, to, x.key === latest ? why : undefined, stretch && (x.row === was ? stretch.did : stretch.hands))]));
@@ -272,8 +275,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       } else if (share !== undefined) for (const x of shown.slice(-2)) cross(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
       const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined));
-      // What is said over the cards already is not said again under them.
-      verdict.textContent = brief && !sentence && !e ? '' : differs;
+      // What is said over the cards already is not said again under them, and of a hand that did something else there is nothing to say where no habit did.
+      verdict.textContent = brief && !e && (!sentence || names?.[1] === BY_HAND) ? '' : differs;
       const said = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
       const told = (all: string, torn = false) => {

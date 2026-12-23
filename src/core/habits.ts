@@ -213,7 +213,7 @@ export function forming(life: Life, p: Pastime, deed: string): HabitDraft | unde
 export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>, life?: Life): string {
   const [first] = dos;
   const deed = first && pastimes.get(first.p)?.deeds[first.key];
-  const say = first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || (deed && !deed.slots ? deed.say : sayWord({ pastimes }, 'signals', when, life)) || deed?.say || '';
+  const say = first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || (deed && !deed.slots ? deed.say : sayWord({ pastimes }, 'signals', when, life)) || deed?.say.replace(/( ?\{\w+\})+/g, ' …') || '';
   return say.charAt(0).toUpperCase() + say.slice(1);
 }
 

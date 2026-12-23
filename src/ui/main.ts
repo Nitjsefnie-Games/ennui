@@ -571,7 +571,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     if (saved && session.night() && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
     else back();
     refresh();
-  }, matter));
+  }, matter, (other, of) => edit(other, -1, back, leave, of)));
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
