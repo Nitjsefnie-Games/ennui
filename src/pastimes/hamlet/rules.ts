@@ -2180,7 +2180,7 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} walked in out of the dark with one shoe. ${d.who} ${d.trait}.`,
       (d) => `Somebody new. ${d.who}, who ${d.trait}, and does not say where from.`,
     ] },
-    grown: { many: 'children, finished', say: [
+    grown: { many: 'children who have grown up', say: [
       (d) => `${d.who} is done being a child, and ${d.trait}.`,
       (d) => `${d.who} ${d.trait}, and has started asking what to do all day.`,
     ] },
