@@ -107,11 +107,13 @@ const KINDS: readonly { value: Exclude<Kind, ''>; say: string }[] = [
 const CANDLE = [{ value: 'end', say: 'it burn down to its end' }];
 /** Mostly there is nothing to choose, and that is asked after everything that happens. */
 const NONE: typeof CANDLE = [];
+/** Whether there is anything here at all that is not there most of the time: whatever can be done only then asks for this first. */
+export const unusual = (s: Ember): boolean => s.looking || s.guests.who !== '' || s.two !== null || ending(s);
 export const endDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
   ...Object.fromEntries(([['scratch', 'say that you will watch {what}', true], ['rub', 'say that nobody is going to watch {what}', false]] as const).map(([key, words, put]): [string, DeedSpec<Ember>] => {
     const open = (s: Ember) => ending(s) && s.end.told === 0 && s.end.put !== put;
     return [key, {
-      say: words, handOnly: true, light: true,
+      say: words, handOnly: true, light: true, needs: unusual,
       slots: [{ name: 'what', options: (s) => (open(s) ? CANDLE : NONE) }],
       can: (s, { what }) => open(s) && what === 'end',
       act(s, _, ctx) {
@@ -123,7 +125,7 @@ export const endDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
     }];
   })),
   watch: {
-    say: 'watch {what}', handOnly: true, light: true,
+    say: 'watch {what}', handOnly: true, light: true, needs: unusual,
     costs: (s) => `${share(s)} ennui`,
     slots: [{ name: 'what', options: (s) => (ending(s) && s.end.told < PARTS ? CANDLE : NONE) }],
     // Nobody sits down who could not see it to the end.
@@ -138,7 +140,7 @@ export const endDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
     },
   },
   pour: {
-    say: 'pour {what}', handOnly: true, light: true,
+    say: 'pour {what}', handOnly: true, light: true, needs: unusual,
     slots: [{ name: 'what', options: (s) => (ending(s) && s.end.told >= PARTS ? KINDS : NONE) }],
     can: (s, { what }) => ending(s) && s.end.told >= PARTS && KINDS.some((x) => x.value === what),
     act(s, { what }, ctx) {

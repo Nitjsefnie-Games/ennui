@@ -31,7 +31,7 @@ interface Row {
   t: Tale;
 }
 /**
- * What happened in one story. A life is copied whole at every step, so what is kept of it is flat: a tale is text until somebody reads it.
+ * What happened in one story. It is copied whole at every step in which anything is told, so it is flat: a tale is text until somebody reads it.
  * `n` and `t` go by the full name of a kind and whose doing it was, as `pastime.kind habit`, and the others by the id of a habit.
  */
 export interface Book {
