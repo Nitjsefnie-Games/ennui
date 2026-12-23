@@ -1,4 +1,4 @@
-import { eldest, isAble, outlook, season, soilSay, type Hamlet, type Outlook } from './rules.ts';
+import { eldest, goatAt, isAble, outlook, season, soilSay, type Hamlet, type Outlook } from './rules.ts';
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
@@ -9,41 +9,52 @@ const inDays = (n: number): string => (n <= 2 ? 'in a day or two' : n <= 5 ? 'in
 /** How many of them something is enough for that is not enough for all. */
 const part = (share: number): string => (share < 12 ? 'hardly any of them' : share < 29 ? 'about a quarter of them' : share < 42 ? 'about a third of them' : share < 59 ? 'about half of them' : share < 71 ? 'about two thirds of them' : share < 88 ? 'most of them' : 'nearly all of them');
 
-/** Who is at work there, by name. */
-const workers = (s: Hamlet, at: 'field' | 'wood') => s.people.filter((p) => p.at === at && isAble(s, p)).map((p) => p.name);
+/** Who is at work there, by name, and what there is to say where nobody is. */
+function workers(s: Hamlet, at: 'field' | 'wood'): { all: string[]; one: boolean; nobody: string } {
+  const there = s.people.filter((p) => p.at === at && p.trait !== 'goat');
+  const all = there.filter((p) => isAble(s, p)).map((p) => p.name);
+  const place = at === 'field' ? 'in the Field' : 'in the Wood';
+  return { all, one: all.length === 1, nobody: there.length > 0 ? `${some(there.map((p) => p.name))} ${there.length === 1 ? 'is' : 'are'} ${place}, and in no state to work.` : goatAt(s) === at ? `Only the goat is ${place}.` : `Nobody is ${place}.` };
+}
 
 /** Whether what is brought in is enough, and until when it goes on like that. */
 function grain(s: Hamlet, o: Outlook, none: boolean): string {
-  const all = workers(s, 'field');
-  const does = (one: string, more: string) => (all.length === 1 ? one : more);
+  const { all, one, nobody } = workers(s, 'field');
   const enough = o.share >= 100;
-  const begins = o.winter ? `Nothing grows until the snow goes, ${inDays(o.till)}.` : '';
-  if (all.length === 0) return `${begins || 'Nothing comes in.'} Nobody is in the Field${none ? '' : `, and what there is will be gone ${o.out === undefined ? 'before long' : inDays(o.out)}`}.`;
-  if (!enough) return `${begins && `${begins} Then what`}${begins ? '' : 'What'} ${some(all)} ${does('brings', 'bring')} in ${o.winter ? 'will feed' : 'feeds'} ${part(o.share)}, and ${none ? 'it does not end like that' : `what there is will be gone ${o.out === undefined ? 'before long' : inDays(o.out)}`}.`;
   const more = o.share >= 115 ? 'more than is eaten' : 'just about what is eaten';
-  if (o.winter) return `${begins} Then ${some(all)} will bring in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}.`;
-  const snow = o.over === undefined || o.over >= o.till;
-  return `${some(all)} ${does('brings', 'bring')} in ${more}. ${none ? (snow ? 'There will be nothing over before the snow comes, all the same.' : `There is something over again ${inDays(o.over!)}${o.again ? ', but not enough for the winter' : ''}.`)
-    : o.out !== undefined ? 'It is getting better, and will not last through the winter.' : 'It is getting better.'}`;
+  const gone = o.out === undefined ? 'will do for a good while' : `will be gone ${inDays(o.out)}`;
+  if (o.winter) {
+    const goes = `the snow goes, ${inDays(o.till)}`;
+    const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : `What there is lasts until ${goes}.`;
+    if (all.length === 0) return `${now} ${nobody}`;
+    return `${now} Then ${enough ? `${some(all)} will bring in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}` : `what ${some(all)} ${one ? 'brings' : 'bring'} in will feed ${part(o.share)}`}.`;
+  }
+  if (all.length === 0) return `${nobody} Next to nothing comes in${none ? '' : `, and what there is ${gone}`}.`;
+  const soon = o.over !== undefined && o.over < o.till ? `there is something over again ${inDays(o.over)}` : undefined;
+  if (!enough) return `What ${some(all)} ${one ? 'brings' : 'bring'} in feeds ${part(o.share)}, and ${!none ? `what there is ${gone}` : soon ? `${soon}, and not for long` : 'it does not end like that'}.`;
+  return `${some(all)} ${one ? 'brings' : 'bring'} in ${more}. ${!none ? `It is getting better${o.out === undefined ? '' : ', and will not last through the winter'}.`
+    : soon ? `T${soon.slice(1)}${o.again ? ', but not enough for the winter' : ''}.` : 'There will be nothing over before the snow comes, all the same.'}`;
 }
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
-  if (o.out === undefined || o.out > 2) return 'Nobody goes without meanwhile, but nobody has a child either.';
+  if (o.out === undefined || o.out > 2) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
   const p = eldest(s)!;
   return `${p.trait === 'goat' ? 'The goat is the oldest, so it is the goat that goes without. It eats the sacks.' : `${p.name} is the oldest and goes without, and is not getting any younger by it: a day of that is as long as five.`} Nobody has a child.`;
 }
 
 function wood(s: Hamlet, o: Outlook, none: boolean): string {
-  const all = workers(s, 'wood');
-  const [who, cuts] = [some(all), all.length === 1 ? 'cuts' : 'cut'];
-  const enough = o.share >= 100;
-  if (!o.winter) return all.length === 0 ? 'Nobody is in the Wood, and the snow comes all the same.'
-    : `${who} ${cuts} for the winter. ${o.out === undefined ? 'If it goes on like that, there is enough.' : 'If it goes on like that, the pile is gone before the snow is.'}`;
+  const { all, one, nobody } = workers(s, 'wood');
+  const cut = `What ${some(all)} ${one ? 'cuts' : 'cut'}`;
+  if (!o.winter) return all.length === 0 ? `${nobody} The snow comes all the same.`
+    : `${some(all)} ${one ? 'cuts' : 'cut'} for the winter. ${o.out === undefined ? 'If it goes on like that, there is enough.' : 'If it goes on like that, the pile is gone before the snow is.'}`;
   const goes = `The snow goes ${inDays(o.till)}.`;
-  if (all.length === 0) return `Nobody is in the Wood.${none ? '' : ` What there is lasts ${o.out === undefined ? 'until the snow goes' : 'for a few days'}.`} ${goes}`;
-  return `${enough ? `What ${who} ${cuts} is burnt on the same day, and is enough.` : `What ${who} ${cuts} keeps ${part(o.share)} warm.`} ${goes}`;
+  const lasts = runsOut(o) ? `will be gone ${inDays(o.out!)}` : 'lasts until then';
+  if (all.length === 0) return `${goes} ${none ? '' : `What there is ${lasts}. `}${nobody}`;
+  return `${goes} ${!none ? `With what ${some(all)} ${one ? 'cuts' : 'cut'}, the pile ${lasts}.` : o.share >= 100 ? `${cut} is burnt on the same day, and is enough.` : `${cut} keeps ${part(o.share)} warm.`}`;
 }
+/** Whether somebody will be cold before the snow goes. */
+const runsOut = (o: Outlook) => o.out !== undefined && o.out < o.till;
 
 /** Days for which there has to be something before nobody asks how long it lasts. */
 const LOW = 3;
@@ -56,7 +67,7 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];
-    return [`${none ? 'There is no wood. ' : ''}${wood(s, o, none)}`, none && o.winter && o.share < 100 ? 'They are burning the chairs. Every cold day makes each of them a day older than it should.' : ''];
+    return [`${none ? 'There is no wood. ' : ''}${wood(s, o, none)}`, none && o.winter && runsOut(o) ? 'They are burning the chairs. Every cold day makes each of them a day older than it should.' : ''];
   }
   return undefined;
 }

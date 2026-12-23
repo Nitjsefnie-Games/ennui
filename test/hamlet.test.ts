@@ -6,6 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
 import { crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
+import { shortAt } from '../src/pastimes/hamlet/short.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -931,7 +932,9 @@ test('what a place says of what has run out is what becomes of it while everybod
       now = watch(now, 20);
       still(village(now));
       const [has, name] = [village(now)[of], `${of} ${store} on day ${day % YEAR} with ${n} at it, ${i} days on`];
-      if (said.over !== undefined && i <= said.over) { expect(has >= enough, name).toBe(i === said.over); if (i === said.over) over += 1; }
+      if (said.over === i) { expect(has, name).toBeGreaterThanOrEqual(enough); over += 1; }
+      // It is not over before it has run out.
+      if (said.over !== undefined && i < said.over && store === 0) expect(has, name).toBeLessThan(enough);
       if (said.out !== undefined && i < said.out) expect(has, name).toBeGreaterThanOrEqual(0);
       if (said.out === i) { expect(has, name).toBe(0); out += 1; }
     }
@@ -949,7 +952,12 @@ test('what came of an errand that a hand had sent somebody on can be read again,
   const [a] = s.people as [Person];
   const back = (from: Life) => { let l = from; for (let i = 0; i < 6; i++) l = watch(l, 20); return village(l); };
   const sent = back(game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } }));
-  expect(sent.yours.filter((x) => x.errand).map((x) => [x.kind, x.d.who])).toEqual([['met', a.name]]);
+  const met = (v: Hamlet) => v.yours.filter((x) => x.kind === 'met').map((x) => [x.d.who, x.errand]);
+  expect(met(sent)).toEqual([[a.name, true]]);
+  // Whoever a hand had put somewhere before that is somebody it is kept of in any case, and it is one thing all the same.
+  const placed = structuredClone(life);
+  one(placed, a.id).kept = true;
+  expect(met(back(game.step(placed, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } })))).toEqual([[a.name, true]]);
   expect(hamletView.kept!({ ...life, pastimes: { hamlet: { ...life.pastimes.hamlet!, s: sent } } }).map((x) => x.kind)).toContain('met');
   const out = structuredClone(life);
   Object.assign(one(out, a.id), { at: 'edge', left: 'field', since: s.day });
@@ -983,4 +991,34 @@ test('whoever reads a stone has read it after the days that the Hill says it tak
   }
   expect(days).toBe(READING);
   expect(one(now, a.id).at).toBe('hill');
+});
+
+test('what is said of a shortage is so: who is there and who can work, what is left, and whether the snow goes first', () => {
+  const { s, a, b } = asking();
+  const n = s.people.length;
+  const year = s.day - (s.day % 24);
+  const says = (at: 'field' | 'wood', day: number, store: number, there: readonly Partial<Person>[]) => {
+    const now = structuredClone(s);
+    Object.assign(now, { day: year + day, soil: 900, holy: '', years: 0, grain: 500, fuel: 500, [at === 'field' ? 'grain' : 'fuel']: store });
+    now.people.forEach((p, i) => Object.assign(p, { at: 'hill', born: now.day - 9, till: now.day + 9, hurt: 0, ill: 0, wish: 'hill', ...(there[i] && { at, ...there[i] }) }));
+    return shortAt(now, at, 700, 0)?.join(' ') ?? '';
+  };
+  const [SUMMER, WINTER, LAST] = [8, 19, 22];
+  // Somebody who lies there is not nobody, and a goat is not somebody.
+  expect(says('field', SUMMER, 0, [])).toContain('Nobody is in the Field.');
+  expect(says('field', SUMMER, 0, [{ hurt: 9999 }, { ill: 9999 }])).toContain(`${a.name} and ${b.name} are in the Field, and in no state to work.`);
+  expect(says('wood', WINTER, 0, [{ trait: 'goat' }])).toContain('Only the goat is in the Wood.');
+  // One feeds some of them, and more of them feed all.
+  expect(says('field', SUMMER, 0, [{}])).toMatch(/feeds .* of them, and it does not end like that\. .* goes without/);
+  expect(says('field', SUMMER, 0, [{}, {}, {}])).toMatch(/bring in more than is eaten\. There is something over again in .*Nobody goes without meanwhile/);
+  // With something left in the winter it is said how long that lasts, and nothing is over again before it has run out.
+  expect(says('field', WINTER, n * 20, [{}, {}, {}])).toMatch(/^What there is will be gone in a few days, and nothing grows until the snow goes/);
+  expect(says('field', LAST, n * 25, [{}, {}, {}])).toMatch(/^What there is lasts until the snow goes, in a day or two\. Then .* more than is eaten\./);
+  // The pile and what is cut are burnt together, and what is left when the snow goes is not said to run out.
+  expect(says('wood', WINTER, n * 14, [])).toContain('What there is will be gone in a few days. Nobody is in the Wood.');
+  expect(says('wood', LAST, n * 14, [])).toContain('What there is lasts until then.');
+  expect(says('wood', LAST, n * 14, [{}])).toMatch(/With what .* cuts, the pile lasts until then\./);
+  expect(says('wood', WINTER, 0, [])).toContain('They are burning the chairs.');
+  // With enough of it nothing is said.
+  expect(says('field', SUMMER, n * 30, [])).toBe('');
 });

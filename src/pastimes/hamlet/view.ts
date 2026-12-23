@@ -176,7 +176,7 @@ function soil(s: Hamlet): string {
 function reading(s: Hamlet): string {
   const best = s.people.filter((p) => reads(s, p)).sort((a, b) => b.lesson - a.lesson)[0];
   const left = best ? READING - best.lesson : 0;
-  return `It takes ${NUMBER[READING]} days to read one${best ? `, and ${best.name} has ${left <= 1 ? 'one' : NUMBER[left]} to go` : ', for whoever has nothing else to learn from those who stand there'}.`;
+  return `It takes ${NUMBER[READING]} days to read one${best && (best.kept || !wise(s)) ? `, and ${best.name} has ${left <= 1 ? 'one' : NUMBER[left]} to go` : ', for whoever has nothing else to learn from those who stand there'}.`;
 }
 /** Whether somebody is reading a stone: nobody does while there is anybody beside them to explain something. */
 const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
