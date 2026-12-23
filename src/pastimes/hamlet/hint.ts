@@ -1,7 +1,7 @@
 import type { Args } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
 import { matters, PARTS, whole } from './bucket.ts';
-import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
+import { cradles, crafts, CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, rocker, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -28,6 +28,12 @@ function walker(s: Hamlet, fit: readonly Person[]): Person | undefined {
   return last ? all.find((p) => passes(s, last, p)) : all[0];
 }
 
+/** Who gets the cradle: whoever knows something and will see the spring. */
+function mother(s: Hamlet): Person | undefined {
+  const all = s.people.filter((p) => rocker(s, p) && p.till - s.day > 7);
+  return cradles(s) && s.cradle.who === 0 ? all.sort((a, b) => crafts(b.knows).length - crafts(a.knows).length || a.id - b.id)[0] : undefined;
+}
+
 /** Ennui that somebody keeps for a habit or two. */
 const SPARE = 15;
 
@@ -51,6 +57,10 @@ export const hint: Hint<Hamlet> = {
         return put(fit.find((p) => p.at !== 'field' && p.at !== 'wood'), 'field');
       case 'cold':
         return put(fit.find((p) => p.at === 'field'), 'wood');
+      case 'snow': {
+        const p = mother(s);
+        return p && { key: 'cradle', args: { who: `p${p.id}` } };
+      }
       case 'shows':
         return { key: 'see' };
       case 'word':
@@ -72,6 +82,8 @@ export const hint: Hint<Hamlet> = {
           const heir = s.people.find((p) => listens(s, p) && news(p, owed) && p.knows === 0) ?? s.people.find((p) => listens(s, p) && news(p, owed));
           if (heir) return { key: 'tell', args: { who: `p${heir.id}`, of: `p${owed.id}` } };
         }
+        const p = mother(s);
+        if (p) return { key: 'cradle', args: { who: `p${p.id}` } };
         if (matters(s)) {
           if (s.bucket.told >= PARTS) return { key: 'judge', args: { whose: ['yours', 'first', 'nobody', 'second'][s.bucket.n % 4]! } };
           if (s.bucket.told > 0 || ctx.ennui >= whole(s)) return { key: 'hear', args: { what: 'on' } };
