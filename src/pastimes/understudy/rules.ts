@@ -110,10 +110,13 @@ function another(ctx: Ctx, n: number, wall: Card[], salt = 0): Evening {
   return e;
 }
 
+/** Whether it is time again for an evening on which nothing can be done. */
+const quiet = (s: Understudy, n: number) => n > 3 && n - s.still > 3;
+
 /** What an evening is to be like. The first ones can be looked up. */
 function wanted(s: Understudy, ctx: Ctx, n: number): Looking['want'] {
   if (n < 3) return 'look';
-  return n > 4 && n - s.still > 3 && ctx.roll(1, 3) === 0 ? 'nothing' : 'thought';
+  return quiet(s, n) && ctx.roll(1, 4) === 0 ? 'nothing' : 'thought';
 }
 
 function next({ want, book, n }: Pick<Looking, 'want' | 'book' | 'n'>, ctx: Ctx, wall: Card[], salt = 0): Evening {
@@ -143,8 +146,8 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number) {
       return;
     }
     // Hardly anything gets past a book like this one, so they have lost a page of it.
-    if (l.book.length > 1 && l.n - s.plain < 4) l.book = l.book.slice(1);
-    else l.want = l.want === 'any' ? 'nothing' : 'any';
+    if (l.book.length === PAGES && l.n - s.plain < 4) l.book = l.book.slice(1);
+    else l.want = l.want === 'any' || (l.want === 'thought' && quiet(s, l.n)) ? 'nothing' : 'any';
     l.e = (l.want === 'any' && l.spare) || next(l, ctx, s.wall, salt);
     [l.tried, l.spare] = [0, null];
   };
