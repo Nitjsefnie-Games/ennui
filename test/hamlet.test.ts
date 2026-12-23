@@ -4,7 +4,7 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { shortAt } from '../src/pastimes/hamlet/short.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -1150,4 +1150,64 @@ test('a place that somebody has left empty is still theirs to fill, and where ot
   expect(say('yours-3', { who: 'Orrin', at: 'the Watch', trait: '', others: 1 })).not.toContain('Nobody has taken');
   expect(say('dark', {})).toContain('the goat');
   expect(say('dark', { goatless: 1 })).not.toContain('the goat');
+});
+
+/** A village with a Hill on which three things are to be read, and nobody who could explain any of them. */
+function stones() {
+  const { life, a, b, c } = justPut({ who: '@it', to: 'hill.calendar' });
+  const s = village(life);
+  Object.assign(s, { lost: ['calendar', 'feasts', 'candles'], found: { candles: 1, calendar: 1, feasts: 1, graves: 1 }, open: ['field', 'wood', 'chandlery', 'watch', 'hill'], grain: 900 });
+  for (const p of s.people) Object.assign(p, { knows: 0, till: s.day + 60 });
+  Object.assign(one(life, a.id), { held: 0, kept: false });
+  return { life, a, b, c };
+}
+const put = (life: Life, id: number, to: string) => game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${id}`, to } });
+const days = (life: Life, n: number) => Array.from({ length: n }).reduce((l: Life) => watch(l, 20), life);
+
+test('whoever is put on the Hill reads what it was said that they would, whatever is forgotten meanwhile', () => {
+  const { life, a, b } = stones();
+  // Nobody has chosen, so it is what a village needs first, and for the next one what is needed after that.
+  expect(stoneOf(village(life), one(life, a.id))).toBe('candles');
+  const now = put(life, a.id, 'hill');
+  expect(one(now, a.id).stone).toBe('candles');
+  expect(stoneOf(village(now), one(now, b.id))).toBe('calendar');
+  village(now).way = 4;
+  village(now).lost.unshift('lullaby');
+  const read = days(now, READING);
+  expect(crafts(one(read, a.id).knows)).toEqual(['candles']);
+  expect(village(read).lost).not.toContain('candles');
+  // What has stopped somebody on the way is on everybody's mind.
+  expect(stoneOf(village(now), one(now, b.id))).toBe('lullaby');
+});
+
+test('a hand or a card can choose the stone, and then nobody else explains anything meanwhile', () => {
+  const { life, a, b } = stones();
+  // They are of one family, and have nothing against each other.
+  for (const x of [a, b]) one(life, x.id).parents = [999];
+  Object.assign(one(life, b.id), { at: 'hill', knows: FINDINGS.find((f) => f.craft === 'graves')!.bit });
+  const now = put(life, a.id, 'hill.calendar');
+  expect(one(now, a.id)).toMatchObject({ at: 'hill', stone: 'calendar', meant: true });
+  const read = days(now, READING);
+  expect(crafts(one(read, a.id).knows)).toEqual(['calendar']);
+  expect(read.lately.some((t) => t.kind === 'recalled' && t.d.meant === 1)).toBe(true);
+  // Whoever has read it is there to learn like everybody.
+  expect(one(read, a.id).stone).toBeUndefined();
+  // Another stone is begun from the beginning.
+  const other = put(days(now, 3), a.id, 'hill.candles');
+  expect(one(other, a.id)).toMatchObject({ stone: 'candles', lesson: 0 });
+  one(other, a.id).lesson = READING - 1;
+  expect(crafts(one(days(other, 1), a.id).knows)).toEqual(['candles']);
+});
+
+test('a card says which stone, does nothing where nobody has forgotten that, and says so', () => {
+  const { life, a } = stones();
+  const ctx = Object.create(game.look(life, 'hamlet'), { habit: { value: 1 }, subject: { value: `p${a.id}` } }) as Ctx;
+  const { can, because, slots, called } = hamlet.deeds.put!;
+  expect(can(village(life), { who: '@it', to: 'hill.calendar' }, ctx)).toBe(true);
+  expect(slots![1]!.options(village(life), true)).toContainEqual({ value: 'hill.calendar', say: 'at the Hill, to read when winter comes' });
+  expect(slots![1]!.options(village(life), true).map((o) => o.value)).not.toContain('hill.road');
+  expect(called!({ who: '@youngest', to: 'hill.calendar' })).toBe('put the youngest at the Hill, to read when winter comes');
+  village(life).lost = ['feasts'];
+  expect(can(village(life), { who: '@it', to: 'hill.calendar' }, ctx)).toBe(false);
+  expect(because!(village(life), { who: '@it', to: 'hill.calendar' }, ctx)).toBe('nobody had forgotten when winter comes');
 });

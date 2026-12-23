@@ -10,7 +10,7 @@ import { writeNames } from './names.ts';
 import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, askerOf, became, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, SORRY, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, askerOf, became, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, SORRY, spared, stoneOf, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -186,20 +186,23 @@ function soil(s: Hamlet): string {
   return `${is}, and getting better. ${day > 0 ? 'The hands in it take less out by day than comes back overnight.' : 'It is the day on which it is too holy to dig that does it.'}`;
 }
 
-/** How long it takes to read a stone, and how far whoever is at it has got. */
-function reading(s: Hamlet): string {
-  const best = s.people.filter((p) => reads(s, p)).sort((a, b) => b.lesson - a.lesson)[0];
-  const left = best ? READING - best.lesson : 0;
-  return `It takes ${NUMBER[READING]} days to read one${best && (best.kept || !wise(s)) ? `, and ${best.name} has ${left <= 1 ? 'one' : NUMBER[left]} to go` : ', for whoever has nothing else to learn from those who stand there'}.`;
+/** What is on each stone, short enough to stand on it. */
+const STONE: Record<Craft, string> = { candles: 'candles', watching: 'staying awake', calendar: 'when winter comes', feasts: 'feasts', graves: 'who lies where', lullaby: 'the song', letters: 'letters', faith: 'what you want', road: 'the road' };
+/** Who would read a stone, or reads one, which, and how long that takes. `next` is what has been chosen for whoever is put there next. */
+function reading(s: Hamlet, me: Person | undefined, next: Craft | undefined): string {
+  const who = (me ? [me] : s.people).filter((p) => reads(s, p));
+  const [long, left] = [`It takes ${NUMBER[READING]} days`, (p: Person) => (READING - p.lesson <= 1 ? 'one' : NUMBER[READING - p.lesson])];
+  const others = next || me?.meant ? '' : ', for whoever has nothing else to learn from those who stand there';
+  if (me) return me.at === 'hill' ? `${me.name} reads what is on this stone.${who.length > 0 ? ` There are ${left(me)} days to go. Another one is begun from the beginning.`.replace('are one days', 'is one day') : ` ${long}${others}.`}` : `On the Hill ${me.name} would read this one. ${long}${others}.`;
+  return `${who.length > 0 ? `${who.slice(0, 2).map((p) => `${p.name} reads ${CRAFT_SAY[p.stone!]}, and has ${left(p)} to go`).join('. ')}. ` : ''}Whoever is put here next reads this one. ${long}${others}.`;
 }
 /** Whether somebody is reading a stone: nobody does while there is anybody beside them to explain something. */
-const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
+const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && p.stone !== undefined && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
 
 /** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */
 function knowers(s: Hamlet, at: Place | ''): string {
   if (at === 'field') return soil(s);
   if (at === 'edge') return goes(s);
-  if (at === 'hill' && s.lost.length > 0) return `What they took along is on the stones as well: ${some(s.lost.map((x) => CRAFT_SAY[x]))}. ${reading(s)}`;
   const craft = FINDINGS.find((f) => f.opens === at)?.craft;
   const all = craft ? whoKnows(s, craft).map((p) => p.name) : [];
   return craft && all.length > 0 ? `${some(all)} ${all.length === 1 ? 'knows' : 'know'} ${CRAFT_SAY[craft]}.` : '';
@@ -305,7 +308,7 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
-  if (reads(s, p)) more.push(`${p.lesson < 4 ? 'Has begun to read a stone' : p.lesson < 6 ? 'Is halfway down a stone' : 'Has nearly made out what is on a stone'}.`);
+  if (reads(s, p)) more.push(`${p.lesson < 4 ? 'Has begun to read, on a stone,' : p.lesson < 6 ? 'Is halfway down a stone, about' : 'Has nearly made out, on a stone,'} ${CRAFT_SAY[p.stone!]}.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);
   const side = matters(s) ? s.bucket.sides.find((x) => x.trait === p.trait) : undefined;
@@ -349,7 +352,7 @@ export const hamletView: View = {
     // What was settled comes before a word, and what still waits after it.
     return matters(s) ? (word ?? heard) : (heard ?? word);
   },
-  kept: (life) => state(life).yours.map(({ at, kind, d }) => ({ at, p: 'hamlet', kind, d })),
+  kept: (life) => state(life).yours.map(({ at, kind, d, way }) => ({ at, p: 'hamlet', kind, d, ...(way !== undefined && { way }) })),
   nothing: [
     'You have touched it, and nothing has come of it. Some of them have looked up.',
     'Nothing came of that. Somebody has nodded, to be polite.',
@@ -402,6 +405,8 @@ export const hamletView: View = {
     let chosen = 0;
     /** The place that was asked about. */
     let asked: Place | '' | undefined;
+    /** Which stone whoever is put on the Hill next is to read, if somebody has said that. */
+    let stone: Craft | undefined;
     /** Why whoever is in hand could not be put where they were to go. */
     let refused = '';
     let last: Life | undefined;
@@ -552,14 +557,23 @@ export const hamletView: View = {
       if (to === '') return;
       asked = undefined;
       refused = '';
-      if (mayStand(s, p, to)) host.deed('put', { who: `p${p.id}`, to });
+      if (mayStand(s, p, to)) host.deed('put', { who: `p${p.id}`, to: to === 'hill' && stone ? `hill.${stone}` : to });
       const now = state(host.life());
       const after = now.people.find((x) => x.id === p.id);
       if (after && after.at !== to) refused = whyNot(now, after, to);
       else if (after && !mayStand(s, p, to)) refused = whyNot(s, p, to);
-      else chosen = 0;
+      else [chosen, stone] = [0, undefined];
       if (refused) host.hinder(refused);
       update(host.life());
+    };
+    /** What they would read there, or do, for whoever is in hand, with a stone for each thing that is forgotten. */
+    const stones = (s: Hamlet, me: Person | undefined): HTMLElement => {
+      const now = me?.at === 'hill' ? stoneOf(s, me) : (stone ?? stoneOf(s, me));
+      return h('div', { class: 'graves', role: 'group', 'aria-label': 'What is on the stones' }, ...FINDINGS.map((f) => f.craft).filter((c) => s.lost.includes(c)).map((c) => h('button', { 'aria-pressed': String(c === now), 'aria-label': `Read ${CRAFT_SAY[c]}`, onclick: () => {
+        if (me?.at === 'hill') host.deed('put', { who: `p${me.id}`, to: `hill.${c}` });
+        else stone = c;
+        update(host.life());
+      } }, STONE[c])));
     };
     /** Whether they would go there. */
     const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && mayStand(s, p, to) && !rooted(p);
@@ -638,6 +652,7 @@ export const hamletView: View = {
     function update(life: Life) {
       last = life;
       const s = state(life);
+      if (stone && !s.lost.includes(stone)) stone = undefined;
       light = host.world('light', 700) / 1000;
       const me = s.people.find((p) => p.id === chosen);
       if (!me) chosen = 0;
@@ -715,6 +730,10 @@ export const hamletView: View = {
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
       const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : asked !== undefined ? shortAt(s, asked, host.world('light', 700), Math.floor(host.world('cold', 0) / 60)) ?? [purpose(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
+      // Only somebody who can read, and who is there or could go there.
+      const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
+      const graves = asked === 'hill' && s.lost.length > 0 && (!me || reader);
+      const would = asked === undefined && !refused && reader && reader.at !== 'hill' ? (stone ?? stoneOf(s, me)) : undefined;
       const hands = pail && asked === undefined ? host.habits('bucket', 'the bucket') : asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
       const { hidden, dataset: { what, quiet } } = host.harm;
@@ -723,12 +742,14 @@ export const hamletView: View = {
       for (const [at, { note }] of bands) note.classList.toggle('lacking', !hidden && what === at);
       // What is short says so by itself, and leads to where it says what comes of it.
       const [lack] = me || pail || asked !== undefined ? [] : lacks(s);
-      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}|${lack?.say ?? ''}`;
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}|${lack?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
         const leads = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lack.say);
         if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} ${rest}`), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
-        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
+        // The stones come first, and those who lie under them are told of where there is room.
+        else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => ask('hill') }, `Would read, on the Hill, ${CRAFT_SAY[would]}.`) : ''));
         who.scrollTop = 0;
         fitWho();
       }

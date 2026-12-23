@@ -47,7 +47,7 @@ export interface View {
   /** What it says of a press on what is chosen already and stays so. It stands after its name: “Osk: Already in hand.” */
   held?: string;
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
-  kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd'>[];
+  kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>[];
   /**
    * How it stands at this moment, in a sentence or two of no more than 120 letters, for whoever spent the evening here and comes back in the morning: first what they are waiting for, if there is
    * anything, and nothing of what is still to be found.

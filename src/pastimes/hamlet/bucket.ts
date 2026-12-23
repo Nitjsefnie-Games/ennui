@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
 import type { Hamlet, Person, Place, Trait } from './rules.ts';
+import { from, is } from './tongue.ts';
 
 /**
  * The matter of the bucket. Quarrels are about it until somebody has heard all of it, from the beginning, by both sides, and has said whose it was. That is
@@ -257,11 +258,11 @@ export const bucketSense = (say: () => Readonly<Record<Place, string>>): SenseSp
 
 export const bucketTales: Readonly<Record<string, TaleSpec>> = {
   bucket: { say: [(d) => `They are not speaking again, and it is about the bucket. It has been about the bucket since ${d.a} and ${d.b}, and nobody has ever heard all of it. It would take somebody who has the time. They have all looked up.`] },
-  'bucket-again': { say: [(d) => `It is about the bucket. You have settled that once, in another life, and both sides have heard of it. They say that this was another bucket. It has been about this one since ${d.a} and ${d.b}, and they have all looked up.`] },
+  'bucket-again': { say: [(d) => `They are not speaking again, and it is about the bucket. It is always about a bucket, in every life. They say that this is another one. It has been about this one since ${d.a} and ${d.b}, and they have all looked up.`] },
   'bucket-put': { say: [() => 'You have said that you will hear it, all of it, from the beginning, by both sides. They have gone to fetch those who know how it begins. There are a good many of those, and they do not agree on it.'] },
   'bucket-later': { say: [() => 'You have said that the bucket will have to wait. It has waited before, they say. It is a patient bucket.'] },
   'bucket-heard': { say: [(d) => `You have heard the whole matter of the bucket. ${d.a}’s people and ${d.b}’s people are standing side by side, which has not happened before.`] },
-  'bucket-heard-again': { say: [(d) => `You have heard all of it. You knew the song. ${d.a}’s people and ${d.b}’s people have noticed that your lips were moving, and are standing closer together than they were.`] },
+  'bucket-heard-again': { say: [(d) => `You have heard all of it. By the last verse your lips were moving. ${d.a}’s people and ${d.b}’s people have both noticed, and are standing closer together than they were.`] },
   'whose-first': { say: [(d) => `“${d.a}’s,” you said. ${d.a}’s people have taken it home and put it on a shelf, where nobody can use it. ${d.b}’s people have nodded, very slowly. They are not going to ask you where to stand again.`] },
   'whose-nobody': { say: [() => '“Nobody’s,” you said. It was quiet for a while. Then both sides said, at the same moment, that this was outrageous. They looked at each other, and went home together, talking about you.'] },
   'whose-yours': { say: [() => '“Mine,” you said. Nobody had thought of that. They have gone through it once more from the beginning, and cannot find the mistake. The bucket is by the doors, and is yours. Somebody has already mentioned a ladder.'] },
@@ -271,18 +272,30 @@ export const bucketTales: Readonly<Record<string, TaleSpec>> = {
   'gave-way': { many: 'people who went and stood somewhere else', say: [
     (d) => `${d.who} was about to say something to ${d.from}. It is ${d.from}’s bucket, however. ${d.who} has gone to ${d.at} instead, to say it there.`,
     (d) => `${d.who} cannot stand ${d.from}, and may not hit ${d.from}, and is at ${d.at} now, hitting something else.`,
+    is('at', 'the Wood', (d) => `${d.who} had a good deal to say to ${d.from}, and has gone to the Wood, and said it to a tree.`),
+    (d) => `${d.who} and ${d.from} met. ${d.who} is at ${d.at} now. That was all, and it took some doing.`,
+    (d) => `It is ${d.from}’s bucket. ${d.who} remembered that just in time, and is at ${d.at}, counting to a hundred.`,
+    from(6, (d) => `There is a path by now, from wherever ${d.from} stands to wherever ${d.from} does not. ${d.who} has taken it, to ${d.at}.`),
   ] },
   'by-themselves': { many: 'people who did not ask you', say: [
     (d) => `${d.who} would have liked to be at ${d.at}. ${d.who} has not asked you. ${d.who} is at ${d.at}.`,
     (d) => `You were not told, but ${d.who} is at ${d.at} now. They say that you would only have given an opinion.`,
+    (d) => `${d.who} is at ${d.at}. It was a good idea, says ${d.who}, and asks whose you think it was.`,
+    (d) => `You have just noticed that ${d.who} is at ${d.at}. They had hoped that it would take you longer.`,
+    from(6, (d) => `${d.who} has gone to ${d.at}, and has left word for you, in case you ever ask. Nobody could say what the word was.`),
   ] },
   cross: { many: 'people who would have fallen out, and came to you instead', say: [
     (d) => `${d.a} and ${d.b} had nothing to fall out over. ${d.a} thought about that for a while, and is cross with you now, and would rather be at ${d.at}.`,
     (d) => `${d.a} has found out what is wrong with ${d.b}. It is you. ${d.a} would like to be at ${d.at}, and to have that noted.`,
+    (d) => `${d.a} has looked ${d.b} up and down for something to hold against them. There was nothing. So it is about ${d.at}, and about you.`,
+    (d) => `${d.a} and ${d.b} get on. ${d.a} would like to know what you mean to do about it, and whether it could be done at ${d.at}.`,
+    from(6, (d) => `${d.a} has slammed a door, and held it open again for ${d.b}. It was meant for you. It is about ${d.at}.`),
   ] },
   beaten: { many: 'times the bucket was beaten', say: [
     () => 'Somebody at the Watch is beating the bucket. The grain is not going to last two weeks, and now nobody can say that they did not know.',
     () => 'The bucket again, from the Watch. They have counted the sacks, and then the heads.',
+    () => 'The bucket is beaten at the Watch, slowly. Everybody has stopped to listen, except for those who were eating. They are eating faster.',
+    from(3, () => 'They hear the bucket from the Watch, and put one slice back. They have got quite good at it.'),
   ] },
   'bucket-at-field': { say: [() => 'They water the Field with your bucket now. The soil has not been asked how it is before.'] },
   'bucket-at-wood': { say: [() => 'By the evening there were mushrooms in the bucket. Nobody has seen anybody put them there. They have eaten them all the same.'] },
