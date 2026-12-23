@@ -25,7 +25,7 @@ function snowed(): { life: Life; s: Hamlet; old: Person; young: Person } {
   const life: Life = { ...structuredClone(read(text('v10-pastime-2'), game.pastimes).life), habits: [], ennui: 100 };
   const s = village(life);
   s.day += 18 - (s.day % 24);
-  s.people.forEach((p, i) => Object.assign(p, { born: s.day - 20 + i, till: s.day + 30, trait: 'counts', wish: 'field', at: 'field', love: 0, hate: 0, hurt: 0, ill: 0, sulks: false, knows: 0, parents: [], held: 0, kept: false }));
+  s.people.forEach((p, i) => Object.assign(p, { born: s.day - 20 + i, till: s.day + 30, trait: 'counts', wish: 'field', at: 'field', love: 0, hate: 0, hurt: 0, ill: 0, sulks: false, knows: 0, parents: [], held: 0, kept: false, ...(p.name === 'The goat' && { name: 'Osk' }) }));
   Object.assign(s, { soul: 'nobody', grain: 0, fuel: 900, cough: 9999, waits: '', choice: '', holder: 0, holy: '', years: 0, word: { who: 0, given: false, till: s.day + 99 } });
   return { life, s, old: s.people[0]!, young: s.people.at(-1)! };
 }
@@ -61,7 +61,7 @@ test('those who had waited in an old save, alive or dead, have lived no longer t
   expect(Math.max(...old.s.dead.map((d: { days: number }) => d.days))).toBeGreaterThan(400);
   const { life } = read(text('v11-pastime-2'), game.pastimes);
   const s = village(life);
-  expect(s.without).toEqual({ who: '', days: 0 });
+  expect(s.without).toEqual({ who: '', days: 0, hand: false });
   for (const p of s.people) if (p.trait !== 'goat') expect(lived(s, p)).toBeLessThanOrEqual(42);
   s.dead.forEach((d, i) => {
     expect(d.days).toBeLessThanOrEqual(42);
@@ -128,9 +128,13 @@ test('whoever is told to go without does so in the place of the oldest, is hungr
   expect(later.lately.some((t) => t.kind === 'fasting')).toBe(true);
   const fed = structuredClone(later);
   village(fed).grain = 900;
-  expect(village(watch(fed, 1)).without).toEqual({ who: '', days: 0 });
+  expect(village(watch(fed, 1)).without).toEqual({ who: '', days: 0, hand: false });
   // Of a village in which nobody has said anything it is the oldest, as ever.
   expect(one(watch(life, 1), old.id)!.till).toBe(old.till - 4);
+  // Whoever dies of something else is not asked for any more, and it is the oldest again.
+  const gone = does(life, 'without', { who: `p${young.id}` });
+  one(gone, young.id)!.till = village(gone).day + 1;
+  expect(village(watch(gone, 1)).without.who).toBe('');
   // Shared among all of them it is more, and less for each.
   const shared = watch(does(life, 'without', { who: '@all' }), 1);
   for (const p of village(life).people) expect(one(shared, p.id)!.till).toBe(p.till - 1);
@@ -148,6 +152,31 @@ test('a habit can say who goes without, and says why it could not', () => {
   expect(because!(s, { who: '@is-thrifty' }, ctx())).toBe(`${young.name} went without already`);
   s.grain = 900;
   expect(because!(s, { who: '@all' }, ctx())).toBe('there was grain for everybody');
+});
+
+test('what is told of whoever goes without is so, whoever has said it, and what is guessed about more wood is so in every season', () => {
+  const heard = new Set<string>();
+  for (const habit of [false, true]) for (const goat of [false, true]) for (const temper of ['why', 'sings', 'gentle'] as const) for (let i = 0; i < 9; i++) {
+    const { life, s, old, young } = snowed();
+    young.trait = temper;
+    if (goat) old.trait = 'goat';
+    s.told.without = [i, -99];
+    const ctx = Object.create(game.look(life, 'hamlet'), { habit: { value: habit ? 1 : 0 }, tell: { value: (kind: string, _: number, d: object, __: unknown, how?: { way: number }) => heard.add(`${habit ? 'habit' : 'hand'} ${goat ? 'goat' : 'old'} ${(hamlet.tales[kind]!.say[how?.way ?? 0]!)(d as never)}`) } });
+    s.company = i * 5000;
+    hamlet.deeds.without!.act(s, { who: `p${young.id}` }, ctx);
+    hamlet.deeds.without!.act(s, { who: `p${young.id}` }, ctx);
+  }
+  expect(heard.size).toBeGreaterThan(8);
+  for (const x of heard) {
+    if (x.startsWith('habit')) expect(x).not.toMatch(/You have told|it is you who say/);
+    if (/^\w+ goat /.test(x)) expect(x).not.toMatch(/is the oldest/);
+  }
+  const { life, s } = snowed();
+  for (const p of s.people) p.at = '';
+  Object.assign(s, { fuel: 0, grain: 900 });
+  expect(asks(life, 'wood')[0]!.guess).toMatch(/burnt today/);
+  s.day -= 5;
+  expect(asks(life, 'wood')[0]!.guess).not.toMatch(/burnt today/);
 });
 
 test('who is too small to be put anywhere is known before anybody has tried', () => {

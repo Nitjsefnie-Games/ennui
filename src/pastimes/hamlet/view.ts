@@ -12,7 +12,7 @@ import { FINGER, lay } from './rows.ts';
 import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, askerOf, became, CRAFT_SAY, crafts, DAY, elsewhere, fasts, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, askerOf, became, CRAFT_SAY, crafts, DAY, eldest, elsewhere, faster, fasts, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -323,6 +323,8 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   if (idea) more.push(idea.there ? 'Is on to something.' : ITCH[idea.craft]);
   if (p.wish === 'edge') more.push('Is looking past the post at the Edge. Nobody goes there unless you let them.');
   else if (grown(s, p) && !rooted(p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
+  // A day off somebody’s life is noticed by whoever counts along.
+  if (s.grain < s.people.length * 10 && s.without.who !== 'all' && (faster(s) ?? eldest(s)) === p) more.push('Goes without whenever there is not enough, and a day of that is as long as five.');
   const waited = age(s, p) - lived(s, p);
   if (waited >= WAITED) more.unshift(`Would have died ${waited} days ago, and has waited for you instead.`);
   return [`${TRAIT_SAY[p.trait]}. ${capital(grown(s, p) ? years(s, p) : childhood(s, p))}.`, more.join(' ')];
@@ -381,6 +383,8 @@ export const hamletView: View = {
     const about = beyond(who, () => who.children, () => []);
     const fitWho = () => {
       who.classList.remove('tight', 'tighter');
+      // What says that there is more takes its room from the text, and is asked anew.
+      for (const more of about.el.querySelectorAll<HTMLElement>('.over, .under')) more.hidden = true;
       for (const how of ['tight', 'tighter']) if (who.scrollHeight > who.clientHeight + 1) who.classList.add(how);
       about.look();
     };
@@ -462,6 +466,7 @@ export const hamletView: View = {
     }
 
     function evening(on: boolean) {
+      naming = false;
       const s = state(host.life());
       late = on;
       if (!on) chosen = held;
@@ -481,6 +486,7 @@ export const hamletView: View = {
       if (on) seats.get(`p${chosen}`)?.scrollIntoView({ block: 'nearest' });
     }
     function hear(on: boolean) {
+      naming = false;
       [heard, chosen, pail, asked, refused] = [on, 0, false, undefined, ''];
       update(host.life());
       if (on) matter.focus();
@@ -598,6 +604,7 @@ export const hamletView: View = {
       update(host.life());
     };
     const send = (to: Place | '') => {
+      naming = false;
       const s = state(host.life());
       if (pail) {
         if (to !== '' && to !== s.bucket.at) host.deed('carry', { to });
@@ -637,7 +644,7 @@ export const hamletView: View = {
       if (e.key !== 'Escape') return;
       if (late) evening(false);
       else if (heard) hear(false);
-      else if (chosen || pail) pick(0);
+      else if (chosen || pail || naming) pick(0);
     };
     stage.addEventListener('keydown', drop);
 
@@ -759,7 +766,9 @@ export const hamletView: View = {
         b.row.style.setProperty('--row', cell ? `${cell.row} / span ${cell.tall ? 2 : 1}` : 'auto');
         // They are not drawn smaller for a word where many share half a row: only for how much there is.
         const gives = half && there.length > 2 && at !== 'wood' && at !== 'field' && !(at === 'hill' && s.lost.length > 0);
-        write(b.note, at === '' || gives ? '' : caption(s, at, half));
+        // What a shortage is about is said under it at length, and who is to be sent or named is more than a number.
+        const repeats = half && list.length > 0 && (asked === 'field' || asked === 'wood') && (at === 'field' || at === 'wood');
+        write(b.note, at === '' || gives || repeats ? '' : caption(s, at, half));
         const [can, holds] = [pail ? at !== '' && at !== s.bucket.at : welcome(s, me, at), yours && s.bucket.at === at];
         b.row.hidden = at === '' && there.length === 0 && !holds;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}${cell?.half ? ' half' : ''}${cell?.tall ? ' tall' : ''}`;

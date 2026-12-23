@@ -159,8 +159,10 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'gets-voice': { say: [(d) => `${d.who} swallows, clears their throat, and finds that they like it quiet. You can have the voice. They were only using it to shout with.`] },
   'voice-left': { say: [(d) => `${d.who} has gone home to lie down, and has left their voice behind on the bench. It still works. You may as well call people over with it.`] },
   'sits-book': { say: [(d) => `${d.who} keeps the book of who owes what to whom, and has come to a page about you. They want a letter to copy the hand from, and something sharp to cut the pages.`] },
+  'sits-book-again': { say: [(d) => `${d.who} has the book now, the one with who owes what to whom. It was handed over in a hurry, and your page is marked in it. A letter, please, to copy the hand from, and something sharp for the pages.`] },
   'gets-book': { say: [(d) => `${d.who} has torn out your page and given it to you. It says who owes you, and for what. Those who are reminded pay sooner. Those who are not pay more.`] },
   'sits-post': { say: [(d) => `${d.who} is mending the signpost, and has been for years. They want something sharp, something old, and something to keep the screws in.`] },
+  'sits-post-again': { say: [(d) => `${d.who} has taken over the signpost from somebody who does not wish to speak about you. It is still not mended. Something sharp, something old, something to keep the screws in.`] },
   'gets-post': { say: [(d) => `The post turns now. It was only ever pointing the way it had rusted. ${d.who} asks you not to tell anyone how much of the world comes down to that.`] },
   'for-you': { say: [(d) => `${d.who} has walked past everything that you have arranged, and is looking at you. They would like to come back with something in particular, and do not know what one has to be given for that. You might.`] },
   'sought-yes': {

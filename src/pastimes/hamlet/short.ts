@@ -36,7 +36,7 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
     const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : `What there is lasts until ${goes}.`;
     const found = none ? foraged(s) : '';
     if (all.length === 0) return `${now} ${found}${nobody}`;
-    return `${now} ${found}Then ${enough ? `${some(all)} will bring in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}` : `what ${some(all)} ${one ? 'brings' : 'bring'} in will feed ${part(o.share)}`}.`;
+    return `${now} ${found}Then ${enough ? `the Field brings in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}` : `what the Field brings in will feed ${part(o.share)}`}.`;
   }
   if (all.length === 0) return `${nobody} Next to nothing comes in${none ? '' : `, and what there is ${gone}`}.`;
   const soon = o.over !== undefined && o.over < o.till ? `there is something over again ${inDays(o.over)}` : undefined;
@@ -50,9 +50,9 @@ function hunger(s: Hamlet, o: Outlook): string {
   const told = faster(s);
   if (o.out === undefined || o.out > 2) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
   if (s.without.who === 'all') return 'They all go without, a little, and every evening each of them is two days older and not one. Nobody has a child.';
-  if (told) return `${told.name} goes without, because you said so: a day of that is as long as five. Nobody has a child.`;
-  const p = eldest(s)!;
-  return `${p.trait === 'goat' ? 'The goat is the oldest, so it is the goat that goes without. It eats the sacks.' : `${p.name} is the oldest and goes without, and is not getting any younger by it: a day of that is as long as five.`} Nobody has a child.`;
+  const p = told ?? eldest(s)!;
+  // Who it is stands on the answers under it as well.
+  return `${p.trait === 'goat' ? 'The goat goes without.' : `${p.name} goes without${told ? `, ${s.without.hand ? 'because you said so' : 'out of habit'}` : ''}: a day of that is as long as five.`} Nobody has a child.`;
 }
 
 function wood(s: Hamlet, o: Outlook, none: boolean): string {
@@ -110,13 +110,13 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
   const all: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
-    guess: `${at === 'wood' ? 'What is cut today is burnt today.' : winter ? 'Where nothing grows, three who look find enough for one.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
+    guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
   if (at !== 'field') return all;
   const old = eldest(s)!;
   const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
   return [...all,
-    { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who === '' && { on: true as const }),
-      guess: old.trait === 'goat' ? 'It is the oldest, and has found the sacks.' : `The oldest. It would not take long${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
+    { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who !== 'all' && !faster(s) && { on: true as const }),
+      guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. It would not take long${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
     { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: 'Nobody dies of it at once. They all get old sooner.', ...(s.without.who === 'all' && { on: true as const }) },
   ];
 }
