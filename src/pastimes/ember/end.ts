@@ -27,10 +27,10 @@ export const MOST = 60;
 /** The dish at its fullest. */
 const FULL = 1000;
 /** Seconds of company before anybody thinks of it, and for how long it lets other such things be settled first. */
-const FROM = 3300;
-const SOONER = 2400;
+const FROM = 3900;
+const SOONER = 3000;
 const POLITE = 1500;
-const PAUSE = 240;
+const PAUSE = 480;
 /** Seconds without anybody about after which there is no company. */
 const COMPANY = 60;
 /** For so long after the last of it somebody is taken to be watching still. */
@@ -84,9 +84,11 @@ export function company(s: Ember, ctx: Ctx, ticks: number) {
   }
   // It is watched from the wall as well, and so only once somebody has been seen there.
   if (end.open > 0 || !s.met.people) return;
-  end.rest = ctx.world('asking', false) || ctx.world('wakeful', false) || ctx.world('owed', 0) > 0 ? 0 : end.rest + ticks;
+  // Whoever is saving for something is asked for nothing else.
+  const saves = ctx.world('owed', 0) > 0 || ctx.world('saving', 0) > 0;
+  end.rest = saves || ctx.world('asking', false) || ctx.world('wakeful', false) ? 0 : end.rest + ticks;
   const from = ctx.again > 0 ? SOONER : FROM;
-  if (end.sat < from || (end.rest < PAUSE && end.sat < from + POLITE)) return;
+  if (saves || end.sat < from || (end.rest < PAUSE && end.sat < from + POLITE)) return;
   end.open = ctx.now;
   ctx.tell(ctx.again > 0 ? 'end-again' : 'end', 14);
 }

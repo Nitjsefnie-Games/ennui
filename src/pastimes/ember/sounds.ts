@@ -6,6 +6,7 @@ const knock = (at: number, loud: number): Touch => ({ at, pitch: 390, of: [1, 2.
 export const emberSounds: Sounds = {
   done: {
     light: [{ pitch: 3400, to: 5200, air: 1, up: 0.02, out: 0.11, loud: 0.03 }, { at: 0.12, pitch: 1300, to: 700, air: 0.8, up: 0.07, out: 0.45, loud: 0.03 }],
+    kindle: [{ pitch: 1300, to: 700, air: 0.8, up: 0.07, out: 0.45, loud: 0.03 }],
     trim: [{ pitch: 4200, air: 4, out: 0.03, loud: 0.04 }, { at: 0.08, pitch: 3100, of: [1, 1.52], out: 0.04, loud: 0.07 }],
     feed: [{ pitch: 460, to: 300, out: 0.13, loud: 0.1 }, { pitch: 900, to: 500, air: 1.5, out: 0.1, loud: 0.03 }],
     shield: [{ pitch: 750, to: 480, air: 1.5, up: 0.08, out: 0.2, loud: 0.045 }],

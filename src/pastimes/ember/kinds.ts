@@ -34,8 +34,12 @@ export const WAYS: Readonly<Record<Kind, Way>> = {
 
 /** How long a wick has to be for its flame to reach over to the other. */
 export const REACH = 350;
-/** Beats a thick wick takes until all of it burns. */
-const CATCHES = 12;
+/** Beats a thick wick takes until all of it burns, and one that has gone under. At first there is so much of a flame, of a hundred. */
+const CATCHES = 8;
+const DRIES = 26;
+const AT_FIRST = 40;
+/** So tall a flame of it no draught puts out. */
+const STANDS = 700;
 /** What melts of a thick candle in a beat, and how much of that a handful of cold tallow sets again. */
 const MELTS = 30;
 const SETS = 700;
@@ -49,7 +53,7 @@ const FLAT = [0, 2, 4] as const;
 const tall = (wick: number): number => (wick < 700 ? 250 + Math.floor((wick * 3) / 4) : 775 - Math.floor(((wick - 700) * 3) / 2));
 
 /** What there is only of a kind, as it is when nothing has happened to it yet. */
-export const freshly = (kind: Kind): Pick<Ember, 'kind' | 'two' | 'pool' | 'calm' | 'flat'> => ({ kind, two: kind === 'two' ? { lit: true, wick: 300, right: true } : null, pool: 0, calm: 0, flat: 0 });
+export const freshly = (kind: Kind): Pick<Ember, 'kind' | 'two' | 'pool' | 'wet' | 'calm' | 'flat'> => ({ kind, two: kind === 'two' ? { lit: true, wick: 300, right: true } : null, pool: 0, wet: false, calm: 0, flat: 0 });
 
 /** The longest of what burns. */
 export const longest = (s: Ember): number => (s.two?.lit ? Math.max(s.wick, s.two.wick) : s.wick);
@@ -59,7 +63,11 @@ function height(s: Ember): number {
   switch (s.kind) {
     case 'two': return Math.floor(((tall(s.wick) + (s.two!.lit ? tall(s.two!.wick) : 0)) * 5) / 8);
     case 'bees': return s.flat > 0 ? 160 : Math.min(PROUD, SHY + s.calm * PEACE) - Math.max(0, s.wick - 900) * 4;
-    case 'thick': return Math.floor((Math.min(1000, Math.floor((tall(s.wick) * 5) / 4)) * Math.min(CATCHES, s.steady + 1)) / CATCHES);
+    case 'thick': {
+      const slow = s.wet ? DRIES : CATCHES;
+      const burns = AT_FIRST + Math.floor(((100 - AT_FIRST) * Math.min(slow, s.steady)) / slow);
+      return Math.floor((Math.min(1000, Math.floor((tall(s.wick) * 5) / 4)) * burns) / 100);
+    }
     default: return tall(s.wick);
   }
 }
@@ -99,6 +107,7 @@ export function goesOn(s: Ember, ctx: Ctx, wick: number): string | undefined {
   }
   if (s.kind === 'thick') {
     s.pool = Math.min(1050, s.pool + MELTS);
+    if (s.steady >= DRIES) s.wet = false;
     if (s.pool > s.wick) return 'sunk';
   }
   return undefined;
@@ -112,7 +121,7 @@ export function leans(s: Ember, ctx: Ctx): boolean {
     else oneOut(s, ctx, first, 'halved', 'draught');
     return true;
   }
-  if (s.kind === 'thick' && flame(s) >= 800) {
+  if (s.kind === 'thick' && flame(s) >= STANDS) {
     ctx.tell('weathered', 3, {}, 'draught');
     return true;
   }
