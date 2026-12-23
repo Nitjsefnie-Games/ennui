@@ -748,8 +748,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const place = life.pastimes[id];
       if (!place) return [];
       return Object.entries(pastimes.get(id)!.deeds).flatMap(([key, deed]) =>
-        choices(deed.slots ?? [], place.s)
-          .filter((args) => r.isHands({ p: id, key, args }) && deed.can(place.s, args, r.ctxOf(id)))
+        // Whose it is to do is a matter of the deed, and there may be thousands of ways to do it.
+        (r.isHands({ p: id, key, args: {} }) ? choices(deed.slots ?? [], place.s) : [])
+          .filter((args) => deed.can(place.s, args, r.ctxOf(id)))
           .map((args) => ({ p: id, key, args })));
     });
   }
@@ -787,7 +788,11 @@ function copy<T>(value: T): T {
 }
 
 /** A life that can be changed without changing this one. What never changes while it lasts is shared. */
-const twinOf = (life: Life): Life => ({ ...copy({ ...life, known: {}, before: [] }), known: life.known, before: life.before });
+const twinOf = (life: Life): Life => ({
+  ...copy({ ...life, known: {}, before: [], past: [], lately: [] }), known: life.known, before: life.before,
+  // More is added to these, and what is in them stays as it was told.
+  past: [...life.past], lately: [...life.lately],
+});
 
 const newestOf = (life: Life): string => life.deal.findLast((id) => life.pastimes[id])!;
 
