@@ -1,8 +1,8 @@
 import { again, gain, judge, onAverage, parting, type Night } from '../core/again.ts';
 import { fresh, type Game } from '../core/game.ts';
-import { isLeave, placeOf } from '../core/habits.ts';
+import { isLeave, placeOf, written } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { BUDGET, strips, type Lived } from './again.ts';
+import { BUDGET, points, strips, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
@@ -41,6 +41,8 @@ export interface Asked {
 export interface Way {
   /** The habit that was in force. */
   h: Habit;
+  /** What it waits for then, if not for the same. */
+  when?: Habit['when'];
   ifs: Habit['ifs'];
   dos: Habit['dos'];
 }
@@ -54,7 +56,7 @@ export interface Book {
   asked: Map<number, Asked>;
   worth: Map<number, Worth>;
   /** The absence as it would have gone another way, by `keyOf`. */
-  ways: Map<string, { night: Night; worth: Worth }>;
+  ways: Map<string, { night: Night; worth: Worth; asked: Asked }>;
   todo: Habit[];
   /** Other ways that somebody has asked about. They come before `todo`. */
   wanted: Way[];
@@ -64,7 +66,7 @@ export interface Book {
 /** One for each absence, so that nothing is worked out twice while it is the last. */
 const books = new WeakMap<Life, Book>();
 
-export const keyOf = ({ h, ifs, dos }: Way): string => JSON.stringify([h.id, ifs, dos]);
+export const keyOf = ({ h, when, ifs, dos }: Way): string => JSON.stringify([h.id, when ?? h.when, ifs, dos]);
 
 const only = (night: Night, p: string): Lived => ({ fared: { [p]: night.fared[p] ?? [] }, wrong: { [p]: night.wrong[p] ?? [] } });
 
@@ -120,7 +122,12 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
   /** The next habit without which it could have gone otherwise, or that could have gone about it otherwise. */
   function turn(): Book['going'] {
     const way = book.wanted.shift();
-    if (way) return { h: way.h, way, nights: again(game, left!, left!.habits.map((x) => (x.id === way.h.id ? { ...fresh({ ...x, ifs: way.ifs, dos: way.dos }, x.id, x.made), on: x.on } : x)), night!.to) };
+    if (way) {
+      const old = left!.habits.find((x) => x.id === way.h.id)!;
+      const now = { ...fresh({ ...old, when: way.when ?? old.when, ifs: way.ifs, dos: way.dos }, old.id, old.made), on: old.on };
+      // In the turn that it would have in the editor as well.
+      return { h: way.h, way, nights: again(game, left!, written(left!.habits, now, old), night!.to) };
+    }
     for (let x = book.todo.shift(); x; x = book.todo.shift()) {
       const { id } = x;
       // One that never did anything changed nothing, unless the rules of this life count how often a habit is called.
@@ -141,7 +148,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       if (!next.done) continue;
       const { h: x, way } = book.going;
       if (way) {
-        book.ways.set(keyOf(way), { night: next.value, worth: weigh(book.was!, next.value, way.h) });
+        book.ways.set(keyOf(way), { night: next.value, worth: weigh(book.was!, next.value, way.h), asked: ask(next.value, { ...way.h, ifs: way.ifs, dos: way.dos }) });
         then(book, way.h);
       } else if (x) settle(x, next.value);
       else {
@@ -159,25 +166,32 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
 
 const RATHER = ['It would rather you had not looked.', 'It had hoped this would not come up.', 'It says that it meant well.', 'It has gone rather quiet.'];
 const rather = (h: Pick<Habit, 'id'>) => RATHER[h.id % RATHER.length]!;
-const wrong = (n: number) => `${n} more ${n === 1 ? 'thing goes' : 'things go'} wrong`;
-
 /** What the last absence would have been without a habit, in a sentence or two. */
-export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, p, more }: Worth): string {
+export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, by, p, more }: Worth): string {
   if (better === 0) return 'Your last absence would have gone the same without it.';
-  const by = p && game.pastimes.get(p)?.fares?.by;
-  const going = by ? `, going by ${by}` : '';
-  return better < 0 ? `Without it, your last absence goes worse${going}.${more > 0 ? ` ${wrong(more)}.` : ''}` : `Without it, your last absence goes better${going}. ${rather(h)}`;
+  const how = better < 0 ? 'worse' : 'better';
+  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}, going by ${game.pastimes.get(p)!.fares!.by}.${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
+    : `Without it, your last absence goes ${how} by a hair: ${wrongs(more)}.`;
+  return better < 0 ? said : `${said} ${rather(h)}`;
 }
 /** The place that decided it, where that is another one than the habit is for. */
 export const sayWhere = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { p }: Pick<Worth, 'p'>): string => (p && p !== placeOf(h) ? ` in the ${game.pastimes.get(p)?.name}` : '');
+/** How much better or worse it is, in a few words. Where what went wrong says something else than the verdict, that is said as well, and what the verdict goes by. */
+export const sayHow = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { better, by, more, p }: Worth): string => {
+  if (better === 0) return 'the same';
+  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}`;
+  return more === 0 ? how : p && more > 0 === better > 0 ? `${how}, going by ${game.pastimes.get(p)!.fares!.by}, though ${wrongs(more)}` : `${how}, ${wrongs(more)}`;
+};
 /** The same as `sayWorth`, short enough for a list. */
-export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, { better, more, p }: Worth): string =>
-  `Without it: ${better === 0 ? 'the same.' : better > 0 ? `better${sayWhere(game, h, { p })}. ${rather(h)}` : `worse${sayWhere(game, h, { p })}${more > 0 ? `, ${wrong(more)}` : ''}.`}`;
+export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, w: Worth): string =>
+  `Without it: ${sayHow(game, h, w)}.${w.better > 0 ? ` ${rather(h)}` : ''}`;
 
 /** The two absences under each other, with a word for each and for where they part. It is drawn as soon as it is on the page. */
-export function twoStrips({ was, without, parts, of }: Worth, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
+export function twoStrips(worth: Worth, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
+  const { was, without, parts, of } = worth;
   const two = strips(between);
   two.name(...names);
+  two.weigh(worth);
   two.part(parts?.share, parts && `they part after ${sayTime(parts.after)}`);
   requestAnimationFrame(() => two.draw([was, without], of));
   return two.el;
@@ -204,9 +218,9 @@ export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, he
   const before = !by ? '' : by.h.id === habit.id ? `Then it let it be, ${times(by.n)}.` : `“${nameIn(game, life, by.h)}” had left it be, ${times(by.n)}.`;
   if (n === 0) return before || 'Never asked.';
   const idle = vain ? ` ${vain.n === did ? (did === 1 ? 'It did no good' : 'None of them did any good') : `${capital(times(vain.n))} for nothing`}.` : '';
-  const why = held && held.n >= (none?.n ?? 0) ? `“${sayCard(game, life, habit, held.card)}” held it back` : none && 'the rest found nobody and nothing';
+  const why = held && held.n >= (none?.n ?? 0) ? `“${sayCard(game, life, habit, held.card)}” held it back` : none && 'the rest could not be done';
   const more = before && ` ${before}`;
-  if (did === 0) return (held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and found nobody and nothing.`) + more;
+  if (did === 0) return (held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and it could not be done.`) + more;
   const does = onlyLeaves(habit) ? 'Left it be' : 'Did it';
   return (did === n || !why ? `${does} ${times(did)}.` : `${does} ${did} of ${n} times: ${why}.`) + idle + more;
 }

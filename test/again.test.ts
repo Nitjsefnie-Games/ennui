@@ -119,9 +119,9 @@ test('a night is judged by how it fared, and by what went wrong only when that d
 test('a night that is better in one thing and worse in another has two sides, and one that is only better has not', () => {
   const night = (ember: number, hamlet: number, wrongs: number): Night => ({ ...was, fared: { ember: [ember], hamlet: [hamlet] }, wrongs: Array(wrongs).fill(was.wrongs[0]) as Night['wrongs'] });
   const from = night(500, 500, 100);
-  expect(sides(from, night(600, 500, 90))).toEqual({ up: ['ember'], down: [], more: -10, torn: 0 });
-  expect(sides(from, night(600, 480, 100))).toEqual({ up: ['ember'], down: ['hamlet'], more: 0, torn: 20 });
-  expect(sides(from, night(600, 498, 110))).toEqual({ up: ['ember'], down: [], more: 10, torn: 100 });
+  expect(sides(from, night(600, 500, 90))).toEqual({ up: ['ember'], down: [], more: -10, by: 100, torn: 0 });
+  expect(sides(from, night(600, 480, 100))).toEqual({ up: ['ember'], down: ['hamlet'], more: 0, by: 80, torn: 20 });
+  expect(sides(from, night(600, 498, 110))).toEqual({ up: ['ember'], down: [], more: 10, by: 98, torn: 100 });
 });
 
 test('a habit whose every deed was refused has not acted, and what it was asked stays unanswered', () => {

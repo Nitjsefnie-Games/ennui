@@ -389,21 +389,27 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   anybody would do: the first habit written after an absence is followed by “You do not sleep. You lie there and go
   through it once more.” The night that was, the last try and this one stand under each other as strips of light, with the
   moment they part, the card that parted them, and what went wrong how often. What still went unanswered is listed
-  below, each with the card to blame, so one night is a puzzle that ends when the player says so. From then on every
-  card changed in the editor shows its night at once, before it is paid for.
+  below, each with the card to blame, so one night is a puzzle that ends when the player says so. From then on the
+  night stands over the cards in the editor, and every card that is changed is answered there at once, before it is paid for: the new
+  night sweeps in under the old one, and a number comes after it.
+- **One number.** How much better or worse one night is than another is the same number wherever two are held against each other: under
+  a card, on the page of habits, for a child and its parent, and beside those who wait to be thanked. It is what `fares` comes to, in
+  hundredths of what a place can come to, all places taken together. The sentence beside it says which place decided, and where fewer things
+  go wrong on the worse night, it says that as well: there is less left to go wrong. Where only what went wrong decides, it is “a hair”.
 - **What nobody answered.** The Chronicle says what kept coming up during an absence and was not dealt with, and names the
   card that held the habit back, or offers to write one. Hearing it all night is tiresome enough to pay for that habit.
 - **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says
   of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread
-  down the side marks those that did good and those that did harm, and the worst few are named at the top. In the editor the night as
-  it was and the night with the card just changed stay in sight under the cards.
+  down the side marks those that did good and those that did harm, and the worst few are named at the top. Of one that has been rewritten
+  since it says what the absence would have been with it as it is now.
 - **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
   harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is
   not the sum of its lines: a dozen that each did harm and made up for each other, two that could each be spared and not both, three
   that only do harm together. The sentence says so, and names the one that is missed most, or the one that is better left out alone.
   The set is laid to rest with one press and woken with another, also days later. Second nature stays out of it.
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
-  the one before has left them. Every one says after and before which others it comes. A card that finds nobody is passed over, and
+  the one before has left them. Every one says after and before which others it comes, and the
+  list says it in short: “3rd of 22 to be asked”. Where they disagree, the last of them is right. A card that finds nobody is passed over, and
   what comes after it is done all the same.
 - **Leaving it be.** A habit can do nothing on purpose, and that settles what was called: no habit after it is asked. It can do so just
   now, or until somebody is back, which means nothing to whoever is there. One that begins to leave something be is asked first, and any
@@ -414,7 +420,11 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   words in which it was told (“You struck a match over an empty dish”), or by what was in its way (“because the goat stood at the Wood
   already”), and which other choice would have done just then. A card that has only ever given one answer says so, and so does one that goes
   on about something that is gone, such as a law that was struck out.
-- **Before it is paid for,** a habit that could do nothing as things stand says so.
+- **Before it is paid for,** a habit on offer names what it would do and shows its cards, and one that could do nothing as things stand
+  says so.
+- **What makes ennui** is seen where it is made: the word on the key that was pressed once more (“yes, again”) goes up to where ennui is
+  counted, with how much it was. Being away makes none, and the first return after a long absence that made none says so, once.
+- **Whoever looked away** for a few minutes with the page open is told the one thing that mattered most meanwhile as soon as they stir.
 - **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.

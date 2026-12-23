@@ -1,12 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { again, judge, type Night } from '../src/core/again.ts';
+import { again, gain, judge, withDraft, type Night } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
+import { forming } from '../src/core/habits.ts';
 import type { Habit } from '../src/core/types.ts';
 import { write } from '../src/core/save.ts';
+import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
+import { points, sayVerdict } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayAskedShort, weighAll, type Book } from '../src/ui/worth.ts';
+import { keyOf, sayAskedShort, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -95,7 +98,7 @@ test('a list says in a few words what was asked of a habit, and what kept it fro
   expect(say({ n: 2, did: 2 })).toBe('Did it twice.');
   expect(say({ n: 2, did: 1, held })).toMatch(/^Did it 1 of 2 times: “if .*” held it back\.$/);
   expect(say({ n: 1, did: 0, held })).toMatch(/^“if .*” held it back once\.$/);
-  expect(say({ n: 1, did: 0, none })).toBe('Asked once, and found nobody and nothing.');
+  expect(say({ n: 1, did: 0, none })).toBe('Asked once, and it could not be done.');
 });
 
 test('habits that wait for the same thing say in which order they are asked', () => {
@@ -107,4 +110,64 @@ test('habits that wait for the same thing say in which order they are asked', ()
   expect(sayTurn(game, life, { name: 'x', when: match.when, ifs: [], dos: match.dos })).toContain('asked after');
   // One that leaves it be would be asked first once it is written, and says so before.
   expect(sayTurn(game, life, { name: 'x', when: match.when, ifs: [], dos: [{ p: 'mind', key: 'leave', args: {} }] })).toContain('asked before');
+});
+
+test('how much better or worse a night is comes to the same number wherever it is said, and what goes wrong less is not left out', () => {
+  const session = morning();
+  const run = frames();
+  const { left } = session;
+  const book = weighAll(game, session, () => true, () => {})!;
+  run();
+  let told = 0;
+  for (const h of book.habits) {
+    const w = book.worth.get(h.id)!;
+    if (!w.p) continue;
+    const nights = again(game, left!, left!.habits.filter((x) => x.id !== h.id), session.night()!.to);
+    let without = nights.next();
+    while (!without.done) without = nights.next();
+    const by = `by ${points(gain(book.was!, without.value))}`;
+    for (const say of [sayHow(game, h, w), sayWorth(game, h, w), sayVerdict(game, book.was!, without.value)]) expect(say).toMatch(new RegExp(`${by}\\b`));
+    if (w.more !== 0) expect(sayHow(game, h, w)).toMatch(/things? goe?s? wrong$/);
+    told += 1;
+  }
+  expect(told).toBeGreaterThan(0);
+  const w = book.worth.get(book.habits[0]!.id)!;
+  expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', better: -1, by: -123, more: -2 })).toMatch(/^worse by 12.*, going by .*, though 2 fewer things go wrong$/);
+  expect(sayHow(game, book.habits[0]!, { ...w, p: undefined, better: -1, by: -3, more: 1 })).toBe('worse by a hair, 1 more thing goes wrong');
+});
+
+test('what a card saw is said in the words of the card, also between two of them', () => {
+  const soil = (v: number) => saySeen(game, { p: 'hamlet', key: 'soil', op: 'atLeast', v });
+  expect([soil(1000), soil(655), soil(100)]).toEqual(['black', 'thin', 'not even grey']);
+  expect(saySeen(game, { p: 'ember', key: 'wax', op: 'atLeast', v: 120 })).toBe('1 tenth');
+});
+
+test('a habit that was rewritten since is weighed as it is now, in the same night that the editor shows', () => {
+  const session = morning();
+  const run = frames();
+  const left = session.left!;
+  const h = left.habits.find((x) => x.dos[0]!.key === 'light' && x.name !== 'too late')!;
+  // Another signal, and it leaves be what it is called for, so that it is asked first.
+  const draft = { ...h, when: { p: 'ember', key: 'smoke' }, ifs: [], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] };
+  const way = { h, when: draft.when, ifs: draft.ifs, dos: draft.dos };
+  const book = weighAll(game, session, () => true, () => {}, undefined, [way])!;
+  run();
+  const nights = again(game, left, withDraft(left, draft), session.night()!.to);
+  let shown = nights.next();
+  while (!shown.done) shown = nights.next();
+  expect(book.ways.get(keyOf(way))!.worth).toMatchObject({ better: judge(book.was!, shown.value).better, by: gain(book.was!, shown.value) });
+});
+
+test('what is shown of a habit before it is paid for is what is written', () => {
+  const life = playsWell(game, game.begin(4), 400);
+  const spec = game.pastimes.get('ember')!;
+  for (const key of ['light', 'trim', 'feed', 'shield']) {
+    // With room for all of it, and with none for a superstition.
+    for (const wonder of [400, 0]) {
+      const ready = { ...life, wonder, ennui: 100, habits: [], tired: { [`ember.${key}`]: 9 } };
+      const draft = forming(ready, spec, key);
+      const made = game.step(ready, { do: 'form', p: 'ember', key }).habits.at(-1);
+      expect(made && { name: made.name, when: made.when, ifs: made.ifs, dos: made.dos }, key).toEqual(draft);
+    }
+  }
 });

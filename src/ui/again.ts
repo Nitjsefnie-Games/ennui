@@ -1,9 +1,9 @@
-import { again, firstWrong, judge, LOOKS, onAverage, parting, type Night } from '../core/again.ts';
+import { again, firstWrong, gain, judge, LOOKS, onAverage, parting, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { h } from './dom.ts';
+import { h, reduced } from './dom.ts';
 import type { Session } from './session.ts';
 import { Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -43,6 +43,15 @@ export interface Panel {
   stop(): void;
 }
 
+/**
+ * How much better or worse one night is than another: the same number wherever two are held against each other. It is what they
+ * come to by `fares`, in hundredths of what a place can come to, and all places taken together.
+ */
+export const points = (by: number): number => Math.max(1, Math.round(Math.abs(by) / 10));
+/** The number as it stands beside the second of two nights. Where it is what went wrong that decided, there is none. */
+const mark = ({ better, by, p }: { better: number; by: number; p?: string | undefined }): string => (better === 0 ? '' : `${better > 0 ? '+' : '−'}${p ? points(by) : ''}`);
+export const wrongs = (more: number): string => `${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} ${Math.abs(more) === 1 ? 'thing goes' : 'things go'} wrong`;
+
 /** What of a night is drawn. */
 export type Lived = Pick<Night, 'fared' | 'wrong'>;
 
@@ -50,16 +59,24 @@ export type Lived = Pick<Night, 'fared' | 'wrong'>;
 export function strips(between?: HTMLElement) {
   const row = () => ({ word: h('small'), canvas: h('canvas', { class: 'strip', 'aria-hidden': 'true' }) });
   const rows = [row(), row()] as const;
-  const mark = h('i', {});
+  const line = h('i', {});
   const said = h('small', { class: 'parted' });
+  const much = h('b', { class: 'much' });
   return {
-    el: h('div', { class: `strips${between ? ' apart' : ''}` }, ...rows.flatMap((r, i) => [i === 1 && between, r.word, r.canvas]), said, h('div', { class: 'at', 'aria-hidden': 'true' }, mark)),
+    el: h('div', { class: `strips${between ? ' apart' : ''}` }, ...rows.flatMap((r, i) => [i === 1 && between, r.word, r.canvas]), much, said, h('div', { class: 'at', 'aria-hidden': 'true' }, line)),
     name(...words: [string, string]) { rows.forEach((r, i) => { r.word.textContent = words[i]!; }); },
-    draw(nights: readonly Lived[], p: string) { rows.forEach((r, i) => draw(r.canvas, nights[i]!, p)); },
+    draw(nights: readonly Lived[], p: string) { rows.forEach((r, i) => draw(r.canvas, nights[i]!, p, crest(nights, p))); },
+    /** The second of them comes in from the side on which it began, so that an eye that is elsewhere follows it. */
+    sweep() { if (!reduced()) for (const el of [rows[1].canvas, much]) el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], { duration: 700, delay: el === much ? 500 : 0, fill: 'backwards', easing: 'ease-out' }); },
+    /** How much the second is better or worse. */
+    weigh(w: Parameters<typeof mark>[0]) {
+      much.textContent = mark(w);
+      much.classList.toggle('harm', w.better < 0);
+    },
     /** `share` is how far into the night they part, if they do. */
     part(share: number | undefined, say = '') {
-      mark.hidden = share === undefined;
-      mark.style.left = `${(share ?? 0) * 100}%`;
+      line.hidden = share === undefined;
+      line.style.left = `${(share ?? 0) * 100}%`;
       said.textContent = say;
       // The word stands beside the line, on the side where there is room for it.
       const right = (share ?? 0) > 0.5;
@@ -89,6 +106,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   const el = h('section', { class: 'again', 'aria-label': 'That night, again' }, ...(brief ? [] : [was.el, last.el, now.el, parted,
     h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back'))]), verdict, brief && hows, tally);
   let turn = 0;
+  let seen = '';
 
   function live({ habits, before, p, names, says: sentence, was: lately, then }: Trial) {
     const mine = ++turn;
@@ -121,8 +139,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         }
       } while (!done && performance.now() < until);
       for (const x of shown) x.night = so.get(x.key)!;
-      if (brief) two.draw(shown.slice(-2).map((x) => x.night!), p);
-      else for (const x of shown) draw(x.row.canvas, x.night!, p);
+      if (!brief) for (const x of shown) draw(x.row.canvas, x.night!, p, crest(shown.map((y) => y.night!), p));
       if (!done) return void requestAnimationFrame(frame);
       for (const key of living.keys()) known.set(key, so.get(key)!);
       if (why) reasons.set(known.get(latest)!, why);
@@ -132,22 +149,29 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const nights = shown.map((x) => x.night!);
       // Two of them are drawn as the pastime went that decided between them, which may be another than the habit is for.
       const at = (brief && judge(nights.at(-2)!, nights.at(-1)!).p) || p;
-      if (at !== p) two.draw(nights.slice(-2), at);
       const how = shown.map((x) => game.pastimes.get(at)?.fares?.say(onAverage(x.night!.fared[at] ?? [])) ?? '');
       shown.forEach((x, i) => { x.row.how.textContent = how[i]!; });
       const [a, b] = nights.slice(-2) as [Night, Night];
       const called = (names ?? ['before', 'now']).map(capital) as [string, string];
       const e = parting(a, b);
       const share = e && (e.at - a.from) / (a.to - a.from);
-      const says = e ? `they part after ${sayTime(e.at - a.from)}` : 'the same night, to the second';
       if (brief) {
-        two.part(share, says);
+        two.part(share);
+        two.weigh({ ...judge(a, b), by: gain(a, b) });
+        // Only now is it known how much room there is beside the number.
+        two.draw([a, b], at);
+        // Under a finger that changes nothing nothing moves.
+        const print = shown.map((x) => x.key).join();
+        if (print !== seen && e) two.sweep();
+        seen = print;
         const [then, so] = how.slice(-2) as [string, string];
         hows.textContent = then === so ? so : `${called[0]}: ${then} ${called[1]}: ${so}`;
-      } else if (share !== undefined) for (const x of shown.slice(-2)) mark(x.row.canvas, share);
+      } else if (share !== undefined) for (const x of shown.slice(-2)) cross(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
-      verdict.textContent = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called));
-      line.textContent = sentence ? sentence(a, b) : sayVerdict(game, a, b);
+      const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called));
+      // What is said over the cards already is not said again under them.
+      verdict.textContent = brief && !sentence && !e ? '' : differs;
+      line.textContent = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
       then?.(b, reasons.get(b));
     };
@@ -168,13 +192,13 @@ function brush(canvas: HTMLCanvasElement) {
 }
 
 /** How it fared as light, and what went wrong as marks along the foot of it. */
-export function draw(canvas: HTMLCanvasElement, night: Lived, p: string) {
+export function draw(canvas: HTMLCanvasElement, night: Lived, p: string, top = 1000) {
   const { g, w, height } = brush(canvas);
   g.clearRect(0, 0, w, height);
   const foot = 7;
   const step = w / LOOKS;
   for (let i = 0; i < LOOKS; i++) {
-    const well = (night.fared[p]?.[i] ?? 0) / 1000;
+    const well = Math.min(1, (night.fared[p]?.[i] ?? 0) / top);
     const tall = well * (height - foot - 2);
     g.fillStyle = `rgb(255 180 94 / ${0.25 + well * 0.75})`;
     g.fillRect(i * step, height - foot - tall, step + 0.5, tall);
@@ -185,7 +209,10 @@ export function draw(canvas: HTMLCanvasElement, night: Lived, p: string) {
   }
 }
 
-function mark(canvas: HTMLCanvasElement, at: number) {
+/** The height of nights that stand beside each other: that of the best moment in them, or two that are both poor could not be told apart. */
+const crest = (nights: readonly Lived[], p: string): number => Math.max(200, ...nights.flatMap((n) => n.fared[p] ?? []));
+
+function cross(canvas: HTMLCanvasElement, at: number) {
   const { g, w, height } = brush(canvas);
   g.fillStyle = '#e8d9c3';
   g.fillRect(Math.min(w - 2, Math.round(at * w)), 0, 2, height);
@@ -225,12 +252,17 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
   return said.join(' ');
 }
 
-/** Whether it was worth it, and going by what. */
+/** What there is to see before anything has been changed. */
+const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
+
+/** Whether it was worth it, by how much, and going by what. */
 export function sayVerdict(game: Game, a: Night, b: Night): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
   if (better === 0) return 'By the morning it makes no difference.';
-  const by = `This is the ${better > 0 ? 'better' : 'worse'} night, going by ${(p && game.pastimes.get(p)?.fares?.by) ?? 'what went wrong'}.`;
+  const how = better > 0 ? 'better' : 'worse';
+  if (!p) return `This is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
+  const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}.`;
   return mixed ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 

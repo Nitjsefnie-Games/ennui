@@ -166,6 +166,8 @@ export interface Sides {
   down: string[];
   /** How many more things go wrong in it. */
   more: number;
+  /** What it comes to, as in `gain`. */
+  by: number;
   /** How hard it is to say which is the better one: 0 when everything speaks for the same, or else what the weaker side comes to, of 1000. */
   torn: number;
 }
@@ -174,7 +176,7 @@ export function sides(a: Night, b: Night): Sides {
   const more = b.wrongs.length - a.wrongs.length;
   const all = [...moved.map((x) => x.by), (-more * 1000) / Math.max(1, a.wrongs.length)];
   return {
-    up: moved.filter((x) => x.by > 0).map((x) => x.p), down: moved.filter((x) => x.by < 0).map((x) => x.p), more,
+    up: moved.filter((x) => x.by > 0).map((x) => x.p), down: moved.filter((x) => x.by < 0).map((x) => x.p), more, by: gain(a, b),
     torn: Math.min(Math.max(0, ...all), Math.max(0, ...all.map((x) => -x))),
   };
 }
