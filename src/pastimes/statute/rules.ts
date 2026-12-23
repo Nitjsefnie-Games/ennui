@@ -4,7 +4,7 @@ import {
   type Amend, type Board, type Day, type Edit, type End, type How, type Law, type Outcome, type Person, type Way,
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
-import { festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
+import { done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
 import { TRICKS } from './more.ts';
 import { AGAIN, FOUND, tales } from './tales.ts';
@@ -80,7 +80,7 @@ export interface Petition {
   yours?: true;
 }
 /** A petition that a habit has answered before anybody had read it. */
-export interface Answered { petition: Petition; how: 'granted' | 'refused'; day: number; habit: number }
+export interface Answered { petition: Petition; what: string; how: 'granted' | 'refused'; day: number; habit: number }
 export interface Statute extends Board {
   cast: Person[];
   day: number;
@@ -780,7 +780,7 @@ const unread = (day: Day, o: Outcome): boolean => o.end === 'wrong' && day.dark 
 function ring(s: Statute, ctx: Ctx) {
   s.told = 0;
   s.rang = ctx.now;
-  if (s.last.fest && !s.last.chosen) ctx.signal('upended');
+  if (undecided(s)) ctx.signal('upended');
   // The first morning on an empty board belongs to whoever is there, and not to their habits.
   if (s.last.still || (bare(s) && s.due === s.day + 1 && here(ctx) && !asleep(ctx))) return;
   retold(s).forEach((o, i) => {
@@ -1000,16 +1000,18 @@ function may(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add'): boolean {
   // Before anything can count as anything else, nobody has to look at every pair of words there is.
   if (!want || (want.do === 'count' && !s.counts) || !valid(s, want)) return false;
   if (want.do === 'count' && !used(s).includes(want.word)) return false;
+  // It is paid for, and is to stand on its head in the morning.
+  if (want.do === 'strike' && want.law === s.head.next) return false;
   if (want.do === 'strike' && ctx.habit !== 0 && theirs(s) && lawOf(s, want.law)?.by === 'them') return false;
   // Whoever asks may ask for anything.
   return ctx.habit === 0 && s.end === 5 ? true : !barred(s, act, ctx.habit === 0 ? s.chalk : 'who:habit');
 }
 /** Somebody may still say what is to stay of a day on its head. */
-const undecided = (s: Statute): boolean => !!s.last.fest && !s.last.chosen;
+const undecided = (s: Statute): boolean => !!s.last.fest && !s.last.chosen && done(s).length > 0;
 const TAKEN = 'you had taken that into your own hands';
 /** A habit answers what nobody has read: that can be read for some days, and had back. */
 function unheard(s: Statute, ctx: Ctx, how: Answered['how']) {
-  s.answered = ctx.habit !== 0 && !s.petition!.seen && here(ctx) ? { petition: s.petition!, how, day: s.day, habit: ctx.habit } : null;
+  s.answered = ctx.habit !== 0 && !s.petition!.seen && here(ctx) ? { petition: s.petition!, what: sayEdit(s, s.petition!.edit), how, day: s.day, habit: ctx.habit } : null;
 }
 const UNSAID = 'it was not about anything that anybody had done';
 /** Why a change is none, or cannot be made to the board. */
@@ -1027,6 +1029,7 @@ function mayNot(s: Statute, want: Want, act: 'wipe' | 'add', none: string): stri
   if (!valid(s, want)) return misfit(s, want);
   if (want.do === 'count' && !s.counts) return 'nobody had thought of that yet';
   if (want.do === 'count' && !used(s).includes(want.word)) return 'the word did not stand on the board';
+  if (want.do === 'strike' && want.law === s.head.next) return 'that line was to stand on its head in the morning';
   return barred(s, act, 'who:habit') ? 'there was a law against it' : 'the line was theirs, and not a habit’s to strike out';
 }
 /** The lines that a change is to. */

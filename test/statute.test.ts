@@ -381,6 +381,7 @@ test('a petition that a habit has answered unread can be read, and had back, and
   const habit = (l: Life) => Object.create(game.look(l, 'statute'), { habit: { value: 7 } }) as Ctx;
   statute.deeds.refuse!.act(of(life), {}, habit(life));
   expect(of(life)).toMatchObject({ petition: null, answered: { how: 'refused', habit: 7 } });
+  expect(of(life).answered!.what).toBe('Nobody takes a goose after dark');
   const back = deed(life, 'reopen', { what: 'petition' });
   expect(of(back)).toMatchObject({ petition: { by: 'Oda', seen: true }, answered: null });
   for (const key of ['refuse', 'grant']) expect(statute.deeds[key]!.can(of(back), {}, habit(back))).toBe(false);
