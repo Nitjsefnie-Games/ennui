@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, mayStand, passes, PLACE_SAY, POST, season, SLOW, soilSay, spared, stop, TRAIT_SAY, whyNot, wise, type Craft, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, season, SLOW, soilSay, spared, stop, tellable, TRAIT_SAY, WAS, whyNot, wise, WISH, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -47,7 +47,7 @@ const SNOWED = 'M0 60c6-7 14-9 22-6 8-6 20-6 27 0 8-3 17-1 23 6z';
 const GROUND = 'M0 60c10-5 22-7 34-5 12 1 24 3 38 5z';
 
 /** What hangs over somebody's head after a signal about them. */
-const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…' };
+const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…', asked: '“' };
 const ASKING = 30;
 
 function svg(box: string): [SVGSVGElement, SVGPathElement] {
@@ -177,8 +177,22 @@ function pending(s: Hamlet): string {
     case 'beloved': return `Everybody is in love with ${name(s.about) ?? 'somebody who is no longer here'}.`;
     case 'statue': return 'There is a very large straw hand, upwind.';
   }
-  return '';
+  return question(s);
 }
+
+/** Who has asked about whom, if anybody has. */
+function question(s: Hamlet): string {
+  const [p, d] = [s.people.find((x) => x.id === s.asks.who), s.dead.find((x) => x.id === s.asks.of)];
+  return p && d ? `${p.name} has asked what ${d.name} was like.` : '';
+}
+/** What there is to tell of somebody, and who will hear it as well. */
+function was(s: Hamlet, d: Dead, p?: Person): string {
+  const { widow, foe } = p ? listening(s, p, d) : {};
+  return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening as well.` : ''}`;
+}
+/** Whoever is told, and what is lost and gained by it. */
+const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and is the last one like that'}.`
+  + (d && d.trait !== p.trait ? ` Afterwards ${p.name} would take after ${d.name} instead${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}.` : '');
 
 /** What somebody would come up with if they stood in the right place. */
 const ITCH: Record<Craft, string> = {
@@ -240,7 +254,12 @@ export const hamletView: View = {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
     const places = h('div', { class: 'places' });
     const who = h('div', { class: 'who' });
-    stage.append(canvas, places, who);
+    /** The evening: everybody there is, and everybody there is something to tell of. */
+    const sitUp = h('button', { class: 'situp', onclick: () => evening(true) });
+    const [dead, living, light0] = [h('div', { class: 'gone', role: 'group', 'aria-label': 'About whom' }), h('div', { class: 'round', role: 'group', 'aria-label': 'Whom you tell' }), h('i', { class: 'flame', 'aria-hidden': 'true' })];
+    const [long, spoken, before, tell, bed] = [h('p', { class: 'long' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => evening(false) }, 'Good night')];
+    const night = h('div', { class: 'evening', hidden: true }, long, dead, light0, living, h('div', { class: 'spoken' }, spoken, before), h('div', { class: 'choice' }, tell, bed));
+    stage.append(canvas, places, who, sitUp, night);
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
     const fit = () => {
@@ -260,6 +279,77 @@ export const hamletView: View = {
     let lit = 0.7;
     const bands = new Map<Place | '', { row: HTMLElement; mark: HTMLButtonElement; path: SVGPathElement; note: HTMLElement; folk: HTMLElement }>();
     const folk = new Map<number, HTMLButtonElement>();
+
+    /** Whom the evening is about, and whether there is one. */
+    let [about0, late] = [0, false];
+    const seats = new Map<string, HTMLButtonElement>();
+
+    function evening(on: boolean) {
+      const s = state(host.life());
+      late = on;
+      if (on) {
+        const asker = s.people.find((p) => p.id === s.asks.who);
+        const all = tellable(s);
+        const old = s.people.find((p) => p.id === chosen && listens(s, p));
+        chosen = (old ?? asker ?? s.people.findLast((p) => listens(s, p)))?.id ?? 0;
+        about0 = (all.find((d) => d.id === s.asks.of && chosen === s.asks.who) ?? all[0])?.id ?? 0;
+      }
+      asked = undefined;
+      refused = '';
+      update(host.life());
+      (on ? (tell.disabled ? bed : tell) : sitUp).focus({ preventScroll: true });
+    }
+    function told() {
+      host.deed('tell', { who: `p${chosen}`, of: `p${about0}` });
+      update(host.life());
+    }
+    /** One of those who are there in the evening, or are not. */
+    function seat(key: string, name: string, trait: Trait, press: () => void): HTMLButtonElement {
+      let el = seats.get(key);
+      if (!el) {
+        const [pic] = svg('0 0 44 60');
+        el = h('button', { class: 'one', onclick: press }, h('span', {}, name), h('small', {}));
+        el.prepend(pic);
+        seats.set(key, el);
+      }
+      put(el.querySelector('path')!, 'd', FIGURE[trait]);
+      return el;
+    }
+    const fill = (row: HTMLElement, all: readonly HTMLElement[]) => {
+      all.forEach((el, i) => { if (row.children[i] !== el) row.insertBefore(el, row.children[i] ?? null); });
+      while (row.children.length > all.length) row.lastElementChild!.remove();
+    };
+    function drawEvening(s: Hamlet, ennui: number) {
+      const folks = s.people.filter((p) => listens(s, p));
+      const all = tellable(s);
+      const me = folks.find((p) => p.id === chosen);
+      const of = all.find((d) => d.id === about0);
+      fill(dead, all.map((d) => {
+        const el = seat(`d${d.id}`, d.name, d.trait!, () => { about0 = d.id; update(host.life()); });
+        el.className = `one${d === of ? ' chosen' : ''}`;
+        write(el.lastElementChild!, String(price(s, d)));
+        put(el, 'aria-pressed', String(d === of));
+        put(el, 'aria-label', `${d.name}, who ${WAS[d.trait!]}, ${price(s, d)} ennui`);
+        return el;
+      }));
+      fill(living, folks.map((p) => {
+        const el = seat(`p${p.id}`, p.name, p.trait, () => { chosen = p.id; update(host.life()); });
+        const tie = of && of.love === p.id ? ' loved' : of && of.hate === p.id ? ' hated' : '';
+        el.className = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) ? '' : ' small'}`;
+        if (p.id === s.asks.who) put(el, 'data-mark', MARK.asked!);
+        else el.removeAttribute('data-mark');
+        put(el, 'aria-pressed', String(p === me));
+        put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${p.id === s.asks.who ? ', who has asked' : ''}`);
+        return el;
+      }));
+      for (const [key] of seats) if (!(key[0] === 'd' ? all : folks).some((x) => `${key[0]}${x.id}` === key)) seats.delete(key);
+      write(long, season(s.day) === 3 ? 'The evenings are long, and nobody has to be up.' : 'The evenings are short. You will have to tell most of it twice.');
+      write(spoken, of ? was(s, of, me) : '');
+      write(before, me ? is(s, me, of) : '');
+      const cost = of ? price(s, of) : 0;
+      tell.disabled = !me || !of || me.trait === of.trait || cost > ennui;
+      write(tell, !me || !of ? 'There is nobody to tell of' : me.trait === of.trait ? `${me.name} is like that already` : cost > ennui ? `You are not bored enough (${cost} ennui)` : `Tell ${me.name} about ${of.name} (${cost} ennui)`);
+    }
 
     const pick = (id: number) => {
       chosen = chosen === id ? 0 : id;
@@ -290,7 +380,9 @@ export const hamletView: View = {
     };
     const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && mayStand(s, p, to);
     const drop = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && chosen) pick(chosen);
+      if (e.key !== 'Escape') return;
+      if (late) evening(false);
+      else if (chosen) pick(chosen);
     };
     stage.addEventListener('keydown', drop);
 
@@ -334,6 +426,15 @@ export const hamletView: View = {
       stage.closest<HTMLElement>('#game')!.classList.toggle('dark', light < 0.15);
       stage.classList.toggle('lanterns', s.customs.includes('lantern'));
       const focus = document.activeElement;
+      late &&= tellable(s).length > 0;
+      stage.classList.toggle('late', late);
+      [places.hidden, who.hidden, night.hidden] = [late, late, !late];
+      // It is there from the first question on, whether or not anybody asks, so that nothing moves for it.
+      sitUp.hidden = late || !s.asks.ever || tellable(s).length === 0;
+      const asker = s.people.find((p) => p.id === s.asks.who);
+      write(sitUp, `Sit up with ${(me && listens(s, me) ? me : asker)?.name ?? 'somebody'}`);
+      sitUp.classList.toggle('called', !!asker && !me);
+      if (late) drawEvening(s, life.ennui);
 
       // The dark is at the bottom, whatever has been built since.
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
@@ -420,7 +521,7 @@ export const hamletView: View = {
       destroy() {
         watcher.disconnect();
         stage.removeEventListener('keydown', drop);
-        stage.classList.remove('night', 'lanterns');
+        stage.classList.remove('night', 'lanterns', 'late');
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
     };
