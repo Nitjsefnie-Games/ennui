@@ -27,7 +27,7 @@ export interface Laid {
 
 /** A finger wants so many pixels for each of them, across and down. */
 export const FINGER = 44;
-export const LEAST = 46;
+export const LEAST = 45;
 /** Pixels that somebody is given at most, and those at which nobody has to share a row for the sake of the others. */
 const MOST = 52;
 const GOOD = 60;

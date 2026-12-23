@@ -64,14 +64,14 @@ const WIDE = 760;
 /** Pixels that a rank has at most, and those that what is said below always has, however long it is. Only when nobody could be told apart any more does it give way as well. */
 const HIGH = 118;
 const TOLD = 68;
-const LESS = 52;
+const LESS = 50;
 /** What is on the stones needs room to be pressed. */
 const STONES = 118;
 /** So much more it is given where the picture has no use for it. */
 const MORE = 44;
 /** Pixels beside the picture, and above it for the tallest hats. */
 const SIDE = 8;
-const ABOVE = 8;
+const ABOVE = 4;
 
 function svg(box: string): [SVGSVGElement, SVGPathElement] {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -703,18 +703,18 @@ export const hamletView: View = {
       b.row.style.setProperty('--lines', String(lines));
       for (const { rank, at } of rows) rank.forEach((el, i) => {
         el.style.setProperty('--shift', `${at[i]!.shift}px`);
-        el.style.setProperty('--drop', `${at[i]!.line * (size + 0.5)}px`);
+        el.style.setProperty('--drop', `${Math.max(0, at[i]!.line) * (size + 0.5)}px`);
       });
     }
-    /** Puts every place where it has room for all who stand there. */
+    /** Puts every place where it has room for all who stand there. True when anything has moved. */
     let arranged = '';
-    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean) {
+    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean): boolean {
       const room = stage.clientHeight - replies.offsetHeight - nights.offsetHeight;
       const across = stage.clientWidth - 2 * SIDE;
       const desk = stage.clientWidth >= WIDE;
       const said = shown.map((at) => (at === '' ? [] : [...new Set((desk ? [false] : [false, true]).map((brief) => caption(s, at, brief)))].filter((x) => x !== '')));
       const now = JSON.stringify([room, across, graves, shown.map((at, i) => [at, crowd(at), said[i]])]);
-      if (now === arranged || across <= 0) return;
+      if (now === arranged || across <= 0) return false;
       arranged = now;
       const rooms = shown.map((at, i) => ({
         site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, 'italic') * 11) + 4), ...(at === 'edge' && { alone: true as const }),
@@ -741,6 +741,7 @@ export const hamletView: View = {
         cellOf.set(at, x);
       });
       picture.look();
+      return true;
     }
     const cellOf = new Map<Place | '', Cell>();
 
@@ -869,7 +870,8 @@ export const hamletView: View = {
         told = true;
       }
       if (!late && !heard) {
-        arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, !!graves);
+        // The text may have been given more room, or less.
+        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, !!graves)) told = true;
         for (const [at, x] of cellOf) if (!band(at).row.hidden) writeAll(band(at), x);
       }
       if (told) fitWho();

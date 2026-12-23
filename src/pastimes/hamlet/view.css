@@ -131,7 +131,7 @@
 [data-pastime='hamlet'] .about-them:has(> .under:not([hidden])) > .who { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
 [data-pastime='hamlet'] .goes-on[hidden] { display: none; }
 [data-pastime='hamlet'] .who { box-sizing: border-box; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding: 2px 14px 0; text-align: center; font-size: 0.95rem; line-height: 1.3; }
-[data-pastime='hamlet'] .who.tight { padding-inline: 8px; font-size: 0.8rem; line-height: 1.2; }
+[data-pastime='hamlet'] .who.tight { padding: 0 8px; font-size: 0.8rem; line-height: 1.2; }
 [data-pastime='hamlet'] .who.tight > p { display: inline; }
 [data-pastime='hamlet'] .who.tight > p::after { content: ' '; }
 [data-pastime='hamlet'] .who p { margin: 0 auto 2px; max-width: 38rem; }
@@ -259,7 +259,9 @@
   [data-pastime='hamlet'] .answers { padding-block: 1px 3px; }
   [data-pastime='hamlet'] .answers button { min-height: 44px; padding: 2px 5px 3px; }
   [data-pastime='hamlet'] .answers b { font-size: 0.84rem; }
-  [data-pastime='hamlet'] .answers small { font-size: 0.72rem; line-height: 1.1; }
+  [data-pastime='hamlet'] .answers small { font-size: 0.7rem; line-height: 1.08; }
+  [data-pastime='hamlet'] .answers button:only-child { padding-inline: 3px; }
+  [data-pastime='hamlet'] .answers button:only-child small { font-size: 0.68rem; }
   /* Whoever is asked something is asked for nothing else meanwhile. */
   [data-pastime='hamlet'] :is(.answers:not([hidden]) + .nights, .reads .nights) { display: none; }
   [data-pastime='hamlet'] .situp { position: relative; min-height: 30px; margin: 0; font-size: 0.84rem; }

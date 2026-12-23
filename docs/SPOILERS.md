@@ -120,7 +120,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops. Each says what it is for
   when its name is touched, also with somebody in hand, and who knows how. Where somebody cannot be put says why when it is tried. A child that can be put nowhere
   yet goes on all fours and has no hat, and one that is old enough for the School stands: whoever touches it, or hears the page read out, is told which of the two it is.
-  - Whoever stands somewhere can be told apart and pressed, however many there are: each has 44 by 46 pixels at least, and a name that is whole. Two places share a row, and three where there is no room otherwise. A crowd stands in
+  - Whoever stands somewhere can be told apart and pressed, however many there are: each has 44 by 45 pixels at least, and a name that is whole. Two places share a row, and three where there is no room otherwise. A crowd stands in
     several ranks, each on its own ground. The picture is as large as those who are in it need, and what is said below has a window of its own that goes on when it is long: nobody is drawn smaller for a sentence. Where even so
     there is no room for all the rows, with a shortage and four answers to it below, the last of them is rolled into sight.
   - A sign hangs beside somebody's head: *!* waits to hear where to go, *?* would like another place, *–* will not work any more, *≈* coughs, *×* has fallen out with somebody, *“* has asked for something, *…* has little time left,
