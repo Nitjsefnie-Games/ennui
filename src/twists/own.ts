@@ -33,7 +33,7 @@ export interface Button {
   down: number;
   /** What it was before: a deed that is no longer a hand's as long as it is this, as `pastime.deed`, or a whole page as `pastime`. Nothing, when it is from another life. */
   was: string;
-  /** A habit has pressed it. */
+  /** A habit has pressed it, or something has been answered since: from now on no press of it brings the next ask nearer. */
   used?: true;
 }
 
@@ -155,6 +155,11 @@ function letUp(s: Own, which: Which, ctx: Ctx) {
   ctx.signal(upOf(which), ctx.subject);
 }
 
+/** Only the button that came last can bring the next ask nearer, and only until that has been answered. */
+function settle(s: Own) {
+  for (const [, b] of buttonsOf(s)) b.used = true;
+}
+
 /** Whether a press is one too many of those that call for each other. */
 function knotted(s: Own, ctx: Ctx): boolean {
   if (ctx.habit <= 0 || ctx.mind!.life.habits.find((h) => h.id === ctx.habit)?.when.p !== OWN) return false;
@@ -229,7 +234,7 @@ export const own: Room<Own> = {
           b.used = true;
           s.wait = Math.min(s.wait, SOON);
         }
-        else if (users(ctx.mind!.life, which as Which).length === 0 && ctx.first('rule', 'nothing')) ctx.tell('nothing', 9);
+        if (ctx.habit === 0 && users(ctx.mind!.life, which as Which).length === 0 && ctx.first('rule', 'nothing')) ctx.tell('nothing', 9);
         if (b.stays === FAST && isDown(b)) return letUp(s, which as Which, ctx), true;
         if (b.stays !== 0) {
           // Pressed again within its time, it stays down for as long as if it had only just been pressed.
@@ -259,6 +264,7 @@ export const own: Room<Own> = {
         s.stay ||= page;
         // What lies on a page that closes is not closed with it.
         for (const [, b] of buttonsOf(s)) if (b.on === what) b.on = '';
+        settle(s);
         s.buttons[WHICH.find((w) => !s.buttons[w])!] = { name: '', on: '', stays: page ? FAST : 0, down: 0, was: what };
         Object.assign(s, { bored: null, wait: NEXT });
         ctx.mind!.life.ennui += GATHERED;
@@ -273,6 +279,7 @@ export const own: Room<Own> = {
       act(s, _, ctx) {
         const { what } = s.bored!;
         s.kept = [...s.kept.filter((x) => x !== what), what];
+        settle(s);
         Object.assign(s, { bored: null, wait: AGAIN });
         ctx.tell('kept', 12, { what: sayWas(ctx.mind!.pastimes, what) });
         return true;

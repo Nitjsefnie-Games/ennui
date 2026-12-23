@@ -528,7 +528,7 @@ controls.
     can no longer do that by hand: it is the habits' alone. It leaves behind the ennui it had gathered, thirty, and a button.
   - **The button is the player's own.** Nothing is written on it. It gets a name and a place, on one page or on all, and what it does is only what habits do
     when it is pressed. It looks the same on every page, unlike anything there.
-  - **The second to ask is a whole page,** ten minutes after a habit has first pressed the first button, or thirty-five after it came where none ever does, once it has been given something to do: a finished one on which nobody has done anything by hand for
+  - **The second to ask is a whole page,** ten minutes after a habit has first pressed the first button, or thirty-five after it has been given something to do where none ever does: a finished one on which nobody has done anything by hand for
     half an hour. Its name leans, and it asks. What goes on there goes on without anybody looking. That button knows how to stay where it has been put, and teaches the others.
     The third, as long after the second, is again a deed, or else another page. There are three at most, and none is asked for while one of them lies about unused.
   - **It can be had back** for as long as no habit has it on a card, and again once none has.
