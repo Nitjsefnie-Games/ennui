@@ -11,7 +11,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { doesElsewhere, sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayTogether, spared } from '../src/ui/together.ts';
+import { sayJoint, sayTogether, spared } from '../src/ui/together.ts';
 import { sayChoice } from '../src/ui/words.ts';
 import { introduced, lostCards, Reasons, sayIdle } from '../src/ui/why.ts';
 import { playsWell } from './player.ts';
@@ -58,10 +58,19 @@ test('two habits that make up for each other are missed only when both are gone'
   const both = life.habits.filter((h) => h.dos[0]!.key === 'light');
   expect(both.length).toBe(2);
   const [was, without] = [life.habits, life.habits.filter((h) => !both.includes(h))].map((habits) => live(life, habits)) as [Night, Night];
-  const none = { of: 'ember', better: 0, by: 0, more: 0, was, without } as const;
+  const none = { of: 'ember', better: 0, by: 0, changes: [], more: 0, was, without } as const;
   const said = sayTogether(game, life, was, without, both.map((h) => h.id), new Map(both.map((h) => [h.id, none])));
   expect(said).toMatch(/worse night/);
   expect(said).toMatch(/All of them cannot/);
+});
+
+test('where habits did harm one by one and are missed together, that is said beside the count of them', () => {
+  const worth = (better: -1 | 0 | 1, by: number) => ({ joint: { n: 18, worth: { better, by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] } } });
+  expect(sayJoint(game, worth(-1, -120))).toBe('Yet with all 18 that did harm left out it goes worse by 12 (less light). They have been making up for each other.');
+  expect(sayJoint(game, worth(0, 0))).toBe('Yet with all 18 that did harm left out it comes to the same.');
+  // Where leaving them out would have been right there is nothing odd about it.
+  expect(sayJoint(game, worth(1, 120))).toBe('');
+  expect(sayJoint(game, {})).toBe('');
 });
 
 test('what was laid to rest together can be woken together, also after the page was closed', () => {

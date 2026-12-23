@@ -2,7 +2,7 @@ import { gain, judge, oddity, parting, sides, type Night } from '../core/again.t
 import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { panel, sayVerdict } from './again.ts';
+import { panel, points, sayChangesShort, sayVerdict } from './again.ts';
 import { h } from './dom.ts';
 import { sayBoth } from './family.ts';
 import type { Session } from './session.ts';
@@ -30,6 +30,15 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
       h('div', { class: 'row' }, h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again'),
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
   }));
+}
+
+/** What all of them together come to that did harm one by one, where they are missed or matter to nobody. */
+export function sayJoint(game: Game, { joint }: Pick<Book, 'joint'>): string {
+  if (!joint || joint.worth.better > 0) return '';
+  const { n, worth: { better, by, changes } } = joint;
+  const all = `Yet with ${n === 2 ? 'both' : `all ${n}`} that did harm left out`;
+  return better === 0 ? `${all} it comes to the same.`
+    : `${all} it goes worse by ${changes.length > 0 ? points(by) : 'a hair'}${sayChangesShort(game, changes, better)}. They have been making up for each other.`;
 }
 
 const them = (n: number) => (n === 1 ? 'it' : 'them');

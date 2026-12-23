@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { again, firstWrong, judge, morning, onAverage, parting, sides, withDraft, type Night } from '../src/core/again.ts';
+import { again, changes, firstWrong, gain, judge, morning, onAverage, parting, sides, withDraft, type Night } from '../src/core/again.ts';
 import { always, BLANK_COST, createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
 import { took } from './speed.ts';
@@ -173,4 +175,39 @@ test('a life from before habits remembered their calls keeps what it knew of the
   const { life, left: before } = read(text, game.pastimes);
   expect(life.habits.map((h) => h.calls)).toEqual(old.map((last) => (last.at < 0 ? [] : [last])));
   expect(game.step(before!, { do: 'pass', to: life.now }).habits.some((h) => h.calls.length > 1)).toBe(true);
+});
+
+test('what was better and what was worse adds up to the number, and what came to nothing is not called better', () => {
+  const night = (parts: Record<string, number[]>, ember: number[] = [500]): Night => {
+    const sum = Object.values(parts).reduce((a, b) => a.map((x, i) => x + b[i]!));
+    return { ...was, fared: { ember, hamlet: sum }, parts: { ember: { light: ember }, hamlet: parts }, wrongs: [] };
+  };
+  const said = (a: Night, b: Night) => changes(a, b).map(({ p, key, by, gone }) => [key ?? p, Math.round(by), ...(gone ? ['gone'] : [])]);
+  const before = night({ people: [80], grain: [100], places: [80] });
+  expect(said(before, night({ people: [120], grain: [30], places: [83] }, [520]))).toEqual([['grain', -70], ['people', 40], ['ember', 20]]);
+  expect(said(night({ people: [80, 80] }, [500, 500]), night({ people: [160, 70] }, [500, 500]))).toEqual([['people', 35, 'gone']]);
+  // As good as it can be while something is short: more people are no better then, and nothing is said of what is short on both nights.
+  const [full, more] = [night({ people: [700], grain: [200], '': [-61] }), night({ people: [760], grain: [150], '': [-71] })];
+  expect(said(full, more)).toEqual([]);
+  expect(changes(full, more, 'hamlet')).toEqual([{ p: 'hamlet', key: 'people', by: 50, gone: false }, { p: 'hamlet', key: 'grain', by: -50, gone: false }]);
+  expect(said(night({ people: [700], grain: [200], '': [0] }), night({ people: [700], grain: [180], '': [-41] }))).toEqual([['grain', -61]]);
+});
+
+test('whatever a habit made of a real night adds up as well', () => {
+  const { life } = read(readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
+  const all = createGame(pastimes, twists, rooms);
+  const lived = (habits: readonly Habit[]): Night => {
+    const nights = again(all, life, habits, life.now + 4 * 3600);
+    for (;;) {
+      const { done, value } = nights.next();
+      if (done) return value;
+    }
+  };
+  const as = lived(life.habits);
+  for (const h of life.habits.slice(0, 8)) {
+    const without = lived(life.habits.filter((x) => x !== h));
+    const sum = changes(as, without, 'hamlet', 0).reduce((n, x) => n + x.by, 0);
+    // Each place is rounded by itself.
+    expect(Math.abs(sum - gain(as, without))).toBeLessThanOrEqual(Object.keys(as.fared).length);
+  }
 });

@@ -1,4 +1,4 @@
-import { again, firstWrong, gain, judge, LOOKS, morning, onAverage, onlyAt, parting, type Night } from '../core/again.ts';
+import { again, changes, firstWrong, gain, judge, LOOKS, morning, onAverage, onlyAt, parting, type Change, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
@@ -86,6 +86,29 @@ export const points = (by: number): number => Math.max(1, Math.round(Math.abs(by
 /** The number as it stands beside the second of two nights. Where it is what went wrong that decided, there is none. */
 const mark = ({ better, by, p }: { better: number; by: number; p?: string | undefined }): string => (better === 0 ? '' : `${better > 0 ? '+' : '−'}${p ? points(by) : ''}`);
 export const wrongs = (more: number): string => `${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} ${Math.abs(more) === 1 ? 'thing goes' : 'things go'} wrong`;
+
+const sayChange = (game: Game, { p, key, by }: Change): string => (key ? game.pastimes.get(p)!.fares!.words[key]![by > 0 ? 0 : 1] : `the ${game.pastimes.get(p)!.name}`);
+/** So many are named of what is better, and of what is worse. */
+const NAMED = 2;
+/** What of a night was better and what was worse than on another, first what it was the `better` or the worse one for. Nothing where nothing stands out. */
+export function sayChanges(game: Game, all: readonly Change[], better: number): string {
+  const side = (way: number) => {
+    const mine = all.filter((x) => x.by * way > 0).slice(0, NAMED);
+    const none = mine.every((x) => x.gone);
+    const said = mine.map((x) => `${sayChange(game, x)}${x.gone && !none ? ' (not in the morning)' : ''}`);
+    return mine.length > 0 ? `${way > 0 ? 'Better' : 'Worse'}${none ? ', though not in the morning' : ''}: ${said.join(', ')}.` : '';
+  };
+  return (better < 0 ? [-1, 1] : [1, -1]).map(side).filter(Boolean).join(' ');
+}
+/** The same in brackets behind the number, with one of each. */
+export function sayChangesShort(game: Game, all: readonly Change[], better: number): string {
+  const [most, but] = [better, -better].map((way) => all.find((x) => x.by * way > 0));
+  const say = (x: Change) => `${sayChange(game, x)}${x.key ? '' : x.by > 0 ? ' better' : ' worse'}`;
+  return most ? ` (${say(most)}${but ? `, but ${say(but)}` : ''})` : '';
+}
+/** What it goes by, where nothing of that stands out by itself. */
+export const goingBy = (game: Game, all: readonly Change[], better: number, p: string): string =>
+  (all.some((x) => x.by * better > 0) ? '' : `, going by ${game.pastimes.get(p)!.fares!.by}`);
 
 /** How a stretch of time went, and how it stood at the end of it where that is something else: that is what there is to see. */
 export function sayFared({ say }: Pick<NonNullable<Pastime['fares']>, 'say'>, fared: readonly number[]): string {
@@ -179,6 +202,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     if (lately) known.set(livedWith(left.habits), lately);
     const between = !stretch && before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
     last.el.hidden = !between;
+    /** Nothing has been changed just now, and other things have been since. */
+    const all = !stretch && !!before && livedWith(before) === livedWith(habits) && livedWith(habits) !== livedWith(left.habits);
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
       // What was written in those minutes is part of how they were, and so they are no minutes with one set of habits.
       .map((x) => ({ ...x, key: stretch && x.row === was ? 'was' : livedWith(x.with), night: undefined as Night | undefined }));
@@ -239,7 +264,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !sentence && !e ? '' : differs;
-      const said = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b, !!kept) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
+      const said = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b, !!kept, all) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
       const told = (all: string, torn = false) => {
         line.textContent = all;
@@ -259,7 +284,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         old.show(three[1], three[2], p);
         old.el.classList.remove('not-yet');
         const { better } = judge(a, b);
-        told(sayWithKept(game, said, better, three, kept.life.pastimes[p] ? undefined : p), judge(three[1], three[2]).better * better < 0);
+        told(sayWithKept(game, said, better, three, kept.life.pastimes[p] ? undefined : p, sayChangesShort(game, changes(a, b), better)), judge(three[1], three[2]).better * better < 0);
       };
       requestAnimationFrame(later);
     };
@@ -347,14 +372,19 @@ const AWAKE = 'You lie awake. With one other word on a card it might have been a
 export const sayMorning = (a: Lived, b: Lived, p: string, better: number): string =>
   ({ [-1]: ', but with a worse morning', 0: '', 1: ', but with a better morning' })[morning(a, b, p, better)];
 
-/** Whether it was worth it, by how much, and going by what. When `brief`, not that as much goes wrong as speaks against it. */
-export function sayVerdict(game: Game, a: Night, b: Night, brief = false): string {
+/**
+ * Whether it was worth it, by how much, and what was better and what was worse. When `brief`, not that as much goes wrong as speaks against it, and with `all` that it is
+ * about everything that has changed since, and not about one habit.
+ */
+export function sayVerdict(game: Game, a: Night, b: Night, brief = false, all = false): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
   if (better === 0) return 'All in all it makes no difference.';
   const how = better > 0 ? 'better' : 'worse';
-  if (!p) return `This is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
-  const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}${sayMorning(a, b, p, better)}.`;
+  const it = all ? 'With everything that you have changed since, this' : 'This';
+  if (!p) return `${it} is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
+  const what = changes(a, b);
+  const by = `${it} is the ${how} night by ${points(gain(a, b))}${goingBy(game, what, better, p)}${sayMorning(a, b, p, better)}. ${sayChanges(game, what, better)}`.trim();
   return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 

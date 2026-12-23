@@ -2,12 +2,11 @@ import { titleOf } from '../core/habits.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, HabitDraft } from '../core/types.ts';
 import { before, childOf, likeTheLast } from '../twists/children.ts';
-import { judge, sides, type Night } from '../core/again.ts';
-import { points, sayDifference, sayMorning, sayVerdict, wrongs } from './again.ts';
+import { changes, gains, judge, sides, type Night } from '../core/again.ts';
+import { points, sayChanges, sayDifference, sayMorning, sayVerdict, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import { kindOf, sayCard } from './habits.ts';
 import type { Session } from './session.ts';
-import { capital } from './words.ts';
 import { keyOf, twoStrips, type Book, type Way } from './worth.ts';
 
 /** A habit, and somebody of its family who would have done the last absence another way. */
@@ -64,11 +63,12 @@ export function sayBoth(game: Game, a: Night, b: Night): string {
   const { up, down, more, by: gain } = sides(a, b);
   const { better, p } = judge(a, b);
   const ends = p ? sayMorning(a, b, p, better) : '';
-  const by = (all: string[]) => `going by ${all.map((p) => game.pastimes.get(p)!.fares!.by).join(', and by ')}`;
   const wrong = `${wrongs(more)} in it`;
-  const say = up.length > 0 && down.length > 0 ? `${by(up)} it is the better night, and ${by(down)} the worse one. All in all it is ${Math.abs(gain) < 5 ? 'much the same' : `${points(gain)} ${gain > 0 ? 'better' : 'worse'}${ends}`}.${more !== 0 ? ` ${wrong}.` : ''}`
-    : `${by([...up, ...down])} it is the ${up.length > 0 ? 'better' : 'worse'} night by ${points(gain)}${ends}${ends ? ', and' : ', but'} ${wrong}.`;
-  return capital(say);
+  // Where it comes to nothing all in all, it is about the place that has changed most.
+  const what = sayChanges(game, changes(a, b, p ?? gains(a, b).reduce((x, y) => (Math.abs(y.by) > Math.abs(x.by) ? y : x)).p), gain);
+  const say = up.length > 0 && down.length > 0 ? `All in all it is ${p ? `${points(gain)} ${gain > 0 ? 'better' : 'worse'}${ends}` : 'much the same'}.${more !== 0 ? ` ${wrong}.` : ''}`
+    : `It is the ${up.length > 0 ? 'better' : 'worse'} night by ${points(gain)}${ends}${ends ? ', and' : ', but'} ${wrong}.`;
+  return `${say} ${what}`.trim();
 }
 
 /** The cards that are only on one of the two. What the habit has now is crossed out. */
