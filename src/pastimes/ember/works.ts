@@ -44,7 +44,7 @@ const LATER = 150;
 export function speaks(s: Ember, ctx: Ctx): void {
   if (!ctx.folded || !hears(ctx)) return;
   if (s.kind !== '') {
-    if (s.end.sat >= LATER && s.end.sat < 2 * LATER && ctx.first('rule', 'theirs')) ctx.tell('theirs', 10);
+    if (s.end.sat >= LATER && s.end.sat < 2 * LATER && ctx.first('rule', 'theirs')) ctx.tell(ctx.again > 0 ? 'theirs-again' : 'theirs', 10);
     return;
   }
   const at = stage(s);
@@ -54,7 +54,8 @@ export function speaks(s: Ember, ctx: Ctx): void {
   // Of what they have hardly begun nobody hears who is looking elsewhere.
   if (next < 2 && !ctx.looked) return;
   s.works = next + 1;
-  ctx.tell(LINES[next]![0], 9);
+  // Whoever has seen one of those knows what it is, and so do they.
+  ctx.tell(`${LINES[next]![0]}${ctx.again > 0 ? '-again' : ''}`, 9);
 }
 
 export const workTales: Readonly<Record<string, TaleSpec<Ember>>> = {
@@ -62,5 +63,10 @@ export const workTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'works-ladder': { say: [() => 'What they are putting up on the wall is taller than they are by now. Somebody is on the ladder, and somebody holds the ladder who would rather be up there.'] },
   'works-tall': { say: [() => 'They have put up something on the wall that is taller than all of the roofs, and nobody lives in it. They go on with it whenever the light is good, and talk quietly.'] },
   'works-done': { say: [() => 'The ladders are gone from the wall. It stands there, whatever it is, and seems to be finished, and nobody does anything with it. Now and then one of them looks up at you, and then at your candle.'] },
+  'works-stake-again': { say: [() => 'They have begun already. The stake is in the ground, and somebody is pacing out how far one has to stand away from it. You have not even been bored yet.'] },
+  'works-ladder-again': { say: [() => 'They are quicker with it than the last ones. Somebody on the ladder has a drawing of it, and in the corner of the drawing there is a very small you.'] },
+  'works-tall-again': { say: [() => 'It is taller than the roofs again. They no longer talk quietly when you look. They nod, like people who are working for the same firm.'] },
+  'works-done-again': { say: [() => 'They have finished theirs, and have put the ladders away. They look at yours, and then at how much of it there is left, and are too polite to say a number.'] },
+  'theirs-again': { say: [() => 'They have lit theirs at yours. Nobody was surprised, and somebody has cried all the same.'] },
   theirs: { say: [() => 'So that is what it was. They have lit theirs at yours. It had been standing there all the time, and nobody had liked to ask how much longer you would be.'] },
 };

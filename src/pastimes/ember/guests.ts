@@ -105,7 +105,7 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
     return undefined;
   }
   // That somebody has come is news for whoever is there, and nothing to be counted in the morning.
-  if (hears(ctx)) tell(s, ctx, who, 5, undefined, { ...around(s), last: g.ends[who] ?? '' });
+  if (hears(ctx)) tell(s, ctx, ctx.again > 0 ? `${who}-again` : who, 5, undefined, { ...around(s), last: g.ends[who] ?? '' });
   g.who = who;
   g.left = STAYS;
   g.ends[who] ??= '';
@@ -277,6 +277,30 @@ const last = (how: string, say: Telling): Telling => is('last', how, say);
 export const works = (least: number, most: number, say: Telling): Telling => when(({ built }) => Number(built ?? 0) >= least && Number(built ?? 0) <= most, say);
 
 export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
+  // They come to whoever has had a candle before as to an old address.
+  'moth-again': { many: 'moths', say: [
+    () => 'A moth has come in, and has flown to the candle without looking round. Somebody has told it the way.',
+    () => 'There is a moth. It goes round the flame the other way than they used to, and thinks that you do not notice.',
+    () => 'A moth sits down on your sleeve first, as if it had to report to somebody.',
+    last('catch', () => 'The moth flies to the door, to see who has the place, and only then to the light.'),
+    last('wave', () => 'The moth has waited until your hand was down again.'),
+    last('let', () => 'Here comes a moth. They must have a very bad opinion of this candle by now, or a very good one.'),
+  ] },
+  'thief-again': { many: 'thieves in the candle', say: [
+    () => 'There is a thief in the candle. You know its kind, and it knows yours, and it goes about it slowly.',
+    () => 'A crumb of the wick has gone its own way again. It has the same walk as all of them.',
+    () => 'Down the side of the candle something glows that had no business there in any life so far.',
+    last('join', () => 'A thief has gone into the candle, and holds out something that looks like a letter of recommendation.'),
+    last('pick', () => 'A thief again. This one has rubbed itself with tallow, so as to be harder to hold.'),
+  ] },
+  'fox-again': { many: 'visits of the fox', say: [
+    () => 'The fox is on the wall. It has got a little grey round the ears since the last wall.',
+    () => 'Somebody goes along the wall who knows where the hens are in every village.',
+    () => 'The fox has sat down where the light is best, and looks at your hands.',
+    last('dog', () => 'The fox has come back, and has brought a stick, in case it is a real one.'),
+    last('small', () => 'The fox lies on its back at the end of the wall. It wants to see the small dog again.'),
+    last('dark', () => 'The fox has come with its eyes shut, to be used to it already.'),
+  ] },
   moth: { many: 'moths', say: [
     () => 'There is a moth. It has come a long way for this, and now that it is here it cannot find the way in.',
     () => 'A moth goes round the flame, as if somebody had told it to wait outside.',

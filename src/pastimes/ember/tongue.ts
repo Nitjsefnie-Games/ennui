@@ -18,7 +18,7 @@ const { told, tell: speak } = tongue<Ember>({
   day: (s) => Math.floor(s.said.company / DAY),
   answers: (s, ctx) => early(s, ctx) || byHand(s.said, ctx),
   // What has gone well is to be seen, and needs no word that has been heard. What has gone wrong gets one.
-  aside: ['lit', 'catches', 'kindled', 'weathered', 'barred', 'caught', 'waved', 'picked', 'joined', 'dog', 'dusk', 'flat', 'shy', 'moth', 'thief', 'fox'],
+  aside: ['lit', 'catches', 'kindled', 'weathered', 'barred', 'caught', 'waved', 'picked', 'joined', 'dog', 'dusk', 'flat', 'shy', 'moth', 'thief', 'fox', 'moth-again', 'thief-again', 'fox-again'],
 });
 export { told };
 

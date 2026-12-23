@@ -255,6 +255,18 @@ test('whatever is told of the candle for one occasion is told on that occasion',
   expect(met.size).toBeGreaterThan(SO.length / 2);
 }, 30_000);
 
+test('whoever has seen it all in a life before is told of it in other words', () => {
+  const kinds = (again: number) => {
+    let life = burning(3300);
+    Object.assign(life.finished, { ember: again });
+    const told = new Set<string>();
+    life = watch(life, 400, 'ember', (l, was) => { for (const t of l.lately) if (t.at > was.now && t.p === 'ember') told.add(t.kind); });
+    return ['works-tall', 'moth', 'thief', 'fox'].flatMap((x) => [x, `${x}-again`]).filter((x) => told.has(x));
+  };
+  expect(kinds(0)).toEqual(['works-tall', 'moth', 'thief', 'fox']);
+  expect(kinds(1)).toEqual(['works-tall-again', 'moth-again', 'thief-again', 'fox-again']);
+});
+
 test('in the dark there is nothing to be seen on the wall, and whoever cannot see the light hears what stands there', () => {
   const life = burning(2000);
   expect(emberView.describe(life)).toMatch(/On the wall they are putting something up/);
