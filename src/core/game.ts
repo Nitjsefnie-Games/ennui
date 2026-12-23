@@ -269,8 +269,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           const { name } = like;
           let h = doing.actor?.id ?? 0;
           let card = doing.actor ? doing.card : 0;
-          if (typeof about === 'number') [h, card] = [about, habitOf(life, about)?.calls.at(-1)?.card ?? 0];
-          else if (!doing.actor && about !== undefined) {
+          if (typeof about === 'number') {
+            h = about;
+            card = habitOf(life, about)?.calls.at(-1)?.card ?? 0;
+          } else if (!doing.actor && about !== undefined) {
             // Whoever was called last.
             let at = -1;
             for (const x of waitingFor(signals.get(about) ?? signalled(about))) {
@@ -283,7 +285,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
               }
               // If that one was not asked, it is the doing of whoever left it be.
               const by = call.by !== undefined && call.at === at && habitOf(life, call.by);
-              if (by) [h, card] = [by.id, by.ifs.length + by.dos.findIndex(isLeave) + 1];
+              if (by) {
+                h = by.id;
+                card = by.ifs.length + by.dos.findIndex(isLeave) + 1;
+              }
             }
           }
           const { story } = life;
