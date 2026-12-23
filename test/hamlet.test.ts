@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, listening, POST, tellable, wanting, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, listening, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -277,6 +277,38 @@ test('whoever changes places in spring was not put there by a hand any more, and
   // Without that custom nobody moves, and it was the hand.
   const still = placed(() => {});
   expect(still.those(watch(still.life, 60)).map((p) => [p.at, p.kept])).toEqual([...still.by.values()].map((to) => [to, true]));
+});
+
+test('in a village that has seen through its habit, a spring that moves somebody whom a hand had placed is told as such', () => {
+  const told = (life: Life) => watch(life, 60).lately.map((t) => t.kind).filter((k) => k.startsWith('procession'));
+  const village24 = (s: Hamlet) => Object.assign(s, { customs: ['procession'], years: 24 });
+  expect(told(placed(village24).life)).toEqual(['procession-kept']);
+  // Whoever has not seen through anything does as much as before, and whoever was not placed does no less.
+  expect(told(placed((s) => { s.customs = ['procession']; }).life)).toEqual(['procession']);
+  const { life, those } = placed(village24);
+  for (const p of those(life)) p.kept = false;
+  expect(told(life)).toEqual(['procession']);
+});
+
+test('what is said of the way the soil is going is what the next day does to it', () => {
+  const life: Life = { ...settled(), habits: [] };
+  const s = plain(life);
+  for (const day of [24 + 7, 24 + 19]) for (let farmers = 0; farmers <= s.people.length; farmers++) {
+    Object.assign(s, { day, soil: 700, holy: '' });
+    s.people.forEach((p, i) => Object.assign(p, { trait: 'counts', at: i < farmers ? 'field' : 'hill', born: day - 8, till: day + 40 }));
+    expect(Math.sign(village(watch(life, 20)).soil - 700), `${farmers} of them on day ${day}`).toBe(Math.sign(soilGoes(s)));
+  }
+});
+
+test('whoever will not be told twice can be known before they are told', () => {
+  const life = settled();
+  const [p] = plain(life).people;
+  const put = (from: Life, to: string) => game.step(from, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p!.id}`, to } });
+  const now = (l: Life) => village(l).people.find((x) => x.id === p!.id)!;
+  expect(rooted(now(life))).toBe(false);
+  const once = put(life, 'wood');
+  expect([now(once).at, rooted(now(once))]).toEqual(['wood', true]);
+  expect(now(put(once, 'hill')).at).toBe('wood');
 });
 
 test('whoever does what is written was not put there by a hand', () => {

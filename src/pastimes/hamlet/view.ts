@@ -5,7 +5,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, season, SLOW, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -128,7 +128,7 @@ function caption(s: Hamlet, at: Place, brief = false): string {
   if (at === 'field') return `${enough(s.grain, 'sacks', s.grain / (n * 10))}; ${soilSay(s.soil)} soil`;
   if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7), brief);
   if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? (spared(s) ? 'gone to look' : 'nobody else can be spared') : BEYOND[s.way]!;
-  if (at === 'hill' && s.lost.length > 0) return `remembers ${s.lost.length === 1 ? 'one thing' : `${s.lost.length} things`}`;
+  if (at === 'hill' && s.lost.length > 0) return `${brief ? 'keeps' : 'remembers'} ${s.lost.length === 1 ? 'one thing' : `${s.lost.length} things`}`;
   if (lostAt(s, at)) return brief ? 'forgotten' : 'nobody knows how';
   return s.holy !== at ? '' : brief ? 'holy' : 'holy, some days';
 }
@@ -157,8 +157,19 @@ function about(life: Life, at: Place | ''): string {
   }
 }
 
-/** Who knows what a place is for, or who would get further than the last ones did. */
+/** Which way the soil is going, and what makes it. */
+function soil(s: Hamlet): string {
+  const [is, way, spring] = [`The soil is ${soilSay(s.soil)}`, soilGoes(s), soilGoes(s, true)];
+  if (season(s.day) === 3) return `${is}, and gets its breath back while the snow lies on it.${spring < 0 ? ' In spring the same hands will be back, and there are too many of them.' : ''}`;
+  if (way < 0) return s.soil <= WORN ? `${is}, and has nothing left to wear out. So many hands take whatever comes back overnight.` : `${is}, and getting worse. So many hands take more out of it by day than comes back overnight.`;
+  if (s.soil >= RICH) return `${is}, and could not be better. It is given all the rest that it needs.`;
+  if (way === 0) return `${is}, and stays that way. What comes back overnight is what they take out by day.`;
+  return `${is}, and getting better. ${s.people.some((p) => p.at === 'field') ? 'So few hands take less out of it by day than comes back overnight.' : 'Nobody digs there, and it is making the most of that.'}`;
+}
+
+/** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */
 function knowers(s: Hamlet, at: Place | ''): string {
+  if (at === 'field') return soil(s);
   if (at === 'edge') return goes(s);
   if (at === 'hill' && s.lost.length > 0) return `What they took along is on the stones as well, for whoever reads them for a week: ${some(s.lost.map((x) => CRAFT_SAY[x]))}.`;
   const craft = FINDINGS.find((f) => f.opens === at)?.craft;
@@ -226,6 +237,7 @@ function portrait(s: Hamlet, p: Person): string[] {
   const name = (id: number) => s.people.find((q) => q.id === id)?.name;
   const [love, hate] = [name(p.love), name(p.hate)];
   const more: string[] = [];
+  if (p.trait === 'stubborn') more.push(rooted(p) ? 'Was moved once, and has decided that was plenty.' : 'Lets you move them once, and that is still to come.');
   if (p.ill > s.day) more.push('Has a cough.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
   if (p.sulks) more.push('Will not work here any more.');
@@ -240,7 +252,7 @@ function portrait(s: Hamlet, p: Person): string[] {
   const idea = itch(s, p);
   if (idea) more.push(idea.there ? 'Is on to something.' : ITCH[idea.craft]);
   if (p.wish === 'edge') more.push('Is looking past the post at the Edge. Nobody goes there unless you let them.');
-  else if (grown(s, p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
+  else if (grown(s, p) && !rooted(p) && p.at !== p.wish && s.open.includes(p.wish)) more.push(`Would like ${PLACE_SAY[p.wish]}.`);
   return [`${TRAIT_SAY[p.trait]}. ${capital(years(s, p))}.`, more.join(' ')];
 }
 
@@ -396,15 +408,16 @@ export const hamletView: View = {
       if (to === '') return;
       asked = undefined;
       refused = '';
-      if (welcome(s, p, to)) host.deed('put', { who: `p${p.id}`, to });
+      if (mayStand(s, p, to)) host.deed('put', { who: `p${p.id}`, to });
       const now = state(host.life());
       const after = now.people.find((x) => x.id === p.id);
       if (after && after.at !== to) refused = whyNot(now, after, to);
-      else if (after && !welcome(s, p, to)) refused = whyNot(s, p, to);
+      else if (after && !mayStand(s, p, to)) refused = whyNot(s, p, to);
       else chosen = 0;
       update(host.life());
     };
-    const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && mayStand(s, p, to);
+    /** Whether they would go there. */
+    const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && mayStand(s, p, to) && !rooted(p);
     const drop = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (late) evening(false);
@@ -468,9 +481,8 @@ export const hamletView: View = {
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? GROUND : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
-        // Where two places share a row, a crowd needs all of it.
         const half = rows.length > 6 && !['', 'field', 'edge'].includes(at);
-        write(b.note, at === '' || (half && there.length > 2) ? '' : caption(s, at, half));
+        write(b.note, at === '' ? '' : caption(s, at, half));
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}`;
@@ -493,7 +505,7 @@ export const hamletView: View = {
           if (mark) put(el, 'data-mark', mark);
           else el.removeAttribute('data-mark');
           put(el, 'aria-pressed', String(p === me));
-          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}`);
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}`);
         });
         while (b.folk.children.length > there.length) b.folk.lastElementChild!.remove();
       }

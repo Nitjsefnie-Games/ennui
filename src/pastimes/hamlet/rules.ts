@@ -515,6 +515,23 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   }
 }
 
+/** The worst and the best that the soil can be. */
+export const WORN = 400;
+export const RICH = 1000;
+/** How much one of them does in a day, in tenths. */
+const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
+/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out. */
+const turns = (winter: boolean, farmers: number) => (winter ? 30 : 24 - Math.floor((farmers * 4) / 5));
+/** Which way the soil is going, with those who stand in it now: below 0 it wears out, above it mends. `spring`: as it will be when the snow is gone. */
+export function soilGoes(s: Hamlet, spring = false): number {
+  if (season(s.day) === 3 && !spring) return turns(true, 0);
+  const dull = wise(s);
+  let farmers = 0;
+  for (const p of s.people) if (p.at === 'field' && able(s, p)) farmers += effort(p, dull);
+  // One day in six it may be too holy to dig in.
+  return 5 * turns(false, farmers) + turns(false, s.holy === 'field' && staffed(s, 'shrine') ? 0 : farmers);
+}
+
 /** `counts`: whether anything of this day leaves the village. */
 function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const winter = season(s.day) === 3;
@@ -527,16 +544,15 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const candles = alive(s, 'candles');
   for (const p of s.people) {
     if (p.at === '' || !able(s, p) || p.at === holy) continue;
-    const effort = Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
-    if (p.at === 'field') farmers += effort;
-    else if (p.at === 'wood') cutters += effort;
+    if (p.at === 'field') farmers += effort(p, dull);
+    else if (p.at === 'wood') cutters += effort(p, dull);
     else if (p.at === 'chandlery' && candles) chandlers += 1;
   }
   if (!winter) {
     const crop = Math.floor((farmers * 40 * s.soil) / 10_000);
     s.grain = Math.min(FULL, s.grain + (light < 200 && !custom(s, 'lantern') ? crop >> 1 : crop));
   }
-  s.soil = Math.max(400, Math.min(1000, s.soil + (winter ? 30 : 24 - Math.floor((farmers * 4) / 5))));
+  s.soil = Math.max(WORN, Math.min(RICH, s.soil + turns(winter, farmers)));
   if (s.soil < 600 && !s.tired) {
     s.tired = true;
     ctx.first('sense', 'soil');
@@ -845,7 +861,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way]>> = {
     {
       key: 'bees-keep', say: 'let the bees be',
       go(s, ctx) {
-        s.soil = Math.min(1000, s.soil + 250);
+        s.soil = Math.min(RICH, s.soil + 250);
         ctx.tell('bees-keep', 9);
       },
     },
@@ -856,7 +872,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way]>> = {
       go(s, ctx) {
         ctx.tell('flood-field', 9, s.grain < s.people.length * 10 ? { bare: 1 } : {});
         s.grain >>= 1;
-        s.soil = 1000;
+        s.soil = RICH;
       },
     },
     {
@@ -1032,15 +1048,20 @@ function procession(s: Hamlet, ctx: Ctx) {
   const line = s.people.filter((p) => p.at !== '' && p.at !== 'edge' && able(s, p) && p.name !== s.soul);
   if (line.length < 3) return;
   const places = line.map((p) => p.at);
+  const dull = wise(s);
+  /** Somebody who did a whole day’s work where a hand had put them, and does half of one from now on. */
+  let was: { who: string; from: string; at: string } | undefined;
   line.forEach((p, i) => {
     const to = places[(i + 1) % places.length]!;
     if (to === p.at) return;
+    if (dull && p.kept) was ??= { who: p.name, from: PLACE_SAY[p.at as Place], at: PLACE_SAY[to as Place] };
     p.at = to;
     p.since = s.day;
     p.kept = false;
     p.lesson = 0;
   });
-  ctx.tell('procession', 6);
+  if (was) ctx.tell('procession-kept', 8, was);
+  else ctx.tell('procession', 6);
 }
 
 /** The temper the village has least of. */
@@ -1224,7 +1245,7 @@ function wishes(s: Hamlet, ctx: Ctx) {
   if (s.day % 4 !== 1) return;
   const asking = s.people.filter((p) => able(s, p) && p.at !== p.wish && p.at !== '' && p.at !== 'edge' && s.open.includes(p.wish) && s.day - p.since > 3
     // Whoever will not be moved again has nothing to ask for.
-    && !(p.trait === 'stubborn' && p.moved > 0));
+    && !rooted(p));
   const p = asking[ctx.roll(60, Math.max(1, asking.length))];
   if (!p || p.name === s.soul) return;
   ctx.first('sense', 'wish');
@@ -1388,6 +1409,9 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   }
   if (p.heard === 3 && ctx.first('rule', 'thrice')) ctx.tell('told-thrice', 8, data);
 }
+
+/** Whether they have been moved the one time that they let anybody move them. */
+export const rooted = (p: Person): boolean => p.trait === 'stubborn' && p.moved > 0;
 
 export const wise = (s: Hamlet) => s.years >= WISE;
 
@@ -1874,7 +1898,7 @@ export const hamlet: Pastime<Hamlet> = {
         const p = who(s, args.who ?? '', ctx);
         const to = p ? where(s, args.to ?? '', ctx, p) : args.to?.startsWith('@') ? '' : (args.to ?? '');
         const from = p?.at ?? (args.who?.startsWith('@from-') ? args.who.slice(6) : '');
-        if (to === '' || (p?.trait === 'stubborn' && p.moved > 0)) return [];
+        if (to === '' || (p && rooted(p))) return [];
         const name = p ? midway(p) : 'somebody';
         return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} away from there, to ${PLACE_SAY[to as Place]}` }] : []),
           ...(p ? [{ what: `p${p.id}`, say: `put them at ${PLACE_SAY[to as Place]}` }] : [])];
@@ -1883,7 +1907,7 @@ export const hamlet: Pastime<Hamlet> = {
         const p = who(s, args.who ?? '', ctx)!;
         const to = where(s, args.to ?? '', ctx, p) as Place;
         if (ctx.habit === 0) s.hand = ctx.now;
-        if (p.trait === 'stubborn' && p.moved > 0) {
+        if (rooted(p)) {
           ctx.first('failure', 'refused');
           ctx.tell('refused', 5, { who: p.name, at: PLACE_SAY[to] });
           return false;
@@ -2014,7 +2038,7 @@ export const hamlet: Pastime<Hamlet> = {
     }, (s) => { s.grain -= 100; }),
     'leave-wood': leave('wood', 'ten armfuls on the post', (s) => s.fuel >= 200, () => 'there were not even 20 armfuls of wood', (s, ctx) => {
       s.fuel -= 100;
-      s.soil = Math.min(1000, s.soil + 300);
+      s.soil = Math.min(RICH, s.soil + 300);
       ctx.tell('leave-wood', 6);
     }, (s) => { s.fuel -= 100; }),
     'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), goatless, (s, ctx) => {
@@ -2461,6 +2485,10 @@ export const hamlet: Pastime<Hamlet> = {
     procession: { many: 'processions', say: [
       () => 'Spring. Everyone has gone round one place, singing. The candles are being made by somebody who has only ever dug.',
       () => 'The procession. They all changed places, and are being very patient with each other.',
+    ] },
+    'procession-kept': { many: 'springs that undid what you had done by hand', say: [
+      (d) => `Spring. Everyone has gone round one place, and ${d.who} is not where you had put them any more. There ${d.who} had worked. At ${d.at} they hum along with the others, and not much gets done.`,
+      (d) => `The procession has taken ${d.who} along to ${d.at}. You had put them at ${d.from} yourself, and nobody had seen that coming. This, everybody had.`,
     ] },
     wake: { many: 'grudges buried with somebody', say: [(d) => `They ate for ${d.who}, at ${d.at}, and the ones who were not speaking passed each other the bread.`] },
     verse: { many: 'children born singing instructions', say: [
