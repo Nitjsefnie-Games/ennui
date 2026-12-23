@@ -217,6 +217,11 @@ export interface Pastime<S = unknown> {
     /** What a hand did to these, as it left them. Completes “With your own hands you …”: “told Osk to hold on”. */
     say(s: S, was: Readonly<Record<string, string>>): string;
   };
+  /**
+   * What a hand has settled here for as long as the life lasts, put into the state as it was when an absence began: whoever goes through that night again wants to know what their habits
+   * make of things as they are by now. Undefined where nothing has been settled since. Asked after each deed of a hand.
+   */
+  settled?(then: S, now: S): S | undefined;
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;
   /** Every later life ends with it: it comes after those that the seed deals, and takes the place of none of them. One that began without it gets it when somebody comes back. */

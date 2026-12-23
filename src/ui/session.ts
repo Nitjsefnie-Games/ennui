@@ -161,9 +161,25 @@ export class Session {
     if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
+    if (changed && input.do === 'deed') this.#settle(input.p);
     // From here on it is another evening than the one that was asked about.
     if (changed && input.do === 'deed') this.handed += 1;
     return changed;
+  }
+
+  /** A night from before something was settled for good is lived again with that in it. What was told of it stays as it was. */
+  #settle(p: string): void {
+    const { settled } = this.#game.pastimes.get(p) ?? {};
+    const now = this.life.pastimes[p]?.s;
+    if (!settled || now === undefined) return;
+    const anew = (life: Life): Life => {
+      const place = life.pastimes[p];
+      const s = place && settled(place.s, now);
+      return s === undefined ? life : { ...life, pastimes: { ...life.pastimes, [p]: { ...place!, s } } };
+    };
+    const left = this.left && anew(this.left);
+    const keep = (kept: Kept | undefined) => kept && { ...kept, life: kept.life === this.left ? left! : anew(kept.life) };
+    [this.kept, this.#older, this.left] = [keep(this.kept), keep(this.#older), left];
   }
 
   /** What has been changed since the last night, or since they began. */
