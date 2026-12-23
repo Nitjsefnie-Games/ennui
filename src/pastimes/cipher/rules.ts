@@ -77,8 +77,8 @@ export interface Stone {
   news?: true;
   /** It is no news, and has been cut for whoever has come back to a finished yard: after a while, or with nobody looking, it is a stone like any other. */
   yours?: true;
-  /** It is what somebody has asked for. */
-  asked?: true;
+  /** It is what somebody has asked for, or what comes of asking for the same all the time. */
+  asked?: 'word' | 'cross';
 }
 /** Something said, and what came of it. */
 export interface Entry {
@@ -366,6 +366,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     return out('told');
   }
   const was = twin(s.yard);
+  const all: Body[] = isBody(c.w) ? [c.w] : [];
   if (c.w === '') {
     if (takesTwo(c.d)) {
       if (c.o !== '' && !together(s, c.d, c.o)) return out('absent');
@@ -373,7 +374,10 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
       if (c.d === 'come' ? !s.words.includes(w) : !present(s.yard, w)) continue;
       const one = { ...c, w };
       if (guards(s, ctx, one)) keeps(s, ctx);
-      else if (!forbidden(s, one)) apply(s.yard, one);
+      else if (!forbidden(s, one)) {
+        apply(s.yard, one);
+        all.push(w);
+      }
     }
   } else if (c.w === 'stone') {
     if (!stones(s, ctx, c)) return out('absent');
@@ -390,7 +394,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     if (c.o === 'stone' && c.d === 'become') s.due = 1;
   }
   // What the floor had to say to it is said, and not what it looked like as well.
-  if ((c.d === 'fall' || c.w === 'me') && floor(s, ctx, c, was)) s.told[lineOf(c)[0]] = true;
+  if ((c.d === 'fall' || c.w === 'me') && floor(s, ctx, c, was, all)) s.told[lineOf(c)[0]] = true;
   notice(s, ctx, was, by);
   // What happens by itself gives words as well.
   if (by === 'world' && here(ctx)) seen(s, c.w, c.d, c.o);
@@ -544,10 +548,13 @@ function compose(s: Cipher, ctx: Ctx): Stone {
   const things = s.words.filter(isThing).filter((w) => w !== 'me' && w !== 'stone');
   const doings = s.words.filter(isDoing);
   const hands: Hand[] = ['plain', 'plain', ...(s.step > at('old') ? ['old' as const] : ['plain' as const]), ...(s.pair.length > 0 ? ['small' as const] : ['plain' as const])];
-  const { order, wish } = s.below;
-  s.below.order = null;
-  if (order?.row) return { ...carve(s, order.row, 'plain'), asked: true };
-  const hand = order?.hand ?? hands[ctx.roll(10, hands.length)]!;
+  const order = s.below.orders.shift();
+  const asked = order && { asked: order.cross ? 'cross' as const : 'word' as const };
+  if (order?.row) return { ...carve(s, order.row, 'plain'), ...asked };
+  // What somebody has asked for by hand is on top of whom the others are to be about, and whoever is small would mix that up.
+  const wish = order ? null : s.below.wish;
+  const rolled = hands[ctx.roll(10, hands.length)]!;
+  const hand = order?.hand ?? (wish && rolled === 'small' ? 'plain' : rolled);
   const cast = ctx.roll(11, 100);
   // Whoever is small means well.
   const want = hand === 'small' || s.step < 6 ? 1 : cast < 30 + s.temper * 6 ? -1 : cast < 88 ? 1 : 0;
@@ -576,8 +583,8 @@ function compose(s: Cipher, ctx: Ctx): Stone {
   }
   const also = signsOf(s, [best, second(s, ctx, things, doings, best.w)]);
   // Only if the two do not run into each other.
-  const two = s.step > at('double') && hand === 'plain' && ctx.roll(6, 3) === 0 && truth(s, also).all.length === 2;
-  return carve(s, two ? also : signsOf(s, [best]), hand);
+  const two = !wish && s.step > at('double') && hand === 'plain' && ctx.roll(6, 3) === 0 && truth(s, also).all.length === 2;
+  return { ...carve(s, two ? also : signsOf(s, [best]), hand), ...asked };
 }
 
 /** The words that say nothing about the yard are on a stone now and then, too. */
@@ -806,7 +813,7 @@ function deliver(s: Cipher, ctx: Ctx) {
   s.bed = story ?? s.below.next ?? compose(s, ctx);
   if (!story) {
     s.below.next = null;
-    wished(s, ctx);
+    wished(s, ctx, s.bed);
   }
   if (ctx.counts(SELDOM * FOLDED)) delete s.idle;
   else s.idle = true;
@@ -960,7 +967,7 @@ function readWall(s: Cipher, ctx: Ctx) {
     s.read = true;
     const mine = s.wall.filter((l) => l.cut).length;
     ctx.tell(mine > 0 ? 'wall-cut' : 'wall', 16, mine > 0 ? { n: mine } : {});
-  } else if (cut) ctx.tell(s.lines.length === 1 ? 'cut-first' : 'cut-too', 14, { name, line: sayReading(s, s.wall[i]!.row), ...yes({ why: cut.why, n: cut.n }) });
+  } else if (cut) speak(s, ctx, s.lines.length === 1 ? 'cut-first' : 'cut-too', 14, { name, line: sayReading(s, s.wall[i]!.row), ...yes({ why: cut.why, n: cut.n }) });
   else if (name !== '') ctx.tell(s.lines.length === 1 ? 'yours' : 'yours-too', 13, { name, line: sayReading(s, s.wall[i]!.row) });
   else ctx.tell(`line-${Math.min(s.lines.length, 6)}`, 12, { line: sayReading(s, s.wall[i]!.row) });
 }
@@ -1325,8 +1332,9 @@ export const cipher: Pastime<Cipher> = {
       slots: SAID, called: ({ who = '', does = 'name', whom = 'none' }) => (does === 'name' && (who === '@it' || isBody(who)) ? `Ask for stones about ${who === '@it' ? 'it' : the(who)}` : sayingOf({ who: who === '@it' ? 'it' : who, does, whom }).replace(/^Say/, 'Ask for')),
       fits: heardAs,
       needs: (s) => s.below.been > 0,
-      can: (s, args, ctx) => s.below.been > 0 && !s.below.down && !isWornOut(s, ctx.now) && (rowOf(s, args, ctx)?.length ?? 0) > 0,
-      because: (s, args, ctx) => (s.below.been === 0 ? 'the floor was whole, and nobody down there had heard of you' : isWornOut(s, ctx.now) ? 'whoever carves had put the chisel down' : unsaid(s, args, ctx)),
+      // Of several habits that ask in one moment the first is heard.
+      can: (s, args, ctx) => s.below.been > 0 && !s.below.down && !isWornOut(s, ctx.now) && (ctx.habit === 0 || s.below.at !== ctx.now) && (rowOf(s, args, ctx)?.length ?? 0) > 0,
+      because: (s, args, ctx) => (s.below.been === 0 ? 'the floor was whole, and nobody down there had heard of you' : isWornOut(s, ctx.now) ? 'whoever carves had put the chisel down' : s.below.at === ctx.now ? 'somebody had asked for something else in the same moment' : unsaid(s, args, ctx)),
       act(s, args, ctx) {
         const row = rowOf(s, args, ctx)!;
         asksFor(s, ctx, row, truth(s, row), signsOf(s, [clause('me', 'sing', '', { not: true })]));
@@ -1385,8 +1393,12 @@ export const cipher: Pastime<Cipher> = {
     },
   },
 
-  /** A night is gone through again with the line on the wall that is there by now. */
-  settled: (then, now) => (now.own && !then.own ? { ...then, own: { ...now.own, n: 0, till: 0 }, cut: now.cut } : undefined),
+  /** A night is gone through again with the line on the wall that is there by now, and with the floor open. */
+  settled(then, now) {
+    const [line, way] = [now.own && !then.own, now.below.been > 0 && then.below.been === 0];
+    const { ear, crack, by, lamp, been } = now.below;
+    return line || way ? { ...then, ...(line && { own: { ...now.own!, n: 0, till: 0 }, cut: now.cut }), ...(way && { below: { ...then.below, ear, crack, by, lamp, been } }) } : undefined;
+  },
 
   gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }), carving: carves, chalked },
 

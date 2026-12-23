@@ -43,7 +43,7 @@ export const cipherView: View = {
       return [it.n === 2 ? 'many' : '', ['small', '', 'large'][it.big], w, it.up && w !== 'moon' ? 'in the air' : !it.up && w === 'moon' ? 'on the ground' : '', it.awake ? (w === 'door' ? 'open' : '') : w === 'door' ? 'shut' : 'asleep'].filter(Boolean).join(' ');
     });
     const stone = !lit(s.yard) ? 'It is too dark to read.' : s.bed ? `The stone says: ${s.bed.row.map((x) => (s.gloss[x] ? WORD_SAY[s.gloss[x]!] : shapeOf(x))).join(', ')}.` : 'There is no stone in front of you.';
-    return `In the yard: ${yard.join(', ') || 'nothing'}. ${stone}`;
+    return `In the yard: ${yard.join(', ') || 'nothing'}. ${stone}${sayFloor(s) && ` ${sayFloor(s)}`}`;
   },
   became(_, life, since) {
     const s = state(life);
@@ -148,7 +148,7 @@ export const cipherView: View = {
       const now = dark ? h('div', { class: 'stone dark' }, h('p', {}, 'It is too dark to read.'),
         s.step > from('water') ? h('p', { class: 'note' }, 'Something you know by heart can still be said.') : false,
         h('button', { class: 'wide', 'data-at': 'heart', onclick: () => go('own') }, 'Say something of your own'))
-        : bed ? face(bed.row, `${bed.hand} hard${bed.hard}`, s.ready ? 'A habit of yours is drawing breath to say it.' : bed.asked ? 'This is the one that you have asked for.' : bed.yours && habits() ? 'This one has been cut for you, and your habits leave it alone.' : bed.news && habits() ? 'There is something new on this one. It waits for you, and your habits leave it alone.' : bed.row.join(' ') === bed.was ? '' : 'Not as it was cut, but as you read it.', h('p', { class: 'read' }, bed.row.length === 0 ? 'There is nothing on it.' : h('small', {}, 'You read: '), sayReading(s, bed.row)))
+        : bed ? face(bed.row, `${bed.hand} hard${bed.hard}`, s.ready ? 'A habit of yours is drawing breath to say it.' : bed.asked ? (bed.asked === 'cross' ? 'Nobody has asked for this one. You had asked for the same three times running.' : 'This is one that you have asked for.') : bed.yours && habits() ? 'This one has been cut for you, and your habits leave it alone.' : bed.news && habits() ? 'There is something new on this one. It waits for you, and your habits leave it alone.' : bed.row.join(' ') === bed.was ? '' : 'Not as it was cut, but as you read it.', h('p', { class: 'read' }, bed.row.length === 0 ? 'There is nothing on it.' : h('small', {}, 'You read: '), sayReading(s, bed.row)))
           : last ? face(last.row, 'said', '', h('p', { class: 'was' }, h('small', {}, HAPPENED), happened(last)),
             h('p', { class: 'note' }, s.still > 0 ? 'No stone comes. Nobody is carving.' : last.row.filter((x) => !s.gloss[x]).length > 1 ? 'Touch a sign to write under it. It could be either way round.' : last.row.some((x) => !s.gloss[x]) ? 'Touch a sign to write under it what it means.' : `The next stone is still being cut.${sayBlows(s)}`))
             : h('div', { class: 'stone empty' }, h('p', {}, 'Something is being pushed through the wall.'));
@@ -184,7 +184,7 @@ export const cipherView: View = {
           h('div', { class: 'ways' }, h('button', { class: 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
             been > 0 && h('button', { class: 'main', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
         row.length > 0 && h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row)),
-        !!wish && h('p', { class: 'note' }, `${wish.no ? `None of the next ${wish.left} stones is` : wish.left === 1 ? 'One more stone is' : `The next ${wish.left} stones are`} about ${the(wish.w)}, as you have asked.`),
+        !!wish && h('p', { class: 'note' }, `${wish.left === 1 ? 'One more stone is' : `${wish.left} more stones are`} going to be about ${wish.no ? 'anybody but ' : ''}${the(wish.w)}, as you have asked.`),
         h('div', { class: 'mode', role: 'group', 'aria-label': 'What touching a sign does' }, h('small', {}, 'Touch a sign to'),
           ...([[false, 'lay it out'], [true, 'write under it']] as const).map(([on, say2]) => h('button', { class: 'chip', 'data-at': `mode-${on}`, 'aria-pressed': String(writing === on), onclick: () => { writing = on; redraw(); } }, say2))),
         h('div', { class: 'tray', role: 'group', 'aria-label': 'Every sign you have seen' }, ...s.signs.map((x) => signButton(s, x, `tray-${x}`,
@@ -292,7 +292,8 @@ export const cipherView: View = {
         const scroll = root.querySelector('.page:not(.side)')?.scrollTop ?? 0;
         // What lies there to be cut stays under the finger, whatever is put on the wall above it.
         const scraps = () => root.querySelector<HTMLElement>('.scraps')?.offsetTop ?? 0;
-        const [lay, nth] = [scraps(), [...root.querySelectorAll('.scrap')].findIndex((x) => x === document.activeElement)];
+        const cards = () => [...root.querySelectorAll<HTMLElement>('.scrap')].filter((x) => x.offsetParent !== null);
+        const [lay, nth] = [scraps(), cards().findIndex((x) => x === document.activeElement)];
         const here = `${page} ${word}`;
         const whole = s.wall.filter((l, i) => lineSeen(s, i) && lineRead(s, l)).length;
         const tab = ([id, say]: readonly [Page, string]) => h('button', { 'data-at': `tab-${id}`, 'aria-current': (page === id || (page === 'cut' && id === 'wall')) && !word ? 'page' : undefined, onclick: () => go(id) }, say,
@@ -317,7 +318,7 @@ export const cipherView: View = {
         before = here;
         // What lies beside it on a desk is there on a phone as well, but not to be seen.
         const shown = (x: string) => [...root.querySelectorAll<HTMLElement>(`[data-at="${x}"]`)].find((el) => el.offsetParent !== null);
-        if (nth >= 0 && at && !shown(at)) ([...root.querySelectorAll<HTMLElement>('.scrap')].filter((x) => x.offsetParent !== null)[nth] ?? shown('climb'))?.focus({ preventScroll: true });
+        if (nth >= 0 && at && !shown(at)) (cards()[nth] ?? shown('climb'))?.focus({ preventScroll: true });
         else if (at) (shown(at) ?? shown(at === 'shut' ? origin : 'shut') ?? main.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
       },
       destroy() {

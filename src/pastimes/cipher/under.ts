@@ -5,7 +5,7 @@ import { signArt } from './art.ts';
 import { complaint, PLACES, sayCarved } from './below.ts';
 import { inFewWords, pileOf, type Pile } from './carved.ts';
 import type { Cipher } from './rules.ts';
-import { the, type Thing } from './tongue.ts';
+import { the, THINGS, type Thing } from './tongue.ts';
 
 /** The place where they carve: what is to stand on the wall, and everything that it could be. */
 
@@ -34,11 +34,11 @@ export function belowPage(s: Cipher, life: Life, host: Host, opened: Set<string>
     const { w } = inFewWords(x).when;
     if (w !== '') heaps.set(w, [...(heaps.get(w) ?? []), x]);
   }
-  /** Those that would be cut in the same words lie under one line. */
+  /** Those that would be cut in the same words lie under one line. Nothing changes its place while somebody takes from it. */
   const heap = (all: readonly Habit[]) => {
     const said = new Map<string, Habit[]>();
     for (const x of all) said.set(sayCarved(inFewWords(x)), [...(said.get(sayCarved(inFewWords(x))) ?? []), x]);
-    return [...said].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([line, those]) => (those.length === 1 ? card(those[0]!) : fold(line, `${line.replace(/\.$/, '')}, ${those.length} times`, those.map((x) => card(x, '')))));
+    return [...said].sort((a, b) => a[0].localeCompare(b[0])).map(([line, those]) => (those.length === 1 ? card(those[0]!) : fold(line, `${line.replace(/\.$/, '')}, ${those.length} times`, those.map((x) => card(x, '')))));
   };
   const fold = (key: string, say: string, all: readonly HTMLElement[]) => h('details', { open: opened.has(key), ontoggle: (e: Event) => { if ((e.currentTarget as HTMLDetailsElement).open) opened.add(key); else opened.delete(key); } }, h('summary', { 'data-at': `heap-${key}` }, say), ...all);
   const { signs } = s.tongue;
@@ -61,6 +61,6 @@ export function belowPage(s: Cipher, life: Life, host: Host, opened: Set<string>
       h('p', { class: 'groove' }, h('span', { class: 'read' }, 'You do not go.'), h('small', {}, ' It has always been there.'))),
     lying.length > 0 && h('div', { class: 'scraps', role: 'group', 'aria-label': 'What lies there to be cut' }, h('p', { class: 'note' }, full ? 'The rest stays where it is.' : 'Which is to stand there?'),
       ...first.map((x) => card(x.h, WHY[x.why](x))),
-      ...[...heaps].sort((a, b) => b[1].length - a[1].length).map(([w, all]) => fold(w, `${cap(the(w))}, ${all.length}`, heap(all)))),
+      ...[...heaps].sort((a, b) => THINGS.indexOf(a[0]) - THINGS.indexOf(b[0])).map(([w, all]) => fold(w, `${cap(the(w))}, ${all.length}`, heap(all)))),
     h('div', { class: 'laid foot' }, h('button', { class: 'main', 'data-at': 'climb', onclick: () => host.deed('climb') }, 'Climb back up')));
 }

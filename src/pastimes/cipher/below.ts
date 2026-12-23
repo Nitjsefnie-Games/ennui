@@ -31,16 +31,20 @@ export interface Below {
   next: Stone | null;
   /** What has been asked for: stones about somebody, or none about them, and how many of those are still to come. */
   wish: { w: Body; no: boolean; left: number } | null;
-  /** The very next stone: just this row, or whatever this hand makes of it. */
-  order: { row?: Sign[]; hand?: Hand } | null;
-  /** What was asked for the last time, and how often running. */
+  /** Whom stones were last asked for about, also when they have all come. */
+  about: Body | '';
+  /** The stones that come before any others: just this row, or whatever this hand makes of it. */
+  orders: Order[];
+  /** What was asked for the last time, how often running, and when. */
   last: string;
   same: number;
-  /** How tired that makes whoever carves, and since when. */
-  tired: number;
-  since: number;
+  at: number;
+  /** Until when whoever carves has something to get over, and so much of it is too much. */
+  busy: number;
 }
-export const noBelow = (): Below => ({ ear: false, small: 0, crack: 0, by: '', lamp: '', been: 0, down: false, pile: [], lines: [], next: null, wish: null, order: null, last: '', same: 0, tired: 0, since: 0 });
+/** `cross` is one that nobody has asked for: it is what comes of asking for the same all the time. */
+export interface Order { row?: Sign[]; hand?: Hand; cross?: true }
+export const noBelow = (): Below => ({ ear: false, small: 0, crack: 0, by: '', lamp: '', been: 0, down: false, pile: [], lines: [], next: null, wish: null, about: '', orders: [], last: '', same: 0, at: -1, busy: 0 });
 
 /** So many lines of the wall somebody can choose. The last one was there before anybody. */
 export const PLACES = 6;
@@ -48,9 +52,9 @@ export const PLACES = 6;
 const SHRUNK = 180;
 /** Stones that are about whoever was asked for. */
 const DOZEN = 12;
-/** After so much of it whoever carves puts the chisel down, and a part of it wears off in so many seconds. */
-const WORN_OUT = 4;
+/** Seconds that it takes whoever carves to get over being asked for something, and more than so many of them together are too much. */
 const RESTS = 600;
+const WORN_OUT = 3 * RESTS;
 /** The same for the so-manieth time running is answered. */
 const THRICE = 3;
 /** Seconds of company after the last line of the wall before it is noticed where the carving comes from. */
@@ -61,14 +65,14 @@ const SIZE: Readonly<Record<Body, number>> = { door: 2, tree: 2, water: 2, moon:
 const sizeOf = (y: Yard, w: Body): number => SIZE[w] + y[w].big - 1;
 const LIGHTS: readonly Body[] = ['fire', 'moon'];
 const givesLight = (w: Body): boolean => LIGHTS.includes(w);
-export const isSmall = (s: Cipher, now: number): boolean => now < s.below.small;
+const isSmall = (s: Cipher, now: number): boolean => now < s.below.small;
 
 type Falls = 'whole' | 'dark' | 'narrow' | '';
 /** What is still in the way of whoever would fall there. */
 export const inTheWay = (s: Cipher, now: number): Falls => (s.below.crack === 0 ? 'whole' : s.below.lamp === '' ? 'dark' : (isSmall(s, now) ? 2 : 3) > s.below.crack ? 'narrow' : '');
 
-/** Something has just been done that somebody said by hand. `was` is the yard before it. True when there was something to say of it, and nobody need say what it looked like as well. */
-export function floor(s: Cipher, ctx: Ctx, { w, d }: Clause, was: Yard): boolean {
+/** Something has just been done that somebody said by hand, by all of these. `was` is the yard before it. True when there was something to say of it, and nobody need say what it looked like as well. */
+export function floor(s: Cipher, ctx: Ctx, { w, d }: Clause, was: Yard, fell: readonly Body[]): boolean {
   if (!byHand(s, ctx) || s.below.down) return false;
   const { below } = s;
   if (w === 'me') {
@@ -80,19 +84,22 @@ export function floor(s: Cipher, ctx: Ctx, { w, d }: Clause, was: Yard): boolean
     return true;
   }
   if (d !== 'fall' || !s.read || (w !== '' && !isBody(w))) return false;
-  const who = (w === '' ? (Object.keys(SIZE) as Body[]).filter((x) => was[x].n > 0).sort((a, b) => sizeOf(was, b) - sizeOf(was, a)) : [w as Body]);
+  const who = fell.toSorted((a, b) => sizeOf(was, b) - sizeOf(was, a));
   // The largest first: the floor gives way to it, and what gives light can go through behind it.
   const broke = who.find((x) => breaks(s, ctx, x, was, w === ''));
   let told = broke !== undefined;
   for (const x of who) if (x !== broke && !below.lamp && givesLight(x) && below.crack > 0) told = goesDown(s, ctx, x, was) || told;
-  if (told || w === '' || below.been > 0) return told;
+  if (told || below.been > 0 || (below.crack > 0 && below.lamp !== '')) return told;
   if (below.crack > 0) {
-    if (below.lamp) return false;
-    speak(s, ctx, 'across', 12, { w });
+    speak(s, ctx, w === '' ? 'across-all' : 'across', 12, { w });
     return true;
   }
   // Whoever has not heard anybody down there wants nothing of the floor.
   if (!below.ear) return false;
+  if (w === '') {
+    speak(s, ctx, 'held-all', 12);
+    return true;
+  }
   speak(s, ctx, w === 'wind' ? 'held-wind' : !was[w as Body].up && was[w as Body].big < 2 ? 'held-both' : !was[w as Body].up ? 'held-low' : 'held-light', 12, { w });
   return true;
 }
@@ -124,7 +131,7 @@ function meFalls(s: Cipher, ctx: Ctx): boolean {
   const { below } = s;
   const way = inTheWay(s, ctx.now);
   if (way === '') down(s, ctx);
-  else if (!below.ear) {
+  else if (!below.ear && way !== 'narrow') {
     ctx.first('rule', 'blows');
     ctx.tell(way === 'whole' ? 'ear' : 'ear-crack', 14, { w: below.by });
   } else speak(s, ctx, `fall-${way}`, 12, { w: below.by });
@@ -140,7 +147,8 @@ function down(s: Cipher, ctx: Ctx) {
     speak(s, ctx, 'below-again', 12, {}, undefined, () => yes({ lines: below.lines.length }));
     return;
   }
-  ctx.tell(ctx.again > 0 ? 'below-before' : 'below', 18);
+  // Whoever has had something cut in the life before has been here.
+  ctx.tell(s.wall.some((l) => l.cut) ? 'below-before' : 'below', 18);
 }
 /** What whoever carves has to complain of, by what the habits are really called. */
 export function complaint(habits: readonly Habit[]): string {
@@ -162,9 +170,7 @@ export function comesUp(s: Cipher) {
 
 // ---- What is asked for from above.
 
-/** How tired whoever carves is just now. */
-const tiredness = ({ below: { tired, since } }: Cipher, now: number): number => Math.max(0, tired - Math.floor((now - since) / RESTS));
-export const isWornOut = (s: Cipher, now: number): boolean => tiredness(s, now) >= WORN_OUT;
+export const isWornOut = ({ below }: Cipher, now: number): boolean => below.busy - now > WORN_OUT;
 
 /** Something is said down through the floor, and it is taken for what somebody would like to have cut. */
 export function asksFor(s: Cipher, ctx: Ctx, row: readonly Sign[], { when, all }: Sentence, me: readonly Sign[]): void {
@@ -172,12 +178,12 @@ export function asksFor(s: Cipher, ctx: Ctx, row: readonly Sign[], { when, all }
   const [c, more] = all;
   const key = row.join(' ');
   [below.same, below.last] = [below.last === key ? below.same + 1 : 1, key];
-  [below.tired, below.since] = [tiredness(s, ctx.now) + 1, ctx.now];
+  [below.busy, below.at] = [Math.max(below.busy, ctx.now) + RESTS, ctx.now];
   // What was asked for before is cut all the same.
   if (!below.next?.asked) below.next = null;
   if (below.same >= THRICE) {
     [below.same, below.last] = [0, ''];
-    below.order = { row: [...me] };
+    below.orders.push({ row: [...me], cross: true });
     ctx.first('failure', 'thrice');
     speak(s, ctx, 'ask-thrice', 12);
     return;
@@ -186,27 +192,33 @@ export function asksFor(s: Cipher, ctx: Ctx, row: readonly Sign[], { when, all }
   const no = !!only?.not && only.d === 'come';
   if (only && isBody(only.w) && only.o === '' && (only.d === '' || no)) {
     below.wish = { w: only.w, no, left: DOZEN };
+    if (!no) below.about = only.w;
+    ctx.first('sense', 'asked');
     ctx.first('rule', no ? 'ask-none' : 'ask-about');
     speak(s, ctx, no ? 'ask-none' : 'ask-about', 9, { w: only.w });
   } else if (only?.w === 'stone' && (only.d === 'shrink' || only.d === 'grow') && !only.not) {
     const hand: Hand = only.d === 'shrink' ? 'small' : 'old';
-    below.order = { hand };
+    below.orders.push({ hand });
     ctx.first('rule', `ask-${hand}`);
     speak(s, ctx, `ask-${hand}`, 9);
   } else {
-    below.order = { row: [...row] };
+    below.orders.push({ row: [...row] });
     ctx.first('rule', 'ask-cut');
     speak(s, ctx, 'ask-cut', 9, { line: saySentence({ all, stray: [], ...(when && { when }) }).replace(/\.$/, '') });
   }
-  if (tiredness(s, ctx.now) >= WORN_OUT) {
+  if (isWornOut(s, ctx.now)) {
     ctx.first('failure', 'chisel');
+    ctx.first('sense', 'chisel');
     speak(s, ctx, 'ask-worn', 7);
   }
 }
-/** One stone less of those that were asked for. */
-export function wished(s: Cipher, ctx: Ctx) {
+/** This stone has come: one less of those that were asked for. */
+export function wished(s: Cipher, ctx: Ctx, stone: Stone) {
   const { below } = s;
-  if (!below.wish || --below.wish.left > 0) return;
+  // Whoever has been told so may ask for something again.
+  if (stone.asked === 'cross') ctx.signal('cutout', below.about);
+  // What is asked for word for word comes on top.
+  if (stone.asked || !below.wish || --below.wish.left > 0) return;
   const { w } = below.wish;
   below.wish = null;
   speak(s, ctx, 'ask-over', 4, { w });
@@ -219,7 +231,7 @@ export const belowSignals: Readonly<Record<string, SignalSpec<Cipher>>> = {
   cutout: { say: 'all the stones that you asked for have come', quiet: true, shows: ['hollow'] },
 };
 export const belowSenses = (say: (v: string | number | boolean) => string, options: (s: Cipher) => readonly Option[]): Readonly<Record<string, SenseSpec<Cipher>>> => ({
-  wish: { say: 'the one you have asked for stones about', read: ({ below: { wish } }) => (wish && !wish.no ? wish.w : 'none'), show: say, options: (s) => [...options(s).filter((x) => isBody(x.value)), { value: 'none', say: 'nobody' }] },
+  asked: { say: 'the one you last asked for stones about', read: ({ below: { about } }) => about || 'none', show: say, options: (s) => [...options(s).filter((x) => isBody(x.value)), { value: 'none', say: 'nobody' }] },
   chisel: { say: 'whoever carves', read: (s, ctx) => (isWornOut(s, ctx.now) ? 'rests' : 'carves'), show: (v) => String(v), options: () => [{ value: 'carves', say: 'carves' }, { value: 'rests', say: 'rests' }] },
 });
 
@@ -239,7 +251,7 @@ export const belowDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
       const again = below.lines.some((x) => sameWords(x, line));
       below.lines.push(line);
       ctx.first('rule', 'carved');
-      speak(s, ctx, below.lines.length === PLACES ? 'carved-full' : again ? 'carved-same' : 'carved', 12, { name: h.name, line: sayCarved(line).replace(/\.$/, '') }, undefined, () => yes({ why, n, first: below.lines.length === 1 }));
+      speak(s, ctx, below.lines.length === PLACES ? 'carved-full' : again ? 'carved-same' : 'carved', 12, { name: h.name, line: sayCarved(line).replace(/\.$/, '') }, undefined, () => yes({ why, n }));
       return true;
     },
   },
@@ -259,7 +271,7 @@ export const belowDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
     can: isDown,
     act(s, _, ctx) {
       comesUp(s);
-      speak(s, ctx, 'climb', 12, {}, undefined, () => yes({ lines: s.below.lines.length, first: s.below.been === 1 }));
+      speak(s, ctx, 'climb', 12, {}, undefined, () => yes({ lines: s.below.lines.length }));
       return true;
     },
   },
@@ -276,7 +288,7 @@ export const goesAlong = ({ below: { lines } }: Cipher): Memory[] => (lines.leng
 /** What the page says of the floor for as long as there is something to say of it. */
 export function sayFloor(s: Cipher): string {
   const { ear, crack, by, lamp, been } = s.below;
-  if (been > 0) return 'There is a crack in the floor, with a light in it. Whoever falls there arrives.';
+  if (been > 0) return 'There is a crack in the floor, with a light in it, and a way down.';
   if (crack === 0) return ear ? 'Somebody is carving below the floor, a long way down. The floor is whole.' : '';
   return lamp ? `There is a crack in the floor, as wide as ${the(by)}, and light in it, a long way down.` : `There is a crack in the floor, as wide as ${the(by)}. It is dark down there.`;
 }
@@ -318,7 +330,11 @@ export const belowTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
   ] },
   'held-light': { many: 'things that the floor has held', say: [
     (d) => `${W(d)} comes down from quite high up. The floor rings, and is whole. There was not enough of it.`,
-    (d) => `It was high enough. But ${w(d)} is only as large as it always is, and the floor knows it.`,
+    (d) => `It was high enough. But ${w(d)} is not large, and the floor knows it.`,
+  ] },
+  'held-all': { many: 'times that the floor has held everything', say: [
+    () => 'Everything comes down, and the floor has held it. There was nothing large among it that had come from high up.',
+    () => 'They have all come down, and it has creaked. It would have had to be something larger, and from further up.',
   ] },
   'held-wind': { many: 'things that the floor has held', say: [
     () => 'The wind has thrown itself on the floor with everything it has. It has nothing.',
@@ -329,6 +345,9 @@ export const belowTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
   across: { many: 'things that lay across the crack', say: [
     (d) => `${W(d)} is lying across the crack. It is dark on both sides of it.`,
     (d) => `${W(d)} has looked down into the crack, and has thought better of it. It cannot see anything down there. Nobody could.`,
+  ] },
+  'across-all': { many: 'times that everything lay round the crack', say: [
+    () => 'Everything has come down, and is lying round the crack. There was nothing among it that gives any light.',
   ] },
   'asleep-down': { many: 'lights that were asleep', say: [
     (d) => `${W(d)} has gone down into the crack, asleep. One could hear it arrive. Then it was handed back up. One cannot see anything by that.`,
@@ -378,15 +397,15 @@ export const belowTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
     (d) => `They have stopped in the middle of a word. It was about ${w(d)}. There will be nothing of that for a while.`,
   ] },
   'ask-small': { many: 'things that you have asked for', say: [
-    () => 'Down there somebody is lifted on to a stool, and is given the chisel. The next one is going to have large signs, and two of them will be the wrong ones.',
+    () => 'Down there somebody is lifted on to a stool, and is given the chisel. There is going to be one with large signs, and two of them will be the wrong ones.',
     () => 'You have asked for one of the small one’s. It is so quiet down there that one can hear somebody being proud.',
   ] },
   'ask-old': { many: 'things that you have asked for', say: [
-    () => 'Something is being pulled out, right at the back, from under everything else. The next one is going to be very old, and the wrong way round.',
+    () => 'Something is being pulled out, right at the back, from under everything else. There is going to be one that is very old, and the wrong way round.',
     () => 'You have asked for an old one. They have had to look for it. Somebody has been using it as a doorstep.',
   ] },
   'ask-cut': { many: 'things that you have asked for', say: [
-    (d) => `“${d.line}.” Nobody has ever asked for that. It is being cut as it is, word for word, and it is next.`,
+    (d) => `“${d.line}.” Nobody has ever asked for that. It is being cut as it is, word for word, before anything else.`,
     (d) => `“${d.line}?” somebody asks, down there, and then one hears the first blow.`,
   ] },
   'ask-thrice': { bad: true, many: 'times that you asked for the same once too often', say: [
