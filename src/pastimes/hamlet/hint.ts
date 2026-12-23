@@ -2,6 +2,7 @@ import type { Args } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
 import { matters, PARTS, whole } from './bucket.ts';
 import { cradles, crafts, CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, rocker, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
+import { table } from './table.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -34,6 +35,9 @@ function mother(s: Hamlet): Person | undefined {
   return cradles(s) && s.cradle.who === 0 ? all.sort((a, b) => crafts(b.knows).length - crafts(a.knows).length || a.id - b.id)[0] : undefined;
 }
 
+/** What it is, by the bowls: too few who dig, or a winter that no barn is large enough for. */
+const why = (s: Hamlet, light: number) => ({ key: table(s, light).barn ? 'why-winter' : 'why-hands' });
+
 /** Ennui that somebody keeps for a habit or two. */
 const SPARE = 15;
 
@@ -61,6 +65,10 @@ export const hint: Hint<Hamlet> = {
         const p = mother(s);
         return p && { key: 'cradle', args: { who: `p${p.id}` } };
       }
+      case 'seed':
+        return { key: 'seed-keep' };
+      case 'why':
+        return why(s, ctx.world('light', 700));
       case 'shows':
         return { key: 'see' };
       case 'word':
@@ -76,6 +84,7 @@ export const hint: Hint<Hamlet> = {
       case undefined: {
         // The story stands still until somebody looks.
         if (s.waits) return { key: 'see' };
+        if (s.choice === 'why') return why(s, ctx.world('light', 700));
         if (s.word.who !== 0 && !s.word.given) return { key: 'promise' };
         const owed = s.word.given && s.dead.find((d) => d.id === s.word.who);
         if (owed && ctx.ennui >= price(s, owed)) {
