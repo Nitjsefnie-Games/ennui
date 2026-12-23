@@ -269,7 +269,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           const { story } = life;
           const like = tales[kind];
           // One telling after the other, so that nobody hears the same one again while there is another, and not from the same one each time.
-          const tale: Tale = { at: life.now, p: id, kind, d, way: how?.way ?? (story.counts[name] ?? 0) + (story.from + kind.length) % 7, ...(how?.quiet && { quiet: true as const }), w, h, card };
+          const [at, way] = [life.now, how?.way ?? (story.counts[name] ?? 0) + (story.from + kind.length) % 7];
+          // Each written out: to spread the one that is mostly not there takes longer than all the rest of it.
+          const tale: Tale = how?.quiet ? { at, p: id, kind, d, way, quiet: true, w, h, card } : { at, p: id, kind, d, way, w, h, card };
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
           witness?.tale(tale);
           if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
@@ -1054,25 +1056,31 @@ function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unkno
   return all;
 }
 
-/** Whether a deed can be done with any of its `choices`. Most of the time with none, so all are tried on the same `args`, which no `can` may keep. */
+/**
+ * Whether a deed can be done with any of its `choices`. Most of the time with none, so all are tried on the same `args`, which no `can` may keep, and nothing is
+ * made for a deed that has nothing to choose from: that is asked a hundred thousand times in a month.
+ */
 function canSomehow(deed: DeedSpec<unknown>, s: unknown, ctx: Ctx): boolean {
-  const all: { name: string; values: readonly Option[] }[] = [];
-  for (const { name, options } of deed.slots ?? []) {
-    const values = options(s, false);
+  const slots = deed.slots ?? NONE;
+  let all: (readonly Option[])[] | undefined;
+  for (let i = 0; i < slots.length; i++) {
+    const values = slots[i]!.options(s, false);
     if (values.length === 0) return false;
-    all.push({ name, values });
+    if (all) all.push(values);
+    else all = [values];
   }
-  const args: Record<string, string> = {};
-  const some = (i: number): boolean => {
-    const slot = all[i];
-    if (!slot) return deed.can(s, args, ctx);
-    for (const { value } of slot.values) {
-      args[slot.name] = value;
-      if (some(i + 1)) return true;
-    }
-    return false;
-  };
-  return some(0);
+  return canWith(deed, s, ctx, all ?? NONE, {}, 0);
+}
+/** The same with whatever has been chosen in `args` for the slots before the `i`th. */
+function canWith(deed: DeedSpec<unknown>, s: unknown, ctx: Ctx, all: readonly (readonly Option[])[], args: Record<string, string>, i: number): boolean {
+  const values = all[i];
+  if (!values) return deed.can(s, args, ctx);
+  const { name } = deed.slots![i]!;
+  for (const { value } of values) {
+    args[name] = value;
+    if (canWith(deed, s, ctx, all, args, i + 1)) return true;
+  }
+  return false;
 }
 
 /** Whatever kept coming up with nobody to answer it is tiresome enough to write a habit about. */
