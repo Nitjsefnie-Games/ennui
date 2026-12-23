@@ -169,6 +169,11 @@ export interface Pastime<S = unknown> {
     say(mean: number): string;
     /** What all of it goes by. Completes “This is the better night, going by …”. */
     by: string;
+    /**
+     * What there is none of at this moment although it is needed, each by a name of its own, and in a sentence for whoever comes back: `say` can be content all
+     * the same. The page has to show it to whoever goes and looks.
+     */
+    lacks?(s: S): readonly { key: string; say: string }[];
   };
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;

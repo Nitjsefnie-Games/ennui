@@ -90,6 +90,9 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         expect(parts.flatMap(({ key }) => key ?? []).sort()).toEqual(Object.keys(fares.words).sort());
         for (const said of [fares.by, ...Object.values(fares.words).flat()]) expect(said).toMatch(/^[a-z].*[a-z]$/);
         expect(fares.say(well)).toBeTruthy();
+        const lacks = fares.lacks?.(life.pastimes[spec.id]!.s) ?? [];
+        expect(new Set(lacks.map(({ key }) => key)).size).toBe(lacks.length);
+        for (const { say } of lacks) expect(say).toMatch(/^[A-Z].*\.$/);
       }
     }
   });

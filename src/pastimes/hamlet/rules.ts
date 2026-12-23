@@ -2147,6 +2147,11 @@ export const hamlet: Pastime<Hamlet> = {
   fares: {
     by: 'who was at work, what was in store and what they knew',
     parts,
+    // As the Field says it to whoever asks there.
+    lacks: (s) => [
+      ...(s.grain < s.people.length * 10 ? [{ key: 'grain', say: 'There is no grain.' }] : []),
+      ...(s.fuel < s.people.length * 7 && season(s.day) === 3 ? [{ key: 'wood', say: 'There is no wood, and it is winter.' }] : []),
+    ],
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
