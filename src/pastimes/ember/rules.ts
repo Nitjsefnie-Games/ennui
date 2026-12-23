@@ -30,7 +30,7 @@ export interface Ember {
 
 const LOW = 300;
 const LONG = 700;
-/** Beats of a good light after which whoever waits on the wall sits down. */
+/** Beats of a good light after which whoever waits on the wall sits down, and then lies down. */
 const UNLOOKED = 80;
 const SHORT = 300;
 const TALLOW = 500;
@@ -178,7 +178,10 @@ function wall(s: Ember, ctx: Ctx) {
     const kind = s.seen === 0 ? 'knocking' : 'knockagain';
     if (ctx.first('rule', kind)) ctx.tell(kind, 8);
   }
-  if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady === UNLOOKED && ctx.first('rule', 'sat')) ctx.tell('sat', 8);
+  if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady % UNLOOKED === 0) {
+    const kind = [ctx.again > 0 ? 'sat-again' : 'sat', 'lies'].find((x) => ctx.first('rule', x));
+    if (kind) ctx.tell(kind, 8);
+  }
   if (!s.looking) return;
   if (s.wick >= LONG) {
     if (ctx.first('rule', 'smoked')) ctx.tell('smoked', 7);
@@ -420,6 +423,8 @@ export const ember: Pastime<Ember> = {
     knocking: { say: [() => 'Something is knocking, very politely, from the other side of the wall. The wall is four feet of stone.'] },
     knockagain: { say: [() => 'The knocking again. It stops when you turn round, and starts when you see to the candle.'] },
     sat: { say: [() => 'Nobody is knocking any more. Somebody on the wall has sat down with their back to you, to wait.'] },
+    'sat-again': { say: [() => 'Somebody on the wall has sat down to wait for you to look. They have been here before as well, and have brought something to sit on.'] },
+    lies: { say: [() => 'Somebody on the wall has lain down. They have left room beside them, about the size of a hand.'] },
     unseen: { say: [() => 'You were looking at the wall. Nobody was looking after the candle.'] },
     smoked: { say: [() => 'The wall is gone behind the smoke. It was just getting interesting.'] },
     wall1: { say: [() => 'It has a roof. Shadows of nothing do not usually have a roof.'] },
