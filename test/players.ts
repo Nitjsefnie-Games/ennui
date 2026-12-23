@@ -4,7 +4,7 @@ import { BLANK_COST, fray, type Game } from '../src/core/game.ts';
 import { cardsHeld, guess, habitCost, mind, refusal, roomFor } from '../src/core/habits.ts';
 import { isDone, isOver } from '../src/core/lives.ts';
 import { mix } from '../src/core/rand.ts';
-import type { Args, DeedSpec, Habit, HabitDraft, Input, Keepsake, Life, Story, Tick } from '../src/core/types.ts';
+import type { Args, DeedSpec, Habit, HabitDraft, Input, Keepsake, Life, Option, Story, Tick } from '../src/core/types.ts';
 import { variants, type Variant } from '../src/core/vary.ts';
 import { athome } from '../src/twists/past.ts';
 import type { Hint } from '../src/pastimes/hint.ts';
@@ -149,23 +149,34 @@ export function missing(game: Game, life: Life, p: string): HabitDraft[] {
 /** Whether a deed only looks at what has been waiting. */
 const shows = (deed: DeedSpec<unknown>) => !!(deed.handOnly && deed.light && deed.answers);
 
+/** What each choice is called. There are hundreds at every step, so a name is put together once and then looked up. */
+const called = new Map<string, Map<Option['value'], string>>();
+
 /** Everything there is to decide on, by name, so that two visits can be compared. */
-function decisions(game: Game, life: Life, offers: ReturnType<Game['offers']>): Set<string> {
-  const all = new Set<string>();
-  for (const { p, key } of offers) {
+function decisions(game: Game, life: Life, offers: ReturnType<Game['offers']>): string[] {
+  const all: string[] = [];
+  let before = offers[0];
+  for (const offer of offers) {
+    const { p, key } = offer;
+    // The same deed done to somebody else is no other decision.
+    if (offer !== before && p === before!.p && key === before!.key) continue;
+    before = offer;
     const deed = game.pastimes.get(p)!.deeds[key]!;
     // Looking at what waits to be shown decides nothing. What it shows may.
     if (shows(deed)) continue;
-    all.add(`${p}.${key}`);
-    if (habitCost(life, `${p}.${key}`, deed.tires) <= life.ennui && !deed.handOnly) all.add(`a habit of ${p}.${key}`);
+    all.push(`${p}.${key}`);
+    if (habitCost(life, `${p}.${key}`, deed.tires) <= life.ennui && !deed.handOnly) all.push(`a habit of ${p}.${key}`);
   }
   for (const { p, key } of met(life, 'deed').filter((d) => life.pastimes[d.p]))
-    for (const slot of game.pastimes.get(p)!.deeds[key]!.slots ?? [])
-      for (const { value } of slot.options(life.pastimes[p]!.s, true)) all.add(`${p}.${key} with ${slot.name}=${value}`);
-  for (const h of life.habits) h.wear.forEach((_, i) => { if (h.on && fray(h, i) > 0) all.add(`card ${i + 2} of “${h.name}” is worn`); });
+    for (const slot of game.pastimes.get(p)!.deeds[key]!.slots ?? []) {
+      const choice = `${p}.${key} with ${slot.name}=`;
+      const names = called.get(choice) ?? called.set(choice, new Map()).get(choice)!;
+      for (const { value } of slot.options(life.pastimes[p]!.s, true)) all.push(names.get(value) ?? names.set(value, choice + value).get(value)!);
+    }
+  for (const h of life.habits) h.wear.forEach((_, i) => { if (h.on && fray(h, i) > 0) all.push(`card ${i + 2} of “${h.name}” is worn`); });
   for (const tale of moments(life.story))
     if (tale.h > 0 && game.pastimes.get(tale.p)?.tales[tale.kind]?.bad && life.habits.some((h) => h.id === tale.h))
-      all.add(`card ${tale.card + 1} of “${life.habits.find((h) => h.id === tale.h)!.name}” is to blame for ${tale.p}.${tale.kind}`);
+      all.push(`card ${tale.card + 1} of “${life.habits.find((h) => h.id === tale.h)!.name}” is to blame for ${tale.p}.${tale.kind}`);
   return all;
 }
 

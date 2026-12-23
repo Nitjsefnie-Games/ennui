@@ -4,6 +4,7 @@ import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { twists } from '../src/twists/index.ts';
 import { edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
+import { slowness } from './speed.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
@@ -22,7 +23,7 @@ export const LIMITS = {
   judged: 6 * HOUR,
   /** Hundredths of its firsts that a later life may have in common with the lives before it. */
   shared: 50,
-  /** Seconds of processor time for the lives of one player, a life that is only lived to get to the next one left out. */
+  /** Seconds of processor time on a CI machine of the usual speed for the lives of one player, a life that is only lived to get to the next one left out. */
   time: 60,
 };
 const SEEDS = [1, 2, 3];
@@ -236,7 +237,9 @@ function main(args: string[]): number {
       }
       took += spent() - from;
     }
-    console.log(`  (${took.toFixed(1)} s)`);
+    const slow = slowness();
+    console.log(`  (${took.toFixed(1)} s${slow > 1 ? `, on a machine ${slow.toFixed(1)} times slower than usual` : ''})`);
+    took /= slow;
     // Listing every edit is for reading, and takes what it takes.
     if (!args.includes('--edits') && took > LIMITS.time) bored.push(`${manner.name}: the boredom test itself took ${took.toFixed(0)} s.`);
   }

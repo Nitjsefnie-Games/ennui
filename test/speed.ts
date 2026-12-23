@@ -20,6 +20,10 @@ const time = (work: () => void) => {
   return process.cpuUsage(before).user / 1000;
 };
 
+/** How many times slower than usual this machine is, going by the best of what the yardstick took. A faster one is given no credit. */
+const slower = (yard: readonly number[]): number => Math.max(1, Math.min(...yard) / USUAL);
+export const slowness = (): number => slower(Array.from({ length: 10 }, () => time(yardstick)));
+
 /**
  * The milliseconds `work` takes, as they would be on a CI machine of the usual speed: some are half as fast. A faster
  * machine is given no credit for it. The best of `tries` counts, since the first few time the compiler and not the game.
@@ -30,8 +34,7 @@ export function took(what: string, work: () => void, tries = 10): number {
     yard.push(time(yardstick));
     ms.push(time(work));
   }
-  const slow = Math.max(1, Math.min(...yard) / USUAL);
-  const best = Math.min(...ms) / slow;
+  const best = Math.min(...ms) / slower(yard);
   console.log(`${what}: ${ms.map(Math.round).join(', ')} ms, the yardstick ${yard.map(Math.round).join(', ')} ms, so ${Math.round(best)} ms`);
   return best;
 }
