@@ -1,3 +1,4 @@
+import { arrange, standing, type ByHand, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { isNightNow, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
@@ -50,6 +51,12 @@ export class Session {
   /** What the player has changed since the last night, or since they began, and what they had changed before it. */
   #evening: Evening = {};
   tried: Evening | undefined;
+  /** What the player's own hands have arranged since then, and what they had arranged before it that still stood when they left. */
+  #arranged: ByHand = {};
+  stood: Stood = {};
+  /** For how long somebody has looked at each place since then, and where they had been longest before it. */
+  #stayed: Readonly<Record<string, Tick>> = {};
+  stayedAt: string | undefined;
   #lacked: Readonly<Record<string, Lacked>> = {};
   /** What the last absence has been seen to go by for these habits instead of those, where somebody has tried that. The page knows. */
   foresee: (before: readonly Habit[], after: readonly Habit[]) => Said | undefined = () => undefined;
@@ -102,10 +109,23 @@ export class Session {
     this.#went = save.went ?? [];
     this.#evening = save.evening ?? {};
     this.tried = save.tried;
+    this.#remember(save);
     this.#lacked = save.lacked ?? {};
     this.wall = save.wall || Date.now();
     this.catchUp();
     this.#listen();
+  }
+
+  /** What there is to know of an evening beside its habits. */
+  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt }: Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt'>) {
+    [this.#arranged, this.stood, this.#stayed, this.stayedAt] = [arranged, stood, stayed, stayedAt];
+  }
+  #remembered(): Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt'> {
+    const some = (x: object) => Object.keys(x).length > 0;
+    return {
+      ...(some(this.#arranged) && { arranged: this.#arranged }), ...(some(this.stood) && { stood: this.stood }),
+      ...(some(this.#stayed) && { stayed: this.#stayed }), ...(this.stayedAt !== undefined && { stayedAt: this.stayedAt }),
+    };
   }
 
   /** What is known of habits is of this life, and begins now. */
@@ -131,6 +151,8 @@ export class Session {
       this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
         this.foresee(this.life.habits, next.habits));
     }
+    if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
+    if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
     // From here on it is another evening than the one that was asked about.
     if (changed && input.do === 'deed') this.handed += 1;
@@ -159,13 +181,14 @@ export class Session {
     const { life, left, kept, read: looked, laid, tried } = this;
     const [evening, went, lacked] = [this.#evening, this.#went, this.#lacked];
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, evening, ...(tried && { tried }), went, lacked, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
+    this.ended = { life, ...this.#remembered(), evening, ...(tried && { tried }), went, lacked, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
     this.left = undefined;
     this.kept = undefined;
     this.read = undefined;
     this.laid = [];
     this.#went = [];
     [this.#evening, this.tried, this.#lacked] = [{}, undefined, {}];
+    this.#remember({});
     // Whatever was still to be told is of the life before.
     this.away = 0;
     this.#listen();
@@ -174,6 +197,7 @@ export class Session {
 
   takeBack(): void {
     if (!this.ended) return;
+    this.#remember(this.ended);
     ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening = {}, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
     this.minutes.forget();
@@ -214,7 +238,10 @@ export class Session {
       this.away = passed;
       // A short break says nothing about habits, and is still part of the evening.
       this.tried = night ? this.#evening : undefined;
-      if (night) this.#evening = {};
+      this.stood = night ? standing(this.#arranged, this.#game.pastimes, this.life) : {};
+      const [most] = Object.entries(this.#stayed).sort((a, b) => b[1] - a[1]);
+      this.stayedAt = night ? most?.[0] : undefined;
+      if (night) [this.#evening, this.#arranged, this.#stayed] = [{}, {}, {}];
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;
@@ -244,6 +271,11 @@ export class Session {
   went(to: Tick, said: Readonly<Record<string, string>>, than?: Tick): Readonly<Record<string, string>> {
     this.#note(to, { said });
     return this.wentAt(than)?.said ?? {};
+  }
+  /** Remembers how a place was said to stand on the morning after an absence, and gives back whether that is what was said after the one that ended at `than`. */
+  stands(to: Tick, now: string, than?: Tick): boolean {
+    this.#note(to, { now });
+    return this.wentAt(than)?.now === now;
   }
   /** What is remembered of the absence that ended then. */
   wentAt(to: Tick | undefined): Went | undefined {
@@ -312,6 +344,7 @@ export class Session {
     if (this.#went.length > 0) save.went = this.#went;
     save.evening = this.#evening;
     if (this.tried) save.tried = this.tried;
+    Object.assign(save, this.#remembered());
     if (Object.keys(this.#lacked).length > 0) save.lacked = this.#lacked;
     return write(save);
   }
@@ -339,6 +372,7 @@ export class Session {
     this.#listen();
     this.#went = [];
     [this.#evening, this.tried, this.#lacked] = [{}, undefined, {}];
+    this.#remember({});
     this.wall = Date.now();
     this.keep();
   }

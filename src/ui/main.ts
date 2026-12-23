@@ -14,6 +14,7 @@ import { coming } from '../twists/echo.ts';
 import { callers, crowd } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { panel } from './again.ts';
+import { byHand } from './byhand.ts';
 import { h } from './dom.ts';
 import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, why } from './habits.ts';
 import { family } from './family.ts';
@@ -852,8 +853,11 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
   const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true));
-  // What came of what somebody has changed is one of the moments of a night.
-  const most = mine && mine.deeds && tellers.asEver ? 2 : Infinity;
+  const hands = mine ? byHand(game, session) : undefined;
+  /** What the player did before they left comes first. */
+  const did = !!hands || !!(mine && mine.deeds);
+  // What came of that is one of the moments of a night.
+  const most = did && tellers.asEver ? 2 : Infinity;
   const rest = [...all.lines.slice(most), ...all.rest];
   const lines = all.lines.slice(0, most).filter(({ t }) => !but.some((x) => x.at === t.at && x.p === t.p && x.kind === t.kind));
   const best = lines.map((x) => x.t);
@@ -884,16 +888,18 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       for (const { h: x, card, tell: say } of reasons) say(book.why.mostly(x.id, card) ?? FORGOTTEN);
     };
     const offered = cures;
-    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); mine.tell(now); kin.tell(now); }, { ways: kin.ways, tried: (function* () { if (kept) yield* kept.ready; yield* tryCures(game, session, offered); })() });
+    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); mine.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: (function* () { if (kept) yield* kept.ready; yield* tryCures(game, session, offered); })() });
     known = () => {
       if (book?.was) tell(book);
       if (book) mine.tell(book);
+      if (book && hands) hands.tell(book);
       if (book) kin.tell(book);
     };
   }
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   const page = h('div', {},
     mine && mine.deeds,
+    hands?.el,
     kept?.el,
     kept && !(mine && mine.deeds) && scale(),
     kin && silent && !!newest && !!game.pastimes.get(newest)!.fares && lead.el,
