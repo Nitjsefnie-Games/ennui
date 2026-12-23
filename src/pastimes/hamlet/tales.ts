@@ -488,6 +488,13 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     from(2, () => 'The soil has gone grey again. The Field remembers the last time, and had hoped that they would.'),
     () => 'The Field was asked for more this morning, and has handed over a stone.',
   ] },
+  undone: { many: 'days with an empty Field or Wood, or somebody idle', say: [
+    () => 'There was work to do today, and nobody did it.',
+    is('place', 'wood', () => 'Nobody has been to the Wood today. The trees have had it to themselves, and have not brought any wood.'),
+    is('place', 'field', () => 'The rows in the Field have been left as they were yesterday. There is nobody in there but the birds, and they are not digging.'),
+    when((d) => d.place === 'wood' && !!d.winter, () => 'It is winter, and the axe hangs on its nail. Everybody has walked past it, and has said that somebody ought to go to the Wood.'),
+    is('place', 'wood', () => 'It has been so quiet in the Wood that a deer came to the doors to ask. Nobody could say whose turn it was.'),
+  ] },
   goat: { stays: (s) => s.people.some((p) => p.trait === 'goat'), say: [() => 'There is a goat. Nobody brought it. It has looked at everyone in turn and seems to be waiting to be told what to do.'] },
   'goat-field': { say: [() => 'The goat has been put in charge of the Field, as it understands it. The Field is getting shorter.'] },
   'goat-wood': { say: [() => 'The goat walked into the Wood and climbed it. Nobody has an explanation they are happy with.'] },

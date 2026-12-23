@@ -1251,3 +1251,26 @@ test('a card says which stone, does nothing where nobody has forgotten that, and
   expect(can(village(life), { who: '@it', to: 'hill.calendar' }, ctx)).toBe(false);
   expect(because!(village(life), { who: '@it', to: 'hill.calendar' }, ctx)).toBe('nobody had forgotten when winter comes');
 });
+
+test('a day on which work is left undone is counted: nobody in the Wood, nobody in the Field while there is no snow, or somebody by the doors who could be in either', () => {
+  const counted = (change: (s: Hamlet) => void) => {
+    const life = settled();
+    const s = village(life);
+    Object.assign(s, { day: 26, holy: '', lost: [] });
+    s.people.forEach((p, i) => Object.assign(p, { trait: 'gentle', wish: 'hill', at: i % 2 === 0 ? 'field' : 'wood', born: 10, since: 12, till: 60, hurt: 0, ill: 0, sulks: false }));
+    change(s);
+    const day = game.step(life, { do: 'pass', to: life.now + 20 });
+    return (day.story.counts['hamlet.undone'] ?? 0) - (life.story.counts['hamlet.undone'] ?? 0) > 0;
+  };
+  const all = (at: Place | '') => (s: Hamlet) => { for (const p of s.people) p.at = at; };
+  expect(counted(() => {})).toBe(false);
+  expect(counted(all('field'))).toBe(true);
+  expect(counted(all('wood'))).toBe(true);
+  // Nobody has anything to do in the Field once it snows.
+  expect(counted((s) => { all('wood')(s); s.day = 42; })).toBe(false);
+  expect(counted((s) => { s.people[0]!.at = ''; })).toBe(true);
+  // Whoever is ill, or a child, is not idle, and in its first year nobody expects anything of a village.
+  expect(counted((s) => { Object.assign(s.people[0]!, { at: '', ill: 40 }); })).toBe(false);
+  expect(counted((s) => { Object.assign(s.people[0]!, { at: '', born: 25 }); })).toBe(false);
+  expect(counted((s) => { all('field')(s); s.day = 12; for (const p of s.people) p.born = 0; })).toBe(false);
+});
