@@ -8,13 +8,15 @@ export const nothingSaid = (): Said => ({ ...newVoice(), hand: -1 });
 
 /** Seconds that count as a day: that is how long ago something is. */
 const DAY = 600;
+/** Seconds of company for which each time is worth a word, and nothing is told of any occasion: all of it is new. */
+const NEW = 600;
+const early = (s: Ember, ctx: Ctx): boolean => !ctx.folded || (s.kind === '' && s.end.sat < NEW);
 /** What is worth less than this is never read out in the morning. */
 const EVERYDAY = 4;
 const { told, tell: speak } = tongue<Ember>({
   of: (s) => s.said,
   day: (s) => Math.floor(s.said.company / DAY),
-  // In the first minutes each time is worth a word.
-  answers: (s, ctx) => !ctx.folded || byHand(s.said, ctx),
+  answers: (s, ctx) => early(s, ctx) || byHand(s.said, ctx),
   // What has gone well is to be seen, and needs no word that has been heard. What has gone wrong gets one.
   aside: ['lit', 'catches', 'kindled', 'weathered', 'barred', 'caught', 'waved', 'picked', 'joined', 'dog', 'dusk', 'flat', 'shy', 'moth', 'thief', 'fox'],
 });
@@ -27,7 +29,7 @@ export function tell(s: Ember, ctx: Ctx, kind: string, w: number, about?: string
   speak(s, ctx, kind, w, s.said.told[kind] ? { ...so } : {}, about);
 }
 /** Whether anybody would notice what is only so at this moment. */
-export const notes = (ctx: Ctx): boolean => ctx.folded && hears(ctx);
+export const notes = (s: Ember, ctx: Ctx): boolean => !early(s, ctx) && hears(ctx);
 /** A hand is doing something, or else a habit is. */
 export function byThis(s: Ember, ctx: Ctx): void {
   if (ctx.habit === 0) s.said.hand = ctx.now;

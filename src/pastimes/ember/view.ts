@@ -43,7 +43,7 @@ function candle(life: Life): string {
 }
 
 export const emberView: View = {
-  describe: (life) => candle(life) + (state(life).looking ? '' : seenOn(built(state(life)))),
+  describe: (life) => candle(life) + (state(life).looking || !state(life).lit ? '' : seenOn(built(state(life)))),
   now: (life) => owing(state(life)) || candle(life),
   became: (_, life, since) => overnight(state(life), since),
   nothing: [
@@ -87,7 +87,7 @@ export const emberView: View = {
     const watch = vigil(host, () => sit(false));
     const way = h('button', { class: 'burns-down', hidden: true, onclick: () => sit(true) });
     const by = answers(host, () => bar?.querySelector('button')?.focus({ preventScroll: true }));
-    stage.append(way, by.el, watch.el);
+    stage.append(way, by.news, by.el, watch.el);
     function show(life: Life) {
       const s = state(life);
       sits &&= ending(s);
@@ -117,7 +117,7 @@ export const emberView: View = {
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: -1, fox: 0, dog: 0, windows: 0, night: 0, thief: 0, flare: 0, moth: 0 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: 0, fox: 0, dog: 0, windows: 0, night: 0, thief: 0, flare: 0, moth: 0 };
     /** The same for each flame, from the left. */
     const fires = [0, 1].map(() => ({ wick: 0.4, tall: 0.6, glow: 1 }));
     let last = 0;
@@ -132,6 +132,8 @@ export const emberView: View = {
         const s = state(life);
         show(life);
         const dt = Math.max(0, Math.min(0.1, (ms - last) / 1000));
+        // Whoever turns to this page finds the wall as it is, and does not see it built once more.
+        if (last === 0 && life.pastimes.ember!.folded) [eye.seen, eye.clear, eye.grown] = [1, 1, raised(s) / 1000];
         last = ms;
         const t = ms / 1000;
         const calm = reduced() ? 0.15 : 1;
@@ -154,7 +156,7 @@ export const emberView: View = {
         const hand1 = low === undefined ? shows(guests) : '';
         if (hand1) small = hand1 === 'small';
         toward('clear', life.pastimes.ember!.folded ? 1 : 0, 0.6, dt);
-        eye.grown = eye.grown < 0 ? raised(s) / 1000 : eye.grown + (raised(s) / 1000 - eye.grown) * Math.min(1, dt);
+        toward('grown', raised(s) / 1000, 1, dt);
         toward('dog', hand1 ? 1 : 0, hand1 ? 9 : 5, dt);
         toward('windows', guests.windows > 0 ? 1 : 0, 2, dt);
         toward('night', guests.dim > 0 ? 1 : 0, 7, dt);

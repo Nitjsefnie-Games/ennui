@@ -7,8 +7,10 @@ import { read } from '../src/core/save.ts';
 import type { Habit, Life, Tale } from '../src/core/types.ts';
 import { AHEAD } from '../src/pastimes/ember/end.ts';
 import type { Guest } from '../src/pastimes/ember/guests.ts';
-import { flame } from '../src/pastimes/ember/kinds.ts';
-import type { Ember } from '../src/pastimes/ember/rules.ts';
+import { flame, freshly, type Kind } from '../src/pastimes/ember/kinds.ts';
+import { ember, type Ember } from '../src/pastimes/ember/rules.ts';
+import { emberView } from '../src/pastimes/ember/view.ts';
+import { mix } from '../src/core/rand.ts';
 import { BURNS, CHAIRS, stage } from '../src/pastimes/ember/works.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -81,7 +83,10 @@ describe('each of them can be answered in two ways, and which is better depends 
     const before = flame(candle(burning(2000)));
     expect(flame(candle(answered('thief', 'join')))).toBeGreaterThan(before + 200);
     expect(candle(answered('thief', 'join', { wax: 400 })).lit).toBe(false);
-    expect(candle(answered('thief', 'pick', { wax: 400, wick: 800 }))).toMatchObject({ lit: true, wax: 400, wick: 450 });
+    expect(candle(answered('thief', 'pick', { wax: 400, wick: 800 }))).toMatchObject({ lit: true, wax: 400, wick: 500 });
+    // What burns well as it is loses nothing, nor does a thick one that would go under.
+    expect(candle(answered('thief', 'pick', { wick: 640 })).wick).toBe(640);
+    expect(candle(answered('thief', 'pick', { kind: 'thick', wick: 820, pool: 480 }))).toMatchObject({ lit: true, wick: 820 });
   });
   test('a fox, by how tall the flame is, and whether it has seen that dog too often', () => {
     const tall = { wick: 640 };
@@ -164,7 +169,7 @@ test('what they put up on the wall can be seen to grow for an hour, and is spoke
   expect(told.filter((x) => x === 'theirs')).toHaveLength(1);
 });
 
-test.each(['v5-second-life', 'v9-pastime-2', 'v10-pastime-2'])('nobody hears of the candle twice in the same words within an hour of sitting beside it, nor in the morning after (%s)', (name) => {
+test.each<[string, Kind]>([['v5-second-life', ''], ['v9-pastime-2', ''], ['v10-pastime-2', ''], ['v9-pastime-2', 'two'], ['v10-pastime-2', 'bees'], ['v10-pastime-2', 'thick']])('nobody hears of the candle twice in the same words within an hour of sitting beside it, nor in the morning after (%s, %s)', (name, kind) => {
   const all: { text: string; company: number; at: number }[] = [];
   let company = 0;
   const listen = (life: Life, seconds: number) => watch(life, seconds, 'ember', (l, was) => {
@@ -174,6 +179,7 @@ test.each(['v5-second-life', 'v9-pastime-2', 'v10-pastime-2'])('nobody hears of 
   });
   let life = saved(name);
   candle(life).end.sat = Math.max(candle(life).end.sat, 1400);
+  if (kind) Object.assign(candle(life), freshly(kind));
   life = listen(life, 3000);
   life = game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 8 * 3600 }), { do: 'return' });
   for (const { t, n, short } of tell(game.pastimes, life, life.past.at(-1)!).lines) if (t.p === 'ember' && !(short && n > 1)) all.push({ text: sayTale(t, game.pastimes), company, at: life.now });
@@ -187,12 +193,85 @@ test.each(['v5-second-life', 'v9-pastime-2', 'v10-pastime-2'])('nobody hears of 
   expect(all.length).toBeGreaterThan(25);
 }, 30_000);
 
+/** What must be so where a tale says this: of the candle just before, and just after. */
+const SO: readonly [says: RegExp, so: (was: Ember, is: Ember) => boolean][] = [
+  [/at the door with a moth in it, a draught/, (was) => was.guests.busy > 0],
+  [/as long as one can. The draught had waited/, (was) => was.shield === 0 && was.stale > 0],
+  [/burning for a few breaths/, (was) => was.steady <= 6],
+  [/stopped counting\. The draught/, (was) => was.steady > 100],
+  [/heard that one on the stairs/, (was) => was.far],
+  [/match was still warm/, (was) => was.steady <= 6],
+  [/put a light in the window|all their windows/, (was) => was.guests.windows > 0],
+  [/while a thief was in it|A thief had been at the tallow/, (was) => was.guests.who === 'thief'],
+  [/the door has been shut|The door was shut fast/, (was) => was.lit],
+  [/pick up their tools|go on hammering/, (_, is) => stage(is) >= 1 && stage(is) <= 6],
+  [/who is sitting in it/, (was) => was.guests.ends.moth === 'catch'],
+  [/the moth from the door/, (was) => was.guests.ends.moth === 'doorway'],
+  [/that you have waved away/, (was) => was.guests.ends.moth === 'wave'],
+  [/in the middle of winter/, (was) => was.cold >= 600],
+  [/the draught that was on its way goes/, (was) => was.coming > 0],
+  [/as large as the village/, (_, is) => stage(is) >= 3 && stage(is) <= 5],
+  [/dish as full as that|too much in the dish/, (was) => was.wax >= 800],
+  [/how little there is left/, (was) => was.wax < 350],
+  [/burnt end of the wick|a good deal shorter now/, (was, is) => is.wick < was.wick - 200 && flame({ ...is, guests: was.guests, wax: was.wax }) > flame(was)],
+  [/looking for that little dog/, (was) => was.guests.ends.fox === 'small'],
+  [/one ear round the corner first/, (was) => was.guests.ends.fox === 'dog'],
+  [/before what they are putting up/, (_, is) => stage(is) >= 3 && stage(is) <= 5],
+  [/what they have put up/, (_, is) => stage(is) >= 6 && stage(is) <= 7],
+  [/two flames it is two dogs|from the one flame to the other/, (was) => !!was.two?.lit],
+];
+test('whatever is told of the candle for one occasion is told on that occasion', () => {
+  const met = new Set<RegExp>();
+  const kinds: readonly [Kind, number, number][] = [['', 1500, 100], ['', 2400, 700], ['', 3300, 400], ['two', 700, 700], ['thick', 700, 100]];
+  kinds.forEach(([kind, sat, cold], n) => {
+    let life: Life = burning(sat, ['moth', 'thief', 'fox']);
+    Object.assign(candle(life), { kind, ...(kind && freshly(kind)), cold, far: cold >= 120, lull: 5 });
+    if (n % 2 === 0) life.habits = [];
+    const hear = (was: Life) => {
+      for (const t of life.lately.filter((x) => x.p === 'ember' && !was.lately.some((y) => y.at === x.at && y.kind === x.kind))) {
+        const text = sayTale(t, game.pastimes);
+        expect(text).not.toMatch(/undefined|NaN|@/);
+        for (const [says, so] of SO) if (says.test(text)) {
+          met.add(says);
+          expect(so(candle(was), candle(life)), text).toBe(true);
+        }
+      }
+    };
+    for (let i = 0; i < 1500; i++) {
+      let was = life;
+      life = game.step(life, { do: 'pass', to: life.now + 2, here: true, at: 'ember' });
+      hear(was);
+      // A hand that looks at what there is, and does not always know better.
+      const { lit, wax, wick, guests } = candle(life);
+      const some = mix(n, i, 1) % 8;
+      const key = guests.who !== '' ? (some < 3 ? guests.who : '') : !lit ? (some < 2 ? (wax < 60 ? 'feed' : 'light') : '') : wick > 700 && some < 4 ? 'trim' : wax < 250 && some < 3 ? 'feed' : some === 7 && i % 5 === 0 ? 'trim' : some === 6 && i % 3 === 0 ? 'shield' : '';
+      if (!key) continue;
+      was = life;
+      const { how } = game.pastimes.get('ember')!.deeds[key]!.slots ? { how: guests.who === 'moth' ? ['catch', 'wave'][some % 2]! : guests.who === 'thief' ? ['pick', 'join'][some % 2]! : ['dog', 'dark'][some % 2]! } : { how: '' };
+      life = game.step(life, { do: 'deed', p: 'ember', key, args: how ? { how } : {} });
+      hear(was);
+    }
+  });
+  expect(met.size).toBeGreaterThan(SO.length / 2);
+}, 30_000);
+
+test('in the dark there is nothing to be seen on the wall, and whoever cannot see the light hears what stands there', () => {
+  const life = burning(2000);
+  expect(emberView.describe(life)).toMatch(/On the wall they are putting something up/);
+  candle(life).lit = false;
+  expect(emberView.describe(life)).not.toMatch(/wall/);
+});
+
 test('a candle from before anybody came to its light goes on, and one in a later life is as far as it was', () => {
   const old = (name: string) => JSON.parse(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8')).life as Life;
   const first = old('v10-pastime-2');
   expect(first.pastimes.ember!.v).toBeLessThan(5);
   expect(candle(first)).not.toHaveProperty('guests');
   expect(candle(saved('v10-pastime-2'))).toMatchObject({ wax: candle(first).wax, wick: candle(first).wick, works: 0, guests: { who: '', ends: {} }, said: { company: 0, told: {} } });
+  // One that has been poured already keeps its time, in whatever life it is.
+  const { guests: _, works: __, said: ___, ...poured } = { ...candle(burning(400)), kind: 'two' as const };
+  const up = ember.migrations![4]!(poured, { ...first, finished: { ember: 1 } }) as Ember;
+  expect(up).toMatchObject({ kind: 'two', end: { sat: 400 }, guests: { who: '' } });
   const later = old('v5-second-life');
   expect(later.finished.ember).toBeGreaterThan(0);
   expect(candle(saved('v5-second-life')).end.sat).toBeGreaterThanOrEqual(AHEAD);

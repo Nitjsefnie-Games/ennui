@@ -11,7 +11,7 @@ const HARDLY = 6;
 const LONG = 110;
 /** What else is so at the moment at which something happens to the flame. */
 export function occasion(s: Ember, ctx: Ctx): TaleData | undefined {
-  if (!notes(ctx)) return undefined;
+  if (!notes(s, ctx)) return undefined;
   const g = s.guests;
   const all: Record<string, boolean> = {
     habit: ctx.habit > 0, hand: byHand(s.said, ctx), away: g.busy > 0, tired: s.shield === 0 && s.stale >= 4, late: s.lit && s.steady >= LONG, soon: s.lit && s.steady <= HARDLY, robbed: g.who === 'thief',
@@ -33,7 +33,6 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
       has('soon', () => 'It had been burning for a few breaths. The draught must have stood outside the whole time, with its hand on the door.'),
       has('late', () => 'It had burnt for so long that you had both stopped counting. The draught had not.'),
       has('slow', () => 'You heard that one on the stairs, and thought of something else for a moment. The candle is out.'),
-      has('two', () => 'It has blown out both of them at one go, so that neither has to hear it from the other.'),
     ],
   },
   ajar: { many: 'draughts by a door that the fox left open', say: [
@@ -60,7 +59,7 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
       () => 'One more spoonful, and the light went under, and went on burning for a moment down there.',
       has('hand', () => 'It had not asked for any more. You have been told that about yourself, by people who meant it well.'),
       has('habit', () => 'Your habit has fed it until it stopped asking.'),
-      has('robbed', () => 'You have filled up the dish while a thief was in it. There is no thief any more, and no light.'),
+      has('robbed', () => 'The dish has been filled up while a thief was in it. There is no thief any more, and no light.'),
     ],
   },
   smothered: {
@@ -69,7 +68,7 @@ export const everyday: Readonly<Record<string, TaleSpec<Ember>>> = {
       () => 'You held your hand round it so carefully that it ran out of air.',
       () => 'Protected to death. It happens to the best of them.',
       () => 'There was no draught in there. There was nothing else in there, either.',
-      has('habit', () => 'Your habit held its hand round the flame, and then did so again. It is very thorough. It is very dark.'),
+      () => 'The hand was round it for as long as there was a flame, and for a while after that.',
     ],
   },
   starved: {
