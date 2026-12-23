@@ -1,21 +1,28 @@
 import { OPS } from './habits.ts';
-import type { DoCard, IfCard, Pastime, WhenCard } from './types.ts';
+import type { DoCard, IfCard, Life, Pastime, WhenCard } from './types.ts';
 
 /** The words of a card are those of the pastime that it is about. */
 interface Known {
   readonly pastimes: ReadonlyMap<string, Pastime>;
 }
 
-export const sayWhen = (game: Known, c: WhenCard): string =>
-  `When ${game.pastimes.get(c.p)?.signals[c.key]?.say ?? 'something forgotten happens'}`;
+/** What a signal or a sense is called: in the words of this `life`, where it has any of its own. */
+export function sayWord({ pastimes }: Known, kind: 'signals' | 'senses', c: WhenCard, life?: Pick<Life, 'pastimes'>): string | undefined {
+  const spec = pastimes.get(c.p)?.[kind][c.key];
+  const s = life?.pastimes[c.p]?.s;
+  return (s === undefined ? undefined : spec?.now?.(s)) ?? spec?.say;
+}
+
+export const sayWhen = (game: Known, c: WhenCard, life?: Life): string =>
+  `When ${sayWord(game, 'signals', c, life) ?? 'something forgotten happens'}`;
 
 export function sayValue(game: Known, c: IfCard): string {
   const sense = game.pastimes.get(c.p)?.senses[c.key];
   return sense?.show?.(c.v) ?? String(c.v);
 }
 
-export const sayIf = (game: Known, c: IfCard): string =>
-  `if ${game.pastimes.get(c.p)?.senses[c.key]?.say ?? 'something forgotten'} ${OPS[c.op]} ${sayValue(game, c)}`;
+export const sayIf = (game: Known, c: IfCard, life?: Life): string =>
+  `if ${sayWord(game, 'senses', c, life) ?? 'something forgotten'} ${OPS[c.op]} ${sayValue(game, c)}`;
 
 /** What a deed is called by itself, which it knows also for a choice that is not among those there are. */
 function sayCalled(game: Known, c: DoCard, state: unknown): string | undefined {

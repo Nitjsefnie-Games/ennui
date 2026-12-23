@@ -2,6 +2,7 @@ import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
 import { slowness } from './speed.ts';
@@ -179,7 +180,7 @@ function main(args: string[]): number {
   const lives = option('--life') === undefined ? (only === undefined ? [1, 2] : [1]) : [Number(option('--life'))];
   if (list.length === 0 || players.length === 0 || seeds.some(Number.isNaN) || lives.some((n) => n !== 1 && n !== 2)) return console.log(HELP), 2;
 
-  const game = createGame(list, twists);
+  const game = createGame(list, twists, rooms);
   const bored: string[] = [];
   const spent = () => process.cpuUsage().user / 1e6;
 

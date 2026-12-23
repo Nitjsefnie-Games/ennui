@@ -6,7 +6,7 @@ import type { Habit, Life } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { Reasons } from './why.ts';
-import { capital, nameIn, sayDo, sayIf, sayTime } from './words.ts';
+import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
 
 /** Milliseconds of each frame that may go into living. */
 export const BUDGET = 12;
@@ -200,12 +200,12 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
     const [gone, changed] = [only(a, b), only(b, a)];
     return `The same night, to the second. What you have changed ${b.calls.some((c) => changed.includes(c.h)) || a.calls.some((c) => gone.includes(c.h)) ? 'came up, and nothing came of it' : 'never came up'}.`;
   }
-  const said: string[] = [`The same night for ${sayTime(e.at - a.from)}. Then ${game.pastimes.get(e.when.p)?.signals[e.when.key]?.say}.`];
+  const said: string[] = [`The same night for ${sayTime(e.at - a.from)}. Then ${sayWord(game, 'signals', e.when, life)}.`];
   // One that no longer answers goes by the name it had when it did.
   const was = a.habits.find((x) => x.id === e.h);
   const then = was && life.habits.some((x) => x.id === was.id && x.name === was.name) ? nameIn(game, life, was) : was?.name;
   const name = `“${(e.how === 'held' ? then : names.get(e.h)) ?? 'A habit since forgotten'}”`;
-  const card = e.card && `“${sayIf(game, e.card)}”`;
+  const card = e.card && `“${sayIf(game, e.card, life)}”`;
   // Whoever left it be did so on the night on which the other was not asked.
   const by = e.by !== undefined && `“${(e.how === 'freed' ? a : b).habits.filter((x) => x.id === e.by).map((x) => nameIn(game, life, x))[0] ?? 'a habit since forgotten'}”`;
   const does = (c: typeof e.before) => c && `“${sayDo(game, c, life.pastimes[c.p]?.s)}”`;

@@ -40,7 +40,7 @@ export function grievance(life: Life, { id }: Pick<Habit, 'id'>): { done: number
 const called = (h: Readonly<Habit>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
 const most = (s: Thanks, ids: readonly (number | string)[]) => Number(ids.reduce((a, b) => (s.owed[b]! > (s.owed[a] ?? 0) ? b : a), 0));
 const pick = (s: Thanks, whom: string, ctx: Ctx): number =>
-  whom === '@it' ? Number(ctx.subject.slice(1)) : whom === '@most' ? most(s, Object.keys(s.owed)) : Number(whom.slice(1));
+  whom === '@it' ? (/^h\d/.test(ctx.subject) ? Number(ctx.subject.slice(1)) : -1) : whom === '@most' ? most(s, Object.keys(s.owed)) : Number(whom.slice(1));
 
 /** Nobody thanks itself, or waits for that. */
 const others = (s: Thanks, ctx: Ctx): number[] => waiting(ctx.mind!.life, s).map((h) => h.id).filter((id) => id !== ctx.habit);

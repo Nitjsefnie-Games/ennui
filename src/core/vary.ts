@@ -1,4 +1,5 @@
 import { canLeave, isLeave, MIND, nameOf, placeOf, OPS, passes, titleOf } from './habits.ts';
+import { sayWord } from './say.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
 export interface Variant {
@@ -9,11 +10,15 @@ export interface Variant {
   draft: HabitDraft;
 }
 
-const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) => {
+/** The words of a kind that have been met, but for those that there is no such thing for at present. */
+const met = (pastimes: ReadonlyMap<string, Pastime>, life: Life, kind: 'signal' | 'sense') => Object.keys(life.firsts).flatMap((k) => {
   if (!k.startsWith(`${kind}:`)) return [];
   const dot = k.indexOf('.');
   const p = k.slice(kind.length + 1, dot);
-  return dot < 0 || !life.pastimes[p] ? [] : [{ p, key: k.slice(dot + 1) }];
+  const key = k.slice(dot + 1);
+  if (dot < 0 || !life.pastimes[p]) return [];
+  const now = pastimes.get(p)?.[`${kind}s`][key]?.now;
+  return now && now(life.pastimes[p].s) === undefined ? [] : [{ p, key }];
 });
 
 /** Whether two conditions can be true at once, as far as their cards say. */
@@ -44,7 +49,7 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
   const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
   // A habit that was kept may be about a pastime that has not opened, and there is nothing to choose from there.
   const chosen = (p: string, v: unknown, options?: (s: unknown) => readonly Option[]) => (life.pastimes[p] ? options?.(life.pastimes[p].s).find((o) => o.value === v)?.say : undefined);
-  const say = (c: IfCard) => `if ${spec(c).say} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? chosen(c.p, c.v, spec(c).options) ?? c.v}`;
+  const say = (c: IfCard) => `if ${sayWord({ pastimes }, 'senses', c, life)} ${OPS[c.op]} ${spec(c).show?.(c.v) ?? chosen(c.p, c.v, spec(c).options) ?? c.v}`;
   const [more, less] = [only(now.ifs, old.ifs), only(old.ifs, now.ifs)];
   const deeds = only(now.dos, old.dos).map((is) => {
     const was = old.dos.find((d) => d.p === is.p && d.key === is.key);
@@ -54,11 +59,11 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
       : `and ${deed.called?.(is.args, life.pastimes[is.p]?.s) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`;
   });
   return [
-    ...(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${pastimes.get(now.when.p)!.signals[now.when.key]!.say}`]),
+    ...(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${sayWord({ pastimes }, 'signals', now.when, life)}`]),
     ...more.map(say),
     // One that asks the same thing with another number has said so already.
     ...less.filter((c) => !more.some((x) => x.p === c.p && x.key === c.key))
-      .map((c) => `never mind ${now.ifs.some((x) => x.p === c.p && x.key === c.key) ? say(c) : spec(c).say}`),
+      .map((c) => `never mind ${now.ifs.some((x) => x.p === c.p && x.key === c.key) ? say(c) : sayWord({ pastimes }, 'senses', c, life)}`),
     ...deeds,
   ].map((x) => x.replace(/[“”‘’]/g, ''));
 }
@@ -99,7 +104,7 @@ export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old
     const draft = { ...old, ...to };
     if (possible(draft)) all.push({ say, card, draft });
   };
-  for (const { p, key } of met(life, 'signal'))
+  for (const { p, key } of met(pastimes, life, 'signal'))
     if (p === old.when.p && key !== old.when.key) change(0, `when ${p}.${key}`, { when: { p, key } });
   old.ifs.forEach((card, i) => {
     change(i + 1, `without if ${card.p}.${card.key} ${card.op} ${card.v}`, { ifs: old.ifs.filter((_, j) => j !== i) });
@@ -108,7 +113,7 @@ export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old
     for (const v of [steps[at - 1], steps[at + 1]])
       if (at >= 0 && v !== undefined) change(i + 1, `if ${card.p}.${card.key} ${card.op} ${v}`, { ifs: old.ifs.with(i, { ...card, v }) });
   });
-  for (const { p, key } of met(life, 'sense')) {
+  for (const { p, key } of met(pastimes, life, 'sense')) {
     if ((p !== old.when.p && p !== placeOf(old)) || old.ifs.some((c) => c.p === p && c.key === key)) continue;
     const sense = pastimes.get(p)!.senses[key]!;
     const cards: IfCard[] = sense.steps

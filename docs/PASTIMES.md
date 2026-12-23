@@ -76,6 +76,21 @@ smallest complete example.
   again. `ctx.before` holds the habits of the life before.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 
+## What belongs to no pastime
+
+Beside `mind.leave` there are rooms (`Room` in `src/core/types.ts`): places in no deal, open for whoever comes upon them in any life. One
+that is `always` there nobody has to find: it opens by itself, also in a save from before it, and that is no first. With `goesOn` it takes
+something along into the next life. What a pastime has to know of them:
+
+- **`ctx.subject` can come from somewhere else.** A signal that belongs to no pastime hands on what a habit was called about. So a deed finds “the
+  one it is about” by its subject alone, whichever signal it comes with. A selector looks at its first letter (`g7`, `c40`), and
+  finds nobody when that is not one of its own.
+- **A deed can be taken from the hand** (`bars`), and habits go on doing it. Nothing in a pastime may count on a hand for what is not
+  `handOnly`. What is `handOnly` always stays the hand's.
+- **A word on a card can be the player's own.** `now` beside `say` gives it, from the state. It gives nothing while there is no such thing, and
+  then no card is offered for it. Whatever says a card uses `sayWord`, `sayWhen` and `sayIf` with the life.
+- **A night here** (`ctx.beside`) has all of this as it is at that moment. A house has none of it.
+
 ## Lives beside this one
 
 A pastime with `asks: true` gets `ctx.beside`, and with it nights that never were: `live(plan)` gives one back as a `Night`,

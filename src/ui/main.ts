@@ -3,9 +3,10 @@ import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
-import type { Habit, HabitDraft, Life, Room, Story, Tale } from '../core/types.ts';
+import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
+import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
 import { twists } from '../twists/index.ts';
@@ -26,7 +27,7 @@ import { introduced } from './why.ts';
 import { nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 import { sayEach, weighAll } from './worth.ts';
 
-const game = createGame(pastimes, twists, [still as unknown as Room]);
+const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
 const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
@@ -503,7 +504,7 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wh
     const reason = h('p', { class: 'note' });
     if (stuck && stop(stuck)! > stuck.ifs.length) why?.(stuck, stop(stuck)!, reason);
     return [h('article', {},
-      h('p', {}, `${sayWhen(game, when).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
+      h('p', {}, `${sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
       stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, reason)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
           : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, all[0])}” is resting.`), waking(all[0], back))

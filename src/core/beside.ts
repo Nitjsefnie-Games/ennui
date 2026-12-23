@@ -23,6 +23,8 @@ interface Stay {
 }
 
 interface Core extends Pick<Game, 'pastimes' | 'along' | 'offers' | 'look'> {
+  /** Rooms that nobody has to find. */
+  always: readonly string[];
   house(life: Life, house: House, habits: readonly Habit[], rules: readonly string[]): Life;
 }
 
@@ -46,7 +48,7 @@ function settledIn(habits: NonNullable<Plan['habits']>, had: readonly Habit[], n
  * takes: what is given back depends on the plan and never on what was asked before. This life may change within a moment, so
  * a night in it is lived each time.
  */
-export function createBeside({ pastimes, along, offers, look, house }: Core): (life: Life, id: string) => Beside {
+export function createBeside({ pastimes, always, along, offers, look, house }: Core): (life: Life, id: string) => Beside {
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
@@ -96,7 +98,7 @@ export function createBeside({ pastimes, along, offers, look, house }: Core): (l
       const mine = habits ? settledIn(habits, life.habits, life.now) : life.habits;
       return {
         ...withoutPast(life), deal: others(life.deal), twists: rules,
-        pastimes: Object.fromEntries([...others(life.deal), ...rules].flatMap((x) => (life.pastimes[x] ? [[x, life.pastimes[x]]] : []))),
+        pastimes: Object.fromEntries([...others(life.deal), ...rules, ...always].flatMap((x) => (life.pastimes[x] ? [[x, life.pastimes[x]]] : []))),
         habits: mine, nextHabit: after(mine, life.nextHabit),
       };
     }
@@ -147,8 +149,8 @@ export function createBeside({ pastimes, along, offers, look, house }: Core): (l
       variants: (plan, h) => variants(pastimes, lived(plan).life!, h),
       judge, parting,
       say(card: WhenCard | IfCard | DoCard) {
-        if ('op' in card) return sayIf({ pastimes }, card);
-        return 'args' in card ? sayDo({ pastimes }, card, life.pastimes[card.p]?.s) : sayWhen({ pastimes }, card);
+        if ('op' in card) return sayIf({ pastimes }, card, life);
+        return 'args' in card ? sayDo({ pastimes }, card, life.pastimes[card.p]?.s) : sayWhen({ pastimes }, card, life);
       },
     };
   };
