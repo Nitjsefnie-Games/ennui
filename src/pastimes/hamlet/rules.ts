@@ -2861,7 +2861,7 @@ export const hamlet: Pastime<Hamlet> = {
       show: (v) => (v === 'something' ? 'full of something' : 'empty'), options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
     },
     people: { say: 'how many people there are', read: (s) => s.people.filter((p) => p.trait !== 'goat').length, steps: [4, 6, 8, 10, 12, 15, 18] },
-    bowls: { say: 'the empty bowls', read: (s, ctx) => empty(s, ctx.world('light', 700)), steps: [1, 2, 3, 4, 6, 8] },
+    bowls: { say: 'the number of empty bowls', read: (s, ctx) => empty(s, ctx.world('light', 700)), steps: [1, 2, 3, 4, 6, 8] },
     cradle: { say: 'the days since the last child', read: childless, steps: [3, 6, 9, 12, 18, 24] },
     rarest: {
       say: 'the number who know the rarest thing',
