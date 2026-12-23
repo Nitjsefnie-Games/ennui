@@ -31,6 +31,9 @@ const BY_HEART: readonly (readonly [before: string, after: string])[] = [
 export interface Wanted extends Want { p: string }
 export const wanted = (life: Life): Wanted[] =>
   life.deal.flatMap((p) => (life.pastimes[p] ? wantsOf(p, life.pastimes[p].s).all.map((x) => ({ ...x, p })) : []));
+/** What is still too dear, by how much it takes. Another go counts only where there is something to go through. */
+export const tooDear = (life: Life, pastimes: Game['pastimes']): number[] =>
+  [...wanted(life).filter((x) => !x.small).map((x) => x.n), ...(life.deal.some((p) => memoryOf(life, p, pastimes)) ? [learning(life) ?? 0] : [])].filter((n) => n > life.ennui);
 /** What could be had with what there is, by where it is: whoever has not looked since something was added to it has something to find out. */
 export const affordable = (life: Life, pastimes: Game['pastimes']): string[] =>
   [...wanted(life).filter((x) => !x.small && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...((learning(life) ?? Infinity) <= life.ennui ? life.deal.filter((p) => memoryOf(life, p, pastimes)).map((p) => `${p} ${life.learnt[p]?.n ?? 0}`) : [])];
@@ -75,7 +78,7 @@ export function byHeart(game: Game, session: Session, then: () => void, brief = 
         ...all.map(({ p, tale }) => h('button', { class: 'wide', 'data-learn': p, disabled: life.ennui < cost!, onclick: () => go(p) }, h('span', {}, `Something in ${the(p)}`),
           h('small', {}, `from ${sayTime(life.now - tale.at)} ago${changes(p) ? `. ${capital(the(p))} would come again` : ''}`)))),
       cost !== undefined && empty.length > 0 && h('p', { class: 'note' }, `In ${listed(empty.map(the))} nothing has happened${gone(life) > 0 ? ' since' : ''} that is worth it.`),
-      h('p', { class: 'note' }, `${most ? `${capital(the(most.id))} comes again in the next life, whatever you keep, since you have gone through ${life.learnt[most.id]!.n > 1 ? 'it most' : 'it last'}. That leaves room for one other that you keep something of.` : 'Of the places that do not come in every life, the one that you go through most comes again, whatever you keep, and leaves room for one other that you keep something of.'} The more you keep beyond three, the more there is that will not be as it was.`),
+      h('p', { class: 'note' }, `${most ? `${capital(the(most.id))} comes again in the next life, whatever you keep, since you have gone through it${life.learnt[most.id]!.n > 1 ? ' most' : ''}. That leaves room for one other that you keep something of.` : 'Of the places that do not come in every life, the one that you go through most comes again, whatever you keep, and leaves room for one other that you keep something of.'} The more you keep beyond three, the more there is that will not be as it was.`),
     ].filter((x) => x !== false && x !== undefined));
     return true;
   }
@@ -114,8 +117,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
   function short(): HTMLElement | false {
     const { life } = session;
     const n = backFor(life);
-    const missing = [...wanted(life).filter((x) => !x.small).map((x) => x.n), learning(life) ?? 0].filter((x) => x > life.ennui);
-    return missing.length > 0 && n > 0 && life.habits.some(givesBack) && h('div', {}, h('h3', {}, 'When a little is missing'),
+    return tooDear(life, game.pastimes).length > 0 && n > 0 && life.habits.some(givesBack) && h('div', {}, h('h3', {}, 'When a little is missing'),
       h('p', {}, `A habit can give its work back to you. You would be bored by it at once: ${n} ennui.`),
       h('div', { class: 'row' }, h('button', { 'data-key': 'which', onclick: giving }, 'See which')));
   }
