@@ -148,7 +148,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
 
 export const napTales: Readonly<Record<string, TaleSpec>> = {
   nap: { say: [(d) => `${d.who} has sat down at the end of the table, and wants nothing that lies on it. They have not slept for forty nights. They have been told that nobody anywhere has seen as much of the same thing as you.`] },
-  'nap-again': { say: [(d) => `${d.who} has sat down at the end of the table, and has not slept for forty nights. They had a grandmother who slept under this table for years, and never better. They wonder whether you would still know how it went.`] },
+  'nap-again': { say: [(d) => `${d.who} has sat down at the end of the table, and has not slept for forty nights. They had a grandmother who once slept under a table by a road, and never better. They have been looking under tables since.`] },
   'nap-put': { say: [(d) => `You have said that you will bore them. ${d.who} has taken their boots off, and sits there as if something were about to begin.`] },
   'nap-later': { say: [(d) => `You have said that it will be some other night. ${d.who} says that they will be up.`] },
   'asleep-stopped': { many: 'people bored to sleep', say: [(d) => `You go through everybody who has stopped here, and what each of them put down. At the eleventh egg ${d.who} is under the table, asleep. They have gone on with it by themselves. They are saying who comes next.`] },
