@@ -290,13 +290,19 @@ test('in a village that has seen through its habit, a spring that moves somebody
   expect(told(life)).toEqual(['procession']);
 });
 
-test('what is said of the way the soil is going is what the next day does to it', () => {
+test('what is said of the way the soil is going is what the next days do to it', () => {
   const life: Life = { ...settled(), habits: [] };
   const s = plain(life);
-  for (const day of [24 + 7, 24 + 19]) for (let farmers = 0; farmers <= s.people.length; farmers++) {
-    Object.assign(s, { day, soil: 700, holy: '' });
-    s.people.forEach((p, i) => Object.assign(p, { trait: 'counts', at: i < farmers ? 'field' : 'hill', born: day - 8, till: day + 40 }));
-    expect(Math.sign(village(watch(life, 20)).soil - 700), `${farmers} of them on day ${day}`).toBe(Math.sign(soilGoes(s)));
+  const summer = 24 + 7;
+  // Also where they have seen through a habit, and where one day in six is too holy to dig on.
+  for (const [holy, years, days] of [['', 0, 1], ['', 24, 1], ['field', 0, 6]] as const) for (let farmers = 0; farmers < s.people.length; farmers++) {
+    Object.assign(s, { day: summer, soil: 700, holy, years });
+    s.people.forEach((p, i) => Object.assign(p, { trait: 'counts', wish: 'field', at: i < farmers ? 'field' : 'shrine', born: summer - 8, till: summer + 40 }));
+    const { dug, day, six } = soilGoes(s);
+    let after = life;
+    for (let i = 0; i < days; i++) after = watch(after, 20);
+    expect(Math.sign(village(after).soil - 700), `${farmers} of them, ${holy || 'nothing'} holy, ${years} years`).toBe(Math.sign(days > 1 ? six : day));
+    expect(dug).toBe(farmers > 0);
   }
 });
 

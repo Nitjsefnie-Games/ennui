@@ -159,12 +159,13 @@ function about(life: Life, at: Place | ''): string {
 
 /** Which way the soil is going, and what makes it. */
 function soil(s: Hamlet): string {
-  const [is, way, spring] = [`The soil is ${soilSay(s.soil)}`, soilGoes(s), soilGoes(s, true)];
-  if (season(s.day) === 3) return `${is}, and gets its breath back while the snow lies on it.${spring < 0 ? ' In spring the same hands will be back, and there are too many of them.' : ''}`;
-  if (way < 0) return s.soil <= WORN ? `${is}, and has nothing left to wear out. So many hands take whatever comes back overnight.` : `${is}, and getting worse. So many hands take more out of it by day than comes back overnight.`;
-  if (s.soil >= RICH) return `${is}, and could not be better. It is given all the rest that it needs.`;
-  if (way === 0) return `${is}, and stays that way. What comes back overnight is what they take out by day.`;
-  return `${is}, and getting better. ${s.people.some((p) => p.at === 'field') ? 'So few hands take less out of it by day than comes back overnight.' : 'Nobody digs there, and it is making the most of that.'}`;
+  const [is, best, { dug, day, six }] = [`The soil is ${soilSay(s.soil)}`, s.soil >= RICH, soilGoes(s)];
+  if (season(s.day) === 3) return `${is}, and ${best ? 'asleep' : 'getting its breath back'} under the snow.${six < 0 ? ' In spring as many hands will be back in it, and they are too many.' : ''}`;
+  if (six < 0) return s.soil <= WORN ? `${is}, and has nothing left to wear out. So many hands take whatever comes back overnight.` : `${is}, and getting worse. So many hands take more out of it by day than comes back overnight.`;
+  if (best) return `${is}, and could not be better. It is given all the rest that it needs.`;
+  if (six === 0) return `${is}, and stays that way. What comes back overnight is what they take out by day.`;
+  if (!dug) return `${is}, and getting better. Nobody is digging there, and it is making the most of that.`;
+  return `${is}, and getting better. ${day > 0 ? 'So few hands take less out of it by day than comes back overnight.' : 'It is the day on which it is too holy to dig that does it.'}`;
 }
 
 /** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */

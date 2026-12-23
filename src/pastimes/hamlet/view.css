@@ -151,6 +151,11 @@
 [data-pastime='hamlet'] .telling[aria-disabled='true'] { opacity: 0.55; cursor: default; }
 [data-pastime='hamlet'] .telling { flex: 1; color: var(--light); border-color: var(--light); }
 
+/* Where a row is short, fewer are a crowd. */
+@media (max-width: 60rem) {
+  [data-pastime='hamlet'] .band:has(.one:nth-child(5)) > small { position: absolute; top: 0; right: 0; padding-block: 0; line-height: 10px; }
+  [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)) { padding-top: 12px; }
+}
 @media (min-width: 48rem) {
   [data-pastime='hamlet'] > .bar:has(.deed:nth-child(4)) .deed { flex-basis: 9rem; }
   [data-pastime='hamlet'] .places { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(74px, 128px); gap: 10px 28px; align-content: center; }
@@ -167,9 +172,9 @@
   /* The two short names leave room for the two longest captions. */
   [data-pastime='hamlet'] .many .band:is([data-at='wood'], [data-at='hill']) .site { flex-basis: 50px; }
   [data-pastime='hamlet'] .many .band > small { font-size: 0.64rem; }
-  /* So few fill a row here, or half of one. */
-  [data-pastime='hamlet'] .band:has(.one:nth-child(5)) > small, [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(.one:nth-child(3)) > small { position: absolute; top: 0; right: 0; padding-block: 0; line-height: 10px; }
-  [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 12px; }
+  /* So few fill half a row. */
+  [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(.one:nth-child(3)) > small { position: absolute; top: 0; right: 0; padding-block: 0; line-height: 10px; }
+  [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 12px; }
 }
 /* With two rows of buttons under it as well, everything gives a little, so that the dark stays in sight. */
 @media (max-width: 47.99rem) and (max-height: 46rem) {
@@ -177,7 +182,7 @@
   [data-pastime='hamlet']:has(.places.many) > .voice.long { height: auto; min-height: 4.7rem; }
   [data-pastime='hamlet'] .places.many { grid-auto-rows: minmax(37px, 1fr); padding-top: 3px; }
   [data-pastime='hamlet'] .many .band { min-height: 37px; }
-  [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 9px; }
+  [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 11px; }
   /* As easy to press as elsewhere, and a good deal lower. */
   [data-pastime='hamlet'] .situp { position: relative; min-height: 30px; margin: 0; font-size: 0.84rem; }
   [data-pastime='hamlet'] .situp::after { content: ''; position: absolute; inset: -7px 0; }
