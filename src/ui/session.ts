@@ -119,6 +119,11 @@ export class Session {
     this.#stirred = Date.now();
   }
 
+  /** For how many seconds nobody has moved. */
+  get still(): number {
+    return (Date.now() - this.#stirred) / 1000;
+  }
+
   /** Lives through whatever time has passed. */
   catchUp(): void {
     const passed = Math.floor((Date.now() - this.wall) / 1000);

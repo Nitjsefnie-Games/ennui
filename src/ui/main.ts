@@ -20,6 +20,7 @@ import { family } from './family.ts';
 import { choosing } from './forget.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
+import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
@@ -62,7 +63,12 @@ let byKeys = false;
 /** Where the focus goes when what had it is gone: to what stays there, if it is there yet. */
 const elsewhere = () => (habitsButton.hidden ? bar.querySelector('button') : habitsButton)?.focus();
 const offers = new Offers((body) => open('On offer', body), () => sheet.close(), elsewhere);
+const mine = new Mine({
+  game, session, shown: () => shown, open, close: () => sheet.close(), deed: (key, args) => doDeed('own', key, args ?? {}),
+  edit: (draft, back) => edit(draft, -1, back),
+});
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
+offers.el.prepend(mine.el);
 
 let shown = '';
 let instance: Instance | undefined;
@@ -190,6 +196,7 @@ function refresh() {
     if (resting()) from = latest;
     else show(latest);
   }
+  if (!mine.isOpen(shown)) show(latest);
   speak();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
@@ -207,8 +214,9 @@ function refresh() {
   offers.show(resting() ? [] : offered(rows), shown, !sheet.open && session.away === 0);
   const look = pages[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
-  const doors = [...open, ...(hasRoom(life) ? [still.id] : [])];
-  const print = JSON.stringify([fresh, rows, doors, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
+  const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
+  mine.draw();
+  const print = JSON.stringify([fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -223,6 +231,7 @@ function refresh() {
   for (const tab of tabs.querySelectorAll<HTMLElement>('button')) {
     if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
+    tab.classList.toggle('leans', mine.leans(tab.dataset.p!));
   }
   const now = new Set(rows.map((r) => `${shown}.${r.key}`));
   for (const [id, { el }] of deeds) if (!now.has(id)) {
@@ -242,6 +251,7 @@ function refresh() {
     if (button.firstChild!.textContent !== quoted(r.say)) button.firstChild!.textContent = quoted(r.say);
     tired.textContent = r.tired;
     button.classList.toggle('called', r.called);
+    button.classList.toggle('leans', mine.leans(id));
     button.setAttribute('aria-keyshortcuts', String(i + 1));
     if (bar.children[i] !== el) bar.insertBefore(el, bar.children[i] ?? null);
     // Up to three of them stand side by side, and more of them in two rows, in which an odd one is as high as both.
@@ -267,6 +277,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     // Of what there are many ways to do it says which one it would be.
     return [{ key: `${shown} ${key}`, p: shown, say, note: full ? 'there is no room for the habit' : `${does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it'}, for ${cost} ennui`, go: () => form(key) }];
   }).sort((a, b) => lastDone(a.key) - lastDone(b.key));
+  all.push(...mine.offer());
   // What there may be several of, one after another, is another offer for each.
   const ask = (key: string, say: string, note: string, go: () => void, p = '') => all.push({ key: ` ${key} ${note}`, p, say, note, go });
   const can = (p: string, key: string) => life.pastimes[p] && game.offers(life).some((o) => o.p === p && o.key === key);
@@ -406,10 +417,10 @@ function open(title: string, body: HTMLElement) {
 /** `at` is how far down the list they were. */
 function showHabits(at = 0) {
   looked = session.life.now;
-  open('Habits', habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
+  open('Habits', h('div', {}, mine.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back));
-  }, showTogether));
+  }, showTogether)));
   sheet.scrollTop = at;
 }
 
