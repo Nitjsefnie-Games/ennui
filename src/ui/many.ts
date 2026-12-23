@@ -1,6 +1,6 @@
 import { fray, type Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
-import type { Ctx, Habit } from '../core/types.ts';
+import type { Ctx, Habit, Life, Tick } from '../core/types.ts';
 import { points, sayChangesShort } from './again.ts';
 import { MANY } from './kept.ts';
 import { h } from './dom.ts';
@@ -81,15 +81,23 @@ export interface Hand {
   did?: Did | undefined;
   still: boolean;
 }
+/** What each habit did to a thing with somebody there, by its number, as far as the life itself remembers: also from before the page was opened. */
+function remembered({ hands }: Life, { p, what }: Pick<Thing, 'p' | 'what'>): Map<number, Did> {
+  const all = new Map<number, Did>();
+  hands.forEach((x, i) => { if (x.p === p && x.what === what) all.set(x.by, { n: (all.get(x.by)?.n ?? 0) + 1, at: x.at, say: x.say, no: i - hands.length }); });
+  return all;
+}
+/** Since when it is known what habits did. */
+const knownSince = ({ life, listens }: Session): Tick => Math.min(listens, life.hands[0]?.at ?? listens);
 /** The habits that have a hand in a thing, in the order in which they are asked. */
 export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, 'p' | 'what'>): Hand[] {
   const { life } = session;
   const back = session.night()?.to ?? 0;
-  const [since, then] = [session.why.did(p, what), bookOf(session)?.why.did(p, what)];
+  const [since, before, then] = [session.why.did(p, what), remembered(life, { p, what }), bookOf(session)?.why.did(p, what)];
   const [s, look, { deeds }] = [life.pastimes[p]!.s, game.look(life, p), game.pastimes.get(p)!];
   const would = (x: Habit) => x.on && x.dos.some((c) => c.p === p && deeds[c.key]?.touches?.(s, c.args, Object.create(look, { habit: { value: x.id } }) as Ctx).some((t) => t.what === what));
   return life.habits.flatMap((x) => {
-    const lately = since?.get(x.id);
+    const lately = since?.get(x.id) ?? before.get(x.id);
     const did = lately && lately.at >= back ? lately : then?.get(x.id);
     const still = (!!did && x.on && x.made <= did.at) || would(x);
     return did || still ? [{ x, did, still }] : [];
@@ -119,10 +127,18 @@ export function sayWhenDid(session: Session, { at }: Did): string {
   const night = session.night();
   return night && at < night.to ? `${sayTime(night.to - at)} before you came back` : `${sayTime(session.life.now - at)} ago`;
 }
+/** What is said of a thing that nobody is known to have done anything to: since when that is known, and that nobody kept what was before. Nothing where it is known from the beginning. */
+function unwritten(session: Session, none: string, who: string): string | undefined {
+  const from = knownSince(session);
+  if (from === 0) return undefined;
+  const long = session.life.now - from;
+  const before = (when: string) => `What ${who} did here before ${when} was not written down.`;
+  return long < 60 ? before('now') : `${none} here in the last ${sayTime(long)}. ${before('that')}`;
+}
 /** What one of them did to it the last time, and how often it did anything to it in the last absence. What it did before it was written as it is now is not its cards' doing. */
 export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | undefined): string {
   const night = session.night();
-  if (!did) return !isKnown(session) ? '…' : night ? 'It did nothing here while you were gone.' : session.listens > 0 ? 'Nobody remembers that it did anything here.' : 'It has done nothing here yet.';
+  if (!did) return !isKnown(session) ? '…' : night ? 'It did nothing here while you were gone.' : unwritten(session, 'It did nothing', 'it') ?? 'It has done nothing here yet.';
   const often = night && did.at < night.to && did.n > 1 ? `, the last of ${did.n} times it had a hand in this` : '';
   return `${x.made > did.at ? `As it was written then, it ${did.say}` : capital(did.say)}${often}.`;
 }
@@ -130,9 +146,10 @@ export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | und
 export function sayLatest(session: Session, latest: Hand | undefined): string {
   const night = session.night();
   if (!isKnown(session)) return 'You go through your last absence again.';
-  if (!latest?.did) return night ? 'None of them did anything here while you were gone.' : session.listens > 0 ? 'Nobody remembers that any of them did anything here.' : 'None of them has done anything here yet.';
+  if (!latest?.did) return night ? 'None of them did anything here while you were gone.' : unwritten(session, 'None of them did anything', 'any of them') ?? 'None of them has done anything here yet.';
   const { x, did } = latest;
-  const gap = session.listens > (night?.to ?? 0) && did.at < session.listens;
+  const from = knownSince(session);
+  const gap = from > (night?.to ?? 0) && did.at < from;
   return `${gap ? 'As far as anybody remembers, the' : 'The'} last to do anything, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
 }
 
