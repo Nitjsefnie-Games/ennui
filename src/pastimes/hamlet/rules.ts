@@ -191,8 +191,8 @@ export interface Hamlet {
   lastFind: number;
   /** What runs low: of `heads`, whether fewer of them are coming than going, and of `soil`, whether it has been said that it gives less. */
   short: { grain: boolean; fuel: boolean; heads: boolean; soil: boolean };
-  /** Who goes without while there is no grain: '' for the oldest, 'all', or somebody by their id, on how many days they have, and whether a hand has said so. It holds until there is something over again or the snow goes. */
-  without: { who: string; days: number; hand: boolean };
+  /** Who goes without while there is no grain: '' for the oldest, 'all', or somebody by their id, on how many days they have, and whether a hand has said so. It holds until there is something over again or the snow goes. While nobody has said anything `till` is the day until which they wait for it, or 0 where nobody has been asked. */
+  without: { who: string; days: number; hand: boolean; till: number };
   dark: number;
   holy: Place | '';
   /** The day the next cough comes. */
@@ -903,8 +903,22 @@ function foreseen(s: Hamlet, ctx: Ctx) {
   const most = s.open.filter((x) => x !== 'field' && x !== 'wood' && x !== 'edge').reduce<Place | undefined>((a, b) => (a && at(a) >= at(b) ? a : b), undefined);
   tell(s, ctx, 'scant', 14, { ...(season(s.day) === 2 && { autumn: 1 }), ...(at('field') === 0 ? { idle: 1 } : most && at(most) > at('field') && { n: NUMBER[at(most)] ?? 'a good many', at: PLACE_SAY[most], few: NUMBER[at('field')]! }) });
 }
-/** Who goes without when there is no grain. Nobody asked them to. */
+/** Who goes without when there is no grain, if nobody says anything. */
 export const eldest = (s: Hamlet): Person | undefined => s.people.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
+
+/** For so many days they wait to be told who goes without, and for so many more once a hand has done something. */
+export const PATIENT = 4;
+const MOMENT = 2;
+/** For how many days yet nobody goes without, since they are waiting to be told who. */
+export const patient = ({ day, without: { who, hand, till } }: Hamlet): number => (who === '' && !hand ? Math.max(0, till - day) : 0);
+/** Whoever has the page before them is asked who goes without, and until they have had time to say so nobody does. That time does not run out over another question, nor while a hand is seeing to it. */
+function asksBread(s: Hamlet, ctx: Ctx) {
+  const { without: w } = s;
+  if (w.who !== '' || w.hand || s.grain >= s.people.length * 10 || !heard(ctx)) return;
+  if (w.till === 0) {
+    if (ctx.looked && eldest(s)!.trait !== 'goat' && goesShort(outlook(s, 'grain', ctx.world('light', 700)))) w.till = s.day + PATIENT;
+  } else if (s.day <= w.till) w.till = Math.max(w.till, s.day + (s.choice !== '' || asked(s) ? PATIENT : ctx.now - s.hand <= LOOKING ? MOMENT : 0));
+}
 
 /** What becomes of them without grain is said once in a life, to whoever is there, on the day before the first of them goes without. */
 function hunger(s: Hamlet, ctx: Ctx) {
@@ -915,7 +929,7 @@ const runsLow = (s: Hamlet): boolean => s.grain < s.people.length * 10 * LOW;
 /** Whether somebody can be told to go without: nobody tells a goat, a child, or the one who comes back. */
 export const fasts = (s: Hamlet, p: Person): boolean => grown(s, p) && p.trait !== 'goat' && p.name !== s.soul && p.at !== 'edge' && !elsewhere(s, p);
 /** Nobody has said anything about it. */
-const NOBODY: Hamlet['without'] = { who: '', days: 0, hand: false };
+const NOBODY: Hamlet['without'] = { who: '', days: 0, hand: false, till: 0 };
 /** Who has been told to go without, if they are there still. */
 export const faster = (s: Hamlet): Person | undefined => (s.without.who.startsWith('p') ? s.people.find((p) => `p${p.id}` === s.without.who && fasts(s, p)) : undefined);
 /** So many days without anything, and somebody is never quite full again. */
@@ -1004,6 +1018,8 @@ function sendGoat(s: Hamlet, ctx: Ctx) {
 /** A day on which there was not enough for everybody. */
 function goWithout(s: Hamlet, ctx: Ctx) {
   comesAgain(s, ctx);
+  asksBread(s, ctx);
+  if (heard(ctx) && patient(s) > 0) return;
   if (s.without.who === 'all') {
     // Shared like that it kills nobody, and is more in all.
     for (const p of s.people) if (p.trait !== 'goat') p.till -= 1;
@@ -1073,7 +1089,10 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   s.grain = Math.max(0, after.grain);
   s.fuel = Math.max(0, after.fuel);
   if (starving) goWithout(s, ctx);
-  else fed(s, ctx);
+  else {
+    fed(s, ctx);
+    asksBread(s, ctx);
+  }
   if (freezing) {
     for (const p of s.people) p.till -= 1;
     ctx.first('failure', 'froze');
@@ -1081,7 +1100,7 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   }
   hunger(s, ctx);
   const low = runsLow(s);
-  if (!low && (s.without.who !== '' || s.without.hand)) eatAgain(s, ctx);
+  if (!low && (s.without.who !== '' || s.without.hand || s.without.till !== 0)) eatAgain(s, ctx);
   if (low) sendGoat(s, ctx);
   if (low && (!s.short.grain || s.day % 6 === 0)) {
     ctx.first('sense', 'grain');
@@ -1488,6 +1507,8 @@ interface Way {
   /** Whether there is any sense in it as things are. */
   may?(s: Hamlet): boolean;
 }
+/** For how long fifteen sacks are enough for all of them. */
+const fifteen = (s: Hamlet): string => (s.people.length > 15 ? 'not even a day' : s.people.length > 9 ? 'a day and a bit' : 'two days or so');
 /** What is no odd day, and is asked again. */
 const AGAIN = ['seed', 'why'];
 /** What can be done about an odd day. The first is what happens when nobody decides. */
@@ -1495,11 +1516,11 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
   bees: [
     {
       key: 'bees-take', say: 'have the honey fetched',
-      guess: (s) => `A good deal to eat, and ${PLACE_SAY[s.spot]} would be in bed with it for a day or two.`,
+      guess: (s) => `As much as fifteen sacks. That is ${fifteen(s)}, and ${PLACE_SAY[s.spot]} would be in bed with it for a day or two.`,
       go(s, ctx) {
         for (const p of s.people) if (p.at === s.spot && p.trait !== 'goat') p.hurt = s.day + 2;
         s.grain = Math.min(FULL, s.grain + 150);
-        tell(s, ctx, 'bees-take', 9, { at: PLACE_SAY[s.spot] });
+        tell(s, ctx, 'bees-take', 9, { at: PLACE_SAY[s.spot], long: fifteen(s) });
       },
     },
     {
@@ -1649,7 +1670,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
     },
     {
       key: 'seed-eat', say: 'have it eaten',
-      guess: (s) => `Fifteen sacks. That is ${s.people.length > 15 ? 'not even a day' : s.people.length > 9 ? 'a day and a bit' : 'two days or so'}, and in ${season(s.day) === 3 ? 'spring' : 'these next days'} the Field would give half.`,
+      guess: (s) => `Fifteen sacks. That is ${fifteen(s)}, and in ${season(s.day) === 3 ? 'spring' : 'these next days'} the Field would give half.`,
       go(s, ctx) {
         sow(s, 5);
         s.grain = Math.min(FULL, s.grain + 150);
@@ -2659,7 +2680,7 @@ export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 15,
+  v: 16,
   migrations: {
     1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
       people: (old as Hamlet).people.map((p) => ({ ...p, kept: false })) }),
@@ -2708,6 +2729,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     // Whoever has buried a good many has gone without before, and remembers it.
     14: (old) => ({ ...(old as Hamlet), most: { n: folk(old as Hamlet), day: (old as Hamlet).day, left: RECALLED }, hunger: { ...noHunger(), times: Number((old as Hamlet).deaths > 20) }, cradle: noCradle() }),
+    15: (old) => ({ ...(old as Hamlet), without: { ...(old as Hamlet).without, till: 0 } }),
   },
 
   begin(ctx) {
@@ -3199,7 +3221,7 @@ export const hamlet: Pastime<Hamlet> = {
       act(s, args, ctx) {
         const whom = withoutWhom(s, args.who ?? '', ctx)!;
         if (ctx.habit === 0) s.hand = ctx.now;
-        s.without = { who: whom, days: 0, hand: ctx.habit === 0 };
+        s.without = { who: whom, days: 0, hand: ctx.habit === 0, till: 0 };
         const [p, old, habit] = [faster(s), eldest(s)!, ctx.habit !== 0 && { habit: 1 }];
         if (p) tell(s, ctx, 'without', 9, { who: p.name, temper: p.trait, ...(p.kept && { kept: 1 }), ...(old !== p && old.trait !== 'goat' && { old: old.name }), ...habit });
         else tell(s, ctx, whom === 'all' ? 'without-all' : 'without-oldest', 9, { ...(old.trait === 'goat' && { goat: 1 }), ...habit });

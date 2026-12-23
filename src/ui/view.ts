@@ -46,7 +46,7 @@ export interface View {
   left?(life: Life): string;
   /** What it says of a press that came to nothing, where nothing better is known: a few sentences that are true of any of them, in the voice of the place. */
   nothing?: readonly string[];
-  /** What it says of a press on what is chosen already and stays so. It stands after its name: “Osk: Already in hand.” */
+  /** What it says of a press on what is chosen already and stays so. It stands after its name: “Osk: Chosen already.” */
   held?: string;
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
   kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd' | 'way'>[];

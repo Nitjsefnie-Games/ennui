@@ -4,8 +4,9 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { HabitDraft, IfCard, Life, Tale } from '../src/core/types.ts';
-import { asleep, BARN, CRAFT_SAY, crafts, fewer, folk, hamlet, isAble, POST, season, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { asleep, BARN, CRAFT_SAY, crafts, fewer, folk, hamlet, isAble, patient, PATIENT, POST, season, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
+import { remedies } from '../src/pastimes/hamlet/short.ts';
 import { empty, heads, laid, table, without } from '../src/pastimes/hamlet/table.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -32,7 +33,7 @@ function town(n: number, on = 6, over: Partial<Hamlet> = {}): Life {
   const life = structuredClone({ ...saved('v14-pastime-2'), habits: [], taken: [], ennui: 0 });
   const s = village(life);
   const one = s.people.find((p) => p.trait !== 'goat' && p.name !== s.soul)!;
-  Object.assign(s, { day: YEAR * 9 + on, grain: 800, fuel: 800, soil: 1000, open: ALL, lost: [], choice: '', waits: '', cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, fuel: false, heads: false, soil: false }, without: { who: '', days: 0, hand: false },
+  Object.assign(s, { day: YEAR * 9 + on, grain: 800, fuel: 800, soil: 1000, open: ALL, lost: [], choice: '', waits: '', cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, fuel: false, heads: false, soil: false }, without: { who: '', days: 0, hand: false, till: 0 },
     word: { who: 0, given: false, till: 9999 }, asks: { who: 0, of: 0, day: 0, ever: false }, most: { n, day: YEAR * 9 + on, left: 2 * YEAR }, ...over });
   s.bucket = { ...s.bucket, open: 0, whose: '', at: '' };
   s.people = Array.from({ length: n }, (_, i): Person => ({ ...structuredClone(one), id: 1000 + i, name: `N${i}`, trait: 'counts', wish: 'field', at: '', born: s.day - 9 - (i % 5), till: s.day + 22, since: s.day - 5, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, hurt: 0, ill: 0, sulks: false, asked: 0, moved: 0, kept: false, held: 0, by: 0 }));
@@ -194,6 +195,71 @@ test('the first time they ask who goes without, the second time about the seed, 
   const again = (times: number) => { const life = bare(times); Object.assign(village(life).hunger, { why: 'winter', told: 3 }); return village(day(life)).choice; };
   expect(again(4)).toBe('');
   expect(again(5)).toBe('why');
+});
+
+test('who goes without is asked for some days before anybody does, and for as long as a hand is seeing to it', () => {
+  const start = bare(0);
+  /** Whom it has cost days. */
+  const paid = (life: Life) => village(life).people.filter((p) => village(start).people.some((x) => x.id === p.id && x.till !== p.till)).length;
+  let life = day(start);
+  expect(patient(village(life))).toBe(PATIENT);
+  for (let n = PATIENT - 1; n > 0; n--) {
+    life = day(life);
+    expect(patient(village(life))).toBe(n);
+  }
+  expect(paid(life)).toBe(0);
+  // Somebody is sent somewhere on the last of these days, and there is a moment more.
+  const [who] = village(life).people.filter((p) => p.at === 'hill');
+  const busy = day(hand(life, 'put', { who: `p${who!.id}`, to: 'school' }));
+  expect(patient(village(busy))).toBeGreaterThan(0);
+  expect(paid(busy)).toBe(0);
+  // Nobody has said anything, so it is the oldest, and it is asked still.
+  life = day(life);
+  expect(paid(life)).toBe(1);
+  expect(questions(village(life), undefined, 700, 0).map((x) => x.key)).toContain('without');
+  // Whoever is on another page has not been asked.
+  const elsewhere = game.step(start, { do: 'pass', to: start.now + 20, here: true, at: 'ember' });
+  expect(patient(village(elsewhere))).toBe(0);
+  expect(paid(elsewhere)).toBe(1);
+  // Once it has been said nobody waits any more.
+  expect(patient(village(hand(day(start), 'without', { who: '@all' })))).toBe(0);
+});
+
+test('they wait again for the next time that there is nothing, also in the same year', () => {
+  let life = day(bare(0));
+  for (let i = 0; i <= PATIENT; i++) life = day(life);
+  expect(patient(village(life))).toBe(0);
+  village(life).grain = 900;
+  life = day(life);
+  Object.assign(village(life), { grain: 0, day: 24 * 9 + 6 });
+  expect(patient(village(day(life)))).toBe(PATIENT);
+});
+
+test('that time does not run out behind another question', () => {
+  let life = day(bare(1));
+  expect(village(life).choice).toBe('seed');
+  for (let i = 0; i < 6; i++) life = day(life);
+  expect([village(life).choice, patient(village(life))]).toEqual(['seed', PATIENT]);
+});
+
+test('whoever cannot stand somebody in the Field is not the one who is offered to be sent there', () => {
+  const life = at(town(9, 7, { grain: 0 }), ['field', 1], ['hill', 3]);
+  const s = village(life);
+  const first = () => remedies(s, 'field', 700, 0).find((x) => x.key === 'put')!.args.who;
+  const one = s.people.find((p) => `p${p.id}` === first())!;
+  one.hate = s.people[0]!.id;
+  expect(first()).not.toBe(`p${one.id}`);
+  // When there is nobody else it is still they.
+  for (const p of s.people.slice(1)) p.hate = s.people[0]!.id;
+  expect(first()).toBe(`p${one.id}`);
+});
+
+test('a village from before anybody waited to be told who goes without keeps what it was told', () => {
+  const old = JSON.parse(readFileSync(new URL('./saves/v15-pastime-2.json', import.meta.url), 'utf8')) as { life: Life };
+  expect([old.life.pastimes.hamlet!.v, village(old.life).without]).toEqual([15, { who: 'all', days: 0, hand: true }]);
+  const life = saved('v15-pastime-2');
+  expect(village(life).without).toEqual({ who: 'all', days: 0, hand: true, till: 0 });
+  expect(village(day(life)).day).toBe(village(old.life).day + 1);
 });
 
 test('a habit can tell them why', () => {

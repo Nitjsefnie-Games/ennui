@@ -21,7 +21,7 @@ const GIFTS = {
   goat: ['leave the goat', 'For one night. It is felt that they would give it back.', 'It came back fed, and with some grain in its coat.'],
 } as const;
 
-/** What they wait to be told by whoever is there. `at` is the place that somebody has asked about, which may have a question of its own, and `busy` whoever is putting somebody somewhere and needs the places for it. */
+/** What they wait to be told by whoever is there. `at` is the place that somebody has asked about, which may have a question of its own, and `busy` whoever is putting somebody somewhere and needs the places for it. What they have asked is answered where it can be read, and that is not said over somebody in hand, nor over a place. */
 export function questions(s: Hamlet, at: string | undefined, light: number, bleak: number, busy = false): Answer[] {
   if (at === 'edge' && s.thing) return (['grain', 'wood', 'goat'] as const).filter((x) => can(s, `leave-${x}`))
     .map((x) => plain(`leave-${x}`, GIFTS[x][0], s.gave === x ? 'It is what was left the last time, and nobody wants the same twice.' : GIFTS[x][s.told[`leave-${x}`]?.[0] ? 2 : 1]));
@@ -29,15 +29,18 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   const chosen = (): Answer => { const told = faster(s); return { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: FASTING, ...(told && { on: true as const }) }; };
   if (short.length > 0) return !short.some((x) => x.key === 'without') ? short : [...short, chosen()];
   // Four answers are as many as there is room for.
-  if (s.choice === LAPSES) return at !== undefined ? [] : answers(s).map(({ key, say, guess }) => plain(key, say, guess));
+  const heard = at === undefined && !busy;
+  if (s.choice === LAPSES) return !heard ? [] : answers(s).map(({ key, say, guess }) => plain(key, say, guess));
   const who = asked(s) ? s.people.find((p) => p.id === s.word.who) : undefined;
   const asks = [
-    ...answers(s).map(({ key, say, guess }) => plain(key, say, guess)),
-    ...(who ? [plain('promise', 'give them your word', `It takes about ${span(who)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}`)] : []),
+    ...(heard ? answers(s) : []).map(({ key, say, guess }) => plain(key, say, guess)),
+    ...(who && heard ? [plain('promise', 'give them your word', `It takes about ${span(who)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}`)] : []),
+  ];
+  // Who goes without is asked where everybody sees it, before whatever waits for as long as anybody likes.
+  if (asks.length === 0 && heard && starves(s, light, bleak)) return [...remedies(s, 'field', light, bleak).filter((x) => x.key === 'without'), chosen()];
+  return [...asks,
     ...(can(s, 'see') ? [plain('see', 'see what it is', 'They will not say beforehand. They would like you to look.')] : []),
     ...(can(s, 'let') ? [plain('let', 'let them walk past the post', 'There is nothing out there that anybody knows of. They know that as well.')] : []),
     ...(can(s, 'nod') ? [plain('nod', 'nod to the one who came back', 'Whoever has been seen by you holds out for some days longer, it is said.')] : []),
   ];
-  // Who goes without is asked where everybody sees it, once nobody waits for anything else.
-  return asks.length > 0 || at !== undefined || busy || !starves(s, light, bleak) ? asks : [...remedies(s, 'field', light, bleak).filter((x) => x.key === 'without'), chosen()];
 }

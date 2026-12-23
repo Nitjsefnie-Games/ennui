@@ -146,6 +146,7 @@
 [data-pastime='hamlet'] .who.tight > p { display: inline; }
 [data-pastime='hamlet'] .who.tight > p::after { content: ' '; }
 [data-pastime='hamlet'] .who p { margin: 0 auto 2px; max-width: 38rem; }
+[data-pastime='hamlet'] .who.only > :not(.asks) { display: none; }
 [data-pastime='hamlet'] .who .rest { color: var(--dim); }
 [data-pastime='hamlet'] .who .signed { white-space: nowrap; }
 [data-pastime='hamlet'] .who .sign { color: var(--light); font-size: 1.1em; line-height: 1; }
