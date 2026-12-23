@@ -12,16 +12,18 @@ export interface Bucket {
   sides: Side[];
   /** The first two and the last two quarrels, the oldest first. */
   past: Quarrel[];
-  /** The day on which it was said that all of it can be heard, or 0. */
+  /** The day on which it was said that all of it can be heard, or 0, and how many quarrels there had been by then. */
   open: number;
+  before: number;
   /** Somebody has said that they will listen, and what it takes is put by. */
   put: boolean;
   /** How much of it has been told, and what all of it takes, from when it was begun. */
   told: number;
   takes: number;
   whose: Whose | '';
-  /** The day on which that was said. */
+  /** The day on which that was said, and when. */
   since: number;
+  when: number;
   /** Where it stands, if it is the player's. By the doors at first. */
   at: Place | '';
 }
@@ -42,14 +44,14 @@ export interface Quarrel {
 const LEAST = 45;
 export const MOST = 65;
 /** Quarrels, and days of the story, before anybody thinks of having it settled. Whoever has been here before has heard of it before. */
-const QUARRELS = 5;
-const STORY = 72;
+const QUARRELS = 2;
+const STORY = 66;
 /** Days after which there is something to be seen of what was said. */
 const AFTER = 12;
 /** How much sooner the bucket is beaten than there is nothing left, in days. */
 export const WARNED = 14;
 
-export const noBucket = (): Bucket => ({ n: 0, sides: [], past: [], open: 0, put: false, told: 0, takes: 0, whose: '', since: 0, at: '' });
+export const noBucket = (): Bucket => ({ n: 0, sides: [], past: [], open: 0, before: 0, put: false, told: 0, takes: 0, whose: '', since: 0, when: 0, at: '' });
 
 /** A quarrel, and one more thing that both sides will have to tell. */
 export function quarrelled(s: Hamlet, a: Person, b: Person, at: string) {
@@ -67,7 +69,7 @@ export const over = (s: Hamlet): string => (s.bucket.whose === '' ? 'bucket' : '
 /** Whether all of it can be heard, or is being heard. */
 export const matters = (s: Hamlet): boolean => s.bucket.open > 0 && s.bucket.whose === '';
 /** What all of it takes as things stand. */
-export const whole = ({ bucket: m }: Hamlet): number => (m.told > 0 ? m.takes : Math.min(MOST, LEAST + Math.max(0, m.n - QUARRELS)));
+export const whole = ({ bucket: m }: Hamlet): number => (m.told > 0 ? m.takes : Math.min(MOST, LEAST + m.n - m.before));
 /** What the next part takes. */
 export const share = (s: Hamlet, i = s.bucket.told): number => Math.floor((whole(s) * (i + 1)) / PARTS) - Math.floor((whole(s) * i) / PARTS);
 /** What is still to be paid for the rest of it. */
@@ -115,7 +117,7 @@ export function matter(s: Hamlet, ctx: Ctx) {
   const { bucket: m } = s;
   if (m.open === 0) {
     if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('saving', 0) > 0 || (ctx.again === 0 && s.story < STORY)) return;
-    m.open = s.day;
+    [m.open, m.before] = [s.day, m.n];
     ctx.first('rule', 'bucket');
     ctx.tell('bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
     return;
@@ -133,17 +135,18 @@ interface Part {
   /** What somebody says who has heard so much of it. */
   yes: string;
 }
-const st = (n: number): string => (['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'][n - 1] ?? 'umpteenth');
+const YEARS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];
+const inYear = (n: number): string => (YEARS[n - 1] ? `the ${YEARS[n - 1]} year` : 'one of the years that nobody has numbered');
 /** A quarrel as both of them tell it, in one of three ways, or what they say where there was none. */
 function told(m: Bucket, i: number, way: number, none: string): string {
   const q = m.past[i];
   if (!q) return none;
   const [a, b] = m.sides as [Side, Side];
-  if (q.at === '') return `In the ${st(q.year)} year ${q.a} is told whom not to speak to. It is ${q.b}. ${q.a} asks why. Both sides leave out what was said to that, and they leave it out in the same words.`;
+  if (q.at === '') return `In ${inYear(q.year)} ${q.a} is told whom not to speak to. It is ${q.b}. ${q.a} asks why. Both sides leave out what was said to that, and they leave it out in the same words.`;
   return [
-    `Then comes the ${st(q.year)} year. At ${q.at}, ${q.a} stops speaking to ${q.b}. You are told what ${q.a} would have said. You are told what ${q.b} would have said to that. It would have gone on until supper.`,
-    `In the ${st(q.year)} year there is the business with ${q.a} and ${q.b}, at ${q.at}. ${a.name}’s people have brought along somebody who saw it. ${b.name}’s people have brought along the same person.`,
-    `You were there for the next part. It is ${q.a} and ${q.b}, at ${q.at}, in the ${st(q.year)} year. You remember it as rather short. They act it out for you, twice, once from each side.`,
+    `Then comes ${inYear(q.year)}. At ${q.at}, ${q.a} stops speaking to ${q.b}. You are told what ${q.a} would have said. You are told what ${q.b} would have said to that. It would have gone on until supper.`,
+    `In ${inYear(q.year)} there is the business with ${q.a} and ${q.b}, at ${q.at}. ${a.name}’s people have brought along somebody who saw it. ${b.name}’s people have brought along the same person.`,
+    `You were there for the next part. It is ${q.a} and ${q.b}, at ${q.at}, in ${inYear(q.year)}. You remember it as rather short. They act it out for you, twice, once from each side.`,
   ][way]!;
 }
 export const TELLING: readonly Part[] = [
@@ -218,7 +221,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
     act(s, { whose }, ctx) {
       const { bucket: m } = s;
       s.hand = ctx.now;
-      Object.assign(m, { whose, since: s.day, put: false, at: '' });
+      Object.assign(m, { whose, since: s.day, when: ctx.now, put: false, at: '' });
       const [a, b] = whose === 'second' ? [m.sides[1]!, m.sides[0]!] : [m.sides[0]!, m.sides[1]!];
       // They have nothing left against each other.
       if (whose === 'nobody') for (const p of s.people) p.hate = 0;
