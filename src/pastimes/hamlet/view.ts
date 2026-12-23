@@ -562,7 +562,7 @@ export const hamletView: View = {
       const after = now.people.find((x) => x.id === p.id);
       if (after && after.at !== to) refused = whyNot(now, after, to);
       else if (after && !mayStand(s, p, to)) refused = whyNot(s, p, to);
-      else [chosen, stone] = [0, undefined];
+      else [chosen, stone] = [0, to === 'hill' ? undefined : stone];
       if (refused) host.hinder(refused);
       update(host.life());
     };

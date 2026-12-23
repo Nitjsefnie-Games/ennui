@@ -4,7 +4,7 @@ import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life, Tale } from '../src/core/types.ts';
-import { FINDINGS, PLACE_SAY, TRAIT_SAY, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { FINDINGS, PLACE_SAY, TRAIT_SAY, WISH, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -80,6 +80,11 @@ const SO: readonly [says: RegExp, so: (s: Hamlet, d: Tale['d'], before: Hamlet) 
   // A habit may have moved somebody since.
   [/everything twice/, (s, d) => where(s, d.pupil)?.at === where(s, d.who)?.at || [d.pupil, d.who].some((x) => where(s, x)?.since === s.day)],
   [/nobody else is at/, (s, d) => s.people.every((p) => p.name === d.who || PLACE_SAY[p.at as 'field'] !== d.at || p.since === s.day)],
+  // Of whoever died at their work there is something to say about that work.
+  [/at the end of a row|the tree that was next|standing up\. It was noticed|in the middle of a word|waiting to be told what to do/, (_, d, before) => { const p = where(before, d.who); return !p || (p.ill <= before.day + 1 && p.hurt <= before.day + 1 && !p.sulks) || p.ill === before.day + 1; }],
+  [/The candle that was being dipped/, (s) => s.people.some((p) => p.knows & 1)],
+  [/There are things in the Field|on the Watch, and sings about it|the first of their questions that you could answer|is going to the Shrine/, (s, d) => where(s, d.who)?.wish === WISH[d.temper as 'why'] || where(s, d.who)?.since === s.day],
+  [/with the sky out/, (s) => s.dark > 0],
   [/They go home together/, (s, d) => where(s, d.a)?.love === where(s, d.b)?.id],
   [/has gone through the barn, and has found nothing/, (_, __, before) => before.grain < 200],
   [/They have each lit their own/, (s) => s.customs.includes('lantern')],
@@ -109,6 +114,27 @@ test('whatever is told in words for one occasion is told on that occasion', () =
   }
   expect(met.size).toBeGreaterThan(SO.length / 2);
 }, 30_000);
+
+test('whoever tells about several of the dead in one evening does not hear twice who was listening, and has an answer each time', () => {
+  let life: Life = { ...structuredClone(saved('v10-pastime-2')), habits: [], ennui: 9999 };
+  const s = village(life);
+  const [foe, ...others] = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul && s.day - p.born > 5);
+  Object.assign(s.asks, { ever: true });
+  const said: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const [v, who] = [village(life), others[i % others.length]!];
+    Object.assign(foe!, { love: 0 });
+    v.dead = [{ id: 9000 + i, name: 'Osk', at: 'field', trait: 'sings', days: 20, love: 0, hate: foe!.id }];
+    for (const p of v.people) Object.assign(p, { hate: 0, ...(p.id === who.id && { trait: 'counts', love: 0 }) });
+    const next = game.step(life, { do: 'deed', p: 'hamlet', key: 'tell', args: { who: `p${who.id}`, of: `p${9000 + i}` } });
+    const now = next.lately.filter((t) => !life.lately.includes(t) && howNow(game.pastimes, next, t).say);
+    expect(now.map((t) => t.kind)).toContain('told-sings');
+    said.push(...now.filter((t) => t.kind === 'told-hate').map(sentence));
+    life = structuredClone(next);
+  }
+  expect(said.length).toBeGreaterThan(1);
+  expect(new Set(said).size).toBe(said.length);
+});
 
 test('a joke for one time in a life is told once', () => {
   const life = structuredClone(saved('v10-pastime-2'));

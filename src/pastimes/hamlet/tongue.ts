@@ -1,4 +1,4 @@
-import type { Ctx, How, TaleData, TaleSpec } from '../../core/types.ts';
+import type { Ctx, TaleData, TaleSpec } from '../../core/types.ts';
 import type { Hamlet } from './rules.ts';
 
 /**
@@ -28,11 +28,16 @@ export const once = (telling: Telling): Telling => Object.assign((d: TaleData) =
 const HOUR = 3900;
 /** And between two things of a kind: longer where there are few ways to say it, so that they are not all heard in a row. */
 const gap = (ways: number) => Math.max(100, Math.min(600, HOUR / 2 / ways));
+/** Seconds without anybody there after which nobody shows or says anything new: they keep it until there is somebody to show. */
+export const ALONE = 30;
 /** What is worth so much is said at once. */
 const GRAVE = 12;
 
-/** A tale from an older save says nothing of what else was so then, and is told as one that always is. */
-export function told<S>(tales: Readonly<Record<string, TaleSpec<S>>>): Record<string, TaleSpec<S>> {
+/** All that can be told, with whether any of it is only so on some occasions. */
+const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean }>();
+/** Takes note of all the tales there are. One from an older save says nothing of what else was so then, and is told in words that are always true. */
+export function told(tales: Readonly<Record<string, TaleSpec<Hamlet>>>): Record<string, TaleSpec<Hamlet>> {
+  for (const [kind, { say, many }] of Object.entries(tales)) TALES.set(kind, { all: say, many: !!many, some: (say as readonly Telling[]).some((x) => x.fits) });
   return Object.fromEntries(Object.entries(tales).map(([kind, tale]) => {
     const all = tale.say as readonly Telling[];
     const plain = all.filter((x) => !x.fits);
@@ -41,28 +46,39 @@ export function told<S>(tales: Readonly<Record<string, TaleSpec<S>>>): Record<st
   }));
 }
 
-/** In which words this is told now, and what goes with it so that it can be read again. Nothing for what has one way of being told and is no everyday thing. */
-export function wording(s: Hamlet, ctx: Ctx, { say, many }: TaleSpec<Hamlet>, kind: string, w: number, d: TaleData, here: boolean): { d: TaleData; how: How } | undefined {
-  const all = say as readonly Telling[];
-  if (all.length < 2 && !many) return undefined;
+/** What only goes along with an answer: it is left out rather than said again. */
+const ASIDE = ['told-own', 'told-love', 'told-hate'];
+/** Tells it in words that have not been heard for a while, or has it only counted. Gives back what is needed to read it again. */
+export function tell(s: Hamlet, ctx: Ctx, kind: string, w: number, d: TaleData = {}, about?: string): { d: TaleData; way?: number } {
+  const { all, many, some } = TALES.get(kind)!;
+  // It has one way of being told, and is no everyday thing.
+  if (all.length < 2 && !many) {
+    ctx.tell(kind, w, d, about);
+    return { d };
+  }
+  const here = ctx.now - ctx.here <= ALONE;
   /** How many there have been, the day of the last, and for each telling when it was last heard. */
   const heard = (s.told[kind] ??= [0, -99]);
   while (heard.length < all.length + 2) heard.push(-1);
   const before = { nth: heard[0]! + 1, since: s.day - heard[1]! };
-  [heard[0], heard[1]] = [before.nth, s.day];
+  heard[0] = before.nth;
+  heard[1] = s.day;
   const now = s.company;
-  let [best, rank, oldest, age, last] = [-1, Infinity, 0, Infinity, -1];
-  for (let n = 0; n < all.length; n++) {
+  let best = -1;
+  let rank = Infinity;
+  let oldest = 0;
+  let age = Infinity;
+  let last = -1;
+  // Of a night one of each kind is read, so all of a kind are told in the same words.
+  const same = here ? -1 : heard.indexOf(now, 2) - 2;
+  if (same >= 0 && (!all[same]!.fits || all[same]!.fits(d, before))) best = same;
+  else for (let n = 0; n < all.length; n++) {
     // Whoever has been here before does not hear it in the same order.
     const i = (n + ctx.again * 5) % all.length;
-    const [x, at] = [all[i]!, heard[i + 2]!];
-    last = Math.max(last, at);
+    const x = all[i]!;
+    const at = heard[i + 2]!;
+    if (at > last) last = at;
     if ((x.once && at >= 0) || (x.fits && !x.fits(d, before))) continue;
-    // Of a night one of each kind is read, so all of a kind are told in the same words.
-    if (!here && at === now) {
-      best = i;
-      break;
-    }
     if (at < age) [oldest, age] = [i, at];
     if (at >= 0 && now - at < HOUR) continue;
     const order = (!!x.fits === here ? 0 : HOUR * 1e6) + at;
@@ -70,8 +86,10 @@ export function wording(s: Hamlet, ctx: Ctx, { say, many }: TaleSpec<Hamlet>, ki
   }
   // Whatever a hand has done has an answer.
   const answer = ctx.habit === 0 && s.hand === ctx.now;
-  const quiet = !answer && (best < 0 || (here && w < GRAVE && last >= 0 && now - last < gap(all.length)));
+  const quiet = best < 0 ? !answer || ASIDE.includes(kind) : !answer && here && w < GRAVE && last >= 0 && now - last < gap(all.length);
   const way = best < 0 ? oldest : best;
   if (!quiet) heard[way + 2] = now;
-  return { d: all.some((x) => x.fits) ? { ...d, nth: before.nth } : d, how: { way, ...(quiet && { quiet: true as const }) } };
+  const data = some ? { ...d, nth: before.nth } : d;
+  ctx.tell(kind, w, data, about, { way, ...(quiet && { quiet: true as const }) });
+  return { d: data, way };
 }

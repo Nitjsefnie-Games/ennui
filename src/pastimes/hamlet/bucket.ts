@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
 import type { Hamlet, Person, Place, Trait } from './rules.ts';
-import { from, is } from './tongue.ts';
+import { from, is, tell } from './tongue.ts';
 
 /**
  * The matter of the bucket. Quarrels are about it until somebody has heard all of it, from the beginning, by both sides, and has said whose it was. That is
@@ -105,7 +105,7 @@ export function gaveWay(s: Hamlet, ctx: Ctx, a: Person, b: Person, say: (at: Pla
   const [stays, leaves] = (x && y ? a.born <= b.born : x) ? [a, b] : [b, a];
   const to = goes(s, leaves);
   if (!to) return true;
-  ctx.tell('gave-way', 5, { who: leaves.name, from: stays.name, at: say(to) });
+  tell(s, ctx, 'gave-way', 5, { who: leaves.name, from: stays.name, at: say(to) });
   return true;
 }
 
@@ -119,12 +119,12 @@ export function matter(s: Hamlet, ctx: Ctx) {
   if (m.open === 0) {
     if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('wakeful', false) || (ctx.again === 0 && s.story < STORY)) return;
     [m.open, m.before] = [s.day, m.n];
-    ctx.tell(ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
+    tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
     return;
   }
   if (m.whose !== '' && s.day - m.since >= AFTER && ctx.first('rule', 'bucket-after')) {
     const [a, b] = m.whose === 'second' ? [m.sides[1]!, m.sides[0]!] : [m.sides[0]!, m.sides[1]!];
-    ctx.tell(`after-${m.whose === 'second' ? 'first' : m.whose}`, 12, { a: a.name, b: b.name });
+    tell(s, ctx, `after-${m.whose === 'second' ? 'first' : m.whose}`, 12, { a: a.name, b: b.name });
   }
 }
 
@@ -189,7 +189,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
     act(s, _, ctx) {
       s.hand = ctx.now;
       s.bucket.put = put;
-      ctx.tell(put ? 'bucket-put' : 'bucket-later', 9);
+      tell(s, ctx, put ? 'bucket-put' : 'bucket-later', 9);
       return true;
     },
   }])),
@@ -206,7 +206,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       ctx.spend(share(s), 'to hear about the bucket');
       m.told += 1;
       if (m.told < PARTS) return true;
-      ctx.tell(ctx.again > 0 ? 'bucket-heard-again' : 'bucket-heard', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
+      tell(s, ctx, ctx.again > 0 ? 'bucket-heard-again' : 'bucket-heard', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
       return true;
     },
   },
@@ -224,7 +224,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       // They have nothing left against each other.
       if (whose === 'nobody') for (const p of s.people) p.hate = 0;
       if (whose === 'yours') ctx.first('sense', 'bucket');
-      ctx.tell(`whose-${whose === 'second' ? 'first' : whose}`, 16, { a: a.name, b: b.name });
+      tell(s, ctx, `whose-${whose === 'second' ? 'first' : whose}`, 16, { a: a.name, b: b.name });
       return true;
     },
   },
@@ -245,7 +245,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       // Nobody out there has any use for it.
       s.bucket.at = at === 'edge' ? '' : at;
       if (at === 'shrine') s.holy = '';
-      if (ctx.first('rule', `bucket-at-${at}`)) ctx.tell(`bucket-at-${at}`, 9);
+      if (ctx.first('rule', `bucket-at-${at}`)) tell(s, ctx, `bucket-at-${at}`, 9);
       return at !== 'edge';
     },
   },
