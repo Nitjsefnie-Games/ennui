@@ -91,9 +91,9 @@ export function sayCame(now: Came, kept?: Came, was?: number, many = false): [st
   const last = now.better === 0 ? `${it} made no difference${as ? ' either' : ''}` : `${it} did ${hair(now)}${did(now.better)}${as ? ' as well' : ''}${much(now)}`;
   if (!kept) return [`${last}.`];
   const there = 'on the night you kept';
-  if (kept.better === 0) return [`${last},`, now.better === 0 ? `nor did it ${there}.` : 'and made no difference to the night you kept.'];
+  if (kept.better === 0) return [`${last},`, now.better === 0 ? `nor did it ${there}.` : 'and left the night you kept as it was.'];
   if (kept.better === now.better) return [`${last},`, `and ${there} too, by ${kept.p ? points(kept.by) : 'a hair'}.`];
-  return [`${last},`, `but ${now.better === 0 ? 'did ' : ''}${hair(kept)}${did(kept.better)} ${there}${much(kept)}.`];
+  return [`${last},`, `but ${now.better === 0 && kept.p ? 'did ' : ''}${hair(kept)}${did(kept.better)} ${there}${much(kept)}.`];
 }
 
 /** How much better or worse something is, and, behind the same number, what it is on the night that was kept. */

@@ -303,7 +303,7 @@ test('what a change comes to is one sentence, a line for each night, and where t
   expect(say(by(-0.1), by(12))).toBe('That did a hair of harm, but good on the night you kept, by 12.');
   expect(say(by(0), by(4))).toBe('That made no difference, but did good on the night you kept, by 4.');
   expect(say(by(0), by(0))).toBe('That made no difference, nor did it on the night you kept.');
-  expect(say(by(-3), by(0))).toBe('That did harm, by 3, and made no difference to the night you kept.');
+  expect(say(by(-3), by(0))).toBe('That did harm, by 3, and left the night you kept as it was.');
   // Where something had been promised of it, that is what it is held against.
   expect(say(by(-3), undefined, 70)).toBe('But this time it did harm, by 3.');
   expect(say(by(3), undefined, 70)).toBe('This time it did good as well, by 3.');
@@ -314,7 +314,9 @@ test('what a change comes to is one sentence, a line for each night, and where t
   const all = [-100, -12, -0.1, 0, 0.1, 12, 100].map(by);
   const lines = all.flatMap((now) => [undefined, ...all].flatMap((kept) => [undefined, -99, 0, 99].flatMap((was) => [true, false].flatMap((many) => sayCame(now, kept, was, many)))));
   const harm = [[], [1], [1, 1]].flatMap((x) => [undefined, -1, 0, 1].flatMap((then) => all.flatMap((joint) => sayHarm(x.map((better) => ({ better: better as 1, then: then as -1 | 0 | 1 | undefined })), joint))));
-  for (const line of [...lines, ...harm]) expect(line!.length).toBeLessThanOrEqual(46);
+  for (const line of harm) expect(line.length).toBeLessThanOrEqual(46);
+  // Beside these there is a sign that they open.
+  for (const line of lines) expect((line ?? '').length).toBeLessThanOrEqual(43);
 });
 
 test('of those that did harm it is told what comes of leaving them all out, and how many had done good the night before', () => {
