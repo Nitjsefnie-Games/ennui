@@ -644,9 +644,9 @@ export type Input =
   | { do: 'nature'; id: number; on: boolean }
   /**
    * An absence is lived again: the first time, that is something new. Once it has been lived to its end, `unanswered` is
-   * what was left so in it, as in `Story`. With `lately` it is the last few minutes and no absence, and that is something new of its own.
+   * what was left so in it, as in `Story`. With `lately` it is the last few minutes and no absence, and with `ahead` the night to come: each is something new of its own.
    */
-  | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>>; lately?: true }
+  | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>>; lately?: true; ahead?: true }
   /** The player goes: what happens from here on is another story. */
   | { do: 'leave' }
   /** A finished life ends, and the next one begins with what is kept of it. */

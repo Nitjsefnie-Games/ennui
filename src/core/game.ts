@@ -860,7 +860,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         break;
       }
       case 'lookBack':
-        r.first('rule', input.lately ? 'mind.lately' : 'mind.again');
+        r.first('rule', input.ahead ? 'mind.ahead' : input.lately ? 'mind.lately' : 'mind.again');
         if (input.unanswered && life.looked !== livedWith(life.habits)) {
           life.looked = livedWith(life.habits);
           nag(life, input.unanswered);

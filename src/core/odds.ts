@@ -6,6 +6,12 @@ import type { Life } from './types.ts';
 export const OTHERS = 4;
 export const MOST = 3;
 
+/**
+ * By how much, of 1000, most nights have to go better or worse for something before that can be counted on. Of a thousand changes in the first evenings of simulated lives, one that was said to
+ * come to this much did so in the night to come nine times of ten and the opposite once in fifteen. Of what was said to come to less little more than half did, and nine of ten came to less than this.
+ */
+export const COUNTS = 50;
+
 /** What something comes to on most nights, whatever came of it on one. */
 export interface Odds {
   /** Whether most nights go better (1) or worse (-1) for it, and by how much, of 1000. Nothing where most of them come to the same. */
@@ -17,6 +23,8 @@ export interface Odds {
   changes: readonly Change[];
 }
 
+export const counts = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>): boolean => !torn && better !== 0 && Math.abs(by) >= COUNTS;
+
 /** The same life with other chances: the `i`th of them. Never with its own, which are those of the night to come. */
 export function withChances(life: Life, i: number): Life {
   const seed = mix(life.seed, i, 0x0dd5);
@@ -24,13 +32,32 @@ export function withChances(life: Life, i: number): Life {
 }
 
 /** All that is kept of another night. */
-export const inBrief = ({ fared, parts, wrongs }: Night): Fare => {
+export type Brief = Fare & Pick<Night, 'counts'>;
+export const inBrief = ({ fared, parts, wrongs, counts }: Night): Brief => {
   const means = (of: Readonly<Record<string, readonly number[]>>) => Object.fromEntries(Object.entries(of).map(([key, all]) => [key, [all.reduce((sum, v) => sum + v, 0) / Math.max(1, all.length)]]));
   return {
     fared: Object.fromEntries(Object.entries(fared).map(([p, all]) => [p, [onAverage(all)]])),
-    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length },
+    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts,
   };
 };
+
+/** So many times more or less often something has to happen in all of the nights together, and by such a share of how often it does, to be worth a word. */
+const MORE = { times: 4, share: 0.25 };
+/**
+ * What happens more often on every one of these nights, or less often on every one, for a change: whichever stands out the most, and how often on average. The night to come had
+ * more of it, or less, as well in 80 of 100 changes in first evenings, and the opposite in 11, also where nobody could say whether the night was any better for it.
+ */
+export function moreOf(nights: readonly (readonly [was: Pick<Brief, 'counts'>, now: Pick<Brief, 'counts'>])[], may: (key: string) => boolean): { key: string; was: number; now: number } | undefined {
+  const sum = (key: string, k: 0 | 1) => nights.reduce((n, x) => n + (x[k].counts[key] ?? 0), 0);
+  const keys = new Set(nights.flatMap((x) => x.flatMap(({ counts: all }) => Object.keys(all))));
+  const all = [...keys].flatMap((key) => {
+    const [was, now] = [sum(key, 0), sum(key, 1)];
+    const [by, most] = [Math.abs(now - was), Math.max(was, now)];
+    const alike = nights.every(([a, b]) => ((b.counts[key] ?? 0) - (a.counts[key] ?? 0)) * (now - was) > 0);
+    return alike && by >= MORE.times && by >= most * MORE.share && may(key) ? [{ key, was: Math.round(was / nights.length), now: Math.round(now / nights.length), much: by / Math.sqrt(most) }] : [];
+  }).filter((x) => x.was !== x.now).sort((a, b) => b.much - a.much);
+  return all[0] && { key: all[0].key, was: all[0].was, now: all[0].now };
+}
 
 /** Several nights as if they were one: each of them is one look at it. */
 function asOne(nights: readonly Fare[]): Fare {

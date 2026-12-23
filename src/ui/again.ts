@@ -77,6 +77,8 @@ export interface Trial {
   was?: Night | undefined;
   /** `why` is what kept its habits from doing any good, or, where the panel is brief, those of them that have been changed. */
   then?: (night: Night, why: Reasons | undefined, was: Night) => void;
+  /** What is said in the place of the number and of all that belongs to it, once it is known what most nights say. Until then nobody is told either. */
+  instead?: ((odds: Odds) => string | undefined) | undefined;
   /** Hears what comes of it on most nights, once that is known and everything has been said. Nothing where there is nothing to be tried on them. */
   last?: (odds: Odds | undefined) => void;
 }
@@ -87,8 +89,8 @@ export interface Panel {
   sum: HTMLElement;
   /** Lives the last absence again, and says how that went. */
   live(trial: Trial): void;
-  /** Has something else to say, where there is nothing to say about a change. */
-  say(text: string): void;
+  /** Has something else to say, where there is nothing to say about a change, and `more` in the line for what can be expected. */
+  say(text: string, more?: string): void;
   /** Whether it is at it still. */
   busy(): boolean;
   /** Nobody wants to know any more. */
@@ -226,7 +228,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   let seen = '';
   let [begun, over] = [0, 0];
 
-  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then, last: heard }: Trial) {
+  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then, instead, last: heard }: Trial) {
     const mine = (begun = ++turn);
     const [left, to] = stretch ? [stretch.left, stretch.to] : [session.left, session.night()?.to];
     if (!left || to === undefined) return;
@@ -305,9 +307,11 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined, reasons.get(known.get(latest)!)));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !e ? '' : differs;
+      const waits = asks && !!instead;
+      if (waits) two.weigh({ better: 0, by: 0 });
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
-      line.textContent = said;
+      line.textContent = waits ? 'You go through it once more.' : said;
       over = mine;
       then?.(b, reasons.get(known.get(latest) ?? b), a);
       // The last absence has been answered. Now a few other nights are asked the same, and then the one that was kept.
@@ -317,6 +321,10 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         if (asks) {
           const life = tonight(game, session);
           odds = yield* oddsBetween(game, to - left.now, { life, habits: had }, { life, habits: has });
+          const other = instead?.(odds);
+          if (waits) line.textContent = quoted(other ?? said);
+          if (other) return void (most.textContent = '');
+          if (waits) two.weigh(came);
           two.trust(holds(came, odds));
           most.textContent = quoted(sayExpected(game, came, odds, p));
         }
@@ -340,7 +348,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     };
     requestAnimationFrame(frame);
   }
-  return { el, sum, live, say: (text) => { line.textContent = quoted(text); }, busy: () => begun > over, stop: () => { turn += 1; } };
+  return { el, sum, live, say: (text, more) => { line.textContent = quoted(text); if (more !== undefined) most.textContent = quoted(more); }, busy: () => begun > over, stop: () => { turn += 1; } };
 }
 
 function brush(canvas: HTMLCanvasElement) {

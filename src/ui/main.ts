@@ -39,12 +39,12 @@ import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
-import { sayCure, tryCures, type Cure } from './odds.ts';
+import { foreseenAhead, hasSlept, sayCure, tryCures, type Cure } from './odds.ts';
 import { bookOf, foresee, sayEach, sayHow, weighAll, type Book } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
-session.foresee = (before, after) => foresee(game, session, before, after);
+session.foresee = (before, after) => foresee(game, session, before, after) ?? foreseenAhead(game, session, before, after);
 const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
 
@@ -706,7 +706,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
   open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
     if (saved && habit.id === undefined) speaker.say(own.made);
     // The first habit written after an absence is what makes somebody think of living it again.
-    if (saved && session.night() && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
+    if (saved && session.night() && hasSlept(session.life) && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
     else back();
     refresh();
   }, matter, (other, of) => edit(other, -1, back, leave, of)));

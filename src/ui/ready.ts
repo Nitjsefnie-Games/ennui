@@ -1,4 +1,5 @@
 import type { Habit, Life, Story } from '../core/types.ts';
+import { hasSlept } from './odds.ts';
 
 /** How often each of these is said, and never again after that. */
 const TWICE = 2;
@@ -18,7 +19,7 @@ const didIn = (h: Habit, night: Story): boolean => there(h, night) && h.calls.so
  */
 export function readyFor(life: Life, night: Story, said: Readonly<Record<string, number>>): Ready | undefined {
   // Before the first absence there is one visit. Whoever has lived before is not new.
-  if (life.no === 1 && life.past.indexOf(night) <= 1) return undefined;
+  if ((life.no === 1 && life.past.indexOf(night) <= 1) || !hasSlept(life)) return undefined;
   const did = life.habits.filter((h) => didIn(h, night));
   const again = 'rule:mind.again';
   if (!(again in life.firsts || again in life.known)) {
