@@ -1,6 +1,6 @@
 /* The wall next door: striped paper with a small candle on it, index cards on pins, and paler patches where cards used to hang. */
 [data-pastime='understudy'] {
-  --plum: #2a1c36; --cream: #fffaf0; --red: #8d1f1b; --theirs: #1f4a6b; --stripe: #b9c7ae; --bare: #dbe3cf;
+  --plum: #2a1c36; --cream: #fffaf0; --red: #8d1f1b; --theirs: #1f4a6b; --guest: #1a5234; --stripe: #b9c7ae; --bare: #dbe3cf;
   --paper: #2a1c36; --dim: #45434e; --light: #8d1f1b; --edge: rgb(42 28 54 / 0.35);
   --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='72'%3E%3Cg fill='none' stroke='%238fa386' stroke-width='1.4'%3E%3Cpath d='M14 34v-13h6v13zM17 21v-3M17 17c-3-3 0-6 0-8 0 2 3 5 0 8z'/%3E%3Cpath d='M42 70v-13h6v13zM45 57v-3M45 53c-3-3 0-6 0-8 0 2 3 5 0 8z'/%3E%3C/g%3E%3C/svg%3E");
   display: flex; flex-direction: column; color: var(--plum); font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
@@ -29,14 +29,14 @@
 .nextdoor .eves:empty { display: none; }
 .nextdoor button { font: inherit; color: var(--plum); background: var(--cream); border: 1px solid var(--edge); border-radius: 3px; }
 .nextdoor button:disabled { opacity: 1; color: #55495f; background: rgb(255 250 240 / 0.45); border-style: dashed; }
-.nextdoor button:focus-visible, .nextdoor canvas:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
+.nextdoor button:focus-visible, .nextdoor canvas:focus-visible { outline: 3px solid var(--plum); outline-offset: 1px; }
 .nextdoor button[hidden] { display: none; }
 /* What is wanted is a note that has been pushed under the door. */
 .nextdoor .wish { flex: none; align-self: center; max-width: 100%; padding: 4px 10px; background: var(--cream); font-size: 0.86rem; line-height: 1.22; font-weight: 700; text-align: center; text-wrap: balance; box-shadow: 0 1px 3px rgb(42 28 54 / 0.4); transform: rotate(-0.4deg); }
 
 .nextdoor .eves { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
 .nextdoor .eve { flex: 1 1 0; min-height: 0; max-height: 104px; display: flex; flex-direction: column; position: relative; }
-.nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: var(--red); }
+.nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: var(--guest); }
 .nextdoor .eve b { color: var(--plum); }
 .nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--plum); }
 .nextdoor .eve.tonight canvas, .nextdoor .eve.mine canvas { box-shadow: 0 0 0 2px var(--plum); }
@@ -56,7 +56,7 @@
 .nextdoor .pinned::before { content: ''; position: absolute; top: 2px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3c96b, #a8701c 70%); box-shadow: 0 1px 1px rgb(42 28 54 / 0.5); }
 .nextdoor .pinned:nth-child(3n + 1) { transform: rotate(-0.6deg); }
 .nextdoor .pinned:nth-child(3n + 2) { transform: rotate(0.5deg); }
-.nextdoor .pinned em { font-style: normal; color: var(--red); }
+.nextdoor .pinned em { font-style: normal; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 /* Theirs hang where the player's did, and are written with another pen. */
 .nextdoor .pinned.theirs { font-style: italic; color: var(--theirs); background: #f3f6ef; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45), 0 0 0 5px var(--bare); }
 .nextdoor .pinned.new { outline: 2px dashed var(--theirs); outline-offset: 3px; }

@@ -15,7 +15,7 @@ const LAST = SPAN / STEP - 1;
 export const lookAt = (t: number) => Math.max(0, Math.min(LAST, Math.floor(t / STEP)));
 const dark = (night: Lived, t: number) => seen(night, 'lit')[lookAt(t)] === 'out';
 
-const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', guest: '#b0302a', passer: '#4b3a9c', paper: '#fffaf0' };
+const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', no: '#b0302a', guest: '#1a5234', passer: '#4b3a9c', paper: '#fffaf0' };
 
 /** Somebody who walks by, eight wide and fourteen high, with their feet at y. */
 function figure(g: CanvasRenderingContext2D, x: number, y: number, sits = false) {
@@ -31,6 +31,23 @@ function figure(g: CanvasRenderingContext2D, x: number, y: number, sits = false)
   g.lineTo(x, y - 9);
   g.lineTo(x + 3, y - 7);
   g.stroke();
+}
+
+/** Whoever comes, hanging from the upper edge, each in a shape of their own: a puff, a gust in two waves, a drop, a match. */
+function caller(g: CanvasRenderingContext2D, what: string, x: number) {
+  const shape = new Path2D();
+  if (what === 'blow') for (const [dx, y, r] of [[-3, 6, 3], [1, 4.5, 3.5], [4, 7, 2.5]] as const) { shape.moveTo(x + dx + r, y); shape.arc(x + dx, y, r, 0, 7); }
+  else if (what === 'tallow') { shape.moveTo(x, 0.5); shape.quadraticCurveTo(x + 7, 10, x, 11); shape.quadraticCurveTo(x - 7, 10, x, 0.5); }
+  else if (what === 'gale') for (const y of [3, 8]) { shape.moveTo(x - 7, y); shape.bezierCurveTo(x - 2, y - 5, x + 2, y + 5, x + 7, y); }
+  else { shape.moveTo(x - 4, 11); shape.lineTo(x + 2, 4); shape.moveTo(x + 5, 2.5); shape.arc(x + 3, 2.5, 2, 0, 7); }
+  const drawn = what === 'gale' || what === 'matches';
+  g.lineWidth = drawn ? 5 : 3;
+  g.strokeStyle = INK.light;
+  g.stroke(shape);
+  g.lineWidth = 2;
+  g.strokeStyle = g.fillStyle = INK.guest;
+  if (drawn) g.stroke(shape);
+  if (what !== 'gale') g.fill(shape);
 }
 
 const density = () => Math.min(devicePixelRatio || 1, 2);
@@ -79,12 +96,21 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   g.stroke();
   g.fillStyle = INK.hand;
   seen(n, 'hand').forEach((v, i) => { if (v === 'up') g.fillRect(x(i * STEP), tall - 4, one, 4); });
-  g.fillStyle = INK.guest;
-  seen(n, 'lent').forEach((v, i) => { if (v === 'lent') g.fillRect(x(i * STEP), 0, one, 3); });
+  // For as long as there is no match in the house the upper edge is hatched.
+  seen(n, 'lent').forEach((v, i) => {
+    if (v !== 'lent') return;
+    g.fillStyle = INK.light;
+    g.fillRect(x(i * STEP), 0, one, 5);
+    g.fillStyle = INK.guest;
+    g.fillRect(x(i * STEP), 0, one / 2, 5);
+  });
   g.fillStyle = INK.draught;
   for (const d of draughts(n)) for (let k = 0; k < d.force; k++) g.fillRect(x(d.at) - 1 - k * 3, 0, 2, 7);
-  g.fillStyle = INK.guest;
-  for (const { at: t } of e.sent) { g.beginPath(); g.moveTo(x(t) - 5, 0); g.lineTo(x(t) + 5, 0); g.lineTo(x(t), 9); g.fill(); g.fillRect(x(t) - 0.5, 0, 1, tall); }
+  for (const { what, at: t } of e.sent) {
+    g.fillStyle = INK.guest;
+    for (let y0 = 12; y0 < tall; y0 += 5) g.fillRect(x(t) - 0.5, y0, 1, 3);
+    caller(g, what, Math.max(8, Math.min(w - 8, x(t))));
+  }
 
   // Whoever passes, and what they see of it.
   const { kind, at, to } = e.goal;
@@ -106,9 +132,9 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   for (const d of rings) {
     g.beginPath();
     g.arc(x(d.at), tall - 9, 3.5, 0, 7);
-    g.fillStyle = d.no ? INK.guest : INK.paper;
+    g.fillStyle = d.no ? INK.no : INK.paper;
     g.fill();
-    g.strokeStyle = INK.guest;
+    g.strokeStyle = d.no ? INK.no : INK.wick;
     g.lineWidth = 1.5;
     g.stroke();
   }
@@ -126,7 +152,7 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     g.lineWidth = 3;
     g.strokeStyle = dark(n, t) ? INK.night : INK.light;
     g.strokeText(say, mid, y0);
-    g.fillStyle = dark(n, t) ? INK.paper : no ? INK.guest : INK.wick;
+    g.fillStyle = dark(n, t) ? INK.paper : no ? INK.no : INK.wick;
     g.fillText(say, mid, y0);
   }
   if (cursor !== undefined) {
