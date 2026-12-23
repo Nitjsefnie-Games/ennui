@@ -560,6 +560,8 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **What makes ennui** is seen where it is made: the word on the key that was pressed once more (“yes, again”) goes up to where ennui is
   counted, with how much it was. Being away makes none, and the first return after a long absence that made none says so, once.
 - **Whoever looked away** for a few minutes with the page open is told the one thing that mattered most meanwhile as soon as they stir.
+- **The lists on a card** begin with what goes with the other cards, then have the rest of the place, what is new elsewhere, and the other places as they stand at the top of the
+  page. Within each they go by the alphabet, without “the”.
 - **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.
