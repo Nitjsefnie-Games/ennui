@@ -110,6 +110,8 @@ export interface Line {
   /** What it says, if it is kept from the moment at which it has given in, and whether somebody has let it be. */
   says?: Sentence;
   off?: true;
+  /** What it forbids has been forbidden since it was first called for. */
+  on?: true;
 }
 export interface Cipher {
   tongue: Tongue;
@@ -248,7 +250,8 @@ const signFor = (s: Cipher, word: string): Sign | undefined => s.signs.find((x) 
 // ---- What is said happens.
 
 const seen = (s: Cipher, ...words: (Word | '' | undefined | false)[]) => {
-  for (const w of words) if (w && !s.seen.includes(w)) s.seen.push(w);
+  // What is made of two needs no slip.
+  for (const w of words) if (w && !w.includes('+') && !s.seen.includes(w)) s.seen.push(w);
 };
 
 /** What of the yard has changed is noticed, and called out unless it was a hand's own doing. */
@@ -352,6 +355,9 @@ const forbidden = (s: Cipher, c: Clause) => s.nails.find((n) => {
   return law && covers(law, c);
 });
 
+/** Whether a line that somebody had cut, and that has given in, forbids it. It takes no nail. */
+const barred = (s: Cipher, c: Clause): boolean => s.lines.some((i) => s.wall[i]!.on && !s.wall[i]!.off && s.wall[i]!.says!.all.some((x) => x.not && covers(x, c)));
+
 const covers = (law: Clause, c: Clause) => law.d === c.d && (law.w === '' || law.w === c.w) && (law.o === '' || law.o === c.o);
 /** Whether whoever is to see to the player's own line does so just now. */
 const minds = (s: Cipher, ctx: Ctx): boolean => s.own !== null && office(s, here(ctx), ctx.now) === 'on';
@@ -374,6 +380,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     keeps(s, ctx);
     return out('told');
   }
+  if (barred(s, c)) return out('told');
   // Such a word is first the one and then the other, and what follows on it follows on both.
   if (isMade(c.d)) {
     const came = partsOf(c.d).map((d) => happen(s, ctx, { ...c, d }, by, depth, yard).r);
@@ -390,7 +397,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
       if (c.d === 'come' ? !s.words.includes(w) : !present(s.yard, w)) continue;
       const one = { ...c, w };
       if (guards(s, ctx, one)) keeps(s, ctx);
-      else if (!forbidden(s, one)) {
+      else if (!forbidden(s, one) && !barred(s, one)) {
         apply(s.yard, one);
         all.push(w);
       }
@@ -463,9 +470,9 @@ function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number, yard: boolean) {
 function holds(s: Cipher, ctx: Ctx, c: Clause, yard: boolean) {
   for (const i of s.lines) {
     const { says, off } = s.wall[i]!;
-    if (!says || off || !covers(says.when!, c) || !says.when!.not !== !c.not) continue;
+    if (!says || off || !covers(says.when!, c)) continue;
     for (const x of says.all) {
-      if (x.not) { if (!forbidden(s, x)) nail(s, ctx, signsOf(s, [x]), 'law'); }
+      if (x.not) s.wall[i]!.on = true;
       else if (!same(x, c)) happen(s, ctx, x, 'order', 1, yard);
     }
   }
@@ -474,7 +481,7 @@ function holds(s: Cipher, ctx: Ctx, c: Clause, yard: boolean) {
 function stones(s: Cipher, ctx: Ctx, { d, o }: Clause): boolean {
   const aloud = (all: Stone[]) => {
     s.shelf = s.shelf.filter((x) => !all.includes(x));
-    for (const x of all) utter(s, ctx, x.row, 'stone');
+    for (const x of all) wishes(s, ctx, x, utter(s, ctx, x.row, 'stone', !!x.mine));
   };
   if (d === 'come' || d === '') [s.due, s.still] = [1, 0];
   else if (d === 'sleep') s.still = LAPSE;
@@ -521,7 +528,7 @@ function utter(s: Cipher, ctx: Ctx, row: readonly Sign[], by: By, wish = false):
       continue;
     }
     if (o.r === 'absent' || o.r === 'told') continue;
-    seen(s, o.w, ...(isMade(o.d) ? [] : [o.d]), o.o, o.many && 'many', o.not && 'not');
+    seen(s, o.w, o.d, o.o, o.many && 'many', o.not && 'not');
     if (o.r !== 'did' || wish) continue;
     const [k, kind] = lineOf(o);
     const d = { k, w: o.w, d: o.d, o: o.o };
@@ -803,27 +810,39 @@ function sayStone(s: Cipher, ctx: Ctx, stone: Stone, about?: string): Out[] {
   keep(s, right ? 2 : 0);
   s.temper = Math.max(0, s.temper - 1);
   const out = utter(s, ctx, stone.row, 'stone', !!stone.mine);
-  if (stone.mine) {
-    const [c] = out;
-    if (c?.r === 'did') comesTrue(s, ctx, c);
-    // It is cut once more as soon as whoever it is about is there.
-    else if (c?.r === 'absent' && isBody(c.w)) {
-      s.below.orders.push({ row: [...stone.row], mine: true, w: c.w });
-      speak(s, ctx, 'wish-waits', 12, { w: c.w });
-    }
-  }
-  if (s.coined.step === 1 && stone.row.some((x) => x.includes('+'))) Object.assign(s.coined, { step: 2, at: s.coined.time });
+  wishes(s, ctx, stone, out);
   if (!right) {
     ctx.first('failure', 'misread');
     speak(s, ctx, 'misread', 6, {}, about, () => yes({ hand: stone.row.join(' ') === stone.was && stone.hand, hard: stone.hard >= 2, meant: heard(s, stone.mind.split(' ')).row }));
   }
   return out;
 }
+/** What a hand had wished for has been said, and this is what has come of it. */
+function wishes(s: Cipher, ctx: Ctx, stone: Stone, [c]: readonly Out[]) {
+  if (!stone.mine || !c) return;
+  if (c.r === 'did') comesTrue(s, ctx, c);
+  else if (c.r === 'told') speak(s, ctx, 'wish-barred', 12);
+  // It is cut once more as soon as whoever it is about is there.
+  else if (c.r === 'absent' && isBody(c.w)) {
+    s.below.orders.push({ row: [...stone.row], mine: true, w: c.w });
+    speak(s, ctx, 'wish-waits', 12, { w: c.w });
+  }
+}
+const hasJoined = ({ row }: Stone): boolean => row.some((x) => x.includes('+'));
+/** Nobody is there to see what they have wished for, so it goes back down and is cut again when they are. */
+function takesBack(s: Cipher) {
+  const { bed } = s;
+  if (!bed?.mine) return;
+  s.below.orders.unshift({ row: bed.mind.split(' '), mine: true });
+  [s.bed, s.lying, s.ready, s.due] = [null, 0, false, SELDOM];
+}
 function keep(s: Cipher, n: number) {
   s.kept = [n, ...s.kept].slice(0, LATELY);
 }
 function clearBed(s: Cipher, ctx: Ctx) {
   const { news } = s.bed ?? {};
+  // However somebody has dealt with the first of the new words, they have seen it.
+  if (s.coined.step === 1 && s.bed && hasJoined(s.bed)) Object.assign(s.coined, { step: 2, at: s.coined.time });
   s.bed = null;
   s.lying = 0;
   s.ready = false;
@@ -831,6 +850,7 @@ function clearBed(s: Cipher, ctx: Ctx) {
 }
 
 function deliver(s: Cipher, ctx: Ctx) {
+  if (!ctx.looked || !here(ctx)) takesBack(s);
   if (s.bed && s.ready) {
     const stone = s.bed;
     clearBed(s, ctx);
@@ -895,7 +915,7 @@ function deliver(s: Cipher, ctx: Ctx) {
   if (s.words.includes('eat')) ctx.first('sense', 'whom');
   if (s.bed.hard > 0 && ctx.first('sense', 'hard')) ctx.tell('harder', 8);
   if (reading(s, s.bed.row).unread > 0) ctx.first('sense', 'unread');
-  if (s.coined.step === 1 && s.bed.mine && s.bed.row.some((x) => x.includes('+'))) ctx.tell('word-first', 14);
+  if (s.coined.step === 1 && s.bed.mine && hasJoined(s.bed)) ctx.tell('joined', 14);
   ring(s, ctx);
 }
 function ring(s: Cipher, ctx: Ctx) {
@@ -969,7 +989,7 @@ function inscribe(t: Tongue, before: readonly Habit[], cut: readonly Carved[] = 
   const signs = (words: readonly Word[]) => words.map((w) => signOf(t, w));
   const order = (when: Clause, ...all: Clause[]) => signs([...(all[0]!.w === 'me' ? [] : ['me' as const]), ...wordsOf(when, t), 'then', ...all.flatMap((c) => wordsOf(c, t))]);
   const last = (c?: Clause) => Math.max(0, ...(c ? wordsOf(c, t) : []).map((w) => STEPS.findIndex((x) => x.words.includes(w))));
-  const theirs = cut.map(({ name, when, then, also, why, n }) => { const all = [then, ...(also ? [also] : [])]; return { row: order(when, ...all), name, cut: { ...(why && { why }), ...(n && { n }) }, says: { when, all, stray: [] }, late: Math.max(last(when), last(then), last(also)) }; }).sort((a, b) => a.late - b.late).map(({ late: _, ...line }): Line => line);
+  const theirs = cut.map(({ name, when, then, also, why, n }) => { const all = [then, ...(also ? [also] : [])]; return { row: order(when, ...all), name, cut: { ...(why && { why }), ...(n && { n }) }, ...(!when.not && { says: { when, all, stray: [] } }), late: Math.max(last(when), last(then), last(also)) }; }).sort((a, b) => a.late - b.late).map(({ late: _, ...line }): Line => line);
   const rows = theirs.map((l) => l.row.join());
   const lines: Line[] = [
     ...HABITS.map(({ key, when, then }) => ({ row: order(when, then), name: before.find((h) => h.when.p === 'ember' && h.when.key === key && h.dos.some((d) => d.p === 'ember'))?.name ?? '' })),
@@ -1000,8 +1020,9 @@ function readWall(s: Cipher, ctx: Ctx) {
       // Each light on its own says what the wall would look like by it.
       if (s.time - s.hinted < WAIT) return;
       // Whoever has cut into the wall that the fire is to stay has to put somebody to bed first.
-      const guarded = moon && (guards(s, ctx, SLEEPS) || (minds(s, ctx) && !!s.own!.says.when && covers(s.own!.says.when, SLEEPS)));
-      ctx.tell(guarded ? 'guarded' : moon ? 'both' : fire ? 'smooth' : 'thumb', 9, guarded ? { w: s.own!.keeper } : {});
+      const mine = guards(s, ctx, SLEEPS) || (minds(s, ctx) && !!s.own!.says.when && covers(s.own!.says.when, SLEEPS));
+      const guarded = moon && (mine || barred(s, SLEEPS) || s.lines.some((i) => { const { says, off } = s.wall[i]!; return !!says && !off && covers(says.when!, SLEEPS); }));
+      ctx.tell(guarded ? 'guarded' : moon ? 'both' : fire ? 'smooth' : 'thumb', 9, guarded ? { w: mine ? s.own!.keeper : 'me' } : {});
       s.hinted = s.time;
       return;
     }
@@ -1120,7 +1141,13 @@ function unsaid(s: Cipher, { who = '', does = 'name', whom = 'none' }: Args, ctx
   const w = who === '@it' && !isThing(ctx.subject as Word) ? meaning(s).w : who;
   if (w === 'unread') return !s.bed ? 'it was not about anything that had a name' : lit(s.yard) ? 'you could not read whom it was about' : 'it was too dark to read whom it was about';
   const word = [w, does.replace('!', ''), whom].find((x) => (isThing(x as Word) || isDoing(x as Word)) && !signFor(s, x as Word));
-  return word ? `you had no sign for “${word}”` : 'nobody would have understood it like that';
+  return word ? `you had no sign for “${sayIt(word as Word)}”` : 'nobody would have understood it like that';
+}
+
+/** What had been asked for word for word before it was known who asks: it was a hand, or as good as one. */
+function asWished(s: Cipher): Cipher {
+  const mine = <T extends Stone | null>(x: T): T => (x?.asked === 'word' ? { ...x, mine: true } : x);
+  return { ...s, bed: mine(s.bed), below: { ...s.below, next: mine(s.below.next), orders: s.below.orders.map((x) => (x.row && !x.cross ? { ...x, mine: true as const } : x)) } };
 }
 
 export const cipher: Pastime<Cipher> = {
@@ -1128,7 +1155,7 @@ export const cipher: Pastime<Cipher> = {
   no: 7,
   name: 'Cipher',
   v: 5,
-  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...(old as Cipher), coined: noCoined() }) },
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }) },
   later: true,
 
   begin(ctx) {

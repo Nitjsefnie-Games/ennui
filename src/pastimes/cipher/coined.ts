@@ -163,7 +163,7 @@ export function comesTrue(s: Cipher, ctx: Ctx, c: Clause) {
   const others = YARD.filter((x) => x !== c.w && x !== 'fire' && up(s.yard, x));
   const by = others[ctx.roll(61, Math.max(1, others.length))];
   if (isMade(c.d)) speak(s, ctx, 'word-said', 14, { w: c.d, by: c.w });
-  else speak(s, ctx, 'true', 14, { w: c.w, d: c.d, o: c.o, ...yes({ by }) });
+  else speak(s, ctx, 'true', 14, { w: c.w, d: c.d, o: c.o, ...yes({ by, many: c.many, one: isBody(c.w) && !c.many }) });
 }
 /** What the next stone is about, while they all want to do the same. */
 export function inVogue(s: Cipher, ctx: Ctx, all: readonly Thing[]): Clause | undefined {

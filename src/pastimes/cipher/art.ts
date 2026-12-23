@@ -1,5 +1,4 @@
-import { shapeOf, type Sign } from './tongue.ts';
-import type { Single } from './tongue.ts';
+import { shapeOf, type Sign, type Single } from './tongue.ts';
 import type { Body, It } from './yard.ts';
 
 const ROUND = 'M12 4A8 8 0 1 0 12 20A8 8 0 1 0 12 4';

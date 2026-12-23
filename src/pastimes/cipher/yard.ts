@@ -1,4 +1,4 @@
-import { takesTwo, type Clause } from './tongue.ts';
+import { isMade, partsOf, takesTwo, type Clause } from './tongue.ts';
 
 /** What stands in the yard, from the left. Whoever eats without being told whom eats whatever is next to it. */
 export const YARD = ['door', 'wind', 'fire', 'tree', 'bird', 'cat', 'water', 'moon'] as const;
@@ -31,7 +31,9 @@ export function beside(y: Yard, w: Body): Body | undefined {
 }
 
 /** Does one thing to one of them. False when there was nobody to do it, or nobody to do it to. */
-export function apply(y: Yard, { w, d, o, many }: Clause): boolean {
+export function apply(y: Yard, c: Clause): boolean {
+  const { w, d, o, many } = c;
+  if (isMade(d)) return partsOf(d).map((x) => apply(y, { ...c, d: x })).includes(true);
   if (w === '' || !isBody(w)) return true;
   const it = y[w];
   if (d === 'come') {

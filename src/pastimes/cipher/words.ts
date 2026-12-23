@@ -75,12 +75,15 @@ const SEES: Readonly<Record<string, (w: string) => string>> = {
 const WORDS = 'words that there had been none for';
 const VISITS = 'times that whoever carves was up here';
 export const coinedTales: Readonly<Record<string, TaleSpec>> = {
-  true: { many: 'wishes that came true', say: [(d) => `${TRUE[String(d.d)]?.(cap(the(d.w as Thing))) ?? `${sayOut({ w: d.w, d: d.d, o: d.o, r: 'did' } as Parameters<typeof sayOut>[0])} That is what you had wished for, word for word.`}${d.by ? ` ${THINKS[String(d.by)] ?? ''}` : ''}`] },
+  true: { many: 'wishes that came true', say: [(d) => `${(d.one ? TRUE[String(d.d)] : undefined)?.(cap(the(d.w as Thing))) ?? `${sayOut({ w: d.w, d: d.d, o: d.o, ...(d.many && { many: true }), r: 'did' } as Parameters<typeof sayOut>[0])} That is what you had wished for, word for word.`}${d.by ? ` ${THINKS[String(d.by)] ?? ''}` : ''}`] },
   'wish-waits': { many: 'wishes that had to wait', say: [
     (d) => `It was what you had wished for, and ${the(d.w as Thing)} is not here. Down there they have heard that nobody came, and are cutting it once more, for later.`,
     (d) => `They have waited for ${the(d.w as Thing)}, all of them, and it was very quiet. The stone goes back down. It will keep.`,
   ] },
-  'word-first': { many: WORDS, say: [
+  'wish-barred': { many: 'wishes that there was an order against', say: [
+    () => 'It was what you had wished for, and nobody has moved. There is an order against that here, and it is yours. They have looked at you, the one half of them and then the other.',
+  ] },
+  joined: { many: WORDS, say: [
     () => 'There is a sign on this stone that is not one. It is two, and the one lies on top of the other. Either the chisel has slipped down there, or somebody has thought of something.',
   ] },
   'word-said': { many: WORDS, say: [

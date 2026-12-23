@@ -42,8 +42,7 @@ export interface Below {
   /** Until when whoever carves has something to get over, and so much of it is too much. */
   busy: number;
 }
-/** `cross` is one that nobody has asked for: it is what comes of asking for the same all the time. */
-/** `mine` is one that a hand has asked for: it comes when somebody is there, and once whoever it is about is. */
+/** `cross` is one that nobody has asked for: it is what comes of asking for the same all the time. `mine` is one that a hand has asked for: it comes when somebody is there, and once whoever it is about is. */
 export interface Order { row?: Sign[]; hand?: Hand; cross?: true; mine?: true; w?: Body }
 export const noBelow = (): Below => ({ ear: false, small: 0, crack: 0, by: '', lamp: '', been: 0, down: false, pile: [], lines: [], next: null, wish: null, about: '', orders: [], last: '', same: 0, at: -1, busy: 0 });
 
@@ -250,7 +249,7 @@ export const belowDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
       const { below } = s;
       const h = ctx.habits.find((x) => x.id === idOf(habit))!;
       const { why, n } = pileOf(ctx.habits).top.find((x) => x.h === h) ?? {};
-      const line: Carved = { id: h.id, name: h.name, ...inFewWords(h), ...(why && { why }), ...(n && { n }) };
+      const line: Carved = { id: h.id, name: h.name, at: ctx.now, ...inFewWords(h), ...(why && { why }), ...(n && { n }) };
       const again = below.lines.some((x) => sameWords(x, line));
       below.lines.push(line);
       ctx.first('rule', 'carved');
