@@ -87,8 +87,9 @@ two minutes, so that a night away is a dozen generations and not fifty.
   home with the dead one listens at the door, and so does the one who could not stand them.
   - The page of an evening shows those who are there round the light, and behind it those there is something to tell of. Whoever is chosen of either is said to be
     what they are, what would be lost with it, and who will be listening, before anything is paid.
-  - No temper is best. Of two who have the same, neither can stand the other, and whoever was the last to count takes that along. In eight villages, a year after the
-    same telling, those that did best by it were told about somebody of six different tempers, and what was best in one did harm in another.
+  - No temper is best. Of two who have the same, neither can stand the other, and whoever was the last to count takes that along. In eight simulated villages, each lived on
+    for a year in ten futures, a different temper did best in nearly each, and what was best in one came to nothing in the next. That somebody who asks why was told about
+    somebody who threw nothing away did one of them as much good as three more people, and another as much harm as one fewer.
   - They ask once in a season, and in winter once more if they were answered. Nothing comes of saying nothing. Anybody can be told about anybody at any time.
   - **Whoever was told about is remembered.** Six of the dead have a name left, and up to three of them are those last told about. The others give way to whoever dies next.
   - A habit can do it: *when someone dies, tell a child of theirs about the one it is about*, *when something is forgotten, tell the youngest about somebody who threw
