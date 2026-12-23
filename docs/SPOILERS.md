@@ -219,6 +219,17 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **What goes wrong:** hunger (the oldest go without unless somebody says otherwise, which is said once in a life, on the day before the first of them does), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
   stubborn one can be moved once, and says when touched whether that has been. After it no place lights up for them.
+- **What comes to an end slowly is said in time,** aloud on the day it begins, and on the page for as long as it is so, under the weather, where a press leads to the place or the person it is about.
+  - *Nobody has a child any more.* Couples have children only while there is grain for more than a day and a half for everybody, and that is so on less than half of all days. So it is said when it matters: no child for three days, too little bread for one, and a third of them
+    with hardly more than a week left. The telling names the reason (the snow, an empty Field, no grain at all, everybody going without, and out of whose habit), and a rarer one is for a village with bread enough in which no two go home together. It comes every seven or eight minutes in a village that nobody tends, mostly while all of them are
+    there still. A habit can wait for it (*when nobody has a child any more*), ask for *the days since the last child*, and is tried by the births.
+  - In 41 such moments a village left alone had three children in the year after it. Where a hand sent people to the Field, and again in spring, it had six, and with a habit that calls one each from five other places to the Field it had five. One person more changes next to nothing.
+  - *The last who knows something* is told of from two weeks before the end, each of them in turn and loudest where nobody is learning it, and once only where it would hardly be missed. On the page it stands for five days at most, and only while nobody is learning it, somebody there could, and it would be missed: a place there is for
+    nothing without it, or no Hill keeps it and nobody has ever found it again. Over two old saves that is on one look in five. For those days a sign stands beside their head as well, also when something else is said below, and whoever touches them reads all of it at any time.
+  - *One thing at a time* stands there: what is lacking and the missing children before the last who knows something, and that before the soil.
+  - *The soil* is spoken of when it falls below good with more hands in it than it can bear, long before it is grey (*when the field begins to give less*).
+- **Whose doing it is** is found out and not guessed: when something is lacking the last three to six minutes are lived again without each habit that took anybody or anything from there, and only those are named without which it would not be lacking, or several together where it takes
+  all of them. Of 107 shortages in four old saves that had habits named for them before, 36 would have been averted without those habits. Whoever leaves the Field in the snow is not missed there before spring.
 - **Faith** makes a commandment out of what you did most: the busiest place is holy one day in six.
 - **How well it does** goes by who is there and who is up and stands somewhere, by grain and wood for a winter for each of them, by the places
   where somebody does what they are for, and by what is known. Strangers come at night until there are as many as before, so the number of
@@ -832,9 +843,9 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   hand in it: ‘When something is forgotten’, ‘When someone has a week left’ and ‘When the last who knows something grows old’.” Each is called by what it waits for, which is what makes it look
   good, or by its name where another one waits for the same, and opens where it can be rewritten, with whom it took from where and when.
   - Of more than three the others are counted, those that took most of what is missing come first, and only what is missing still counts. One that is rewritten or rests is no longer named, and one
-    alone never is. It goes when it is no longer so. What was well for less than six days is no news when it comes back: the caption of the place is lit all the same, and whoever presses its name reads it.
+    alone is as soon as it would not be so without it. It goes when it is no longer so. What was well for less than six days is no news when it comes back: the caption of the place is lit all the same, and whoever presses its name reads it.
   - It says what is so and not what to do: to change one of them, to write another one that fills the Field, or to let them go hungry.
-  - In thirteen saved villages, each looked at for two hours, it was said for between a tenth and a half of the time, ten times or so, mostly between the first snow and the first harvest, with two to five habits in it. At the table, on the
+  - In ten saved villages, each looked at for an hour, something was lacking for four to seven tenths of the time, and habits were named for it for between a thirtieth and a half of the hour, one to four of them. At the table, on the
     shore and at the board habits never brought such a thing about in the hours that were tried: there one habit does the harm, and the tale names it.
 - **Before it is paid for,** a habit on offer names what it would do and shows its cards, and one that could do nothing as things stand
   says so. Other words can be tried on it, and on a blank one, for nothing and for as long as anybody likes. What can be learnt by that is free, and what works is not: only the button that keeps it takes ennui, and says how much. Whoever leaves it as it was

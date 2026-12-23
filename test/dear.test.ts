@@ -25,7 +25,7 @@ const watch = (life: Life, seconds: number, at = 'hamlet') => {
   return life;
 };
 const person = (id: number, trait: Trait, at: Place | '', more: Partial<Person> = {}): Person => ({
-  id, name: `P${id}`, trait, at, born: 90, till: 160, since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, ...more,
+  id, name: `P${id}`, trait, at, born: 90, till: 160, since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0, by: 0, dugTill: -1, leftBy: 0, warned: false, ...more,
 });
 
 /** A village of which the whole matter can be heard, by somebody without a habit. */

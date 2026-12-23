@@ -1,4 +1,4 @@
-import { CRAFT_SAY, crafts, grown, PLACE_SAY, type Hamlet, type Person } from './rules.ts';
+import { CRAFT_SAY, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
 export interface Said {
@@ -13,6 +13,14 @@ export const HATES = '×';
 /** The ground under whoever a hand has put there. */
 export const GROUND = '_';
 
+/** That somebody is the last to know something and has not long left, and whether anybody is learning it from them. */
+export function lasts(s: Hamlet, p: Person): string | undefined {
+  const last = fading(s, (x) => x === p, true);
+  if (!last) return undefined;
+  const taught = s.people.some((x) => { const lesson = learning(s, x); return lesson?.from === p.name && lesson.what === last.craft; });
+  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}${taught ? '. Somebody beside them is learning it' : '. Nobody is learning it, and whoever stood beside them for long enough would'}.`;
+}
+
 /** What hangs beside somebody's head, and what it is. `news` is what was signalled about them just now. */
 export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
   const name = (id: number) => s.people.find((x) => x.id === id)?.name;
@@ -25,14 +33,12 @@ export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
     case 'wish': return p.at === p.wish ? undefined : { mark: '?', says: `Would like ${PLACE_SAY[p.wish]}.` };
     case 'quarrel': return { mark: HATES, says: name(p.hate) ? `Cannot stand ${name(p.hate)}.` : 'Has fallen out with somebody.' };
     case 'ending': return { mark: '…', says: p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.` };
-    case 'last': {
-      const alone = crafts(p.knows).find((c) => s.people.every((x) => x === p || !crafts(x.knows).includes(c)));
-      return alone && { mark: '…', says: `Is getting old, and nobody else knows ${CRAFT_SAY[alone]}.` };
-    }
     case 'asked': {
       const of = s.asks.who === p.id && s.dead.find((d) => d.id === s.asks.of);
       return of ? { mark: ASKS, says: `Has asked what ${of.name} was like.` } : undefined;
     }
   }
-  return undefined;
+  // Whoever takes something along that would be missed can be told from the others while it is time to learn it, also when something else is said below.
+  const says = (news === 'last' || urgent(s, p)) && lasts(s, p);
+  return says ? { mark: '…', says } : undefined;
 }

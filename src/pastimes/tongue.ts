@@ -89,7 +89,7 @@ export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
    * Tells it in words that have not been heard for a while, or has it only counted. Gives back what is needed to read it again. `more` is what else is so at this moment, and
    * is only worked out for somebody who is there: of a night it is told in general words.
    */
-  function tell(s: S, ctx: Ctx, kind: string, w: number, d: TaleData = {}, about?: string, more?: () => TaleData): { d: TaleData; way?: number } {
+  function tell(s: S, ctx: Ctx, kind: string, w: number, d: TaleData = {}, about?: string | number, more?: () => TaleData): { d: TaleData; way?: number } {
     const { all, many, some, after } = TALES.get(kind)!;
     // It has one way of being told, and is no everyday thing.
     if (all.length < 2 && !many) {
