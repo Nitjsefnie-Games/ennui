@@ -1,6 +1,7 @@
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
+import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { double, emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
@@ -125,8 +126,11 @@ export const skirmishView: View = {
     const facing = h('div', { class: 'facing' });
     const nights = h('div', { class: 'nights', role: 'group', 'aria-label': 'Stand as you once did' });
     const flags = h('div', { class: 'flags', role: 'group', 'aria-label': 'Every band, as it last came' });
-    const side = h('div', { class: 'side' }, flags, thread, card, facing, nights);
-    stage.append(h('div', { class: 'frame' }, cloth), side);
+    const side = h('div', { class: 'side' }, card, facing, nights);
+    /** A list of words that is open hangs out of it, and is not to be cut off. */
+    const below = () => side.querySelectorAll('.clause, .nights:not([hidden])');
+    const overSide = beyond(side, below, () => (asking === '' ? below() : []));
+    stage.append(h('div', { class: 'frame' }, cloth), flags, thread, overSide.el);
 
     let last: Life | undefined;
     let scene: Scene | undefined;
@@ -199,7 +203,7 @@ export const skirmishView: View = {
 
     /** As long as an old visit is open and somebody is at it, nobody comes. */
     const plan = () => host.deed('plan', { of: pinned ?? '' });
-    for (const el of [cloth, side]) for (const sign of ['pointerdown', 'keydown', 'input'])
+    for (const el of [cloth, flags, thread, side]) for (const sign of ['pointerdown', 'keydown', 'input'])
       el.addEventListener(sign, () => { if (pinned && now().hand - host.life().now < HOLD) plan(); });
 
     const pick = (i: number) => {
@@ -429,16 +433,15 @@ export const skirmishView: View = {
       parts = mine;
       const list = card.querySelector<HTMLElement>('.choices');
       if (list) {
-        // Both cards stay in sight: it goes over the thread, or under the card where that is too little, and only then over the cloth.
+        // Both cards stay in sight: it goes over the thread, or under the card where that is too little, and only then over the cloth. On a low screen it hangs from the card.
         const short = matchMedia(SHORT).matches;
         if (matchMedia(NARROW).matches && list.offsetHeight > 110) list.classList.add('long');
-        const under = card.querySelector<HTMLElement>('.says')!;
-        const top = under.offsetTop + under.offsetHeight;
-        const fits = !short && !list.classList.contains('long') && list.offsetHeight > thread.offsetHeight + 6 && list.offsetHeight <= innerHeight - card.getBoundingClientRect().top - top;
-        list.style.top = `${fits ? top : -list.offsetHeight}px`;
-        if (short) side.scrollTop = 0;
+        const foot = Math.min(card.querySelector('.says')!.getBoundingClientRect().bottom, side.getBoundingClientRect().bottom);
+        const under = list.offsetHeight <= innerHeight - foot && (short || (!list.classList.contains('long') && list.offsetHeight > thread.offsetHeight + 6));
+        list.style.top = `${(under ? foot : card.getBoundingClientRect().top - list.offsetHeight) - list.offsetParent!.getBoundingClientRect().top}px`;
       }
       if (focus) card.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
+      overSide.look();
     }
 
     /** Every band is a question about how they stand now. */
