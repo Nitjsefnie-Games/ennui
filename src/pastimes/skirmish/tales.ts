@@ -3,7 +3,8 @@ import { from, has, is, serial, when } from '../tongue.ts';
 import type { Skirmish } from './rules.ts';
 
 const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c.toUpperCase());
-const theirGoat = (d: TaleData): string => (d.goat ? ` The goat is with the ones with ${d.goat}.` : '');
+/** Where the goat is, if it is theirs, in words that belong to one telling. */
+const goatAt = (d: TaleData, say: (banner: string) => string): string => (d.goat ? ` ${say(String(d.goat))}` : '');
 
 export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   'kept-hat': { say: [() => 'Somebody is sitting by the wall already, in a hat of yours. They have come round to your side, some time ago.'] },
@@ -41,11 +42,11 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ] },
   across: { say: [() => 'It is five steps from their light to yours. Nobody here has ever counted them from this side.'] },
   morning: { many: 'times you were told what you had missed', say: [
-    (d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${theirGoat(d)}`,
-    is('lost', 'never', (d) => `They came ${d.all} while you were away, and got nothing for it. Yours are sitting there as if it had been no trouble, and have stayed up to be asked.${theirGoat(d)}`),
-    is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without. Yours would like to talk about something else.${theirGoat(d)}`),
-    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing, and yours tell you about that at some length. They got in ${d.lost}, and about that it is all rather short.${theirGoat(d)}`),
-    when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}. It is not signed.${theirGoat(d)}`),
+    (d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${goatAt(d, (b) => `The goat is with the ones with ${b}.`)}`,
+    is('lost', 'never', (d) => `They came ${d.all} while you were away, and got nothing for it. Yours are sitting there as if it had been no trouble, and have stayed up to be asked.${goatAt(d, (b) => `The goat had gone along with the ones with ${b} by then.`)}`),
+    is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without. Yours would like to talk about something else.${goatAt(d, (b) => `One can hear the goat, from where the ones with ${b} live.`)}`),
+    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing, and yours tell you about that at some length. They got in ${d.lost}, and about that it is all rather short.${goatAt(d, (b) => `And the ones with ${b} have the goat.`)}`),
+    when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}. It is not signed.${goatAt(d, (b) => `Under “goat” it only says: ${b}.`)}`),
   ] },
   nobody: { many: 'walks home in the dark', say: [
     () => 'They sent every one of you home. It was done quite kindly. You remember how it is done.',
@@ -106,7 +107,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `The ones with ${d.banner} have brought somebody along who waves. It is a cousin. It has been told to shove, and keeps forgetting.`,
     (d) => `There is one more now with ${d.banner}. Nothing that they knew was enough, so they have asked the family.`,
     from(3, (d) => `Another cousin has come along with ${d.banner}. Somewhere out there is an aunt with nobody left to cook for.`),
-    from(6, (d) => `There is one more again with ${d.banner}. They have had to introduce the cousins to each other.`),
+    from(6, (d) => `There is one more now with ${d.banner}, a cousin. Out there somebody could put together a whole band of nothing else.`),
   ] },
   careless: { many: 'bands grown careless', say: [
     (d) => `The ones with ${d.banner} have won so often that they have stopped trying.`,
@@ -118,7 +119,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     from(8, (d) => `Two wins, and the ones with ${d.banner} stand about like people waiting for a cake.`),
   ] },
   leave: { many: 'things given up again', say: [
-    (d) => `The ones with ${d.banner} have won so often that they have stopped trying. They have left ${d.things} by the wall. There was nowhere to put it.`,
+    (d) => `The ones with ${d.banner} win so often that it has begun to bore them. They have left ${d.things} by the wall. At home there was no room.`,
     (d) => `The ones with ${d.banner} have given up ${d.things}, and nobody had even asked. It was never about that, they say.`,
     is('thing', 'shoes', (d) => `The left shoes are standing by the wall, in pairs. The ones with ${d.banner} have done what they could with them.`),
     is('thing', 'soup', (d) => `The pot is by the wall again. The ones with ${d.banner} have washed it, and have put something in it, and nobody likes to ask.`),
@@ -154,7 +155,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     from(4, () => 'They have all been shown out. By now nobody has to be told where out is.'),
   ] },
   back: { many: 'things won back', say: [
-    (d) => `They dropped ${d.things} on the way out. Everybody pretends not to have missed them.`,
+    (d) => `They dropped ${d.things} on the way out. Everybody pretends not to have noticed that anything was missing.`,
     (d) => `You have ${d.things} again. One of theirs has gone home with both arms held out in front of it, as if it were still carrying something.`,
     is('thing', 'shoes', () => 'The left shoes are back. Yours are working out which of them is whose. It does not help that they are all left.'),
     is('thing', 'soup', () => 'They had to put the soup down in order to run. Nothing was spilt. One has to give them that.'),
@@ -185,7 +186,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `Somebody with ${d.banner} walked up to the candle, bent down and blew. It said good night.`,
     () => 'One of them simply walked past everybody. Nobody had been told to mind.',
     () => 'Somebody came in, put the candle out and left again. They had wiped their feet.',
-    (d) => `The ones with ${d.banner} have been, and have put the candle out. They closed the door behind them.`,
+    has('shut', (d) => `The ones with ${d.banner} have been, and have put the candle out. They closed the door behind them.`),
     () => 'One of them walked in, and blew, and stood there for a while in the dark as if there ought to be more to it.',
     () => 'It got to the candle, and looked back to see whether anybody was watching. Then it blew.',
     has('row', (d) => `The ones with ${d.banner} have put the candle out again. They knew where it was.`),
@@ -227,7 +228,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ] },
   rolled: { bad: true, many: 'people rolled into the candle', say: [
     (d) => `${d.who} was lying down at the time, and was rolled into the candle like a carpet.`,
-    (d) => `${d.who} had lain down so that nobody could get past, and nobody did. They rolled ${d.mid ?? d.who} along in front of them, as far as the candle.`,
+    has('low', (d) => `${d.who} had lain down so that nobody could get past, and nobody did. They rolled ${d.mid ?? d.who} along in front of them, as far as the candle.`),
     from(3, (d) => `${d.who} was rolled into the candle. They did it like people who have moved house before.`),
   ] },
   shot: { bad: true, many: 'candles hit by a shoe', say: [
@@ -255,7 +256,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
       () => 'They lit the candle again, and this time all of them warmed their hands, and yours moved up.',
       () => 'The candle was out, and then it was lit, and they all stood round it, theirs and yours. Afterwards nobody could say who had been visiting whom.',
     ),
-    () => 'They wanted to light the candle again, and had come without a match. One of yours has lent them one.',
+    when((d) => d.as !== 'match', () => 'They wanted to light the candle again, and had come without a match. One of yours has lent them one.'),
     from(8, () => 'They have lit it again. It burns a little better every time they do that, and nobody likes to mention it.'),
     from(16, () => 'Somebody has trimmed the wick as well, before lighting it. It was one of theirs. It could not watch any longer.'),
   ] },
@@ -298,8 +299,8 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   ] },
   card: { many: 'cards read', say: [
     (d) => `Somebody stood close enough to read the card of the one who started ${d.where}. It asks whether ${d.word}.`,
-    (d) => `One of yours got up again right beside the one who started ${d.where}, and has read its card on the way. It asks whether ${d.word}.`,
-    (d) => `The card of the one who started ${d.where} has been read, from below. It asks whether ${d.word}.`,
+    (d) => `One of yours has come away from it with something to tell. The one who started ${d.where} asks whether ${d.word}.`,
+    (d) => `The one who started ${d.where} has a card pinned on as well, and has let itself be read. It asks whether ${d.word}.`,
   ] },
   'word-shove': { say: [() => 'So that is shoving. It is not difficult, once somebody has done it to you.'] },
   'word-step': { say: [() => 'They walk. One foot, and then they do it again. It had not occurred to anybody here.'] },

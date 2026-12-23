@@ -24,13 +24,12 @@ export const from = (n: number, say: Say): Telling => when((_, { nth }) => nth >
 export const either = (temper: string, say: (x: string, y: string, d: TaleData) => string): Telling =>
   when(({ ta, tb }) => ta === temper || tb === temper, (d) => (d.ta === temper ? say(String(d.a), String(d.b), d) : say(String(d.b), String(d.a), d)));
 export const once = (telling: Telling): Telling => Object.assign((d: TaleData) => telling(d), { fits: telling.fits ?? (() => true), once: true as const });
-/** A story in instalments: each of them for one time in a life, to somebody who is there and has heard the one before it. */
+/** For one time in a life, to somebody who is there and has heard this other one, of whatever kind that is. */
+export const after = (first: Telling | undefined, say: Say): Telling => Object.assign(once(when((_, { here }) => here, say)), first && { after: first });
+/** A story in instalments. */
 export function serial(...parts: readonly Say[]): Telling[] {
   const all: Telling[] = [];
-  for (const say of parts) {
-    const after = all.at(-1);
-    all.push(Object.assign(once(when((_, { here }) => here, say)), after && { after }));
-  }
+  for (const say of parts) all.push(after(all.at(-1), say));
   return all;
 }
 
@@ -67,12 +66,14 @@ interface Manner<S> {
 }
 export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
   /** All that can be told, with whether any of it is only so on some occasions, and which of them has to have been heard before each. */
-  const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean; after: readonly number[] }>();
+  const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean; after: readonly (readonly [kind: string, way: number] | undefined)[] }>();
   /** Takes note of all the tales there are. One from an older save says nothing of what else was so then, and is told in words that are always true. */
   function told(tales: Readonly<Record<string, TaleSpec<S>>>): Record<string, TaleSpec<S>> {
+    const kinds = Object.entries(tales).map(([kind, { say }]) => [kind, say as readonly Telling[]] as const);
+    const where = (x: Telling) => { const [kind, all] = kinds.find(([, all]) => all.includes(x))!; return [kind, all.indexOf(x)] as const; };
     for (const [kind, { say, many }] of Object.entries(tales)) {
       const all = say as readonly Telling[];
-      TALES.set(kind, { all, many: !!many, some: all.some((x) => x.fits), after: all.map((x) => (x.after ? all.indexOf(x.after) : -1)) });
+      TALES.set(kind, { all, many: !!many, some: all.some((x) => x.fits), after: all.map((x) => x.after && where(x.after)) });
     }
     return Object.fromEntries(Object.entries(tales).map(([kind, tale]) => {
       const all = tale.say as readonly Telling[];
@@ -116,8 +117,9 @@ export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
       const i = (n + ctx.again * 5) % all.length;
       const x = all[i]!;
       const at = heard[i + 2]!;
+      const first = after[i];
       if (at > last) last = at;
-      if ((x.once && at >= 0) || (after[i]! >= 0 && heard[after[i]! + 2]! < 0) || (x.fits && !x.fits(d, before))) continue;
+      if ((x.once && at >= 0) || (first && (voice.told[first[0]]?.[first[1] + 2] ?? -1) < 0) || (x.fits && !x.fits(d, before))) continue;
       if (at < age) [oldest, age] = [i, at];
       if (at >= 0 && now - at < HOUR) continue;
       const order = (!!x.fits === here ? 0 : HOUR * 1e6) + at;

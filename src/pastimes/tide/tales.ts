@@ -1,8 +1,15 @@
 import type { TaleSpec } from '../../core/types.ts';
-import { from, has, is, serial, when } from '../tongue.ts';
+import { after, from, has, is, serial, when } from '../tongue.ts';
 import type { Tide } from './rules.ts';
 
 const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
+
+/** There is weather in the hills, and somebody who keeps hens. What becomes of that comes down the river. */
+const hens = serial(
+  () => 'Somebody up in the hills is bringing in the hens. It is raining there.',
+  () => 'They have built a new hen house in the hills. It has begun to rain on it.',
+  () => 'Rain again, up there. They have tied the hen house to a tree.',
+);
 
 /** The words for everything that happens on the shore. */
 export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
@@ -38,21 +45,18 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     () => 'Dark up there over the hills. There will be more river than usual, shortly.',
     has('choked', () => 'There is rain over the hills, and down here the river has nowhere to put it.'),
     has('beaver', () => 'It has begun to rain up there. The beaver can hear it from here, and will not get any sleep.'),
-    has('swan', () => 'The swan has looked up at the hills, where it is raining, and then at you, and has moved the egg to the middle.'),
+    has('egg', () => 'The swan has looked up at the hills, where it is raining, and then at you, and has moved the egg to the middle.'),
     has('thin', () => 'Rain in the hills, at last. The river has been doing without, and has mentioned it.'),
     has('broad', () => 'The river had enough as it was. Now it is raining in the hills as well, and it does not like to refuse.'),
     has('hut', (d) => `It is raining in the hills, and not here. ${d.hut} has hung the coat outside, for once.`),
     has('empty', () => 'The bucket is empty, the banks are as high as they are, and over the hills it has begun to rain.'),
-    ...serial(
-      () => 'Somebody up in the hills is bringing in the hens. It is raining there.',
-      () => 'They have built a new hen house in the hills. It has begun to rain on it.',
-      () => 'Rain again, up there. They have tied the hen house to a tree.',
-    ),
+    ...hens,
     () => 'The clouds have sat down on the hills. They are heavy, and in no hurry, and it all comes this way in the end.',
   ] },
   spate: { many: 'floods', say: [
     () => 'High water. Somewhere up there, somebody is missing a hen house.',
     () => 'The river has had news from upstream and has come to tell everyone at once.',
+    after(hens.at(-1), () => 'High water, and on it a hen house, tied to a tree. They have both come.'),
     has('choked', () => 'The river has come down twice its size, and has found the way shut. It has sat down in front of it. It is getting up now.'),
     has('beaver', () => 'High water. The beaver has gone out to it with one reed.'),
     has('eel', () => 'The river is twice as fast as it was. The eel is swimming as hard as it can, and has been beside the same stone since the clouds came.'),
@@ -62,7 +66,6 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
       () => 'The river comes down brown and twice its size, carrying a fence.',
       () => 'High water, and in it the gate that went with the fence. It is shut.',
       () => 'The river has brought the post that the gate used to hang on. Somebody up there must have a view by now.',
-      () => 'High water, and on it a hen house, tied to a tree. They have both come.',
     ),
   ] },
   broke: { many: 'banks gone', bad: true, say: [
@@ -253,7 +256,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
   ] },
   'back-folk': { many: 'coats in the hut', say: [
     (d) => `${d.who} has moved into the hut. There was a coat in it already. Now there are two.`,
-    (d) => `The hut has somebody in it again. It is ${d.who}, who was told that it is dry.`,
+    (d) => `The hut has somebody in it again. ${d.who} was told that it is dry.`,
     when((d) => !!d.self && d.why === 'drowned', (d) => `${d.who} is back in the hut, and says that it was never really wet. It was only wetter than usual.`),
     when((d) => !d.self && d.why === 'drowned', (d) => `${d.who} has the hut now. Whoever had it before has told them all about the view.`),
     is('why', 'died', (d) => `${d.who} has moved in out there, and has asked whose coat that is. They have been told that it comes with the hut.`),
@@ -262,7 +265,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     () => 'There is a swan on the island again. It has not forgotten last time, and has decided to hold it against the water.',
     () => 'The swan is back and sitting. Nobody is to say anything.',
     when((d) => d.why === 'drowned' && !!d.higher, () => 'The swan has come back to more island than there was. It has noticed that. It will not be saying so.'),
-    when((d) => d.why === 'drowned' && !!d.low, () => 'The island is no higher than it was, and the swan is on it again. It has looked at the edge, and at you, and has sat down slowly.'),
+    when((d) => d.why === 'drowned' && !!d.low && !!d.same, () => 'The island is no higher than it was, and the swan is on it again. It has looked at the edge, and at you, and has sat down slowly.'),
     when((d) => d.why === 'done', () => 'The swan has come to begin another. The last one is at sea, and does not write.'),
     when((d) => d.why === 'done' && !!d.same, () => 'The swan has taken the same island as before. It knows which side the draught comes from, and has sat down there on purpose.'),
     when((d) => Number(d.drowned) >= 2, () => 'The swan is sitting again. It has stopped unpacking.'),
@@ -367,7 +370,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     () => 'The beaver has been building again. It has put its foot on it, and looked at you.',
     has('hand', () => 'You had only just dug that. The beaver waited until you were done, and has shut it. It was quite polite about it.'),
     has('habit', () => 'Your habit digs it open, and the beaver shuts it. They have never met. Each of them puts it down to the weather.'),
-    has('choked', () => 'The beaver has stopped the river altogether. It is quiet now, and the beaver does not know what to do with its evening.'),
+    has('choked', () => 'The river had stopped already, and the beaver has built all the same. It would not have slept otherwise.'),
     when((d, { since }) => !!d.same && since <= 1, () => 'There is a dam in the same place as last time. The river had got through there, and neither of them has referred to it.'),
     when((d, { since }) => !!d.over && since <= 1, () => 'The river had found a way round the last dam. The beaver has walked along beside it, and has built there as well.'),
     has('few', () => 'The beaver has counted the reeds that are left after this dam. It did not take long.'),
@@ -396,16 +399,16 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     from(2, (d) => `There is water in the hut again. ${d.who} had been told about that, and had put everything on the table. Then the table left.`),
   ] },
   drowned: { many: 'nests under water', bad: true, say: [
-    () => 'The water went over the nest. The swan carried the egg off through it, on its back, and did not look at you, which was worse.',
+    when((d) => !d.hatched, () => 'The water went over the nest. The swan carried the egg off through it, on its back, and did not look at you, which was worse.'),
     () => 'The island is not an island at this height. The swan had thought you were seeing to that.',
     has('hatched', () => 'The water has gone over the nest with the young one in it, which had been saying so for some time.'),
     has('nearly', () => 'One more tide, and it would have hatched. The nest is under water, and the swan has asked everybody whether they knew that, one by one.'),
-    has('soon', () => 'The swan had hardly sat down. The sea had only been waiting for somebody to go over.'),
+    has('soon', () => 'The swan had hardly sat down. The water had only been waiting for somebody to go over.'),
     has('big', () => 'It was one of the large tides, and it went over the nest. They come every seventh time. The swan cannot count, and had thought that you could.'),
-    has('river', () => 'The river came down high, and over the nest. The swan has the egg under one wing, and under the other a piece of somebody’s fence.'),
-    when((d) => Number(d.times) >= 1, () => 'The nest has gone under again. The swan was standing beside it already, with the egg on its back. It has become quite quick.'),
+    when((d) => !!d.river && !d.hatched, () => 'The river came down high, and over the nest. The swan has the egg under one wing, and under the other a piece of somebody’s fence.'),
+    when((d) => Number(d.times) >= 1 && !d.hatched, () => 'The nest has gone under again. The swan was standing beside it already, with the egg on its back. It has become quite quick.'),
     when((d) => Number(d.times) >= 3, () => 'The water has gone over the nest. The swan got up a little before, as one does for somebody who wants to get past.'),
-    when((d) => Number(d.times) >= 5, () => 'That egg has been out to sea again, nest and all. It has now seen more of it than most people who live on it.'),
+    when((d) => Number(d.times) >= 5 && !d.hatched, () => 'That egg has been out to sea again, nest and all. It has now seen more of it than most people who live on it.'),
   ] },
   hatched: { many: 'cygnets, grey and furious', say: [
     () => 'The egg has opened. What was in it is grey, damp and already angry with you.',
@@ -467,7 +470,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
   again: { many: 'visitors who had been before', say: [
     (d) => `${d.what}, again. It appears that something was left undiscussed.`,
     (d) => `${d.what} once more, looking as if you were the one who had been away. Which is fair.`,
-    (d) => `You know this one. ${d.what}. It has not changed. It has come to see whether you have.`,
+    (d) => `${d.what}, for the second time or the third. Nobody has said what is supposed to be different now.`,
     is('key', 'whale sit', () => 'The large one is lying there again. It had not finished about its mother.'),
     is('key', 'whale trench', () => 'The large one is lying there again. It was very pleased with the trench, and has told others where one gets that done.'),
     is('key', 'boat moor', () => 'There is a boat again, with nobody in it. You kept the last one, and that has got about.'),

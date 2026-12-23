@@ -316,7 +316,7 @@ const clear = (s: Tide, way: readonly number[], depth: number) =>
   way.every((i) => i < W || i >= SEA || s.water[i]! >= depth) && way.filter((i) => s.reeds[i]! >= 6).length < 5;
 /** Where on the shore, for somebody who has only words. */
 const about = (i: number) => (row(i) < 5 ? 'up by the hills' : row(i) < 10 ? 'half way down' : 'down by the sea');
-const FEW = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+export const FEW = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
 /** The cell it would choose, or where the trouble is and what that trouble is. */
 interface Look {
   at: number;
@@ -493,8 +493,8 @@ function goes(s: Tide, ctx: Ctx, kind: Kind, why: so.Why, known = false) {
   if (!d) return;
   delete s.folk[kind];
   s.away[kind] = tideNo(s);
-  const n = s.past[kind]?.n;
-  s.past[kind] = { why, hand: ctx.habit === 0 && BY_HAND.includes(why), at: d.at, high: s.ground[d.at]!, id: d.id, n: { ...n, [why]: (n?.[why] ?? 0) + 1 } };
+  const { n, drills = 0 } = s.past[kind] ?? {};
+  s.past[kind] = { why, hand: ctx.habit === 0 && BY_HAND.includes(why), at: d.at, high: s.ground[d.at]!, id: d.id, drills: drills + Number(ctx.habit > 0), n: { ...n, [why]: (n?.[why] ?? 0) + 1 } };
   if (kind === 'otter' && s.raft !== '') {
     // It has no pockets. What it had turns up in the mud again.
     s.found = s.found.filter((x) => x !== s.raft);
@@ -916,7 +916,7 @@ function ebb(s: Tide, ctx: Ctx) {
   const choked = way.some((x) => x >= W && x < SEA && s.water[x]! === 0);
   if (choked && s.story > 1 && !s.choked) {
     ctx.first('failure', 'choked');
-    tell(s, ctx, 'choked', 6, {}, 'turn', () => ({ ...so.others(s), ...(used(s) && { used: 1 }) }));
+    tell(s, ctx, 'choked', 6, {}, 'turn', () => ({ ...so.others(s), ...(used(s) && s.rule.endsWith('|@bar') && { used: 1 }) }));
   }
   if (choked && s.story > 1) ctx.signal('choked', `c${i}`);
   s.choked = choked;
@@ -1023,7 +1023,7 @@ function leans(s: Tide, ctx: Ctx) {
     const rim = Math.max(...NEAR[swan.at]!.map((j) => (s.water[j]! > 2 ? s.ground[j]! + s.water[j]! : 0)));
     if (s.water[swan.at]! > 6) {
       ctx.first('failure', 'drowned');
-      tell(s, ctx, 'drowned', 12, {}, 'nest', () => so.nest(s, swan));
+      tell(s, ctx, 'drowned', 12, so.hatched(s, swan) ? { hatched: 1 } : {}, 'nest', () => so.nest(s, swan));
       goes(s, ctx, 'swan', 'drowned', true);
     } else if (rim > s.ground[swan.at]! - 45 && s.warned !== tideNo(s)) {
       s.warned = tideNo(s);
