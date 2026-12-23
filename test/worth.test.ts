@@ -104,5 +104,7 @@ test('habits that wait for the same thing say in which order they are asked', ()
   const match = life.habits.find((h) => h.dos[0]!.key === 'light' && h !== late)!;
   expect(sayTurn(game, life, late)).toContain('asked after');
   expect(sayTurn(game, life, match)).toContain('asked before');
-  expect(sayTurn(game, life, { when: match.when })).toContain('asked after');
+  expect(sayTurn(game, life, { name: 'x', when: match.when, ifs: [], dos: match.dos })).toContain('asked after');
+  // One that leaves it be would be asked first once it is written, and says so before.
+  expect(sayTurn(game, life, { name: 'x', when: match.when, ifs: [], dos: [{ p: 'mind', key: 'leave', args: {} }] })).toContain('asked before');
 });

@@ -1,0 +1,152 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { again, parting, withDraft, type Night } from '../src/core/again.ts';
+import { createGame, fresh } from '../src/core/game.ts';
+import { read, write } from '../src/core/save.ts';
+import type { DoCard, Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
+import { wouldDo } from '../src/core/vary.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { twists } from '../src/twists/index.ts';
+import { sayDifference } from '../src/ui/again.ts';
+import { newWords } from '../src/ui/habits.ts';
+import { Session } from '../src/ui/session.ts';
+import { sayAsked, sayAskedShort, weighAll } from '../src/ui/worth.ts';
+import { playsWell } from './player.ts';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const game = createGame(pastimes, twists);
+const NIGHT = 8 * 3600;
+const LEAVE: DoCard = { p: 'mind', key: 'leave', args: {} };
+const trim: DoCard = { p: 'ember', key: 'trim', args: {} };
+const smoke = { p: 'ember', key: 'smoke' };
+const always: IfCard = { p: 'ember', key: 'wax', op: 'atLeast', v: 0 };
+const never: IfCard = { ...always, op: 'under' };
+
+const evening = playsWell(game, game.begin(4), 420);
+/** The evening with these habits and no others, for somebody who knows the card. */
+const having = (...drafts: Omit<HabitDraft, 'name'>[]): Life => ({
+  ...evening, ennui: 1000, wonder: 200, firsts: { ...evening.firsts, 'deed:mind.leave': 0 }, nextHabit: drafts.length + 1,
+  habits: drafts.map((d, i) => fresh({ name: `h${i + 1}`, ...d }, i + 1, evening.now)),
+});
+/** The same, with somebody to light the candle and to feed it, so that there is something to be asked for all night. */
+const kept = (...drafts: Omit<HabitDraft, 'name'>[]): Life => having(...drafts,
+  ...[['dark', 'light'], ['low', 'feed']].map(([key, deed]) => ({ when: { p: 'ember', key: key! }, ifs: [], dos: [{ p: 'ember', key: deed!, args: {} }] })));
+const later = (life: Life) => game.step(life, { do: 'pass', to: life.now + NIGHT });
+const live = (life: Life, habits: readonly Habit[] = life.habits): Night => {
+  const nights = again(game, life, habits, life.now + NIGHT);
+  for (;;) {
+    const { done, value } = nights.next();
+    if (done) return value;
+  }
+};
+const order = (life: Life) => life.habits.map((h) => h.id);
+
+test('once a habit has left something be, none after it is asked, each remembers who it was, and nothing is unanswered', () => {
+  const life = kept({ when: smoke, ifs: [], dos: [LEAVE] }, { when: smoke, ifs: [], dos: [trim] });
+  const back = later(life);
+  const [left, held] = back.habits as [Habit, Habit];
+  expect(left.done).toBe(left.heard);
+  expect(left.done).toBeGreaterThan(4);
+  expect(held).toMatchObject({ heard: 0, done: 0 });
+  expect(held.calls.map((c) => c.by)).toEqual([1, 1, 1, 1, 1]);
+  expect(back.story.unanswered['ember.smoke']).toBe(life.story.unanswered['ember.smoke']);
+});
+
+test('a habit that is stopped by one of its cards leaves nothing be, and one that comes before has had its turn', () => {
+  const stopped = later(kept({ when: smoke, ifs: [never], dos: [LEAVE] }, { when: smoke, ifs: [], dos: [trim] }));
+  expect(stopped.habits[1]!.done).toBeGreaterThan(0);
+  const late = later(kept({ when: smoke, ifs: [], dos: [trim] }, { when: smoke, ifs: [], dos: [LEAVE] }));
+  expect(late.habits[0]!.done).toBeGreaterThan(0);
+});
+
+test('one card that leaves it be does what the same exception does on every habit after it', () => {
+  const odd: IfCard = { p: 'ember', key: 'wax', op: 'under', v: 500 };
+  const others = ['trim', 'feed', 'light'].map((key) => ({ when: smoke, dos: [{ p: 'ember', key, args: {} }] }));
+  const one = later(kept({ when: smoke, ifs: [odd], dos: [LEAVE] }, ...others.map((x) => ({ ...x, ifs: [] }))));
+  const each = later(kept({ when: smoke, ifs: [never], dos: [LEAVE] }, ...others.map((x) => ({ ...x, ifs: [{ ...odd, op: 'atLeast' as const }] }))));
+  expect(one.habits[1]!.calls.length > 0).toBe(true);
+  expect(one.pastimes).toEqual(each.pastimes);
+});
+
+test('whoever begins to leave something be is asked first, as it is shown before it is written, and any habit can be given another turn', () => {
+  const life = having({ when: { ...smoke, key: 'dark' }, ifs: [], dos: [trim] }, { when: smoke, ifs: [], dos: [trim] }, { when: smoke, ifs: [always], dos: [trim] });
+  const draft: HabitDraft = { name: 'x', when: smoke, ifs: [], dos: [LEAVE] };
+  const wrote = game.step(life, { do: 'write', habit: draft });
+  expect(order(wrote)).toEqual([1, 4, 2, 3]);
+  expect(withDraft(life, draft).map((h) => h.id)).toEqual(order(wrote));
+  // One that is rewritten into it as well, but not one that did so before and has been given its turn.
+  expect(order(game.step(life, { do: 'write', habit: { ...life.habits[2]!, dos: [trim, LEAVE] } }))).toEqual([1, 3, 2]);
+  const moved = game.step(wrote, { do: 'turn', id: 4, before: 3 });
+  expect(order(moved)).toEqual([1, 2, 4, 3]);
+  expect(order(game.step(moved, { do: 'write', habit: { ...moved.habits[2]!, ifs: [always] } }))).toEqual([1, 2, 4, 3]);
+  expect(order(game.step(moved, { do: 'turn', id: 1, before: 0 }))).toEqual([2, 4, 3, 1]);
+  expect(game.step(moved, { do: 'turn', id: 4, before: 4 })).toBe(moved);
+  expect(game.step(moved, { do: 'turn', id: 4, before: 99 })).toBe(moved);
+});
+
+test('nobody has the card, or hears of it, who has not met it', () => {
+  const { 'deed:mind.leave': _, ...firsts } = having().firsts;
+  const life = { ...having(), firsts };
+  expect(game.step(life, { do: 'write', habit: { name: 'x', when: smoke, ifs: [], dos: [LEAVE] } })).toBe(life);
+  expect(newWords(game, { life, read: -1 }, 'ember')).not.toContain('leave it be');
+  expect(newWords(game, { life: having(), read: -1 }, 'ember')).toContain('leave it be');
+  expect(game.step(life, { do: 'deed', ...LEAVE })).toBe(life);
+  expect(game.offers(having()).some((o) => o.p === 'mind')).toBe(false);
+});
+
+test('two nights part where a habit was held back, and it is said by whom; where nobody was, leaving it be changed nothing', () => {
+  const life = kept({ when: smoke, ifs: [], dos: [LEAVE] }, { when: smoke, ifs: [], dos: [trim] });
+  const [was, held] = [live(life, life.habits.slice(1)), live(life)];
+  const names = new Map(life.habits.map((h) => [h.id, h.name]));
+  expect(parting(was, held)).toMatchObject({ how: 'held', h: 2, by: 1 });
+  expect(parting(held, was)).toMatchObject({ how: 'freed', h: 2, by: 1 });
+  expect(sayDifference(game, life, was, held, names)).toContain('“h2” answered. Now “h1” leaves it be');
+  expect(sayDifference(game, life, held, was, names)).toContain('“h1” left it be, and “h2” was not asked');
+  expect(parting(live(life, life.habits.slice(2)), live(life, life.habits.filter((h) => h.id !== 2)))).toBeUndefined();
+});
+
+test('the page of habits says who held a habit back during an absence, and the Chronicle names the card behind what came of it', () => {
+  vi.useFakeTimers({ now: 1e12, toFake: ['Date'] });
+  const waiting: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => waiting.push(f));
+  const life = kept({ when: { ...smoke, key: 'low' }, ifs: [], dos: [LEAVE] }, { when: { ...smoke, key: 'low' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] });
+  const store = new Map([['ennui', write({ wall: 1e12 - NIGHT * 1000, life })]]);
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+  const session = new Session(game);
+  const book = weighAll(game, session, () => true, () => {})!;
+  for (let f = waiting.shift(); f; f = waiting.shift()) f();
+  const [left, held] = life.habits as [Habit, Habit];
+  expect(book.asked.get(2)).toMatchObject({ n: 0, by: { h: { id: 1 } } });
+  expect(sayAskedShort(game, session.life, held, book.asked.get(2)!)).toMatch(/^“h1” left it be before its turn, /);
+  expect(sayAsked(game, session.life, held, book.asked.get(2)!)).toContain('“h1” left it be before its turn came');
+  expect(sayAskedShort(game, session.life, left, book.asked.get(1)!)).toMatch(/^Left it be /);
+  // It burnt out because nobody fed it, and that was the doing of the first card after the when.
+  expect(session.night()!.best.find((t) => t.kind === 'starved')).toMatchObject({ h: 1, card: 1 });
+});
+
+test('a child that would leave something be is told from one that would do nothing', () => {
+  const life = having();
+  expect(wouldDo(game.pastimes, life, { ifs: [always], dos: [LEAVE] }, game.look(life, 'ember'))).toEqual([LEAVE]);
+  expect(wouldDo(game.pastimes, life, { ifs: [never], dos: [LEAVE] }, game.look(life, 'ember'))).toEqual([]);
+});
+
+test('a habit that leaves something be is saved, kept for the next life and known there by its words', () => {
+  const life = kept({ when: smoke, ifs: [], dos: [LEAVE] }, { when: smoke, ifs: [], dos: [trim] });
+  const back = later(life);
+  expect(read(write({ wall: 1, life: back }), game.pastimes).life).toEqual(back);
+  const all = game.keepable(life);
+  expect(all.find((k) => k.kind === 'habit' && k.key === '1')).toMatchObject({ p: 'ember' });
+  expect(all.find((k) => k.key === 'deed:mind.leave')).toMatchObject({ kind: 'word', say: 'leave it be' });
+  const done = { ...life, deal: ['ember'], pastimes: { ...life.pastimes, ember: { ...life.pastimes.ember!, folded: true } } };
+  const next = game.step(done, { do: 'end', keep: [{ kind: 'habit', p: 'ember', key: '1' }] });
+  expect('deed:mind.leave' in next.firsts).toBe(true);
+  expect(next.habits).toMatchObject([{ nature: true, dos: [LEAVE] }]);
+});
+
+test('an old life with many habits goes on as it did', () => {
+  const { life } = read(readFileSync(new URL('./saves/v5-second-life.json', import.meta.url), 'utf8'), game.pastimes);
+  const back = later(life);
+  expect(back.habits.every((h) => h.calls.every((c) => c.by === undefined))).toBe(true);
+  expect(order(back).slice(0, life.habits.length)).toEqual(order(life));
+});

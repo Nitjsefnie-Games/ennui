@@ -1,5 +1,5 @@
 import type { Game, Witness } from './game.ts';
-import { fresh } from './habits.ts';
+import { fresh, isLeave, written } from './habits.ts';
 import type { Call, DoCard, Doing, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
 /** How many looks are taken at an absence while it is lived. */
@@ -12,6 +12,8 @@ export interface Heard {
   card: number;
   /** The deeds that could be done. */
   did: readonly DoCard[];
+  /** It was not asked, because this one had left it be. */
+  by?: number;
 }
 
 /** An absence as it went, or as it would have gone. */
@@ -44,8 +46,8 @@ export function* again(
   const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
-    call: (h: Habit, { at, card }: Call, did: readonly DoCard[]) => {
-      night.calls.push({ at, h: h.id, card, did });
+    call: (h: Habit, { at, card, by }: Call, did: readonly DoCard[]) => {
+      night.calls.push({ at, h: h.id, card, did, ...(by !== undefined && { by }) });
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
       if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
     },
@@ -85,6 +87,8 @@ export interface Parting {
   card?: IfCard;
   /** It was called on the other night as well, and there was nobody and nothing to do it to. */
   none?: true;
+  /** It was not asked on the other night, because this one had left it be. */
+  by?: number;
   /** Whether another habit did something at that moment on the other night. */
   others: boolean;
   /** Where both acted: the first thing done on each night that was not done on the other. */
@@ -92,9 +96,13 @@ export interface Parting {
   after?: DoCard;
 }
 
-/** Where two nights first went different ways, and by which card. A habit that could do nothing changed nothing. */
+/**
+ * Where two nights first went different ways, and by which card. A habit that could do nothing changed nothing, and one that left
+ * something be did so only where another one would have done something.
+ */
 export function parting(a: Night, b: Night): Parting | undefined {
-  const [x, y] = [a, b].map((night) => night.calls.filter((c) => c.did.length > 0)) as [Heard[], Heard[]];
+  const deeds = (c: Heard): Heard => (c.did.some(isLeave) ? { ...c, did: c.did.filter((d) => !isLeave(d)) } : c);
+  const [x, y] = [a, b].map((night) => night.calls.map(deeds).filter((c) => c.did.length > 0)) as [Heard[], Heard[]];
   const same = (d: DoCard | undefined, e: DoCard | undefined) => JSON.stringify(d) === JSON.stringify(e);
   let i = 0;
   while (i < x.length && i < y.length && x[i]!.at === y[i]!.at && x[i]!.h === y[i]!.h && JSON.stringify(x[i]!.did) === JSON.stringify(y[i]!.did)) i++;
@@ -110,12 +118,12 @@ export function parting(a: Night, b: Night): Parting | undefined {
   const freed = !p || (!!q && (q.at < p.at || (q.at === p.at && order(b, q.h) <= order(b, p.h))));
   const act = (freed ? q : p)!;
   const other = freed ? a : b;
-  const then = other.calls.filter((c) => c.at === act.at);
+  const then = other.calls.filter((c) => c.at === act.at).map(deeds);
   const call = then.find((c) => c.h === act.h);
   const card = call && habitOf(other, act.h).ifs[call.card - 1];
   return {
     at: act.at, when: habitOf(freed ? b : a, act.h).when, h: act.h, how: freed ? 'freed' : 'held',
-    others: then.some((c) => c.h !== act.h && c.did.length > 0), ...(card ? { card } : call && { none: true as const }),
+    others: then.some((c) => c.h !== act.h && c.did.length > 0), ...(card ? { card } : call?.by !== undefined ? { by: call.by } : call && { none: true as const }),
   };
 }
 
@@ -125,8 +133,7 @@ const order = (night: Night, id: number) => night.habits.findIndex((h) => h.id =
 /** The habits there would be with this one written: it stays at rest if it is. */
 export function withDraft(life: Life, draft: HabitDraft): Habit[] {
   const was = life.habits.find((h) => h.id === draft.id);
-  if (!was) return [...life.habits, fresh(draft, life.nextHabit, life.now)];
-  return life.habits.map((h) => (h === was ? { ...fresh(draft, was.id, life.now), on: was.on } : h));
+  return written(life.habits, was ? { ...fresh(draft, was.id, life.now), on: was.on } : fresh(draft, life.nextHabit, life.now), was);
 }
 
 /** The first thing to go wrong on one of the nights and not on the other. */

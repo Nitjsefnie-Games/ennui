@@ -1,4 +1,4 @@
-import { cardsHeld, mind, roomFor, titleOf } from '../core/habits.ts';
+import { cardsHeld, isLeave, mind, placeOf, roomFor, titleOf } from '../core/habits.ts';
 import { isDone } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Args, Ctx, Habit, HabitDraft, Life, Twist } from '../core/types.ts';
@@ -76,7 +76,7 @@ export const callers = (life: Life): Caller[] => {
   return s ? [s.door, s.other].filter((x) => x !== null) : [];
 };
 /** Whether what a habit does can be done in this life yet. */
-export const athome = (life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean => !!life.pastimes[h.when.p] && h.dos.every((d) => !!life.pastimes[d.p]);
+export const athome = (life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean => !!life.pastimes[h.when.p] && h.dos.every((d) => isLeave(d) || !!life.pastimes[d.p]);
 
 /** Those who are waiting for one of them to be chosen, as they were in the life before. */
 export const crowd = (life: Life): Habit[] => {
@@ -313,7 +313,7 @@ function gather(s: Past, ctx: Ctx): boolean {
   if (s.gathered === p || !life.finished[p] || life.deal.indexOf(p) < 2 || ctx.now - life.pastimes[p]!.opened < SETTLE) return false;
   s.gathered = p;
   const titles = new Set<string>();
-  const all = ctx.before.filter((h) => h.dos[0]!.p === p && h.done > 0 && athome(life, h) && !s.been.includes(h.id) && !life.kept.some((k) => k.kind === 'habit' && k.key === String(h.id)))
+  const all = ctx.before.filter((h) => placeOf(h) === p && h.done > 0 && athome(life, h) && !s.been.includes(h.id) && !life.kept.some((k) => k.kind === 'habit' && k.key === String(h.id)))
     .sort((a, b) => b.done - a.done).filter((h) => !titles.has(called(h, ctx)) && titles.add(called(h, ctx)));
   if (all.length === 0) return false;
   [s.crowd, s.since, s.quiet] = [all.slice(0, CROWD).map((h) => h.id), 0, 0];
@@ -410,7 +410,7 @@ const WAYS: readonly Way[] = [
   {
     key: 'two',
     who({ next, waiting }, _, ctx) {
-      const pair = waiting.find((h) => h !== next && h.dos[0]!.p === next.dos[0]!.p);
+      const pair = waiting.find((h) => h !== next && placeOf(h) === placeOf(next));
       return pair && { door: caller(next, ctx), other: caller(pair, ctx), words: { who: called(next, ctx), other: called(pair, ctx) }, been: [next, pair] };
     },
   },
@@ -452,7 +452,7 @@ function knock(s: Past, ctx: Ctx) {
   const here = newest(life);
   const all = ctx.before.filter((h) => !kept.has(h.id) && athome(life, h) && !same(h));
   const waiting = all.filter((h) => !s.been.includes(h.id))
-    .sort((a, b) => Number(b.dos[0]!.p === here) - Number(a.dos[0]!.p === here) || (s.came === 0 ? b.done - a.done : mix(life.seed, a.id) - mix(life.seed, b.id)));
+    .sort((a, b) => Number(placeOf(b) === here) - Number(placeOf(a) === here) || (s.came === 0 ? b.done - a.done : mix(life.seed, a.id) - mix(life.seed, b.id)));
   [s.since, s.quiet] = [0, 0];
   const next = waiting[0];
   if (!next) {

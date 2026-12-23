@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -383,7 +383,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
     h('div', { class: 'row foot' }, twice.sum,
       h('button', { class: 'main', onclick: back }, 'So be it'),
       habit && h('button', { onclick: () => edit(habit, -1, here, back) }, 'Rewrite it again'))));
-  const p = habit?.dos[0]?.p ?? shown;
+  const p = habit ? placeOf(habit) : shown;
   twice.live({
     habits: life.habits, before, p,
     then: (night, why) => {
@@ -412,7 +412,8 @@ function tellBehind(tale: Tale, from: number, back: () => void, leave?: () => vo
   const habit = session.life.habits.find((x) => x.id === tale.h);
   if (!habit) return plain(' Behind it was a habit you have since forgotten.');
   if (habit.made > tale.at) return plain(` Behind it was “${nameIn(game, session.life, habit)}”, as it was before you rewrote it.`);
-  const how = tale.card === 0 ? 'did as it was told.' : tale.card <= habit.ifs.length ? 'was held back by this card.' : 'tried this.';
+  const deed = habit.dos[tale.card - habit.ifs.length - 1];
+  const how = deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : tale.card === 0 ? 'did as it was told.' : tale.card <= habit.ifs.length ? 'was held back by this card.' : 'tried this.';
   return behind(habit, tale.card, `${at} “${nameIn(game, session.life, habit)}” ${how}`, back, leave);
 }
 

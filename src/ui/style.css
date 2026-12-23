@@ -117,6 +117,9 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .card.worn2 { background: #c9b48e; border-right: 9px dotted #17100a; }
 .card.marked { outline: 2px solid var(--light); outline-offset: 1px; }
 .card select { background: #fbf4e4; border: 1px solid #b9a37c; border-radius: 6px; min-height: 44px; max-width: 100%; padding: 0 0.4em; }
+.turn { display: flex; align-items: center; gap: 0.5em; }
+.turn select { background: none; border: 1px solid currentColor; border-radius: 6px; min-height: 44px; min-width: 0; max-width: 100%; padding: 0 0.4em; }
+.turn option { color: #2b2118; }
 .card select { flex: 0 1 auto; min-width: 0; field-sizing: content; }
 .card .drop { margin-left: auto; min-width: 44px; background: none; border: none; color: #7a4a2a; font-size: 1.3rem; }
 .sheet .card .grip { min-width: 44px; margin-left: -0.6em; background: none; border: none; color: #7a4a2a; cursor: grab; touch-action: none; }
