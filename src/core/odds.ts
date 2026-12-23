@@ -32,7 +32,7 @@ export function withChances(life: Life, i: number): Life {
 }
 
 /** All that is kept of another night. */
-export type Brief = Fare & Pick<Night, 'counts'> & { calls: Asks };
+export type Brief = Fare & Pick<Night, 'counts' | 'signals'> & { calls: Asks };
 /** How often each habit was asked, by its number, and how often it did something then. */
 export type Asks = Readonly<Record<number, readonly [asked: number, did: number]>>;
 function asksIn(calls: Night['calls']): Asks {
@@ -44,11 +44,11 @@ function asksIn(calls: Night['calls']): Asks {
   }
   return all;
 }
-export const inBrief = ({ fared, parts, wrongs, counts, calls }: Night): Brief => {
+export const inBrief = ({ fared, parts, wrongs, counts, signals, calls }: Night): Brief => {
   const means = (of: Readonly<Record<string, readonly number[]>>) => Object.fromEntries(Object.entries(of).map(([key, all]) => [key, [all.reduce((sum, v) => sum + v, 0) / Math.max(1, all.length)]]));
   return {
     fared: Object.fromEntries(Object.entries(fared).map(([p, all]) => [p, [onAverage(all)]])),
-    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts, calls: asksIn(calls),
+    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts, signals, calls: asksIn(calls),
   };
 };
 
@@ -59,15 +59,21 @@ const MORE = { times: 4, share: 0.25 };
  * more of it, or less, as well in 80 of 100 changes in first evenings, and the opposite in 11, also where nobody could say whether the night was any better for it.
  */
 export function moreOf(nights: readonly (readonly [was: Pick<Brief, 'counts'>, now: Pick<Brief, 'counts'>])[], may: (key: string) => boolean, share = MORE.share): { key: string; was: number; now: number } | undefined {
-  const sum = (key: string, k: 0 | 1) => nights.reduce((n, x) => n + (x[k].counts[key] ?? 0), 0);
   const keys = new Set(nights.flatMap((x) => x.flatMap(({ counts: all }) => Object.keys(all))));
   const all = [...keys].flatMap((key) => {
-    const [was, now] = [sum(key, 0), sum(key, 1)];
-    const [by, most] = [Math.abs(now - was), Math.max(was, now)];
-    const alike = nights.every(([a, b]) => ((b.counts[key] ?? 0) - (a.counts[key] ?? 0)) * (now - was) > 0);
-    return alike && by >= MORE.times && by >= most * share && may(key) ? [{ key, was: Math.round(was / nights.length), now: Math.round(now / nights.length), much: by / Math.sqrt(most) }] : [];
-  }).filter((x) => x.was !== x.now).sort((a, b) => b.much - a.much);
+    const { much, ...x } = standsOut(nights.map(([a, b]) => [a.counts[key] ?? 0, b.counts[key] ?? 0] as const), share);
+    return much > 0 && may(key) ? [{ key, ...x, much }] : [];
+  }).sort((a, b) => b.much - a.much);
   return all[0] && { key: all[0].key, was: all[0].was, now: all[0].now };
+}
+/** How often something happened on average on these nights without a change and with it, and how much that stands out: 0 where it does not. */
+export function standsOut(times: readonly (readonly [was: number, now: number])[], share = MORE.share): { was: number; now: number; much: number } {
+  const all: [number, number] = [0, 0];
+  for (const [a, b] of times) { all[0] += a; all[1] += b; }
+  const [by, most] = [all[1] - all[0], Math.max(...all)];
+  const [was, now] = all.map((n) => Math.round(n / times.length)) as [number, number];
+  const clear = was !== now && Math.abs(by) >= MORE.times && Math.abs(by) >= most * share && times.every(([a, b]) => (b - a) * by > 0);
+  return { was, now, much: clear ? Math.abs(by) / Math.sqrt(most) : 0 };
 }
 
 /** Several nights as if they were one: each of them is one look at it. */

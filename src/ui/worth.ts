@@ -72,6 +72,8 @@ export interface Book {
   ways: Map<string, { h: Habit; habits: readonly Habit[]; night: Night; worth: OtherNight }>;
   /** Whether it went better (1) or worse (-1) for all that the player had changed before it. */
   came?: -1 | 0 | 1;
+  /** The absence as it would have been without any of that. */
+  undone?: Night;
   /** What the player's own hands had arranged, whatever matters most first. */
   hands?: readonly Arrangement[];
   /** The life as it would have been left without that, by place: no night of it is lived twice. */
@@ -159,7 +161,8 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
     if (book.came === undefined && session.tried) {
       const undone = undoAll(left.habits, session.tried);
       if (livedWith(undone) !== livedWith(left.habits)) {
-        book.came = judge(yield* live(undone), was).better;
+        book.undone = yield* live(undone);
+        book.came = judge(book.undone, was).better;
         then(book);
       }
     }

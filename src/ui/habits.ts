@@ -11,7 +11,7 @@ import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayHand, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
@@ -22,8 +22,8 @@ import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
-import { asleep, spared } from './together.ts';
-import { allJudged, inFrames, judgeAll, numberOf, sayAll, sayTakes, sayVerdict, verdictOf } from './verdict.ts';
+import { asleep, saysSomething, spared } from './together.ts';
+import { allJudged, inFrames, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, verdictOf } from './verdict.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { whole } from './whole.ts';
@@ -168,6 +168,8 @@ export const foldUp = (): void => {
 };
 /** The places whose habits are laid out, where there are many. */
 const opened = new Set<string>();
+/** And the line under which all of those places are. */
+const ALL = ' all';
 const FEW = 4;
 /** So many new words are named, and the rest counted. */
 const SOME = 4;
@@ -332,12 +334,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   gone.hidden = !judges;
   const visit = (id: number) => {
     const { row } = rows.get(id)!;
-    const door = row.closest<HTMLDetailsElement>('.by-place');
-    if (door) door.open = true;
+    for (let door = row.closest<HTMLDetailsElement>('.by-place'); door; door = door.parentElement!.closest<HTMLDetailsElement>('.by-place')) door.open = true;
     row.open = true;
     row.scrollIntoView({ block: 'start' });
     row.querySelector('summary')!.focus({ preventScroll: true });
   };
+  /** Those that stand out, once that is known. */
+  let stand: readonly Habit[] | undefined;
   /** Puts the child of a habit beside it, with how the last absence would have gone its way, if it was there. */
   const akin = (id: number, now?: Book) => {
     const x = life.habits.find((y) => y.id === id)!;
@@ -353,14 +356,20 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     at.row.classList.toggle('good', v.word === 'leave' && v.odds.better > 0);
     at.row.classList.toggle('harm', v.word === 'rest' || v.word === 'change');
     // One that says itself that it never does anything has said all there is to say.
-    if (inVain(life, x, session) && v.word === 'leave') return;
-    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), sayVerdict(game, life, x, v));
+    if (inVain(life, x, session) && v.word === 'leave') return at.line.replaceChildren('Rewrite it, or let it rest.');
+    // Where nothing is to be done and there is nothing to say for it, the line above all of them has said so.
+    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) ? '' : sayVerdict(game, life, x, v));
     at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that')) : '');
   };
   /** What was asked of it in the last night, for whoever opens it. */
   const asked = (x: Habit, book?: Book) => {
     const [then, a] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
     if (then && a) rows.get(x.id)!.last.textContent = `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}${x.made >= session.night()!.to ? ', as it was then' : ''}: ${sayAsked(game, life, then, a, book!.why).replace(/^./, (c) => c.toLowerCase())}`;
+  };
+  /** What there is to be seen of one that is opened is of as many nights as over its cards, also where fewer said that it matters little. */
+  const inFull = (x: Habit) => {
+    if (!judges || !x.on || !allJudged(game, session)) return;
+    inFrames((function* (): Generator<void, void> { yield* judgeOne(game, session, life.habits, x); judged(x); })(), alive);
   };
   const tellAll = () => {
     so.textContent = sayAll(game, session);
@@ -389,6 +398,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         if (row.open) unfolded = habit.id;
         else if (unfolded === habit.id) unfolded = undefined;
         if (row.open) asked(habit, book);
+        if (row.open) inFull(habit);
         if (row.open) akin(habit.id, book);
         else if (many && !thing) arrange();
       },
@@ -477,8 +487,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const door: HTMLDetailsElement = h('details', { class: 'by-place', open: opened.has(p) || (!session.night() && p === own), ontoggle: () => (door.open ? opened.add(p) : opened.delete(p)) }, h('summary', {}, say));
     return [p, { door, say }] as const;
   }));
-  let stand: readonly Habit[] | undefined;
-  const rest = h('h3', {});
+  const [count, within] = [h('span', {}), h('div', {})];
+  /** All that nobody need look at take one line together. While nothing is known of any of them, they lie open as their places do. */
+  const rest: HTMLDetailsElement = h('details', { class: 'by-place all-others', open: opened.has(ALL) || !session.night(), ontoggle: () => (rest.open ? opened.add(ALL) : opened.delete(ALL)) }, h('summary', {}, count), within);
   /** Where each nudges the one below it, all of a place stay together in their order, and those that stand out are only named. */
   const chained = !!life.pastimes.nudge;
   const names = new Map<number, { el: HTMLElement; say: HTMLElement }>();
@@ -496,10 +507,14 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const moves = !stand || (!reading && (next.length !== stand.length || next.some((x, i) => x !== stand![i])));
     if (moves) {
       stand = next;
-      rest.textContent = chained || stand.length === 0 ? 'All of them' : 'The others';
       for (const x of stand) rows.get(x.id)!.row.classList.remove('same-occasion');
       standOut.replaceChildren(...(stand.length > 0 ? [h('h3', {}, 'What stands out'), ...stand.map((x) => (chained ? nameOnly(x) : rows.get(x.id)!.row))] : []));
     }
+    const others = chained ? life.habits : life.habits.filter((x) => !stand!.includes(x));
+    rest.hidden = others.length === 0;
+    count.textContent = chained ? `All ${others.length} of them, in their order.` : sayFolded(others, judges && allJudged(game, session));
+    // Whoever has come to stand out, or does no longer, says more or less for it.
+    if (moves) for (const x of life.habits) judged(x);
     for (const x of stand!) {
       const [name, { row, line }] = [names.get(x.id), rows.get(x.id)!];
       name?.el.classList.toggle('harm', row.classList.contains('harm'));
@@ -508,20 +523,21 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const { p, all } of places) {
       const [{ door, say }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x))];
       door.hidden = others.length === 0;
-      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, judges && allJudged(game, session), others.length === all.length);
+      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, others.length === all.length);
       if (!moves) continue;
       for (const el of door.querySelectorAll('h4')) el.remove();
       const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(others);
       door.append(...alone.map((x) => rows.get(x.id)!.row), ...groups.flatMap((lot) => [h('h4', {}, sayWhen(game, lot[0]!.when, life)), ...lot.map((x) => rows.get(x.id)!.row)]));
       for (const x of others) rows.get(x.id)!.row.classList.toggle('same-occasion', !alone.includes(x));
       // Whoever has just laid one to rest still has it before them.
-      if (others.some((x) => x.id === unfolded)) door.open = true;
+      if (others.some((x) => x.id === unfolded)) rest.open = door.open = true;
     }
   }
   if (many) {
     for (const x of life.habits) rowOf(x);
     arrange();
-    folds.append(rest, ...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
+    within.append(...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
+    folds.append(rest);
   }
   if (judges) tellAll();
   const notes = [
@@ -625,7 +641,7 @@ const NAME = 60;
 const TRIED = 2;
 
 /** A habit that does what a hand could have done, for whoever finds out when. It says whom and what as a habit can. */
-function asHabit(game: Game, life: Life, { card, fits }: ByHand): HabitDraft {
+export function asHabit(game: Game, life: Life, { card, fits }: Pick<ByHand, 'card' | 'fits'>): HabitDraft {
   const { args } = firstDo(game, life, card, { p: '', key: '' });
   const s = life.pastimes[card.p]?.s;
   for (const { name, options } of game.pastimes.get(card.p)!.deeds[card.key]!.slots ?? []) {

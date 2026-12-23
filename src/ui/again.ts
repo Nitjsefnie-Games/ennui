@@ -2,12 +2,14 @@ import { again, changes, firstWrong, gain, judge, LOOKS, morning, onAverage, onl
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
+import type { Odds } from '../core/odds.ts';
 import { isLeave, livedWith, waitsLike } from '../core/habits.ts';
 import type { Habit, Life, Pastime, Tick } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
-import { notThen } from './odds.ts';
+import { asTold, nightAhead, notThen, oddsBetween, tonight } from './odds.ts';
+import { nameSubject, sayPurposeOnce, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -294,13 +296,24 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         || sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined, reasons.get(known.get(latest)!)));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !e ? '' : differs;
+      /** What it is about, where it is about one habit alone: what became of what that is for comes before how the whole night went. */
+      const [one, ...more] = stretch ? [] : [...new Set([...othersIn(b.habits, a.habits), ...othersIn(a.habits, b.habits)])];
+      const changedOne = more.length === 0 ? b.habits.find((x) => x.id === one) ?? a.habits.find((x) => x.id === one) : undefined;
+      const [aim] = changedOne ? subjectsOf(game, changedOne) : [];
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayNight(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
-      tally.replaceChildren(count(game, nights));
-      line.textContent = said;
+      const told = !sentence && aim && e ? `${sayPurposeOnce(game, session.life, aim, a, b, ['like this', between ? 'as you had it' : 'as it was'])} ${said}` : said;
+      tally.replaceChildren(count(game, nights, session.life, aim));
+      line.textContent = quoted(told);
       over = mine;
       then?.(b, reasons.get(known.get(latest) ?? b), a);
       // The last absence has been answered, and now the one that was kept is asked the same.
       const rest = (function* (): Generator<void, void> {
+        // One night is a story, and there is one answer to what a change is worth.
+        if (!stretch && !sentence && e) {
+          const life = tonight(game, session);
+          const odds = asTold(session.life, yield* oddsBetween(game, nightAhead(session), { life, habits: shown.at(-2)!.with }, { life, habits }));
+          line.textContent = quoted(`${told} ${sayMost(odds, judge(a, b).better)}`);
+        }
         if (kept) {
           const three = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, heldAgainst(kept, habits, before), habits])) as [Night, Night, Night];
           old.show(three[1], three[2], p);
@@ -438,6 +451,14 @@ export function sayVain(game: Game, life: Life, was: Night, now: Night, id: numb
   return calls.some((c) => c.did.some((d) => !isLeave(d))) ? 'It did as it was told, and that was no help.' : sayIdleCalls(game, life, now, was.habits, calls, names, why);
 }
 
+/** What most nights say of what one has just said, so that nobody has to choose between the two. `better` is which way that one went. */
+export function sayMost({ better, torn }: Pick<Odds, 'better' | 'torn'>, one: number): string {
+  const most = 'most nights that begin like this evening';
+  if (torn) return 'That was one night. Of those that begin like this evening some go better for it, and some worse.';
+  if (better === one) return better === 0 ? `So do ${most}.` : `So do ${most}, and that is what counts.`;
+  return `That was one night. ${capital(most)} ${better === 0 ? 'come to the same' : `go ${better > 0 ? 'better' : 'worse'} for it`}, and that is what counts.`;
+}
+
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
 
@@ -473,8 +494,9 @@ export function sayNight(game: Game, a: Night, b: Night, { brief, all, last, own
 /** What is not among the rows of what goes wrong is counted in one of its own, so that they add up to what one night has more of than the other. Where that is the same on all of them there is nothing to be read from it. */
 export const UNCOUNTED = 'Whatever else went wrong';
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */
-export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Night, 'counts' | 'told' | 'wrongs'>[]): { say: string; times: number[]; bad: boolean }[] {
-  const kinds = [...new Set(nights.flatMap((n) => Object.keys(n.counts)))].flatMap((key) => {
+export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly (Pick<Night, 'told' | 'wrongs'> & Counted)[], life?: Life, about?: Subject): { say: string; times: number[]; bad: boolean }[] {
+  const shows = about?.shows?.map((key) => `${about.of.p}.${key}`) ?? [];
+  const kinds = [...new Set(nights.flatMap((n) => Object.keys(n.counts)))].filter((key) => !shows.includes(key)).flatMap((key) => {
     const tale = nights.findLast((n) => n.told[key])?.told[key];
     const times = nights.map((n) => n.counts[key] ?? 0);
     const by = Math.max(...times) - Math.min(...times);
@@ -482,12 +504,14 @@ export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Nigh
     const spec = game.pastimes.get(tale.p)!.tales[tale.kind]!;
     return [{ times, by, bad: spec.bad === true, say: spec.many ? capital(spec.many) : sentence(spec.say[0]!(tale.d)) }];
   }).sort((p, q) => q.by - p.by);
-  const bad = kinds.filter((k) => k.bad).slice(0, 3);
+  // What a habit is for stands first, also where it is the same on all of them.
+  const first = about ? [{ say: nameSubject(game, life, about), times: nights.map((n) => timesOf(about, n)), bad: shows.length > 0 && about.shows!.every((key) => game.pastimes.get(about.of.p)!.tales[key]!.bad) }] : [];
+  const bad = [...first.filter((x) => x.bad), ...kinds.filter((k) => k.bad).slice(0, 3)];
   const others = nights.map((n, i) => n.wrongs.length - bad.reduce((sum, k) => sum + k.times[i]!, 0));
-  return [...bad, ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: UNCOUNTED }] : [])];
+  return [...bad, ...first.filter((x) => !x.bad), ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: UNCOUNTED }] : [])];
 }
-function count(game: Game, nights: readonly Night[]): HTMLElement | string {
-  const rows = tallied(game, nights);
+function count(game: Game, nights: readonly Night[], life: Life, about?: Subject): HTMLElement | string {
+  const rows = tallied(game, nights, life, about);
   if (rows.length === 0) return '';
   const heads = nights.length === 3 ? ['was', 'before', 'now'] : ['was', 'now'];
   return h('table', { class: 'tally' },

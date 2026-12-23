@@ -277,6 +277,8 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .together .pick[aria-pressed='true']::before { content: '×'; display: grid; place-items: center; color: var(--light); border-color: var(--light); line-height: 1; }
 .together .pick[aria-pressed='true'] span { opacity: 0.6; }
 .together .foot { border-top: 1px solid var(--edge); }
+/* All that is marked is named, also what is out of sight. */
+.together .marked-ones { flex-basis: 100%; margin: 4px 0 0; max-height: 4.2em; overflow-y: auto; font-size: 0.85rem; line-height: 1.35; color: var(--dim); }
 /* The words change with every press, and the list above them does not move. */
 .together .foot .ahead { flex-basis: 100%; min-height: 5.2em; }
 @media (max-height: 46rem) {
@@ -307,6 +309,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .stands, .became { margin: 8px 0; }
 /* A name and what came of it are two lines, and the next name is not a third. */
 .late-door.two { margin-bottom: 4px; }
+.late-door.came-for > summary > .cut { height: auto; min-height: 1.35em; }
 .came-to ul, .harms ul { margin: 0; padding-left: 1.2em; }
 /* What the evening promises is in sight wherever somebody is on the page of habits. */
 .promise { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: #17100a; border-top: 1px solid var(--edge); padding: 2px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); color: var(--light); }

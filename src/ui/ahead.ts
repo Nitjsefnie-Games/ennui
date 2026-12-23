@@ -1,13 +1,13 @@
 import { MOVED } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
-import { placeOf } from '../core/habits.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { h } from './dom.ts';
-import { asTold, hasSlept, nightAhead, oddsBetween, sayOften, sayUntried, tonight, type Eve } from './odds.ts';
+import { asTold, hasSlept, nightAhead, oddsBetween, sayUntried, tonight, type Eve } from './odds.ts';
+import { sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { doesHarm, inFrames, judgeOne, numberOf, reasons, sayLittle, sayVerdict, verdictOf, wordFor, type Verdict } from './verdict.ts';
+import { doesHarm, inFrames, isGood, judgeOne, numberOf, sayBeside, sayLittle, sayVerdict, verdictOf, wordFor, type Verdict } from './verdict.ts';
 
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'Four nights that begin like this one. With one other word on a card they might be others.';
@@ -37,8 +37,9 @@ export const spoken = (number: string): HTMLElement | '' => (number ? h('span', 
 /** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one. */
 export function sayBefore(change: Odds, had: string): string {
   const was = had && ` (${had})`;
-  if (change.torn) return `Some nights are better than as you had it${was}, and some worse.`;
-  return change.better === 0 ? `That comes to the same as you had it${was}.` : `That is ${change.better > 0 ? 'better' : 'worse'} than you had it${was}.`;
+  // It is about the whole night, whatever has become of the one thing that the habit is for.
+  if (change.torn) return `All in all some nights are better than as you had it${was}, and some worse.`;
+  return change.better === 0 ? `All in all most nights come to the same as you had it${was}.` : `All in all most nights are ${change.better > 0 ? 'better' : 'worse'} than as you had it${was}.`;
 }
 
 export interface Ahead {
@@ -60,7 +61,7 @@ export function ahead(game: Game, session: Session): Ahead {
   function live(it: Habit, habits: readonly Habit[], changed: boolean, had?: Habit) {
     const mine = ++turn;
     const alive = () => mine === turn && el.isConnected;
-    const tell = (v: Verdict | undefined, ...all: (string | false)[]) => {
+    const tell = (v: Verdict | undefined, ...all: (string | false | undefined)[]) => {
       const number = v ? numberOf(v) : '';
       // Harm that nobody can act on is not told, and so it is not drawn either.
       four.draw(v && (v.odds.better >= 0 || number) ? v.gains : [], number);
@@ -94,11 +95,10 @@ export function ahead(game: Game, session: Session): Ahead {
       const hooks = !first && worth.odds.better > 0 && (session.said.ahead ?? 0) < TWICE;
       if (hooks) session.saying('ahead');
       const say = (v: Verdict) => {
-        const why = v.word === 'leave' && v.odds.better >= 0 || v.minded.some((x) => x.good) ? reasons(game, v, 1, placeOf(it), 2) : [];
-        // Where there is no number, what it does is worth more than that it comes to little.
-        const what = v.word !== 'leave' ? sayVerdict(game, life, it, v, 2) : why.length > 0 ? `${why.join(', ').replace(/^./, (x) => x.toUpperCase())}.`
-          : untried || (v.odds.better === 0 && v.often ? sayOften(v.often, ' without it') : sayLittle(v));
-        tell(v, first && FOUND, what, than, hooks && HOOK);
+        const mainly = v.purpose && (!untried || v.purpose.shows) && sayPurpose(game, life, v.purpose, before?.purpose);
+        // What was asked first is what became of what it is for.
+        const what = v.word !== 'leave' ? [sayVerdict(game, life, it, v, 2, before?.purpose)] : [mainly, untried || (isGood(game, v) ? sayBeside(game, it, v, 1, 2) : !than && sayLittle(v))];
+        tell(v, first && FOUND, ...what, than, hooks && HOOK);
       };
       if (doesHarm(worth)) say({ ...worth, word: undefined });
       say(yield* word());
@@ -107,4 +107,4 @@ export function ahead(game: Game, session: Session): Ahead {
   return { el, note, live };
 }
 /** What the numbers are of. */
-export const SCALE = 'A number is how much better most nights go with a habit than without it. A hundred is a place at its best, from the first moment to the last. All places add up.';
+export const SCALE = 'A number is how much better most nights that begin like this evening go with a habit than without it. A hundred is a place at its best, from the first moment to the last. All places add up.';
