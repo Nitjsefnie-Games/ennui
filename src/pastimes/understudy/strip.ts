@@ -8,6 +8,10 @@ export interface Ring {
   at: number;
   say?: string;
   no: boolean;
+  /** Nothing could have been done then, whatever is written on it. */
+  idle?: true;
+  /** It was done then although nobody had been asked. */
+  odd?: true;
 }
 
 const seen = (night: Lived, key: string) => night.seen![`ember.${key}`]!;
@@ -157,7 +161,12 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
 
   for (const d of rings) {
     g.beginPath();
-    g.arc(x(d.at), tall - 9, 3.5, 0, 7);
+    if (d.odd) {
+      g.moveTo(x(d.at), tall - 14);
+      g.lineTo(x(d.at) + 4.5, tall - 5.5);
+      g.lineTo(x(d.at) - 4.5, tall - 5.5);
+      g.closePath();
+    } else g.arc(x(d.at), tall - 9, d.idle ? 1.5 : 3.5, 0, 7);
     g.fillStyle = d.no ? INK.no : INK.paper;
     g.fill();
     g.strokeStyle = d.no ? INK.no : INK.wick;
@@ -167,7 +176,7 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   // What the card that is being written asks, at each ring. Where two would touch, the later one steps up, and a thin line leads down to its ring.
   g.font = '700 11px sans-serif';
   g.textAlign = 'center';
-  const said = rings.filter((d) => d.say);
+  const said = rings.filter((d) => d.say && !d.idle);
   const spots = written(said.map((d) => ({ mid: x(d.at), half: g.measureText(d.say!).width / 2 })), w, 1 + Math.max(0, Math.floor((tall - LOW - HIGH) / LINE)));
   g.lineWidth = 1;
   spots.forEach(({ mid, up }, i) => {

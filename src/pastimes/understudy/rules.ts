@@ -3,6 +3,7 @@ import { answers, change, chief, FEW, isRead, needs, place, plain, sift, steps, 
 import { asks, choose, tried, type Home } from './home.ts';
 import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, live, longest, PASSING, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Goal } from './hour.ts';
 import { hung, think, type Writing } from './pen.ts';
+import { asks as asksAbout, nameOf, noFolk, sitterDeeds, THEM, THEY, turnUp, YOU, type Desk, type Folk } from './sitters.ts';
 import { tales } from './words.ts';
 
 /** A card that would do it tonight, or would have if their book did not show it up. */
@@ -28,6 +29,8 @@ interface Looking extends Sifting {
   tried: number;
   /** What its thoughts have to be worth. In the end they have all been had, and any will do. Below 0 the search is on its way out: see `LEAST`. */
   least: number;
+  /** What else could be wanted, once nothing is found for what is. */
+  kinds: Goal['kind'][];
   /** One that would do if nothing better turns up. */
   spare: Coming | null;
 }
@@ -117,6 +120,8 @@ export interface Understudy {
   asked: number;
   /** The player has been away for longer than an evening takes. */
   gone: boolean;
+  /** Those from the village who have sat there. */
+  folk: Folk;
   /** For so many beats somebody has been there, and has been waiting for this evening. */
   there: number;
   waited: number;
@@ -195,8 +200,18 @@ const ACTS: readonly Act[] = [
 const AGAIN: readonly Act[] = [ACTS[6]!, ACTS[7]!, ACTS[8]!, ACTS[11]!, ACTS[12]!, ACTS[13]!, ACTS[14]!];
 /** What they overlook on purpose is not hard to see. */
 const HOLE: Act = { goal: 'dark', want: 'look', who: [['blow'], ['tallow'], ['blow', 'tallow']] };
-/** Once both of them know, it goes on without an end. */
-const AFTER: readonly Act[] = [ACTS[8]!, ACTS[7]!];
+/** Once both of them know, it goes on without an end, and now and then they are over here. */
+const ALWAYS = Infinity;
+const AFTER: readonly Act[] = [
+  { goal: 'seen', want: 'thought', who: QUIET },
+  { goal: 'dark', want: 'thought', who: ANY, writes: true, home: ALWAYS },
+  { goal: 'two', want: 'any', who: ANY },
+  { goal: 'stay', want: 'any', who: ANY, home: ALWAYS },
+  { goal: 'dark', want: 'thought', who: ANY, writes: true },
+  { goal: 'dark', want: 'nothing', who: ANY, home: ALWAYS },
+];
+
+const KINDS: readonly Goal['kind'][] = ['two', 'stay', 'dark', 'seen'];
 
 const actsOf = (ctx: Ctx) => (ctx.again > 0 ? AGAIN : ACTS);
 const actOf = (s: Understudy, ctx: Ctx, n: number): Act => (s.end >= 4 ? AFTER[n % AFTER.length]! : actsOf(ctx)[n] ?? HOLE);
@@ -272,7 +287,7 @@ function next(s: Understudy, ctx: Ctx, { want, book, n }: Pick<Looking, 'want' |
 function look(s: Understudy, ctx: Ctx, n: number, book: Evening[]) {
   const { goal, want } = actOf(s, ctx, n);
   const l = { want, n, book };
-  s.looking = { ...l, kind: goal, tried: 0, least: s.end >= 4 ? 0 : 2, spare: null, e: next(s, ctx, l, 0), at: 0, found: [] };
+  s.looking = { ...l, kind: goal, tried: 0, least: s.end >= 4 ? 1 : 2, kinds: s.end >= 4 ? KINDS.filter((k) => k !== goal && k !== s.tonight?.goal.kind) : [], spare: null, e: next(s, ctx, l, 0), at: 0, found: [] };
 }
 
 const same = (a: Evening, b: Evening) => a.seed === b.seed && JSON.stringify(a.sent) === JSON.stringify(b.sent);
@@ -335,8 +350,10 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
       }
       // The first page of all is made up, and another will do as well: there are walls with which nothing whatever gets past some of them.
       if (l.n === 0) l.book = [firstPage(ctx, wall, salt + 500)];
+      // Whoever knows all of it has something else wanted of them, and rather not what was wanted yesterday.
+      if (l.want === 'thought' && l.kinds.length > 0) l.kind = l.kinds.shift()!;
       // Hardly anything gets past a book like this one, so they have lost a page of it. Whoever wanted to sit down passes.
-      if (l.want === 'any' && l.least <= 0) {
+      else if (l.want === 'any' && l.least <= 0) {
         // Not even that: a page less each time, and nobody passes, until nothing in the book is in the way.
         l.least -= 1;
         l.kind = 'dark';
@@ -474,6 +491,7 @@ function over(s: Understudy, ctx: Ctx, slipped: Omit<NonNullable<Understudy['sli
   const book = [...s.book, e].slice(-PAGES);
   const { ahead } = s;
   s.ahead = null;
+  if (slipped.end === 'dark' && s.end >= 4) s.folk.free = Math.min(PAGES, s.folk.free + 1);
   const foreseen = due && ahead?.id === slipped.id;
   if (foreseen) [s.writing, s.looking, s.coming, s.hang] = [ahead.writing, ahead.looking, ahead.coming, ahead.hang];
   else if (due) writes(s, ctx, slipped.id, book);
@@ -504,7 +522,26 @@ const have = (s: Understudy, main: readonly string[], tags: readonly Thought[], 
 function morning(s: Understudy, ctx: Ctx) {
   [s.slipped, s.tonight, s.home, s.fresh] = [null, null, null, 0];
   s.evenings += 1;
+  // Nobody remembers for ever what they have thought of before.
+  if (s.end >= 4 && s.evenings % FORGETS === 0) s.met = toldOnly(s.met);
   evening(s, ctx);
+}
+/** Once it goes on without an end a thought is as good as new after so many evenings. */
+const FORGETS = 8;
+/** What has been told once is not told again because somebody else sits there. */
+const TOLD = ['passer', 'sitter', 'pair', 'borrowed'];
+const toldOnly = (met: Understudy['met']) => Object.fromEntries(Object.entries(met).filter(([t]) => TOLD.includes(t)));
+/** Somebody else sits there from now on: it is their cards that hang there, their pages are the book, and nobody has fooled them yet. */
+function sits(s: Understudy, ctx: Ctx, by: string) {
+  const { folk } = s;
+  const { wall, wrote, known, book } = s;
+  folk.desks[folk.by] = { wall, wrote, known, book };
+  const { pages, wall: theirs } = folk.found.find((f) => f.who === by) ?? { pages: [], wall: [] };
+  const fresh: Desk = { wall: by === YOU ? wallHere(ctx.beside!) : theirs, wrote: [], known: [], book: pages };
+  // The player goes by what they have at home, whatever that was the last time.
+  Object.assign(s, (by !== YOU && folk.desks[by]) || fresh, { fresh: 0, hang: null, writing: null, ahead: null, coming: null, tonight: null, slipped: null, home: null, hole: null, open: [], none: false, backs: 0, met: toldOnly(s.met) });
+  folk.by = by;
+  look(s, ctx, s.evenings, s.book);
 }
 /** What they have written is on the wall before anybody comes. */
 function hangUp(s: Understudy, ctx: Ctx) {
@@ -640,14 +677,14 @@ function remembered(s: Understudy, ctx: Ctx): ReturnType<typeof search> {
 }
 
 export const understudy: Pastime<Understudy> = {
-  id: 'understudy', no: 8, name: 'Understudy', v: 2, later: true, last: true, asks: true,
-  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, there: 0, waited: 0 }) },
+  id: 'understudy', no: 8, name: 'Understudy', v: 3, later: true, last: true, asks: true,
+  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, there: 0, waited: 0 }), 2: (old) => ({ ...(old as Understudy), folk: noFolk() }) },
   begin(ctx) {
     ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', 9);
     const s: Understudy = {
       wall: lives(ctx) ? wallOf(ctx.beside!, ctx.before) : [], wrote: [], written: 0, hang: null, fresh: 0, book: [], tonight: null, writing: null, looking: null, coming: null, ahead: null,
       open: [], none: false, hole: null, met: {}, words: [], known: [], learnt: [], slipped: null, backs: 0, past: [], saved: {}, home: null, tries: [],
-      evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false, there: 0, waited: 0,
+      evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false, there: 0, waited: 0, folk: noFolk(),
     };
     if (!lives(ctx)) return s;
     look(s, ctx, 0, [firstPage(ctx, s.wall, 500)]);
@@ -664,6 +701,7 @@ export const understudy: Pastime<Understudy> = {
     if (!away) {
       s.gone = false;
       if (hoursNow(s) > 0) {
+        if (s.end >= 4) turnUp(s, ctx, () => wallHere(ctx.beside!));
         // Whether they will be fooled nobody knows, so both take turns.
         const ahead = s.ahead && !s.ahead.coming && (ctx.now % 2 === 0 || !s.looking) ? s.ahead : null;
         if (ahead) Object.assign(ahead, remembered({ ...later(s), ...ahead }, ctx));
@@ -682,7 +720,8 @@ export const understudy: Pastime<Understudy> = {
       s.asked = ctx.now;
       ctx.signal('evening');
     }
-    return away ? 60 : s.looking || s.writing || (s.ahead && !s.ahead.coming) ? 1 : 5;
+    asksAbout(s, ctx);
+    return away ? 60 : s.looking || s.writing || (s.ahead && !s.ahead.coming) || (s.folk.sat && s.folk.sat.pages.length < PAGES) ? 1 : 5;
   },
 
   signals: {
@@ -691,6 +730,9 @@ export const understudy: Pastime<Understudy> = {
     written: { say: 'they have hung up a card of their own' },
     home: { say: 'they ask about your own cards' },
     done: { say: 'an evening is over next door' },
+    page: { say: 'a page does not go by your cards', quiet: true },
+    fits: { say: 'every page goes by your cards', quiet: true },
+    found: { say: 'it is known who sat next door', quiet: true },
   },
   senses: {
     goal: { say: 'what is wanted', read: (s) => s.tonight?.goal.kind ?? 'dark', show: (v) => GOALS[String(v)]!, options: () => Object.entries(GOALS).map(([value, say]) => ({ value, say })) },
@@ -699,6 +741,10 @@ export const understudy: Pastime<Understudy> = {
       options: () => [...Object.entries(SAY).map(([value, say]) => ({ value, say })), { value: 'nobody', say: 'nobody' }],
     },
     knows: { say: 'the number of tricks they know', read: (s) => s.known.length, steps: [1, 2, 3, 4, 6, 8] },
+    sits: {
+      say: 'whoever sits next door', read: (s) => s.folk.by || THEM, show: (v) => (v === THEM ? THEY : nameOf({ who: String(v), name: '' })),
+      options: (s) => [{ value: THEM, say: THEY }, ...s.folk.found.map((f) => ({ value: f.who, say: nameOf(f) }))],
+    },
     backs: { say: 'the number of cards given back tonight', read: (s) => s.backs, steps: [1, 2] },
   },
 
@@ -812,12 +858,13 @@ export const understudy: Pastime<Understudy> = {
         return true;
       },
     },
+    ...sitterDeeds(sits),
     over: {
       say: 'go over', handOnly: true, light: true,
       can: (s) => s.end === 3 && !!s.tonight,
       act(s, _, ctx) {
         s.end = 4;
-        s.met = { passer: 1 };
+        s.met = { ...toldOnly(s.met), passer: 1 };
         s.gift = present(s, ctx);
         over(s, ctx, { id: 0, key: '', end: 'left', page: -1, dark: 0, long: 0, why: [] });
         ctx.tell('met', 20);

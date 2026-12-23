@@ -65,4 +65,4 @@ const PUT_BY = ['owed', 'kept', 'saving', 'pledged', 'chalked', 'ebbed', 'served
 /** Whether another pastime has something open that takes a great deal. `mine` is what this one gives itself. */
 export const busyElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof OPEN)[number]): boolean => OPEN.some((x) => x !== mine && ctx.world(x, false));
 /** How much ennui is put by in other pastimes. No habit spends it. */
-export const putByElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof PUT_BY)[number]): number => PUT_BY.reduce((n, x) => (x === mine ? n : n + ctx.world(x, 0)), 0);
+export const putByElsewhere = (ctx: Pick<Ctx, 'world'>, mine?: (typeof PUT_BY)[number]): number => PUT_BY.reduce((n, x) => (x === mine ? n : n + ctx.world(x, 0)), 0);
