@@ -126,6 +126,8 @@ export interface Statute extends Board {
   unread: boolean;
   /** The habits are still to hear that the day is over. */
   over: boolean;
+  /** A hand has called for the morning, so what comes of that day counts, whoever looks. */
+  called?: true;
 }
 
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
@@ -501,7 +503,8 @@ function dawn(s: Statute, ctx: Ctx) {
     ctx.tell('wise', 9, {}, 'round');
   }
   s.last = { n: s.day, cast: s.cast.map((p) => ({ ...p })), dark, shy: !seen, keen, still: false };
-  live(s, ctx, ctx.counts(RARE));
+  live(s, ctx, ctx.counts(RARE) || !!s.called);
+  delete s.called;
   if (!s.petition && s.step > STORY.indexOf('petition') && !theirs(s) && s.day >= s.due) bring(s, ctx);
   s.told = ctx.now + (seen ? 1 + Math.ceil(s.cast.length * EACH) : 1);
   s.until = s.told + (seen ? LULL : asleep(ctx) ? RARE : ctx.now - ctx.here > DESERTED ? 4 * LONG : LONG);
@@ -1257,6 +1260,7 @@ export const statute: Pastime<Statute> = {
       },
       act(s, _, ctx) {
         if (s.last.still) s.end = DONE_WITH;
+        if (ctx.habit === 0) s.called = true;
         s.until = ctx.now + (ctx.habit === 0 ? 1 : 5);
         return true;
       },
