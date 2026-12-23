@@ -213,6 +213,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     (d) => `“${d.row}.” It has been said too often. They wait to see whether you know any others.`,
   ] },
   shelf: { bad: true, many: 'stones that fell off the shelf', say: [() => 'The shelf was full. The oldest stone has fallen off it, and has said itself on the way down.', () => 'There was no room for one more stone. The one at the end made room, aloud.'] },
+  'for-you': { say: [() => 'Whoever is behind the wall has heard you come back. The next stone is for you, and your habits have put their hands behind their backs.'] },
   waited: { say: [() => 'You let the stone lie until it was put on the shelf. It is not clear by whom.'], many: 'stones left lying' },
   back: { say: [() => 'You push the stone back through the slot. There is a pause, of the kind that has a face.', () => 'It goes back. Behind the wall something is put down harder than it needs to be.'], many: 'stones sent back' },
   harder: { say: [() => 'The next stones are cut deeper. Whoever is behind the wall is leaning on the chisel.'] },

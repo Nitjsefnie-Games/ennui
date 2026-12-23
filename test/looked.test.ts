@@ -4,6 +4,7 @@ import { createGame } from '../src/core/game.ts';
 import { mix } from '../src/core/rand.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
+import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -165,4 +166,22 @@ describe.each(Object.entries(FINISHED))('%s, once it is finished,', (id, { round
     for (let life = done, i = 0; life.now < done.now + 24 * HOUR; i++) life = lone.step(life, { do: 'pass', to: life.now + (i % 2 === 0 ? 30 : 15), here: true, at: i % 2 === 0 ? 'ear' : id });
     for (const key of ['blow', 'tallow']) expect(sent.filter((x) => x === key).length, `${key}, looking in`).toBeLessThanOrEqual(((24 * HOUR) / round + 1) * most);
   });
+});
+
+test('in pastime 7, once it is finished, habits leave a stone to whoever looks, for a while, and to nobody else', () => {
+  const lone = createGame([{ ...pastimes.find((p) => p.id === 'cipher')!, later: false }]);
+  const bed = (l: Life) => (l.pastimes.cipher!.s as Cipher).bed;
+  const watch = (life: Life, at?: string) => lone.step(life, { do: 'pass', to: life.now + 3, here: true, ...(at && { at }) });
+  let back = lone.begin(3);
+  for (let i = 0; i < 400; i++) {
+    back = watch(back, 'cipher');
+    if (bed(back)) back = lone.step(back, { do: 'deed', p: 'cipher', key: 'say' });
+  }
+  back = { ...back, pastimes: { cipher: { ...back.pastimes.cipher!, folded: true } } };
+  const until = (life: Life, is: (l: Life) => boolean, at?: string) => { for (let i = 0; i < 200 && !is(life); i++) life = watch(life, at); return life; };
+  const cut = until(back, (l) => !!bed(l)?.yours, 'cipher');
+  expect(bed(cut)?.news).toBe(true);
+  expect(until(cut, (l) => !bed(l)?.yours, 'cipher').now - cut.now).toBeLessThanOrEqual(60);
+  // Turned away from, it is a stone like any other by the next slow beat.
+  expect(bed(lone.step(cut, { do: 'pass', to: cut.now + 1800, here: true }))?.yours).toBeUndefined();
 });
