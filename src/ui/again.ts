@@ -452,8 +452,10 @@ export function sayVerdict(game: Game, a: Night, b: Night, { brief, all, last, o
   return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 
+/** What is not among the rows of what goes wrong is counted in one of its own, so that they add up to what is said of the night. */
+const OTHERS = 'Whatever else went wrong';
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */
-function count(game: Game, nights: readonly Night[]): HTMLElement | string {
+export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Night, 'counts' | 'told' | 'wrongs'>[]): { say: string; times: number[]; bad: boolean }[] {
   const kinds = [...new Set(nights.flatMap((n) => Object.keys(n.counts)))].flatMap((key) => {
     const tale = nights.findLast((n) => n.told[key])?.told[key];
     const times = nights.map((n) => n.counts[key] ?? 0);
@@ -462,13 +464,18 @@ function count(game: Game, nights: readonly Night[]): HTMLElement | string {
     const spec = game.pastimes.get(tale.p)!.tales[tale.kind]!;
     return [{ times, by, bad: spec.bad === true, say: spec.many ? capital(spec.many) : sentence(spec.say[0]!(tale.d)) }];
   }).sort((p, q) => q.by - p.by);
-  const rows = [...kinds.filter((k) => k.bad).slice(0, 3), ...kinds.filter((k) => !k.bad).slice(0, 2)];
+  const bad = kinds.filter((k) => k.bad).slice(0, 3);
+  const others = nights.map((n, i) => n.wrongs.length - bad.reduce((sum, k) => sum + k.times[i]!, 0));
+  return [...bad, ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n > 0) ? [{ times: others, bad: true, say: OTHERS }] : [])];
+}
+function count(game: Game, nights: readonly Night[]): HTMLElement | string {
+  const rows = tallied(game, nights);
   if (rows.length === 0) return '';
   const heads = nights.length === 3 ? ['then', 'last', 'now'] : ['then', 'now'];
   return h('table', { class: 'tally' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'How often'), ...heads.map((x) => h('th', { scope: 'col' }, x)))),
     h('tbody', {}, ...rows.map((r) => h('tr', { class: r.bad ? 'bad' : undefined },
-      h('th', { scope: 'row' }, r.say, r.bad && h('span', { class: 'unseen' }, ' This went wrong.')), ...r.times.map((n) => h('td', {}, String(n)))))));
+      h('th', { scope: 'row' }, r.say, r.bad && r.say !== OTHERS && h('span', { class: 'unseen' }, ' This went wrong.')), ...r.times.map((n) => h('td', {}, String(n)))))));
 }
 
 const sentence = (text: string) => /^.{12,}?[.?!](?=\s|$)/.exec(text)?.[0] ?? text;

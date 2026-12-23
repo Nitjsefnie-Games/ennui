@@ -4,7 +4,8 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, listening, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, listening, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -233,6 +234,19 @@ test('a habit begins with those who are waiting already', () => {
   const after = village(watch(write, 20));
   expect(after.people.find((p) => p.id === s.people[0]!.id)!.at).toBe('wood');
   expect(after.just.moved).toContainEqual({ who: s.people[0]!.name, to: 'wood' });
+});
+
+test('what a village did today names each of them once, where habits have put them and where they still are', () => {
+  const life = settled();
+  const s = plain(life);
+  const [a, b, c, d] = s.people as [Person, Person, Person, Person];
+  s.just = { day: s.day, moved: [[a, 'field'], [a, 'wood'], [b, 'wood'], [c, 'wood'], [d, 'wood'], [a, 'watch']].map(([p, to]) => ({ who: (p as Person).name, to: to as Place })), died: [{ who: d.name, at: 'at the Wood' }] };
+  a.at = 'watch';
+  b.at = 'wood';
+  // A hand has taken one of them back since, and one is dead.
+  Object.assign(c, { at: 'field', kept: true });
+  s.people = s.people.filter((p) => p !== d);
+  expect(hamletView.describe(life)).toContain(` ${d.name} died at the Wood. ${a.name} to the Watch, ${b.name} to the Wood, out of habit.`);
 });
 
 test('whoever goes to look for the other light gets past what stopped the last one only with what it takes, and is home again after that', () => {

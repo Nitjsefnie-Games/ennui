@@ -7,7 +7,7 @@ import { write } from '../src/core/save.ts';
 import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
-import { BUDGET, points, sayFared, sayVerdict } from '../src/ui/again.ts';
+import { BUDGET, points, sayFared, sayVerdict, tallied } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
 import { anewOf, sayAskedShort, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
@@ -233,4 +233,24 @@ test('what is shown of a habit before it is paid for is what is written', () => 
       expect(made && { name: made.name, when: made.when, ifs: made.ifs, dos: made.dos }, key).toEqual(draft);
     }
   }
+});
+
+test('whoever adds up what went wrong under two nights comes to what is said of them', () => {
+  const session = morning();
+  const run = (habits: readonly Habit[]): Night => {
+    const nights = again(game, session.left!, habits, session.night()!.to);
+    for (;;) { const { done, value } = nights.next(); if (done) return value; }
+  };
+  const { habits } = session.left!;
+  const was = run(habits);
+  let more = 0;
+  for (const h of habits) {
+    const nights = [was, run(habits.filter((x) => x !== h))];
+    const bad = tallied(game, nights).filter((r) => r.bad);
+    if (bad.length === 0) continue;
+    // Three kinds, and one row for all the others.
+    if (bad.length > 3) more += 1;
+    expect(nights.map((_, i) => bad.reduce((n, r) => n + r.times[i]!, 0))).toEqual(nights.map((n) => n.wrongs.length));
+  }
+  expect(more).toBeGreaterThan(0);
 });
