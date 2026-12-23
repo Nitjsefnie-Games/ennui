@@ -203,7 +203,7 @@ test('a change comes to one number: the same while it is written and in the list
     { ...structuredClone(by('light')), id: whole.nextHabit, name: 'later', ifs: [], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] }], nextHabit: whole.nextHabit + 1 };
   const last = session.life.habits.find((x) => x.name === 'too late')!;
   const first = rewrite(last, { when: { p: 'ember', key: 'smoke' } });
-  const early = weighAll(game, session, () => true, () => {}, undefined, [], undefined, session.life.habits)!;
+  const early = weighAll(game, session, () => true, () => {}, { since: session.life.habits })!;
   run();
   expect(anewOf(session, early, session.life.habits.find((x) => x.id === last.id)!)!.worth.by).toBe(first);
   expect(first).toBeLessThan(-100);
@@ -214,7 +214,7 @@ test('a change comes to one number: the same while it is written and in the list
   const said = rewrite(by('light'), { when: { p: 'ember', key: 'smoke' }, ifs: [], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] });
   expect(said).not.toBe(0);
   const { habits } = session.life;
-  const book = weighAll(game, session, () => true, () => {}, undefined, [], undefined, habits)!;
+  const book = weighAll(game, session, () => true, () => {}, { since: habits })!;
   run();
   expect(anewOf(session, book, habits.find((x) => x.id === id)!)!.worth.by).toBe(said);
   // One that nobody has touched is held against nothing but the night without it.

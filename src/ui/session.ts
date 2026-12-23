@@ -1,5 +1,6 @@
 import type { Game, Witness } from '../core/game.ts';
-import { read, write, type Ended, type Kept, type Save, type Went } from '../core/save.ts';
+import { touch, type Evening } from '../core/evening.ts';
+import { NIGHT, read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
 import { Reasons } from './why.ts';
@@ -14,6 +15,8 @@ const LONGEST = 60 * 86_400;
 
 /** Of so many absences it is remembered how each place went: the night before is still among them after a few short breaks. */
 const WENT = 6;
+/** After so long somebody is told once more of what a place still lacks. */
+const DAYS = 3 * 86_400;
 /** More often than anything is said. */
 export const KNOWN = 99;
 
@@ -44,6 +47,10 @@ export class Session {
   said: Readonly<Record<string, number>> = {};
   /** How each place was said to have gone, in the last absences somebody was told of. */
   #went: readonly Went[] = [];
+  /** What the player has changed since the last night, once there has been one, and what they had changed before it. */
+  #evening: Evening | undefined;
+  tried: Evening | undefined;
+  #lacked: Readonly<Record<string, Lacked>> = {};
   /** The page that is on the screen. */
   page = '';
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
@@ -89,6 +96,9 @@ export class Session {
     this.#told = save.unbored === true;
     this.said = save.said ?? {};
     this.#went = save.went ?? [];
+    this.#evening = save.evening;
+    this.tried = save.tried;
+    this.#lacked = save.lacked ?? {};
     this.wall = save.wall || Date.now();
     this.catchUp();
     this.#listen();
@@ -111,6 +121,10 @@ export class Session {
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
+    // What habits do to each other while time passes is not the player's doing.
+    if (changed && this.#evening && !PASSING.includes(input.do) && input.do !== 'end') {
+      this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined);
+    }
     this.life = next;
     return changed;
   }
@@ -134,14 +148,16 @@ export class Session {
 
   /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */
   end(keep: readonly Keepsake[]): void {
-    const { life, left, kept, read: looked, laid } = this;
+    const { life, left, kept, read: looked, laid, tried } = this;
+    const evening = this.#evening;
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
+    this.ended = { life, ...(evening && { evening }), ...(tried && { tried }), ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
     this.left = undefined;
     this.kept = undefined;
     this.read = undefined;
     this.laid = [];
     this.#went = [];
+    [this.#evening, this.tried, this.#lacked] = [undefined, undefined, {}];
     // Whatever was still to be told is of the life before.
     this.away = 0;
     this.#listen();
@@ -150,7 +166,7 @@ export class Session {
 
   takeBack(): void {
     if (!this.ended) return;
-    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid } = { left: undefined, kept: undefined, read: undefined, laid: [], ...this.ended });
+    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening, tried: this.tried } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
     this.minutes.forget();
     this.#listen();
@@ -187,6 +203,9 @@ export class Session {
       this.left = this.life;
       this.#older = undefined;
       this.away = passed;
+      // A short break says nothing about habits, and is still part of the evening.
+      this.tried = passed >= NIGHT ? this.#evening : undefined;
+      if (passed >= NIGHT) this.#evening = {};
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;
@@ -214,8 +233,43 @@ export class Session {
 
   /** Remembers how each place went in an absence, and gives back how it went in the one that ended at `than`, as far as somebody was told. */
   went(to: Tick, said: Readonly<Record<string, string>>, than?: Tick): Readonly<Record<string, string>> {
-    this.#went = [...this.#went.filter((x) => x.to < to), { to, said }].slice(-WENT);
-    return this.#went.find((x) => x.to === than)?.said ?? {};
+    this.#note(to, { said });
+    return this.wentAt(than)?.said ?? {};
+  }
+  /** What is remembered of the absence that ended then. */
+  wentAt(to: Tick | undefined): Went | undefined {
+    return this.#went.find((x) => x.to === to);
+  }
+  #note(to: Tick, more: Partial<Went>): void {
+    this.#went = [...this.#went.filter((x) => x.to < to), { said: {}, ...this.wentAt(to), ...more, to }].slice(-WENT);
+  }
+  /** Remembers what a habit was worth in an absence, as in `Went`. */
+  judged(to: Tick, id: number, worth: number, all: boolean): void {
+    this.#note(to, { worth: { ...this.wentAt(to)?.worth, [id]: worth }, ...(all && { all }) });
+  }
+  /**
+   * The signals that nobody need be told of who comes back from the absence that ended at `to`: in the evening before it, or longer ago, they have had a habit wait
+   * for something else instead. `than` is the end of the one before.
+   */
+  cured(to: Tick, than?: Tick): readonly string[] {
+    const waits = (h: Pick<Habit, 'when'>) => `${h.when.p}.${h.when.key}`;
+    const moved = Object.entries(this.tried ?? {}).flatMap(([id, { was }]) => (was?.on && this.left?.habits.some((x) => x.id === Number(id) && x.on && waits(x) !== waits(was)) ? [waits(was)] : []));
+    const cured = [...new Set([...(this.wentAt(than)?.cured ?? []), ...moved])].filter((x) => !this.left?.habits.some((y) => y.on && waits(y) === x));
+    if (cured.length > 0) this.#note(to, { cured });
+    return cured;
+  }
+  /** What places lack that somebody who comes back now is told of: what is new, or worse than it was, or has gone on for days. */
+  lacks(): { p: string; say: string }[] {
+    const { now, pastimes } = this.life;
+    const was = this.#lacked;
+    const all = Object.entries(pastimes).flatMap(([p, { s }]) => {
+      const lacks = this.#game.pastimes.get(p)?.fares?.lacks?.(s) ?? [];
+      return lacks.length > 0 ? [{ p, keys: lacks.map((x) => x.key), say: lacks.map((x) => x.say).join(' ') }] : [];
+    });
+    const told = all.filter(({ p, keys }) => !was[p] || now - was[p].at >= DAYS || keys.some((x) => !was[p]!.keys.includes(x)));
+    // What it does not lack any more is news when it does again.
+    this.#lacked = Object.fromEntries(all.map((x) => [x.p, told.includes(x) ? { at: now, keys: x.keys } : { ...was[x.p]!, keys: x.keys }]));
+    return told;
   }
 
   /** The last absence, for as long as the life it began with is kept. */
@@ -248,6 +302,9 @@ export class Session {
     if (this.#told) save.unbored = true;
     if (Object.keys(this.said).length > 0) save.said = this.said;
     if (this.#went.length > 0) save.went = this.#went;
+    if (this.#evening) save.evening = this.#evening;
+    if (this.tried) save.tried = this.tried;
+    if (Object.keys(this.#lacked).length > 0) save.lacked = this.#lacked;
     return write(save);
   }
 
@@ -273,6 +330,7 @@ export class Session {
     this.said = {};
     this.#listen();
     this.#went = [];
+    [this.#evening, this.tried, this.#lacked] = [undefined, undefined, {}];
     this.wall = Date.now();
     this.keep();
   }

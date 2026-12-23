@@ -79,7 +79,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
   const { life } = session;
   const kept = keptApart(session);
   if (!kept) return undefined;
-  const how = h('span', { class: 'how', role: 'status' }, '…');
+  const how = h('span', { class: 'how', role: 'status' });
   const what = h('small', { class: 'what' });
   const [two, said, parted] = [strips(), h('p', {}), h('p', { class: 'note' })];
   two.name('as it was', 'as you are now');

@@ -100,7 +100,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
       book = now;
       for (const y of x ? all.filter((z) => z.id === x.id) : all) tell(y);
       if (x) show();
-    }, own);
+    }, { own });
   };
   weigh();
   const chosen = marked.get(left) ?? new Set(harmful());
