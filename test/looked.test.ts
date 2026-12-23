@@ -310,7 +310,7 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
   });
 
   test('and is never somebody who has come to pay what they owe', () => {
-    const l = on(life, 100, 'hamlet');
+    const l = structuredClone(on(life, 100, 'hamlet'));
     const s = table(l);
     s.guests = [];
     delete s.sought;
