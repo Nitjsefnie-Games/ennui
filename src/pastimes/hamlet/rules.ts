@@ -1539,6 +1539,9 @@ const SHORTER = 21;
 /** Whoever is old enough to listen, also in bed. */
 export const listens = (s: Hamlet, p: Person): boolean => p.trait !== 'goat' && p.name !== s.soul && p.at !== 'edge' && !elsewhere(s, p) && age(s, p) >= 2;
 
+/** Who has asked, and is there to be told: whoever has gone to the Edge since is not. */
+export const askerOf = (s: Hamlet): Person | undefined => s.people.find((p) => p.id === s.asks.who && listens(s, p));
+
 /** Somebody would like to know what one of the dead was like, and there is nobody else to ask. */
 function evening(s: Hamlet, ctx: Ctx) {
   const { asks } = s;

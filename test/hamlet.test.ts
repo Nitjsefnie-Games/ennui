@@ -4,7 +4,7 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { shortAt } from '../src/pastimes/hamlet/short.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -437,6 +437,14 @@ test('no habit sends anybody after somebody who has gone to the Edge', () => {
     if (put.can(after, args, ctx)) put.act(after, args, ctx);
     expect(after.people.find((p) => p.id === b.id)!.at, to).not.toBe('edge');
   }
+});
+
+test('nobody is asked to sit up who has gone to the Edge since they asked', () => {
+  const { s, a } = asking();
+  s.asks.who = a.id;
+  expect(askerOf(s)?.id).toBe(a.id);
+  a.at = 'edge';
+  expect(askerOf(s)).toBeUndefined();
 });
 
 test('a hand is told why somebody cannot be put where it wants them', () => {
