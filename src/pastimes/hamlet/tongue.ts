@@ -89,7 +89,8 @@ export function tell(s: Hamlet, ctx: Ctx, kind: string, w: number, d: TaleData =
   const quiet = best < 0 ? !answer || ASIDE.includes(kind) : !answer && here && w < GRAVE && last >= 0 && now - last < gap(all.length);
   const way = best < 0 ? oldest : best;
   if (!quiet) heard[way + 2] = now;
-  const data = some ? { ...d, nth: before.nth } : d;
-  ctx.tell(kind, w, data, about, { way, ...(quiet && { quiet: true as const }) });
-  return { d: data, way };
+  // Whoever tells it has just put that together, and it is nobody else's.
+  if (some) (d as Record<string, string | number>).nth = before.nth;
+  ctx.tell(kind, w, d, about, { way, ...(quiet && { quiet: true as const }) });
+  return { d, way };
 }

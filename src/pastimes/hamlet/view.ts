@@ -194,10 +194,10 @@ function reading(s: Hamlet, me: Person | undefined, next: Craft | undefined): st
   const [long, left] = [`It takes ${NUMBER[READING]} days`, (p: Person) => (READING - p.lesson <= 1 ? 'one' : NUMBER[READING - p.lesson])];
   const others = next || me?.meant ? '' : ', for whoever has nothing else to learn from those who stand there';
   if (me) return me.at === 'hill' ? `${me.name} reads what is on this stone.${who.length > 0 ? ` There are ${left(me)} days to go. Another one is begun from the beginning.`.replace('are one days', 'is one day') : ` ${long}${others}.`}` : `On the Hill ${me.name} would read this one. ${long}${others}.`;
-  return `${who.length > 0 ? `${who.slice(0, 2).map((p) => `${p.name} reads ${CRAFT_SAY[p.stone!]}, and has ${left(p)} to go`).join('. ')}. ` : ''}Whoever is put here next reads this one. ${long}${others}.`;
+  return `${who.length > 0 ? `${who.slice(0, 2).map((p) => `${p.name} reads ${CRAFT_SAY[p.stone as Craft]}, and has ${left(p)} to go`).join('. ')}. ` : ''}Whoever is put here next reads this one. ${long}${others}.`;
 }
 /** Whether somebody is reading a stone: nobody does while there is anybody beside them to explain something. */
-const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && p.stone !== undefined && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
+const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && !!p.stone && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
 
 /** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */
 function knowers(s: Hamlet, at: Place | ''): string {
@@ -308,7 +308,7 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
-  if (reads(s, p)) more.push(`${p.lesson < 4 ? 'Has begun to read, on a stone,' : p.lesson < 6 ? 'Is halfway down a stone, about' : 'Has nearly made out, on a stone,'} ${CRAFT_SAY[p.stone!]}.`);
+  if (reads(s, p)) more.push(`${p.lesson < 4 ? 'Has begun to read, on a stone,' : p.lesson < 6 ? 'Is halfway down a stone, about' : 'Has nearly made out, on a stone,'} ${CRAFT_SAY[p.stone as Craft]}.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);
   const side = matters(s) ? s.bucket.sides.find((x) => x.trait === p.trait) : undefined;
@@ -753,7 +753,7 @@ export const hamletView: View = {
         if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} ${rest}`), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
-        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `Would read, on the Hill, ${CRAFT_SAY[would]}.`) : ''));
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
         who.scrollTop = 0;
         fitWho();
       }
