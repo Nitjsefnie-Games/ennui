@@ -24,7 +24,7 @@ import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
-import { allJudged, crossed, idleOnes, inFrames, judgeAll, judgeOne, numberOf, REDO, sayAll, sayTakes, sayVerdict, undoneOnes, verdictOf } from './verdict.ts';
+import { allJudged, crossed, idleOnes, inFrames, judgeAll, judgeOne, numberOf, REDO, sayAll, sayTakes, sayVerdict, toDo, undoneOnes, verdictOf } from './verdict.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { whole } from './whole.ts';
@@ -547,7 +547,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       say.textContent = how(all.length);
     }
     rest.hidden = others.length === 0;
-    count.textContent = chained ? `All ${others.length} of them, in their order.` : sayFolded(others, judges && allJudged(game, session), !stand!.length && !lots.some(({ all }) => all.length > 0));
+    count.textContent = chained ? `All ${others.length} of them, in their order.` : sayFolded(others, judges && allJudged(game, session) && toDo(others, verdict).length === 0, !stand!.length && !lots.some(({ all }) => all.length > 0));
     // Whoever has come to stand out, or does no longer, says more or less for it.
     if (moves) for (const x of life.habits) judged(x);
     for (const x of stand!) {
