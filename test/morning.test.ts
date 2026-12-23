@@ -262,7 +262,12 @@ test('a break of a quarter of an hour ends no evening after a night of eight hou
 test('one night has kept to what was promised or not, and that is said without a second number', () => {
   const said = (by: number, on: 'most' | 'torn' = 'most') => ({ by, on });
   expect([sayCame(1, said(60)), sayCame(-1, said(-60))]).toEqual(['And so it was.', 'And so it was.']);
-  expect([sayCame(-1, said(60)), sayCame(1, said(-60)), sayCame(0, said(60))]).toEqual(['This once the night went worse for it.', 'This once the night went better for it.', 'This once it made no difference.']);
+  expect([sayCame(-1, said(60)), sayCame(1, said(-60)), sayCame(0, said(60))]).toEqual(['This once the night went worse for it.', 'This once the night went better for it.', 'This once nothing came of it.']);
+  // What it had been promised for comes first, and then the whole of it.
+  const more = (came: -1 | 0 | 1, of: number, by?: number) => sayCame(came, said(60), of, by);
+  expect([more(1, 40), more(-1, 40), more(0, 40)]).toEqual(['And so it was.', 'So it was, and yet the night went worse for it.', 'So it was, and all in all the night came to the same.']);
+  expect([more(-1, 0, -9), more(1, 0), more(0, 0)]).toEqual(['Nothing came of that last night, and the night went a little worse for it.', 'The night went better for it, but not in that.', 'This once nothing came of it.']);
+  expect([more(-1, -40), more(0, -40)]).toEqual(['Last night it was the other way round, and the night went worse for it.', 'Last night it was the other way round.']);
   // Where nothing was promised there is nothing that it could have kept to.
   for (const was of [undefined, null, said(0), said(0, 'torn')]) expect([sayCame(1, was), sayCame(0, was)]).toEqual(['All in all the night went better for it.', 'It made no difference to the night.']);
   for (const came of [-1, 0, 1] as const) for (const was of [undefined, said(60), said(-60)]) expect(sayCame(came, was).length).toBeLessThanOrEqual(43);
@@ -274,19 +279,10 @@ test('the morning tells what has become well since the evening, and how those fa
   const s = left!.pastimes.hamlet!.s as Hamlet;
   const [was, now] = [{ ...s, lost: ['candles', 'letters'] as Hamlet['lost'] }, { ...s, lost: [] as Hamlet['lost'] }];
   const life = (x: Hamlet): Life => ({ ...left!, firsts: { ...left!.firsts, 'tale:hamlet.born': 1, 'tale:hamlet.strayed': 1 }, pastimes: { ...left!.pastimes, hamlet: { ...left!.pastimes.hamlet!, s: x } } });
-  const night = (counts: Record<string, number>, hours = 8) => ({ from: 0, to: hours * HOUR, counts, unanswered: {}, best: [] });
-  const say = (a: Hamlet, b: Hamlet, this_: Record<string, number>, last?: ReturnType<typeof night>, most = 9) => tidings(game, { left: life(a), life: life(b) }, night(this_), last, most).map((x) => x.say);
-  expect(say(was, now, {})).toEqual(['Nothing is forgotten any more.']);
-  expect(say(now, now, {})).toEqual([]);
-  expect(say(now, now, { 'hamlet.born': 8 }, night({ 'hamlet.born': 1 }))).toEqual(['Births: 8, and 1 the night before.']);
-  expect(say(now, now, { 'hamlet.born': 1 }, night({ 'hamlet.born': 8 }))).toEqual(['Births: 1, and 8 the night before.']);
-  // The good comes first, and what there is no room for is left out.
-  const both = [{ 'hamlet.born': 1, 'hamlet.strayed': 0 }, night({ 'hamlet.born': 8, 'hamlet.strayed': 6 })] as const;
-  expect(say(was, now, ...both)).toEqual(['Nothing is forgotten any more.', 'People gone to look for the sky: none, and 6 the night before.', 'Births: 1, and 8 the night before.']);
-  expect(say(was, now, ...both, 1)).toEqual(['Nothing is forgotten any more.']);
-  // A few more are no news, and a night is not held against an hour.
-  expect(say(now, now, { 'hamlet.born': 30 }, night({ 'hamlet.born': 22 }))).toEqual([]);
-  expect(say(now, now, { 'hamlet.born': 8 }, night({ 'hamlet.born': 1 }, 1))).toEqual([]);
+  const say = (a: Hamlet, b: Hamlet, most = 9) => tidings(game, { left: life(a), life: life(b) }, most).map((x) => x.say);
+  expect(say(was, now)).toEqual(['Nothing is forgotten any more.']);
+  expect(say(now, now)).toEqual([]);
+  expect(say(was, now, 0)).toEqual([]);
 });
 
 test('the closed line of an evening says what comes of it before anything else, and all of it fits a phone', () => {

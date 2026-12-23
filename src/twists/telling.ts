@@ -26,7 +26,7 @@ export type About = 'often' | 'worth' | 'at' | 'by' | 'what' | 'like' | 'you';
 export type TellDo = 'say' | 'first' | 'short' | 'count';
 
 /** Everything of one kind that one habit was behind, or nobody: how often, and one of them, any as likely as another. */
-interface Row {
+export interface Row {
   n: number;
   t: Tale;
 }
@@ -140,6 +140,7 @@ function readOnce<T>(text: string): T {
 }
 /** What is known of the last few stories, the one that goes on being the last. */
 export const booksOf = ({ now, books }: Telling): Book[] => [...books.map((x) => readOnce<Book>(x)), now];
+const bookFor = (life: Life, story: Story): Book | undefined => { const s = tellingOf(life); return s && booksOf(s).find((b) => b.from === story.from && b.after === afterWhich(life, story)); };
 /** Of each kind in a book what each habit was behind, or nobody. */
 export function rowsIn(book: Book): Map<string, Row[]> {
   const rows = new Map<string, Row[]>();
@@ -284,9 +285,7 @@ export function nightsBefore(life: Life, story: Story): Story[] {
 
 /** Of what happened with nobody there, whatever happened for the first time in this life and is there to be seen still: so many at `most` of what weighs most, in the order in which it happened. */
 export function forGood(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, most: number): Tale[] {
-  const s = tellingOf(life);
-  const book = s && booksOf(s).find((b) => b.from === story.from && b.after === afterWhich(life, story));
-  const all = rowsOf(pastimes, life, story, book).flatMap(([row]) => {
+  const all = rowsOf(pastimes, life, story, bookFor(life, story)).flatMap(([row]) => {
     const { t } = row!;
     const [at, place] = [life.firsts[`tale:${nameOf(t)}`], life.pastimes[t.p]];
     return at !== undefined && at > story.from && at <= story.to && place && pastimes.get(t.p)?.tales[t.kind]?.stays?.(place.s) ? [t] : [];
@@ -380,24 +379,36 @@ export function tell(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: 
   return { lines, rest: [...rest, ...known], gaps: known.length < only.length };
 }
 
+/** What was told of the last few nights before this one: of the one before it (`old`), and whether a thing was told in one of them, in these words or in others (`stale`), or in these words (`heard`). It is no news then. Of what goes on just now nothing has been told yet. */
+export function toldBefore(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story): { old: readonly Line[]; gists: ReadonlySet<string>; stale(t: Tale): boolean; heard(t: Tale): boolean } {
+  const [s, last] = [tellingOf(life), story === life.story ? undefined : before(life, story)];
+  const old = last ? linesOf(pastimes, life, last) : [];
+  // Of a night that is longer over only what was written down of it counts: to tell each of them anew would take the ones before it as well.
+  const olds = last ? nightsBefore(life, story).slice(1).flatMap((x) => { const then = s?.told[keyOfStory(life, x)]; return then === undefined ? [] : readOnce<Line[]>(then); }) : [];
+  const all = [...old, ...olds].filter((x) => !x.only);
+  const gists = new Set(all.map(({ t }) => gist(t, pastimes)));
+  const words = new Set(all.map(({ t }) => sayTale(t, pastimes)));
+  return { old, gists, stale: (t) => t.quiet === true || gists.has(gist(t, pastimes)), heard: (t) => words.has(sayTale(t, pastimes)) };
+}
+/** Everything that is known to have happened in a story, by its kind, each with what every habit was behind, or nobody. */
+export const happenedIn = (pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story): Row[][] => rowsOf(pastimes, life, story, bookFor(life, story)).filter(([row]) => !isAccount(row!.t));
+/** How often each habit was called in a story, and how often it did something. Nothing where nobody has written it down. */
+export const askedIn = (life: Life, story: Story): Pick<Book, 'called' | 'did'> | undefined => bookFor(life, story);
+
 /** The same, if these had told it. */
 export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, tellers: readonly Teller[]): { lines: Line[]; rest: Line[] } {
   const s = tellingOf(life);
-  const book = s && booksOf(s).find((b) => b.from === story.from && b.after === afterWhich(life, story));
+  const book = bookFor(life, story);
   const last = before(life, story);
   const pace = last ? (story.to - story.from) / (last.to - last.from) : 1;
   const like = (t: Tale, u: Tale | undefined) => !!u && t.p === u.p && t.kind === u.kind;
   const all: (Line & { how: How; w: number; bad: boolean })[] = [];
-  /** What was told of the night before, in these words or in others: it is no news, whoever asks for it first. Of what goes on just now nothing has been told yet. */
-  const old = last && story !== life.story ? linesOf(pastimes, life, last) : [];
-  // Of a night that is longer over only what was written down of it counts: to tell each of them anew would take the ones before it as well.
-  const olds = last && story !== life.story ? nightsBefore(life, story).slice(1).flatMap((x) => { const then = s?.told[keyOfStory(life, x)]; return then === undefined ? [] : readOnce<Line[]>(then); }) : [];
-  const heard = new Set([...old, ...olds].filter((x) => !x.only).map(({ t }) => gist(t, pastimes)));
-  const stale = ({ t }: Pick<Line, 't'>) => t.quiet === true || heard.has(gist(t, pastimes));
+  const { old, gists, stale: isStale } = toldBefore(pastimes, life, story);
+  const stale = ({ t }: Pick<Line, 't'>) => isStale(t);
   /** Nobody has said anything about it, and it is told as ever. */
   const asEver = isPlain(tellers);
   const happened = rowsOf(pastimes, life, story, book);
-  const picks: readonly Chosen[] = s?.old && !asEver ? moments(story, placeOfStory(life, story)).map((t) => ({ t })) : morning(pastimes, life, story, happened, old, heard);
+  const picks: readonly Chosen[] = s?.old && !asEver ? moments(story, placeOfStory(life, story)).map((t) => ({ t })) : morning(pastimes, life, story, happened, old, gists);
   const best = picks.map((x) => x.t);
   for (const rows of happened) {
     const written = rows.reduce((sum, r) => sum + r.n, 0);

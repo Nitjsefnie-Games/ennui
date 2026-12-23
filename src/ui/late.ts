@@ -2,15 +2,6 @@ import { quoted } from '../core/chronicle.ts';
 import { h } from './dom.ts';
 import { cut } from './words.ts';
 
-/**
- * What is known only after the page is there has one line from the beginning, and it always fills that line: nothing below it moves when it comes, and no
- * gap stays. `waits` stands there until then.
- */
-export function lateLine(waits: string): { el: HTMLElement; tell(...say: (string | HTMLElement)[]): void } {
-  const el = h('p', { class: 'late-line', role: 'status' }, h('i', {}, waits));
-  return { el, tell(...say) { el.replaceChildren(...say.map((x) => (typeof x === 'string' ? quoted(x) : x))); } };
-}
-
 /** Something that opens, once there is anything behind it. That it does takes no room, and so nothing moves by it. */
 export function lateDoor(cls: string, front: HTMLElement, behind: HTMLElement): { el: HTMLDetailsElement; opens(yes: boolean): void } {
   const summary = h('summary', { tabindex: -1, onclick: (e: Event) => { if (!el.classList.contains('opens')) e.preventDefault(); } }, front);
@@ -23,7 +14,7 @@ export function lateDoor(cls: string, front: HTMLElement, behind: HTMLElement): 
 }
 
 /**
- * A line for what may be longer than a line: as many whole words as fit, and all of it behind them. `inside` is what is behind them where that is more than the same words. One of the class `two` has
+ * What is known only after the page is there has its room from the beginning: nothing below it moves when it comes. `waits` stands there until then. It is a line for what may be longer than a line: as many whole words as fit, and all of it behind them. `inside` is what is behind them where that is more than the same words. One of the class `two` has
  * room for two lines from the beginning: for a name of the player's own, which is read whole, and what there is to say of it.
  */
 export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el: HTMLDetailsElement; tell(say: string, more?: boolean): void } {
