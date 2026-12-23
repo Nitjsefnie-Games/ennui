@@ -5,14 +5,14 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Tale } from '../src/core/types.ts';
 import { GOODS } from '../src/pastimes/bazaar/goods.ts';
-import { bazaar, leads, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { bazaar, kept, leads, useful, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { FINDINGS, PLACE_SAY, TRAIT_SAY, WISH, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { clanOf, seatsOf, skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import { NONE, road, tide, type Kind, type Tide } from '../src/pastimes/tide/rules.ts';
 import { W } from '../src/pastimes/tide/water.ts';
-import { newVoice, serial, tongue, type Voice } from '../src/pastimes/tongue.ts';
+import { newVoice, serial, tongue, type Telling, type Voice } from '../src/pastimes/tongue.ts';
 import { rooms } from '../src/rooms.ts';
 import { howNow, tell } from '../src/twists/telling.ts';
 import { twists } from '../src/twists/index.ts';
@@ -307,6 +307,8 @@ test.each(['v4-pastime-5', 'v5-second-life-finished', 'v7-finished'])('what is t
 const seat = (s: Bazaar, before: Bazaar, name: unknown) => [...before.sitters, ...s.sitters].find((x) => x.name === name);
 const lay = (s: Bazaar, before: Bazaar, what: unknown) => [...before.table, ...s.table, ...s.deals.flatMap((d) => [...d.gave, ...d.got].map((kind) => ({ kind })))].some((x) => x && GOODS[x.kind].say === what);
 const came = (key: string) => (s: Bazaar, d: Tale['d'], before: Bazaar) => seat(s, before, d.sitter ?? d.who)?.key === key;
+/** Whoever has just come may have been seen to already. */
+const comes = (s: Bazaar, before: Bazaar, name: unknown) => [...s.guests, ...before.due, ...s.due].find((g) => g.name === name)?.road;
 const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Bazaar) => boolean][] = [
   [/They could have had/, (s, d, before) => lay(s, before, d.had)],
   [/had an arm round it/, (s, d, before) => !!seat(s, before, String(d.sitter))],
@@ -347,8 +349,13 @@ const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Ba
   [/whether one has to sit down/, (s, d, before) => !!seat(s, before, d.sitter)],
   [/It is not the same one/, (_, d) => d.first === d.has],
   [/carry things from your table to your table/, (s, d) => s.guests.some((g) => g.name === d.who && g.turns! >= 6)],
-  [/came down from the hills for an afternoon/, (s, d) => s.guests.find((g) => g.name === d.who)?.road !== 'village'],
-  [/has come over from the village to pay/, (s, d) => s.guests.find((g) => g.name === d.who)?.road !== 'hills'],
+  [/came down from the hills for an afternoon/, (s, d, before) => comes(s, before, d.who) === 'hills'],
+  [/has come over from the village to pay/, (s, d, before) => comes(s, before, d.who) === 'village'],
+  [/^The ring has gone to .* The cow did/, came('cow')],
+  [/All that was of any use had gone/, (s, _, before) => [before, s].some((x) => x.table.every((t, i) => !t || !useful(x, t.kind) || !kept(x, i)))],
+  [/waited until nobody was at the table/, (s) => s.sitters.length === 0 && s.nap?.over !== ''],
+  [/another funeral/, (s) => s.voice.told.mourners![0]! > 1],
+  [/asked to look out for|is to be king for|is to fight a duel with|has written that there is nothing/, (s, d) => !s.late.includes(String(d.last))],
   [/The last one came before anything was ready/, (_, d, before) => before.before.birth?.how === 'gone' && before.before.birth.who === d.last],
 ];
 
@@ -365,12 +372,28 @@ test('no two things that are told at the table have a sentence in common', () =>
   expect(again).toEqual([]);
 });
 
+test('what is told at the table without a condition needs no word that a tale from an older save does not have', () => {
+  const used = (say: (d: Tale['d']) => string) => {
+    const keys = new Set<string>();
+    say(new Proxy({} as Tale['d'], { get: (_, key) => { keys.add(String(key)); return 'x'; } }));
+    return [...keys].filter((x) => x !== 'nth');
+  };
+  // One of them is new.
+  for (const [kind, { say }] of Object.entries(bazaar.tales)) if (kind !== 'been') {
+    const plain = (say as readonly Telling[]).filter((x) => !x.fits);
+    // What there was of it before had two tellings at the most.
+    const had = plain.slice(0, 2).flatMap(used);
+    for (const x of plain) expect(had, kind).toEqual(expect.arrayContaining(used(x)));
+  }
+  expect((bazaar.tales.pressed!.say as readonly Telling[]).filter((x) => !x.fits)).toHaveLength(2);
+});
+
 test.each(['v4-finished', 'v5-second-life-finished', 'v6-three-finished'])('what is told at the table is so at that table (%s)', (name) => {
   const met = new Set<RegExp>();
   new Ear('bazaar', 4).watch(saved(name), 5400, (life, t, was) => {
     const [s, before, text] = [table(life), table(was), sayTale(t, game.pastimes)];
     expect(text, `${t.kind} ${JSON.stringify(t.d)}`).toMatch(/^[^@]{8,}$/);
-    expect(text, t.kind).not.toMatch(/undefined|NaN|[Ff]lowers has|There (is|was) flowers/);
+    expect(text, t.kind).not.toMatch(/undefined|NaN|[Ff]lowers has|There (is|was) flowers|[Ff]lowers[^.]* (with|taken|has|watched) it[ .]/);
     for (const [says, so] of AT_TABLE) if (says.test(text)) {
       met.add(says);
       expect(so(s, t.d, before), `beat ${s.n}: ${text}`).toBe(true);
