@@ -9,6 +9,10 @@ export interface Gifts {
   cold: number;
   /** 0 … 1050: how much tallow lies in the dish of pastime 1. */
   wax: number;
+  /** Whether there is something there that takes a great deal of ennui and is not settled yet: nobody else asks for such a thing meanwhile. */
+  ending: boolean;
+  /** How much ennui is put by there. No habit spends it on anything else. */
+  kept: number;
   /** Everyone alive in pastime 2: a name, a trait and a place, all from its `rules.ts`. */
   people: readonly { id: number; name: string; trait: string; at: string }[];
   /** How many have died there, ever. */

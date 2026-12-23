@@ -116,7 +116,7 @@ export const asking = (s: Hamlet): boolean => asked(s) || matters(s);
 export function matter(s: Hamlet, ctx: Ctx) {
   const { bucket: m } = s;
   if (m.open === 0) {
-    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('wakeful', false) || (ctx.again === 0 && s.story < STORY)) return;
+    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('wakeful', false) || ctx.world('ending', false) || (ctx.again === 0 && s.story < STORY)) return;
     [m.open, m.before] = [s.day, m.n];
     ctx.tell(ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
     return;
