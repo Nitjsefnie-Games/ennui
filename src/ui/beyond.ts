@@ -1,0 +1,37 @@
+import { h, reduced } from './dom.ts';
+
+type Box = Pick<DOMRect, 'top' | 'bottom'>;
+
+/** So many pixels of a thing may be out of sight before it counts as cut off. */
+const HARDLY = 6;
+/** A line round a thing may lie a little outside of it. */
+const EDGE = 2;
+
+/** How many things lie above and below a window, and how much of its foot is taken up by those of `uncut` that it cuts through. */
+export function cutOff({ top, bottom }: Box, boxes: readonly Box[], uncut: readonly Box[]): { above: number; below: number; foot: number } {
+  const through = uncut.filter((x) => x.top < bottom && x.bottom > bottom + HARDLY);
+  const from = Math.min(bottom, ...through.map((x) => x.top));
+  return {
+    above: boxes.filter((x) => x.top < top - HARDLY).length, below: boxes.filter((x) => x.bottom > bottom + HARDLY).length,
+    // Of what does not fit even by itself, a piece is better than nothing.
+    foot: from <= top + HARDLY ? 0 : bottom - from,
+  };
+}
+
+/** Puts something that scrolls into a window that says how much there is above and below, and goes there. What is `uncut` is there or it is not, and never cut through at its foot. */
+export function beyond(of: HTMLElement, items: () => Iterable<Element>, uncut = items): { el: HTMLElement; look(): void } {
+  const go = (by: 1 | -1) => h('button', { class: by < 0 ? 'over' : 'under', hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
+  const [up, down] = [go(-1), go(1)];
+  const look = () => {
+    const boxes = (all: Iterable<Element>) => [...all].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
+    const { above, below, foot } = cutOff(of.getBoundingClientRect(), boxes(items()), boxes(uncut()));
+    for (const [el, n, way] of [[up, above, '▴'], [down, below, '▾']] as const) {
+      el.hidden = n === 0;
+      el.textContent = `${way} ${n} more`;
+    }
+    of.style.clipPath = foot > 0 ? `inset(0 0 ${foot + EDGE}px)` : '';
+  };
+  of.addEventListener('scroll', look, { passive: true });
+  new ResizeObserver(look).observe(of);
+  return { look, el: h('div', { class: 'goes-on' }, of, up, down) };
+}

@@ -2,6 +2,7 @@ import './view.css';
 import { UNNAMED } from '../../core/habits.ts';
 import { isDone } from '../../core/lives.ts';
 import type { Args, Life } from '../../core/types.ts';
+import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
@@ -49,24 +50,7 @@ export const statuteView: View = {
     const when = h('p', { class: 'when', role: 'status' });
     const folk = h('div', { class: 'folk', role: 'group', 'aria-label': 'What everybody did yesterday' });
     const panel = h('section', { class: 'panel', 'aria-label': 'What there is to say about it' });
-    /** Says how much there is above and below of what is cut off, and goes there. */
-    const beyond = (of: HTMLElement, items: () => Iterable<Element>) => {
-      const go = (by: 1 | -1) => h('button', { class: `beyond ${by < 0 ? 'above' : 'below'}`, hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
-      const [up, down] = [go(-1), go(1)];
-      const look = () => {
-        const { top, bottom } = of.getBoundingClientRect();
-        const boxes = [...items()].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
-        const [above, below] = [boxes.filter((x) => x.top < top - 6).length, boxes.filter((x) => x.bottom > bottom + 6).length];
-        for (const [el, n, way] of [[up, above, '▴'], [down, below, '▾']] as const) {
-          el.hidden = n === 0;
-          el.textContent = `${way} ${n} more`;
-        }
-      };
-      of.addEventListener('scroll', look, { passive: true });
-      new ResizeObserver(look).observe(of);
-      return { look, el: h('div', { class: 'window' }, of, up, down) };
-    };
-    const overBoard = beyond(board, () => lines.children);
+    const overBoard = beyond(board, () => lines.children, () => lines.querySelectorAll('.word'));
     const overPanel = beyond(panel, () => panel.querySelectorAll('button, p'));
     const slate = h('div', { class: 'slate' }, h('div', { class: 'left' }, overBoard.el, when, folk), overPanel.el);
     stage.append(slate);
@@ -180,7 +164,7 @@ export const statuteView: View = {
         h('span', { class: 'pic' }, thing('letter')), h('b', {}, 'A petition'), h('small', {}, `from ${s.petition.by}`)) : '');
       const n = all.filter((o, i) => i < told && bad(o)).length;
       when.textContent = s.day === 0 ? 'It is the first evening. Nobody has read it yet.' : s.last.still ? 'No law, and nothing has happened.' : s.end === 6 ? 'Nobody is thinking about yesterday any more.'
-        : told < all.length ? 'What they did about it:' : draft ? 'Yesterday, if it were granted:' : `${s.asis ? 'Yesterday' : 'Yesterday, by the board as it is now'}: ${n === 0 ? 'all well' : n === 1 ? 'one matter for the law' : `${n} matters for the law`}.`;
+        : told < all.length ? 'What they did about it:' : draft ? 'Yesterday, if it were granted:' : `${s.asis ? 'Yesterday' : 'Yesterday, by this board'}: ${n === 0 ? 'all well' : n === 1 ? 'one matter for the law' : `${n} matters for the law`}.`;
       when.classList.toggle('good', n === 0 && told >= all.length && s.day > 0);
     }
 
