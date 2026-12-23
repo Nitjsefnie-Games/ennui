@@ -229,9 +229,13 @@ const seenAt = (ms: number): string => {
 /** Whatever can be pressed answers, on every page: where neither the press nor the page has said or changed anything, that is said. */
 root.addEventListener('click', (e) => {
   const on = (e.target as Element).closest<HTMLElement>('button, summary, [data-press]');
-  // Going further down is seen a moment later.
-  if (!on || on.matches('.over, .under') || sheet.open || resting()) return;
   const ms = performance.now();
+  // What is on a sheet that has been closed does nothing any more, whoever presses it: what it offers may have been taken.
+  if (!sheet.open && sheet.contains(e.target as Element)) return e.stopPropagation();
+  // An open one answers for itself, and the second tap of two on its way out is no press on what lies under it.
+  if (sheet.open) return void nothing.press(ms);
+  // Going further down is seen a moment later.
+  if (!on || on.matches('.over, .under') || resting()) return;
   const own = nothing.press(ms);
   if (own) unsay();
   pressing = own;
@@ -710,6 +714,8 @@ function buy(key: string) {
   const spec = game.pastimes.get(shown)!;
   const [p, draft] = [shown, forming(life, spec, key)];
   const cost = habitCost(life, `${shown}.${key}`, spec.deeds[key]!.tires);
+  // Whoever comes back to an offer that has been taken meanwhile finds none.
+  if (cost === Infinity) return sheet.close();
   if (cardsHeld(life) + roomFor(life, draft ?? asDone(p, key)) > mind(life)) return showHabits();
   // Nothing ever called for it when a hand did it, and nobody can guess when it is to be done.
   if (!draft) {

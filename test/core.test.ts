@@ -345,6 +345,17 @@ test('a habit does by itself what the hand did, and never holds more than fits i
   expect(later.habits.some((h, i) => h.done > life.habits[i]!.done)).toBe(true);
 });
 
+test('the cards of a habit are its own: whoever goes on trying words on the sheet they were written on changes nothing in it', () => {
+  const life = { ...playsWell(game, game.begin(2), 300), ennui: 100 };
+  const { when, dos } = life.habits[0]!;
+  const draft: HabitDraft = { name: 'mine', when: { ...when }, ifs: [], dos: structuredClone(dos) as HabitDraft['dos'] };
+  const written = game.step(life, { do: 'write', habit: draft });
+  expect(written.habits).toHaveLength(life.habits.length + 1);
+  draft.ifs.push({ p: 'ember', key: 'wax', op: 'atLeast', v: 300 });
+  draft.when.key = 'brim';
+  expect(written.habits.at(-1)).toMatchObject({ when, ifs: [], dos });
+});
+
 test('a habit is named after its deed, unless the deed says how or chooses among things', () => {
   const name = (key: string, args = {}) => nameOf(game.pastimes, { when: { p: 'ember', key: 'smoke' }, dos: [{ p: key === 'put' ? 'hamlet' : 'ember', key, args }] });
   expect(name('trim')).toBe('Trim the wick');
