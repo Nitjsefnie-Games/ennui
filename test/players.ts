@@ -241,8 +241,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
         // What was met in another life is no news in this one.
         if (key in life.known) continue;
         run.firsts.push({ key, at: run.attention, p: newest() });
-        // A habit is no news to its maker.
-        if (!key.startsWith('habit:')) fresh = run.attention;
+        fresh = run.attention;
       }
       known = life.wonder;
     }
