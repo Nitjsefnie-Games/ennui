@@ -370,7 +370,7 @@ function lacks(s: Hamlet): Lack[] {
   const at = (what: Place, key: string, say: string): Lack => ({ key, say, what, still: still(what) });
   return [
     ...(s.grain < n * 10 ? [at('field', 'grain', nobody ? 'There is no grain, and nobody in the Field.' : 'There is no grain.')]
-      : nobody && s.grain < n * 30 ? [at('field', 'hands', 'There is nobody in the Field, and grain for less than three days.')] : []),
+      : nobody && s.grain < n * 30 ? [at('field', 'hands', 'There is nobody in the Field, and little grain.')] : []),
     ...(s.fuel < n * 7 && winter ? [at('wood', 'wood', 'There is no wood, and it is winter.')] : []),
   ];
 }
@@ -1604,6 +1604,10 @@ function where(s: Hamlet, arg: string, ctx: Ctx, person: Person): Place | '' {
   return WHERE[arg]?.pick(s, ctx, person) ?? (s.open.includes(arg as Place) ? (arg as Place) : '');
 }
 
+/** Who can be put where, as `can` has just found it. What a deed touches is asked right after that, and then it is done: to look for them each time is dear. */
+let meant: { s: Hamlet; args: Args; subject: string; p: Person; to: Place } | undefined;
+const justMeant = (s: Hamlet, args: Args, ctx: Ctx) => (meant?.s === s && meant.args === args && meant.subject === ctx.subject ? meant : undefined);
+
 /** Whether anybody else can go to the Edge without the rest going hungry. */
 export const spared = (s: Hamlet): boolean => s.people.filter((p) => p.at === 'edge').length <= s.people.length >> 2;
 
@@ -1917,28 +1921,34 @@ export const hamlet: Pastime<Hamlet> = {
         ];
       },
       can(s, args: Args, ctx) {
+        meant = undefined;
         const p = who(s, args.who ?? '', ctx);
         const to = p && where(s, args.to ?? '', ctx, p);
         // A hand that does things by itself leaves alone whoever was put there on purpose a moment ago.
         if (ctx.habit < 0 && p?.kept && s.day - p.since < HANDS_OFF) return false;
-        return !!p && !!to && mayStand(s, p, to);
+        if (!p || !to || !mayStand(s, p, to)) return false;
+        meant = { s, args, subject: ctx.subject, p, to };
+        return true;
       },
       because(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx);
         return p ? hindered(s, p, args.to ?? '', where(s, args.to ?? '', ctx, p), ctx) : nobody(s, args.who ?? '', ctx);
       },
       touches(s, args, ctx) {
-        const p = who(s, args.who ?? '', ctx);
-        const to = p ? where(s, args.to ?? '', ctx, p) : args.to?.startsWith('@') ? '' : (args.to ?? '');
+        const just = justMeant(s, args, ctx);
+        const p = just?.p ?? who(s, args.who ?? '', ctx);
+        const to = just?.to ?? (p ? where(s, args.to ?? '', ctx, p) : args.to?.startsWith('@') ? '' : (args.to ?? ''));
         const from = p?.at ?? (args.who?.startsWith('@from-') ? args.who.slice(6) : '');
         if (to === '' || (p && rooted(p))) return [];
         const name = p ? midway(p) : 'somebody';
-        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} away from there, to ${PLACE_SAY[to as Place]}`, ...(p && able(s, p) && { less: `p${p.id}` }) }] : []),
+        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} from ${PLACE_SAY[from as Place]} to ${PLACE_SAY[to as Place]}`, ...(p && able(s, p) && { less: `p${p.id}` }) }] : []),
           ...(p ? [{ what: `p${p.id}`, say: `put them at ${PLACE_SAY[to as Place]}` }] : [])];
       },
       act(s, args, ctx) {
-        const p = who(s, args.who ?? '', ctx)!;
-        const to = where(s, args.to ?? '', ctx, p) as Place;
+        const just = justMeant(s, args, ctx);
+        meant = undefined;
+        const p = just?.p ?? who(s, args.who ?? '', ctx)!;
+        const to = just?.to ?? (where(s, args.to ?? '', ctx, p) as Place);
         if (ctx.habit === 0) s.hand = ctx.now;
         if (rooted(p)) {
           ctx.first('failure', 'refused');
