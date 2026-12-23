@@ -2,7 +2,7 @@ import type { Args, Ctx, DeedSpec, Option, Pastime, TaleData, Value } from '../.
 import {
   CARRIED, errand, GOODS, KINDS, NAMES, ORDERS, QUALITIES, QUALITY_SAY, ROAD_SAY, sayWant, STORY, type Kind, type Quality, type Road, type Want,
 } from './goods.ts';
-import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Over } from './over.ts';
+import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Card, type Over } from './over.ts';
 import { tales } from './tales.ts';
 
 /** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded and not looked at. */
@@ -1427,6 +1427,17 @@ export const bazaar: Pastime<Bazaar> = {
     wanted: (s) => (s.cries > 0 && s.how === 'want' && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
     word: (s) => s.word,
     goat: (s) => has(s, 'goat') || s.under?.kind === 'goat' || s.guests.some((g) => g.has === 'goat'),
+  },
+
+  // What lies on the table is there to be given away, and habits have done so within minutes.
+  stands: {
+    by: ['turn', 'pin'],
+    read: (s) => ({ ...(s.post !== '' && { post: s.post }), ...(s.over && s.over.told !== 'gone' && { card: JSON.stringify(s.over.card) }) }),
+    back(s, { post, card }) {
+      if (post !== undefined) s.post = post as Bazaar['post'];
+      if (card && s.over) s.over.card = JSON.parse(card) as Card;
+    },
+    say: (s, { post, card }) => [post !== undefined && `turned the post to ${s.post === '' ? 'nowhere' : ROAD_SAY[s.post]}`, card !== undefined && s.over && `pinned up “${sayCard(s.over.card)}” across the road`].filter(Boolean).join(' and '),
   },
 
   fares: {

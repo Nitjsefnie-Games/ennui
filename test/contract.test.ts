@@ -162,6 +162,40 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     });
   }, 30_000);
 
+  test('what a hand has arranged can be put back as it was, is said in words, and is short', () => {
+    const { stands } = spec;
+    if (!stands) return;
+    for (const key of stands.by) expect(spec.deeds).toHaveProperty(key);
+    let arranged = 0;
+    // In two of them there is little to arrange in the first minutes.
+    const old = ['bazaar', 'skirmish'].includes(spec.id) ? [oldLife(spec.id).life] : [];
+    for (const begun of [undefined, undefined, ...old]) {
+      let life = begun ? { ...begun, deal: [spec.id], pastimes: { [spec.id]: begun.pastimes[spec.id]! }, habits: [], past: [], watched: {} } : game.begin(20 + arranged, [spec.id]);
+      for (let i = 0; i < 300; i++) {
+        life = game.step(life, { do: 'pass', to: life.now + 1 + (mix(3, i) % 9), here: true });
+        const offers = game.offers(life);
+        const pick = offers[mix(3, i, 1) % Math.max(1, offers.length)];
+        if (!pick) continue;
+        const [before, next] = [life, game.step(life, { do: 'deed', ...pick })];
+        life = next;
+        const [was, is] = [before, next].map((x) => stands.read(x.pastimes[spec.id]!.s)) as [Record<string, string> | undefined, Record<string, string> | undefined];
+        if (!was || !is || !stands.by.includes(pick.key)) continue;
+        const changed = Object.fromEntries([...new Set([...Object.keys(was), ...Object.keys(is)])].filter((key) => was[key] !== is[key]).map((key) => [key, was[key] ?? '']));
+        if (Object.keys(changed).length === 0) continue;
+        arranged += 1;
+        const s = structuredClone(next.pastimes[spec.id]!.s);
+        expect(stands.say(s, changed), JSON.stringify(pick)).toMatch(/^[a-z].{4,}[^.]$/);
+        expect(stands.say(s, changed)).not.toMatch(/undefined|@/);
+        expect(JSON.stringify(s)).toBe(JSON.stringify(next.pastimes[spec.id]!.s));
+        stands.back(s, changed);
+        expect(stands.read(s), JSON.stringify(pick)).toEqual(was);
+        expect(plain(s)).toEqual([]);
+        expect(JSON.stringify(was).length).toBeLessThan(6000);
+      }
+    }
+    expect(arranged).toBeGreaterThan(5);
+  }, 30_000);
+
   test('what a habit does something to is named, with what is done to it, and asking changes nothing', () => {
     let { life } = fidget(8, 120);
     for (let i = 0; i < 6; i++) {

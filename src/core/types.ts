@@ -187,6 +187,23 @@ export interface Pastime<S = unknown> {
      */
     lacks?(s: S): readonly Lack[];
   };
+  /**
+   * What can be arranged here that goes on standing once the hand has gone: where somebody is, what a line says. What of it a hand has changed in an evening, and nothing else since, is put
+   * back as it was before the hand, and the night is lived once more like that. Without it a place says nothing about what was done there by hand.
+   */
+  stands?: {
+    /** The deeds that arrange it. */
+    by: readonly string[];
+    /**
+     * Each thing that can be arranged, by a name of its own, and how it is now, as short as can be put back: the save keeps it for an evening. What is not there is left out.
+     * Undefined while nothing of it is anybody's to arrange, and then whatever a hand had arranged is forgotten.
+     */
+    read(s: S): Readonly<Record<string, string>> | undefined;
+    /** Puts these back as they were, '' for what was not there, and takes away what is only there because of them. */
+    back(s: S, was: Readonly<Record<string, string>>): void;
+    /** What a hand did to these, as it left them. Completes “With your own hands you …”: “told Osk to hold on”. */
+    say(s: S, was: Readonly<Record<string, string>>): string;
+  };
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;
   /** Every later life ends with it: it comes after those that the seed deals, and takes the place of none of them. One that began without it gets it when somebody comes back. */

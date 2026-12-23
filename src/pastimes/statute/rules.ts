@@ -1320,6 +1320,31 @@ export const statute: Pastime<Statute> = {
     },
   },
 
+  stands: {
+    by: ['count', 'uncount', 'change', 'forbid', 'strike', 'grant', 'restore'],
+    // From the vote on the board is not the player's to arrange until it is empty.
+    read: (s) => (s.last.still || (s.end > 4 && s.end < DONE_WITH) ? undefined : {
+      ...Object.fromEntries(s.laws.map(({ used: _, ...l }) => [`L${l.id}`, JSON.stringify(l)])), ...Object.fromEntries(s.amends.map((a) => [`${a.atom}>${a.word}`, a.on ? 'yes' : 'no'])),
+    }),
+    back(s, was) {
+      for (const [key, as] of Object.entries(was)) {
+        const [atom = '', word] = key.split('>');
+        if (word === undefined) s.laws = [...s.laws.filter((l) => `L${l.id}` !== key), ...(as === '' ? [] : [{ ...(JSON.parse(as) as Law), used: s.day }])].sort((a, b) => a.id - b.id);
+        else s.amends = [...s.amends.filter((a) => a.atom !== atom || a.word !== word), ...(as === '' ? [] : [{ atom, word, on: as === 'yes', at: s.day }])];
+      }
+      s.asis = false;
+    },
+    say(s, was) {
+      const all = Object.entries(was).map(([key, as]) => {
+        const [atom = '', word] = key.split('>');
+        if (word !== undefined) return `said “${sayCount(atom, word, s.amends.some((a) => a.atom === atom && a.word === word && a.on))}”`;
+        const law = s.laws.find((l) => `L${l.id}` === key);
+        return law ? `${as === '' ? 'wrote' : 'made a line say'} “${sayLaw(law)}”` : `struck out “${sayLaw(JSON.parse(as) as Law)}”`;
+      });
+      return all.length > 2 ? `changed ${num(all.length)} things on the board` : all.join(' and ');
+    },
+  },
+
   gives: { order: well },
 
   fares: {
