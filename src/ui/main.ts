@@ -1,6 +1,6 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
-import { ALOUD, moments, quoted, sayTale } from '../core/chronicle.ts';
+import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
@@ -23,6 +23,7 @@ import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
+import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
@@ -68,6 +69,7 @@ const mine = new Mine({
   game, session, shown: () => shown, open, close: () => sheet.close(), deed: (key, args) => doDeed('own', key, args ?? {}),
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
+const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.el.prepend(mine.el);
 
@@ -97,8 +99,8 @@ function sitDown() {
 }
 /** Of all that was told since then, the one thing that mattered most is said now, however long ago it was. */
 function tellMissed(since: number) {
-  const [news] = session.life.lately.filter((t) => t.at >= since && t.w >= ALOUD && game.pastimes.get(t.p)!.no > 0).sort((a, b) => b.w - a.w);
-  if (news) waiting.push({ ...news, w: Math.max(news.w, GRAVE) });
+  const [news] = session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0).flatMap((t) => tellers.hear(t, GRAVE)).sort((a, b) => b.w - a.w);
+  if (news) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
 }
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, though the page was there all the while. */
 const ELSEWHERE = 150_000;
@@ -149,7 +151,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (session.send({ do: 'deed', p, key, args })) speaker.did(p, key);
   if (session.life.ennui > ennui) bores(session.life.ennui - ennui, sayTired(weary(session.life, `${p}.${key}`)));
   // What a hand does is answered at once, but only an answer cuts another line short.
-  if (since(before).some((t) => t.p === p && t.w >= ALOUD)) {
+  if (since(before).some((t) => t.p === p && tellers.hear(t, GRAVE).length > 0)) {
     waiting.splice(0, waiting.length, ...waiting.filter((t) => t.w >= GRAVE));
     quiet = 0;
     spoken = before ?? spoken;
@@ -318,7 +320,7 @@ function since(tale: Tale | undefined): Tale[] {
 }
 
 function speak() {
-  waiting.push(...since(spoken).filter((t) => t.w >= ALOUD));
+  waiting.push(...since(spoken).flatMap((t) => tellers.hear(t, GRAVE)));
   spoken = session.life.lately.at(-1) ?? spoken;
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
@@ -334,7 +336,7 @@ function speak() {
   const next = mine >= 0 || resting() ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);
   if (next < 0) return;
   const [tale] = waiting.splice(next, 1);
-  const text = tale ? sayHere(tale) : '';
+  const text = tale ? tellers.aloud(tale, sayHere(tale)) : '';
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
@@ -424,7 +426,7 @@ function open(title: string, body: HTMLElement) {
 /** `at` is how far down the list they were. */
 function showHabits(at = 0) {
   looked = session.life.now;
-  open('Habits', h('div', {}, mine.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
+  open('Habits', h('div', {}, mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back));
   }, showTogether)));
@@ -528,6 +530,8 @@ function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => vo
   const habit = session.life.habits.find((x) => x.id === tale.h);
   if (!habit) return plain(' Behind it was a habit you have since forgotten.');
   if (habit.made > tale.at) return plain(` Behind it was “${nameIn(game, session.life, habit)}”, as it was before you rewrote it.`);
+  // It is about the habit, and not about something that it did.
+  if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
   const deed = habit.dos[tale.card - habit.ifs.length - 1];
   const how = deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : tale.card === 0 ? 'did as it was told:' : tale.card <= habit.ifs.length ? 'was held back by this card:' : 'had this to do with it:';
   return behind(habit, tale.card, `${at} “${nameIn(game, session.life, habit)}” ${how}`, back, leave);
@@ -592,7 +596,9 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
-  const best = moments(story, newest);
+  const all = tellers.tell(story);
+  const { lines, rest } = all;
+  const best = lines.map((x) => x.t);
   const met = new Set<string>();
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
     const dot = key.indexOf('.');
@@ -624,17 +630,17 @@ function tellStory(story: Story, back: () => void): HTMLElement {
       if (book) kin.tell(book);
     };
   }
+  const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   const page = h('div', {},
     kin && silent && lead,
-    best.length === 0 && h('p', {}, 'Nothing happened. It took its time about it.'),
-    ...best.map((tale) => h('article', {},
-      h('p', {}, tale.p !== shown && game.pastimes.get(tale.p)!.no > 0 && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), sayHere(tale, met)),
-      tellBehind(tale, story, back, story === night ? back : undefined))),
+    best.length === 0 && h('p', {}, rest.length > 0 ? 'Nothing is said about it.' : 'Nothing happened. It took its time about it.'),
+    ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
     kept?.el,
-    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
+    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: lines.filter((x) => !x.short && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
     each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
+    tellers.end(all, told, story === (night ?? session.life.story)),
     story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'),
     story === night && keepIt(session, kept && back));
   known();

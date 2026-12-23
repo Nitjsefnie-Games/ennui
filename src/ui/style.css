@@ -355,3 +355,20 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 @media (max-height: 56rem) { [data-pastime='ember'] > .voice p:not(:last-child) { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* The same night, told twice: what has gone is struck out above, and what has come is lit below. */
+.telling .last-night ol { clear: both; margin: 0 0 4px; padding: 0; list-style: none; font-size: 0.86rem; line-height: 1.45; }
+.telling .last-night li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.telling .was li { color: var(--dim); }
+.telling .was .other { text-decoration: line-through; }
+.telling .now .other { color: var(--light); }
+.telling .whole { position: static; }
+.telling .whole li { white-space: normal; margin-bottom: 4px; }
+.telling .last-night .differently { float: right; margin: -4px 0 0; min-height: 30px; }
+.untold h4 { margin: 1em 0 0.2em; font-weight: normal; font-style: italic; color: var(--dim); }
+.untold .bad > summary { color: #f08a6c; }
+.telling .last-night small { color: var(--dim); font-style: italic; }
+.sheet:has(.telling) { max-height: 97dvh; height: 97dvh; scroll-padding: 300px 0 80px; }
+.brief > summary { text-decoration: none; min-height: 40px; padding: 4px 0; }
+.brief[open] > summary { color: var(--light); }
+.sheet .differently { display: block; background: none; border: none; padding: 0; margin: -0.6em 0 0 auto; min-height: 36px; color: var(--dim); font-size: 0.86rem; text-decoration: underline dotted; text-underline-offset: 4px; }
+.who-tells button { margin-top: 6px; }
