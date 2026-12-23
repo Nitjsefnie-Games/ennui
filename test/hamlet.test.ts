@@ -774,6 +774,27 @@ test('whoever had your word is to be told about whole, whatever the season, and 
   expect(told.story.counts['hamlet.word-kept']).toBe(1);
 });
 
+test('the morning says what became of a word overnight, and who has what they knew', () => {
+  const { life, a, b } = asked();
+  const became = (left: Life, now: Life, since = 0) => hamletView.became!(left, now, since);
+  const given = does(life, 'promise');
+  const dead = buried(given, a.id);
+  expect(became(given, dead)).toMatch(new RegExp(`^${a.name} has died, and has your word\\. It takes \\d+ ennui to keep it, and \\d+ days are left\\.$`));
+  Object.assign(one(dead, b.id), { trait: 'why', knows: 0, till: village(dead).day + 20 });
+  const told = tellOf(dead, b.id, a.id);
+  expect(became(told, told)).toBe(`You kept your word to ${a.name}. ${b.name} knows everything that ${a.name} knew.`);
+  // In a village a night is several generations.
+  const heir = village(told).people.find((p) => p.id !== a.id && p.id !== b.id && p.trait !== 'goat')!;
+  const later = structuredClone(told);
+  village(later).people = village(later).people.filter((p) => p.id !== b.id);
+  for (const p of village(later).people) p.knows = p.id === heir.id ? 4 : 0;
+  expect(became(told, later)).toBe(`You kept your word to ${a.name}. ${b.name} has died since, and ${heir.name} knows everything that ${a.name} knew.`);
+  one(later, heir.id).knows = 0;
+  expect(became(told, later)).toBe(`You kept your word to ${a.name}. ${b.name} has died since, and nobody knows when winter comes any more.`);
+  // What was paid for before that evening has had its morning.
+  expect(became(told, later, told.now + 1)).toBeUndefined();
+});
+
 test('what a word takes, until when, and what comes of it is said before it is given and for as long as it is not kept', () => {
   const { life, a } = asked();
   const terms = [/24 days (of|after) their death/, /not counting those when you are away/, /If you break it, nobody asks again for two years/];

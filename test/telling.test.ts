@@ -7,7 +7,7 @@ import type { Life, Pastime, Story } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { howNow, isFound, plain, sayLine, tell, tellBy, tellingOf, type Line, type Teller } from '../src/twists/telling.ts';
+import { forGood, howNow, isFound, plain, sayLine, tell, tellBy, tellingOf, type Line, type Teller } from '../src/twists/telling.ts';
 import { inSight } from '../src/ui/telling.ts';
 
 /** A road by which things come at their own times, most of them often, and a habit that waves at some. */
@@ -302,6 +302,43 @@ test('what was told the night before does not come back because there are other 
   expect(words[0]).not.toEqual(words[1]);
   const [second, third] = stories.map((x) => tell(by.pastimes, l, x).lines);
   for (const x of third!) expect(kinds(second!)).not.toContain(x.t.kind);
+});
+
+test('a line that was told on one of the last three mornings is not told again as long as there is another, whatever a card would have first', () => {
+  const first = teller('any', [['at', 'road']], 'first');
+  const by = (l: Life): Life => ({ ...l, pastimes: { ...l.pastimes, telling: { ...l.pastimes.telling!, s: { ...tellingOf(l)!, tellers: [first] } } } });
+  /** Every night a line of its own, and one that is worth more and comes on the first and the third. */
+  const tales = { ...road.tales, ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`bird${n}`, { say: [(d: { night?: unknown }) => `Bird number ${n} of the ${d.night}th night.`] }])) };
+  const beat = (s: { n: number }, ctx: Parameters<typeof road.beat>[1]) => {
+    s.n += 1;
+    const night = Math.floor((s.n - 1) / 200);
+    if (s.n % 200 === 50 && night % 2 === 0) ctx.tell('king', 9, { who: 'Oda' });
+    // More than there is room for.
+    if (s.n % 200 === 60) for (const k of [1, 2, 3, 4, 5]) ctx.tell(`bird${((night + k) % 6) + 1}`, 4, { night });
+    return 60;
+  };
+  const birds = createGame([{ ...road, beat, tales } as unknown as Pastime], [], [rooms.at(-1)!]);
+  let l = by(birds.step(birds.begin(1), { do: 'pass', to: 0, here: true }));
+  const mornings: string[][] = [];
+  for (let i = 0; i < 3; i++) {
+    l = birds.step(birds.step(birds.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 200 * 60 }), { do: 'return' });
+    mornings.push(kinds(tell(birds.pastimes, l, l.past.at(-1)!).lines));
+  }
+  expect(mornings[0]).toContain('king');
+  expect(mornings[2]![0]).not.toBe('king');
+  // What one teller wants first is told in the order in which it happened.
+  expect(mornings[0]![0]).toBe('king');
+});
+
+test('what is there for the first time and stays is known apart from what is over, and only in the night in which it came', () => {
+  type Road = { n: number };
+  const tales = { ...road.tales, king: { ...road.tales.king, stays: (s: Road) => s.n > 100 }, wheel: { ...road.tales.wheel, stays: () => true }, rain: { ...road.tales.rain, stays: () => false } };
+  const by = createGame([{ ...road, tales } as unknown as Pastime], [], [rooms.at(-1)!]);
+  const [first, second] = [nights(1, by), nights(2, by)];
+  const good = (l: Life, most = 9) => forGood(by.pastimes, l, l.past.at(-1)!, most).map((t) => t.kind);
+  expect(good(first)).toEqual(['king', 'wheel']);
+  expect(good(first, 1)).toEqual(['king']);
+  expect(good(second)).toEqual([]);
 });
 
 test('whoever has cards of their own in an old save keeps their way of telling it', () => {

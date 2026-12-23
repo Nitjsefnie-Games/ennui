@@ -1,9 +1,10 @@
 import type { TaleSpec } from '../../core/types.ts';
+import type { Bazaar } from './rules.ts';
 
 const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
 
 /** What the narrator makes of it. */
-export const tales: Readonly<Record<string, TaleSpec>> = {
+export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   kept: { say: [(d) => `There is something else on the table, and you know it. It is ${d.what}. Nobody saw who put it there.`] },
   begin: { say: [() => 'Past the post there is a road, and beside the road a table with a button on it. The table has been here longer than the road. It seems to be yours.'] },
 
@@ -259,7 +260,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ] },
   doubted: { many: 'people called over for nothing', bad: true, say: [(d) => `You called for anyone who wants ${d.what}. ${d.who} came. There was no such thing on the table. ${d.who} has told the others, and that one will not work again for a while.`] },
   crank: { say: [(d) => `${d.who} wants ${d.what}, now, when nobody does. There is one on every road. They have brought two things for it, and they know what people say.`] },
-  caravan: { many: 'caravans that waited until you were gone', say: [(d) => `The caravan came by while you were not there. It only comes by when you are not there. It has left ${d.what} and ${d.last}, and a note: you may keep one, and they will know.`] },
+  caravan: { stays: (s) => s.caravan.length > 0, many: 'caravans that waited until you were gone', say: [(d) => `The caravan came by while you were not there. It only comes by when you are not there. It has left ${d.what} and ${d.last}, and a note: you may keep one, and they will know.`] },
   picked: { say: [(d) => `You keep ${d.what}. When you look round, ${d.left} are gone, and so is the note.`] },
   money: { say: [(d) => `${d.who} has had an idea. It is small, round and flat, and it is worth anything. Everyone has seen at once how much simpler this is. They are all making them.`] },
   moneyagain: { many: 'inventions of money', say: [(d) => `${d.who} has invented money. Nobody can think why this was not done before.`] },

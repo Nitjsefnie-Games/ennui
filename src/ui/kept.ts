@@ -1,4 +1,5 @@
 import { changes, gain, judge, type Night } from '../core/again.ts';
+import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
@@ -107,7 +108,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
     el.classList.toggle('beaten', better > 0);
     said.textContent = better > 0 ? `You have beaten it ${by(game, was, now, true)}. ${BEATEN[kept.to % BEATEN.length]}`
       : better < 0 ? `As you are now it goes worse ${by(game, was, now, true)}.` : 'As you are now it comes to the same.';
-    parted.textContent = sayDifference(game, life, was, now, new Map(life.habits.map((x) => [x.id, nameIn(game, life, x)])), ['Then', 'Now']);
+    parted.textContent = quoted(sayDifference(game, life, was, now, new Map(life.habits.map((x) => [x.id, nameIn(game, life, x)])), ['Then', 'Now']));
     draw();
   };
   return { el, ready: ready() };

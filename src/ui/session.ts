@@ -51,6 +51,9 @@ export class Session {
   /** What the player has changed since the last night, or since they began, and what they had changed before it. */
   #evening: Evening = {};
   tried: Evening | undefined;
+  /** What has been said to come of all of that together, as it is now, and what had been said of what was changed before the last night: `null` where nobody has, and nothing where nobody could. */
+  #promise: Said | null | undefined;
+  promised: Said | null | undefined;
   /** What the player's own hands have arranged since then, and what they had arranged before it that still stood when they left. */
   #arranged: Arranged = {};
   stood: Stood = {};
@@ -117,14 +120,15 @@ export class Session {
   }
 
   /** What there is to know of an evening beside its habits. */
-  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt }: Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt'>) {
-    [this.#arranged, this.stood, this.#stayed, this.stayedAt] = [arranged, stood, stayed, stayedAt];
+  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised }: Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised'>) {
+    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised] = [arranged, stood, stayed, stayedAt, promise, promised];
   }
-  #remembered(): Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt'> {
+  #remembered(): Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised'> {
     const some = (x: object) => Object.keys(x).length > 0;
     return {
       ...(some(this.#arranged) && { arranged: this.#arranged }), ...(some(this.stood) && { stood: this.stood }),
       ...(some(this.#stayed) && { stayed: this.#stayed }), ...(this.stayedAt !== undefined && { stayedAt: this.stayedAt }),
+      ...(this.#promise !== undefined && { promise: this.#promise }), ...(this.promised !== undefined && { promised: this.promised }),
     };
   }
 
@@ -148,8 +152,11 @@ export class Session {
     if (changed) this.minutes.note(this.life, input, next);
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
+      const old = this.#evening;
       this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
         this.foresee(this.life.habits, next.habits));
+      // What had been said was said of something else. Where there has been no night there was nothing to try it on.
+      if (JSON.stringify(old) !== JSON.stringify(this.#evening)) this.#promise = this.night() ? null : undefined;
     }
     if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
@@ -157,6 +164,15 @@ export class Session {
     // From here on it is another evening than the one that was asked about.
     if (changed && input.do === 'deed') this.handed += 1;
     return changed;
+  }
+
+  /** What has been changed since the last night, or since they began. */
+  get evening(): Evening {
+    return this.#evening;
+  }
+  /** Somebody has been told what is to come of all of that together. That is what they are told in the morning that it was to be. */
+  promises(said: Said): void {
+    this.#promise = said;
   }
 
   /** Lays habits to rest, all at once. */
@@ -241,7 +257,8 @@ export class Session {
       this.stood = night ? standing(this.#arranged, this.#game.pastimes, this.life) : {};
       const [most] = Object.entries(this.#stayed).sort((a, b) => b[1] - a[1]);
       this.stayedAt = night ? most?.[0] : undefined;
-      if (night) [this.#evening, this.#arranged, this.#stayed] = [{}, {}, {}];
+      this.promised = night ? this.#promise : undefined;
+      if (night) [this.#evening, this.#promise, this.#arranged, this.#stayed] = [{}, undefined, {}, {}];
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;

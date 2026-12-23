@@ -35,10 +35,11 @@ export function ownHands(game: Game, { left, stood }: Pick<Session, 'left' | 'st
   if (all.length === 0) return undefined;
   const each = h('ul', {});
   const line = lateFold('You go through a few nights without that.', 'by-hand', each);
-  const did = listed(all.map((x) => (all.length > 1 ? `${x.say} in the ${x.name}` : x.say)));
+  // The place comes first where there are several: what a hand has done there may end in the name of a place itself.
+  const did = all.length > 1 ? `, ${listed(all.map((x) => `in the ${x.name} you ${x.say}`))}` : ` you ${all[0]!.say}`;
   let told = false;
   return {
-    el: h('section', { class: 'morning' }, h('p', {}, `With your own hands you ${did}.`), line.el),
+    el: h('section', { class: 'morning' }, h('p', {}, `With your own hands${did}.`), line.el),
     tell({ hands }) {
       if (!hands || told) return;
       told = true;

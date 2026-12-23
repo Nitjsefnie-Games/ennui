@@ -553,9 +553,14 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   down the side marks those that do good and those that do harm on most nights, and the worst few are named at the top. Of one that has been rewritten
   since it says what that has made of the absence. Where several did harm one by one and it goes worse, or the same, with all of them left out, that is said right under the count of them:
   they have been making up for each other.
-- **The morning after a change.** The sheet that greets somebody begins with what they changed before they left, by name, and what came of it, where they have changed anything: “Before you left you
-  rewrote “Cup a hand round it”. It was to be better by about 9 (more light). This time it did good as well, by 11. So it does on most nights.” It is the last absence held against the same absence without that change, so the
-  numbers are those of the editor and the page of habits. What had been promised stands beside what came of it, and where the night did not keep it the sentence turns on that: “But this time”.
+- **The morning.** The sheet that greets somebody is read by whoever has just come back, so it says little, and first what they would run to look at: what is there for good since that night, then what became of
+  something that a hand had paid for or promised, then what came of the habits that they changed before they left, then what happened. Each thing above takes the place of one of the moments below.
+  - *What is there for good* are at most two tales told for the first time in a life, of something that is still so (`stays`): “Tonight nobody looks after anything next door. The cards are down.” No card about how a night is told keeps them back.
+  - *What became of it* (`became`) is a sentence of the place: “You kept your word to Nell. Una has died since, and Sorrel knows everything that Nell knew.” “Nell has died, and has your word. It takes 24 ennui to keep it, and 25 days are left.”
+  - *What was changed* is said by name, and what came of it: “Before you left you rewrote “Cup a hand round it”. It was to be better by about 9 (more light). This time it did good as well, by 11. So it does on most nights.” It is the last
+    absence held against the same absence without that change, so the numbers are those of the editor and the page of habits. Where the night did not keep what had been promised the sentence turns on that: “But this time”.
+  - *There is one promise,* and it is what the evening has said: at the foot of the page of habits a line tries everything that was changed since the last night, all together, on a few others, and stays in sight: “All that you changed: better by about 5.”
+    That number is kept with the evening and said in the morning. Nothing is ever added up. Any change after it makes it void, and then the morning says that nobody had said what would come of it.
   - *What the numbers are of* is said once, under the first of them, on the first three mornings that have any: a place at its best the whole time is a hundred, and all places are added up.
   - *What was done by hand* gets its due like a habit: “With your own hands you had Osk, Bram and Greta stand otherwise. Without that: mostly worse by about 19.” It is the last absence, and a few other nights, held against the same
     from an evening in which no hand had touched that. What the last night alone says stands behind it, and whether it was luck. It is about what stays where a hand has left it: the post and the card across the road in the third, who stands where and what they have been told in the fifth, with the night
@@ -563,17 +568,18 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     a night and one person more in the Field is luck by the morning, the sea goes on with whatever has been dug, and next door nothing stays.
   - *Where the evening was spent* has a word, however quiet its night was: how it stands there now, first what the player is waiting for. “You gave Marl your word, and it has waited for you: 21 days are left.” “Three of the five who have been here
     would get through as they stand now.” Its name leads there. How its night went is then not told as well.
-  - *Several changes.* What had been promised of all of them together and what they came to is said first, then the name of the one that mattered most. One press says of each what it had promised, what came of it, and whether that was luck. Of a single one the verdict itself opens, where there is more to say than that.
+  - *Several changes.* What all of them came to together is said first. Under it stand the one that was changed last, since that is what somebody has gone to bed over, and the one that mattered most, each with its name whole and what came of it.
+    One press says of each what it had promised, what came of it, and whether that was luck. Of a single one the verdict itself opens, where there is more to say than that.
   - *The kept night* has one number on the sheet, in one line: “Now you beat the night you kept by 11.” It is about all that the player has now, since that is what they can go on with. Where nothing has been changed it is no news, and stands further down. What it says of a single change is told behind that change, in one sentence, and only where it is something else than most nights say.
   - *No two mornings begin with the same line,* also where a card has asked for that place first: then something else of that place comes first, or something else.
-  - *The old one being gone.* What a rewritten habit does by itself is told from what comes of the old one not being there any more: “By itself it does harm by 5, but the old one did more.”
+  - *The old one* gets its number as well: “By itself it does harm, by 5. The old one did harm as well, by 8.” That is what one night says, so it is left out where that night was luck.
   - *Those that do harm* on most nights are told of together: what the night would have come to without all of them, and whether that was luck. Where there is one or none, it is said how many had bad luck, and of how many nobody can say.
   - *Where it would have gone better without them* that line leads to the page where several are left out, with those marked. They are laid to rest there by the player, or not at all.
   - *The one that costs the most* on most nights is named, whether or not anything was told of it, and its name leads to its cards. It is never one that was changed just before: that has its verdict at the top.
   - *What a place has none of,* such as grain, is told once when it is new, and again when it is worse or after three days. It is so at that moment, for whoever goes and looks.
   - *What somebody has cured* is not brought up: a signal that they have taken a habit away from, to have it wait for something else, is theirs to leave unanswered.
   - *Nothing moves, and no gap stays.* What is known only after a while has one line from the beginning, and fills it: as many whole words as fit, with the rest behind them. The child of a habit that lay awake waits behind such a line too. With the sheet closed nothing is worked out any more, and what is known is not worked out again.
-  - *What gave way:* the less memorable things, the places that went as the night before, and one of the three moments where a change has been told of. What came up unanswered the night before as well is folded into one line.
+  - *What gave way:* the less memorable things, the places that went as the night before, and one of the three moments where a change has been told of. What came up unanswered on one of the last three nights as well is folded into one line, and one thing alone goes by its name there.
 - **Many of them.** From eight habits on the page has an order of its own, and with fewer it has none of what follows. Every habit is a mark on
   one line, up for the good it does on most nights and down for the harm, so that one look says how many matter. Below it stand the few that somebody comes to
   look for, in this order: whoever wants an answer, the three that do most harm, whatever was changed since, those that had their first
@@ -789,7 +795,7 @@ to less, and no other card made it more), and no habit doing anything twice runn
     in a later one from minute twelve on.
   - **For whoever has said nothing about it a night begins with what was not so the night before,** what a habit got wrong first of all. After that comes one thing
     that a habit gets wrong as always, a different one each morning if there are several, and then the rest in the order in which it happened. How often it was the night before stands beside what was much more: “14 times. None the night before.”
-    Nothing is told two mornings running in the same words: it waits, or is counted when a habit goes on getting it wrong. There are three moments, or two after what came of a change. What came up
+    What was told on one of the last three mornings is not told again in the same words: it waits, or is counted when a habit goes on getting it wrong. For whoever has cards of their own it comes after everything else that they want told. There are three moments, or two after what came of a change. What came up
     unanswered the night before as well stands below what is new, in one line that opens, and of places that went as the night before nothing is said. Whoever had
     cards of their own before that keeps exactly their way.
   - **Its cards can be changed, and others put beside it,** nine at most, for nothing and without taking room in the mind. All are asked in turn, and where they disagree the last is right.

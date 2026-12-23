@@ -1,8 +1,9 @@
 import type { TaleSpec } from '../../core/types.ts';
+import type { Skirmish } from './rules.ts';
 
 const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c.toUpperCase());
 
-export const tales: Readonly<Record<string, TaleSpec>> = {
+export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   'kept-hat': { say: [() => 'Somebody is sitting by the wall already, in a hat of yours. They have come round to your side, some time ago.'] },
   'kept-night': { say: [(d) => `You remember how they stood, ${d.as}, and what each of them had been told. These have never heard of it.`] },
   begin: { say: [(d) => `Somebody else has seen the light. ${d.who} has come up to stand in front of it.`] },
@@ -40,11 +41,11 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     say: [(d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${d.goat ? ` The goat is with the ones with ${d.goat}.` : ''}`],
   },
   nobody: { say: [() => 'They sent every one of you home. It was done quite kindly. You remember how it is done.'], many: 'walks home in the dark' },
-  dark: { say: [() => 'One of yours walked up to their candle, bent down, and blew. It went very dark over there. Nobody cheered.'] },
-  'dark-shoe': { say: [() => 'Your shoe put their candle out. It went very dark over there. Nobody asked for the shoe back.'] },
-  'dark-push': { say: [() => 'One of theirs was pushed into their candle, by one of yours. It went very dark over there. You remember the small noise.'] },
-  'dark-own': { say: [(d) => `${d.who} was pushed into their candle, by one of yours. It went very dark over there. ${d.who} says it was on purpose.`] },
-  relit: { say: [() => 'And then, in the dark over there, somebody strikes a match. At once. You know that habit. You wrote it.'] },
+  dark: { stays: (s) => s.relit, say: [() => 'One of yours walked up to their candle, bent down, and blew. It went very dark over there. Nobody cheered.'] },
+  'dark-shoe': { stays: (s) => s.relit, say: [() => 'Your shoe put their candle out. It went very dark over there. Nobody asked for the shoe back.'] },
+  'dark-push': { stays: (s) => s.relit, say: [() => 'One of theirs was pushed into their candle, by one of yours. It went very dark over there. You remember the small noise.'] },
+  'dark-own': { stays: (s) => s.relit, say: [(d) => `${d.who} was pushed into their candle, by one of yours. It went very dark over there. ${d.who} says it was on purpose.`] },
+  relit: { stays: (s) => s.relit, say: [() => 'And then, in the dark over there, somebody strikes a match. At once. You know that habit. You wrote it.'] },
   them: { say: [() => 'There are roofs behind their light, as tall as your thumbnail, and people getting ready for bed. One of them shades its eyes and looks at you: at the thing that comes out of the dark.'] },
   large: { say: [() => 'Under the ladle there is one today who is rather large. The others walk a little behind, and look as if it had been their idea.'] },
   also: { say: [() => 'You find that a second half fits on a card: if this, and if not, if that. It was blank all along. They will find out as well.'] },
