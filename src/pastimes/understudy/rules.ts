@@ -48,9 +48,12 @@ function evening(ctx: Ctx, n: number, salt: number, until: Card[]): Evening {
   return { seed: 1 + roll(0, 100_000), age: AGES[roll(7, 4)]!, sent: sent.sort((a, b) => a.at - b.at), until };
 }
 
+/** Without the candle there is nobody next door to do anything to. */
+const lives = (ctx: Ctx): boolean => !!ctx.beside?.deal.includes('ember');
+
 function next(s: Pick<Understudy, 'wall' | 'book' | 'evenings'>, ctx: Ctx): Evening {
   let e = evening(ctx, s.evenings, 1, s.wall);
-  for (let i = 2; i <= TRIES && !opens(ctx.beside!, e, s.book, s.wall); i++) e = evening(ctx, s.evenings, i, s.wall);
+  for (let i = 2; lives(ctx) && i <= TRIES && !opens(ctx.beside!, e, s.book, s.wall); i++) e = evening(ctx, s.evenings, i, s.wall);
   return e;
 }
 
@@ -70,7 +73,7 @@ export const understudy: Pastime<Understudy> = {
     slip: {
       say: 'slip in {card}', handOnly: true, light: true,
       slots: [{ name: 'habit', options: () => [] }, { name: 'way', options: () => [] }],
-      can: (s, { habit, way }) => !s.slipped && !!habit && !!way,
+      can: (s, { habit, way }, ctx) => lives(ctx) && !s.slipped && !!habit && !!way,
       act(s, args, ctx) {
         const beside = ctx.beside!;
         const h = s.wall.find((x) => x.id === Number(args.habit));
