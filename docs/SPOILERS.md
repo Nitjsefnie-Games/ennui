@@ -607,7 +607,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   - It does not count when they have to, or on a day on which a line stands on its head. So no line can order it.
   - The first of the three is one word out of the ordinary, and comes about by itself now and then. The others are two at once, *sneezes* and *at dusk*. A clerk who counts one thing a day as another never leaves that open, since whoever sneezes has done it after dark long before. In eight hours of somebody being there and doing nothing, by the
     habits of two old saves, 44 pairs came and none of them got past the first. By hand it was four or five changes for each wish on the boards of those saves, and it often takes a line of its own, for which another one has to go.
-  - *Whose side you take* is said by pressing one of the two names, which stand on either side of how the day went, each over three dots. What yours waits for is no matter for the law from then on, so no clerk closes it by itself. What the other one waits for still is.
+  - *Whose side you take* is said by pressing one of the two names, which stand on either side of how the day went, each over three dots. What yours waits for is no matter for the law from then on, also on the evening on which they have got it, so no clerk closes it by itself. What the other one waits for still is.
     The panel says what is between them and it: a line that forbids it, something nearer, a day off, or that it has not occurred to anybody yet, and how many evenings with turnips that takes. Whoever is waited for goes on thinking in any case.
   - *Whoever gets there first* has it, and it stays in the street. The other one does not get theirs. What each would leave is said before a side is taken.
 
@@ -618,11 +618,11 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
     | not to be sent any more, or people to do things by themselves | nobody sends a child or a goat | nobody does anything in twos, or asleep |
     | it written down, or forgotten | no word loses its meaning by itself | whoever goes without thinks no further |
     | a larger board, or people to be left in peace | room for one line more | room for one thing more that nobody minds |
-    | everybody at supper, or something to themselves | nobody is after anybody else’s supper | nobody is after anybody else’s fence or chair |
+    | everybody at supper, or something to themselves | no grown person is after anybody else’s supper | no grown person is after anybody else’s fence or chair, in both cases unless somebody waits for that |
 
   - *Sitting between them.* When both are one thing short of it, the player can sit there until it is light, and then both have what they wanted, for good. It takes 40 ennui, and 20 more each time, so 540 for all six. That has to be brought about, by holding back the one who is ahead. Whoever has not enough can say that they will: then it is put by, no habit spends
     it, and the two of them wait.
-  - What only one of them has the other can ask to have back, once an hour of company has gone by. If nobody gets any nearer for forty days they let it rest, and nothing comes of it. The last of the three never comes about with nobody there. While there is a line on the board that is not the player’s, both wait.
+  - What only one of them has the other can ask to have back, once an hour of company has gone by. If nobody gets any nearer for forty days with somebody there they let it rest, and nothing comes of it. Days that nobody has seen are not counted. The last of the three never comes about with nobody there. While there is a line on the board that is not the player’s, both wait.
   - A habit can do all of it: *when two people want something of each other, take the side of whoever is nearer to it*, *when nobody does what the one waits for whose side you have taken, if what is between them and it is a line, no longer count what somebody waits for as the word*, *when two people are both one thing short of it, sit between them*.
     A purse that does that by itself is empty soon.
   - Each pair has its six wishes with a reason for each, three for the first time and three for the next, and what is said of them comes once.
