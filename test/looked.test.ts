@@ -7,7 +7,7 @@ import type { Life, Pastime } from '../src/core/types.ts';
 import { GOODS } from '../src/pastimes/bazaar/goods.ts';
 import { leads, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
-import { clause, wordsOf } from '../src/pastimes/cipher/tongue.ts';
+import { clause, wordsOf, signOf } from '../src/pastimes/cipher/tongue.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import type { Statute } from '../src/pastimes/statute/rules.ts';
 import { rooms } from '../src/rooms.ts';
@@ -224,7 +224,7 @@ test('what a hand says in pastime 7 is heard by the candle, and so is an order t
   s.nails = [{ id: 9999, row: [s.tongue.signs.cat], says: { when: clause('cat', 'sing'), all: [clause('fire', 'sleep')], stray: [] }, n: 0 }];
   life.habits = [];
   Object.assign(life.pastimes.ember!.s as object, { lit: true });
-  const row = wordsOf(clause('cat', 'sing'), s.tongue).map((w) => s.tongue.signs[w]).join(' ');
+  const row = wordsOf(clause('cat', 'sing'), s.tongue).map((w) => signOf(s.tongue, w)).join(' ');
   const said = all.step(life, { do: 'deed', p: 'cipher', key: 'speak', args: { who: `=${row}`, does: 'name', whom: 'none' } });
   expect((said.pastimes.cipher!.s as Cipher).yard.fire.awake).toBe(false);
   expect((said.pastimes.ember!.s as { lit: boolean }).lit).toBe(false);

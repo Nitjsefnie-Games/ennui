@@ -3,7 +3,7 @@ import { createGame } from '../src/core/game.ts';
 import type { Ctx, Habit, Life, Pastime } from '../src/core/types.ts';
 import { hint, workOut } from '../src/pastimes/cipher/hint.ts';
 import { agrees, cipher, lineRight, STEPS, WORN, type Cipher } from '../src/pastimes/cipher/rules.ts';
-import { clause, makeTongue, parse, wordOf, wordsOf, WORDS, type Clause, type Tongue, type Word } from '../src/pastimes/cipher/tongue.ts';
+import { clause, makeTongue, parse, wordOf, wordsOf, WORDS, type Clause, type Tongue, type Word, signOf } from '../src/pastimes/cipher/tongue.ts';
 import { took } from './speed.ts';
 
 const alone = { ...cipher, later: false } as unknown as Pastime;
@@ -25,7 +25,7 @@ function play(seed: number, until: (s: Cipher, life: Life) => boolean, most = 54
 const step = (id: string) => STEPS.findIndex((x) => x.id === id);
 const reached = (seed: number, id: string) => play(seed, (s) => s.step > step(id) && !s.bed);
 const say = (life: Life, ...words: Word[]) =>
-  game.step(life, { do: 'deed', p: 'cipher', key: 'speak', args: { who: `=${words.map((w) => of(life).tongue.signs[w]).join(' ')}`, does: 'name', whom: 'none' } });
+  game.step(life, { do: 'deed', p: 'cipher', key: 'speak', args: { who: `=${words.map((w) => signOf(of(life).tongue, w)).join(' ')}`, does: 'name', whom: 'none' } });
 const saying = (life: Life, c: Clause) => say(life, ...wordsOf(c, of(life).tongue));
 const pass = (life: Life, seconds: number, here = true) => game.step(life, { do: 'pass', to: life.now + seconds, here });
 /** The same life with some of it otherwise. */
@@ -61,7 +61,7 @@ test('every word can be worked out from what is on the screen, whatever the lang
   for (let seed = 1; seed <= 36; seed++) {
     const s = of(play(seed, () => false));
     expect(s.read, `seed ${seed}`).toBe(true);
-    for (const w of WORDS) expect(s.gloss[s.tongue.signs[w]], `seed ${seed}, ${w}`).toBe(w);
+    for (const w of WORDS) expect(s.gloss[signOf(s.tongue, w)], `seed ${seed}, ${w}`).toBe(w);
     expect(s.first === 'doer', `seed ${seed}`).toBe(s.tongue.order.indexOf('w') < s.tongue.order.indexOf('o'));
     expect(s.wall.every((l) => lineRight(s, l))).toBe(true);
   }
@@ -163,7 +163,7 @@ test('a habit that says every stone lets another one refuse it first', () => {
     Object.assign(s.yard.fire, { n: 1, awake: true });
     // Nothing new is due for a while, and there is a slip under every sign: what cannot be read cannot be refused.
     s.news = s.time;
-    for (const w of s.words) s.gloss[s.tongue.signs[w]] = w;
+    for (const w of s.words) s.gloss[signOf(s.tongue, w)] = w;
   }), 'say'), 'back');
   const after = pass(life, 60);
   expect(after.story.counts['cipher.back']).toBeGreaterThan(0);
@@ -288,14 +288,14 @@ test('a word that was kept looks the same in the next life, on the wall as well'
   const s = of(next);
   expect(s.tongue.signs.bird).toBe(end.tongue.signs.bird);
   expect(s.gloss[s.tongue.signs.bird]).toBe('bird');
-  expect(new Set(WORDS.map((w) => s.tongue.signs[w])).size).toBe(WORDS.length);
+  expect(new Set(WORDS.map((w) => signOf(s.tongue, w))).size).toBe(WORDS.length);
   expect(s.wall.every((l) => l.row.every((x) => wordOf(s.tongue, x) !== undefined))).toBe(true);
   expect(makeTongue((salt, n) => salt % n).signs.fire).toBeTruthy();
 });
 
 test('an order that was kept still says the same when words are kept as well', () => {
   const end = altered(play(5, () => false), (s) => {
-    s.nails = [{ id: 9000, row: wordsOf(clause('fire', 'sleep', '', { not: true }), s.tongue).map((w) => s.tongue.signs[w]), says: { all: [clause('fire', 'sleep', '', { not: true })], stray: [] }, n: 0 }];
+    s.nails = [{ id: 9000, row: wordsOf(clause('fire', 'sleep', '', { not: true }), s.tongue).map((w) => signOf(s.tongue, w)), says: { all: [clause('fire', 'sleep', '', { not: true })], stray: [] }, n: 0 }];
   });
   const kept = cipher.memories!.offer(of(end)).filter((m) => ['nail-9000', 'word-fire', 'word-not'].includes(m.key));
   expect(kept).toHaveLength(3);

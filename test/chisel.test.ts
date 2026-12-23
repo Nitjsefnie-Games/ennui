@@ -5,7 +5,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, Life } from '../src/core/types.ts';
 import { chalked, chiselled, cutTales, DEAREST, EACH, office, ROOM } from '../src/pastimes/cipher/chisel.ts';
 import { cipher, type Cipher } from '../src/pastimes/cipher/rules.ts';
-import { clause, wordsOf, type Clause, type Thing, type Word } from '../src/pastimes/cipher/tongue.ts';
+import { clause, wordsOf, type Clause, type Thing, type Word, signOf } from '../src/pastimes/cipher/tongue.ts';
 import { cipherView } from '../src/pastimes/cipher/view.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -36,13 +36,13 @@ const watch = (life: Life, seconds: number, at = 'cipher') => {
   return life;
 };
 const open = (ennui?: number): Life => { const life = saved(ennui); of(life).cut.open = life.now; return life; };
-const cut = (life: Life, ...words: Word[]) => words.reduce((l, w) => does(l, 'cut', { sign: of(l).tongue.signs[w] }), does(life, 'smooth'));
+const cut = (life: Life, ...words: Word[]) => words.reduce((l, w) => does(l, 'cut', { sign: signOf(of(l).tongue, w) }), does(life, 'smooth'));
 /** Somebody is told to see to this, whenever that happens or for good. */
 const line = (keeper: Thing, then: Clause, when?: Clause, life = open()): Life => {
   const { tongue } = of(life);
   return does(cut(life, keeper, ...(when ? [...wordsOf(when, tongue), 'then' as const] : []), ...wordsOf(then, tongue)), 'down');
 };
-const say = (life: Life, c: Clause) => does(life, 'speak', { who: `=${wordsOf(c, of(life).tongue).map((w) => of(life).tongue.signs[w]).join(' ')}`, does: 'name', whom: 'none' });
+const say = (life: Life, c: Clause) => does(life, 'speak', { who: `=${wordsOf(c, of(life).tongue).map((w) => signOf(of(life).tongue, w)).join(' ')}`, does: 'name', whom: 'none' });
 const fireOut = clause('fire', 'sleep');
 
 test('a save from before it goes on as it was, and the chisel comes once nothing else that takes as much is open', () => {

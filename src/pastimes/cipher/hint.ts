@@ -3,7 +3,7 @@ import type { Hint } from '../hint.ts';
 import { inTheWay, isWornOut, PLACES } from './below.ts';
 import { chiselled, DEAREST, office } from './chisel.ts';
 import { reading, type Cipher, type Entry } from './rules.ts';
-import { clause, isThing, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
+import { clause, isThing, partsOf, readAs, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
 import { isBody, lit, twin, apply, up, well, YARD } from './yard.ts';
 
 /**
@@ -65,7 +65,7 @@ const ANSWER: Record<string, Clause[]> = {
 function speak(s: Cipher, all: readonly Clause[], ctx: Ctx): Move {
   // Not the same words as the last time, if there are others.
   for (let i = 0; i < all.length; i++) {
-    const row = wordsOf(all[(i + ctx.roll(1, 2)) % all.length]!, s.tongue).map((w) => s.signs.find((x) => s.gloss[x] === w));
+    const row = wordsOf(all[(i + ctx.roll(1, 2)) % all.length]!, s.tongue).map((w) => s.signs.find((x) => readAs(s.gloss, x) === w));
     if (row.every((x) => x !== undefined)) return { key: 'speak', args: { who: `=${row.join(' ')}`, does: 'name', whom: 'none' } };
   }
   return undefined;
@@ -105,11 +105,25 @@ function asks(s: Cipher, ctx: Ctx): Move {
   return s.below.been > 0 && !s.below.wish && !isWornOut(s, ctx.now) && sign ? { key: 'ask', args: { who: `=${sign}`, does: 'name', whom: 'none' } } : undefined;
 }
 
+/** What there is no word for, and in the end whoever carves: they are called something, called up, and shown whatever they have not seen. */
+function words(s: Cipher, ctx: Ctx): Move {
+  const { want, name, met, tried } = s.coined;
+  const down = (...all: readonly Word[]): Move => ({ key: 'ask', args: { who: `=${all.map((w) => s.signs.find((x) => s.gloss[x] === w)).join(' ')}`, does: 'name', whom: 'none' } });
+  if (want?.w === 'name') return down('moon', 'fire');
+  if (want) {
+    const [a, b] = partsOf(want.w);
+    return want.tries.length === 0 && a !== b && !tried.includes(`${b}+${a}`) ? down(b, a) : down(a, b);
+  }
+  if (!name || met.length === YARD.length || ctx.now < s.coined.up) return undefined;
+  const gone = YARD.find((w) => !met.includes(w) && s.yard[w].n === 0);
+  return speak(s, [clause(gone ?? name, 'come')], ctx);
+}
+
 export const hint: Hint<Cipher> = {
   play(s, ctx, call) {
     const can = workOut(s.book);
     for (const [sign, words] of can)
-      if (words.length === 1 && s.gloss[sign] !== words[0]) return { key: 'gloss', args: { sign, word: words[0]! } };
+      if (words.length === 1 && readAs(s.gloss, sign) !== words[0]) return { key: 'gloss', args: { sign, word: words[0]! } };
     const first = whoIsFirst(s.book, can);
     if (first && s.first !== first) return { key: 'gloss', args: { sign: 'order', word: first } };
     if (s.below.down) return falls(s, ctx);
@@ -126,6 +140,8 @@ export const hint: Hint<Cipher> = {
     if (line) return line;
     const way = s.read && !call ? falls(s, ctx) ?? (s.below.last === '' ? asks(s, ctx) : undefined) : undefined;
     if (way) return way;
+    const word = call || s.below.been === 0 || ctx.roll(9, 4) > 0 ? undefined : words(s, ctx);
+    if (word) return word;
     if (s.door && !ctx.folded) return { key: 'out' };
     if (s.read && !s.door) return { key: 'obey' };
     if (s.odd !== '' && ctx.roll(2, 5) === 0) return speak(s, ANSWER[s.odd]!, ctx);

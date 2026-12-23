@@ -1,5 +1,6 @@
 import type { Habit } from '../../core/types.ts';
-import { clause, isDoing, isThing, takesTwo, type Clause, type Doing, type Thing } from './tongue.ts';
+import { clause, isDoing, isNamed, isThing, takesTwo, type Clause, type Doing, type Thing } from './tongue.ts';
+import { apply, bareYard, isBody, lit, twin, well, YARD } from './yard.ts';
 
 /** What a habit comes to on a wall, where there are only the words of this language for it: each time something happens, let something be done. */
 export interface Carved {
@@ -8,6 +9,8 @@ export interface Carved {
   name: string;
   when: Clause;
   then: Clause;
+  /** What tells it from others that do the same: whom it is about. */
+  also?: Clause;
   /** What there was to say of it when it was chosen, and how many there were of its like. */
   why?: Why;
   n?: number;
@@ -22,22 +25,23 @@ const WHO: Readonly<Record<string, Thing>> = { ember: 'fire', hamlet: 'bird', ba
  */
 const WHEN: Readonly<Record<string, string>> = {
   'ember.brim': 'fire rise', 'ember.draught': 'wind come', 'ember.door': 'door sing', 'ember.smoke': 'fire grow', 'ember.low': 'fire shrink', 'ember.dark': 'fire sleep', 'ember.half': 'fire fall', 'ember.moth': 'bird come', 'ember.thief': 'cat come', 'ember.fox': 'cat rise',
+  'ember.sit': 'door fall', 'ember.murmur': 'door !sleep', 'ember.gasp': 'wind rise', 'ember.laugh': 'door rise', 'ember.hush': 'wind sleep', 'ember.yawn': 'door sleep',
   'hamlet.grown': 'bird grow', 'hamlet.died': 'bird go', 'hamlet.quarrel': 'bird sing', 'hamlet.wish': 'bird rise', 'hamlet.strike': 'bird sleep', 'hamlet.last': 'tree sleep', 'hamlet.hungry': 'tree shrink', 'hamlet.cold': 'fire shrink', 'hamlet.thins': 'tree shrink',
   'hamlet.tired': 'tree go', 'hamlet.ebb': 'bird !come', 'hamlet.cough': 'bird shrink', 'hamlet.snow': 'water fall', 'hamlet.frost': 'moon grow', 'hamlet.thaw': 'water go', 'hamlet.dark': 'moon go', 'hamlet.dawn': 'moon come', 'hamlet.lost': 'stone go',
   'hamlet.few': 'bird !sing', 'hamlet.ending': 'bird fall', 'hamlet.shows': 'bird come', 'hamlet.post': 'door grow', 'hamlet.asked': 'stone sing', 'hamlet.word': 'bird come', 'hamlet.beaten': 'stone sing',
   'bazaar.comes': 'cat come', 'bazaar.back': 'cat rise', 'bazaar.going': 'cat go', 'bazaar.sits': 'cat fall', 'bazaar.ready': 'cat grow', 'bazaar.bare': 'stone go', 'bazaar.turns': 'water sleep', 'bazaar.eaten': 'cat grow', 'bazaar.goat': 'cat sing', 'bazaar.hoarse': 'wind sleep',
-  'bazaar.worn': 'door sleep', 'bazaar.shut': 'door sleep', 'bazaar.fashion': 'moon grow', 'bazaar.wakeful': 'cat !sleep', 'bazaar.mumbles': 'cat sleep', 'bazaar.sale': 'stone come',
+  'bazaar.worn': 'door sleep', 'bazaar.shut': 'door sleep', 'bazaar.fashion': 'moon grow', 'bazaar.wakeful': 'cat !sleep', 'bazaar.mumbles': 'cat sleep', 'bazaar.sale': 'stone come', 'bazaar.money': 'moon shrink', 'bazaar.bust': 'moon fall', 'bazaar.dust': 'wind come', 'bazaar.card': 'door come', 'bazaar.lured': 'cat go', 'bazaar.idle': 'cat sleep',
   'tide.turn': 'water fall', 'tide.full': 'water grow', 'tide.choked': 'water sleep', 'tide.broke': 'water come', 'tide.rain': 'water fall', 'tide.spate': 'water rise', 'tide.isle': 'stone rise', 'tide.glint': 'stone come', 'tide.came': 'bird come', 'tide.gone': 'bird go', 'tide.nest': 'bird rise',
-  'tide.dammed': 'tree grow', 'tide.bell': 'stone sing', 'tide.hush': 'stone sleep', 'tide.knock': 'water come',
-  'skirmish.edge': 'wind come', 'skirmish.held': 'wind go', 'skirmish.lost': 'wind grow', 'skirmish.quiet': 'wind sleep', 'skirmish.other': 'moon come', 'skirmish.stare': 'wind !go', 'skirmish.home': 'bird go', 'skirmish.ponders': 'bird sing',
+  'tide.dammed': 'tree grow', 'tide.bell': 'stone sing', 'tide.hush': 'stone sleep', 'tide.knock': 'water come', 'tide.sign': 'stone come', 'tide.waits': 'stone rise', 'tide.ready': 'bird sing', 'tide.halt': 'bird sleep', 'tide.level': 'bird fall', 'tide.round': 'bird rise', 'tide.listens': 'water sleep',
+  'skirmish.edge': 'wind come', 'skirmish.held': 'wind go', 'skirmish.lost': 'wind grow', 'skirmish.quiet': 'wind sleep', 'skirmish.other': 'moon come', 'skirmish.stare': 'wind !go', 'skirmish.home': 'bird go', 'skirmish.ponders': 'bird sing', 'skirmish.like': 'wind sing',
   'statute.round': 'cat rise', 'statute.wrong': 'cat grow', 'statute.without': 'door sleep', 'statute.clash': 'stone fall', 'statute.petition': 'stone come', 'statute.forgot': 'stone go', 'statute.other': 'cat come', 'statute.over': 'moon come', 'statute.dull': 'stone sleep', 'statute.upended': 'stone rise',
   'cipher.stone': 'stone come', 'cipher.dark': 'fire sleep', 'cipher.asleep': 'cat sleep', 'cipher.gone': 'bird go', 'cipher.flood': 'water grow', 'cipher.gale': 'wind grow', 'cipher.blaze': 'fire grow', 'cipher.stalk': 'cat come', 'cipher.odd': 'moon fall', 'cipher.worn': 'stone sing', 'cipher.grand': 'cat grow', 'cipher.cutout': 'stone sleep',
-  'past.knock': 'door sing', 'past.crowd': 'door come', 'echo.echo': 'me sing', 'thanks.sulks': 'cat !come', 'children.born': 'bird come', 'children.awake': 'bird !sleep', 'foretold.ill': 'stone sing', 'nudge.wall': 'stone !go', 'turns.spoilt': 'stone fall',
+  'past.knock': 'door sing', 'past.crowd': 'door come', 'echo.echo': 'me sing', 'thanks.sulks': 'cat !come', 'children.born': 'bird come', 'children.awake': 'bird !sleep', 'foretold.ill': 'stone sing', 'nudge.wall': 'stone !go', 'turns.spoilt': 'stone fall', 'own.one': 'door come', 'own.one-up': 'door rise', 'own.two': 'door grow', 'own.two-up': 'door shrink', 'own.three': 'door sing', 'own.three-up': 'door go',
   'understudy.evening': 'moon come', 'understudy.back': 'stone come', 'understudy.written': 'stone sing', 'understudy.home': 'moon fall', 'understudy.done': 'moon go',
 };
 /** What there is to do, in the same way. “me” is the player. */
 const THEN: Readonly<Record<string, string>> = {
-  'ember.shield': 'fire !sleep', 'ember.trim': 'fire shrink', 'ember.feed': 'fire grow', 'ember.light': 'fire come', 'ember.kindle': 'fire rise', 'ember.moth': 'bird go', 'ember.thief': 'cat go', 'ember.fox': 'cat fall',
+  'ember.shield': 'fire !sleep', 'ember.trim': 'fire shrink', 'ember.feed': 'fire grow', 'ember.light': 'fire come', 'ember.kindle': 'fire rise', 'ember.moth': 'bird go', 'ember.thief': 'cat go', 'ember.fox': 'cat fall', 'ember.show': 'wind sing', 'ember.hold': 'wind come', 'ember.lower': 'wind go',
   'hamlet.put': 'bird go', 'hamlet.tell': 'me sing', 'hamlet.promise': 'me !go', 'hamlet.release': 'me go', 'hamlet.feast': 'bird eat tree', 'hamlet.without': 'bird !eat tree', 'hamlet.leave-grain': 'tree go', 'hamlet.leave-wood': 'tree fall', 'hamlet.leave-goat': 'cat go', 'hamlet.carry': 'water come',
   'bazaar.swap': 'stone become cat', 'bazaar.hand': 'stone go', 'bazaar.wave': 'cat go', 'bazaar.stow': 'stone fall', 'bazaar.hold': 'stone !go', 'bazaar.loose': 'stone go', 'bazaar.cry': 'me sing', 'bazaar.turn': 'door grow', 'bazaar.drop': 'stone fall', 'bazaar.remind': 'cat come',
   'bazaar.across': 'stone rise', 'bazaar.pin': 'stone sing', 'bazaar.bore': 'cat sleep', 'bazaar.rouse': 'cat !sleep', 'bazaar.stay': 'me !go',
@@ -46,7 +50,8 @@ const THEN: Readonly<Record<string, string>> = {
   'statute.count': 'cat become bird', 'statute.uncount': 'cat !become bird', 'statute.change': 'stone grow', 'statute.forbid': 'cat !come', 'statute.strike': 'stone go', 'statute.grant': 'door come', 'statute.refuse': 'door sleep', 'statute.dayoff': 'stone sleep', 'statute.name': 'stone come',
   'statute.unname': 'stone shrink', 'statute.upend': 'stone fall', 'statute.custom': 'cat come', 'statute.object': 'cat go', 'statute.morning': 'moon go',
   'cipher.say': 'me sing', 'cipher.aside': 'stone sleep', 'cipher.back': 'stone go', 'cipher.turn': 'stone fall', 'cipher.swap': 'bird become cat', 'cipher.take': 'stone rise', 'cipher.off': 'stone !sing', 'cipher.gloss': 'stone come', 'cipher.ask': 'stone grow',
-  'understudy.slip': 'cat come', 'understudy.leave': 'me sleep', 'understudy.keep': 'moon !go', 'children.let': 'bird go', 'children.back': 'bird come', 'children.home': 'bird sleep', 'mind.leave': 'me sleep', 'own.press': 'me fall',
+  'understudy.slip': 'cat come', 'understudy.leave': 'me sleep', 'understudy.keep': 'moon !go', 'children.let': 'bird go', 'children.back': 'bird come', 'children.home': 'bird sleep', 'mind.leave': 'me sleep', 'own.press': 'me fall', 'own.up': 'me rise',
+  'past.take': 'cat come', 'past.in': 'door come', 'past.other': 'door sing', 'past.swap': 'door become cat', 'past.away': 'door sleep', 'echo.still': 'me sleep', 'thanks.thank': 'me sing', 'nudge.stay': 'me !fall', 'nudge.calm': 'stone sleep', 'nudge.poke': 'stone !sleep', 'turns.pass': 'stone rise',
 };
 /** Where a deed chooses among things, that choice is most of what it does, and has words of its own: where somebody is put, and what is given away. */
 const CHOSEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -56,10 +61,22 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'bazaar.swap': {
     hen: 'bird go', goose: 'bird rise', egg: 'bird shrink', cat: 'cat go', cow: 'cat shrink', goat: 'cat !come', fish: 'water shrink', jar: 'water go', milk: 'water fall', mud: 'water come', shell: 'water sing', candle: 'fire go', wool: 'fire grow', blanket: 'fire !sleep', coat: 'fire !go',
     grain: 'tree go', bread: 'tree sleep', cake: 'tree rise', honey: 'tree sing', flowers: 'tree come', thread: 'tree shrink', needle: 'stone shrink', knife: 'stone fall', boot: 'stone go', letter: 'stone come', bell: 'stone sing', drum: 'door sing', lock: 'door sleep', secret: 'door !sing',
-    coin: 'moon shrink', mirror: 'moon go', ring: 'moon come', button: 'moon fall', cheese: 'moon sleep', smell: 'wind go', '@spare': 'stone rise', '@two': 'stone !grow',
+    coin: 'moon shrink', mirror: 'moon go', ring: 'moon come', button: 'moon fall', cheese: 'moon sleep', smell: 'wind go', '@spare': 'stone rise', '@keep': 'stone grow', '@two': 'stone !grow',
   },
   'bazaar.cry': { want: 'cat sing' },
   'ember.moth': { catch: 'bird !go' },
+  // What hands make on a wall is made of nothing.
+  'ember.show': { '@new': 'wind become bird', '@scares': 'wind become cat', '@runs': 'wind become fire' },
+  'ember.hold': { thumb: 'wind shrink', roofs: 'wind grow' },
+};
+/** Whom it is about, or what: of nine habits that send somebody to the same place that is all the difference, so it is said after that. */
+const ALSO: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'hamlet.put.who': {
+    '@youngest': 'bird shrink', '@oldest': 'bird grow', '@heir': 'bird come', '@idle': 'bird !sleep', '@knows': 'stone come', '@pupil': 'stone shrink', '@is-looks': 'moon rise', '@is-thrifty': 'stone grow', '@is-counts': 'cat !sleep', '@is-afraid': 'fire !go',
+    '@is-hungry': 'cat shrink', '@is-gentle': 'water sleep', '@is-sings': 'bird sing', '@is-why': 'stone sing', '@is-tells': 'door !sleep', '@is-restless': 'bird rise', '@is-stubborn': 'me !go', '@is-goat': 'cat sing',
+    '@from-field': 'tree shrink', '@from-wood': 'tree rise', '@from-watch': 'bird sleep', '@from-hill': 'stone fall', '@from-chandlery': 'fire shrink', '@from-shrine': 'moon sleep', '@from-school': 'bird fall',
+  },
+  'statute.count.what': { who: 'bird come', thing: 'stone come', act: 'cat rise', why: 'stone sing' },
 };
 function toClause(said: string): Clause {
   const [w, d, o = ''] = said.split(' ') as [Thing, string, Thing?];
@@ -67,7 +84,17 @@ function toClause(said: string): Clause {
 }
 
 /** The words that a habit is cut in. One that says something aloud in this language is cut as it is said. */
-export function inFewWords({ when, dos }: Pick<Habit, 'when' | 'dos'>): Pick<Carved, 'when' | 'then'> {
+export type Words = Pick<Carved, 'when' | 'then' | 'also'>;
+export function inFewWords(h: Pick<Habit, 'when' | 'dos'>): Words {
+  const { when, then } = plainly(h);
+  const [first] = h.dos;
+  for (const [slot, x] of Object.entries(first?.args ?? {})) {
+    const also = ALSO[`${first!.p}.${first!.key}.${slot}`]?.[x.split(':')[0]!];
+    if (also) return { when, then, also: toClause(also) };
+  }
+  return { when, then };
+}
+function plainly({ when, dos }: Pick<Habit, 'when' | 'dos'>): Pick<Carved, 'when' | 'then'> {
   const waits = toClause(WHEN[`${when.p}.${when.key}`] ?? `${WHO[when.p] ?? 'me'} come`);
   const [first] = dos;
   if (!first) return { when: waits, then: clause('me', 'sleep') };
@@ -75,7 +102,7 @@ export function inFewWords({ when, dos }: Pick<Habit, 'when' | 'dos'>): Pick<Car
     const { who = '', does = 'name', whom = 'none' } = first.args;
     const [w, d] = [who === '@it' ? waits.w : who, does.replace('!', '')];
     // What was said sign by sign was said in the signs of that life, and nobody knows them any more.
-    if (isThing(w as Thing)) return { when: waits, then: clause(w as Thing, isDoing(d as Doing) ? (d as Doing) : '', takesTwo(d as Doing) && isThing(whom as Thing) ? (whom as Thing) : '', does.startsWith('!') ? { not: true } : {}) };
+    if (isThing(w as Thing) && !isNamed(w)) return { when: waits, then: clause(w as Thing, isDoing(d as Doing) ? (d as Doing) : '', takesTwo(d as Doing) && isThing(whom as Thing) ? (whom as Thing) : '', does.startsWith('!') ? { not: true } : {}) };
     return { when: waits, then: clause('me', 'sing') };
   }
   const choice = CHOSEN[`${first.p}.${first.key}`];
@@ -115,4 +142,21 @@ export function pileOf(habits: readonly Habit[]): Pile {
   if (same) put(habits.filter((h) => same.ids.includes(h.id)).reduce((a, b) => (b.done > a.done ? b : a)), 'alike', same.ids.length);
   put(habits.find((h) => h.done === 0), 'never');
   return { top, same };
+}
+
+/** What such a line is good for on a wall where it is kept, by what comes of it in a yard with everybody there. */
+export const GOODS = ['light', 'back', 'stay', 'wakes', 'tames', 'stones', 'none', 'harm'] as const;
+export type Good = (typeof GOODS)[number];
+export function goodFor({ when, then, also }: Words): Good {
+  const yard = bareYard();
+  for (const w of YARD) Object.assign(yard[w], { n: 1, awake: true });
+  // What it waits for has happened.
+  if (!when.not) apply(yard, when);
+  const after = twin(yard);
+  for (const c of [then, also]) if (c && !c.not) { if (c.d === 'sing') apply(after, clause('door', 'sing')); else apply(after, c); }
+  const gain = well(after, YARD) - well(yard, YARD);
+  if (gain < 0) return 'harm';
+  if (gain > 0) return !lit(yard) || then.w === 'fire' ? 'light' : then.d === 'come' ? 'back' : then.d === 'sing' ? 'wakes' : 'tames';
+  if (then.not && isBody(then.w)) return then.w === 'fire' ? 'light' : 'stay';
+  return then.w === 'stone' ? 'stones' : then.d === 'sing' ? 'wakes' : 'none';
 }

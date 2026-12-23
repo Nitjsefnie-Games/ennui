@@ -1,13 +1,24 @@
+import { VERBS } from './made.ts';
+
 /** The dead language: its words, its signs, and what a row of them says. Made anew from the seed of every life. */
 
 export const THINGS = ['fire', 'water', 'tree', 'bird', 'wind', 'door', 'cat', 'moon', 'stone', 'me'] as const;
-export type Thing = (typeof THINGS)[number];
+type PlainThing = (typeof THINGS)[number];
+/** Two things, one on top of the other: what somebody is called for whom there was no word. */
+export type Named = `${PlainThing}+${PlainThing}`;
+export type Thing = PlainThing | Named;
 export const DOINGS = ['come', 'go', 'sleep', 'grow', 'shrink', 'rise', 'fall', 'sing', 'eat', 'become'] as const;
-export type Doing = (typeof DOINGS)[number];
+type PlainDoing = (typeof DOINGS)[number];
+/** What can be cut on top of something else: whatever is done to nobody. */
+export type Single = Exclude<PlainDoing, 'eat' | 'become'>;
+/** Two doings, one on top of the other: first the one and then the other, and a word of its own. */
+export type Made = `${Single}+${Single}`;
+export type Doing = PlainDoing | Made;
 export const MARKS = ['not', 'many', 'then'] as const;
-export type Word = Thing | Doing | (typeof MARKS)[number];
-export const WORDS: readonly Word[] = [...THINGS, ...DOINGS, ...MARKS];
-/** One of the shapes in `art.ts`. */
+export type PlainWord = PlainThing | PlainDoing | (typeof MARKS)[number];
+export type Word = PlainWord | Named | Made;
+export const WORDS: readonly PlainWord[] = [...THINGS, ...DOINGS, ...MARKS];
+/** One of the shapes in `art.ts`, or two of them with a “+” in between, one on top of the other. */
 export type Sign = string;
 
 /** What each shape looks like, for as long as nobody knows what it means. None of them looks like what is in the yard. */
@@ -16,16 +27,22 @@ export const SHAPES = [
   'the eye', 'the tooth', 'the bridge', 'the needle', 'the hourglass', 'the flag', 'the anchor', 'the table', 'the ring', 'the crossing', 'the stairs', 'the scales',
   'the basket', 'the rake', 'the bell', 'the bench', 'the button', 'the spoon', 'the tent', 'the wheel',
 ] as const;
-export const shapeOf = (sign: Sign): string => SHAPES[Number(sign.slice(1))] ?? 'a scratch';
+const halves = (x: string): string[] => x.split('+');
+export const shapeOf = (sign: Sign): string => halves(sign).map((x) => SHAPES[Number(x.slice(1))] ?? 'a scratch').join(' under ');
 
-export const isThing = (w: Word | undefined): w is Thing => (THINGS as readonly string[]).includes(w ?? '');
-export const isDoing = (w: Word | undefined): w is Doing => (DOINGS as readonly string[]).includes(w ?? '');
+export const isMade = (w: string): w is Made => w in VERBS;
+export const isNamed = (w: string | undefined): w is Named => !!w && w.includes('+') && halves(w).every((x) => (THINGS as readonly string[]).includes(x));
+export const isThing = (w: Word | '' | undefined): w is Thing => (THINGS as readonly string[]).includes(w ?? '') || isNamed(w);
+export const isDoing = (w: Word | '' | undefined): w is Doing => (DOINGS as readonly string[]).includes(w ?? '') || isMade(w ?? '');
+export const isSingle = (w: Word | undefined): w is Single => (DOINGS as readonly string[]).includes(w ?? '') && !takesTwo(w as Doing);
+/** The two that such a word is made of. */
+export const partsOf = (w: Made): [Single, Single] => halves(w) as [Single, Single];
 const TWO: readonly Doing[] = ['eat', 'become'];
 /** Whether it is done to somebody. */
 export const takesTwo = (d: Doing | ''): boolean => TWO.includes(d as Doing);
 
 export interface Tongue {
-  signs: Record<Word, Sign>;
+  signs: Record<PlainWord, Sign>;
   /** In what order who, does and whom stand. */
   order: 'wdo' | 'wod' | 'dwo' | 'dow' | 'owd' | 'odw';
   /** On which side of its word each of these marks stands. */
@@ -36,11 +53,19 @@ const ORDERS = ['wdo', 'wod', 'dwo', 'dow', 'owd', 'odw'] as const;
 
 export function makeTongue(lot: (salt: number, n: number) => number): Tongue {
   const left = SHAPES.map((_, i) => `s${i}`);
-  const signs = Object.fromEntries(WORDS.map((w, i) => [w, left.splice(lot(100 + i, left.length), 1)[0]!])) as Record<Word, Sign>;
+  const signs = Object.fromEntries(WORDS.map((w, i) => [w, left.splice(lot(100 + i, left.length), 1)[0]!])) as Record<PlainWord, Sign>;
   return { signs, order: ORDERS[lot(90, 6)]!, not: lot(91, 2) ? 'before' : 'after', many: lot(92, 2) ? 'before' : 'after' };
 }
 
-export const wordOf = (t: Tongue, sign: Sign): Word | undefined => WORDS.find((w) => t.signs[w] === sign);
+/** Two signs on top of one another are read one after the other, and are a word if they go together. */
+function joined(sign: Sign, one: (x: Sign) => Word | undefined): Word | undefined {
+  if (!sign.includes('+')) return one(sign);
+  const w = halves(sign).map((x) => one(x) ?? '').join('+');
+  return isMade(w) || isNamed(w) ? w : undefined;
+}
+export const wordOf = (t: Tongue, sign: Sign): Word | undefined => joined(sign, (x) => WORDS.find((w) => t.signs[w] === x));
+export const readAs = (gloss: Readonly<Record<Sign, Word>>, sign: Sign): Word | undefined => joined(sign, (x) => gloss[x]);
+export const signOf = (t: Tongue, w: Word): Sign => halves(w).map((x) => t.signs[x as PlainWord]).join('+');
 
 /** One thing said. Without `w` it is said to everybody, and without `d` somebody is only named. */
 export interface Clause {
@@ -149,30 +174,31 @@ export function wordsOf({ w, d, o, not, many }: Clause, g: Grammar): Word[] {
   return said;
 }
 
-const PAST: Record<Doing, string> = {
+const PAST: Record<PlainDoing, string> = {
   come: 'came', go: 'went away', sleep: 'fell asleep', grow: 'grew', shrink: 'shrank', rise: 'rose into the air', fall: 'came down', sing: 'sang', eat: 'ate', become: 'became',
 };
-const PRESENT: Record<Doing, string> = {
+const PRESENT: Record<PlainDoing, string> = {
   come: 'comes', go: 'goes', sleep: 'sleeps', grow: 'grows', shrink: 'shrinks', rise: 'rises', fall: 'falls', sing: 'sings', eat: 'eats', become: 'becomes',
 };
-export const WORD_SAY: Record<Word, string> = {
-  ...(Object.fromEntries(WORDS.map((w) => [w, w])) as Record<Word, string>), me: 'you', then: 'each time, then',
-};
-export const the = (w: Thing | '', many?: boolean): string => (w === '' ? 'everything' : w === 'me' ? 'you' : many ? `many ${w}s` : `the ${w}`);
+const past = (d: Doing): string => (isMade(d) ? VERBS[d]![1] : PAST[d]);
+const present = (d: Doing): string => (isMade(d) ? VERBS[d]![2] : PRESENT[d]);
+/** A word as it stands on a slip: “fire”, “snore”, “Moonfire”. */
+export const sayIt = (w: Word): string => (isMade(w) ? VERBS[w]![0] : isNamed(w) ? cap(halves(w).join('')) : w === 'me' ? 'you' : w === 'then' ? 'each time, then' : w);
+export const the = (w: Thing | '', many?: boolean): string => (w === '' ? 'everything' : isNamed(w) ? sayIt(w) : w === 'me' ? 'you' : many ? `many ${w}s` : `the ${w}`);
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
-const object = (o: Clause['o'], d: Clause['d']) => (o === '' ? '' : d === 'become' ? (o === 'me' ? ' you' : ` a ${o}`) : ` ${the(o)}`);
+const object = (o: Clause['o'], d: Clause['d']) => (o === '' ? '' : d === 'become' ? (o === 'me' ? ' you' : isNamed(o) ? ` ${sayIt(o)}` : ` a ${o}`) : ` ${the(o)}`);
 
 /** As an order: “Let the fire sleep.” */
 export function sayOrder({ w, d, o, not, many }: Clause): string {
-  if (d === '') return `${cap(w === 'me' ? 'you' : many ? `many ${w}s` : w)}.`;
-  if (w === 'me') return `You ${not ? 'do not ' : ''}${d}${object(o, d)}.`;
-  return `Let ${the(w, many)} ${not ? 'not ' : ''}${d}${object(o, d)}.`;
+  if (d === '') return `${cap(w === '' ? '' : many ? `many ${w}s` : sayIt(w))}.`;
+  if (w === 'me') return `You ${not ? 'do not ' : ''}${sayIt(d)}${object(o, d)}.`;
+  return `Let ${the(w, many)} ${not ? 'not ' : ''}${sayIt(d)}${object(o, d)}.`;
 }
 /** As something that happens now and then: “the fire sleeps”. */
 export function sayEvent({ w, d, o, not, many }: Clause): string {
   if (d === '') return `${the(w, many)} is named`;
   const more = many || w === 'me';
-  return `${the(w, many)} ${not ? (more ? 'do not ' : 'does not ') : ''}${not || more ? d : PRESENT[d]}${object(o, d)}`;
+  return `${the(w, many)} ${not ? (more ? 'do not ' : 'does not ') : ''}${not || more ? sayIt(d) : present(d)}${object(o, d)}`;
 }
 export const saySentence = ({ when, to, all }: Sentence): string => {
   const said = all.map(sayOrder).join(' ');
@@ -190,9 +216,9 @@ export interface Out extends Clause {
 export function sayOut({ w, d, o, many, r }: Out): string {
   if (r === 'absent') return 'Nothing moved. It was meant for somebody who is not here.';
   if (r === 'told') return 'Nothing moved. Somebody has been told not to.';
-  if (r === 'law') return `${cap(the(w, many))} ${w === 'me' || many ? 'were' : 'was'} told not to ${d}${object(o, d)}.`;
+  if (r === 'law') return `${cap(the(w, many))} ${w === 'me' || many ? 'were' : 'was'} told not to ${d === '' ? '' : sayIt(d)}${object(o, d)}.`;
   if (o === '' && d === 'become') return `${cap(the(w, many))} tried to become something else.`;
   if (o === '' && d === 'eat' && w === '') return 'Everything wanted to eat, and nothing began.';
   if (d === '') return w === 'me' ? 'Nothing moved. You looked up, though.' : `${cap(the(w, many))} looked up.`;
-  return `${cap(the(w, many))} ${PAST[d]}${object(o, d)}.`;
+  return `${cap(the(w, many))} ${past(d)}${object(o, d)}.`;
 }
