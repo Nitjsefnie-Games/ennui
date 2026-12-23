@@ -643,6 +643,8 @@ const PATIENCE = 6000;
 
 const COUNTED = ' What you have changed in these minutes is counted in from their beginning.';
 
+/** Letters that somebody can give a name of their own. What a habit is called by itself can be longer. */
+const NAME = 60;
 /** So many words on a card have to have been tried in vain before the one that would have helped can be had. */
 const TRIED = 2;
 
@@ -852,7 +854,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const no = isOpen() ? 'It does not know when yet.' : refusal(life, game.pastimes, draft) ?? (draft.id === undefined && life.ennui < BLANK_COST ? 'You are not bored enough.' : '');
     const idle = no ? '' : sayIdle(game, life, draft);
     const full = cardsIn(draft) >= MOST_CARDS;
-    const field = h('input', { value: titleOf(game.pastimes, draft, life), maxlength: 40, oninput: () => { draft.name = field.value; } });
+    // As many lines as the name takes, and it is one name all the same.
+    const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; };
+    const field = h('textarea', { rows: 1, maxlength: NAME, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') e.preventDefault(); }, oninput: () => { draft.name = field.value.replace(/\s+/g, ' '); grow(); } });
+    field.value = titleOf(game.pastimes, draft, life);
     box.replaceChildren(
       // Before anything else, and in sight whatever is changed below it.
       shows() ? h('section', { class: 'last-night', 'aria-label': asking ? 'The last few minutes' : 'Your last absence' }, asking && topic, night!.sum) : '',
@@ -880,6 +885,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
           onclick: () => { if (session.send({ do: 'write', habit: draft })) close(true); },
         }, draft.id === undefined ? `So be it (${BLANK_COST} ennui)` : 'So be it'),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
+    if (field.isConnected) grow();
+    else requestAnimationFrame(grow);
     if (at) box.querySelector<HTMLElement>(`[data-at="${at}"]`)?.focus();
     ask(life);
   }
