@@ -5,6 +5,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { icon, person } from './art.ts';
 import { GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
+import { awake, enough, heard, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
 import { complete, debtors, doubted, fits, PLACES, sayWish, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
 import { tales } from './tales.ts';
@@ -43,7 +44,7 @@ function put(el: Element, key: string, value: string) {
 }
 
 const LEFT = ['none left', 'one left', 'two left', 'three left'];
-type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind } | { what: 'cry' | 'turn' | 'known' | 'book' | 'over' } | undefined;
+type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind } | { what: 'cry' | 'turn' | 'known' | 'book' | 'over' | 'nap' } | undefined;
 /** How long a deal made by a rule is told, in milliseconds. */
 const TOLD = 18_000;
 const sayDeal = (d: Deal): string => `${capital(list(d.gave.map((k) => GOODS[k].say)))} to ${d.who}, for ${d.got.length > 0 ? list(d.got.map((k) => GOODS[k].say)) : 'nothing'}.`;
@@ -56,6 +57,7 @@ export const bazaarView: View = {
       `On the table: ${lying.length > 0 ? list(lying) : 'nothing'}.`,
       ...s.guests.map((g) => `${g.name} brings ${brings(g)} and wants ${sayWish(g)}${g.yours ? ', and will deal with nobody but you' : ''}.`),
       ...s.sitters.map((x) => `${x.name} sits and waits for ${list(x.wants.map(sayWant))}.`),
+      s.nap && (s.nap.over === '' ? `${s.nap.name} sits at the end of the table, has not slept for ${s.nap.nights} nights and wants to be bored.` : `${s.nap.name} sleeps under the table and says: ${mumble(s)}`),
       s.over && s.over.told !== 'gone' && (s.over.asks ? 'The table across the road has no card up.' : `Across the road stands another table. Its card says: ${sayCard(s.over.card)}. It has ${LEFT[s.over.left]}.`),
       s.caravan.length > 0 && `The caravan has left ${list(s.caravan.map((k) => GOODS[k].say))}, and you may keep one.`,
       s.waits !== '' && 'There is dust on the road.',
@@ -64,6 +66,7 @@ export const bazaarView: View = {
   now(life) {
     const s = state(life);
     const [first, ...more] = s.sitters;
+    if (s.nap?.put && s.nap.over === '') return `${s.nap.name} is still awake, and you have said that you would see to that. It takes ${s.nap.nights} ennui.`;
     const lying = s.table.flatMap((t) => (t ? [GOODS[t.kind].say] : []));
     return first ? `${first.name} sits at the table${more.length > 0 ? `, not alone,` : ''} and is waiting for ${list(first.wants.map(sayWant))}.`
       : `Nobody sits at the table. On it: ${lying.length === 0 ? 'nothing' : list(lying.length > 3 ? [...lying.slice(0, 2), 'more'] : lying)}.`;
@@ -87,10 +90,11 @@ export const bazaarView: View = {
     const queue = h('div', { class: 'queue' });
     const cloth = h('div', { class: 'cloth' });
     const below = h('div', { class: 'below' });
+    const asleep = h('button', { class: 'asleep', hidden: true, onclick: () => choose({ what: 'nap' }) });
     const say = h('div', { class: 'say' });
     const deals = h('div', { class: 'deals', role: 'log', 'aria-label': 'What your rules traded' });
     const book = h('div', { class: 'known-all', hidden: true });
-    stage.append(far, over, gifts, seats, queue, cloth, below, deals, say, book);
+    stage.append(far, over, gifts, seats, queue, cloth, below, asleep, deals, say, book);
     let how: 'want' | 'bring' = 'bring';
     let chosen: Chosen;
     let last: Life | undefined;
@@ -231,6 +235,36 @@ export const bazaarView: View = {
       return el;
     }
 
+    /** Whoever cannot sleep has nothing on their list. */
+    function sleepless(nap: Nap): HTMLElement {
+      const el = keep(`n${nap.id}`, () => {
+        const b = h('button', { class: 'sitter nap', onclick: () => choose({ what: 'nap' }) });
+        b.append(html(h('span', { class: 'who' }), person(nap.id, nap.road, true)), h('span', { class: 'list' }, h('span', {}, 'nothing'), h('span', { class: 'nights' })));
+        return b;
+      });
+      const nights = el.querySelector('.nights')!;
+      const text = `awake for ${nap.nights} nights`;
+      if (nights.textContent !== text) nights.textContent = text;
+      mark(el, 'ready', nap.told.length > 0 || (nap.put && enough(nap, host.life().ennui)));
+      mark(el, 'chosen', chosen?.what === 'nap');
+      put(el, 'aria-label', `${nap.name} wants nothing, and has been ${text}`);
+      return el;
+    }
+    /** What there is to do about whoever cannot sleep, and about whoever does. */
+    function napping(nap: Nap, ennui: number): (Node | string)[] {
+      const eyes = h('div', { class: `eyes at${nap.over === '' ? nap.told.length : TOPICS.length}`, 'aria-hidden': 'true' }, h('i'), h('i'));
+      const away = chip('Put it off', false, () => choose(undefined));
+      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table, and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}: whatever they heard last. It comes true. Whoever wakes them has somebody there who has not slept for forty nights.`),
+        h('div', { class: 'chips' }, chip(`Wake ${nap.name}`, false, () => act('rouse', { who: `n${nap.id}` })), chip('Let them lie', false, () => choose(undefined)))];
+      const [ready, last] = [enough(nap, ennui), nap.told.length === TOPICS.length - 1];
+      const ways = TOPICS[nap.told.length]!.map(({ key, say }) => h('button', { class: 'chip on', disabled: !ready, onclick: () => { host.deed('bore', { what: key }); update(host.life()); } }, say));
+      if (nap.told.length > 0) return [eyes, h('p', {}, heard(nap), last ? ' Whatever they hear last they will go on about in their sleep: who comes next, or what the next one to sit down will come for.' : ''), h('div', { class: 'chips' }, ...ways, away)];
+      return [eyes, h('p', {}, h('b', {}, `${nap.name} `), `has not slept for ${nap.nights} nights. They want nothing that lies here. They want to be bored, by somebody who knows how. It takes as much ennui as there have been nights, and there will be more of them, up to ${MOST_NIGHTS}. Then they sleep under the table for good, and talk in their sleep about who is on the road.`),
+        h('p', { class: 'dim' }, nap.put ? 'You have said that you will see to it, and no habit spends what is put by for it.' : 'Nothing comes of saying nothing.'),
+        h('div', { class: 'chips' }, ...(ready ? ways : [h('button', { class: 'chip', disabled: true }, `You are not bored enough (${nap.nights} ennui)`), ...(nap.put ? [] : [chip('Say that you will', false, () => { host.deed('doze', { what: 'yes' }); update(host.life()); })])]),
+          ...(nap.put ? [chip('Some other night', false, () => { host.deed('doze', { what: 'later' }); update(host.life()); })] : []), away)];
+    }
+
     function thing(s: Bazaar, i: number): HTMLElement {
       const t = s.table[i];
       if (!t) return keep(`empty${i}`, () => h('span', { class: 'thing none' }));
@@ -270,6 +304,7 @@ export const bazaarView: View = {
         return [h('p', {}, tales[`sits-${x.key}`]!.say[0]!({ who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
           complete(s, x) ? h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, 'Give them all of it') : ''];
       }
+      if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);
       if (c?.what === 'over' && s.over) return [h('p', {}, h('b', {}, 'Across the road. '), `The card says: ${sayCard(s.over.card)}. They have ${LEFT[s.over.left]}.${choice(s).length > 0 ? ' Another card begins with none.' : ''}`),
         ...(choice(s).length > 0 ? [h('div', { class: 'chips' }, ...choice(s).map((x) => chip(capital(sayCard(x)), false, () => act('pin', { card: cardKey(x) }))), chip('Leave it up', false, () => choose(undefined)))] : [])];
       if (c?.what === 'cry') {
@@ -311,7 +346,14 @@ export const bazaarView: View = {
       dealt = s.deals.at(-1)?.no ?? dealt;
       const at = fresh.map((d) => [cloth.children[d.place]?.getBoundingClientRect(),
         (d.guest > 0 ? queue.querySelector(`[data-id="${d.guest}"]`) : seats.firstElementChild)?.getBoundingClientRect()] as const);
-      fill(seats, s.sitters.map((x) => sitter(s, x)));
+      const nap = awake(s);
+      fill(seats, [...s.sitters.map((x) => sitter(s, x)), ...(nap ? [sleepless(nap)] : [])]);
+      asleep.hidden = !s.nap || !!nap;
+      const says = asleep.hidden ? '' : mumble(s);
+      if (asleep.dataset.is !== says) {
+        asleep.dataset.is = says;
+        asleep.replaceChildren(h('i', { 'aria-hidden': 'true' }), h('span', {}, says));
+      }
       fill(queue, s.guests.map((g) => guest(s, g)));
       fill(cloth, Array.from({ length: PLACES }, (_, i) => thing(s, i)));
       // What happened while nobody looked is the Chronicle's to tell.
@@ -383,7 +425,7 @@ export const bazaarView: View = {
           }))] : []));
         if (open && (had || say.contains(focus))) book.querySelector('button')?.focus();
       }
-      const what = JSON.stringify([chosen, s.how, debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
+      const what = JSON.stringify([chosen, s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
         chosen?.what === 'sitter' && complete(s, s.sitters.find((x) => x.id === (chosen as { id: number }).id)!)]);
       if (what !== said) {
         said = what;
@@ -391,7 +433,7 @@ export const bazaarView: View = {
         say.replaceChildren(...saying(s));
         // What is said of somebody has its one button beside it, and what offers many choices comes up over the table.
         mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || (chosen?.what === 'over' && choice(s).length === 0));
-        mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
+        mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || chosen?.what === 'nap' || chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
         if (at >= 0 && !open) say.querySelectorAll('button')[at]?.focus();
       }
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
