@@ -4,8 +4,12 @@ import { createGame } from '../src/core/game.ts';
 import { mix } from '../src/core/rand.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
+import { GOODS } from '../src/pastimes/bazaar/goods.ts';
+import { leads, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Cipher } from '../src/pastimes/cipher/rules.ts';
+import { clause, wordsOf } from '../src/pastimes/cipher/tongue.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import type { Statute } from '../src/pastimes/statute/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { Session } from '../src/ui/session.ts';
@@ -156,7 +160,13 @@ describe.each(Object.entries(FINISHED))('%s, once it is finished,', (id, { round
     expect(heard.length).toBeGreaterThanOrEqual(8);
   });
 
-  test('sends the others no more for being looked at', () => {
+  test('sends the others no more for being looked at, and no less', () => {
+    // A village that nobody looks after forgets how to make candles, and does so sooner the more days it lives.
+    const short = id === 'hamlet' ? 600 : 48 * HOUR;
+    live(short);
+    const plain = sent.length;
+    live(short, id);
+    expect(sent.length, `against ${plain}`).toBeGreaterThanOrEqual(Math.floor(plain / 3));
     for (const at of [id, 'ear', undefined]) {
       live(48 * HOUR, at);
       for (const key of ['blow', 'tallow']) expect(sent.filter((x) => x === key).length, `${key}, looking at ${at}`).toBeLessThanOrEqual(((48 * HOUR) / round + 1) * most);
@@ -184,4 +194,157 @@ test('in pastime 7, once it is finished, habits leave a stone to whoever looks, 
   expect(until(cut, (l) => !bed(l)?.yours, 'cipher').now - cut.now).toBeLessThanOrEqual(60);
   // Turned away from, it is a stone like any other by the next slow beat.
   expect(bed(lone.step(cut, { do: 'pass', to: cut.now + 1800, here: true }))?.yours).toBeUndefined();
+});
+
+const all = createGame(pastimes, twists, rooms);
+const old = (name: string) => all.step(read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), all.pastimes).life, { do: 'return' });
+const on = (life: Life, seconds: number, at: string) => all.step(life, { do: 'pass', to: life.now + seconds, here: true, at });
+
+test('what a hand calls for counts in full: each morning in pastime 6 that it does not wait for', () => {
+  const blown = (life: Life) => life.story.counts['statute.snuffed'] ?? 0;
+  const before = on(old('v7-finished'), 60, 'statute');
+  const s = before.pastimes.statute!.s as Statute;
+  // One law, and everybody lies awake because of the candle.
+  s.laws = s.laws.slice(0, 1);
+  s.amends = [];
+  for (const p of s.cast) Object.assign(p, { want: 'dark', since: s.day });
+  before.habits = [];
+  let hand = before;
+  for (let i = 0; i < 60; i++) hand = on(all.step(hand, { do: 'deed', p: 'statute', key: 'morning' }), 10, 'statute');
+  expect(blown(hand) - blown(before)).toBeGreaterThan(blown(on(before, hand.now - before.now, 'statute')) - blown(before) + 3);
+});
+
+test('what a hand says in pastime 7 is heard by the candle, and so is an order that it sets off', () => {
+  const life = on(old('v7-finished'), 60, 'cipher');
+  const s = life.pastimes.cipher!.s as Cipher;
+  s.idle = true;
+  Object.assign(s.yard.fire, { n: 1, big: 1, up: false, awake: true });
+  Object.assign(s.yard.cat, { n: 1, big: 1, up: false, awake: true });
+  s.gloss = { ...s.gloss, [s.tongue.signs.cat]: 'cat', [s.tongue.signs.sing]: 'sing' };
+  s.nails = [{ id: 9999, row: [s.tongue.signs.cat], says: { when: clause('cat', 'sing'), all: [clause('fire', 'sleep')], stray: [] }, n: 0 }];
+  life.habits = [];
+  Object.assign(life.pastimes.ember!.s as object, { lit: true });
+  const row = wordsOf(clause('cat', 'sing'), s.tongue).map((w) => s.tongue.signs[w]).join(' ');
+  const said = all.step(life, { do: 'deed', p: 'cipher', key: 'speak', args: { who: `=${row}`, does: 'name', whom: 'none' } });
+  expect((said.pastimes.cipher!.s as Cipher).yard.fire.awake).toBe(false);
+  expect((said.pastimes.ember!.s as { lit: boolean }).lit).toBe(false);
+});
+
+test('a habit written elsewhere hears of whoever sits in pastime 3 when somebody goes and looks', () => {
+  const sits = (l: Life) => (l.pastimes.bazaar!.s as { sitters: unknown[] }).sitters.length > 0;
+  let life = old('v6-three-finished');
+  for (let i = 0; i < 400 && !sits(life); i++) life = on(life, 10, 'bazaar');
+  expect(sits(life)).toBe(true);
+  life = on(life, 1, 'ember');
+  const draft = { name: 'x', when: { p: 'bazaar', key: 'sits' }, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }] };
+  life = all.step({ ...life, ennui: 100, wonder: 1000 }, { do: 'write', habit: draft });
+  const { id } = life.habits.find((h) => h.name === 'x')!;
+  const heard = (l: Life) => l.habits.find((h) => h.id === id)!.heard;
+  const later = on(life, 60, 'ember');
+  expect(heard(later)).toBe(0);
+  expect(heard(on(later, 8, 'bazaar'))).toBeGreaterThan(0);
+});
+
+test('raiders in pastime 5 who only came because somebody was looking light the candle again, each time', () => {
+  const told: string[] = [];
+  let life = old('v4-finished');
+  const five = pastimes.find((p) => p.id === 'skirmish')!;
+  for (let i = 0; i < 300 && !life.pastimes.skirmish; i++) life = on(life, 10, 'tide');
+  life.habits = life.habits.filter((h) => h.when.p !== 'skirmish');
+  life.pastimes.skirmish!.folded = true;
+  all.step(life, { do: 'pass', to: life.now + HOUR, here: true, at: 'skirmish' }, { call: () => {}, tale: (t) => { if (t.p === 'skirmish') told.push(t.kind); } });
+  const lost = told.filter((k) => ['blown', 'knocked', 'rolled', 'shot'].includes(k)).length;
+  expect(five.tales['lit-again']).toBeDefined();
+  expect(lost).toBeGreaterThan(3);
+  expect(told.filter((k) => k === 'lit-again').length).toBeGreaterThanOrEqual(lost - 3);
+});
+
+describe('in pastime 3, once it is finished, somebody comes now and then who deals with nobody but the player,', () => {
+  const table = (l: Life) => l.pastimes.bazaar!.s as Bazaar;
+  const theirs = (l: Life) => table(l).guests.find((g) => g.yours);
+  let life = old('v6-three-finished');
+  for (let i = 0; i < 60 && !theirs(life); i++) life = on(life, 4, 'bazaar');
+  const who = theirs(life)!;
+  const lies = (l: Life) => table(l).table.flatMap((t) => (t ? [t.kind] : []));
+  const told = (l: Life, kind: string) => l.story.counts[`bazaar.${kind}`] ?? 0;
+
+  test('who has to think about what comes of what, and is left alone by habits, with what would do', () => {
+    let l = life;
+    while (theirs(l)?.id === who.id) {
+      expect(lies(l).some((k) => leads(k, who.yours!))).toBe(true);
+      expect(table(l).guests.filter((g) => g.yours)).toHaveLength(1);
+      l = on(l, 4, 'bazaar');
+    }
+    expect(l.now - life.now).toBeGreaterThanOrEqual(40);
+    expect(lies(life).some((k) => GOODS[k].then && !leads(k, who.yours!))).toBe(true);
+  });
+
+  test('and is back soon, with thanks if it was the right thing, and without a reproach if it was not', () => {
+    for (const right of [true, false]) {
+      const give = lies(life).find((k) => leads(k, who.yours!) === right)!;
+      const given = all.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give, who: `g${who.id}` } });
+      expect(table(given).word).toBe(table(life).word);
+      const later = on(given, 24, 'bazaar');
+      expect([told(later, 'sought-yes'), told(later, 'sought-no')]).toEqual(right ? [1, 0] : [0, 1]);
+      // What they leave is not given away before a hand has seen it.
+      const gifts = (l: Life) => table(l).table.filter((t) => t?.gift).length;
+      expect([gifts(later), gifts(on(later, 20, 'bazaar'))]).toEqual(right ? [1, 1] : [0, 0]);
+      // Whoever looks elsewhere meanwhile has missed them, and nothing comes of it.
+      const missed = on(on(given, 400, 'hamlet'), 60, 'bazaar');
+      expect(told(missed, 'sought-yes') + told(missed, 'sought-no')).toBe(0);
+    }
+  });
+
+  test('and what they leave waits for a hand, also when somebody who sits there needs nothing else, and goes to them after that', () => {
+    const give = lies(life).find((k) => leads(k, who.yours!))!;
+    let l = on(all.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give, who: `g${who.id}` } }), 24, 'bazaar');
+    const gift = table(l).table.find((t) => t?.gift)!.kind;
+    table(l).sitters = [{ id: 9999, key: 'voyage', name: 'Hew', road: 'village', since: table(l).n - 5, seen: true, wants: [gift], till: table(l).n + 4, ready: false }];
+    l.habits = [];
+    l = all.step({ ...l, ennui: 100, wonder: 1000 }, { do: 'write', habit: { name: 'x', when: { p: 'bazaar', key: 'ready' }, ifs: [], dos: [{ p: 'bazaar', key: 'hand', args: { who: '@any' } }] } });
+    const sits = (x: Life) => table(x).sitters.some((y) => y.id === 9999);
+    const soon = on(l, 28, 'bazaar');
+    expect([sits(soon), table(soon).table.some((t) => t?.gift)]).toEqual([true, true]);
+    const later = on(soon, 150, 'bazaar');
+    expect([sits(later), told(later, 'gaveup') - told(l, 'gaveup')]).toEqual([false, 0]);
+  });
+
+  test('and is never somebody who has come to pay what they owe', () => {
+    const l = on(life, 100, 'hamlet');
+    const s = table(l);
+    s.guests = [];
+    delete s.sought;
+    s.table = s.table.map((t, i) => t ?? { kind: i % 2 === 0 ? 'egg' : 'wool', since: s.n });
+    s.due = [{ id: 9998, name: 'Hew', road: 'village', at: s.n, because: '', owes: 'egg', found: '', pressed: true }];
+    l.habits = [];
+    const seen = new Map<string, Bazaar['guests'][number]>();
+    let now = l;
+    for (let i = 0; i < 12; i++) {
+      now = on(now, 4, 'bazaar');
+      for (const g of table(now).guests) seen.set(g.name, g);
+    }
+    expect([...seen.values()].some((g) => g.yours)).toBe(true);
+    expect(seen.get('Hew')).toMatchObject({ want: 'any' });
+    expect(seen.get('Hew')!.yours).toBeUndefined();
+    expect(seen.get('Hew')!.has).not.toBe('');
+  });
+
+  test('and says so when there is no room for it, instead of taking it back', () => {
+    const give = lies(life).find((k) => leads(k, who.yours!))!;
+    const full = structuredClone(life);
+    full.habits = [];
+    const s = table(full);
+    s.guests = s.guests.filter((g) => g.yours);
+    s.table = s.table.map((t) => (t && GOODS[t.kind].then ? t : { kind: 'needle', since: s.n }));
+    const later = on(all.step(full, { do: 'deed', p: 'bazaar', key: 'swap', args: { give, who: `g${who.id}` } }), 24, 'bazaar');
+    expect([told(later, 'sought-yes'), told(later, 'sought-full')]).toEqual([0, 1]);
+  });
+
+  test('and nobody of that kind stands there for somebody who looks elsewhere', () => {
+    let l = on(life, 200, 'hamlet');
+    for (let i = 0; i < 100; i++) {
+      expect(theirs(l)).toBeUndefined();
+      l = on(l, 20, 'hamlet');
+    }
+  });
 });
