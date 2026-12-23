@@ -1,5 +1,5 @@
 import type { Ctx, Pastime, Value } from '../../core/types.ts';
-import { company, type End, endDeeds, ending, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
+import { asks, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 
 /** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded and with nobody looking. */
@@ -422,12 +422,12 @@ export const ember: Pastime<Ember> = {
   /** What a night would have been with the candle there is now. */
   settled(then, now) {
     if (then.kind === now.kind) return undefined;
-    const s = { ...then, ...freshly(now.kind) };
+    const s = { ...then, ...freshly(now.kind), end: { ...now.end } };
     if (s.two) s.two.lit = s.lit;
     return s;
   },
 
-  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending, kept },
+  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: asks, kept },
 
   fares: {
     parts: (s) => [{ key: 'light', n: flame(s) }],

@@ -9,7 +9,7 @@ export interface Gifts {
   cold: number;
   /** 0 … 1050: how much tallow lies in the dish of pastime 1. */
   wax: number;
-  /** Whether there is something there that takes a great deal of ennui and is not settled yet: nobody else asks for such a thing meanwhile. */
+  /** Whether there is something there that takes a great deal of ennui and is not settled yet, for a while or for as long as it is put by: nobody else asks for such a thing meanwhile. */
   ending: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   kept: number;

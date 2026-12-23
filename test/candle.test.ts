@@ -89,6 +89,51 @@ test('no habit spends what is put by for it', () => {
   expect(spends(does(life, 'scratch', 'end'))).toBe(0);
 });
 
+/** The candle has been thought of, and a village where somebody has a week left, two sides have a bucket to fall out over, and there is somebody to tell of. */
+function asked(): Life {
+  const life = open(60);
+  life.habits = [];
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  Object.assign(s, { waits: '', choice: '', holder: 0, day: 100, story: 100, grain: 900, fuel: 900, asks: { who: 0, of: 0, day: 0, ever: true }, dead: [{ id: 1, name: 'Ulf', at: 'field', trait: 'why', days: 20 }], word: { who: 0, given: false, till: 0 } });
+  s.people = (['hungry', 'gentle', 'sings', 'counts'] as const).map((trait, i) => ({
+    id: 901 + i, name: `P${i}`, trait, at: 'field', born: 70, till: 106 + 30 * Number(i > 0), since: 95, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, wish: 'field', hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0,
+  }));
+  Object.assign(s.bucket, { open: 0, whose: '', told: 0, put: false, n: 5, sides: [{ name: 'P0', trait: 'hungry' }, { name: 'P1', trait: 'gentle' }] });
+  return life;
+}
+
+test('nor does one that tells of the dead, and nobody asks for the player’s word meanwhile', () => {
+  const tells = (l: Life) => {
+    l = structuredClone(l);
+    Object.assign((l.pastimes.hamlet!.s as Hamlet).word, { till: 9999 });
+    l.habits = [fresh({ name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'hamlet', key: 'tell', args: { who: '@is-counts', of: '@last' } }] }, 1, 0)];
+    Object.assign(candle(l), { lit: false, steady: 19 });
+    return 60 - watch(l, 10).ennui;
+  };
+  const marked = does(asked(), 'scratch', 'end');
+  expect(tells(asked())).toBe(20);
+  expect(tells(marked)).toBe(0);
+  const word = (l: Life) => (watch(l, 60, 'hamlet').pastimes.hamlet!.s as Hamlet).word.who;
+  expect(word(asked())).toBe(901);
+  expect(word(marked)).toBe(0);
+});
+
+test('other things that take as much wait for it, and not for ever where nobody has said that they will', () => {
+  const both = (l: Life) => { l = structuredClone(l); Object.assign((l.pastimes.hamlet!.s as Hamlet).word, { till: 9999 }); return watch(l, 60, 'hamlet'); };
+  const bucket = (l: Life) => (both(l).pastimes.hamlet!.s as Hamlet).bucket.open > 0;
+  const long = asked();
+  candle(long).end.rest = 1500;
+  expect(bucket(asked())).toBe(false);
+  expect(bucket(long)).toBe(true);
+  expect(bucket(does(long, 'scratch', 'end'))).toBe(false);
+  // And so does whoever cannot sleep.
+  const road = settled('v6-last-night');
+  Object.assign(road.pastimes.bazaar!.s as Bazaar, { waits: '', sitters: [], nap: null, seen: 9999 });
+  expect((watch(road, 400, 'bazaar').pastimes.bazaar!.s as Bazaar).nap).not.toBe(null);
+  candle(road).end.open = road.now;
+  expect((watch(road, 400, 'bazaar').pastimes.bazaar!.s as Bazaar).nap).toBe(null);
+});
+
 test('nothing happens to it for as long as somebody sits there, and whoever gets up pays no more for it', () => {
   const half = down(open(), 3);
   const { wax, wick, end } = candle(half);
