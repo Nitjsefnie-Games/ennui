@@ -104,6 +104,10 @@ test('whoever falls out with those whose bucket it is goes somewhere else, and t
   expect(now.story.counts['hamlet.gave-way']).toBeGreaterThan(0);
   expect(now.story.counts['hamlet.fight'] ?? 0).toBe(life.story.counts['hamlet.fight'] ?? 0);
   expect(village(now).people.find((p) => p.id === 903)).toMatchObject({ at: 'hill', asked: 0 });
+  // Nor do two of their own.
+  const own = structuredClone(life);
+  village(own).people = [person(901, 'hungry', 'field', { hate: 906 }), person(906, 'hungry', 'field', { hate: 901, held: 999 }), person(905, 'counts', 'wood')];
+  expect(watch(own, 240).story.counts['hamlet.fight'] ?? 0).toBe(life.story.counts['hamlet.fight'] ?? 0);
 });
 
 test('where it is nobody’s there is nothing left to fall out over', () => {
@@ -170,6 +174,33 @@ test('or what the next one to sit down will come for, and they do', () => {
   expect(foreseen(road(life)).length).toBeGreaterThan(0);
   for (let i = 0; i < 300 && road(life).sitters.length === 0; i++) life = does(watch(life, 20, 'bazaar'), 'bazaar', 'look');
   expect(road(life).sitters.map((x) => x.key)).toContain(bench === 'pair' ? 'book' : bench);
+});
+
+test('whoever is on the way back is not kept from the table by whoever is spoken of', () => {
+  let life = bored('stopped');
+  const s = road(life);
+  s.due = [1, 2, 3].map((i) => ({ id: 950 + i, name: `D${i}`, road: 'hills' as const, at: s.n, because: 'egg' as const, owes: '' as const, found: '' as const, pressed: false }));
+  for (let i = 0; i < 60 && road(life).due.some((d) => d.id > 950 && d.id < 954); i++) {
+    life = watch(life, 4, 'bazaar');
+    const [g] = road(life).guests;
+    if (g && i % 3 === 0) life = does(life, 'bazaar', 'wave', { who: `g${g.id}` });
+  }
+  expect(road(life).due.filter((d) => d.id > 950 && d.id < 954)).toEqual([]);
+});
+
+test('a habit wakes them and bores them again in one go, and leaves alone what is put by', () => {
+  const life = bored('sat', sleepless(200));
+  const habit = (id: number, key: string, deed: string, args: Args) => ({ id, name: deed, on: true, made: 0, when: { p: 'bazaar', key }, ifs: [], dos: [{ p: 'bazaar', key: deed, args }], wear: [{ n: 0, base: 0, now: 0 }], heard: 0, done: 0, calls: [] });
+  life.habits = [habit(1, 'mumbles', 'rouse', { who: '@any' }), habit(2, 'wakeful', 'bore', { what: 'stopped' })];
+  road(life).nap!.bench = '';
+  const { ennui } = life;
+  const now = watch(life, 8, 'bazaar');
+  expect(now.story.counts['bazaar.asleep-stopped']).toBeGreaterThan(0);
+  expect((ennui - now.ennui) % 40).toBe(0);
+  const kept = structuredClone(life);
+  kept.ennui = 60;
+  Object.assign(village(kept).bucket, { open: 1, put: true, sides: [{ name: 'Oda', trait: 'why' }, { name: 'Osk', trait: 'sings' }] });
+  expect(watch(kept, 8, 'bazaar').ennui).toBe(60);
 });
 
 test('whoever is woken has not slept for forty nights', () => {

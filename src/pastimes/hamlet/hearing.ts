@@ -1,7 +1,7 @@
 import type { Life } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
-import { matters, MOST, PARTS, share, TELLING, whole, type Side } from './bucket.ts';
+import { matters, MOST, PARTS, rest, share, TELLING, whole, type Side } from './bucket.ts';
 import { PLACE_SAY, TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
 
 /** In a box 44 by 60, like everybody. */
@@ -20,14 +20,14 @@ export const owing = (s: Hamlet): string => (matters(s) && s.bucket.put && s.buc
 /** What a night has made of it, for whoever settled it on the evening before or has said that they will listen. */
 export function overnight(s: Hamlet, since: number): string | undefined {
   const { whose, when, sides: [a, b], at } = s.bucket;
-  if (matters(s)) return s.bucket.put ? `The bucket has waited for you. You have said that you will hear about it, and it takes ${whole(s)} ennui.` : undefined;
+  if (matters(s)) return s.bucket.told >= PARTS ? 'They have all waited for you. You have heard about the bucket, and have not said whose it is.' : s.bucket.put ? `The bucket has waited for you. You have said that you will hear about it, and it takes ${rest(s)} ennui${s.bucket.told > 0 ? ' more' : ''}.` : undefined;
   if (whose === '' || when < since) return undefined;
   if (whose === 'yours') return `Your bucket stands ${at === '' ? 'by the doors, with nothing in it' : `at ${PLACE_SAY[at]}`}, and is still yours. They have begun to fall out over a ladder.`;
-  return whose === 'nobody' ? 'It has been nobody’s bucket for a whole night, and nobody has fallen out with anybody.' : `It has been ${(whose === 'first' ? a : b)!.name}’s bucket for a whole night. ${(whose === 'first' ? b : a)!.name}’s people have not asked you for anything.`;
+  return whose === 'nobody' ? 'It has been nobody’s bucket for a whole night, and nobody has fallen out with anybody.' : `It has been ${(whose === 'first' ? a : b)!.name}’s bucket for a whole night. ${(whose === 'first' ? b : a)!.name}’s people have not asked you where to stand.`;
 }
 /** What will come of each answer, as far as anybody can guess. */
 function guesses(a: Side, b: Side): readonly { whose: string; say: string; then: string }[] {
-  const right = (x: Side, y: Side) => `Nobody hits ${x.name}’s people any more: whoever falls out with them goes somewhere else. ${y.name}’s people ask you for nothing any more, and go where they like.`;
+  const right = (x: Side, y: Side) => `Nobody hits ${x.name}’s people any more: whoever falls out with them goes somewhere else. ${y.name}’s people never again ask you for another place, and go where they like.`;
   return [
     { whose: 'first', say: `${a.name}’s`, then: right(a, b) }, { whose: 'second', say: `${b.name}’s`, then: right(b, a) },
     { whose: 'nobody', say: 'Nobody’s', then: 'All grudges end, and there is nothing left to fall out over. Whoever would have asks you for another place instead.' },
@@ -59,7 +59,7 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
         `It is told from the beginning, by ${a.name}’s people and by ${b.name}’s people, and it takes as much ennui as there is of it: ${whole(s)} as things stand, one more with every quarrel, and never more than ${MOST}. In the end they want to be told whose bucket it is. That is said once, and stands for as long as this life does.`,
         m.put ? 'You have said that you will hear it. No habit spends what is put by for that, and it does not run out.' : 'If you say that you will hear it, no habit spends what is put by for it. Nothing comes of saying nothing.',
       ], [
-        ...(enough || m.put ? [h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => { if (enough) on(); } }, enough ? `Hear it from the beginning (${whole(s)} ennui)` : `You are not bored enough (${whole(s)} ennui)`)] : []),
+        ...(enough || m.put ? [h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => (enough ? on() : host.hinder(`It takes ${whole(s)} ennui to hear all of it, and there is less than that.`)) }, enough ? `Hear it from the beginning (${whole(s)} ennui)` : `You are not bored enough (${whole(s)} ennui)`)] : []),
         ...(m.put ? [h('button', { onclick: () => host.deed('defer', { what: 'bucket' }) }, 'It will have to wait')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'bucket' }) }, 'Say that you will hear it')]),
         bed('Not now'),
       ]];
@@ -68,10 +68,10 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
     if (m.told < PARTS) asked = false;
     if (m.told < PARTS) {
       const next = share(s);
-      return [time, [say(m)], [h('button', { class: 'telling', 'aria-disabled': String(ennui < next), onclick: on }, ennui < next ? 'You are not bored enough for the rest' : yes), bed('Get up for a moment')]];
+      return [time, [say(m)], [h('button', { class: 'telling', 'aria-disabled': String(ennui < next), onclick: () => (ennui < next ? host.hinder(`The next of it takes ${next} ennui.`) : on()) }, ennui < next ? 'You are not bored enough for the rest' : yes), bed('Get up for a moment')]];
     }
-    if (!asked) return [time, [say(m)], [h('button', { class: 'telling', onclick: () => { asked = true; update(state(host.life()), 0); } }, 'So whose is it?')]];
-    return [time, [`${a.name}’s people are whoever ${TRAIT_SAY[a.trait]}, and ${b.name}’s people whoever ${TRAIT_SAY[b.trait]}. All of them are looking at you. What you say now holds for as long as this life does.`], guesses(a, b).map(({ whose, say: name, then }) => h('button', { class: 'verdict', onclick: () => { host.deed('judge', { whose }); close(); } }, h('b', {}, `“${name}.”`), ' ', h('small', {}, then)))];
+    if (!asked) return [time, [say(m)], [h('button', { class: 'telling', onclick: () => { asked = true; update(state(host.life()), 0); } }, 'So whose is it?'), bed('Get up for a moment')]];
+    return [time, [`${a.name}’s people are whoever ${TRAIT_SAY[a.trait]}, and ${b.name}’s people whoever ${TRAIT_SAY[b.trait]}. All of them are looking at you. What you say now holds for as long as this life does.`], guesses(a, b).map(({ whose, say: name, then }) => h('button', { class: 'verdict', onclick: () => { host.deed('judge', { whose }); close(); } }, h('b', {}, `“${name}.”`), ' ', h('small', {}, then))).concat(bed('They will have to wait for that'))];
   }
 
   function update(s: Hamlet, ennui: number) {

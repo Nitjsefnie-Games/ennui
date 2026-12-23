@@ -117,11 +117,11 @@ two minutes, so that a night away is a dozen generations and not fifty.
     for as it is told. Whoever has begun can get up and go on later, and pays no more for it.
   - Whoever says that they will listen has it put by: no habit spends that on the dead, and nobody asks for the player's word meanwhile. It can be put off, nothing runs out, and nothing comes of saying nothing.
   - In the end they want to be told whose it was. That is said once, and what will come of each answer is said beforehand, as far as anybody can guess:
-    - *One side's.* Nobody hits any of them any more: whoever falls out with one of them goes and stands where they would like to be, or where there is most room. The other side asks for nothing any more, and goes where it likes. So it matters which temper
+    - *One side's.* Nobody hits any of them any more: whoever falls out with one of them goes and stands where they would like to be, or where there is most room. The other side never asks for another place again, and goes where it likes. So it matters which temper
       wishes for which place.
     - *Nobody's.* Grudges end, and there is nothing left to fall out over. Whoever would have asks for another place instead, and sits down when that is let pass too often.
     - *The player's.* There is a bucket, which can be put somewhere by hand or by habit. In the Field the soil gets no worse. In the Wood there are mushrooms in it, which feed three, also in winter. In the Chandlery it takes what would be too much for the candle. At the
-      Watch it is beaten when the grain will not last two weeks (*when the bucket is beaten at the Watch*). On the Hill nine names can be read and not six. At the School lessons begin with what fewest know. In the Shrine it is what is holy, and nothing else is. From the Edge it comes back with a note.
+      Watch whoever stands there beats it when the grain will not last two weeks (*when the bucket is beaten at the Watch*). On the Hill nine names can be read and not six. At the School lessons begin with what fewest know. In the Shrine it is what is holy, and nothing else is. From the Edge it comes back with a note.
   - After that they fall out over a ladder.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
 - **Odd days** come when it has been quiet for a week, each once in a life, and all but one ask for a decision: bees, a river,
@@ -189,7 +189,7 @@ the daylight is still the candle.
   - They are told four things, each one of two, and the last is the decision, since they go on about it in their sleep: everybody who has stopped here, and then they say who comes next, with what they bring and what they want, or everybody who has sat there, and then they say
     what the next one to sit down will come for. By then it is settled, and whoever has been spoken of comes before anybody else who would sit down.
   - From then on a card can ask whether what somebody brings is just the thing for the next one, a habit can give away what the next one will not need, and it can wait for somebody to talk in their sleep.
-  - Whoever wants to hear about the other can wake them. They have then been awake for forty nights again.
+  - Whoever wants to hear about the other can wake them. They have then been awake for forty nights again. A habit can do both, and then does all of it in one go: *when the fashion changes, wake whoever sleeps under the table*.
 - **What bores you there** is giving away a thing of which it is known already what comes of it. The first times cost nothing and give nothing, and the thing itself says that nobody knows yet.
 - **Dust on the road.** Whatever is new waits until a hand looks up. The roads open one after another: hills, sea, town.
 - **Wants have causes.** A dark candle makes everyone want a candle, a death flowers. What lies long is talked about, and the

@@ -21,7 +21,7 @@ export interface Bucket {
   told: number;
   takes: number;
   whose: Whose | '';
-  /** The day on which that was said, and when. */
+  /** The day on which that was said, and when: before that, when somebody last listened. */
   since: number;
   when: number;
   /** Where it stands, if it is the player's. By the doors at first. */
@@ -96,26 +96,27 @@ export function goes(s: Hamlet, p: Person): Place | undefined {
   if (to) Object.assign(p, { at: to, since: s.day, lesson: 0, asked: 0, sulks: false, kept: false, held: 0 });
   return to;
 }
-/** Nobody lays a hand on those whose bucket it is: whoever falls out with one of them goes somewhere else. True when that was all that came of it. */
+/** Nobody lays a hand on those whose bucket it is: whoever falls out with one of them goes somewhere else, or, where a hand has just put them there, says nothing. True when that was all that came of it. */
 export function gaveWay(s: Hamlet, ctx: Ctx, a: Person, b: Person, say: (at: Place) => string): boolean {
   const [x, y] = [sideOf(s, a) === 'theirs', sideOf(s, b) === 'theirs'];
-  if (x === y) return false;
-  const [stays, leaves] = x ? [a, b] : [b, a];
+  if (!x && !y) return false;
+  // Of two of their own the younger one goes.
+  const [stays, leaves] = (x && y ? a.born <= b.born : x) ? [a, b] : [b, a];
   const to = goes(s, leaves);
-  if (!to) return false;
+  if (!to) return true;
   ctx.tell('gave-way', 5, { who: leaves.name, from: stays.name, at: say(to) });
   return true;
 }
 
 /** Whether somebody is waiting to hear whether they have the player's word. Nobody asks for two such things at a time. */
-const asked = (s: Hamlet): boolean => s.word.who !== 0 && !s.word.given;
-/** Whether there is something here that takes a great deal and is not settled yet. */
+export const asked = (s: Hamlet): boolean => s.word.who !== 0 && !s.word.given;
+/** Whether somebody waits for an answer here, or there is something that takes a great deal and is not settled yet. */
 export const asking = (s: Hamlet): boolean => asked(s) || matters(s);
 /** What there is to say of it on a day on which somebody is there. */
 export function matter(s: Hamlet, ctx: Ctx) {
   const { bucket: m } = s;
   if (m.open === 0) {
-    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('saving', 0) > 0 || (ctx.again === 0 && s.story < STORY)) return;
+    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('wakeful', false) || (ctx.again === 0 && s.story < STORY)) return;
     [m.open, m.before] = [s.day, m.n];
     ctx.tell(ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
     return;
@@ -164,7 +165,7 @@ export const STANDS: Partial<Record<Place, string>> = {
   field: 'Your bucket stands there, and somebody waters with it: the soil gets no worse, however many hands are in it.',
   wood: 'Your bucket stands there, and in the evening there are mushrooms in it, as long as anybody is at work. That feeds three, also in winter.',
   chandlery: 'Your bucket stands there. What would be too much for your candle goes into it.',
-  watch: 'Your bucket hangs there. It is beaten when the grain is not going to last two weeks.',
+  watch: 'Your bucket hangs there. Whoever stands there beats it when the grain is not going to last two weeks.',
   hill: 'Your bucket stands there, and the stones are washed: nine names can be read, and not six.',
   school: 'Your bucket stands there, and the slates are washed after every lesson. They begin with what fewest of them know.',
   shrine: 'Your bucket stands there, and is holy. Nothing else is, as long as it does.',
@@ -199,7 +200,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
     can: (s, { what }, ctx) => matters(s) && s.bucket.told < PARTS && what === 'on' && ctx.ennui >= (s.bucket.told === 0 ? rest(s) : share(s)),
     act(s, _, ctx) {
       const { bucket: m } = s;
-      s.hand = ctx.now;
+      s.hand = m.when = ctx.now;
       if (m.told === 0) [m.takes, m.put] = [whole(s), true];
       ctx.spend(share(s), 'to hear about the bucket');
       m.told += 1;
@@ -261,7 +262,7 @@ export const bucketTales: Readonly<Record<string, TaleSpec>> = {
   'bucket-later': { say: [() => 'You have said that the bucket will have to wait. It has waited before, they say. It is a patient bucket.'] },
   'bucket-heard': { say: [(d) => `You have heard the whole matter of the bucket. ${d.a}’s people and ${d.b}’s people are standing side by side, which has not happened before.`] },
   'bucket-heard-again': { say: [(d) => `You have heard all of it. You knew the song. ${d.a}’s people and ${d.b}’s people have noticed that your lips were moving, and are standing closer together than they were.`] },
-  'whose-first': { say: [(d) => `“${d.a}’s,” you said. ${d.a}’s people have taken it home and put it on a shelf, where nobody can use it. ${d.b}’s people have nodded, very slowly. They are not going to ask you for anything again.`] },
+  'whose-first': { say: [(d) => `“${d.a}’s,” you said. ${d.a}’s people have taken it home and put it on a shelf, where nobody can use it. ${d.b}’s people have nodded, very slowly. They are not going to ask you where to stand again.`] },
   'whose-nobody': { say: [() => '“Nobody’s,” you said. It was quiet for a while. Then both sides said, at the same moment, that this was outrageous. They looked at each other, and went home together, talking about you.'] },
   'whose-yours': { say: [() => '“Mine,” you said. Nobody had thought of that. They have gone through it once more from the beginning, and cannot find the mistake. The bucket is by the doors, and is yours. Somebody has already mentioned a ladder.'] },
   'after-first': { say: [(d) => `${d.b}’s people have a bucket of their own now. It is a better bucket. They carry it past ${d.a}’s people twice a day, full, and do not say where the water goes.`] },
