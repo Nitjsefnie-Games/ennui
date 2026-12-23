@@ -2012,7 +2012,7 @@ export const hamlet: Pastime<Hamlet> = {
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
         const d = ofWhom(s, args.of ?? '', ctx, p)!;
-        ctx.spend(price(s, d));
+        ctx.spend(price(s, d), `to tell ${p.name} about ${d.name}`);
         if (ctx.habit === 0) s.hand = ctx.now;
         tellAbout(s, ctx, p, d);
         // What a habit has spent is noticed when the next thing is to be paid for.

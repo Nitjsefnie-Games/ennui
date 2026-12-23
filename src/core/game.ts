@@ -7,7 +7,7 @@ import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, 
 
 export { fresh } from './habits.ts';
 
-export const VERSION = 8;
+export const VERSION = 9;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -21,6 +21,8 @@ const CALLS = 5;
 const HEARD = 8;
 /** How many things are left be at a time. Whoever is asked again about the oldest of more than that can leave it be again. */
 const HUSHED = 40;
+/** How many of the last things that ennui was used up for are remembered. */
+const SPENT = 8;
 /** Once nobody has been there for this long, everything goes this many times slower: a month away stays short to live. */
 const DESERTED = 3 * 86_400;
 const SLOWER = 4;
@@ -271,7 +273,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           untold.push(record(life, tale, like?.bad, name, !witness, like?.many ? like.say.length : 1));
         },
         first: meet,
-        spend: (n: number) => { life.ennui = Math.max(0, life.ennui - n); },
+        spend: (n: number, what: string) => {
+          life.ennui = Math.max(0, life.ennui - n);
+          keepLast(life.spent, { at: life.now, n, what, by: doing.actor?.id ?? 0 }, SPENT);
+        },
         world: <T>(key: string, otherwise: T): T => {
           const known = gifts.get(key);
           if (known !== undefined) return known as T;
@@ -526,7 +531,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const id = `${p}.${key}`;
       wake(life);
       life.here = life.now;
-      const tires = !deed.light && watch(life, spec, key, args, ctxOf(p), place.s);
+      const dull = !deed.light && (deed.dull?.(place.s, args, ctxOf(p)) ?? true);
+      // What a hand does is remembered also when it is something new, or its habit would know only half of it.
+      const tires = !deed.light && watch(life, spec, key, args, ctxOf(p), place.s) && dull;
       const fits = life.twists.length > 0 ? (deed.fits?.(place.s, args, ctxOf(p)) ?? []) : [];
       const { ennui } = life;
       const good = act(p, key, args) === true;
@@ -694,7 +701,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
     now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], firsts: {}, wonder: 0,
-    ennui: 0, tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
+    ennui: 0, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 
   /** The page is turned to this one, or to none. What is left of a beat keeps its share of it, rounded up, so that nothing comes sooner for it. */

@@ -63,7 +63,7 @@ test('what a deed costs is taken from a hand and from a habit alike, and it earn
   const dear: Pastime<object> = {
     id: 'dear', no: 1, name: 'Dear', v: 1, begin: () => ({}), beat: (_, ctx) => { ctx.signal('due'); return 10; },
     signals: { due: { say: 'it is due' } }, senses: {}, tales: {},
-    deeds: { buy: { say: 'buy it', answers: 'due', can: (_, __, ctx) => ctx.ennui >= 7, act: (_, __, ctx) => { ctx.spend(7); return true; } } },
+    deeds: { buy: { say: 'buy it', answers: 'due', can: (_, __, ctx) => ctx.ennui >= 7, act: (_, __, ctx) => { ctx.spend(7, 'for it'); return true; } } },
   };
   const one = createGame([dear as Pastime]);
   let life: Life = { ...one.begin(1), ennui: 30 };
@@ -75,6 +75,27 @@ test('what a deed costs is taken from a hand and from a habit alike, and it earn
   expect(life.habits).toHaveLength(1);
   const night = one.step({ ...life, ennui: 20 }, { do: 'pass', to: 200 });
   expect(night).toMatchObject({ ennui: 6, habits: [{ done: 2 }] });
+  // Afterwards it can be read who has spent it, and on what.
+  expect(night.spent.map(({ n, what, by }) => [n, what, by])).toEqual([0, 0, 0, life.habits[0]!.id, life.habits[0]!.id].map((by) => [7, 'for it', by]));
+});
+
+test('what has something new in it bores nobody and does not count towards its habit', () => {
+  const book: Pastime<{ read: string[] }> = {
+    id: 'book', no: 1, name: 'Book', v: 1, begin: () => ({ read: [] }), beat: (_, ctx) => { ctx.signal('due'); return 10; },
+    signals: { due: { say: 'it is due' } }, senses: {}, tales: {},
+    deeds: { turn: { say: 'read {what}', answers: 'due', slots: [{ name: 'what', options: () => ['a', 'b', 'c'].map((value) => ({ value, say: value })) }],
+      can: () => true, dull: (s, { what }) => s.read.includes(what!), act: (s, { what }) => { s.read.push(what!); return true; } } },
+  };
+  const one = createGame([book as Pastime]);
+  let life = one.step(one.begin(1), { do: 'pass', to: 10, here: true });
+  const gains = ['a', 'b', 'c', 'a', 'b', 'c', 'c'].map((what) => {
+    const { ennui } = life;
+    life = one.step(life, { do: 'deed', p: 'book', key: 'turn', args: { what } });
+    return life.ennui - ennui;
+  });
+  expect(gains).toEqual([0, 0, 0, 0, 1, 2, 3]);
+  expect(life.tired['book.turn']).toBe(4);
+  expect(life.watched['book.turn']!.map((x) => x.args.what)).toEqual(['b', 'c', 'a', 'b', 'c', 'c']);
 });
 
 test('what is told again is told in other words, and once all of them have been heard twice it is only counted', () => {
@@ -138,6 +159,8 @@ test('a save from before a hand could rest is read, and its hand rests like any 
   expect(JSON.parse(text).life).not.toHaveProperty('rested');
   const { life } = read(text, all.pastimes);
   expect(life.rested).toEqual({});
+  // Nor did it say what ennui had been used up for.
+  expect(life.spent).toEqual([]);
   expect(felt(life, 'statute.morning')).toBe(20);
   const back = all.step(all.step(all.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 3600 }), { do: 'return' });
   expect(felt(back, 'statute.morning')).toBe(3);
