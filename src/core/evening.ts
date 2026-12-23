@@ -1,5 +1,5 @@
 import { fresh, inTurn, livedWith } from './habits.ts';
-import type { Habit, Tick } from './types.ts';
+import type { Habit, Life, Story, Tick } from './types.ts';
 
 /** What the player had made of a habit before they changed it. */
 export interface Touched {
@@ -17,9 +17,15 @@ export interface Said {
   by: number;
   p?: string;
   key?: string;
+  /** When the absence ended on which it was tried. */
+  to: Tick;
 }
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;
+
+/** One change after the other adds up, as long as each was tried, and on the same night. It is for the one thing only where both were for that. */
+const sum = (a: Said | null | undefined, b: Said | undefined): Said | null =>
+  (!a || !b || a.to !== b.to ? null : a.p === b.p && a.key === b.key ? { ...b, by: a.by + b.by } : { by: a.by + b.by, to: b.to });
 
 const isSame = (x: Habit, y: Habit) => x.when === y.when && x.ifs === y.ifs && x.dos === y.dos && x.on === y.on;
 
@@ -47,11 +53,7 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
   const mover = before.find((x) => x.id === moved);
   if (mover && both(before, now) !== both(after, old)) all[mover.id] = { next: nextOf(mover.id), ...(all[mover.id] ?? had(mover)) };
   if (come.length === 1 && gone.length === 1) all[come[0]!] = { ...all[come[0]!], for: gone[0]! };
-  // One change after the other adds up, as long as each was tried.
-  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) {
-    const old = evening[id] ? evening[id].said : { by: 0 };
-    all[id] = { ...x, said: old && said ? { ...said, by: old.by + said.by } : null };
-  }
+  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) all[id] = { ...x, said: evening[id] ? sum(evening[id].said, said) : said ?? null };
   return all;
 }
 
@@ -99,5 +101,33 @@ export function changed(habits: readonly Habit[], evening: Evening): { id: numbe
   });
 }
 
-/** What is still known of an evening of which nobody took any note: which habits were written in it, or written anew. */
-export const writtenSince = (habits: readonly Habit[], from: Tick): Evening => Object.fromEntries(habits.filter((x) => x.made >= from).map((x) => [x.id, {}]));
+/** An absence that is as long as this can be a night, but for whoever has just slept for hours. */
+const SHORT = 600;
+/** One that is as long as this is a night for anybody. */
+const LONG = 7200;
+/** Of so many absences the longest says how long a night is. */
+const FEW = 3;
+/** The absences of a life, for as long as somebody is there: the last story that is over is one, and every other one before it. */
+const absences = ({ past }: Pick<Life, 'past'>): Story[] => past.filter((_, i) => (past.length - i) % 2 === 1);
+/** Whether an absence of so many seconds, after these, is a night, that says something about habits and ends an evening. A break in the middle of one does neither. */
+const isNight = (seconds: number, last: readonly Story[]): boolean =>
+  seconds >= Math.max(SHORT, Math.min(LONG, Math.max(0, ...last.slice(-FEW).map((x) => x.to - x.from)) / 4));
+export const isNightNow = (life: Pick<Life, 'past'>, seconds: number): boolean => isNight(seconds, absences(life));
+/** Whether that is what the last absence was. */
+export function wasNight(life: Pick<Life, 'past'>): boolean {
+  const all = absences(life);
+  const last = all.at(-1);
+  return !!last && isNight(last.to - last.from, all.slice(0, -1));
+}
+/**
+ * What is still known of an evening of which nobody took any note, by when habits were written: which are new, or not as they were at the last departure. None
+ * before the first night.
+ */
+export function lastEvening(life: Life, left: Life | undefined): Evening | undefined {
+  const all = absences(life);
+  const night = all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
+  return night && Object.fromEntries(life.habits.filter((x) => x.made >= night.to).map((x): [number, Touched] => {
+    const old = left?.habits.find((y) => y.id === x.id && y.made < night.to);
+    return [x.id, old ? { was: { name: old.name, on: old.on, when: old.when, ifs: old.ifs, dos: old.dos } } : {}];
+  }));
+}

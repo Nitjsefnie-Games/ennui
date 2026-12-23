@@ -1,5 +1,5 @@
 import { again, changes as changesOf, gain, judge, MOVED, parting, type Change, type Night } from '../core/again.ts';
-import { changed, undo, undoAll, type How, type Said } from '../core/evening.ts';
+import { changed, undo, undoAll, wasNight, type How, type Said } from '../core/evening.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { inTurn, isLeave, leaves, livedWith, placeOf, waitsLike, written } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
@@ -89,13 +89,15 @@ const books = new WeakMap<Life, Book>();
 /** What is known of the last absence so far. */
 export const bookOf = ({ left }: Pick<Session, 'left'>): Book | undefined => left && books.get(left);
 
-/** What the last absence has been seen to go by for a change: as it was tried, or, for one habit that goes, as the page of habits has it. */
+/** What the last night has been seen to go by for a change: as it was tried, or, for one habit that goes, as the page of habits has it. */
 export function foresee(session: Session, before: readonly Habit[], after: readonly Habit[]): Said | undefined {
+  const to = session.night()?.to;
+  if (to === undefined || !wasNight(session.life)) return undefined;
   const gone = before.filter((x) => x.on && !after.some((y) => y.id === x.id && y.on));
   const same = gone.length === 1 && livedWith(before.filter((x) => x !== gone[0])) === livedWith(after);
   const w = same ? bookOf(session)?.worth.get(gone[0]!.id) : undefined;
   const there = w && session.left!.habits.some((x) => x.id === gone[0]!.id && x.made === gone[0]!.made);
-  return foreseen(session.left, before, after) ?? (there ? saidOf(w.by, w.changes) : undefined);
+  return foreseen(session.left, to, before, after) ?? (there ? saidOf(to, w.by, w.changes) : undefined);
 }
 
 export const keyOf = ({ h, ifs, dos }: Way): string => JSON.stringify([h.id, ifs, dos]);

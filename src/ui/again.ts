@@ -46,14 +46,14 @@ function forget(known: Map<string, Night>, wanted: readonly string[]) {
 }
 
 /** What the last absence went by for these habits instead of those, where both have been tried on it. */
-export function foreseen(left: Life | undefined, before: readonly Habit[], after: readonly Habit[]): Said | undefined {
+export function foreseen(left: Life | undefined, to: number, before: readonly Habit[], after: readonly Habit[]): Said | undefined {
   const known = left && lived.get(left);
   const [a, b] = [known?.get(livedWith(before)), known?.get(livedWith(after))];
-  return a && b && saidOf(gain(a, b), changes(a, b));
+  return a && b && saidOf(to, gain(a, b), changes(a, b));
 }
-export function saidOf(by: number, all: readonly Change[]): Said {
+export function saidOf(to: number, by: number, all: readonly Change[]): Said {
   const most = all.find((x) => x.by * by > 0);
-  return { by, ...(most && { p: most.p }), ...(most?.key !== undefined && { key: most.key }) };
+  return { by, to, ...(most && { p: most.p }), ...(most?.key !== undefined && { key: most.key }) };
 }
 
 export interface Trial {

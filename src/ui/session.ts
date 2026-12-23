@@ -1,6 +1,6 @@
 import type { Game, Witness } from '../core/game.ts';
-import { touch, type Evening, type Said } from '../core/evening.ts';
-import { NIGHT, read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
+import { isNightNow, touch, type Evening, type Said } from '../core/evening.ts';
+import { read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
 import { Reasons } from './why.ts';
@@ -152,9 +152,9 @@ export class Session {
   /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */
   end(keep: readonly Keepsake[]): void {
     const { life, left, kept, read: looked, laid, tried } = this;
-    const evening = this.#evening;
+    const [evening, went, lacked] = [this.#evening, this.#went, this.#lacked];
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...(evening && { evening }), ...(tried && { tried }), ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
+    this.ended = { life, ...(evening && { evening }), ...(tried && { tried }), went, lacked, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
     this.left = undefined;
     this.kept = undefined;
     this.read = undefined;
@@ -169,7 +169,7 @@ export class Session {
 
   takeBack(): void {
     if (!this.ended) return;
-    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening, tried: this.tried } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
+    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
     this.minutes.forget();
     this.#listen();
@@ -202,13 +202,14 @@ export class Session {
     }
     const { ennui } = this.life;
     if (passed >= ABSENCE) {
+      const night = isNightNow(this.life, Math.min(passed, LONGEST));
       this.send({ do: 'leave' });
       this.left = this.life;
       this.#older = undefined;
       this.away = passed;
       // A short break says nothing about habits, and is still part of the evening.
-      this.tried = passed >= NIGHT ? this.#evening : undefined;
-      if (passed >= NIGHT) this.#evening = {};
+      this.tried = night ? this.#evening : undefined;
+      if (night) this.#evening = {};
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;
@@ -252,13 +253,16 @@ export class Session {
   }
   /**
    * The signals that nobody need be told of who comes back from the absence that ended at `to`: in the evening before it, or longer ago, they have had a habit wait
-   * for something else instead. `than` is the end of the one before.
+   * for something else instead.
    */
-  cured(to: Tick, than?: Tick): readonly string[] {
+  cured(to: Tick): readonly string[] {
     const waits = (h: Pick<Habit, 'when'>) => `${h.when.p}.${h.when.key}`;
-    const moved = Object.entries(this.tried ?? {}).flatMap(([id, { was }]) => (was?.on && this.left?.habits.some((x) => x.id === Number(id) && x.on && waits(x) !== waits(was)) ? [waits(was)] : []));
-    const cured = [...new Set([...(this.wentAt(than)?.cured ?? []), ...moved])].filter((x) => !this.left?.habits.some((y) => y.on && waits(y) === x));
-    if (cured.length > 0) this.#note(to, { cured });
+    const habits = this.left?.habits.filter((x) => x.on) ?? [];
+    const old = this.#went.findLast((x) => x.to < to)?.cured ?? [];
+    // A short break is still part of the evening.
+    const moved = Object.entries(this.tried ?? this.#evening ?? {}).flatMap(([id, { was }]) => (was?.on && habits.some((x) => x.id === Number(id) && waits(x) !== waits(was)) ? [waits(was)] : []));
+    const cured = [...new Set([...old, ...moved])].filter((x) => !habits.some((y) => waits(y) === x));
+    this.#note(to, { cured });
     return cured;
   }
   /** What places lack that somebody who comes back now is told of: what is new, or worse than it was, or has gone on for days. */

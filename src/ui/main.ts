@@ -3,7 +3,7 @@ import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, tedium, titleOf } from '../core/habits.ts';
 import { isDone, isOver } from '../core/lives.ts';
-import { NIGHT } from '../core/save.ts';
+import { wasNight } from '../core/evening.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
@@ -72,8 +72,7 @@ sheet.addEventListener('close', () => {
 });
 /** What each habit was worth is worked out to its end with the sheet closed as well, or the next morning would have nothing to hold against it. Less of each frame goes into it then. */
 const weighOn = () => {
-  const night = session.night();
-  if (night && night.to - night.from >= NIGHT && bookOf(session)?.was && !allWeighed(bookOf(session))) weighAll(game, session, () => !sheet.open, () => {}, { budget: 4 });
+  if (session.night() && wasNight(session.life) && bookOf(session)?.was && !allWeighed(bookOf(session))) weighAll(game, session, () => !sheet.open, () => {}, { budget: 4 });
 };
 /** Whether what opened the sheet was reached with keys. */
 let byKeys = false;
@@ -759,16 +758,16 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
     kept?.el,
-    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, was: before(session.life, story)?.unanswered ?? {}, cured: session.cured(story.to, before(session.life, story)?.to), stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
+    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, was: before(session.life, story)?.unanswered ?? {}, cured: session.cured(story.to), stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
     mine && mine.count,
     ...more,
     story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'),
     story === night && keepIt(session, kept && back),
-    // It is known a moment later, and moves nothing that somebody may be about to press.
-    each,
     // A night has more to say than that.
     !mine && counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
-    tellers.end({ ...all, rest }, told, story === (night ?? session.life.story)));
+    tellers.end({ ...all, rest }, told, story === (night ?? session.life.story)),
+    // It is known a moment later, and moves nothing.
+    each);
   known();
   return page;
 }
