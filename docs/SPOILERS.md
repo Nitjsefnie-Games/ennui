@@ -699,7 +699,7 @@ to less, and no other card made it more), and no habit doing anything twice runn
   - **In the next life** the buttons are there from the beginning, with what is written on them, and nothing there has been taken from a hand for them.
 - **Whoever tells it** is a habit, and is built, in `src/twists/telling.ts` and `src/ui/telling.ts`. *When something happens, if it matters at least a
   little, say it.* It has done that far more often than any other habit, and nobody has written it.
-  - **It is found** by whoever reads the story of a night to its end, where it has put itself last: “And 4530 things that were said.
+  - **It is found** by whoever reads the story of a night to its end, where it has put itself last of what is told: “And 4530 things that were said.
     Nobody has ever asked by whom.” That stands there in a first life a quarter of an hour of company after the first button has asked to be let go (minutes 100 to 200 in simulated lives), and
     in a later one from minute twelve on.
   - **For whoever has said nothing about it a night begins with what was not so the night before,** what a habit got wrong first of all. After that comes one thing

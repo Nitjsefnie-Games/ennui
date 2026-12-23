@@ -1,4 +1,4 @@
-import { writtenSince, type Evening } from './evening.ts';
+import { lastEvening, type Evening } from './evening.ts';
 import { VERSION } from './game.ts';
 import type { Life, Pastime, Tick } from './types.ts';
 
@@ -42,9 +42,7 @@ export interface Lacked {
   at: Tick;
   keys: readonly string[];
 }
-/** An absence that is as long as this is a night, and says something about habits. */
-export const NIGHT = 600;
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'went' | 'lacked'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
 export interface Kept {
   life: Life;
@@ -110,13 +108,9 @@ function whole(kept: Old, life: Old): Old {
   return { ...kept, known, before, firsts: Object.fromEntries(Object.entries(firsts).filter(([, at]) => at <= Number(kept.now))), watched: {}, past: [], lately: [] };
 }
 
-/** Of a save from before anybody took note of what is changed, the evening is known by when its habits were written. Whoever saves is there, so the last story that is over was an absence. */
-function lastEvening({ habits, past }: Life): Evening | undefined {
-  const night = past.findLast((x, i) => (past.length - i) % 2 === 1 && x.to - x.from >= NIGHT);
-  return night && writtenSince(habits, night.to);
-}
-
 interface Raw {
+  went?: unknown;
+  lacked?: unknown;
   evening?: unknown;
   tried?: unknown;
   life?: Old;
@@ -127,25 +121,24 @@ interface Raw {
 }
 
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown; said?: unknown; went?: unknown; lacked?: unknown };
+  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown; said?: unknown };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const isRecord = (x: unknown): x is Record<string, never> => typeof x === 'object' && x !== null && !Array.isArray(x);
-  const one = ({ life, left, kept, read: looked, laid, evening, tried }: Raw): Ended => {
+  const one = ({ life, left, kept, read: looked, laid, evening, tried, went, lacked }: Raw): Ended => {
     // Before the life moves on to another version.
     const apart = kept?.life && whole(kept.life, life!);
     const last = left && migrate(left, pastimes);
     const night = apart ? migrate(apart, pastimes) : last;
     const now = migrate(life!, pastimes);
-    const since = isRecord(evening) ? evening : lastEvening(now);
+    const since = isRecord(evening) ? evening : lastEvening(now, last);
     return {
-      life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
+      life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isRecord(lacked) && { lacked }),
+      ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null) as Went[] }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
   };
   return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
-    ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}),
-    ...(Array.isArray(raw.went) ? { went: raw.went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null) as Went[] } : {}),
-    ...(isRecord(raw.lacked) && { lacked: raw.lacked }) };
+    ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}) };
 }
 
 export function write(save: Save): string {

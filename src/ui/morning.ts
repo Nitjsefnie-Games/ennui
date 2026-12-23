@@ -132,14 +132,15 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   const linked = (text: string, x: Habit): (string | HTMLElement)[] => {
     const name = sayName(game, life, x);
     const [at, now] = [text.indexOf(name), life.habits.find((y) => y.id === x.id)];
-    return at < 0 || !now ? [text] : [text.slice(0, at), h('a', { class: 'cards-of', role: 'button', href: '#', onclick: (e: Event) => { e.preventDefault(); edit(now); } }, name), text.slice(at + name.length)];
+    return at < 0 || !now ? [text] : [text.slice(0, at), h('a', { class: 'cards-of', role: 'button', href: '#', onclick: (e: Event) => { e.preventDefault(); edit(now); }, onkeydown: (e: KeyboardEvent) => { if (e.key === ' ') { e.preventDefault(); edit(now); } } }, name), text.slice(at + name.length)];
   };
   const longest = names.reduce((a, b) => (b.name.length > a.length ? b.name : a), '');
   const some = '(grain for more of them for a while)';
-  const own = names.some(replaces) ? ' By itself it does harm by 12, and the rest is that the old one is gone.' : names.some(({ id }) => session.tried![id]!.said) ? ' Tried on the night before, it was better by 12 (grain for more of them).' : '';
-  const said = own && names.some(({ id }) => session.tried![id]!.said) && names.some(replaces) ? ' Tried on the night before, it was better by 12 (more places in use).' : '';
-  const came = names.length > 0 && later(names.length === 1 ? `That did good: it goes better by 12 ${some}.${own}${said}`
-    : `Together that did good: it goes better by 12. It mattered most that you laid ${longest} to rest: better by 12 ${some}.${own}${said}`, 'came');
+  // Whatever may be said after that: what was promised or that there was no such night, and what the new one does by itself or what kept it from doing any.
+  const promised = names.some(({ id }) => session.tried![id]!.said) ? ' Tried on the night before, it was better by 12 (grain for more of them).' : ' It has had one night like this.';
+  const own = names.some(replaces) ? ' By itself it does harm by 12, and the rest is that the old one is gone.' : names.some(({ how, id }) => how !== 'rest' && how !== 'forgotten' && session.tried![id]!.said) ? ' Did it 40 of 312 times: the rest could not be done.' : '';
+  const came = names.length > 0 && later(names.length === 1 ? `That did good: it goes better by 12 ${some}.${promised}${own}`
+    : `Together that did good: it goes better by 12. It mattered most that you laid ${longest} to rest: better by 12 ${some}.${promised}${own}`, 'came');
   const others = names.length > 1 && h('span', { role: 'status' });
   const list = h('ul', {});
   const on = left.habits.filter((x) => x.on);
