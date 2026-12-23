@@ -60,6 +60,8 @@ export class Tellers {
 
   get #life(): Life { return this.#to.session.life; }
   get #all(): Teller[] { return tellingOf(this.#life)?.tellers ?? [plain()]; }
+  /** Whether nobody has said how it is to be told. */
+  get asEver(): boolean { return isPlain(this.#all); }
   get #known(): boolean { return tellingOf(this.#life)?.asked === true; }
 
   /** What is said aloud of something that has just been written down: nothing, or a line. What is to come first weighs as much as one that is `grave`. */
@@ -112,7 +114,8 @@ export class Tellers {
     const { name, no, tales } = this.#to.game.pastimes.get(line.t.p)!;
     const said = [!untold && line.t.p !== this.#to.shown() && no > 0 && h('small', { class: 'of' }, `${name}: `), this.say(line, text)] as const;
     const more = this.#differently(line, untold);
-    if (!line.short) return h('article', {}, h('p', {}, ...said), behind, more);
+    // What a habit goes on getting wrong is told in few words, and the habit still stands beside it.
+    if (!line.short || line.again) return h('article', {}, h('p', {}, ...said), behind, more);
     return h('details', { class: `brief${untold && tales[line.t.kind]?.bad ? ' bad' : ''}` }, h('summary', {}, h('span', {}, ...said, untold && tales[line.t.kind]?.bad && h('span', { class: 'unseen' }, ' This went wrong.'))),
       !line.only && said[1] !== text && h('p', {}, text), behind, more);
   }
