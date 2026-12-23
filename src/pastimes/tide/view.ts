@@ -5,13 +5,15 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
 import { chart, type Fields } from './chart.ts';
+import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
-import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
+import { called, near, speaker, STEP, wants, IN, OUT } from './off.ts';
+import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, seaDoes, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
 import { flow, H, N, SEA, W } from './water.ts';
 
 const state = (life: Life) => life.pastimes.tide!.s as Tide;
-const TOOLS = ['bell', 'door', 'stone'] as const;
+const TOOLS = ['bell', 'door', 'stone', 'stick'] as const;
 type Tool = 'dig' | 'heap' | (typeof TOOLS)[number];
 /** Seconds for which a new name stands on the chart, whether or not a habit uses it. */
 const NEW = 100;
@@ -36,6 +38,8 @@ const paths = Object.fromEntries(Object.entries(FIGURES).map(([key, f]) => [key,
 function water(s: Tide): string {
   const p = s.t % TIDE;
   if (tideNo(s) === s.still) return 'The sea has stayed out.';
+  if (s.off.how === 'call' && s.off.from < 0) return p <= TIDE / 2 ? 'The sea is out, and would like to come in.' : 'The sea is out.';
+  if (s.off.how === 'mine' || s.off.how === 'call') return { in: 'The tide is coming in.', out: 'The tide is going out.', still: p < 10 || p > 88 ? 'Low water.' : 'The sea has stopped, and listens.', away: 'Low water.' }[seaDoes(s)];
   return p < 10 || p > 88 ? 'Low water.' : p < 40 ? 'The tide is coming in.' : p < 58 ? 'High water.' : 'The tide is going out.';
 }
 const COUNT = ['', 'One spadeful', 'Two spadefuls', 'Three spadefuls', 'Four spadefuls', 'Five spadefuls', 'Six spadefuls'];
@@ -96,6 +100,10 @@ export const tideView: View = {
 
   describe(life) {
     const s = state(life);
+    if (s.off.on) {
+      const x = speaker(s);
+      return x ? `You are the sea. ${called(x).replace(/^./, (c) => c.toUpperCase())} stands on the sand, ${near(s, x) ? 'and the water is near enough to hear them' : 'and the water is too far away to hear them'}.` : 'You are the sea.';
+    }
     const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
     return [
       weather(s), s.choked ? 'The river does not reach the sea.' : '', living.length > 0 ? `Here: ${living.join(', ')}.` : '',
@@ -106,8 +114,10 @@ export const tideView: View = {
     const s = state(life);
     const living = KINDS.filter((k) => s.folk[k]).map((k) => (k === 'folk' ? 'somebody in a hut' : `the ${k}`));
     const some = living.length > 3 ? [...living.slice(0, 2), 'others'] : living;
+    if (owing(s)) return owing(s);
     return `${s.choice !== '' || s.waits !== '' ? 'Something out there is waiting for you.' : s.choked ? 'The river does not reach the sea.' : 'The river reaches the sea.'} ${some.length === 0 ? 'Nobody lives on the shore' : `On the shore: ${some.length < 2 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}`}`}.`;
   },
+  became: (_, life, since) => overnight(state(life), since),
   nothing: [
     'The sand stays where it is.',
     'Nothing comes of it. The tide takes no notice, as usual.',
@@ -115,6 +125,8 @@ export const tideView: View = {
   ],
   left(life) {
     const s = state(life);
+    if (wants(s)) return isDone(life, 'tide') ? 'Nothing out there waits for you but the sea, which would like to sit down.' : 'The sea has never had a day off, and there is a chair out on the sand.';
+    if (s.off.hints > 0 && s.off.how === '' && !isDone(life, 'tide')) return 'The sea has been a little tired lately.';
     if (isDone(life, 'tide')) return 'Nothing out there wants an answer from you any more, except the usual visitors.';
     return s.signs > 0 || s.drawn ? 'Something out there has begun to write, and it has not finished.' : 'The shore has not shown you everything that it does.';
   },
@@ -126,12 +138,17 @@ export const tideView: View = {
     const frame = h('div', {
       class: 'chart', tabindex: '0', role: 'application',
     }, land, over);
+    /** Somebody has gone out to the chair. */
+    let sits = false;
+    const chair = h('button', { class: 'day-off', hidden: true, onclick: () => { sits = !sits; show(); if (sits) seat.el.querySelector('button')?.focus({ preventScroll: true }); } }, svg(FIGURES.chair), h('small', {}));
+    const seat = filling(host, () => { sits = false; show(); chair.focus({ preventScroll: true }); });
+    frame.append(chair);
     const ask = h('div', { class: 'ask', role: 'group', 'aria-label': 'What to do about it' });
     const says = h('p', { class: 'says' });
     const alone = h('p', { class: 'alone' });
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Who is here' });
     const tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'What your hand is for' });
-    stage.append(h('div', { class: 'sea' }, frame), spoken, h('div', { class: 'slot' }, ask, says), h('div', { class: 'deck' }, chips, tools));
+    stage.append(h('div', { class: 'sea' }, frame), spoken, h('div', { class: 'slot' }, ask, says), h('div', { class: 'deck' }, chips, tools), seat.el);
     const map = chart(land);
     const g = over.getContext('2d')!;
     const f: Fields = { land: new Float32Array(N * 4), move: new Float32Array(N * 4) };
@@ -217,7 +234,17 @@ export const tideView: View = {
     }
 
     let at: [number, number] | undefined;
+    /** How high the sea is to stand, for as long as a finger holds it there. */
+    let held: number | undefined;
+    const hold = (e: PointerEvent) => {
+      const r = frame.getBoundingClientRect();
+      const down = turned ? (e.clientX - r.left) / size : (e.clientY - r.top) / size;
+      // The height of the ground on which its edge then lies, about.
+      held = Math.round(Math.max(OUT, Math.min(IN, 657 - 34 * down)) / STEP) * STEP;
+      if (state(host.life()).off.level !== held) host.deed('pull', { to: String(held) });
+    };
     const stroke = (e: PointerEvent) => {
+      if (state(host.life()).off.on) return hold(e);
       const [x, y] = under(e);
       const from = at ?? [x, y];
       const steps = Math.max(Math.abs(x - from[0]), Math.abs(y - from[1]), at ? 0 : 1);
@@ -236,8 +263,9 @@ export const tideView: View = {
       at = undefined;
       stroke(e);
     });
-    over.addEventListener('pointermove', (e) => { if (at) stroke(e); });
+    over.addEventListener('pointermove', (e) => { if (at || held !== undefined) stroke(e); });
     const lift = () => {
+      held = undefined;
       if (!at) return;
       at = undefined;
       turn();
@@ -245,6 +273,14 @@ export const tideView: View = {
     over.addEventListener('pointerup', lift);
     over.addEventListener('pointercancel', lift);
     frame.addEventListener('keydown', (e) => {
+      if (e.target !== frame) return;
+      const { off } = state(host.life());
+      if (off.on) {
+        const by = { ArrowUp: 1, ArrowRight: turned ? -1 : 1, ArrowDown: -1, ArrowLeft: turned ? 1 : -1 }[e.key];
+        if (!by) return;
+        e.preventDefault();
+        return host.deed('pull', { to: String(Math.max(OUT, Math.min(IN, Math.round(off.level / STEP) * STEP + by * STEP))) });
+      }
       let said = '';
       const step = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, [number, number]>)[e.key];
       if (step) {
@@ -294,6 +330,24 @@ export const tideView: View = {
     function show() {
       const life = host.life();
       const s = state(life);
+      chair.hidden = !wants(s) || s.off.on;
+      if (!chair.hidden) {
+        const price = chairSays(s, life.ennui);
+        if (chair.lastChild!.textContent !== price) chair.lastChild!.textContent = price;
+        set(chair, 'aria-label', `The sea would like a day off${price ? `: ${price.replace('/', ' of ')} ennui` : ''}`);
+        set(chair, 'aria-expanded', String(sits));
+      } else sits = false;
+      const away = sits || s.off.on;
+      stage.classList.toggle('at-sea', away);
+      seat.el.hidden = !away;
+      if (away) seat.update(s, life.ennui);
+      if (s.off.on) {
+        for (const kind of KINDS) folk[kind].setAttribute('aria-pressed', 'false');
+        asked = undefined;
+        trouble = NONE;
+        if (held !== undefined && s.off.level !== held) host.deed('pull', { to: String(held) });
+        return;
+      }
       for (const [key, el] of [['dig', dig], ['heap', heap], ...TOOLS.map((k) => [k, things[k]] as const)] as const) set(el, 'aria-pressed', String(tool === key));
       dig.disabled = s.bucket.length >= ROOM;
       heap.disabled = s.bucket === '';
@@ -322,7 +376,8 @@ export const tideView: View = {
       }
       // There is room for two answers, and what has come ashore waits less long.
       const first = [...ways(s), ...(s.waits !== '' ? [{ key: 'see', say: 'see what it is' }] : [])];
-      const answers = first.length > 1 ? first : [...first, ...orders(s)];
+      // Who would like to come in stands behind those who are there already.
+      const answers = (first.length > 1 ? first : [...first, ...orders(s), ...(s.off.how === 'call' && s.off.from < 0 && s.t % TIDE <= TIDE / 2 ? [{ key: 'letin', say: 'let the sea in' }] : [])]).slice(0, 2);
       if (ask.dataset.of !== answers.map((a) => a.key).join()) {
         ask.dataset.of = answers.map((a) => a.key).join();
         const held = ask.contains(document.activeElement);
@@ -537,6 +592,36 @@ export const tideView: View = {
       g.stroke();
     }
 
+    /** Whoever has come down to talk to the sea, and what is out where the sea never is. */
+    function edge(s: Tide, t: number, k: number) {
+      const x = speaker(s);
+      if (s.off.bare) {
+        const [[ax, ay], [cx, cy]] = [on(4.9, 15.5), on(6.6, 15.5)];
+        stand('chair', ax, ay + size * 0.5, 1.6);
+        g.fillStyle = night > 0.5 ? '#2f7f86' : '#3f8f94';
+        g.beginPath();
+        g.ellipse(cx, cy, size * 0.5, size * 0.24, 0, 0, 6.3);
+        g.fill();
+        g.strokeStyle = '#eef4ee';
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let n = 0; n <= 8; n++) g[n === 0 ? 'moveTo' : 'lineTo'](cx + size * (n * 0.07 - 0.28), cy - Math.sin((n / 8) * 3.14) * size * (0.09 + 0.05 * Math.sin(t * 1.4)));
+        g.stroke();
+      }
+      if (!x) return;
+      const [cx, cy, left] = glide('speaker', x.at, k);
+      const close = near(s, x);
+      const [bx, by] = spot(x.by);
+      g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
+      g.lineWidth = 2;
+      if (!close) g.setLineDash([size * 0.16, size * 0.14]);
+      g.beginPath();
+      g.arc(bx, by, size * (0.42 + (close ? 0 : 0.06 * Math.sin(t * 4))), 0, 6.3);
+      g.stroke();
+      g.setLineDash([]);
+      stand(x.kind === 'folk' ? 'person' : x.kind, cx, cy, x.kind === 'heron' ? 1.8 : 1.4, 0, left);
+    }
+
     function everybody(life: Life, s: Tide, t: number, k: number) {
       if (s.choice in FIGURES) {
         const [x, y] = spot(s.spot);
@@ -548,7 +633,8 @@ export const tideView: View = {
         stand('door', x, y, 1.05, s.water[s.door]! > 5 && flow(s, s.door, s.door + W) > 2 ? Math.sin(t * 3) * 0.05 : 0);
       }
       if (s.gull >= 0 && s.water[s.gull]! > 0) { const [x, y] = glide('gull', s.gull, k); stand('gull', x, y, 0.85, Math.sin(t * 0.5) > 0.95 ? 0.15 : 0); }
-      const { crab, heron, folk: hut, swan, eel, beaver, otter } = s.folk;
+      // Whoever is talking to the sea is not at home.
+      const { crab, heron, folk: hut, swan, eel, beaver, otter } = s.off.on ? Object.fromEntries(Object.entries(s.folk).filter(([kind]) => kind === 'folk' || !s.off.who.some((x) => x.kind === kind))) as Tide['folk'] : s.folk;
       if (!hut && s.hut >= 0 && s.water[s.hut]! < 8) {
         // Nobody lives there now.
         const [x, y] = spot(s.hut);
@@ -665,9 +751,12 @@ export const tideView: View = {
         lines(s, false);
         reeds(s, t);
         everybody(life, s, t, glideRate);
+        if (s.off.on) edge(s, t, glideRate);
+        else eyes.delete('speaker');
+        if (s.stick >= 0) { const [x, y] = glide('stick', s.stick, glideRate); stand('stick', x, y, 1.1); }
         if (s.march && s.march.at >= 0) column(s, s.march, t, glideRate);
         else eyes.delete('column');
-        words(life, s);
+        if (!s.off.on) words(life, s);
         lines(s, true);
         if (s.whole && s.drawn) space(s, t);
         g.globalAlpha = 1;

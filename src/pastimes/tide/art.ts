@@ -7,7 +7,10 @@ export interface Figure {
   tint?: string;
 }
 
-export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair' | 'whale' | 'boat' | 'geese' | 'egg' | 'jar' | 'light' | 'spade' | 'gull' | 'boot' | 'foot', Figure> = {
+export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair' | 'whale' | 'boat' | 'geese' | 'egg' | 'jar' | 'light' | 'spade' | 'gull' | 'boot' | 'foot' | 'stick' | 'person', Figure> = {
+  // Eels are drawn along the river. One that has got out of it stands up.
+  stick: { ink: 'M12 24V2M12 6l4-3M9 9h6M9 13h6M10 17h4' },
+  person: { fill: 'M7 22l2-12h6l2 12z', tint: '#6f8791', ink: 'M7 22l2-12h6l2 12zM12 9.500a3 3 0 1 0-.010 0zM10 22v2M14 22v2M9 12l-3 6M15 12l3 6' },
   crab: {
     fill: 'M5 17c0-5 14-5 14 0 0 4-14 4-14 0z', tint: '#c8593a',
     ink: 'M5 17c0-5 14-5 14 0 0 4-14 4-14 0zM6 19l-3 3M9 20l-2 3M15 20l2 3M18 19l3 3M6 15L3 12l-1-3M3 12l2-3M18 15l3-3 1-3M21 12l-2-3M10 13v-2M14 13v-2',
@@ -24,7 +27,7 @@ export const FIGURES: Record<Kind | 'bell' | 'door' | 'stone' | 'nest' | 'chair'
     fill: 'M5 17c2 6 13 6 16-3-4 0-6 1-9 0-3 1-5 1-7 3z', tint: '#fbfbf6',
     ink: 'M5 17c2 6 13 6 16-3-4 0-6 1-9 0-3 1-5 1-7 3zM5 18C3 13 9 10 6 6 5 4 2 5 2 7l-2 1 3 .500M11 17c3 2 6 1 8-1',
   },
-  eel: { ink: '' },
+  eel: { ink: 'M14 24c-6-2 3-6-2-9s4-6 0-9c2-3 6-1 5 1l-3 1M15 5.500v.500' },
   beaver: {
     fill: 'M4 20c0-8 12-9 14-1v2H5z', tint: '#8a6242',
     ink: 'M4 20c0-8 12-9 14-1v2H5zM4 17l-2 2 2 2M7 15v.500M18 20c3-3 6-2 6 0s-3 3-6 1M20 19l2 2M22 19l-1 2M2 23h20',
@@ -86,10 +89,11 @@ export const CROSSING = {
   boots: 'Want to get to the boat, and turn at whatever is higher than a knee, or deeper.',
   feet: 'Want their boots. They keep to the wet.',
 };
-export const TOOL: Record<'bell' | 'door' | 'stone', string> = {
+export const TOOL: Record<'bell' | 'door' | 'stone' | 'stick', string> = {
   bell: 'It rings when water gets to it. Things can be told to listen for that.',
   door: 'Water goes through towards the sea. The sea does not come back the same way.',
   stone: 'What it stands on does not wear away. Nor can it be dug.',
+  stick: 'The sea comes up to this, and no further, however high the ground is on which it stands.',
 };
 
 /** In a box 38 by 46: the sides, the rim, and the handle hanging over it. */

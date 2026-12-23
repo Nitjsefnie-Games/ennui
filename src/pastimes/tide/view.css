@@ -60,8 +60,33 @@
 [data-pastime='tide'] .pail .full { background: #a58f65; }
 [data-pastime='tide'] .pail .roots { background: linear-gradient(90deg, #a58f65 40%, #6b7d45 40% 60%, #a58f65 60%); }
 
+/* A chair out on the sand, and whoever sits down in the place of the sea. */
+[data-pastime='tide'] .chart .day-off { position: absolute; right: 3px; bottom: 3px; width: 46px; min-height: 0; height: 50px; padding: 2px 3px; display: flex; flex-direction: column; background: rgb(238 240 230 / 0.86); border: 1px solid var(--light); border-radius: 3px; color: #1f3a40; }
+[data-pastime='tide'] .chart .day-off svg { flex: 1; min-height: 0; }
+[data-pastime='tide'] .chart .day-off small { font-size: 0.72rem; line-height: 1.1; color: #1f3a40; white-space: nowrap; }
+[data-pastime='tide'] .chart .day-off[hidden] { display: none; }
+[data-pastime='tide'] .at-sea :is(.slot, .deck) { display: none; }
+#game[data-pastime='tide']:has(.at-sea) > .offers { display: none; }
+[data-pastime='tide'] .filling { flex: none; height: 214px; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; width: min(44rem, 100%); margin: 0 auto; box-sizing: border-box; padding: 6px 12px 2px; }
+[data-pastime='tide'] .filling[hidden] { display: none; }
+[data-pastime='tide'] .filling.asks { height: auto; max-height: 24rem; }
+[data-pastime='tide'] .filling p { margin: 0; }
+[data-pastime='tide'] .stands { flex: none; font-style: italic; font-size: 0.84rem; line-height: 1.2; color: var(--light); text-align: center; }
+[data-pastime='tide'] .heard { flex: 1; font-size: 0.92rem; line-height: 1.22; padding-top: 3px; }
+[data-pastime='tide'] .heard p + p { margin-top: 3px; }
+[data-pastime='tide'] .filling input { flex: none; width: 100%; height: 34px; margin: 0; accent-color: var(--light); touch-action: none; }
+[data-pastime='tide'] .filling input[hidden] { display: none; }
+[data-pastime='tide'] .does { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+[data-pastime='tide'] .does button { background: rgb(255 255 255 / 0.4); border-radius: 3px; font-size: 0.92rem; padding: 0.2em 0.7em; min-height: 42px; }
+[data-pastime='tide'] .does .go { color: var(--light); border-color: var(--light); }
+[data-pastime='tide'] .does [aria-disabled='true'] { opacity: 0.6; }
+[data-pastime='tide'] .does .choice { flex: 1 1 100%; text-align: left; line-height: 1.2; padding: 0.4em 0.7em; }
+[data-pastime='tide'] .does .choice small { font-size: 0.82rem; color: var(--dim); }
+/* With a fourth thing to put somewhere the row is as wide as a phone. */
+@media (max-width: 40rem) { [data-pastime='tide'] .tools:has([data-tool='stick']:not([hidden])) { gap: 4px; } [data-pastime='tide'] .tools:has([data-tool='stick']:not([hidden])) button:not(:has(svg)) { min-width: 4rem; } }
+
 [data-pastime='tide'].dark { --paper: #b9d3d2; --dim: #7f9c9e; --light: #6fe0d2; --edge: rgb(185 211 210 / 0.3); background: #0d1a22; }
-[data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .offers button { background: rgb(255 255 255 / 0.05); }
+[data-pastime='tide'].dark .does button, [data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .offers button { background: rgb(255 255 255 / 0.05); }
 [data-pastime='tide'].dark .tools [aria-pressed='true'] { color: #0d1a22; background: var(--paper); }
 [data-pastime='tide'].dark .chart { outline-color: #0d1a22; }
 

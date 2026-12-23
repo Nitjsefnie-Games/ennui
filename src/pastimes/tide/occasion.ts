@@ -5,7 +5,7 @@ import { SEA, TIDE, W } from './water.ts';
 /** What else is so at the moment at which something is told, for whoever is there to hear it. A word that is not so is left out. */
 
 /** Why one of them has gone: somebody dug or put something down beside it, shouted, or went in after the otter; it was eaten, or under water; it had done what it came for; or the place is no longer what it was. */
-export type Why = 'dug' | 'heaped' | 'bell' | 'door' | 'stone' | 'shout' | 'fetch' | 'eaten' | 'drowned' | 'done' | 'died' | 'place';
+export type Why = 'dug' | 'heaped' | 'bell' | 'door' | 'stone' | 'stick' | 'shout' | 'fetch' | 'eaten' | 'drowned' | 'done' | 'died' | 'place';
 /** What the shore remembers of one that has gone. */
 export interface Past {
   why: Why;
