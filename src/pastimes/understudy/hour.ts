@@ -1,3 +1,4 @@
+import { passes } from '../../core/habits.ts';
 import type { Beside, Habit, HabitDraft, Lived, Plan, Tick, Value } from '../../core/types.ts';
 
 /** How long one visit is told for, and how far apart two moments of it are: as far as two beats next door. */
@@ -36,14 +37,12 @@ export const planOf = ({ seed, age, sent }: Evening, wall: readonly Card[], habi
   doings: [{ p: 'ember', key: 'light', args: {}, after: 0 }, ...sent.map(({ what, at }) => ({ p: 'ember', visit: what, after: at }))],
 });
 
-/** The look at which something could be seen that happened at this moment. */
-export const lookAt = (night: Lived, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.ceil((t - night.from) / STEP) - 1));
-
 /** A flame that burns is never quite nothing. */
 const isDark = (night: Lived): boolean[] => night.fared.ember!.map((x) => x === 0);
 const darkness = (night: Lived): number => isDark(night).filter(Boolean).length;
 /** What went out through no fault of a card: whatever was sent put it out, and that is what it came for. */
 const BLAMELESS = ['visited', 'drowned'];
+const OUT = [...BLAMELESS, 'blown', 'snipped', 'smothered', 'starved'];
 const faults = (night: Lived) => night.wrongs.filter((t) => !BLAMELESS.includes(t.kind));
 
 /** So many looks of darkness more than there would have been are a card's doing. */
@@ -56,7 +55,7 @@ export const holds = (without: Lived, night: Lived): boolean =>
 export interface Blame {
   finger: Finger;
   /** Which sentence says it. */
-  why: 'refused' | 'early' | 'full' | 'air' | 'empty' | 'lent' | 'late' | 'nobody';
+  why: 'refused' | 'early' | 'full' | 'air' | 'empty' | 'lent' | 'late' | 'nobody' | 'out';
   /** Seconds into the hour. */
   at: Tick;
   /** What the card that refused saw. */
@@ -65,58 +64,66 @@ export interface Blame {
   key?: string;
 }
 
-/** Which cards gave way after something was sent, the first to fail first. None when the house took it well. */
-export function blame(without: Lived, night: Lived, sent: Tick, habits: readonly Card[]): Blame[] {
+/** Which cards gave way, whatever came first of it first: those behind the longest darkness, or behind its going out at all. */
+export function blame(without: Lived, night: Lived, habits: readonly Card[]): Blame[] {
   if (holds(without, night)) return [];
   const found: Blame[] = [];
   const add = (b: Blame) => { if (!found.some((x) => x.finger === b.finger)) found.push(b); };
+  const habit = (id: number) => habits.find((x) => x.id === id);
+  const isIf = (h: number, card: number) => card > 0 && card <= habit(h)!.ifs.length;
+  /** Several things can be so within one moment, and what counts is the one that the card said no to. */
   const refused = (h: number, card: number, t: Tick): Blame => {
-    const c = habits.find((x) => x.id === h)!.ifs[card - 1]!;
-    return { finger: finger(h, card), why: 'refused', at: t - night.from, key: c.key, saw: night.heard!.find((x) => x.at === t && x.key === habits.find((y) => y.id === h)!.when.key)!.saw[c.key]! };
+    const c = habit(h)!.ifs[card - 1]!;
+    const saw = night.heard!.filter((x) => x.at === t && x.key === habit(h)!.when.key).map((x) => x.saw[c.key]!);
+    return { finger: finger(h, card), why: 'refused', at: t - night.from, key: c.key, saw: saw.find((v) => !passes(c, v)) ?? saw[0]! };
   };
-  const last = (key: string, t: Tick) => night.calls.findLast((c) => c.at <= t && habits.find((x) => x.id === c.h)?.when.key === key);
-  const isIf = (h: number, card: number) => card > 0 && card <= habits.find((x) => x.id === h)!.ifs.length;
-
-  const fault = faults(night).find((t) => t.at - night.from >= sent && !without.wrongs.some((x) => x.at === t.at && x.kind === t.kind));
-  if (fault) {
-    const { h, card, kind } = fault;
-    const key = kind === 'starved' ? 'low' : 'draught';
-    const call = night.calls.findLast((c) => c.h === h && c.at <= fault.at && (!isIf(h, card) || c.card === card));
-    if (h === 0 || !call) add({ finger: NAIL, why: 'nobody', at: fault.at - night.from, key });
+  /** What let it go out. */
+  const out = ({ at, kind, h, card }: Lived['wrongs'][number]) => {
+    if (BLAMELESS.includes(kind)) return;
+    const call = h > 0 && night.calls.findLast((c) => c.h === h && c.at <= at && (!isIf(h, card) || c.card === card));
+    if (!call) add({ finger: NAIL, why: 'nobody', at: at - night.from, key: kind === 'starved' ? 'low' : 'draught' });
     else if (isIf(h, card)) add(refused(h, card, call.at));
     else add({ finger: finger(h, 0), why: kind === 'smothered' ? 'air' : kind === 'starved' ? 'late' : card > 0 ? 'full' : 'early', at: call.at - night.from });
-  }
-  // The longest time that it was dark, and who let it be.
+  };
+
   const [dark, before] = [isDark(night), isDark(without)];
   let run = { from: 0, n: 0 };
-  for (let i = lookAt(night, night.from + sent); i < dark.length; i++) {
+  for (let i = 0; i < dark.length; i++) {
     if (!dark[i] || before[i]) continue;
     let n = 0;
     while (dark[i + n]) n++;
     if (n > run.n) run = { from: i, n };
     i += n;
   }
-  if (run.n >= LONG) {
-    const [from, to] = [night.from + run.from * STEP, night.from + (run.from + run.n) * STEP];
-    const asked = night.calls.filter((c) => c.at >= from && c.at <= to && habits.find((x) => x.id === c.h)?.when.key === 'dark');
-    if (asked.length === 0) add({ finger: NAIL, why: 'nobody', at: from - night.from, key: 'dark' });
-    for (const c of asked) {
-      if (isIf(c.h, c.card)) add(refused(c.h, c.card, c.at));
-      else if (c.card > 0 && night.heard!.find((x) => x.key === 'dark' && x.at === c.at)?.saw.lent === 'lent') {
-        // Whatever put it out is what did it: a hand that was not there, or a wick cut to nothing.
-        const cause = night.calls.findLast((x) => x.at <= c.at && isIf(x.h, x.card));
-        if (cause) add(refused(cause.h, cause.card, cause.at));
-        add({ finger: finger(c.h, 0), why: 'lent', at: c.at - night.from });
-      } else if (c.card > 0) {
-        add({ finger: finger(c.h, 0), why: 'empty', at: c.at - night.from });
-        const low = last('low', c.at);
-        if (low && isIf(low.h, low.card)) add(refused(low.h, low.card, low.at));
-        else if (!low) add({ finger: NAIL, why: 'nobody', at: c.at - night.from, key: 'low' });
-      }
+  if (run.n < LONG) {
+    const fault = faults(night).find((t) => !without.wrongs.some((x) => x.at === t.at && x.kind === t.kind));
+    if (fault) {
+      out(fault);
+      add({ finger: finger(fault.h, -1), why: 'out', at: fault.at - night.from });
+    }
+    return found;
+  }
+  const [from, to] = [night.from + run.from * STEP, night.from + (run.from + run.n) * STEP];
+  const asked = night.calls.filter((c) => c.at >= from && c.at <= to && habit(c.h)?.when.key === 'dark');
+  if (asked.length === 0) add({ finger: NAIL, why: 'nobody', at: from - night.from, key: 'dark' });
+  for (const c of asked) {
+    if (isIf(c.h, c.card)) add(refused(c.h, c.card, c.at));
+    else if (c.card > 0 && night.heard!.find((x) => x.key === 'dark' && x.at === c.at)?.saw.lent === 'lent') {
+      const why = night.wrongs.findLast((t) => t.at <= c.at);
+      if (why) out(why);
+      add({ finger: finger(c.h, 0), why: 'lent', at: c.at - night.from });
+    } else if (c.card > 0) {
+      const low = night.calls.findLast((x) => x.at <= c.at && habit(x.h)?.when.key === 'low');
+      if (!low) add({ finger: NAIL, why: 'nobody', at: c.at - night.from, key: 'low' });
+      else if (isIf(low.h, low.card)) add(refused(low.h, low.card, low.at));
+      add({ finger: finger(c.h, 0), why: 'empty', at: c.at - night.from });
     }
   }
   return found;
 }
+
+/** When it went out, for however short a time. */
+export const outs = (night: Lived): Tick[] => night.wrongs.filter((t) => OUT.includes(t.kind)).map((t) => t.at - night.from);
 
 /** How many looks longer than otherwise it stayed dark at a stretch. */
 export function darkFor(without: Lived, night: Lived): number {

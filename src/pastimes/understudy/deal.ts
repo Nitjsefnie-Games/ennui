@@ -1,3 +1,4 @@
+import { passes } from '../../core/habits.ts';
 import type { Beside, IfCard, Lived } from '../../core/types.ts';
 import type { Variant } from '../../core/vary.ts';
 import { asked, DARK, darkFor, glance, holds, live, planOf, READ, SPAN, STEP, withWay, type Card, type Evening, type Sent } from './hour.ts';
@@ -43,8 +44,6 @@ export interface Found {
   nays: number;
 }
 
-const pass = (c: IfCard, saw: Record<string, number>) => (c.op === 'under' ? saw[c.key]! < (c.v as number) : saw[c.key]! >= (c.v as number));
-
 /** What is looked for in an evening: any answer, only ones that need a thought, or that there is none. */
 export type Want = 'any' | 'thought' | 'nothing';
 
@@ -57,7 +56,7 @@ function weigh(beside: Beside, nights: readonly Lived[], tonight: Evening, wall:
   return waysOf(beside, tonight, wall, h).filter((w) => !known.includes(w.kind)).map((w) => {
     // One more *if* changes nothing on an evening on which it never says no.
     const more = w.card === -1 ? w.draft.ifs.at(-1)! : undefined;
-    const nays = rings.map((all) => (more ? all.filter((saw) => !pass(more, saw)).length : 1));
+    const nays = rings.map((all) => (more ? all.filter((saw) => !passes(more, saw[more.key]!)).length : 1));
     return { w, nays, inBook: nays.slice(1).reduce((a, b) => a + b, 0), next: withWay(wall, h.id, w.draft) };
   }).filter((x) => x.nays[0]! > 0);
 }

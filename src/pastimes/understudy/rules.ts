@@ -60,7 +60,7 @@ export interface Understudy {
 }
 
 export const SAY: Readonly<Record<string, string>> = {
-  gale: 'a gale', blow: 'somebody who blows', tallow: 'far too much tallow', matches: 'somebody who borrows the matches',
+  gale: 'a gale', blow: 'somebody blows', tallow: 'too much tallow', matches: 'matches borrowed',
 };
 
 /** So many evenings are in a book, theirs and the player's. */
@@ -94,7 +94,7 @@ const lives = (ctx: Ctx): boolean => !!ctx.beside?.deal.includes('ember');
  * dark for much of an ordinary evening has anybody's instead: there would be nothing left to make dark.
  */
 function wallOf(beside: Beside, habits: Parameters<typeof plainly>[0]): Card[] {
-  const own = habits.filter((h) => h.when.p === 'ember' && h.dos.every((d) => d.p === 'ember'));
+  const own = habits.filter((h) => h.when.p === 'ember' && h.dos.every((d) => d.p === 'ember' || d.p === 'mind'));
   const wall = plainly([...own, ...ANYBODY.filter((a) => !own.some((h) => h.when.key === a.when.key))]);
   const lit = live(beside, { n: 0, seed: 1, age: AGES[0]!, sent: [] }, wall).fared.ember!.filter((x) => x > 0).length;
   return lit * STEP > SPAN * 0.75 ? wall : plainly(ANYBODY);
@@ -253,7 +253,7 @@ export const understudy: Pastime<Understudy> = {
           s.known = [...s.known, way.kind].slice(-KNOWN);
           s.learnt = [...s.learnt.filter((k) => k !== way.kind), way.kind].slice(-ARMS);
         }
-        over(s, ctx, { id: h.id, key: way.key, end, page, dark, long: long * STEP, why: end === 'idle' ? [] : blame(without, night, 0, wall) });
+        over(s, ctx, { id: h.id, key: way.key, end, page, dark, long: long * STEP, why: end === 'idle' ? [] : blame(without, night, wall) });
         ctx.tell(end, 8);
         return end === 'dark';
       },
