@@ -509,7 +509,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     () => 'The Field was asked for more this morning, and has handed over a stone.',
   ] },
   // Not `bad`: a village that nobody tends has one every day, and next to that nobody would find anything else that went wrong in a night.
-  undone: { better: 'fewer', many: 'days with an empty Field or Wood, or somebody idle', say: [
+  undone: { better: 'fewer', many: 'days on which work was left undone', say: [
     () => 'There was work left over this evening. It has been put with the rest of it.',
     is('place', 'wood', () => 'Nobody has been to the Wood today. The trees have had it to themselves, and have not brought any wood.'),
     is('place', 'field', () => 'The rows in the Field have been left as they were yesterday. There is nobody in there but the birds, and they are not digging.'),
