@@ -1344,6 +1344,7 @@ function nobody(s: Hamlet, arg: string, ctx: Ctx): string {
   if (arg.startsWith('@from-')) return why(people.filter((p) => p.at === arg.slice(6)), `nobody stood at ${PLACE_SAY[arg.slice(6) as Place]}`, `everybody at ${PLACE_SAY[arg.slice(6) as Place]}`);
   if (arg === '@idle') return why(people.filter((p) => p.at === ''), 'everybody had a place already', 'everybody who was idle');
   if (arg === '@heir') return why(people.filter((p) => p.parents.includes(said(ctx.subject))), 'they had no child there', 'every child of theirs');
+  if (arg === '@knows') return why(people.filter((p) => p.knows !== 0), 'nobody knew anything', 'everybody who knew something');
   if (arg === '@pupil' && people.some((p) => able(s, p))) return 'everybody who could be sent knew something';
   if (arg === '@it' || arg.startsWith('p')) {
     const dead = s.dead.find((d) => d.id === said(arg === '@it' ? ctx.subject : arg));
@@ -1364,7 +1365,7 @@ function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): 
   if (!grown(s, p)) return to === 'school' ? `${name} was too small even for the School` : `${name} was still a child`;
   if (p.trait === 'goat') return 'the goat would not stay at the Edge';
   if (p.name === s.soul) return `${name} had not come back to be sent away`;
-  return custom(s, 'post') ? 'there were too few of them to let one go' : 'nobody had come back from the Edge yet';
+  return s.people.length > 3 ? 'nobody else could be spared' : 'there were too few of them to let one go';
 }
 /** A name inside a sentence. A few begin with an article. */
 const midway = (p: { name: string }): string => p.name.replace(/^The /, 'the ');
