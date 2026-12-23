@@ -3,6 +3,8 @@ import type { Args, Beside, HabitDraft, Life, Tale, Tick } from '../core/types.t
 /** What a pastime's view may ask of the page around it. */
 export interface Host {
   life(): Life;
+  /** What somebody has come to see about, by its name in `DeedSpec.touches`, where a line on another page has led them here: the page opens with that asked about. */
+  about?: string;
   deed(key: string, args?: Args): void;
   /** What another pastime gives under this name, for drawing its effect here. */
   world<T>(key: string, otherwise: T): T;

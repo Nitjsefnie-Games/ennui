@@ -227,6 +227,18 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     }
   });
 
+  test('where something can still be done about what was told is a name on its page or nothing, and nothing changes by asking', () => {
+    fidget(10, 600, (life, step) => {
+      if (step % 30 > 0) return;
+      const before = JSON.stringify(life);
+      for (const t of life.lately) {
+        const at = t.p === spec.id ? spec.tales[t.kind]?.help?.(life.pastimes[spec.id]!.s, t.d) : undefined;
+        if (at !== undefined) expect(at, t.kind).toMatch(/^[\w-]*$/);
+      }
+      expect(JSON.stringify(life)).toBe(before);
+    });
+  });
+
   test('what a hand has arranged can be put back as it was, is said in words, and is short', () => {
     const { stands } = spec;
     if (!stands) return;
