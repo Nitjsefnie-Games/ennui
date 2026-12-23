@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
-import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, tedium, titleOf } from '../src/core/habits.ts';
+import { cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natureCost, tedium, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
@@ -110,11 +110,38 @@ test('doing one thing over and over is worth less and less after a while, until 
   expect(each.slice(7)).toEqual([5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
 });
 
-test('an hour away rests a hand, for what it had gone numb with and for nothing else', () => {
+/** The life after so many seconds with nobody there. */
+const away = (life: Life, seconds: number) => game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + seconds }), { do: 'return' });
+
+test('an hour away rests a hand for what it had gone numb with, and for nothing else', () => {
   const life: Life = { ...game.begin(1), now: 10_000, here: 10_000, tired: { 'ember.light': 200, 'ember.trim': 5 } };
-  const back = (away: number) => game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + away }), { do: 'return' }).tired;
-  expect(back(3000)).toEqual(life.tired);
-  expect(back(3600)).toEqual({ 'ember.light': 0, 'ember.trim': 5 });
+  const feels = (l: Life) => ['ember.light', 'ember.trim'].map((id) => felt(l, id));
+  expect(feels(away(life, 3000))).toEqual([200, 5]);
+  expect(feels(away(life, 3600))).toEqual([3, 5]);
+  // It can go numb again, and be rested again.
+  const again = { ...away(life, 3600), tired: { 'ember.light': 210 } };
+  expect(feels(again)[0]).toBe(13);
+  expect(feels(away(again, 3600))[0]).toBe(3);
+});
+
+test('a rested hand has the habit still on offer, for what it cost before', () => {
+  const life: Life = { ...game.begin(1), now: 10_000, here: 10_000, tired: { 'ember.light': 200, 'ember.trim': 8 } };
+  for (const [id, tires] of [['ember.light', 12], ['ember.trim', 3]] as const) {
+    expect(habitCost(life, id, tires)).toBe(3);
+    expect(habitCost(away(life, 3600), id, tires)).toBe(3);
+  }
+});
+
+test('a save from before a hand could rest is read, and its hand rests like any other', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v7-finished.json', import.meta.url), 'utf8');
+  expect(JSON.parse(text).life).not.toHaveProperty('rested');
+  const { life } = read(text, all.pastimes);
+  expect(life.rested).toEqual({});
+  expect(felt(life, 'statute.morning')).toBe(20);
+  const back = all.step(all.step(all.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 3600 }), { do: 'return' });
+  expect(felt(back, 'statute.morning')).toBe(3);
+  expect(back.tired).toEqual(life.tired);
 });
 
 test('whoever comes home to an old save with a full head and tired of everything can pay for something within a few minutes', () => {

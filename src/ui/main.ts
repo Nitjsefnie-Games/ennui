@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, tedium, titleOf, weary } from '../core/habits.ts';
+import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, tedium, titleOf } from '../core/habits.ts';
 import { isDone, isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -173,7 +173,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   const { ennui } = session.life;
   const before = session.life.lately.at(-1);
   if (session.send({ do: 'deed', p, key, args })) speaker.did(p, key);
-  if (session.life.ennui > ennui) bores(session.life.ennui - ennui, sayTired(weary(session.life, `${p}.${key}`)));
+  if (session.life.ennui > ennui) bores(session.life.ennui - ennui, sayTired(felt(session.life, `${p}.${key}`)));
   // What a hand does is answered at once, but only an answer cuts another line short.
   if (since(before).some((t) => t.p === p && tellers.hear(t, GRAVE).length > 0)) {
     waiting.splice(0, waiting.length, ...waiting.filter((t) => t.w >= GRAVE));
@@ -236,7 +236,7 @@ function refresh() {
       key, args,
       called: life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7),
       say: sayDo(game, { p: shown, key, args }, life.pastimes[shown]!.s),
-      tired: deed.light ? '' : sayTired(weary(life, `${shown}.${key}`)),
+      tired: deed.light ? '' : sayTired(felt(life, `${shown}.${key}`)),
     };
   });
   // The story of an absence is told before anything that is on offer.
@@ -352,16 +352,16 @@ function showHurdle(x: Habit) {
 function showEnnui() {
   session.catchUp();
   const { life } = session;
-  const often = Object.keys(life.tired).map((id) => [id, weary(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
+  const often = Object.keys(life.tired).map((id) => [id, felt(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
     const [p = '', key = ''] = id.split('.');
     const deed = game.pastimes.get(p)?.deeds[key];
     return deed ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time.`)] : [];
   });
   open('Ennui', h('div', {},
-    h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is.'),
+    h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
     h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
     often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
-    h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it.')));
+    h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.')));
 }
 
 /** When a hand last did it. */
