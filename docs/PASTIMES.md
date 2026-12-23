@@ -92,6 +92,8 @@ smallest complete example.
   with all that is only there because of them, and `say` completes “With your own hands you …”. What a habit has changed after the hand is not the hand's, and nobody has to see to that here. The save keeps that text for an evening and a night, so `back` has to take what an older version of `read` has written. A place takes part only where all three are
   so: it is still there after hours, it can be put back by itself, and a night with it differs from one without it in the same direction whatever chance does. A candle that is trimmed, somebody
   who is put somewhere in a village that dies out and is born anew several times a night, and a channel that the sea has worked on since are none of that, and such a place says nothing.
+- **`settled` puts what a hand has settled for as long as the life lasts into the state in which a night began.** That night can be lived again, and somebody who has just changed what their habits look after
+  wants to know what those make of it as it is by now. What was told of the night stays as it was.
 - **`touches` says what on the page a deed does something to,** by the name under which the view asks for it, and what was done, seen from there:
   “put Osk there”. Where the view says what a pressed thing is, it puts `host.habits(what, name)` into that line, and a player gets from there to
   the habits that had a hand in it. It is nothing while there are few habits, or none that had. No rule may lean on it, and asking changes nothing.
