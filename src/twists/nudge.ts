@@ -62,7 +62,7 @@ const called = (h: Readonly<Habit>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, 
 const nameOf = (id: number, h: Readonly<Habit>, ctx: Ctx) => called(ctx.mind!.life.habits.find((x) => x.id === id) ?? h, ctx);
 const didAlready = (s: Nudge, life: Life, when: WhenCard, about: string) => life.habits.some((h) => waitsLike(h, { when }) && s.fell.includes(meOf(h.id, about)));
 /** Whether a habit stands in the row of a place: it is awake, and at home. */
-const stands = (life: Life, x: Readonly<Habit>, p: string) => x.on && placeOf(x) === p && !!life.pastimes[p] && !!life.pastimes[x.when.p];
+const stands = (life: Life, x: Readonly<Habit>, p: string) => x.on && placeOf(x) === p && !!life.pastimes[p] && (x.when.p === p || !!life.pastimes[x.when.p]);
 /** Whether a card of it says that it nudges nobody. */
 export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
   for (const c of dos) if (c.key === 'stay' && c.p === 'nudge') return true;
@@ -116,7 +116,8 @@ export const nudge: Twist<Nudge> = {
     if (!h || onlyLeaves(cards)) return;
     const { life } = ctx.mind!;
     today(s, ctx);
-    const by = s.row[s.row.length - 1];
+    // Of an empty list nothing is asked: whatever is not there takes many times longer to look for.
+    const by = s.row.length > 0 ? s.row[s.row.length - 1] : undefined;
     const p = placeOf(h);
     if (by !== undefined) {
       s.fell = withOne(s.fell, meOf(h.id, ctx.subject));
@@ -136,7 +137,9 @@ export const nudge: Twist<Nudge> = {
     const n = s.row.length;
     // Only who sets somebody off can be set off by what came of it.
     if (n > 1 && !s.pushed) counted(s, meOf(h.id, ctx.subject));
-    s.went[p] = { row: s.row, end: s.end };
+    const went = s.went[p];
+    if (went) [went.row, went.end] = [s.row, s.end];
+    else s.went[p] = { row: s.row, end: s.end };
     s.row = [];
     if (n > s.best) {
       s.best = n;
@@ -236,7 +239,10 @@ function today(s: Nudge, ctx: Ctx) {
   if (s.at === ctx.now) return;
   s.at = ctx.now;
   if (s.fell.length > 0) s.fell = [];
-  s.times = {};
+  for (const _ in s.times) {
+    s.times = {};
+    break;
+  }
   for (const _ in s.walls) {
     s.walls = {};
     break;
@@ -272,9 +278,15 @@ function push(s: Nudge, h: Habit, about: string, ctx: Ctx): boolean {
   ctx.first('deed', 'poke');
   if (ctx.first('rule', 'wall')) ctx.tell('wall', 9, { who: called(h, ctx) });
   // Every row ends like this, and most of the time nobody waits for it.
-  if ('signal:nudge.wall' in life.firsts && !life.habits.some((x) => x.on && x.when.p === 'nudge')) return false;
+  if ('signal:nudge.wall' in life.firsts && !isAwaited(life)) return false;
   s.walls[`h${h.id}`] = about;
   ctx.signal('wall', `h${h.id}`);
+  return false;
+}
+
+/** Whether any habit waits for something that is only so because habits nudge each other. Written out, like the others. */
+function isAwaited({ habits }: Life): boolean {
+  for (const h of habits) if (h.on && h.when.p === 'nudge') return true;
   return false;
 }
 

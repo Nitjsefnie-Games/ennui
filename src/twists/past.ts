@@ -78,7 +78,7 @@ export const callers = (life: Life): Caller[] => {
 /** Whether what a habit does can be done in this life yet. */
 export function athome(life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean {
   if (!life.pastimes[h.when.p]) return false;
-  for (const d of h.dos) if (!life.pastimes[d.p] && !isLeave(d)) return false;
+  for (const d of h.dos) if (d.p !== h.when.p && !life.pastimes[d.p] && !isLeave(d)) return false;
   return true;
 }
 
