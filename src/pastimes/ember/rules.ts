@@ -30,6 +30,8 @@ export interface Ember {
 
 const LOW = 300;
 const LONG = 700;
+/** Beats of a good light after which whoever waits on the wall sits down. */
+const UNLOOKED = 80;
 const SHORT = 300;
 const TALLOW = 500;
 const FULL = 1050;
@@ -176,6 +178,7 @@ function wall(s: Ember, ctx: Ctx) {
     const kind = s.seen === 0 ? 'knocking' : 'knockagain';
     if (ctx.first('rule', kind)) ctx.tell(kind, 8);
   }
+  if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady === UNLOOKED && ctx.first('rule', 'sat')) ctx.tell('sat', 8);
   if (!s.looking) return;
   if (s.wick >= LONG) {
     if (ctx.first('rule', 'smoked')) ctx.tell('smoked', 7);
@@ -193,13 +196,11 @@ function wall(s: Ember, ctx: Ctx) {
   }
 }
 
-/** A habit that has just been written hears of what was so before it was there. */
+/** A habit that has just been written hears of what was so before it was there. Draughts and smoke come again by themselves within seconds. */
 function waiting(s: Ember, ctx: Ctx) {
-  if (!s.lit) return ctx.signal('dark');
-  if (s.coming > 0) ctx.signal('draught');
-  if (s.wax < LOW) ctx.signal('low');
-  if (s.wax >= BRIM) ctx.signal('brim');
-  if (s.wick >= LONG) ctx.signal('smoke');
+  if (!s.lit) ctx.signal('dark');
+  else if (s.wax < LOW) ctx.signal('low');
+  else if (s.wax >= BRIM) ctx.signal('brim');
 }
 
 const tenths = (v: Value): string => { const n = Math.round(Number(v) / 100); return `${n} tenth${n === 1 ? '' : 's'}`; };
@@ -418,6 +419,7 @@ export const ember: Pastime<Ember> = {
     moved: { say: [() => 'The light is back, and so is the shadow. It has moved a little while you were busy with the dark.'] },
     knocking: { say: [() => 'Something is knocking, very politely, from the other side of the wall. The wall is four feet of stone.'] },
     knockagain: { say: [() => 'The knocking again. It stops when you turn round, and starts when you see to the candle.'] },
+    sat: { say: [() => 'Nobody is knocking any more. Somebody on the wall has sat down with their back to you, to wait.'] },
     unseen: { say: [() => 'You were looking at the wall. Nobody was looking after the candle.'] },
     smoked: { say: [() => 'The wall is gone behind the smoke. It was just getting interesting.'] },
     wall1: { say: [() => 'It has a roof. Shadows of nothing do not usually have a roof.'] },

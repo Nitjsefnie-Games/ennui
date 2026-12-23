@@ -308,8 +308,10 @@ function reach(s: Hamlet, party: readonly Person[]): number {
   while (at < STOPS.length && party.some((p) => passes(s, STOPS[at]!, p))) at += 1;
   return at + 1;
 }
+/** Days after which there is talk about whoever could have come up with something. */
+export const GOSSIP = 3;
 /** Whether it is time for somebody to come up with this, or so many days before that. What has stopped somebody on the way is on everybody's mind. */
-const ripe = (s: Hamlet, f: Finding, early = 0) => s.story >= f.day - early || stop(s)?.craft === f.craft;
+export const ripe = (s: Hamlet, f: Finding, early = 0) => s.story >= f.day - early || stop(s)?.craft === f.craft;
 /** What they are about to come up with by themselves, and whether they stand where they can. */
 export function itch(s: Hamlet, p: Person): { craft: Craft; there: boolean } | undefined {
   const all = known(s);
@@ -1021,7 +1023,7 @@ function finds(s: Hamlet, ctx: Ctx) {
     if (!who) {
       if (s.brewing[f.craft]) s.brewing[f.craft] = 0;
       // Long enough to have had the idea oneself.
-      if (s.day % 6 !== 0 || !ripe(s, f, -3)) continue;
+      if (s.day % 6 !== 0 || !ripe(s, f, -GOSSIP)) continue;
       const place = f.at.find((x) => s.open.includes(x));
       if (idler && place) ctx.tell(`hint-${f.craft}`, 6, { who: idler.name, at: PLACE_SAY[place] });
       continue;
@@ -1796,7 +1798,7 @@ export const hamlet: Pastime<Hamlet> = {
     // A village does well when it has many people in it who know many things.
     read(s) {
       const all = known(s);
-      return Math.min(1000, s.people.length * 30 + FINDINGS.filter((f) => all & f.bit).length * 45);
+      return Math.min(1000, s.people.length * 40 + FINDINGS.filter((f) => all & f.bit).length * 30);
     },
     say: (mean) => (mean < 150 ? 'Hardly anybody, and they knew hardly anything.' : mean < 350 ? 'A few people, getting by.'
       : mean < 650 ? 'A village, with some idea of what it was doing.' : 'A full village, and most of it knew something.'),
