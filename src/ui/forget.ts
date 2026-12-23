@@ -1,5 +1,5 @@
 import type { Game } from '../core/game.ts';
-import { MIND, OWN } from '../core/habits.ts';
+import { MIND, OWN, placeOf } from '../core/habits.ts';
 import { MEMORIES } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Keepsake } from '../core/types.ts';
@@ -7,8 +7,8 @@ import { buttonsOf, ownOf } from '../twists/own.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
+import { inFrames, judgeOne, numberOf, reasons } from './verdict.ts';
 import { sayTime } from './words.ts';
-import { sayWorth, twoStrips, weighAll } from './worth.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
   ['Habits', ['habit']], ['People', ['person']], ['Words', ['word']], ['Rest', ['law', 'thing']],
@@ -84,13 +84,12 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     return el;
   }
 
-  /** Shows what is known of the last absence without it, once it is on the page. */
+  /** What most nights are for each, as far as that is known. */
+  const known = new Map<string, string>();
+  /** Shows that, once it is on the page. */
   function tell(id: string) {
-    const known = book?.worth.get(Number(id));
-    const el = known && [...tiles].find(([k]) => k.kind === 'habit' && k.key === id)?.[1].querySelector('.without');
-    const habit = life.habits.find((x) => String(x.id) === id);
-    if (!known || !el || !habit) return;
-    el.replaceChildren(h('p', {}, sayWorth(game, habit, known)), ...(known.better === 0 ? [] : [twoStrips(known)]));
+    const el = [...tiles].find(([k]) => k.kind === 'habit' && k.key === id)?.[1].querySelector('.without');
+    if (el && known.has(id)) el.textContent = known.get(id)!;
   }
 
   function show() {
@@ -113,7 +112,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
         h('h3', {}, game.pastimes.get(p)!.name),
         ...(kind === 'Habits' ? of.get(p)!.toSorted((a, b) => done(b) - done(a)) : of.get(p)!).map(tile)]));
     mark();
-    for (const id of book?.worth.keys() ?? []) tell(String(id));
+    for (const id of known.keys()) tell(id);
   }
 
   /** What is not kept goes, and some of it says something. */
@@ -138,7 +137,14 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
 
   const foot = h('div', { class: 'foot' }, places, status, h('div', { class: 'row' }, go, h('button', { onclick: close }, 'Go on living')));
   box.append(list, foot);
-  const book = weighAll(game, session, () => box.isConnected, (_, habit) => { if (habit) tell(String(habit.id)); });
+  inFrames((function* (): Generator<void, void> {
+    for (const x of life.habits) if (x.on) {
+      const worth = yield* judgeOne(game, session, life.habits, x);
+      const [number, [why]] = [numberOf(worth), reasons(game, worth, 1, placeOf(x))];
+      known.set(String(x.id), number ? `${number}${why ? `: ${why}` : ''}, on most nights.` : 'Most nights come to the same without it.');
+      tell(String(x.id));
+    }
+  })(), () => box.isConnected);
   show();
   return box;
 }

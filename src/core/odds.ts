@@ -2,7 +2,7 @@ import { changes, gain, judge, MOVED, onAverage, type Change, type Fare, type Ni
 import { mix } from './rand.ts';
 import type { Life } from './types.ts';
 
-/** On so many other nights something is tried at most, and so many of them have to say the same. */
+/** On so many other nights something is tried, and so many of them have to say the same. */
 export const OTHERS = 4;
 export const MOST = 3;
 
@@ -58,14 +58,14 @@ const MORE = { times: 4, share: 0.25 };
  * What happens more often on every one of these nights, or less often on every one, for a change: whichever stands out the most, and how often on average. The night to come had
  * more of it, or less, as well in 80 of 100 changes in first evenings, and the opposite in 11, also where nobody could say whether the night was any better for it.
  */
-export function moreOf(nights: readonly (readonly [was: Pick<Brief, 'counts'>, now: Pick<Brief, 'counts'>])[], may: (key: string) => boolean): { key: string; was: number; now: number } | undefined {
+export function moreOf(nights: readonly (readonly [was: Pick<Brief, 'counts'>, now: Pick<Brief, 'counts'>])[], may: (key: string) => boolean, share = MORE.share): { key: string; was: number; now: number } | undefined {
   const sum = (key: string, k: 0 | 1) => nights.reduce((n, x) => n + (x[k].counts[key] ?? 0), 0);
   const keys = new Set(nights.flatMap((x) => x.flatMap(({ counts: all }) => Object.keys(all))));
   const all = [...keys].flatMap((key) => {
     const [was, now] = [sum(key, 0), sum(key, 1)];
     const [by, most] = [Math.abs(now - was), Math.max(was, now)];
     const alike = nights.every(([a, b]) => ((b.counts[key] ?? 0) - (a.counts[key] ?? 0)) * (now - was) > 0);
-    return alike && by >= MORE.times && by >= most * MORE.share && may(key) ? [{ key, was: Math.round(was / nights.length), now: Math.round(now / nights.length), much: by / Math.sqrt(most) }] : [];
+    return alike && by >= MORE.times && by >= most * share && may(key) ? [{ key, was: Math.round(was / nights.length), now: Math.round(now / nights.length), much: by / Math.sqrt(most) }] : [];
   }).filter((x) => x.was !== x.now).sort((a, b) => b.much - a.much);
   return all[0] && { key: all[0].key, was: all[0].was, now: all[0].now };
 }
@@ -78,16 +78,18 @@ function asOne(nights: readonly Fare[]): Fare {
   return { fared, parts: Object.fromEntries(Object.keys(fared).map((p) => [p, all((x) => x.parts[p])])), wrongs: { length: nights.reduce((sum, x) => sum + x.wrongs.length, 0) } };
 }
 
-/** What those nights say that have been lived so far, each as it was and with the change. Nothing for as long as more of them could still settle it. */
+/** What those nights say, each as it was and with the change, once there are enough of them. The number is that of all of them, so that what two changes come to one after the other adds up. */
 export function oddsOf(nights: readonly (readonly [was: Fare, now: Fare])[]): Odds | undefined {
+  if (nights.length < OTHERS) return undefined;
+  const torn: Odds = { better: 0, by: 0, torn: true, changes: [] };
   const says = nights.map(([was, now]) => { const by = gain(was, now); return Math.abs(by) < MOVED ? 0 : Math.sign(by); });
-  for (const better of [1, -1, 0] as const) {
-    if (says.filter((x) => x === better).length < MOST) continue;
-    if (better === 0) return { better, by: 0, changes: [] };
-    const [was, now] = [0, 1].map((k) => asOne(nights.filter((_, i) => says[i] === better).map((x) => x[k]!))) as [Fare, Fare];
-    // The morning after most nights is no one morning.
-    return { better, by: gain(was, now), changes: changes(was, now, judge(was, now).p).map((x) => ({ ...x, gone: false })) };
-  }
-  const most = Math.max(...[1, -1, 0].map((better) => says.filter((x) => x === better).length));
-  return most + OTHERS - nights.length >= MOST ? undefined : { better: 0, by: 0, torn: true, changes: [] };
+  const better = ([1, -1, 0] as const).find((way) => says.filter((x) => x === way).length * OTHERS >= MOST * nights.length);
+  if (better === undefined) return torn;
+  if (better === 0) return { better, by: 0, changes: [] };
+  const [was, now] = [0, 1].map((k) => asOne(nights.map((x) => x[k]!))) as [Fare, Fare];
+  const by = gain(was, now);
+  // Where one night weighs more than all the others together, nobody knows either.
+  if (by * better < MOVED) return torn;
+  // The morning after most nights is no one morning.
+  return { better, by, changes: changes(was, now, judge(was, now).p).map((x) => ({ ...x, gone: false })) };
 }

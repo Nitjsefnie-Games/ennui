@@ -205,28 +205,6 @@ export const gains = (a: Fare, b: Fare): { p: string; by: number }[] =>
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
 export const MOVED = 5;
 
-/** What speaks for the second of two nights, and what against it. */
-export interface Sides {
-  /** The pastimes that fare better in it, and those that fare worse. */
-  up: string[];
-  down: string[];
-  /** How many more things go wrong in it. */
-  more: number;
-  /** What it comes to, as in `gain`. */
-  by: number;
-  /** How hard it is to say which is the better one: 0 when everything speaks for the same, or else what the weaker side comes to, of 1000. */
-  torn: number;
-}
-export function sides(a: Fare, b: Fare): Sides {
-  const moved = gains(a, b).filter((x) => Math.abs(x.by) >= MOVED);
-  const more = b.wrongs.length - a.wrongs.length;
-  const all = [...moved.map((x) => x.by), (-more * 1000) / Math.max(1, a.wrongs.length)];
-  return {
-    up: moved.filter((x) => x.by > 0).map((x) => x.p), down: moved.filter((x) => x.by < 0).map((x) => x.p), more, by: gain(a, b),
-    torn: Math.min(Math.max(0, ...all), Math.max(0, ...all.map((x) => -x))),
-  };
-}
-
 /**
  * Whether the second of two nights went better (1) or worse (-1), whether as much goes wrong in it as that suggests, and
  * the pastime that decided it, if it was not what went wrong.
@@ -290,23 +268,4 @@ const SEEN = 50;
 export function morning(a: Pick<Night, 'fared'>, b: Pick<Night, 'fared'>, p: string, better: number): -1 | 0 | 1 {
   const by = (b.fared[p]?.at(-1) ?? 0) - (a.fared[p]?.at(-1) ?? 0);
   return by * better < 0 && Math.abs(by) >= SEEN ? (by > 0 ? 1 : -1) : 0;
-}
-
-/** What is odd about an absence without several habits, held against what it would have been without each of them alone. */
-export type Find = 'amends' | 'spare' | 'gang' | 'nothing' | 'less' | 'missed';
-/**
- * `alone` is what leaving out each of them comes to, `all` what leaving out all of them does. `h` is the habit it is about, where it
- * is about one: the one that would do more good alone, or whom it goes worst without.
- */
-export function oddity(alone: readonly { h: number; better: number; by: number }[], all: { better: number; by: number }): { find: Find; h?: number } | undefined {
-  if (alone.length < 2) return undefined;
-  const [harm, good] = [alone.filter((x) => x.better > 0), alone.filter((x) => x.better < 0)];
-  if (all.better < 0) {
-    if (good.length === 0) return { find: harm.length > 0 ? 'amends' : 'spare' };
-    return harm.length > 0 ? { find: 'missed', h: good.reduce((x, y) => (y.by < x.by ? y : x)).h } : undefined;
-  }
-  if (all.better === 0) return harm.length + good.length > 0 ? { find: 'nothing' } : undefined;
-  if (harm.length === 0) return { find: 'gang' };
-  const best = harm.reduce((x, y) => (y.by > x.by ? y : x));
-  return best.by - all.by >= MOVED ? { find: 'less', h: best.h } : undefined;
 }

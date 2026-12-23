@@ -23,7 +23,7 @@ const HEARD = 8;
 /** How many things are left be at a time. Whoever is asked again about the oldest of more than that can leave it be again. */
 const HUSHED = 40;
 /** How many of the last things that ennui was used up for are remembered. */
-const SPENT = 8;
+export const SPENT = 8;
 /** For so many seconds after they were last there somebody may have seen what habits do. */
 const SEEING = 60;
 /** Once nobody has been there for this long, everything goes this many times slower: a month away stays short to live. */

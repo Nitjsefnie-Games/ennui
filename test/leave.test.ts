@@ -10,7 +10,7 @@ import { twists } from '../src/twists/index.ts';
 import { sayDifference } from '../src/ui/again.ts';
 import { newWords } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayAsked, sayAskedShort, weighAll } from '../src/ui/worth.ts';
+import { goThrough, sayAsked } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -136,13 +136,12 @@ test('the page of habits says who held a habit back during an absence, and the C
   const store = new Map([['ennui', write({ wall: 1e12 - NIGHT * 1000, life })]]);
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
   const session = new Session(game);
-  const book = weighAll(game, session, () => true, () => {})!;
+  const book = goThrough(game, session, () => true, () => {})!;
   for (let f = waiting.shift(); f; f = waiting.shift()) f();
   const [left, held] = life.habits as [Habit, Habit];
   expect(book.asked.get(2)).toMatchObject({ n: 0, by: { h: { id: 1 } } });
-  expect(sayAskedShort(game, session.life, held, book.asked.get(2)!)).toMatch(/^“h1” had left it be, /);
   expect(sayAsked(game, session.life, held, book.asked.get(2)!)).toContain('“h1” had left it be');
-  expect(sayAskedShort(game, session.life, left, book.asked.get(1)!)).toMatch(/^Left it be /);
+  expect(sayAsked(game, session.life, left, book.asked.get(1)!)).toContain('left it be');
   // It burnt out because nobody fed it, and that was the doing of the first card after the when.
   expect(session.night()!.best.find((t) => t.kind === 'starved')).toMatchObject({ h: 1, card: 1 });
 });
