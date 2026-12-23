@@ -131,7 +131,7 @@ test('a habit that was called about nobody is told so, and not that somebody has
 });
 
 test('every deed that a habit can do says what was in the way of it', () => {
-  for (const { id, deeds } of [...pastimes, ...twists])
+  for (const { id, deeds } of [...pastimes, ...twists, ...rooms])
     for (const [key, deed] of Object.entries(deeds)) if (!deed.handOnly) expect(deed.because, `${id}.${key}`).toBeDefined();
 });
 
