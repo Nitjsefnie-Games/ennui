@@ -906,9 +906,11 @@ function eatAgain(s: Hamlet, ctx: Ctx) {
   if (p && s.without.days > 0) tell(s, ctx, 'ate', 6, { who: p.name });
   s.without = { ...NOBODY };
 }
+/** Whether somebody goes without in these days: where the Field feeds them on the same day nobody does, however empty the sacks are. */
+export const goesShort = (o: Outlook): boolean => o.out !== undefined && o.out <= 2;
 /** What was said in the snow was said about the snow: whoever goes without in spring is asked about again. */
 function thaws(s: Hamlet, ctx: Ctx) {
-  if (s.without.hand && s.grain < s.people.length * 10) tell(s, ctx, 'without-thaw', 9, { ...(s.without.who === 'all' && { all: 1 }) });
+  if (s.without.hand && s.grain < s.people.length * 10 && goesShort(outlook(s, 'grain', ctx.world('light', 700)))) tell(s, ctx, 'without-thaw', 9, { ...(s.without.who === 'all' && { all: 1 }) });
   s.without = { ...NOBODY };
 }
 /** Whom a card means that says who is to go without, as it is kept: '' for the oldest, and undefined for nobody. */
@@ -2867,12 +2869,15 @@ export const hamlet: Pastime<Hamlet> = {
         return [`who=${args.who}`, ...(p && args.who!.startsWith('p') ? [...Object.keys(WHO).filter((k) => WHO[k]!.pick(s, ctx) === p).map((k) => `who=${k}`), `who=@is-${p.trait}`] : [])];
       },
       can(s, args, ctx) {
+        // What a hand has said about it stands.
+        if (ctx.habit !== 0 && s.without.hand) return false;
         const whom = runsLow(s) ? withoutWhom(s, args.who ?? '', ctx) : undefined;
         // That it is to be the oldest can be said by hand, and then nobody asks any more.
         return whom !== undefined && (whom !== s.without.who || (ctx.habit === 0 && !s.without.hand));
       },
       because(s, args, ctx) {
         if (!runsLow(s)) return 'there was grain for everybody';
+        if (s.without.hand) return 'you had said yourself who was to go without';
         const p = args.who === '@all' || args.who === '@oldest' ? undefined : who(s, args.who ?? '', ctx);
         if (withoutWhom(s, args.who ?? '', ctx) !== undefined) return `${args.who === '@all' ? 'everybody' : p ? midway(p) : 'the oldest'} went without already`;
         if (!p) return nobody(s, args.who ?? '', ctx);
