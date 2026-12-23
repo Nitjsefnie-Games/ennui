@@ -2,32 +2,32 @@ import { withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
-import { canLookAhead } from '../core/evening.ts';
-import type { Odds } from '../core/odds.ts';
+import { canLookAhead, isForetold } from '../core/evening.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offered, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
-import { BY_HAND, nightOf, panel, points, sayVain } from './again.ts';
-import { ahead } from './ahead.ts';
+import { BY_HAND, nightOf, panel, sayVain } from './again.ts';
+import { ahead, SCALE, spoken } from './ahead.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
-import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, sayTonight, sayYielded, skyline, theFew, theHands, weighedSoFar, type Hand, type Thing } from './many.ts';
+import { hasMany, keepIt } from './kept.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayHand, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
-import { Fishing, hasSlept, notThen, sayDecides, sayFished, whatDecides } from './odds.ts';
+import { hasSlept, notThen } from './odds.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
-import { asleep, isChanged, sayJoint, spared } from './together.ts';
+import { asleep, spared } from './together.ts';
+import { allJudged, inFrames, judgeAll, numberOf, sayAll, sayTakes, sayVerdict, verdictOf } from './verdict.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { whole } from './whole.ts';
-import { anewOf, isAnew, isTorn, lasting, lastingBy, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, sayWithout, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
+import { goThrough, sayAsked, type Book } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
 const OFTEN = ['hardly ever', 'now and then', 'about half the time', 'most of the time', 'nearly every time'];
@@ -275,7 +275,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => habit.dos.length > 1 || x.replace(/^when /, '').toLowerCase() !== nameIn(game, life, habit).toLowerCase());
     const worn = habit.wear.map((_, i) => ({ i, n: fray(habit, i) })).reduce((a, b) => (b.n > a.n ? b : a), { i: 0, n: 0 });
-    const more = acted(habit) + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${many ? FRAY[worn.n] : record(habit, worn.i + 1)}` : '');
+    const more = acted(habit) + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (sayTakes(game, life, habit) && `. ${sayTakes(game, life, habit)}`) + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${many ? FRAY[worn.n] : record(habit, worn.i + 1)}` : '');
     if (!many) return [capital(said.join(', ')) + sayPlace(life, habit) + more];
     // Where all of them wait for the same thing that is said once, above them.
     const [when, ...rest] = [sayCard(game, life, habit, 0), ...said.filter((x) => !x.startsWith('when ')), nth(life, habit)].filter(Boolean);
@@ -322,14 +322,14 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const sad = waiting(life);
   const astray = life.habits.filter((x) => x.on && athome(life, x) && lostCards(game, life, x).length > 0);
   /** What is known of a habit by now, where it is told. */
-  const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; kin: HTMLElement }>();
-  const [so, named, joint] = [h('p', {}), h('div', {}), h('p', { class: 'joint' })];
+  const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; last: HTMLElement; kin: HTMLElement }>();
+  const so = h('p', {});
   // Whoever has several to spare wants to know what comes of leaving them all out.
   const sky = many ? skyline(places) : undefined;
-  const kept = keptNight(game, session, redraw);
-  const keys = [spared(session).length > 1 && h('button', { onclick: several }, many ? 'Leave out several' : 'Leave out several at once'), keepKey(session, redraw)];
-  const gone = h('section', { class: 'weighed' }, so, ...(sky ? [joint, sky.el] : [named, joint]), keys.some(Boolean) && h('div', { class: 'row' }, ...keys),
-    many && !!session.kept && !kept && h('p', { class: 'note' }, 'You keep this night. When you have been away again, what you change is tried on both.'));
+  /** On a first evening nobody knows before they have come upon the nights to come. */
+  const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
+  const gone = h('section', { class: 'weighed' }, so, sky && sky.el, spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: several }, many ? 'Leave out several' : 'Leave out several at once')));
+  gone.hidden = !judges;
   const visit = (id: number) => {
     const { row } = rows.get(id)!;
     const door = row.closest<HTMLDetailsElement>('.by-place');
@@ -344,89 +344,60 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const child = rivalOf(session, x);
     if (child) rows.get(id)!.kin.replaceChildren(duel(game, session, child, now, redraw));
   };
-  /** Whether a habit has been rewritten since the last absence, and what that would have been with it as it is now. */
-  const since = (x: Habit | undefined) => !!x && x.made >= session.night()!.to;
-  const anewWords = (x: Habit) => ({ night: nightOf(session.night()!), said: session.evening[x.id]?.said });
-  const stale = isChanged(session);
-  /** Says of a habit what the last absence would have been without it, and which card held it back. */
-  const weighed = (book: Book, { id }: Pick<Habit, 'id'>) => {
-    const [at, then, asked, w] = [rows.get(id), book.habits.find((x) => x.id === id && x.on), book.asked.get(id), book.worth.get(id)];
-    if (!at || !then || !asked) return;
-    const is = life.habits.find((x) => x.id === id)!;
-    if (since(is)) {
-      // What it did as it was written then says nothing of how it is written now.
-      const now = anewOf(session, book, is);
-      const said = now && `For that ${nightOf(session.night()!)} goes ${sayHow(game, is, now.worth)}.${sayTonight(game, is, now)}`;
-      at.line.textContent = many ? sayAnew(game, is, now, true, anewWords(is)) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
-      at.row.classList.toggle('good', !!now && lasting(now.worth) > 0);
-      at.row.classList.toggle('harm', !!now && lasting(now.worth) < 0);
-      at.more.replaceChildren(now ? h('p', {}, `You have rewritten it since. ${said} That is held against how it was then${is.on ? '' : ', if it were awake'}, with everything else as it is now.`) : '', now && now.worth.better !== 0 && at.row.open ? twoStrips(now.worth, ['as it was', 'like this']) : '', now ? h('p', { class: 'note' }, sayAsked(game, life, is, now.asked)) : '');
-      return;
-    }
-    at.row.classList.toggle('good', !!w && lasting(w) < 0);
-    at.row.classList.toggle('harm', !!w && lasting(w) > 0);
-    at.line.textContent = many ? sayInShort(game, then, w, asked, stale) : quoted([w ? sayWorthShort(game, then, w, stale) : `${sayWithout(stale)} …`, sayAskedShort(game, life, then, asked)].join(' '));
-    at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? `${stale ? 'With everything as it was then: ' : ''}${sayWorth(game, then, w)}` : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w) : '',
-      h('p', { class: 'note' }, sayAsked(game, life, then, asked, book.why)));
+  const verdict = (x: Habit) => verdictOf(game, session, x);
+  /** Says what is to be said of a habit, in the list and where it is opened. */
+  const judged = (x: Habit) => {
+    const [at, v] = [rows.get(x.id), verdict(x)];
+    if (!at || !v) return;
+    const number = numberOf(v);
+    at.row.classList.toggle('good', v.word === 'leave' && v.odds.better > 0);
+    at.row.classList.toggle('harm', v.word === 'rest' || v.word === 'change');
+    // One that says itself that it never does anything has said all there is to say.
+    if (inVain(life, x, session) && v.word === 'leave') return;
+    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), sayVerdict(game, life, x, v));
+    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)));
   };
-  /** The few that matter most, by name. */
-  const tellGone = (book: Book) => {
-    const those = [...book.worth].filter(([id]) => rows.has(id));
-    const all = those.filter(([id]) => !since(life.habits.find((x) => x.id === id)));
-    const of = book.habits.filter((x) => x.on).length;
-    const done = allWeighed(book);
-    const by = (better: number) => all.filter(([, w]) => lasting(w) === better).sort(([, a], [, b]) => lastingBy(b) - lastingBy(a));
-    const [harm, good] = [by(1), by(-1)];
-    joint.textContent = done ? sayJoint(game, book) : '';
-    if (sky) {
-      sky.tell(book);
-      const count = (of: (w: Worth) => boolean) => [...book.worth.values()].filter(of).length;
-      const [good, bad, torn] = [count((w) => lasting(w) < 0), count((w) => lasting(w) > 0), count(isTorn)];
-      so.textContent = done ? `${stale ? 'As you had them then, ' : ''}${good} of them ${stale ? 'did' : 'do'} good on most nights${torn > 0 ? ',' : ' and'} ${bad} ${stale ? 'did' : 'do'} harm${torn > 0 ? `, and of ${torn} nobody can say` : ''}. The others made no difference, or only by luck.`
-        : `You go through your last absence again, leaving out one of them each time. ${weighedSoFar(book)} of ${of}.`;
-      if (done) arrange(book);
-      return;
-    }
-    const name = ([id, w]: [number, Worth]) => h('button', { onclick: () => visit(id) }, nameIn(game, life, life.habits.find((x) => x.id === id)!), h('small', {}, ` by ${points(lastingBy(w))}`));
-    so.textContent = !done ? `You go through your last absence again, leaving out one of them each time. ${weighedSoFar(book)} of ${of}.` : 'You have gone through your last absence again, leaving out one of them each time.';
-    // Under a finger nothing is put anew that has not changed.
-    const print = JSON.stringify([harm.slice(0, HARM).map(([id]) => id), harm.length, good[0]?.[0], done]);
-    if (print === named.dataset.print) return;
-    named.dataset.print = print;
-    named.replaceChildren(
-      harm.length > 0 ? h('div', { class: 'harm' }, h('span', {}, 'It goes better without'), ...harm.slice(0, HARM).map(name), harm.length > HARM && h('span', {}, `and ${harm.length - HARM} more`)) : '',
-      good.length > 0 ? h('div', { class: 'good' }, h('span', {}, all.length < those.length ? 'Of those you have not touched since, it goes worst without' : 'It goes worst without'), name(good[0]!)) : '',
-      harm.length + good.length > 0 ? h('p', { class: 'note' }, 'A hundred is a place at its best, from the first moment to the last.')
-        : done && those.every(([, w]) => w.better === 0) ? h('p', { class: 'note' }, 'It came to the same, whichever you left out.') : '');
+  /** What was asked of it in the last night, for whoever opens it. */
+  const asked = (x: Habit, book?: Book) => {
+    const [then, a] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
+    if (then && a) rows.get(x.id)!.last.textContent = `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}: ${sayAsked(game, life, then, a, book!.why).replace(/^./, (c) => c.toLowerCase())}`;
+  };
+  const tellAll = () => {
+    so.textContent = sayAll(game, session);
+    sky?.tell(verdict);
+    if (sky) arrange();
   };
   const hands = h('div', { class: 'by-place' });
-  const book = weighAll(game, session, () => (thing ? hands : gone).isConnected, (now, x) => {
+  const alive = () => (thing ? hands : gone).isConnected;
+  const book = goThrough(game, session, alive, (now) => {
     // Who did something to it is known once the absence has been lived again.
-    if (thing && (!x || allWeighed(now))) tellHands(thing);
-    for (const y of x ? [x] : now.habits) weighed(now, y);
-    if (x && rows.has(x.id)) akin(x.id, now);
-    if (!thing) tellGone(now);
-  }, { own, ways: rivals(session).filter((r) => !r.parent), first: kept?.ready, since: life.habits });
+    if (thing) tellHands(thing);
+    for (const x of life.habits) if (rows.get(x.id)?.row.open) asked(x, now);
+    for (const id of rows.keys()) akin(id, now);
+  }, { ways: rivals(session).filter((r) => !r.parent) });
+  if (judges) inFrames(judgeAll(game, session, (x) => {
+    for (const y of x ? [x] : life.habits) judged(y);
+    tellAll();
+  }, own), alive);
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
     const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;
-    const [line, more, kin] = [h('small', { class: 'worth' }), h('div', { class: 'without' }), h('div', {})];
-    // What was written since the last absence has nothing to show for it yet.
-    if (many && session.night() && since(habit)) line.textContent = sayAnew(game, habit, undefined, isAnew(session, habit), anewWords(habit));
+    const [line, more, last, kin] = [h('small', { class: 'worth' }), h('div', { class: 'to-do' }), h('p', { class: 'note' }), h('div', {})];
     const row: HTMLDetailsElement = h('details', {
       class: `habit${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
       ontoggle: () => {
         if (row.open) unfolded = habit.id;
         else if (unfolded === habit.id) unfolded = undefined;
-        if (row.open && book) weighed(book, habit);
+        if (row.open) asked(habit, book);
         if (row.open) akin(habit.id, book);
-        else if (many && !thing && allWeighed(book)) arrange(book);
+        else if (many && !thing) arrange();
       },
     },
     h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
       : inVain(life, habit, session) && h('small', { class: 'lost' }, `${capital(sayInVain(session, habit))}. ${sayHurdle(game, session, habit)}`), line)),
-    athome(life, habit) ? cards(game, life, habit, (inVain(life, habit, session) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),
     more,
+    athome(life, habit) ? cards(game, life, habit, (inVain(life, habit, session) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),
+    last,
     h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
     habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
     sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
@@ -463,15 +434,17 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
           button.textContent = 'Really forget it';
         },
       }, 'Forget it')));
-    rows.set(habit.id, { row, line, more, kin });
+    rows.set(habit.id, { row, line, more, last, kin });
     akin(habit.id, book);
+    judged(habit);
+    if (row.open) asked(habit, book);
     return row;
   };
   /** Whoever has a hand in a thing, by what they wait for, with whose word is the last. Of many a few are seen at once. */
   function tellHands(of: Thing) {
     if ([...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement))) return;
     const all = handsIn(game, session, of);
-    const [latest, few] = [latestOf(all), theHands(all, allWeighed(book) ? book : undefined)];
+    const [latest, few] = [latestOf(all), theHands(all, (x) => Math.abs(verdict(x)?.odds.by ?? 0))];
     const word = ({ x }: Hand) => {
       const asked = life.habits.filter((y) => y.on && waitsLike(x, y));
       if (asked.length < 2 || turnOf(life, x) || all.findLast((y) => y.still && waitsLike(x, y.x))?.x !== x) return '';
@@ -491,7 +464,6 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     hands.replaceChildren(
       h('p', {}, sayLatest(session, latest), latest && isKnown(session) && h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)),
       ...lots(sorted(few)), rest || '');
-    if (book) for (const { x } of all) weighed(book, x);
   }
   if (thing) {
     tellHands(thing);
@@ -518,8 +490,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   };
   const wants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : inVain(life, x, session) ? `${capital(sayInVain(session, x))}. ` : sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
   /** Puts the few where they are seen at once, and folds up the others by place. Nothing moves while somebody reads one of them. */
-  function arrange(now?: Book) {
-    const next = theFew(session, now, asks);
+  function arrange() {
+    const next = theFew(session, verdict, asks);
     const reading = [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
     const moves = !stand || (!reading && (next.length !== stand.length || next.some((x, i) => x !== stand![i])));
     if (moves) {
@@ -536,7 +508,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const { p, all } of places) {
       const [{ door, say }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x))];
       door.hidden = others.length === 0;
-      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, now, others.length === all.length);
+      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, judges && allJudged(game, session), others.length === all.length);
       if (!moves) continue;
       for (const el of door.querySelectorAll('h4')) el.remove();
       const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(others);
@@ -548,41 +520,33 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   }
   if (many) {
     for (const x of life.habits) rowOf(x);
-    // What is known of them already is said wherever they are named.
-    if (book) for (const x of book.habits) weighed(book, x);
-    arrange(book);
+    arrange();
     folds.append(rest, ...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
   }
-  /** Fills in what is known already, once everything is laid out. */
-  const known = (el: HTMLElement) => {
-    if (book?.habits.some((x) => x.on)) {
-      for (const x of book.habits) weighed(book, x);
-      tellGone(book);
-    } else gone.hidden = true;
-    return el;
-  };
+  if (judges) tellAll();
   const notes = [
     h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
     (natures > life.kept.filter((k) => k.kind === 'habit').length || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
     words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
   ];
-  return known(h('div', {},
+  return h('div', {},
     old.length > 0 && h('section', { class: 'caller' }, h('p', {}, old.length > 1 ? 'One of them can stay, exactly as it was.' : 'It can stay, exactly as it was.'), ...old.map((x) => h('article', {},
       cards(game, life, x),
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),
         h('span', { class: 'note' }, `You had it do this ${x.done} ${x.done === 1 ? 'time' : 'times'}.`))))),
     ...visitors,
-    ...(many ? [gone, kept?.el, standOut, folds, asleep(game, session, redraw), ...notes, h('p', { class: 'note' }, 'To know what a habit is worth, you go through your last absence again without it. A hundred is a place at its best, from the first moment to the last.')]
+    ...(many ? [gone, standOut, folds, asleep(game, session, redraw), ...notes]
       : [asleep(game, session, redraw), gone,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
           astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
         ...notes]),
+    judges && h('p', { class: 'note' }, SCALE),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
     ...(many ? [] : places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map(rowOf)])),
     life.habits.length > 0 && h('button', {
       class: 'wide',
       onclick: () => edit(blank(game, life, own)),
-    }, 'Write one from nothing', h('small', {}, `Trying it out is free. To keep it takes ${BLANK_COST} ennui.`))));
+    }, 'Write one from nothing', h('small', {}, `Trying it out is free. To keep it takes ${BLANK_COST} ennui.`)));
 }
 
 /** What of a kind has been met, in that order, but the words of the pastime it is wanted for come first. */
@@ -715,13 +679,13 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   let asking = about !== undefined;
   // One that rests would have made it no other night.
   const night = (canAsk || matter) && from.on !== false ? panel(game, session, true) : undefined;
-  /** A night that has not been gone through again yet is not shown here, and has its own time to be found. */
-  const shows = () => !!night && (asking || (canAsk && !(eve && tooNew())));
   /** Why the last night has nothing to say of it: there was no such place yet. */
   const tooNew = () => notThen(game, session, draft);
-  /** Before there is a night to go through again, a change is tried on the one to come, and so is whatever is for a place that was not there in the last one. */
+  /** What it is worth on nights to come stands over its cards, once anybody can know. */
   const eve = from.on !== false && (canAsk || canLookAhead(session)) ? ahead(game, session) : undefined;
-  const looksAhead = () => !!eve && !asking && !shows();
+  /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
+  const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => { if (once && once.open) tell(); } }, h('summary', {}, `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}, once more`)) : undefined;
+  const tell = () => { const { life } = session; if (!asking && once?.open) night!.live({ habits: withDraft(life, structuredClone(draft)), before: life.habits, p: placeOf(draft) }); };
   const topic = h('div', { class: 'topic' });
   /** What is said while nothing has been changed. One that is written from nothing is a change as it stands. */
   let told = '';
@@ -769,29 +733,6 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const words = vain.get(at) ?? new Set<string>();
     vain.set(at, words.add(wordAt(draft, at)));
     sayHint(at);
-  }
-  const fishing = new Fishing();
-  const isDue = () => { const at = changedAt(from, draft); return at !== undefined && fishing.isDue(at, wordAt(draft, at)); };
-  /** What is said instead of one more number that does not matter, once for each card. */
-  function fished(odds: Odds): string | undefined {
-    const at = changedAt(from, draft);
-    const n = at === undefined ? undefined : fishing.note(at, wordAt(draft, at), odds);
-    if (at === undefined || n === undefined) return undefined;
-    const said = sayFished(n, at < 0);
-    // Of one that is not there yet the number was that of the whole of it.
-    const { id } = from;
-    if (id === undefined) {
-      fishing.settle(at);
-      return `${said} It is the whole habit that comes to so little.`;
-    }
-    const [word, over] = [cardsOf(draft), looksAhead() ? eve! : night!];
-    // Whoever goes on to another word before that is known has an idea, and is told the next time.
-    slowly(function* (): Generator<void, void> {
-      const decides = yield* whatDecides(game, session, { id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos });
-      fishing.settle(at);
-      over.say(said, sayDecides(decides, at, (i) => sayCard(game, session.life, from, i)));
-    }(), () => box.isConnected && !asking && cardsOf(draft) === word, () => over.busy(), () => {});
-    return said;
   }
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}` });
   const note = (c: object) => !!notes.get(c) && h('small', {}, notes.get(c));
@@ -913,7 +854,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     field.value = titleOf(game.pastimes, draft, life);
     box.replaceChildren(
       // Before anything else, and in sight whatever is changed below it.
-      shows() ? h('section', { class: 'last-night', 'aria-label': asking ? 'The last few minutes' : 'Your last absence' }, asking && topic, night!.sum) : looksAhead() ? eve!.el : '',
+      asking ? h('section', { class: 'last-night', 'aria-label': 'The last few minutes' }, topic, night!.sum) : eve ? eve.el : '',
       night && matter && !asking ? topic : '',
       asking && isPlain() ? further : '',
       h('ol', { class: 'cards' },
@@ -930,14 +871,15 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}`}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
-      shows() ? night!.el : looksAhead() ? eve!.note : '',
-      (night && !asking && keepIt(session, draw)) || '',
+      asking ? night!.el : eve ? eve.note : '',
+      once && !asking ? once : '',
       h('div', { class: 'row foot' },
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
           onclick: () => { if (take(draft)) close(true); },
         }, draft.id === undefined ? `So be it (${cost} ennui)` : 'So be it'),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
+    if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);
     if (field.isConnected) grow();
     else requestAnimationFrame(grow);
     if (at) box.querySelector<HTMLElement>(`[data-at="${at}"]`)?.focus();
@@ -947,15 +889,16 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Tries it on the last absence, or on the last few minutes. */
   function ask(life: Life) {
     const habits = withDraft(life, structuredClone(draft));
-    if (!asking && shows()) night!.live({ habits, before: life.habits, p: placeOf(draft), instead: fished, waits: isDue() });
-    if (looksAhead()) {
-      night?.stop();
-      eve!.live(isPlain() || isOpen() ? undefined : habits, { ...draft, id: draft.id ?? life.nextHabit }, placeOf(draft), fished, canAsk ? tooNew() : '');
+    if (!asking) {
+      const had = from.id === undefined ? undefined : life.habits.find((x) => x.id === from.id);
+      const it = habits.find((x) => x.id === (draft.id ?? life.nextHabit))!;
+      if (!isOpen()) eve?.live(it, habits, !isPlain(), had);
+      tell();
     }
     if (!matter || !night) return;
     const said = sayMatter(game, life, matter);
     topic.replaceChildren(h('p', {}, asking ? said : `Just now: ${said}`),
-      asking && !canAsk && !eve ? '' : h('button', { onclick: () => turnTo(!asking) }, asking ? (canAsk && !tooNew() ? 'The last night' : 'Tonight') : 'Ask about it'));
+      asking && !eve ? '' : h('button', { onclick: () => turnTo(!asking) }, asking ? 'On other nights' : 'Ask about it'));
     if (!asking) return;
     if (!('rule:mind.lately' in life.firsts)) session.send({ do: 'lookBack', lately: true });
     const { stretch, tale } = matter;

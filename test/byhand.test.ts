@@ -12,7 +12,7 @@ import { twists } from '../src/twists/index.ts';
 import type { Odds } from '../src/core/odds.ts';
 import { sayMostly, sayThatNight } from '../src/ui/byhand.ts';
 import { Session } from '../src/ui/session.ts';
-import { weighAll, type Book, type Worth } from '../src/ui/worth.ts';
+import { goThrough, type Book, type Worth } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -53,7 +53,7 @@ function live(left: Life, habits: readonly Habit[], to: number): Night {
 function weighed(session: Session): Book {
   const waiting: (() => void)[] = [];
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => waiting.push(f));
-  const book = weighAll(game, session, () => true, () => {}, { tried: true })!;
+  const book = goThrough(game, session, () => true, () => {}, { tried: true })!;
   for (let f = waiting.shift(); f; f = waiting.shift()) f();
   return book;
 }
@@ -145,22 +145,19 @@ test('an evening is remembered by the save, by hand and by place, and a night en
   expect([later.stood, later.stayedAt]).toEqual([{}, undefined]);
 });
 
-test('what came of it is said as most nights have it, and what was luck is called so', () => {
-  const changes = [{ p: 'skirmish', key: 'held', by: -190, gone: false }];
-  const worth = { better: -1, by: -130, p: 'skirmish', changes: [{ ...changes[0]!, by: -130 }], more: 0, was: { fared: {}, wrong: {} }, without: { fared: {}, wrong: {} } } as unknown as Worth;
-  const one = (odds: Odds, more: Partial<Worth> = {}, over = false) => ({ p: 'skirmish', worth: { ...worth, ...more, odds }, over });
-  const most = one({ better: -1, by: -190, changes });
-  expect(sayMostly(most)).toBe('Without that: mostly worse by about 19.');
-  expect(sayMostly(most, 'Skirmish')).toBe('Skirmish without it: mostly worse by 19.');
-  expect(sayThatNight(game, most)).toBe('Worse: the candle put out more often. The last one: worse by 13 (the candle put out more often). Most nights by about 19.');
-  const luck = one({ better: 0, by: 0, changes: [] });
-  expect(sayMostly(luck)).toBe('Luck: mostly the same without it.');
-  expect(sayThatNight(game, luck)).toContain('Luck: most nights go the same.');
-  expect(sayMostly(one({ better: -1, by: -190, changes }, { better: 1, by: 130 }))).toBe('Bad luck: mostly worse by 19 without it.');
-  expect(sayMostly(one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('Without that: it goes either way.');
-  const idle = one({ better: 0, by: 0, changes: [] }, { better: 0, by: 0, p: undefined, changes: [] }, true);
-  expect(sayMostly(idle)).toBe('Without that: mostly the same.');
-  expect(sayThatNight(game, idle)).toContain('It is not like that any more.');
+test('what came of it is said as most nights have it, and the last one has no number beside that', () => {
+  const changes = [{ p: 'skirmish', key: 'held', by: 190, gone: false }];
+  const one = (odds: Odds, better: -1 | 0 | 1 = -1, over = false) => ({ p: 'skirmish', worth: { better, odds } as Worth, over });
+  const most = one({ better: 1, by: 190, changes });
+  expect(sayMostly(most)).toBe('For that most nights are better by 19.');
+  expect(sayMostly(most, 'Skirmish')).toBe('Skirmish: most nights are better by 19.');
+  // The last night is told without a number of its own.
+  expect(sayThatNight(game, most)).toBe('The candle lit more often. The last one went better for it.');
+  expect(sayThatNight(game, one({ better: 1, by: 190, changes }, 1))).toContain('The last one went worse for it.');
+  expect(sayMostly(one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('For that some nights are better, some worse.');
+  const idle = one({ better: 0, by: 0, changes: [] }, 0, true);
+  expect(sayMostly(idle)).toBe('For that most nights are the same.');
+  expect(sayThatNight(game, idle)).toBe('The last one went the same without it. It is not like that any more.');
 });
 
 test('a life that ends takes its evening along, and has it back with the life', () => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { again, judge, sides } from '../src/core/again.ts';
+import { again, judge } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, cardsIn, habitCost, mind, roomFor } from '../src/core/habits.ts';
 import { isOver, MEMORIES } from '../src/core/lives.ts';
@@ -9,7 +9,7 @@ import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/c
 import { nameVariant, variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rivals, telling } from '../src/ui/family.ts';
-import { keyOf, weighAll } from '../src/ui/worth.ts';
+import { goThrough, keyOf } from '../src/ui/worth.ts';
 import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
@@ -431,7 +431,7 @@ test('the morning tells who would have done the night another way, by the night 
   const morning = (life: Life) => {
     store.ennui = write({ wall: 1e12 - 8 * 3600 * 1000, life });
     const session = new Session(game);
-    const book = weighAll(game, session, () => true, () => {}, { ways: rivals(session) })!;
+    const book = goThrough(game, session, () => true, () => {}, { ways: rivals(session) })!;
     for (let f = frames.shift(); f; f = frames.shift()) f();
     return { session, book, all: rivals(session), told: telling(session, book) };
   };
@@ -443,10 +443,10 @@ test('the morning tells who would have done the night another way, by the night 
     const night = [...again(game, session.left!, own, session.life.now)].at(-1)!;
     const { better } = judge(book.was!, night);
     expect(book.ways.get(keyOf(r))!.worth.better).toBe(better);
-    expect(told.some((x) => keyOf(x) === keyOf(r))).toBe((better !== 0 || sides(book.was!, night).torn > 0) && night.calls.some((c) => c.h === r.h.id && c.did.length > 0));
+    // Whether its way is the better one is what most nights say, and one night is only how it went.
+    const odds = book.ways.get(keyOf(r))!.worth.odds!;
+    expect(told.some((x) => keyOf(x) === keyOf(r))).toBe((odds.better !== 0 || !!odds.torn) && night.calls.some((c) => c.h === r.h.id && c.did.length > 0));
   }
-  const torn = told.map((r) => sides(book.was!, book.ways.get(keyOf(r))!.night).torn);
-  expect(torn[0]).toBe(Math.max(...torn));
   // No two of them ask the same kind of thing, and whoever is like the last one that was answered waits for the others.
   const young = state<Children>(session.life, 'children').young.filter((y) => y.born >= 0).map((y) => `${y.dos[0]!.p} ${y.what}`);
   expect(new Set(young).size).toBe(young.length);
@@ -457,7 +457,7 @@ test('the morning tells who would have done the night another way, by the night 
   expect(telling(session, book).map((r) => r.h.id)).toEqual([...told.slice(1), told[0]!].map((r) => r.h.id));
   session.life = life;
   // One that did worse is let have its way. The night after that its parent has something to say, and the one after that no more.
-  const worse = told.find((r) => book.ways.get(keyOf(r))!.worth.better < 0)!;
+  const worse = told.find((r) => book.ways.get(keyOf(r))!.worth.odds!.better < 0)!;
   session.send({ do: 'deed', p: 'children', key: 'let', args: { which: `h${worse.h.id}` } });
   const then = morning(pass(session.life, 60));
   expect(then.told[0]!.parent?.id).toBe(worse.h.id);

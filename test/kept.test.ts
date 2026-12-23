@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { again, gain, judge, type Night } from '../src/core/again.ts';
+import { again, judge, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { witnessed } from '../src/core/harm.ts';
 import { read } from '../src/core/save.ts';
@@ -10,11 +10,11 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayJoint } from '../src/ui/together.ts';
+import type { Verdict } from '../src/ui/verdict.ts';
 import { Reasons } from '../src/ui/why.ts';
-import { bookOf, lasting, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
+import { bookOf, goThrough } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -121,24 +121,20 @@ test('what a habit has been through since is not known in a night that was befor
   expect(changed(life.now)).toEqual(changed(left!.now));
 });
 
-test('the kept night has one sentence: that it is beaten, or that it says something else than most nights do', () => {
+test('the kept night has one sentence, that it is beaten or not any more', () => {
   const { left } = page()();
   const was = live(left!, []);
   const night = (...well: number[]): Night => ({ ...was, fared: { ember: well }, parts: { ember: { light: well } }, wrongs: [] });
-  const say = (most: -1 | 0 | 1 | undefined, first: number, had: number, has: number) =>
-    sayWithKept(game, [night(first), night(had), night(has)], most === undefined ? { better: 0, by: 0, torn: true, changes: [] } : { better: most, by: 40 * most, changes: [] }, 'ember');
-  expect(say(1, 500, 480, 450)).toBe('The night you kept says otherwise: worse by 3.');
-  expect(say(0, 500, 400, 450)).toBe('The night you kept says otherwise: better by 5.');
-  expect(say(-1, 500, 500, 550)).toBe('That beats the night you kept by 5 (more light).');
-  expect(say(-1, 500, 550, 500)).toBe('The night you kept is not beaten any more.');
-  // Where it says the same, or most nights say nothing, nobody has to read of it.
-  expect(say(1, 500, 480, 490)).toBe('');
-  expect(say(undefined, 500, 400, 450)).toBe('');
-  expect(say(1, 500, 500, 500)).toBe('');
+  const say = (first: number, had: number, has: number) => sayWithKept(game, [night(first), night(had), night(has)], 'ember');
+  expect(say(500, 500, 550)).toBe('That beats the night you kept by 5 (more light).');
+  expect(say(500, 550, 500)).toBe('The night you kept is not beaten any more.');
+  // Whether a change is worth making is said by most nights, and this one does not speak against them.
+  expect(say(500, 480, 450)).toBe('');
+  expect(say(500, 400, 450)).toBe('');
   // Whoever has another place in mind is told which one it is.
-  expect(sayWithKept(game, [night(500), night(500), night(550)], undefined, 'hamlet')).toBe('That beats the night you kept by 5 (more light in the Ember).');
-  expect(sayWithKept(game, [night(400, 600), night(400, 600), night(700, 400)], undefined, 'ember')).toBe('That beats the night you kept by 5, but with a worse morning (more light).');
-  expect(sayWithKept(game, [night(1), night(1), night(1)], undefined, 'tide', 'tide')).toBe('In the night you kept, the Tide had not opened.');
+  expect(sayWithKept(game, [night(500), night(500), night(550)], 'hamlet')).toBe('That beats the night you kept by 5 (more light in the Ember).');
+  expect(sayWithKept(game, [night(400, 600), night(400, 600), night(700, 400)], 'ember')).toBe('That beats the night you kept by 5, but with a worse morning (more light).');
+  expect(sayWithKept(game, [night(1), night(1), night(1)], 'tide', 'tide')).toBe('In the night you kept, the Tide had not opened.');
 });
 
 test('a kept night is held against itself while nothing has been changed, and against the habits before a change after that', () => {
@@ -185,22 +181,6 @@ test('the others stand together with those that wait for the same thing, in the 
   expect(groups.some((lot) => lot.length > 10)).toBe(true);
 });
 
-test('one that was rewritten says what that has made of the night', () => {
-  const [h] = page()().life.habits as [Habit];
-  const worth = { better: -1, by: -60, p: 'ember', changes: [{ p: 'ember', key: 'light', by: -60, gone: false }] } as unknown as Worth;
-  expect(sayAnew(game, h, { worth, asked: { n: 9, did: 2 } }, true)).toBe('Rewritten since. For that last night goes worse by 6 (less light).');
-  // What it did before is what makes the difference, and it is not to be praised for that.
-  expect(sayAnew(game, h, { worth, asked: { n: 9, did: 0 } }, true)).toBe('Rewritten since. For that last night goes worse by 6 (less light). Like this it never does anything.');
-  expect(sayAnew(game, h, undefined, true)).toBe('Rewritten since. For that last night goes ….');
-  expect(sayAnew(game, h, undefined, false)).toBe('New. It has not seen a night yet.');
-  // What was said of it over its cards is what is said of it here.
-  expect(sayAnew(game, h, undefined, false, { said: { by: 52, to: 5, on: 'most' } })).toBe('New. It has not seen a night yet. Most nights are to go better for it, by about 5.');
-  expect(sayAnew(game, h, undefined, false, { said: { by: 0, to: 5, on: 'torn' } })).toBe('New. It has not seen a night yet.');
-  // Where it has no number what it does is said, and that the last one was luck.
-  const odds = { better: 0 as const, by: 0, changes: [] };
-  expect(sayAnew(game, h, { worth: { ...worth, odds }, asked: { n: 9, did: 2 }, what: 'Births: 40 a night, and not 22.' }, true)).toBe('Rewritten since. For that last night goes worse by 6 (less light). Births: 40 a night, and not 22. All in all that makes no better night and no worse, only another one. The last one was bad luck.');
-});
-
 test('a night is lived once with the same habits, however often it is asked for', () => {
   const { left } = page()();
   const ask = () => whole(nightsOf(game, left!, left!.now + 600, [left!.habits, []])) as [Night, Night];
@@ -211,52 +191,23 @@ test('a night is lived once with the same habits, however often it is asked for'
   expect(d).toBe(b);
 });
 
-test('what did harm one by one is left out all together as well, and is told as it is', () => {
-  const session = page()();
-  // Two who do harm on any night there is.
-  const bad = ['feed', 'trim'].map((key, i) => fresh({ name: key, when: { p: 'ember', key: 'draught' }, ifs: [], dos: [{ p: 'ember', key, args: {} }] }, session.life.nextHabit + i, session.life.now));
-  session.life = { ...session.life, habits: [...session.life.habits, ...bad], nextHabit: session.life.nextHabit + 2 };
-  sleep(session);
-  const [waiting, frames] = [[] as (() => void)[], (f: () => void) => waiting.push(f)];
-  vi.stubGlobal('requestAnimationFrame', frames);
-  const book = weighAll(game, session, () => true, () => {})!;
-  for (let f = waiting.shift(); f; f = waiting.shift()) f();
-  const harm = book.habits.filter((h) => { const w = book.worth.get(h.id); return w && lasting(w) > 0; });
-  expect(harm.length).toBeGreaterThan(1);
-  const [was, without] = [live(session.left!, book.habits), live(session.left!, book.habits.filter((h) => !harm.includes(h)))];
-  expect(book.joint).toMatchObject({ n: harm.length, worth: { better: judge(was, without).better, by: gain(was, without) } });
-  const joint = { n: 3, worth: { better: -1 as const, by: -90, p: 'ember', changes: [] } };
-  expect(sayJoint(game, { joint })).toContain('all 3 that do harm');
-  expect(sayJoint(game, { joint: { ...joint, worth: { ...joint.worth, odds: { better: 1, by: 50, changes: [] } } } })).toBe('');
-});
-
-test('of many habits those stand out that did most harm or good, that are worn, that were changed, and that want an answer', () => {
+test('of many habits those stand out that want an answer, that something is to be done about, that were changed, and that do most good', () => {
   const session = page()();
   const night = session.night()!;
-  const all = session.life.habits.map((h) => ({ ...h, wear: h.wear.map((w) => ({ ...w, base: 500, now: 500 })) }));
-  const [a, b, c, d, e, f, g, i] = all as [Habit, Habit, Habit, Habit, Habit, Habit, Habit, Habit];
+  const all = session.life.habits.map((h) => ({ ...h }));
+  const [a, b, c, d, e, i] = all as [Habit, Habit, Habit, Habit, Habit, Habit];
   a.made = night.to + 5;
-  b.wear[0] = { n: 40, base: 1024, now: 100 };
   i.on = false;
   session.life = { ...session.life, habits: all };
-  const by = new Map([[a, 900], [c, 40], [d, 30], [e, 20], [f, 10], [g, -500], [i, 800]]);
-  const worth = new Map(all.map((h) => [h.id, { better: Math.sign(by.get(h) ?? 0), by: by.get(h) ?? 0, p: 'ember', odds: { better: Math.sign(by.get(h) ?? 0), by: by.get(h) ?? 0 } } as unknown as Worth]));
-  const book = { habits: all.map((h) => ({ ...h, on: true })), worth } as unknown as Book;
+  const say = new Map<Habit, Partial<Verdict>>([[b, { word: 'rest', by: -30 }], [c, { word: 'change', by: -60 }], [d, { by: 500 }], [e, { by: 90 }]].map(([h, { word = 'leave', by = 0 }]: any) => [h, { word, odds: { better: Math.sign(by), by } }]) as [Habit, Partial<Verdict>][]);
+  const verdict = (h: Habit) => (h.on ? say.get(h) ?? { word: 'leave', odds: { better: 0, by: 0, changes: [] } } : undefined) as Verdict | undefined;
   const asks = all.at(-1)!;
-  // One that rests has been answered already, and one that was changed since is not what it was.
-  expect(theFew(session, book, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, d, e, a, b, g].map((h) => h.id));
-  // One night with bad luck is no harm, and what has not been tried on others yet is not taken for any.
-  const but = (h: Habit, odds?: object) => ({ ...book, worth: new Map(worth).set(h.id, { ...worth.get(h.id)!, odds } as Worth) });
-  expect(theFew(session, but(c, { better: 0, by: 0 }), () => false)).not.toContain(c);
-  expect(theFew(session, but(c), () => false).map((h) => h.id)).toEqual([a, b].map((h) => h.id));
-  // While it is not all known, nothing is taken for the most.
-  expect(theFew(session, { ...book, worth: new Map([...worth].slice(1)) }, () => false).map((h) => h.id)).toEqual([a, b].map((h) => h.id));
-  expect(sayOthers('Hamlet', [f, g, i, asks], book)).toBe('Hamlet: 4 more. 1 does some good, 1 does some harm, 1 made no difference to speak of, 1 is resting.');
-  expect(sayOthers('Hamlet', all.slice(9, 12), book)).toBe('Hamlet: 3 more, and none of them made a difference to speak of.');
-  // What nobody can say is not told as if it were nothing.
-  const torn = new Map(worth).set(all[9]!.id, { ...worth.get(c.id)!, odds: { better: 0, by: 0, torn: true, changes: [] } });
-  expect(sayOthers('Hamlet', all.slice(9, 12), { ...book, worth: torn })).toBe('Hamlet: 3 more. Of 1 nobody can say, 2 made no difference to speak of.');
-  expect(sayOthers('Hamlet', all.slice(9, 12), undefined)).toBe('Hamlet: 3 more.');
+  expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, a, d, e].map((h) => h.id));
+  // While it is not all known, nothing is taken for the best.
+  expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b, a].map((h) => h.id));
+  expect(sayOthers('Hamlet', [d, e, i], true)).toBe('Hamlet: 3 more, and you can leave them as they are. 1 is resting.');
+  expect(sayOthers('Hamlet', [d], true)).toBe('Hamlet: 1 more, and you can leave it as it is.');
+  expect(sayOthers('Hamlet', [d, e], false, true)).toBe('Hamlet: 2.');
 });
 
 test('from a thing one gets to the habits that had a hand in it, in the order in which they are asked, with what each did last', () => {
@@ -264,7 +215,7 @@ test('from a thing one gets to the habits that had a hand in it, in the order in
   const left = session.left!;
   const [waiting, frames] = [[] as (() => void)[], (f: () => void) => waiting.push(f)];
   vi.stubGlobal('requestAnimationFrame', frames);
-  weighAll(game, session, () => true, () => {});
+  goThrough(game, session, () => true, () => {});
   for (let f = waiting.shift(); f && !bookOf(session)?.was; f = waiting.shift()) f();
   const field = handsIn(game, session, { p: 'hamlet', what: 'field' });
   const order = session.life.habits.map((x) => x.id);
@@ -287,13 +238,13 @@ test('from a thing one gets to the habits that had a hand in it, in the order in
   }
   expect(field.some(({ did }) => did)).toBe(true);
   // Of many the few with the most to answer for are seen at once, and whoever did something last is always one of them.
-  const few = theHands(field, bookOf(session));
+  const few = theHands(field, () => 0);
   expect(field.length).toBeGreaterThanOrEqual(MANY);
   expect(few).toHaveLength(4);
   expect(few).toContain(latestOf(field));
   expect(few).toContain(field.reduce((a, b) => ((b.did?.n ?? 0) > (a.did?.n ?? 0) ? b : a)));
   expect(few).toEqual(field.filter((y) => few.includes(y)));
-  expect(theHands(field.slice(0, MANY - 1), undefined)).toHaveLength(MANY - 1);
+  expect(theHands(field.slice(0, MANY - 1), () => 0)).toHaveLength(MANY - 1);
   expect(handsIn(game, session, { p: 'hamlet', what: 'nowhere' })).toEqual([]);
 });
 
@@ -304,7 +255,7 @@ test('what habits did is known for as long as somebody has listened, and what is
   expect(isKnown(session)).toBe(false);
   expect(sayLatest(session, latestOf(handsIn(game, session, field)))).toBe('You go through your last absence again.');
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
-  weighAll(game, session, () => !isKnown(session), () => {});
+  goThrough(game, session, () => !isKnown(session), () => {});
   expect(isKnown(session)).toBe(true);
   const latest = latestOf(handsIn(game, session, field))!;
   // The page was opened some time after somebody had come back.

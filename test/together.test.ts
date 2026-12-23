@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { again, oddity, type Night } from '../src/core/again.ts';
+import { again, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
+import type { Odds } from '../src/core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -11,7 +12,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { doesElsewhere, sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayJoint, sayTogether, spared } from '../src/ui/together.ts';
+import { sayTogether, spared } from '../src/ui/together.ts';
 import { sayChoice } from '../src/ui/words.ts';
 import { introduced, lostCards, Reasons, sayIdle } from '../src/ui/why.ts';
 import { playsWell } from './player.ts';
@@ -39,40 +40,17 @@ function live(life: Life, habits: readonly Habit[], also?: Reasons): Night {
 }
 const add = (life: Life, ...drafts: HabitDraft[]): Life => ({ ...life, habits: [...life.habits, ...drafts.map((d, i) => fresh(d, life.nextHabit + i, life.now))], nextHabit: life.nextHabit + drafts.length });
 
-test('several habits left out together are told from the sum of each of them', () => {
-  const [harm, same, good] = [{ better: 1, by: 20 }, { better: 0, by: 0 }, { better: -1, by: -30 }];
-  const all = (...of: { better: number; by: number }[]) => of.map((x, i) => ({ ...x, h: i + 1 }));
-  expect(oddity(all(harm, harm), { better: -1, by: -40 })).toEqual({ find: 'amends' });
-  expect(oddity(all(same, same), { better: -1, by: -40 })).toEqual({ find: 'spare' });
-  expect(oddity(all(same, good), { better: 1, by: 40 })).toEqual({ find: 'gang' });
-  expect(oddity(all(harm, good), { better: 0, by: 0 })).toEqual({ find: 'nothing' });
-  expect(oddity(all(harm, good), { better: -1, by: -10 })).toEqual({ find: 'missed', h: 2 });
-  expect(oddity(all(same, harm), { better: 1, by: 8 })).toEqual({ find: 'less', h: 2 });
-  expect(oddity(all(harm, harm), { better: 1, by: 40 })).toBeUndefined();
-  expect(oddity(all(harm), { better: 1, by: 20 })).toBeUndefined();
-});
-
-test('two habits that make up for each other are missed only when both are gone', () => {
-  const match = evening.habits.find((h) => h.dos[0]!.key === 'light')!;
-  const life = add({ ...evening, habits: evening.habits.map((h) => (h === match ? { ...h, ifs: [] } : h)) }, { ...match, name: 'Another match', ifs: [] });
-  const both = life.habits.filter((h) => h.dos[0]!.key === 'light');
-  expect(both.length).toBe(2);
-  const [was, without] = [life.habits, life.habits.filter((h) => !both.includes(h))].map((habits) => live(life, habits)) as [Night, Night];
-  const none = { of: 'ember', better: 0, by: 0, changes: [], more: 0, was, without } as const;
-  const said = sayTogether(game, life, was, without, both.map((h) => h.id), new Map(both.map((h) => [h.id, none])));
-  expect(said).toMatch(/worse night/);
-  expect(said).toMatch(/All of them cannot/);
-});
-
-test('where habits did harm one by one and are missed together, that is said beside the count of them', () => {
-  const worth = (better: -1 | 0 | 1, by: number) => ({ joint: { n: 18, worth: { better, by, ...(by !== 0 && { p: 'ember' }), changes: Math.abs(by) < 10 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] } } });
-  expect(sayJoint(game, worth(-1, -120))).toBe('Yet with all 18 that do harm left out it goes worse by 12 (less light in the Ember). They have been making up for each other.');
-  // A number is never said without what it goes by.
-  expect(sayJoint(game, worth(-1, -6))).toBe('Yet with all 18 that do harm left out it goes worse by 1, going by the light. They have been making up for each other.');
-  expect(sayJoint(game, worth(0, 0))).toBe('Yet with all 18 that do harm left out it comes to the same.');
-  // Where leaving them out would have been right there is nothing odd about it.
-  expect(sayJoint(game, worth(1, 120))).toBe('');
-  expect(sayJoint(game, {})).toBe('');
+test('of several left out together it is said what most nights are without them, people first, and what is odd about it', () => {
+  const odds = (by: number): Odds => ({ better: Math.sign(by) as 1, by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] });
+  expect(sayTogether(game, odds(-120), [], [-120])).toBe('Without it most nights are worse, by 12: less light in the Ember.');
+  expect(sayTogether(game, odds(-120), [], [40, 30])).toBe('Without them most nights are worse, by 12: less light in the Ember. They make up for each other.');
+  expect(sayTogether(game, odds(-120), [], [0, -5])).toContain('Any one of them could be spared. All of them cannot.');
+  expect(sayTogether(game, odds(60), [], [0, -5])).toContain('It takes all of them to do harm.');
+  // What is not known of one of them is not said of all.
+  expect(sayTogether(game, odds(-120), [], [40, NaN])).toBe('Without them most nights are worse, by 12: less light in the Ember.');
+  expect(sayTogether(game, odds(60), [{ say: 'births, 8 a night and 1 without it', good: true }], [30, 30])).toMatch(/^Births, 8 a night and 1 without them\. Without them most nights are better, by 6/);
+  expect(sayTogether(game, odds(60), [{ say: 'more places in use', good: true }], [60])).toMatch(/^More places in use with it\. /);
+  expect(sayTogether(game, { ...odds(0), torn: true }, [], [0, 0])).toBe('Without them some nights are better, and some worse.');
 });
 
 test('what was laid to rest together can be woken together, also after the page was closed', () => {

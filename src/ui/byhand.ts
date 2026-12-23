@@ -1,30 +1,22 @@
 import type { Game } from '../core/game.ts';
-import { points, sayChanges } from './again.ts';
+import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
-import { sayLasts } from './odds.ts';
 import type { Session } from './session.ts';
-import { listed } from './words.ts';
-import { sayHow, type Arrangement, type Book } from './worth.ts';
+import { capital, listed } from './words.ts';
+import { type Arrangement, type Book } from './worth.ts';
 
-/**
- * What most nights would be without something that a hand had arranged, and whether the last one was luck, in a line that is never cut on a phone. `at` names the place, where it is one of
- * several: then there is no room for luck.
- */
-export function sayMostly({ worth: { better, p, odds } }: Pick<Arrangement, 'worth'>, at = ''): string {
-  const without = at ? `${at} without it` : 'Without that';
-  if (!odds || odds.torn) return `${without}: it goes either way.`;
-  const how = odds.better === 0 ? 'mostly the same' : `mostly ${odds.better > 0 ? 'better' : 'worse'} by`;
-  const by = odds.better === 0 ? '' : ` ${points(odds.by)}`;
-  const was = p ? better : 0;
-  if (!at && was !== 0 && was !== odds.better) return `${was < 0 ? 'Luck' : 'Bad luck'}: ${how}${by} without it.`;
-  return `${without}: ${how}${by && !at ? ' about' : ''}${by}.`;
+/** What most nights are for something that a hand had arranged, in a line that is never cut on a phone. `at` names the place, where it is one of several. */
+export function sayMostly({ worth: { odds } }: Pick<Arrangement, 'worth'>, at = ''): string {
+  const for_ = at ? `${at}: ` : 'For that ';
+  if (!odds || odds.torn) return `${for_}some nights are better, some worse.`;
+  return odds.better === 0 ? `${for_}most nights are the same.` : `${for_}most nights are ${odds.better > 0 ? 'better' : 'worse'} by ${points(odds.by)}.`;
 }
-/** All that is behind that line: what most nights are better or worse in, and what the last one was. */
+/** All that is behind that line: what most nights are better or worse in for it, and how the last one went. */
 export function sayThatNight(game: Game, { p, worth, over }: Pick<Arrangement, 'p' | 'worth' | 'over'>): string {
-  const { changes, better, odds } = worth;
+  const { better, odds } = worth;
   return [
-    odds && sayChanges(game, odds.changes, odds.better, p), `The last one: ${sayHow(game, { when: { p, key: '' }, dos: [] }, worth)}.`, changes.length > 1 && sayChanges(game, changes, better, p), odds && sayLasts(worth, odds),
+    odds && capital(sayFor(game, odds.changes, odds.better, p, 2).join(', ')).replace(/(.)$/, '$1.'), better === 0 ? 'The last one went the same without it.' : `The last one went ${better < 0 ? 'better' : 'worse'} for it.`,
     better === 0 && over && 'It is not like that any more.',
   ].filter(Boolean).join(' ');
 }

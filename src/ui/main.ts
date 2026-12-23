@@ -31,7 +31,7 @@ import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { lateFold } from './late.ts';
-import { morning, scale, type Weighed } from './morning.ts';
+import { morning, scale, tidings } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import { before, forGood, nightsBefore } from '../twists/telling.ts';
@@ -40,13 +40,13 @@ import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
-import { findBetter, foreseenAhead, hasSlept, notThen, sayCure, tryCures, type Cure } from './odds.ts';
-import { bookOf, foresee, sayAsked, sayEach, sayHow, sayWorth, twoStrips, weighAll, type Book } from './worth.ts';
+import { findBetter, foresee, hasSlept, notThen, sayCure, tryCures, type Cure } from './odds.ts';
+import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { bookOf, goThrough, sayAsked, sayEach } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
-// Whoever has gone through no night again was told only what a change comes to on the night to come.
-session.foresee = (before, after) => (canLookBack(session) ? undefined : foreseenAhead(game, session, before, after)) ?? foresee(game, session, before, after);
+session.foresee = (before, after) => foresee(game, session, before, after);
 const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
 
@@ -480,19 +480,20 @@ function showHurdle(x: Habit) {
 }
 
 /** One that did harm: what it did, how the night would have been without it, and what can be done about that. */
-function showHarmful({ x, w, asked }: Weighed, book: Book, back: () => void) {
+function showVerdict(x: Habit, back: () => void) {
   const { life } = session;
-  const is = life.habits.find((y) => y.id === x.id);
-  if (!is) return back();
-  const key = (say: string, input: Input) => h('button', { onclick: () => { session.send(input); back(); refresh(); } }, say);
-  open(`“${nameIn(game, life, is)}”`, h('div', { class: 'harmful' },
-    h('p', {}, sayWorth(game, x, w)),
-    twoStrips(w),
-    cards(game, life, is),
-    h('p', { class: 'note' }, sayAsked(game, life, x, asked, book.why)),
+  const v = verdictOf(game, session, x);
+  if (!v) return back();
+  const key = (say: string, input: Input, main = false) => h('button', { class: main ? 'main' : undefined, onclick: () => { session.send(input); back(); refresh(); } }, say);
+  const [book, at] = [bookOf(session), v.way?.at ?? -1];
+  const [then, asked] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
+  open(`“${nameIn(game, life, x)}”`, h('div', { class: 'to-do' },
+    h('p', {}, h('b', { class: 'worth-number' }, numberOf(v)), sayVerdict(game, life, x, v, 2)),
+    cards(game, life, x, at),
+    then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
     h('div', { class: 'row foot' },
-      is.nature ? key('Break the habit', { do: 'nature', id: is.id, on: false }) : h('button', { class: 'main', onclick: () => edit(is, -1, back, back) }, 'Rewrite it'),
-      !is.nature && key('Let it rest', { do: 'rest', id: is.id, on: false }),
+      h('button', { class: v.word === 'change' ? 'main' : undefined, onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
+      key('Let it rest', { do: 'rest', id: x.id, on: false }, v.word === 'rest'),
       h('button', { onclick: back }, 'Leave it as it is'))));
 }
 
@@ -692,7 +693,7 @@ function showHabits(at = 0) {
 function handKey(thing: Thing): HTMLElement | undefined {
   if (!hasMany(session)) return undefined;
   // A page that was closed since has forgotten who did what in the last absence, and goes through it again as soon as somebody wants to know.
-  if (!isKnown(session) && !bookOf(session)) weighAll(game, session, () => !isKnown(session), () => {});
+  if (!isKnown(session) && !bookOf(session)) goThrough(game, session, () => !isKnown(session), () => {});
   return handsIn(game, session, thing).length > 0
     ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, 'Whose doing is this?') : undefined;
 }
@@ -750,11 +751,10 @@ function showThanks() {
   };
   // What the page of habits knows of each makes it a judgement and not a guess.
   const lines = new Map(unthanked(life).map((x) => [x.id, h('small', { class: 'worth' })]));
-  const tell = (book: Book) => {
+  const tell = () => {
     for (const x of unthanked(life)) {
-      const w = book.worth.get(x.id);
-      // One that was written since then has nothing to show for it.
-      if (book.habits.some((y) => y.id === x.id && y.on && y.made === x.made)) lines.get(x.id)!.textContent = w ? `without it, your last absence goes ${sayHow(game, x, w)}` : 'still to be gone through';
+      const v = verdictOf(game, session, x);
+      lines.get(x.id)!.textContent = v ? `${numberOf(v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
     }
   };
   open('Say thank you', h('div', { class: 'on-offer' },
@@ -766,8 +766,8 @@ function showThanks() {
       return h('button', { class: 'wide', onclick: thank(`but-h${x.id}`) }, h('span', {}, `Not to “${nameIn(game, life, x)}”`),
         h('small', {}, `${done > 0 ? `has done ${done} ${done === 1 ? 'thing' : 'things'} since it began to wait` : 'has only just begun to wait'}${offended ? ', and is offended' : left ? ', and was left out the last time' : ''}`), lines.get(x.id)!);
     })));
-  const book = weighAll(game, session, () => [...lines.values()].some((x) => x.isConnected), tell);
-  if (book) tell(book);
+  tell();
+  inFrames(judgeAll(game, session, tell, shown), () => [...lines.values()].some((x) => x.isConnected));
 }
 
 function showTogether(back: () => void = showHabits, harm = false) {
@@ -806,10 +806,11 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   const twice = panel(game, session);
   const left = h('div', {});
   const here = () => showAgain(back, before, id);
+  const kept = keptNight(game, session, here);
   open(`${capital(nightOf(session.night()!))}, once more`, h('div', {},
     !known && h('p', {}, SLEEPLESS),
     h('p', { class: 'note' }, `It is the ${sayTime(session.night()!.to - session.night()!.from)} from which you came back ${sayTime(life.now - session.night()!.to)} ago, with nothing changed in them but your habits.`),
-    twice.el, keepIt(session, () => here()), left,
+    twice.el, keepIt(session, () => here()), kept?.el, left,
     h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
     h('div', { class: 'row foot' }, twice.sum,
       h('button', { class: 'main', onclick: back }, 'So be it'),
@@ -824,7 +825,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
       cures = [];
       left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back, why: (x, card, tell) => tell(why?.mostly(x.id, card) ?? FORGOTTEN) }));
     },
-    last: () => slowly(cured(cures), () => left.isConnected, () => false, () => {}),
+    last: () => slowly((function* (): Generator<void, void> { if (kept) yield* kept.ready; yield* cured(cures); })(), () => left.isConnected, () => false, () => {}),
   });
 }
 
@@ -985,10 +986,11 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
-  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true), (of, book) => showHarmful(of, book, back));
+  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back));
   const hands = mine ? ownHands(game, session) : undefined;
-  /** What is there for the first time and stays comes before everything else, and then what came of something that a hand had paid for or promised. */
-  const { news, became } = story === night ? whatLeads(story) : { news: [], became: [] };
+  /** What is there for the first time and stays comes before everything else, then what came of something that a hand had paid for or promised, and then how those fared whom somebody looks after. */
+  const { news, became: paid } = story === night ? whatLeads(story) : { news: [], became: [] };
+  const became = story === night ? [...paid, ...tidings(game, session, story, before(session.life, story), Math.max(0, FEW + 1 - news.length - paid.length))] : [];
   const isNews = ({ t }: { t: Tale }) => news.some((x) => x.p === t.p && x.kind === t.kind);
   /** And then what the player did before they left. */
   const did = !!hands || !!(mine && mine.deeds);
@@ -1012,8 +1014,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const [silent, lead] = [!stands && ![...best, ...news, ...became].some((x) => x.p === newest) && !lines.some((x) => x.lead), lateFold('How it went here is not known yet.', 'lead')];
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = [];
   const kin = story === night && family(game, session);
-  // Whether it was a better evening than the one before is what somebody who has kept a night comes back for.
-  const kept = story === night ? keptNight(game, session, back) : undefined;
   let known = () => {};
   if (kin && mine) {
     const tell = (book: Parameters<typeof sayEach>[2]) => {
@@ -1026,7 +1026,13 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       for (const { h: x, card, tell: say } of reasons) say(book.why.mostly(x.id, card) ?? FORGOTTEN);
     };
     const offered = cures;
-    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); mine.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: (function* () { if (kept) yield* kept.ready; yield* tryCures(game, session, offered); })(), after: findBetter(game, session, offered) });
+    // What is to be done about the habits is known last of all but one, and until then the sheet can be read.
+    const after = function* (): Generator<void, void> {
+      yield* tryCures(game, session, offered);
+      yield* judgeAll(game, session, (x) => { if (!x) mine.tell(); }, session.stayedAt);
+      yield* findBetter(game, session, offered);
+    };
+    const book = goThrough(game, session, () => each.isConnected, (now) => { tell(now); mine.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: after() });
     known = () => {
       if (book?.was) tell(book);
       if (book) mine.tell(book);
@@ -1042,8 +1048,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     mine && mine.deeds,
     hands?.el,
     did && numbers(),
-    // Where nothing has been changed it is as it was the morning before.
-    did && kept?.el,
     // Nor does the sheet begin with a word that it has begun with then.
     stands && (did || !stands.again) && stands.el,
     kin && silent && !!newest && !!game.pastimes.get(newest)!.fares && lead.el,
@@ -1054,10 +1058,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     mine && mine.count,
     ...(story === night ? tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, tell) => reasons.push({ h: x, card, tell }) }) : []),
     stands && !did && stands.again && stands.el,
-    !did && kept?.el,
-    !did && !!(kept || (mine && mine.count)) && numbers(),
     ...more,
-    story === night && withNight(session, kept && back, canLookBack(session) && h('button', { onclick: () => showAgain(back) }, 'Go through it again')),
+    story === night && withNight(session, undefined, canLookBack(session) && h('button', { onclick: () => showAgain(back) }, 'Go through it again')),
     // A night has more to say than that.
     !mine && counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
     tellers.end({ ...all, rest }, told, story === (night ?? session.life.story)),
