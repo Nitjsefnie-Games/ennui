@@ -159,7 +159,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     (d) => `You have ${d.things} again. One of theirs has gone home with both arms held out in front of it, as if it were still carrying something.`,
     is('thing', 'shoes', () => 'The left shoes are back. Yours are working out which of them is whose. It does not help that they are all left.'),
     is('thing', 'soup', () => 'They had to put the soup down in order to run. Nothing was spilt. One has to give them that.'),
-    is('thing', 'door', () => 'They dropped the door on the way out. It fell open.'),
+    is('thing', 'door', () => 'They let go of the door when they had to run. It fell open.'),
     is('thing', 'goat', () => 'The goat has come back to your side. It will not say what it was like over there. It has put on weight.'),
     from(4, (d) => `There was a short silence at the edge of the light, and then ${d.things} changed hands. By now both sides take care not to scratch anything.`),
   ] },

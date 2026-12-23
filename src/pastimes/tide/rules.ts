@@ -1,5 +1,5 @@
 import type { Args, Ctx, DeedSpec, Option, Part, Pastime, Touch, Value } from '../../core/types.ts';
-import { attend, newVoice, type Voice } from '../tongue.ts';
+import { attend, hears, newVoice, type Voice } from '../tongue.ts';
 import * as so from './occasion.ts';
 import { tales } from './tales.ts';
 import { ahead, deeds as marching, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
@@ -1210,8 +1210,8 @@ export const tide: Pastime<Tide> = {
 
   beat(s, ctx) {
     const away = ctx.now - ctx.here;
-    // It beats every second while somebody is there, and the count goes by twos.
-    if (away > ALONE || ctx.now % 2 === 0) attend(s.voice, ctx, 2);
+    // It beats every second while somebody is there, and the count goes by twos. A night is counted once.
+    if ((hears(ctx) ? ctx.now : s.voice.company) % 2 === 0) attend(s.voice, ctx, 2);
     if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= LOOKING)) reveal(s, ctx, s.waits);
     if (away <= GONE && !(ctx.folded && away > ALONE)) {
       s.idle = 0;

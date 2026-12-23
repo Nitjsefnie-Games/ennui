@@ -1028,8 +1028,8 @@ export const skirmish: Pastime<Skirmish> = {
   beats: { looked: 1, folded: 1 },
   beat(s, ctx) {
     const company = here(ctx);
-    // It beats every second while somebody is there, and the count goes by twos.
-    if (!company || ctx.now % 2 === 0) attend(s.voice, ctx, 2);
+    // It beats every second while somebody is there, and the count goes by twos. A night is counted once.
+    if ((company ? ctx.now : s.voice.company) % 2 === 0) attend(s.voice, ctx, 2);
     if (company) {
       s.time += 1;
       if (s.alone > 1) {
