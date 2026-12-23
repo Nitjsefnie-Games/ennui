@@ -2327,8 +2327,8 @@ export const hamlet: Pastime<Hamlet> = {
         {
           name: 'to',
           options: (s, forHabit): readonly Option[] => [
-            ...s.open.map((x) => ({ value: x, say: `at ${PLACE_SAY[x]}` })),
-            ...(forHabit && s.open.includes('hill') ? FINDINGS.filter((f) => s.lost.includes(f.craft) || s.gone[f.craft]).map((f) => ({ value: `hill.${f.craft}`, say: sayWhere(`hill.${f.craft}`) })) : []),
+            // On the Hill also what is on a stone at this moment.
+            ...s.open.flatMap((x) => [x, ...(forHabit && x === 'hill' ? FINDINGS.filter((f) => s.lost.includes(f.craft)).map((f) => `hill.${f.craft}`) : [])]).map((value) => ({ value, say: sayWhere(value) })),
             ...(forHabit ? Object.entries(WHERE).map(([value, { say }]) => ({ value, say })) : []),
           ],
         },
