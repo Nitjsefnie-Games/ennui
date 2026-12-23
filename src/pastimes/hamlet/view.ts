@@ -483,7 +483,9 @@ export const hamletView: View = {
         put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? GROUND : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
         const half = rows.length > 6 && !['', 'field', 'edge'].includes(at);
-        write(b.note, at === '' ? '' : caption(s, at, half));
+        // They are not drawn smaller for a word where many share half a row: only for how much there is.
+        const gives = half && there.length > 2 && at !== 'wood' && !(at === 'hill' && s.lost.length > 0);
+        write(b.note, at === '' || gives ? '' : caption(s, at, half));
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}`;
