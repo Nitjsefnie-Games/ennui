@@ -570,6 +570,11 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     from(3, () => 'The gate of the town is shut. Whoever has the key has gone to look for whoever had it before.'),
   ] },
   nowhere: { many: 'times the post pointed at nothing', bad: true, say: [() => 'The post points down a road that nobody can come up. People read it, nod, and stay at home.'] },
+  'cried-over': { many: 'calls that everybody had heard', say: [
+    (d) => `Everybody has heard by now that you want ${d.brings ? 'somebody to bring' : 'to be rid of'} ${d.what}. What is called out from here on is a matter of habit again.`,
+    (d) => `You called out “${d.what}”, and all those who were going to come have come. Your habits have the voice back, and have begun without clearing it.`,
+    (d) => `That was the last of them who had heard you say “${d.what}”. Something else is being called out, and it is not you who does it.`,
+  ] },
   cried: { many: 'shouts', say: [() => 'You shout. It carries.'] },
   worn: { many: 'rules of yours that the road worked out', bad: true, say: [
     (d) => `The road has worked you out. They know by now that they will be given ${d.what}, whatever they put down. They have begun to put down what they were going to throw away.`,

@@ -532,6 +532,71 @@ test('before somebody’s eyes habits make one deal at a time, and nobody goes b
   expect(swaps(true)).toEqual([1, 1, 2, 2, 3]);
 });
 
+const looks = (life: Life, seconds: number) => game.step(life, { do: 'pass', to: life.now + seconds, here: true, at: 'bazaar' });
+const does = (life: Life, key: string, args: Record<string, string>) => game.step(life, { do: 'deed', p: 'bazaar', key, args });
+const sits = (wants: Want[], more = {}) => (s: Bazaar) => void s.sitters.push({ id: 80, key: 'duel', name: 'Bram', road: 'village', since: s.n, seen: true, wants, till: s.n + 200, ready: false, ...more });
+/** Habits as a deed sees them. */
+const habit = (life: Life) => Object.create(game.look(life, 'bazaar'), { habit: { value: 7 } }) as Ctx;
+
+test('what a hand has got is left alone by habits for a while, and for as long as whoever sits there waits for it', () => {
+  const got = (wants: Want[]) => does(table(['egg'], (s) => { stands('wool', 'food')(s); sits(wants)(s); }), 'swap', { give: 'egg', who: 'g90' });
+  const wants = (life: Life, later: number) => {
+    const next = structuredClone(life);
+    const s = at(next);
+    s.table[0]!.since -= later;
+    stands('fish', 'soft', 91)(s);
+    return next;
+  };
+  const args = { give: 'wool', who: '@any' };
+  for (const [sitter, later, may] of [[['loud'], 0, false], [['loud'], 20, true], [['warm', 'loud'], 20, false]] as const) {
+    const life = wants(got([...sitter]), later);
+    expect(bazaar.deeds.swap!.can(at(life), args, habit(life)), `${sitter} ${later}`).toBe(may);
+    // A hand does as it likes.
+    expect(bazaar.deeds.swap!.can(at(life), args, game.look(life, 'bazaar'))).toBe(true);
+  }
+  const life = wants(got(['warm', 'loud']), 20);
+  expect(bazaar.deeds.swap!.because!(at(life), args, habit(life))).toBe('that had been kept for Bram');
+  // It is kept for them, and not from them.
+  const whole = wants(got(['warm']), 20);
+  expect(bazaar.deeds.hand!.can(at(whole), { who: '@any' }, habit(whole))).toBe(true);
+});
+
+test('before somebody’s eyes habits take from whoever sits there once, and it is said each time', () => {
+  let life = looks(known(table([], (s) => { sits(['warm', 'loud'])(s); s.roads = ['village']; })), 4);
+  life = game.step(life, { do: 'write', habit: act('wool') });
+  const lose = (from: Life) => {
+    const next = structuredClone(from);
+    const s = at(next);
+    s.table[0] = { kind: 'wool', since: s.n - 20 };
+    s.guests = [];
+    s.pause = 0;
+    stands('fish', 'soft', s.next++)(s);
+    return looks(next, 12);
+  };
+  life = lose(life);
+  const told = life.lately.findLast((t) => t.kind === 'wasted');
+  expect(told).toBeDefined();
+  expect(told!.quiet).toBeUndefined();
+  expect(at(life).sitters[0]!.lost).toMatchObject({ kind: 'wool', n: 1 });
+  const again = lose(life);
+  expect(at(again).sitters[0]!.lost!.n).toBe(1);
+  expect(at(again).table.some((t) => t?.kind === 'wool')).toBe(true);
+});
+
+test('what a hand has called out holds until all of them have heard it, and then it is said that a habit has the voice', () => {
+  const life = does(looks(known(table(['egg', 'wool'], (s) => { s.past.voice = 0; })), 4), 'cry', { how: 'bring', what: 'warm' });
+  const args = { how: 'bring', what: 'old' };
+  life.firsts = { ...life.firsts, 'signal:bazaar.hoarse': 0 };
+  const can = (l: Life) => bazaar.deeds.cry!.can(at(l), args, habit(l));
+  expect(can(life)).toBe(false);
+  expect(bazaar.deeds.cry!.because!(at(life), args, habit(life))).toBe('you were calling out something yourself');
+  let now = game.step(life, { do: 'write', habit: { name: 'c', when: { p: 'bazaar', key: 'hoarse' }, ifs: [], dos: [{ p: 'bazaar', key: 'cry', args }] } });
+  for (let i = 0; i < 200 && at(now).cry === 'warm'; i++) now = looks(now, 4);
+  expect(at(now)).toMatchObject({ cry: 'old', cries: 6 });
+  expect(at(now).by).toBeGreaterThan(0);
+  expect(now.lately.some((t) => t.kind === 'cried-over' && !t.quiet)).toBe(true);
+});
+
 test('a second thing that there is no room for is known before the swap', () => {
   const [full, room] = [table(['egg', 'wool', 'cat', 'jar', 'ring']), table(['egg', 'wool', 'cat', 'jar'])];
   const g = { id: 90, name: 'Oda', road: 'village', has: 'wool', more: 'bell', want: 'food', till: 99, because: '' } as const;
