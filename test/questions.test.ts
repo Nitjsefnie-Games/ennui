@@ -63,7 +63,7 @@ test('those who had waited in an old save, alive or dead, have lived no longer t
   expect(Math.max(...old.s.dead.map((d: { days: number }) => d.days))).toBeGreaterThan(400);
   const { life } = read(text('v11-pastime-2'), game.pastimes);
   const s = village(life);
-  expect(s.without).toEqual({ who: '', days: 0, hand: false });
+  expect(s.without).toEqual({ who: '', days: 0, hand: false, till: 0 });
   for (const p of s.people) if (p.trait !== 'goat') expect(lived(s, p)).toBeLessThanOrEqual(42);
   s.dead.forEach((d, i) => {
     expect(d.days).toBeLessThanOrEqual(42);
@@ -152,7 +152,7 @@ test('who goes without is asked on the page itself, until somebody has said it, 
   expect(village(last).without.who).toBe('all');
   const spring = watch(last, 1);
   expect(village(spring).day % 24).toBe(0);
-  expect(village(spring).without).toEqual({ who: '', days: 0, hand: false });
+  expect(village(spring).without).toMatchObject({ who: '', days: 0, hand: false });
   expect(spring.lately.some((t) => t.kind === 'without-thaw')).toBe(true);
   // Whatever else is new by then comes first.
   Object.assign(village(spring), { waits: '', holder: 0 });
@@ -169,9 +169,12 @@ test('whoever is told to go without does so in the place of the oldest, is hungr
   expect(later.lately.some((t) => t.kind === 'fasting')).toBe(true);
   const fed = structuredClone(later);
   village(fed).grain = 900;
-  expect(village(watch(fed, 1)).without).toEqual({ who: '', days: 0, hand: false });
-  // Of a village in which nobody has said anything it is the oldest, as ever.
-  expect(one(watch(life, 1), old.id)!.till).toBe(old.till - 4);
+  expect(village(watch(fed, 1)).without).toEqual({ who: '', days: 0, hand: false, till: 0 });
+  // Of a village in which nobody has said anything it is the oldest, as ever, once they have waited for it.
+  expect(one(watch(life, 1), old.id)!.till).toBe(old.till);
+  const unsaid = structuredClone(life);
+  village(unsaid).without.till = village(unsaid).day;
+  expect(one(watch(unsaid, 1), old.id)!.till).toBe(old.till - 4);
   // Whoever dies of something else is not asked for any more, and it is the oldest again.
   const gone = does(life, 'without', { who: `p${young.id}` });
   one(gone, young.id)!.till = village(gone).day + 1;

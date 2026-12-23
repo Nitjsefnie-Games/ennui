@@ -676,7 +676,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   'left-4': { say: [() => 'The goose has been left out again, with a ribbon on. In the morning: a jar of muddy water. Nobody will say whose idea the ribbon was.'] },
   'odd-elder': { say: [(d) => `${d.who} walked in out of the dark, very old, and knows ${d.what}. ${d.who} says there are not two weeks left in them, and asks who is listening.`] },
   'odd-bees': { stays: (s) => s.choice === 'bees', say: [(d) => `Bees have come to ${d.at}, and there is already honey. Everybody there is standing extremely still.`] },
-  'bees-take': { say: [(d) => `They fetched the honey out of ${d.at}. They are all lying down now, with a wet cloth. It is very good honey.`] },
+  'bees-take': { say: [(d) => `They fetched the honey out of ${d.at}. They are all lying down now, with a wet cloth. It is very good honey${d.long ? `, and as much as fifteen sacks: ${d.long}, for all of them` : ''}.`] },
   'bees-keep': { say: [() => 'Nobody has touched the bees. They have moved in, and everything that grows is a little beside itself.'] },
   'odd-flood': { stays: (s) => s.choice === 'flood', say: [() => 'There is a river at the end of the Field that was not there yesterday. It has stopped, and seems to be asking the way.'] },
   'flood-field': { say: [(d) => (d.bare ? 'The river went through the Field, found nothing there to take, and left the ground black. It seemed embarrassed.' : 'The river went through the Field, took half the grain and left the ground black. It did not look back.')] },

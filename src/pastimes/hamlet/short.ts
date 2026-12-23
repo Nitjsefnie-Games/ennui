@@ -1,4 +1,4 @@
-import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, scant, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, scant, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
@@ -60,6 +60,7 @@ function hunger(s: Hamlet, o: Outlook): string {
   const told = faster(s);
   if (!goesShort(o)) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
   if (s.without.who === 'all') return `They all go without, a little, and every evening each of them is two days older and not one. ${HOLDS(s)} Nobody has a child.`;
+  if (patient(s) > 0) return `Nobody goes without yet. They wait ${NUMBER[patient(s)]} ${patient(s) === 1 ? 'day' : 'days'} more to be told who. Nobody has a child.`;
   const p = told ?? eldest(s)!;
   // Who it is stands on the answers under it as well.
   return `${p.trait === 'goat' ? 'The goat goes without.' : `${p.name} goes without${told ? `, ${s.without.hand ? 'because you said so' : 'out of habit'}` : ''}: a day of that is as long as five.${told ? ` ${HOLDS(s)}` : ''}`} Nobody has a child.`;
@@ -103,9 +104,11 @@ export interface Remedy {
 }
 /** Somebody who could go and see to it: whoever has nothing to do where they are, and then one of where there are most of them. */
 function hand(s: Hamlet, to: Place, from: readonly (Place | '')[]): Person | undefined {
+  // Whoever cannot stand somebody who is there would not stay.
+  const odds = (p: Person) => Number(s.people.some((x) => x.id === p.hate && x.at === to));
   const can = (p: Person) => isAble(s, p) && !rooted(p) && p.name !== s.soul && mayStand(s, p, to);
   for (const at of from) {
-    const all = s.people.filter((p) => p.at === at && can(p)).sort((a, b) => Number(a.kept) - Number(b.kept) || a.since - b.since || a.id - b.id);
+    const all = s.people.filter((p) => p.at === at && can(p)).sort((a, b) => odds(a) - odds(b) || Number(a.kept) - Number(b.kept) || a.since - b.since || a.id - b.id);
     if (all[0]) return all[0];
   }
   return undefined;

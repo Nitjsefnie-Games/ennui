@@ -15,7 +15,7 @@ import { heads, laid as bowlsSay, without as unfed } from './table.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fasts, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, itch, LAPSES, lacks, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, amiss, askerOf, became, cradles, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fasts, fewer, FINDINGS, folk, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, itch, LAPSES, lacks, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PATIENT, patient, PLACE_SAY, POST, price, READING, RICH, rocker, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, spelt, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -229,8 +229,8 @@ function knowers(s: Hamlet, at: Place | ''): string {
 /** What there is to decide, for whoever looks up after the narrator has moved on, and what becomes of it if nobody says anything. */
 function pending(s: Hamlet): string {
   const [what, days] = [asking(s), s.until - s.day];
-  if (s.choice === LAPSES) return `${what} Say nothing, and they ask again the next time.`;
-  if (s.choice === 'seed') return `${what} If you say nothing, it stays there.`;
+  if (s.choice === LAPSES) return `${what} Say nothing ${days > 1 ? `for ${days} days` : 'until tomorrow'}, and they ask again the next time.`;
+  if (s.choice === 'seed') return `${what} If you say nothing ${days > 1 ? `for ${days} days` : 'until tomorrow'}, it stays there.`;
   return what && `${what} If you say nothing, they settle it themselves ${days > 1 ? `in ${days} days` : 'tomorrow'}.`;
 }
 function asking(s: Hamlet): string {
@@ -251,13 +251,15 @@ function asking(s: Hamlet): string {
 }
 
 const days = (n: number): string => (n > 1 ? `${n} days` : 'day');
+const dayz = (n: number): string => (n > 1 ? `${NUMBER[n]} days` : 'one day more');
 /** Who would like to have your word, and what becomes of it if nobody says anything. What it takes stands with the answer. */
 function wanted(s: Hamlet): string {
   const [p, days] = [s.people.find((x) => x.id === s.word.who), s.word.till - s.day];
   return p && !s.word.given ? `${p.name} would like your word that somebody will be told about them, when it is over. If you say nothing, they stop asking ${days > 1 ? `in ${days} days` : 'tomorrow'}.` : '';
 }
 /** Who goes without if nobody says anything. What that would cost stands with the answers. */
-const hungers = (p: Person | undefined): string => (p ? `Somebody has to go without. If you say nothing it is ${p.name}, who is the oldest, and a day of that is as long as five.` : '');
+const hungers = (s: Hamlet, p: Person | undefined): string => (!p ? '' : s.without.till === 0 || patient(s) > 0 ? `Somebody has to go without, and they wait ${dayz(patient(s) || PATIENT)} for you to say who. After that it is ${p.name}, who is the oldest, and a day of it is as long as five.`
+  : `You have said nothing, so it is ${p.name} who goes without, as the oldest, and a day of it is as long as five. It can still be somebody else.`);
 /** Who does, for whoever sees that there is no grain. */
 const fasting = (s: Hamlet, light: number, bleak: number): string => (!goesShort(outlook(s, 'grain', light, bleak)) ? '' : s.without.who === 'all' ? ' They all go without, a little.' : s.without.hand || faster(s) ? ` ${(faster(s) ?? eldest(s))!.name} goes without.` : '');
 /** What is to be done about a word while whoever has it is alive. */
@@ -397,7 +399,7 @@ export const hamletView: View = {
     'Nothing came of that. Somebody has nodded, to be polite.',
     'That was a press, and no more. They are waiting for the rest of it.',
   ],
-  held: 'already in hand, and waiting to hear where',
+  held: 'chosen already, and stays so until you choose another',
   left(life) {
     const s = state(life);
     if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';
@@ -418,10 +420,17 @@ export const hamletView: View = {
     picture.el.classList.add('picture');
     about.el.classList.add('about-them');
     const fitWho = () => {
-      who.classList.remove('tight', 'close');
+      who.classList.remove('tight', 'close', 'only');
       // What says that there is more takes its room from the text, and is asked anew.
       for (const more of about.el.querySelectorAll<HTMLElement>('.over, .under')) more.hidden = true;
-      who.classList.toggle('tight', who.scrollHeight > who.clientHeight + 1);
+      const long = () => who.scrollHeight > who.clientHeight + 1;
+      who.classList.toggle('tight', long());
+      // Where there is no room for all of it, all else is said once they have been answered.
+      if (long() && who.querySelector('.asks')) {
+        who.classList.add('only');
+        who.classList.remove('tight');
+        who.classList.toggle('tight', long());
+      }
       // A few pixels are found between the lines, where they would cut through the last one.
       const over = who.scrollHeight - who.clientHeight;
       who.classList.toggle('close', over > 1 && over <= 8);
@@ -483,8 +492,8 @@ export const hamletView: View = {
     let naming: false | 'without' | 'cradle' = false;
     /** Whether everybody has a bowl beside them, full or empty. It stays while somebody is put elsewhere, and that is how it is found out what fills them. */
     let bowls = false;
-    /** Why whoever is in hand could not be put where they were to go. */
-    let refused = '';
+    /** Why whoever is in hand could not be put where they were to go, and who has just been sent somewhere by a button that says so. */
+    let [refused, sent] = ['', ''];
     let last: Life | undefined;
     let light = 0.7;
     /** The light as it is drawn, on its way to what it is. */
@@ -637,22 +646,30 @@ export const hamletView: View = {
 
     const sky = () => [host.world('light', 700), Math.floor(host.world('cold', 0) / 60)] as const;
     let list: Answer[] = [];
-    function reply(i: number) {
-      const { key, args, on } = list[i]!;
+    /** Whether it is whoever is in hand that has asked for something: then what they have asked is said with it. */
+    const asksYou = (s: Hamlet, id: number) => s.choice === '' && !s.word.given && s.word.who === id;
+    /** Does what stands on the button, also where something else has just taken its place. */
+    function reply({ key, args }: Answer) {
+      refused = sent = '';
       if (key === '') naming = naming ? false : 'without';
-      else if (on) return host.hinder('It is so already.');
+      else if (list.some((x) => x.on && x.key === key && x.args.who === args.who)) return host.hinder('It is so already.');
       else host.deed(key, args);
-      refused = '';
+      if (key === 'put') {
+        const s = state(host.life());
+        const [p, to] = [s.people.find((x) => `p${x.id}` === args.who), args.to as Place];
+        if (p?.at === to) sent = `${p.name} has gone to ${PLACE_SAY[to]}. `;
+        else host.hinder((refused = p ? whyNot(s, p, to) : 'They are not there any more.'));
+      }
       update(host.life());
     }
     function drawAnswers(s: Hamlet) {
-      list = late || heard ? [] : questions(s, asked, ...sky(), chosen !== 0 || pail);
-      const print = list.map((x) => `${x.key} ${x.args.who?.startsWith('@') ? x.args.who : ''}`).join();
+      list = late || heard ? [] : questions(s, asked, ...sky(), pail || bowls || (chosen !== 0 && !asksYou(s, chosen)));
+      const print = JSON.stringify(list.map((x) => [x.key, x.args, x.say]));
       if (replies.dataset.of !== print) {
         replies.dataset.of = print;
-        const held = replies.contains(document.activeElement);
-        replies.replaceChildren(...list.map((x, i) => h('button', { 'data-key': x.key, onclick: () => reply(i) }, h('b'), h('small'))));
-        if (held) (replies.querySelector('button') ?? places.querySelector('button'))?.focus({ preventScroll: true });
+        const held = [...replies.children].indexOf(document.activeElement!);
+        replies.replaceChildren(...list.map((x) => h('button', { 'data-key': x.key, onclick: () => reply(x) }, h('b'), h('small'))));
+        if (held >= 0) (replies.querySelectorAll('button')[held] ?? replies.querySelector('button') ?? places.querySelector('button'))?.focus({ preventScroll: true });
       }
       replies.hidden = list.length === 0;
       list.forEach((x, i) => {
@@ -664,8 +681,9 @@ export const hamletView: View = {
       });
     }
 
-    /** Whoever is pressed is in hand, also when they were from before: the next press on a place is about them. They are let go where they stand. */
+    /** Whoever is pressed is in hand, and is put down by the same press once more: the next press on a place is about them. */
     const pick = (id: number, bucket = false) => {
+      sent = '';
       if (naming === 'without' && id !== 0) {
         naming = false;
         const s = state(host.life());
@@ -676,7 +694,7 @@ export const hamletView: View = {
         return update(host.life());
       }
       naming = false;
-      chosen = id;
+      chosen = id === chosen ? 0 : id;
       pail = bucket;
       asked = undefined;
       refused = '';
@@ -689,6 +707,7 @@ export const hamletView: View = {
     };
     /** What a place is for can be read also with somebody in hand. */
     const ask = (at: Place | '') => {
+      sent = '';
       asked = asked === at ? undefined : at;
       naming = false;
       bowls = false;
@@ -930,8 +949,9 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const open = pending(s) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(starves(s, ...sky())) : '');
-      const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, ruled, signed(life, me)) : naming === 'cradle' ? ['Who would you like another one of?', 'Whoever has the cradle has a child in spring, who takes after them and knows one thing that they know. It is one more to feed.'] : naming ? ['Who is to go without? Touch them.', risks(s, ...sky())] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? shortAt(s, asked, ...sky()) ?? [purpose(life, asked), knowers(s, asked)] : bowls ? bowlsSay(s, host.world('light', 700)) : [weather(s), open || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
+      const withSent = ([x, y]: readonly [string, string]) => [sent + x, y] as const;
+      const open = pending(s) || wanted(s) || (asked === undefined && list.some((x) => x.key === 'without') ? hungers(s, starves(s, ...sky())) : '');
+      const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, ruled, signed(life, me)) : naming === 'cradle' ? ['Who would you like another one of?', 'Whoever has the cradle has a child in spring, who takes after them and knows one thing that they know. It is one more to feed.'] : naming ? ['Who is to go without? Touch them.', risks(s, ...sky())] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? withSent(shortAt(s, asked, ...sky()) ?? [purpose(life, asked), knowers(s, asked)]) : bowls ? bowlsSay(s, host.world('light', 700)) : [weather(s), open || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       // Only somebody who can read, and who is there or could go there.
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
       const graves = asked === 'hill' && s.lost.length > 0 && (!me || !!reader);
@@ -953,10 +973,13 @@ export const hamletView: View = {
       const lacking = lack && [`${lack.say}${lack.key === 'grain' ? fasting(s, ...sky()) : ''}`, ...(blamed ? [] : others)].join(' ');
       // What is about to be is said where nothing is lacking.
       const soon = me || pail || bowls || asked !== undefined || naming ? undefined : ending(s);
+      // What they have asked comes before all else, or its answers would stand under something that nobody can read. Where somebody looks at something else it is only said that they wait.
+      const asking = open !== '' && (idle && !bowls || (!!me && asked === undefined && asksYou(s, me.id)));
+      const waits = !asking && naming === false && !graves && ((pending(s) || wanted(s)) !== '' || (bowls && !!starves(s, ...sky())));
       // Whoever is in hand hides what is asked about the bread, and it does not wait.
-      const starving = me && asked === undefined && !refused && s.grain < s.people.length * 10 ? fasting(s, ...sky()).trim() || (starves(s, ...sky()) ? `${eldest(s)!.name} goes without.` : '') : '';
-      const more = typeof rest === 'string' ? [{ says: rest }] : rest!;
-      const say = `${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      const starving = me && !waits && asked === undefined && !refused && s.grain < s.people.length * 10 ? fasting(s, ...sky()).trim() || (!starves(s, ...sky()) ? '' : s.without.till === 0 || patient(s) > 0 ? `Who goes without? They wait ${dayz(patient(s) || PATIENT)} to hear.` : `${eldest(s)!.name} goes without.`) : '';
+      const more = (typeof rest === 'string' ? [{ says: rest }] : rest!).filter((x) => !asking || x.says !== open);
+      const say = `${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       // Beside the sky it says how many they are, and leads to what that hangs on.
       const counts = idle && s.day >= COUNTED ? (bowls ? 'Put the bowls away' : heads(s, open !== '')) : '';
       let told = false;
@@ -967,10 +990,13 @@ export const hamletView: View = {
         const next = about && h('button', { class: 'who-did', onclick: () => (typeof about === 'string' ? ask(about) : pick(about.id)) }, soon!.say);
         if (counts) write(count, `${counts}.`);
         put(count, 'aria-pressed', String(bowls));
-        if (harm) who.replaceChildren(asked === undefined ? (counts ? h('p', { class: 'much' }, count) : '') : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, lacks ?? '', host.harm), others.length > 0 && lack ? h('p', {}, h('button', { class: 'who-did', onclick: () => ask(lack.what as Place) }, others.join(' '))) : '', asked === undefined ? h('p', { class: open ? 'rest' : 'rest sky' }, open || weather(s)) : '');
+        if (harm) who.replaceChildren(asked === undefined ? (counts ? h('p', { class: 'much' }, count) : '') : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, lacks ?? '', host.harm), others.length > 0 && lack ? h('p', {}, h('button', { class: 'who-did', onclick: () => ask(lack.what as Place) }, others.join(' '))) : '', asked === undefined ? h('p', { class: 'rest sky' }, weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
         else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts ? ' ' : '', counts ? count : '', lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '), h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
+        // How many they are stays with it: the bowls are what somebody may want to see before they answer.
+        if (asking) who.prepend(h('p', { class: 'asks' }, open, counts ? ' ' : '', counts ? count : ''));
+        if (waits) who.prepend(h('p', {}, h('button', { class: 'who-did lack', onclick: () => { [asked, bowls] = [undefined, false]; pick(0); } }, 'They are waiting for an answer.')));
         who.scrollTop = 0;
         told = true;
       }
