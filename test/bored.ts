@@ -27,6 +27,8 @@ export const LIMITS = {
   /** Seconds of processor time on a CI machine of the usual speed for the lives of one player, a life that is only lived to get to the next one left out. */
   time: 60,
 };
+/** In six hours pastime 5 has nine raids, and how those go is a toss of a coin: it takes a day to judge it. */
+const judged = (no: number): number => (no === 5 ? DAY : LIMITS.judged);
 const SEEDS = [1, 2, 3];
 /** A prime larger than any number of edits. */
 const STRIDE = 15_485_863;
@@ -102,7 +104,7 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   // Room for them is made by hand: what is judged is the pastime, not how far this player got.
   const full = added.reduce((life, habit) => game.step({ ...life, ennui: BLANK_COST, wonder: 1000 }, { do: 'write', habit }), start);
   const judge = (life: Life) => {
-    const { after, wrong, fares } = unattended(list, life, LIMITS.judged);
+    const { after, wrong, fares } = unattended(list, life, judged(game.pastimes.get(id)!.no));
     const since = (h: Habit, key: 'done' | 'heard') => h[key] - (life.habits.find((x) => x.id === h.id)?.[key] ?? 0);
     const acts = new Map(after.habits.map((h) => [h.id, since(h, 'done')]));
     const called = new Set(after.habits.filter((h) => since(h, 'heard') > 0).map((h) => h.id));
