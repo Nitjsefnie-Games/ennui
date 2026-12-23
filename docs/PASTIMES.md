@@ -77,6 +77,9 @@ smallest complete example.
   says no to is a fault, and shows here first. A choice that is not among the `options` for a habit, and
   can do nothing, is said to be gone, so what has gone may not stay among them, and what cannot be yet is not offered.
   Whoever has the last minutes lived again is told the same where their own hand could not do this time what it did then.
+- **`touches` says what on the page a deed does something to,** by the name under which the view asks for it, and what was done, seen from there:
+  “put Osk there”. Where the view says what a pressed thing is, it puts `host.habits(what, name)` into that line, and a player gets from there to
+  the habits that had a hand in it. It is nothing while there are few habits, or none that had. Only a page asks: no rule may lean on it, and asking changes nothing.
 - **A deed of no pastime.** The core has one of its own, `mind.leave`: a habit that does it leaves be what was called, and no habit after
   it is asked. It can do so just now, or until somebody is back, which means nothing to whoever is there. Until then no habit at all is asked about
   the same signal with the same subject, so give a signal the subject by which a second asking is the same thing over again. What was left be

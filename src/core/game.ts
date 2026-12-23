@@ -3,7 +3,7 @@ import { canLeave, fresh, forming, habitCost, inTurn, isLeave, livedWith, mind, 
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
-import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, Hush, Input, Keepsake, Life, Memory, Mind, Pastime, Room, Tale, TaleData, Tick, Twist, Visit, Wear, WhenCard } from './types.ts';
+import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, Hush, Input, Keepsake, Life, Memory, Mind, Pastime, Room, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
 
 export { fresh } from './habits.ts';
 
@@ -36,6 +36,8 @@ export interface Witness {
   stuck?(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void;
   /** What a hand did cannot be done this time, and what is in the way, where the pastime has a word for it. Only heard of by `along`. */
   late?(at: Tick, card: DoCard, because?: string): void;
+  /** A habit has done something to these things of a pastime. */
+  touched?(h: Habit, at: Tick, p: string, all: readonly Touch[]): void;
 }
 
 export interface Game {
@@ -427,7 +429,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const ctx = ctxOf(id);
       if (!deed.can(place.s, args, ctx)) return undefined;
       if (gifts.size > 0) gifts.clear();
-      return deed.act(place.s, args, ctx);
+      const touches = doing.actor && witness?.touched && deed.touches?.(place.s, args, ctx);
+      const good = deed.act(place.s, args, ctx);
+      if (touches) witness!.touched!(doing.actor!, life.now, id, touches);
+      return good;
     }
 
     /** The habit whose turn it is leaves be what it was asked about. */

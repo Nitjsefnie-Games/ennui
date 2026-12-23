@@ -138,6 +138,28 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     }
   });
 
+  test('what a habit does something to is named, with what is done to it, and asking changes nothing', () => {
+    let { life } = fidget(8, 120);
+    for (let i = 0; i < 6; i++) {
+      const s = life.pastimes[spec.id]!.s;
+      const before = JSON.stringify(s);
+      for (const subject of ['', ...life.heard.map((x) => x.subject)]) {
+        const ctx = Object.create(game.look(life, spec.id), { habit: { value: 1 }, subject: { value: subject } }) as Ctx;
+        for (const [key, deed] of Object.entries(spec.deeds)) {
+          if (deed.handOnly || !deed.touches) continue;
+          const ways = (deed.slots ?? []).reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(s, true).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
+          for (const args of ways) for (const { what, say } of deed.touches(s, args, ctx)) {
+            expect(what, `${key} ${JSON.stringify(args)}`).toMatch(/^[^@]+$/);
+            expect(say, `${key} ${JSON.stringify(args)}`).toMatch(/^[a-z].*[^.]$/);
+            expect(say, `${key} ${JSON.stringify(args)}`).not.toMatch(/undefined|@/);
+          }
+        }
+      }
+      expect(JSON.stringify(s)).toBe(before);
+      life = game.step(life, { do: 'pass', to: life.now + 600 });
+    }
+  });
+
   test('what a new habit begins with can be chosen', () => {
     const { s } = game.begin(1).pastimes[spec.id]!;
     for (const deed of Object.values(spec.deeds)) for (const signal of [undefined, ...Object.keys(spec.signals)])
