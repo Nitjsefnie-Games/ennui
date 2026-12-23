@@ -1,4 +1,4 @@
-import type { Beside, IfCard } from '../../core/types.ts';
+import type { Beside, IfCard, Lived } from '../../core/types.ts';
 import type { Variant } from '../../core/vary.ts';
 import { asked, DARK, darkFor, glance, holds, live, planOf, READ, SPAN, STEP, withWay, type Card, type Evening, type Sent } from './hour.ts';
 
@@ -23,6 +23,10 @@ export function waysOf(beside: Beside, e: Evening, wall: readonly Card[], h: Car
   });
 }
 
+/** So often a card can say no in the book, and somebody can still think it through. */
+export const FEW = 3;
+const MANY = 99;
+
 /** What came of one way that makes it dark. */
 export interface Found {
   id: number;
@@ -32,8 +36,11 @@ export interface Found {
   dark: number;
   /** The evenings of the book that refuse it. */
   no: number[];
-  /** In the book as well it says no at some time, and that does no harm: a number that stands out does not lead to it. */
-  thought: boolean;
+  /**
+   * How often it says no in the book, and does no harm by it. At 0 a number stands out and leads straight to it. A few can be
+   * thought through, and nobody can say what comes of many: each of them changes what is so at the next.
+   */
+  nays: number;
 }
 
 const pass = (c: IfCard, saw: Record<string, number>) => (c.op === 'under' ? saw[c.key]! < (c.v as number) : saw[c.key]! >= (c.v as number));
@@ -41,44 +48,45 @@ const pass = (c: IfCard, saw: Record<string, number>) => (c.op === 'under' ? saw
 /** What is looked for in an evening: any answer, only ones that need a thought, or that there is none. */
 export type Want = 'any' | 'thought' | 'nothing';
 
-/** The ways of one habit that could change anything tonight, and on which evenings each never says no: tonight first, then the book. */
-function weigh(beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[], h: Card, known: readonly string[]) {
-  const nights = [tonight, ...book].map((e) => live(beside, e, wall));
+/** Tonight and the evenings of the book, as they go with nothing changed. */
+export const nightsOf = (beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[]): Lived[] => [tonight, ...book].map((e) => live(beside, e, wall));
+
+/** The ways of one habit that could change anything tonight, and how often each would say no on every evening as it went: tonight first, then the book. */
+function weigh(beside: Beside, nights: readonly Lived[], tonight: Evening, wall: readonly Card[], h: Card, known: readonly string[]) {
   const rings = nights.map((n) => asked(n, h) as unknown as Record<string, number>[]);
-  const ways = waysOf(beside, tonight, wall, h).filter((w) => !known.includes(w.kind)).map((w) => {
+  return waysOf(beside, tonight, wall, h).filter((w) => !known.includes(w.kind)).map((w) => {
     // One more *if* changes nothing on an evening on which it never says no.
     const more = w.card === -1 ? w.draft.ifs.at(-1)! : undefined;
-    const idle = rings.map((all) => !!more && all.every((saw) => pass(more, saw)));
-    return { w, idle, plain: idle.slice(1).every(Boolean), next: withWay(wall, h.id, w.draft) };
-  }).filter((x) => !x.idle[0]);
-  return { was: nights[0]!, before: nights.slice(1), ways };
+    const nays = rings.map((all) => (more ? all.filter((saw) => !pass(more, saw)).length : 1));
+    return { w, nays, inBook: nays.slice(1).reduce((a, b) => a + b, 0), next: withWay(wall, h.id, w.draft) };
+  }).filter((x) => x.nays[0]! > 0);
 }
 
 /** Whether there is a card for tonight that says yes on every evening of the book: a number that stands out leads straight to it. */
-export const standsOut = (beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[], known: readonly string[]): boolean =>
-  wall.some((h) => {
-    const { was, ways } = weigh(beside, tonight, book, wall, h, known);
-    return ways.some((x) => x.plain && darkFor(was, glance(beside, tonight, wall, x.next)) >= DARK);
-  });
+export const standsOut = (beside: Beside, nights: readonly Lived[], tonight: Evening, wall: readonly Card[], known: readonly string[]): boolean =>
+  wall.some((h) => weigh(beside, nights, tonight, wall, h, known).some((x) => x.inBook === 0 && darkFor(nights[0]!, glance(beside, tonight, wall, x.next)) >= DARK));
 
 /** Everything one habit has to offer for tonight. Nothing at all when there is an answer and none is wanted. */
-export function search(beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[], h: Card, known: readonly string[], want: Want = 'any'): Found[] | undefined {
+export function search(beside: Beside, nights: readonly Lived[], tonight: Evening, book: readonly Evening[], wall: readonly Card[], h: Card, known: readonly string[], want: Want = 'any'): Found[] | undefined {
   // A match that is refused stays refused for minutes: whatever stops it once in the book is found out.
   if (want === 'thought' && h.when.key === 'dark' && h.ifs.length === 0) return [];
-  const { was, before, ways } = weigh(beside, tonight, book, wall, h, known);
   const found: Found[] = [];
-  for (const { w, idle, plain, next } of ways) {
-    if (plain && want === 'thought') continue;
-    const dark = darkFor(was, glance(beside, tonight, wall, next));
+  for (const { w, nays: before, inBook, next } of weigh(beside, nights, tonight, wall, h, known)) {
+    if (want === 'thought' && (inBook === 0 || inBook > FEW + 1)) continue;
+    const dark = darkFor(nights[0]!, glance(beside, tonight, wall, next));
     if (dark < DARK) continue;
     const no: number[] = [];
+    let nays = inBook > 0 && (w.card === 0 || w.key.startsWith('-')) ? MANY : 0;
     for (const [i, e] of book.entries()) {
-      if (idle[i + 1] || holds(before[i]!, glance(beside, e, wall, next))) continue;
+      if (before[i + 1] === 0) continue;
+      const night = glance(beside, e, wall, next);
+      nays += night.calls.filter((c) => c.h === h.id && c.card === (w.card < 0 ? w.draft.ifs.length : w.card)).length;
+      if (holds(nights[i + 1]!, night)) continue;
       no.push(i);
       if (want !== 'nothing') break;
     }
     if (no.length === 0 && want === 'nothing') return undefined;
-    if (no.length === 0 || want === 'nothing') found.push({ id: h.id, key: w.key, kind: w.kind, dark, no, thought: !plain });
+    if (no.length === 0 || want === 'nothing') found.push({ id: h.id, key: w.key, kind: w.kind, dark, no, nays });
   }
   return found;
 }

@@ -12,6 +12,9 @@ const DRAUGHT = ['', 'a sigh', 'a gust', 'a gale'];
 /** Never rounded up: what reads 3.0 is at least 3 tenths. */
 const tenths = (v: number) => (Math.floor(v / 10) / 10).toFixed(1);
 
+const SENSE: Readonly<Record<string, string>> = { wick: 'the wick', wax: 'the tallow', stale: 'the air in the hand', force: 'the draught' };
+const valueSaid = (key: string, v: number) => (key === 'force' ? DRAUGHT[v] || 'nothing yet' : key === 'stale' ? `${v} breaths old` : `at ${tenths(v)}`);
+
 const seen = (night: Lived, key: string) => night.seen![`ember.${key}`]!;
 const dark = (night: Lived, t: number) => seen(night, 'lit')[Math.min(119, Math.floor(t / STEP))] === 'out';
 const handUp = (night: Lived, i: number) => seen(night, 'hand')[i] === 'up';
@@ -63,7 +66,7 @@ export const understudyView: View = {
       const c = on.find((x) => x.id === id);
       const t = clock(b.at);
       switch (b.why) {
-        case 'refused': return `At ${t} it should have been: ${say(c!.dos[0]!)}. But “${say(c!.ifs[card - 1]!)}”.`;
+        case 'refused': return `At ${t} ${say(c!.when).replace(/^When /, '')}, and ${SENSE[b.key!]} is ${valueSaid(b.key!, b.saw as number)}. The card says: ${say(c!.ifs[card - 1]!)}.`;
         case 'early': return `At ${t} the hand went up, and was gone when the draught arrived.`;
         case 'full': return `At ${t} there was a hand round it already, and it let go too soon.`;
         case 'air': return `By ${t} there was no air left in the hand.`;
@@ -106,14 +109,15 @@ export const understudyView: View = {
       // What the card that is being written asks, at each ring. Where two would touch, the later one steps up.
       g.font = '700 10px sans-serif';
       g.textAlign = 'center';
-      let [end, up] = [-Infinity, 0];
+      const ends = [-Infinity, -Infinity, -Infinity];
       for (const { at: t, say } of dots) {
         if (!say) continue;
         const half = g.measureText(say).width / 2;
         const mid = Math.max(half + 1, Math.min(w - half - 1, x(t)));
-        up = mid - half < end + 2 ? (up + 1) % 3 : 0;
-        end = mid + half;
-        const y0 = tall - 17 - up * 11;
+        const free = ends.findIndex((end) => mid - half >= end + 2);
+        const up = free < 0 ? 0 : free;
+        ends[up] = mid + half;
+        const y0 = Math.max(9, tall - 17 - up * 11);
         g.lineWidth = 3;
         g.strokeStyle = dark(n, t) ? '#22252b' : '#fff';
         g.strokeText(say, mid, y0);
@@ -185,11 +189,14 @@ export const understudyView: View = {
     const changed = (id: number, key: string, on: Card[], e: Evening) => withWay(on, id, waysOf(host.beside()!, e, on, on.find((c) => c.id === id)!).find((w) => w.key === key)!.draft);
     const minutes = (seconds: number) => { const n = Math.max(1, Math.round(seconds / 60)); return n === 1 ? 'a minute' : `${n} minutes`; };
 
-    function waiting() {
+    function waiting(s: Understudy) {
       strips.replaceChildren();
       strips.dataset.of = '';
       now.textContent = 'It is still light. Nobody has gone to bed yet.';
-      [said, wall].forEach((x) => x.replaceChildren());
+      said.replaceChildren();
+      const { say } = host.beside()!;
+      wall.replaceChildren(...(s.known.length > 0 ? [h('p', { class: 'arms' }, 'By their door hang the cards that have fooled them:')] : []),
+        ...s.known.map((k) => h('p', { class: 'arms' }, `${say({ p: 'ember', key: k.split(/[.>-]/)[0]! })}: ${kindSaid(k)} …`)));
       leave.hidden = true;
       go.textContent = 'Wait for the evening';
       go.disabled = true;
@@ -303,13 +310,13 @@ export const understudyView: View = {
         if (print() === drawn) return;
         root.classList.toggle('editing', !s.slipped && open > 0);
         root.classList.toggle('home', !!s.here?.tried);
-        if (!s.tonight) waiting();
+        if (!s.tonight) waiting(s);
         else if (s.here?.tried) here(s, s.tonight);
         else if (s.slipped) after(s, s.tonight);
         else before(s, s.tonight);
         // Only once the strips are there do they have a width.
         drawn = print();
-        tally.textContent = `Evening ${s.evenings + 1} · dark ${s.won} times, ${Math.round(s.dark / 60)} minutes · noticed ${s.caught} times${s.here ? ` · dark over here ${s.here.past} times` : ''}`;
+        tally.textContent = `Evening ${s.evenings + 1} · dark there ${s.won}×, ${Math.round(s.dark / 60)} min · noticed ${s.caught}×${s.here ? ` · dark here ${s.here.past}×` : ''}`;
       },
       destroy() { root.remove(); },
     };
