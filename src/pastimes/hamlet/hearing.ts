@@ -1,0 +1,91 @@
+import { h } from '../../ui/dom.ts';
+import type { Host } from '../../ui/view.ts';
+import { matters, MOST, PARTS, share, TELLING, whole, type Side } from './bucket.ts';
+import { TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
+
+/** In a box 44 by 60, like everybody. */
+export const PAIL = 'M11 35h22l-4 25H15zM10 36c0-19 24-19 24 0h-2.500c0-15-19-15-19 0z';
+/** As many of either side as find a seat. */
+const SEATS = 6;
+
+/** What the button to it says, or nothing where there is nothing to hear. */
+export function called(s: Hamlet, ennui: number): string {
+  const { bucket: m } = s;
+  return !matters(s) ? '' : m.told >= PARTS ? 'Whose bucket is it?' : m.told > 0 ? 'The rest of the bucket' : m.put ? `The bucket: ${Math.min(ennui, whole(s))} of ${whole(s)}` : 'The matter of the bucket';
+}
+/** What was said about it, for whoever has it to do. */
+export const owing = (s: Hamlet): string => (matters(s) && s.bucket.put && s.bucket.told === 0 ? `You have said that you will hear about the bucket. It takes ${whole(s)} ennui.` : '');
+
+const people = ({ name, trait }: Side) => `${name}’s people (whoever ${TRAIT_SAY[trait]})`;
+/** What will come of each answer, as far as anybody can guess. */
+function guesses(a: Side, b: Side): readonly { whose: string; say: string; then: string }[] {
+  const right = (x: Side, y: Side) => `Whoever falls out with ${people(x)} no longer hits them, but goes and stands elsewhere. ${people(y)} ask you for nothing any more, and go where they like.`;
+  return [
+    { whose: 'first', say: `${a.name}’s`, then: right(a, b) }, { whose: 'second', say: `${b.name}’s`, then: right(b, a) },
+    { whose: 'nobody', say: 'Nobody’s', then: 'All grudges end, and there is nothing left to fall out over. Whoever would have asks you for another place instead.' },
+    { whose: 'yours', say: 'Mine', then: 'You will have a bucket, and can put it somewhere. They will have to find something else to fall out over.' },
+  ];
+}
+
+/** The night on which all of it is told: those who hold with either side, the bucket between them, and what they say. */
+export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () => void): { el: HTMLElement; update(s: Hamlet, ennui: number): void; focus(): void } {
+  const hour = h('p', { class: 'hour' });
+  const sides = [h('div', { class: 'hold' }), h('div', { class: 'hold' })] as const;
+  const middle = h('div', { class: 'between', 'aria-hidden': 'true' });
+  middle.innerHTML = `<i class="flame"></i><svg viewBox="8 18 28 43"><path fill-rule="evenodd" d="${PAIL}"/></svg>`;
+  const spoken = h('div', { class: 'spoken', role: 'status' });
+  const answers = h('div', { class: 'choice' });
+  const el = h('div', { class: 'matter', hidden: true }, hour, h('div', { class: 'both' }, sides[0], middle, sides[1]), spoken, answers);
+  let said = '';
+  const on = () => host.deed('hear', { what: 'on' });
+  const bed = (say: string) => h('button', { class: 'bed', onclick: close }, say);
+
+  function saying(s: Hamlet, ennui: number): [string, string[], HTMLElement[]] {
+    const { bucket: m } = s;
+    const [a, b] = m.sides as [Side, Side];
+    if (m.told === 0) {
+      const enough = ennui >= whole(s);
+      return ['They have all evening. They have had all evening for years.', [
+        `It is told from the beginning, by ${a.name}’s people and by ${b.name}’s people, and it takes as much ennui as there is of it: ${whole(s)} as things stand, one more with every quarrel, and never more than ${MOST}. In the end they want to be told whose bucket it is. That is said once, and stands for as long as this life does.`,
+        m.put ? 'You have said that you will hear it. No habit spends what is put by for that, and it does not run out.' : 'If you say that you will hear it, no habit spends what is put by for it. Nothing comes of saying nothing.',
+      ], [
+        ...(enough || m.put ? [h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => { if (enough) on(); } }, enough ? `Hear it from the beginning (${whole(s)} ennui)` : `You are not bored enough (${whole(s)} ennui)`)] : []),
+        ...(m.put ? [h('button', { onclick: () => host.deed('listen', { what: 'later' }) }, 'It will have to wait')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'yes' }) }, 'Say that you will hear it')]),
+        bed('Not now'),
+      ]];
+    }
+    const { hour: time, say, yes } = TELLING[m.told - 1]!;
+    if (m.told < PARTS) {
+      const next = share(s);
+      return [time, [say(m)], [h('button', { class: 'telling', 'aria-disabled': String(ennui < next), onclick: on }, ennui < next ? 'You are not bored enough for the rest' : yes), bed('Get up for a moment')]];
+    }
+    return [time, [say(m), '“So,” they say, all of them. “Whose is it?”'], guesses(a, b).map(({ whose, say: name, then }) => h('button', { class: 'verdict', onclick: () => { host.deed('judge', { whose }); close(); } }, h('b', {}, `“${name}.”`), ' ', h('small', {}, then)))];
+  }
+
+  return {
+    el,
+    focus: () => answers.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }),
+    update(s, ennui) {
+      const { sides: both, told } = s.bucket;
+      if (both.length < 2) return;
+      both.forEach(({ name, trait }, i) => {
+        const there = s.people.filter((p) => p.trait === (trait as Trait)).slice(0, SEATS);
+        const print = `${name}|${there.map((p) => p.id)}`;
+        const box = sides[i]!;
+        if (box.dataset.is === print) return;
+        box.dataset.is = print;
+        box.replaceChildren(h('div', { class: 'row' }, ...there.map(draw)), h('small', {}, `${name}’s people`));
+      });
+      const [time, lines, buttons] = saying(s, ennui);
+      hour.textContent = time;
+      el.classList.toggle('asks', told >= PARTS);
+      const print = lines.join() + buttons.map((x) => `${x.textContent}${x.getAttribute('aria-disabled')}`).join();
+      if (print === said) return;
+      said = print;
+      const had = answers.contains(document.activeElement);
+      spoken.replaceChildren(...lines.map((x) => h('p', {}, x)));
+      answers.replaceChildren(...buttons);
+      if (had) answers.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    },
+  };
+}

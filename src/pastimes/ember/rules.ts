@@ -366,7 +366,7 @@ export const ember: Pastime<Ember> = {
     },
   },
 
-  gives: { light: flame, cold: (s) => s.cold },
+  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax },
 
   fares: {
     parts: (s) => [{ key: 'light', n: flame(s) }],

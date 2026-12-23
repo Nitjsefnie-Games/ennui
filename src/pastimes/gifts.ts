@@ -7,14 +7,20 @@ export interface Gifts {
   light: number;
   /** 0 … 900: how deep the winter is. */
   cold: number;
+  /** 0 … 1050: how much tallow lies in the dish of pastime 1. */
+  wax: number;
   /** Everyone alive in pastime 2: a name, a trait and a place, all from its `rules.ts`. */
   people: readonly { id: number; name: string; trait: string; at: string }[];
   /** How many have died there, ever. */
   deaths: number;
   /** Whether it is winter there. */
   winter: boolean;
+  /** Whether somebody there waits for an answer of the player’s that takes ennui, or is saved for: nobody else asks for such a thing meanwhile. */
+  asking: boolean;
   /** What pastime 3 is asked for most just now: a quality from its `goods.ts`. */
   wanted: string;
+  /** How much ennui is put by there for something that the player has said they will do. No habit spends it on anything else. */
+  saving: number;
   /** 0 … 1000: how well the road there speaks of whoever keeps the table. */
   word: number;
   /** Whether the goat is there, and so nowhere else. */
