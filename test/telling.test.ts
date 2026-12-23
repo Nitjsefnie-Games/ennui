@@ -136,12 +136,27 @@ test.each(['v1', 'v3-pastime-2', 'v4-finished', 'v4-pastime-5', 'v5-own', 'v5-se
   const story = l.past.at(-1)!;
   const here = l.deal.findLast((id) => (l.pastimes[id]?.opened ?? Infinity) < story.to);
   const never = teller('any', [['what', 'x.y']], 'first');
-  // Whoever had it told in their own way before a night began with its news still has it told so.
+  // Whoever had it told in their own way before a night began with its news still has it told so, but for what it begins with.
   const old: Life = { ...l, pastimes: { ...l.pastimes, telling: { ...l.pastimes.telling!, s: { ...tellingOf(l)!, old: true } } } };
-  expect(kinds(tellBy(all.pastimes, old, story, [plain(), never]).lines)).toEqual(moments(story, here).map((t) => t.kind));
+  expect(kinds(tellBy(all.pastimes, old, story, [plain(), never]).lines).sort()).toEqual(moments(story, here).map((t) => t.kind).sort());
   // A card that is never answered changes nothing in it.
   expect(tellBy(all.pastimes, l, story, [plain(), never]).lines.map((x) => x.t)).toEqual(tellBy(all.pastimes, l, story, [plain()]).lines.map((x) => x.t));
 });
+
+test.each(['v4-finished', 'v5-own'])('in the save %s no two nights begin with the same line, also where a card has asked for a place first', (name) => {
+  const hamlet = [plain(), teller('any', [['at', 'hamlet']], 'first')];
+  let l = all.step(save(name), { do: 'pass', to: save(name).now, here: true });
+  l = { ...l, pastimes: { ...l.pastimes, telling: { ...l.pastimes.telling!, s: { ...tellingOf(l)!, old: true, tellers: hamlet } } } };
+  let last = '';
+  for (let night = 0; night < 6; night++) {
+    l = all.step(all.step(all.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 8 * HOUR }), { do: 'return' });
+    const [first] = tell(all.pastimes, l, l.past.at(-1)!).lines;
+    expect(first!.t.p).toBe('hamlet');
+    expect(gist(first!.t, all.pastimes)).not.toBe(last);
+    last = gist(first!.t, all.pastimes);
+    l = all.step(l, { do: 'pass', to: l.now + 300, here: true });
+  }
+}, 30_000);
 
 const deed = (l: Life, key: string, args = {}) => all.step(l, { do: 'deed', p: 'telling', key, args });
 const there = (l: Life, minutes: number) => {
