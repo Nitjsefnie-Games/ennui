@@ -133,7 +133,11 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const deed = ({ id }: Pick<Habit, 'id'>): string => { const [n, did] = [asked?.called[id] ?? 0, asked?.did[id] ?? 0]; return !asked ? '' : n === 0 ? ' Nothing called it last night.' : did === 0 ? ` It was called ${times(n)} last night and did nothing.` : ` It did something ${times(did)} last night.`; };
   /** What had been promised is known at once. */
   const promised = session.promised ?? (names.length === 1 ? session.tried![names[0]!.id]!.said ?? session.promised : session.promised);
-  const said = (brief: boolean) => { const it = sayPromised(game, promised, brief).trim(); return names.length === 1 ? it : it.startsWith('It was') ? it.replace('It was', `All ${names.length} together were`) : `All ${names.length} together: ${it.replace(/^./, (x) => x.toLowerCase())}`.trim(); };
+  /** What had been said of all of them, and then what `came` of it: “Both together were to be better by 4. And so it was.” */
+  const said = (brief: boolean, came = '') => {
+    const [it, all] = [`${sayPromised(game, promised, brief)} ${came}`.trim(), names.length === 2 ? 'Both together' : `All ${names.length} together`];
+    return names.length === 1 ? it : it.startsWith('It was') ? it.replace('It was', `${all} were`) : it && `${all}: ${it.replace(/^./, (x) => x.toLowerCase())}`;
+  };
   const [full, each] = [h('p', {}), h('ul', {})];
   const came = names.length > 0 ? lateFold(said(true) || 'You go through the night once more.', 'came-to two', h('div', {}, full, each)) : undefined;
   const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
@@ -174,8 +178,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       through = book ?? through;
       if (came && through?.came !== undefined && !result) {
         result = sayCame(through.came, promised, keptIn(promised, through), gain(through.undone!, through.was!));
-        full.textContent = quoted(`${said(false)} ${result}`);
-        came.tell(`${said(true)} ${result}`.trim(), true);
+        full.textContent = quoted(said(false, result));
+        came.tell(said(true, result), true);
       }
       if (told || !allJudged(game, session)) return;
       told = true;
