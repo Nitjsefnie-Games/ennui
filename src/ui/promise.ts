@@ -13,7 +13,7 @@ const BUDGET = 6;
 
 /** What most nights make of everything that was changed in an evening, before anybody goes to bed, in a line of a phone. `n` is how many habits that was, and `more` what happens more often for it. */
 export const sayPromiseShort = (n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, more?: Often): string =>
-  `${n === 1 ? 'What you changed' : 'All you changed'}: ${better !== 0 ? `mostly ${better > 0 ? 'better' : 'worse'} by about ${points(by)}` : more ? `${more.say}, ${more.now === 0 ? 'none' : more.now} and not ${more.was}` : torn ? 'it goes either way' : 'mostly the same'}.`;
+  `${n === 1 ? 'What you changed' : 'All you changed'}: ${better !== 0 ? `mostly ${better > 0 ? 'better' : 'worse'} by ${points(by)}` : more ? `${more.say}, ${more.now === 0 ? 'none' : more.now} and not ${more.was}` : torn ? 'it goes either way' : 'mostly the same'}.`;
 /** The same in full, with what the last night by itself says, where that is known and is something else. */
 export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, { slept = true, more, last }: { slept?: boolean; more?: Often | undefined; last?: number | undefined } = {}): string {
   const it = `What you have changed since ${slept ? 'the last night' : 'you began'}${n === 1 ? '' : `, all ${n} together`}`;
