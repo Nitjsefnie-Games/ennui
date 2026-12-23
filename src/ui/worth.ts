@@ -275,9 +275,8 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       }
       const much = ({ worth: { better, by, p, more } }: Deed) => (better === 0 ? 0 : p ? 1000 + Math.abs(by) : Math.min(999, Math.abs(more)));
       each.sort((a, b) => much(b) - much(a));
-      const [top] = each as [Deed, ...Deed[]];
       // What took the place of something is told apart from the old one being gone.
-      if (replaces(top) && !book.worth.has(top.id)) settle(top.h, yield* live(habits.filter((x) => x.id !== top.id)));
+      for (const d of each) if (replaces(d) && !book.worth.has(d.id)) settle(d.h, yield* live(habits.filter((x) => x.id !== d.id)));
       book.tried = { all: book.together.now, each };
       then(book);
     }
@@ -289,11 +288,13 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
   })();
   /** Whoever is said to have cost the most is held against the night that was kept as well. */
   let last: Generator<void, void> | undefined = tried && (function* () {
-    const [most, kept] = [costOf(session, book), keptApart(session)];
-    if (!most || most.ready || !kept) return;
-    const [, so, without] = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, left!.habits, left!.habits.filter((y) => y.id !== most.x.id)])) as [Night, Night, Night];
-    book.cost = { id: most.x.id, life: kept.life, worth: weigh(so, without, most.x) };
-    then(book);
+    const kept = keptApart(session);
+    // Whoever it is may be changed meanwhile, and then it is another one.
+    for (let most = costOf(session, book); kept && most && !most.ready; most = costOf(session, book)) {
+      const [, so, without] = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, left!.habits, left!.habits.filter((y) => y.id !== most.x.id)])) as [Night, Night, Night];
+      book.cost = { id: most.x.id, life: kept.life, worth: weigh(so, without, most.x) };
+      then(book);
+    }
   })();
   function settle(x: Habit, without: Night) {
     const worth = weigh(book.was!, without, x);

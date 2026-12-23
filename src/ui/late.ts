@@ -16,15 +16,20 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
   const line = h('span', { role: 'status' });
   const full = inside ?? h('p', {});
   let [text, known, all] = [waits, false, false];
-  const el = h('details', { class: `late-fold ${cls}` }, h('summary', { onclick: (e: Event) => { if (!el.classList.contains('opens')) e.preventDefault(); } }, line), full);
+  const summary = h('summary', { onclick: (e: Event) => { if (!el.classList.contains('opens')) e.preventDefault(); } }, line);
+  const el = h('details', { class: `late-fold ${cls}` }, summary, full);
   const fit = () => {
     const some = cut(text, (x) => { line.textContent = quoted(x); return line.scrollWidth <= line.clientWidth; });
     line.textContent = quoted(some);
-    el.classList.toggle('opens', known && (all || some !== text));
+    // What has been opened can be closed, also when there is room for all of it by then.
+    const opens = known && (all || some !== text || el.open);
+    el.classList.toggle('opens', opens);
+    summary.tabIndex = opens ? 0 : -1;
   };
   fit();
   new ResizeObserver(fit).observe(line);
   return { el, tell(say, more = !!inside) {
+    if (known && say === text && more === all) return;
     [text, known, all] = [say, true, more];
     if (!inside) full.textContent = quoted(say);
     fit();
