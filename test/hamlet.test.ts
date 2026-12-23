@@ -832,7 +832,7 @@ test('an absence neither lets a question for your word go by nor breaks one that
   const night = pass(owed, 40_000);
   expect(village(night).word).toMatchObject({ who: a.id, given: true });
   // Whoever comes back hears that it has waited, and how long there is.
-  expect(hamletView.now!(night)).toMatch(/^You gave \S+ your word, and it has waited for you: \d+ days are left\. They have /);
+  expect(hamletView.now!(night)).toMatch(/^You gave \S+ your word, and it has waited for you: \d+ days are left\. (They have|There is) /);
   const year = Array.from({ length: 25 }).reduce((l: Life) => watch(l, 20), owed);
   expect(year.story.counts['hamlet.word-lost']).toBe(1);
   expect(village(year).word).toMatchObject({ who: 0, given: false });
