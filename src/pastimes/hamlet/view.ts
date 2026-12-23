@@ -49,7 +49,7 @@ const SNOWED = 'M0 60c6-7 14-9 22-6 8-6 20-6 27 0 8-3 17-1 23 6z';
 const GROUND = 'M0 60c10-5 22-7 34-5 12 1 24 3 38 5z';
 
 /** What hangs over somebody's head after a signal about them. */
-const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…', asked: '“' };
+const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…', asked: '“', word: '“' };
 const ASKING = 30;
 
 function svg(box: string): [SVGSVGElement, SVGPathElement] {
@@ -200,10 +200,20 @@ function asking(s: Hamlet): string {
   return '';
 }
 
+/** Who would like to have your word, and what becomes of it if nobody says anything. */
+function wanted(s: Hamlet): string {
+  const [p, days] = [s.people.find((x) => x.id === s.word.who), s.word.till - s.day];
+  return p && !s.word.given ? `${p.name} would like your word that somebody will be told about them. If you say nothing, they stop asking ${days > 1 ? `in ${days} days` : 'tomorrow'}.` : '';
+}
+/** What is still to be done about a word that was given. */
+function owed(s: Hamlet): string {
+  const [d, days] = [s.word.given && s.dead.find((x) => x.id === s.word.who), s.word.till - s.day];
+  return d ? `You gave ${d.name} your word, and nobody has been told yet. There ${days > 1 ? `are ${days} days` : 'is a day'} left for that.` : '';
+}
 /** Who has asked about whom, if anybody has. */
 function question(s: Hamlet): string {
   const [p, d] = [s.people.find((x) => x.id === s.asks.who), s.dead.find((x) => x.id === s.asks.of)];
-  return p && d ? `${p.name} has asked what ${d.name} was like.` : '';
+  return p && d ? `${p.name} has asked what ${d.name} was like.` : owed(s);
 }
 /** What there is to tell of somebody, and who will hear it as well. */
 function was(s: Hamlet, d: Dead, p?: Person): string {
@@ -211,7 +221,8 @@ function was(s: Hamlet, d: Dead, p?: Person): string {
   const { alike, craft } = wanting(s, d, p);
   const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and two of a kind seldom get on.`
     : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
-  return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''} ${now}`;
+  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, also in winter${d.knows ? `, and whoever hears it knows ${listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))} afterwards` : ''}.` : '';
+  return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''}${word || ` ${now}`}`;
 }
 /** Whoever is told, and what is lost and gained by it. */
 const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and nobody else is like that'}.`
@@ -270,7 +281,7 @@ export const hamletView: View = {
   describe(life) {
     const s = state(life);
     const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
-    return [weather(s), pending(s) || lately(s, long(life)) || question(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+    return [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
   left(life) {
@@ -380,10 +391,11 @@ export const hamletView: View = {
       const of = all.find((d) => d.id === subject);
       fill(dead, inPlace('d', all, (d) => {
         const el = seat(`d${d.id}`, d.name, d.trait!, () => { subject = d.id; update(host.life()); });
-        el.className = `one${d === of ? ' chosen' : ''}`;
+        const word = s.word.given && d.id === s.word.who;
+        el.className = `one${d === of ? ' chosen' : ''}${word ? ' promised' : ''}`;
         write(el.lastElementChild!, String(price(s, d)));
         put(el, 'aria-pressed', String(d === of));
-        put(el, 'aria-label', `${d.name}, who ${WAS[d.trait!]}, ${price(s, d)} ennui`);
+        put(el, 'aria-label', `${d.name}, who ${WAS[d.trait!]}${word ? ' and has your word' : ''}, ${price(s, d)} ennui`);
         return el;
       }));
       fill(living, inPlace('p', folks, (p) => {
@@ -516,7 +528,7 @@ export const hamletView: View = {
           const news = life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died');
           const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
           const shows = p.id === s.holder;
-          const mark = shows ? '✦' : waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : news ? (MARK[news.key.slice(7)] ?? '') : '';
+          const mark = shows ? '✦' : waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : p.id === s.word.who && !s.word.given ? MARK.word! : news ? (MARK[news.key.slice(7)] ?? '') : '';
           const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
           const cls = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) || p.trait === 'goat' ? '' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
             + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}`;
@@ -531,7 +543,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || lately(s, long(life)) || question(s)];
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || wanted(s) || lately(s, long(life)) || question(s)];
       const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
       const { hidden, dataset: { what, quiet } } = host.harm;
@@ -541,7 +553,7 @@ export const hamletView: View = {
       const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
-        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, first), host.harm, asked === undefined ? h('p', { class: pending(s) ? 'rest' : 'rest sky' }, pending(s) || weather(s)) : '');
+        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, first), host.harm, asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
         else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
       }
     }

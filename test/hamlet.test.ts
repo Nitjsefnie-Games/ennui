@@ -726,3 +726,88 @@ test('a village from before anybody asked goes on, and asks only about those who
   const later = Array.from({ length: 150 }).reduce((l: Life) => all.step(l, { do: 'pass', to: l.now + 20, here: true }), life);
   expect(village(later).asks.ever).toBe(true);
 });
+
+/** The same village on the day on which one of them, who counts the days, has asked for your word. */
+function asked(): ReturnType<typeof asking> {
+  const { life, s, a, b, c } = asking();
+  Object.assign(a, { till: s.day + 5, knows: 4 });
+  s.asks.who = 0;
+  const now = watch(life, 20);
+  expect(village(now).word).toEqual({ who: a.id, given: false, till: village(now).day + 8 });
+  return { life: now, s: village(now), a, b, c };
+}
+const does = (life: Life, key: string) => game.step(life, { do: 'deed', p: 'hamlet', key });
+/** Until somebody has died whose last day is brought near. */
+const buried = (life: Life, id: number) => { one(life, id).till = village(life).day + 1; return watch(life, 20); };
+
+test('whoever had your word is to be told about whole, whatever the season, and passes on what they knew', () => {
+  const { life, a, b } = asked();
+  const given = does(life, 'promise');
+  expect(given.ennui).toBe(life.ennui);
+  let now = buried(given, a.id);
+  const { days } = village(now).dead.find((d) => d.id === a.id)!;
+  // However many die after them, their name stays.
+  for (let i = 0; i < 7; i++) now = buried(now, village(now).people.find((p) => p.id !== b.id && p.trait !== 'goat')!.id);
+  village(now).day += 18 - (village(now).day % 24);
+  Object.assign(one(now, b.id), { trait: 'why', knows: 0, till: village(now).day + 20 });
+  const told = tellOf(now, b.id, a.id);
+  expect(told.ennui).toBe(now.ennui - days!);
+  expect(one(told, b.id)).toMatchObject({ trait: 'gentle', knows: 4 });
+  expect(village(told).word.who).toBe(0);
+  expect(told.story.counts['hamlet.word-kept']).toBe(1);
+});
+
+test('no habit spends on anybody else what is put by for a word that was given', () => {
+  const { life, s, a, b } = asked();
+  const can = (l: Life, habit: number, ennui: number) => {
+    const ctx = Object.create(game.look({ ...l, ennui }, 'hamlet'), { habit: { value: habit } }) as Ctx;
+    const args = { who: `p${b.id}`, of: 'p902' };
+    return hamlet.deeds.tell!.can(village(l), args, ctx) || hamlet.deeds.tell!.because!(village(l), args, ctx);
+  };
+  const given = does(life, 'promise');
+  const age = s.day - a.born;
+  expect(can(life, 1, 21)).toBe(true);
+  expect(can(given, 1, 21 + age - 1)).toBe(`what there was had been put by for ${a.name}, who had your word`);
+  expect(can(given, 1, 21 + age)).toBe(true);
+  // A hand can do as it likes.
+  expect(can(given, 0, 21)).toBe(true);
+});
+
+test('an absence neither lets a question for your word go by nor breaks one that was given, and a year of being there does', () => {
+  const { life, a } = asked();
+  const away = pass({ ...life, here: life.now - 3600 }, 40_000);
+  expect(village(away).word).toMatchObject({ who: a.id, given: false });
+  expect(one(away, a.id)).toBeDefined();
+  const owed = buried(does(life, 'promise'), a.id);
+  const night = pass(owed, 40_000);
+  expect(village(night).word).toMatchObject({ who: a.id, given: true });
+  const year = Array.from({ length: 25 }).reduce((l: Life) => watch(l, 20), owed);
+  expect(year.story.counts['hamlet.word-lost']).toBe(1);
+  expect(village(year).word).toMatchObject({ who: 0, given: false });
+  // Whoever says in time that it will come to nothing is asked again sooner.
+  const back = does(owed, 'release');
+  expect(village(back).word.who).toBe(0);
+  expect(village(back).word.till).toBeLessThan(village(year).word.till);
+  // Whoever says nothing is not asked by the same one for ever.
+  expect(village(Array.from({ length: 9 }).reduce((l: Life) => watch(l, 20), life)).word.who).toBe(0);
+});
+
+test('whoever comes back to a village in which nothing else has waited is asked for something', () => {
+  const { life, s } = asking();
+  Object.assign(s, { story: 40, seen: 28, odd: ['elder', 'bees', 'flood', 'stone', 'theatre', 'twins', 'choir', 'beloved', 'statue', 'goat'], memory: { ...s.memory, due: 0 } });
+  s.found = Object.fromEntries(FINDINGS.map((f) => [f.craft, 1]));
+  s.lastFind = 40;
+  const back = pass({ ...life, here: life.now - 3600 }, 12 * 3600);
+  expect(village(back).waits === '' || village(back).word.who !== 0).toBe(true);
+  expect(game.doable(back).map((d) => d.key)).toContain('promise');
+});
+
+test('a village from before anybody asked for a word goes on, and somebody asks for it', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v8-pastime-2.json', import.meta.url), 'utf8');
+  expect(JSON.parse(text).life.pastimes.hamlet.s).not.toHaveProperty('word');
+  const { life } = read(text, all.pastimes);
+  expect(village(life).word).toEqual({ who: 0, given: false, till: 0 });
+  const later = Array.from({ length: 120 }).reduce((l: Life) => all.step(l, { do: 'pass', to: l.now + 20, here: true }), life);
+  expect(later.story.counts['hamlet.word-asked']).toBeGreaterThan(0);
+});

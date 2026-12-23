@@ -143,6 +143,8 @@
 [data-pastime='hamlet'] .gone .one > span { max-width: 100%; }
 [data-pastime='hamlet'] .gone svg { opacity: 0.3; }
 [data-pastime='hamlet'] .gone .chosen svg { opacity: 0.8; }
+[data-pastime='hamlet'] .gone .promised { color: var(--light); }
+[data-pastime='hamlet'] .gone .promised > small { color: inherit; font-weight: bold; }
 [data-pastime='hamlet'] .evening .one:disabled { opacity: 0.2; }
 [data-pastime='hamlet'] .flame { flex: none; width: 10px; height: 20px; margin: 4px; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: #fff3cf; box-shadow: 0 0 22px 12px rgb(255 214 130 / 0.85); }
 [data-pastime='hamlet'].dark .flame { width: 4px; height: 8px; background: #6d5f50; box-shadow: none; }
@@ -212,4 +214,6 @@
   /* As high as what is said there of several habits, so that nothing moves for that. */
   [data-pastime='hamlet'] .many + .who { min-height: 4.5rem; padding-top: 2px; }
   [data-pastime='hamlet'] .lacks .sky { display: none; }
+  /* Nothing of what else there is to do has to do with the evening, and it is all there again after it. */
+  [data-pastime='hamlet']:has(.late) > .bar { display: none; }
 }
