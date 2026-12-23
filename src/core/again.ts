@@ -45,12 +45,14 @@ export interface Night {
 
 /**
  * These habits as they would have stood when it began. One that was there as it is now has nothing behind it but what it had then, and
- * one that has been written since is taken to have been written at that moment.
+ * one that was not is taken to have been there for as long as the last of the others: whatever waits calls once more after a habit has just been written, all
+ * who wait for it would do something, and that would be put down to this one.
  */
 function setBack(left: Life, habits: readonly Habit[]): Habit[] {
   const cards = ({ when, ifs, dos }: Habit) => JSON.stringify([when, ifs, dos]);
+  const last = left.habits.reduce((at, h) => Math.max(at, h.made), 0);
   return habits.map((h) => {
-    const was = left.habits.find((x) => x === h || (x.id === h.id && cards(x) === cards(h))) ?? fresh(h, h.id, left.now);
+    const was = left.habits.find((x) => x === h || (x.id === h.id && cards(x) === cards(h))) ?? { ...fresh(h, h.id, left.now), made: last };
     return { ...h, made: was.made, wear: was.wear, heard: was.heard, done: was.done, calls: was.calls };
   });
 }
@@ -192,9 +194,12 @@ export function firstWrong(a: Night, b: Night): { tale: Tale; again: boolean } |
 export const onAverage = (list: readonly number[]): number =>
   Math.round(list.reduce((sum, v) => sum + v, 0) / Math.max(1, list.length));
 
+/** What there is to know of a night to hold it against another. */
+export type Fare = Pick<Night, 'fared' | 'parts'> & { wrongs: { readonly length: number } };
+
 /** How much better the second of two nights fared than the first, all pastimes taken together. */
-export const gain = (a: Night, b: Night): number => gains(a, b).reduce((sum, x) => sum + x.by, 0);
-export const gains = (a: Night, b: Night): { p: string; by: number }[] =>
+export const gain = (a: Fare, b: Fare): number => gains(a, b).reduce((sum, x) => sum + x.by, 0);
+export const gains = (a: Fare, b: Fare): { p: string; by: number }[] =>
   Object.keys({ ...a.fared, ...b.fared }).map((p) => ({ p, by: onAverage(b.fared[p] ?? []) - onAverage(a.fared[p] ?? []) }));
 
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
@@ -212,7 +217,7 @@ export interface Sides {
   /** How hard it is to say which is the better one: 0 when everything speaks for the same, or else what the weaker side comes to, of 1000. */
   torn: number;
 }
-export function sides(a: Night, b: Night): Sides {
+export function sides(a: Fare, b: Fare): Sides {
   const moved = gains(a, b).filter((x) => Math.abs(x.by) >= MOVED);
   const more = b.wrongs.length - a.wrongs.length;
   const all = [...moved.map((x) => x.by), (-more * 1000) / Math.max(1, a.wrongs.length)];
@@ -226,7 +231,7 @@ export function sides(a: Night, b: Night): Sides {
  * Whether the second of two nights went better (1) or worse (-1), whether as much goes wrong in it as that suggests, and
  * the pastime that decided it, if it was not what went wrong.
  */
-export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean; p?: string } {
+export function judge(a: Fare, b: Fare): { better: -1 | 0 | 1; mixed: boolean; p?: string } {
   const by = gain(a, b);
   const fewer = Math.sign(a.wrongs.length - b.wrongs.length) as -1 | 0 | 1;
   if (Math.abs(by) < MOVED) return { better: fewer, mixed: false };
@@ -246,7 +251,7 @@ export interface Change {
 }
 const mean = (x: readonly number[]) => x.reduce((sum, v) => sum + v, 0) / Math.max(1, x.length);
 /** What the second of two nights is better and worse in in one place, by its parts. */
-function partsOf(a: Night, b: Night, p: string): (Change & { key: string })[] {
+function partsOf(a: Fare, b: Fare, p: string): (Change & { key: string })[] {
   const [mine, theirs] = [a.parts[p] ?? {}, b.parts[p] ?? {}];
   const all = Object.keys({ ...mine, ...theirs }).map((key) => {
     const [x, y] = [mine[key] ?? [], theirs[key] ?? []];
@@ -270,7 +275,7 @@ function partsOf(a: Night, b: Night, p: string): (Change & { key: string })[] {
  * What the second of two nights is better and worse in, by how much it matters: what the place `p` fares by, which is the one that decided it, and
  * every other place as one. Whatever comes to less than `least` is left out. All of them add up to `gain`.
  */
-export function changes(a: Night, b: Night, p = judge(a, b).p, least = MOVED): Change[] {
+export function changes(a: Fare, b: Fare, p = judge(a, b).p, least = MOVED): Change[] {
   if (!p) return [];
   const others = gains(a, b).filter((x) => x.p !== p && x.by !== 0).map((x): Change => {
     const most = partsOf(a, b, x.p).reduce<Change | undefined>((y, z) => (z.by * x.by > 0 && Math.abs(z.by) > Math.abs(y?.by ?? 0) ? z : y), undefined);

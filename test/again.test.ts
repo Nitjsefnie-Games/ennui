@@ -64,6 +64,27 @@ test('a habit nobody had is told from one that was held back', () => {
   expect(parted.at).toBe(was.calls.find((c) => c.h === match.id && c.card === 1)!.at);
 });
 
+test('a habit that is only thought of wakes nobody: one that never does anything leaves the night as it was, on whichever side it is', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const last = read(readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8'), all.pastimes).left!;
+  const run = (life: Life, habits: readonly Habit[]) => {
+    const nights = again(all, life, habits, last.now + NIGHT);
+    for (;;) {
+      const { done, value } = nights.next();
+      if (done) return value.fared;
+    }
+  };
+  const [first] = last.habits as [Habit];
+  const never = { name: 'never', when: first.when, ifs: [{ p: 'ember', key: 'wax', op: 'under' as const, v: 0 }], dos: first.dos };
+  expect(run(last, withDraft(last, never))).toEqual(run(last, last.habits));
+  // Nor does it speak for how a habit was before, that it has not been like that since.
+  const really = { ...last, habits: withDraft(last, { ...first, ...never }) };
+  expect(run(really, really.habits.map((h) => (h.id === first.id ? { ...h, name: 'never again' } : h)))).toEqual(run(really, really.habits));
+  const twice = { ...last, habits: withDraft(last, never), nextHabit: last.nextHabit + 1 };
+  const anew = twice.habits.map((h) => (h.name === 'never' ? { ...h, ifs: [...h.ifs, { p: 'ember', key: 'wick', op: 'under' as const, v: 0 }] } : h));
+  expect(run(twice, anew)).toEqual(run(twice, twice.habits));
+});
+
 test('a resting habit is tried as it is: at rest', () => {
   const resting = game.step(left, { do: 'rest', id: match.id, on: false });
   const draft = { ...match, ifs: [] };
