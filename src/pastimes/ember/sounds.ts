@@ -11,6 +11,10 @@ export const emberSounds: Sounds = {
     feed: [{ pitch: 460, to: 300, out: 0.13, loud: 0.1 }, { pitch: 900, to: 500, air: 1.5, out: 0.1, loud: 0.03 }],
     moth: [{ pitch: 900, to: 1500, air: 1.5, up: 0.02, out: 0.08, loud: 0.03 }, { at: 0.1, pitch: 800, to: 1300, air: 1.5, up: 0.02, out: 0.1, loud: 0.025 }],
     thief: [{ pitch: 2600, to: 1500, air: 1, out: 0.16, loud: 0.035 }],
+    // Two sleeves, and then the wall is very quiet.
+    raise: [{ pitch: 600, to: 900, air: 1.5, up: 0.12, out: 0.25, loud: 0.03 }],
+    show: [{ pitch: 1100, to: 800, air: 1.5, up: 0.02, out: 0.08, loud: 0.02 }],
+    lower: [{ pitch: 900, to: 500, air: 1.5, up: 0.1, out: 0.3, loud: 0.03 }],
     shield: [{ pitch: 750, to: 480, air: 1.5, up: 0.08, out: 0.2, loud: 0.045 }],
   },
   comes: {

@@ -1,5 +1,7 @@
 /* The way to it stands under the candle, above whatever is on offer. */
 [data-pastime='ember'] .burns-down { position: absolute; left: 50%; bottom: calc(var(--keys, 160px) + 4px); translate: -50% 0; min-height: 40px; padding: 0 1.1em; border-radius: 20px; font-size: 0.9rem; font-style: italic; white-space: nowrap; display: grid; place-items: center; }
+/* Both of them, for whoever does not want to know how a candle ends. */
+[data-pastime='ember'] .burns-down:has(+ .burns-down:not([hidden])) { bottom: calc(var(--keys, 160px) + 50px); }
 [data-pastime='ember'] .burns-down.called { border-color: var(--light); color: var(--light); }
 
 /* Somebody sits there and does nothing: the candle above, as low as it has got, and under it what there is to say about that. */
@@ -33,3 +35,28 @@
 [data-pastime='ember'] .comes-by[hidden] { display: none; }
 [data-pastime='ember'] .comes-by button { pointer-events: auto; width: min(33%, 9.5rem); min-height: 58px; padding: 6px 8px; font-size: 0.95rem; line-height: 1.2; border-color: var(--light); transition: opacity 1.5s; }
 [data-pastime='ember'] .comes-by.going button { opacity: 0.6; }
+
+/* Somebody holds up their hands: the wall above, and under it what the hands can do. */
+[data-pastime='ember']:has(.hands:not([hidden])) > :is(.bar, .offers, .voice) { display: none; }
+[data-pastime='ember'] .hands { position: absolute; inset: auto 0 0; box-sizing: border-box; padding: 6px max(8px, 50% - 19rem) calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; background: #0b0806; text-align: center; }
+[data-pastime='ember'] .hands[hidden], [data-pastime='ember'] .hands [hidden] { display: none; }
+[data-pastime='ember'] .hands .went { list-style: none; margin: 0; padding: 0; height: 46px; display: grid; grid-template-columns: repeat(7, 1fr); }
+[data-pastime='ember'] .hands .went li { min-width: 0; display: grid; justify-items: center; align-content: end; font-size: 0.72rem; line-height: 1.1; color: #b09c82; }
+[data-pastime='ember'] .hands .went :is(.felt-gasp, .felt-laugh, .felt-hush) { color: #ecd6b6; }
+[data-pastime='ember'] .hands .went .felt-loud { color: var(--light); font-weight: 700; }
+[data-pastime='ember'] .hands .went .felt-by { font-style: italic; }
+[data-pastime='ember'] .hands svg { width: 28px; height: 28px; fill: currentColor; }
+[data-pastime='ember'] .hands .went [data-size='0'] svg { width: 9px; height: 9px; }
+[data-pastime='ember'] .hands .went [data-size='1'] svg { width: 20px; height: 20px; }
+[data-pastime='ember'] .hands .went [data-size='2'] svg { width: 33px; height: 33px; }
+[data-pastime='ember'] .hands .happens { margin: 0; min-height: 3.95em; font-size: 0.9rem; line-height: 1.27; display: grid; place-items: center; }
+[data-pastime='ember'] .hands.sits .went { display: none; }
+[data-pastime='ember'] .hands.sits .happens { min-height: 9em; }
+[data-pastime='ember'] .hands :is(.makes, .nears, .ends) { display: flex; gap: 6px; }
+[data-pastime='ember'] .hands :is(.makes, .nears, .ends) button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 3px 4px; font-size: 0.86rem; line-height: 1.1; }
+[data-pastime='ember'] .hands .makes button { min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 1px; }
+[data-pastime='ember'] .hands button[aria-pressed='true'] { border-color: var(--light); color: var(--light); }
+[data-pastime='ember'] .hands .nears button:disabled { opacity: 0.4; }
+/* They have seen that: it is worn, like whatever has been pressed a great deal. */
+[data-pastime='ember'] .hands button.known { color: #9c8a72; border-style: dashed; background: none; }
+[data-pastime='ember'] .hands button.known svg { opacity: 0.6; }

@@ -5,10 +5,13 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { answers } from './answers.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
+import { asked, CALLED, lamps, restless, SIZES, stageOf, worth } from './hall.ts';
 import { flame, flames, smokes } from './kinds.ts';
 import { WATCHED, type Ember } from './rules.ts';
 import { busyAt, chair, dog, flutter, fox, moth, shows, works, type Wall } from './shadows.ts';
 import { BURNS, CHAIRS, FINISHED, height as raised, stage as built } from './works.ts';
+import { show as handsUp } from './show.ts';
+import { theatre } from './theatre.ts';
 import { called, overnight, owing, vigil } from './vigil.ts';
 
 const state = (life: Life) => life.pastimes.ember!.s as Ember;
@@ -28,6 +31,12 @@ const seenOn = (n: number): string => (n === 0 || n === BURNS ? '' : n >= CHAIRS
 function candle(life: Life): string {
   const s = state(life);
   if (watching(s, { now: life.now, looked: life.at === 'ember' })) return `You are sitting there and doing nothing. ${ALL_PARTS[s.end.told - 1]!.left}`;
+  if (life.at === 'ember' && s.hall.play?.hand && s.hall.play.row.length > 0) {
+    const { play } = s.hall;
+    const { what, size } = play.row.at(-1)!;
+    const [there, lit] = [play.folk.length, lamps(worth(s.hall, play, 'down'))];
+    return `Your hands are up. On the wall there is ${CALLED[what]}, ${SIZES[size]!.say}. ${there === 1 ? 'One of them sits' : `${there} of them sit`} there, and ${lit === 0 ? 'no window is' : lit === 1 ? 'one window is' : `${lit} windows are`} bright.`;
+  }
   if (s.looking) return 'You are looking at the wall, away from the candle.';
   if (!s.lit) return 'The candle is out. It is dark.';
   const parts = [flame(s) > 750 ? 'The flame is tall' : flame(s) > 500 ? 'The flame is steady' : 'The flame is low'];
@@ -54,6 +63,9 @@ export const emberView: View = {
   left(life) {
     const { end } = state(life);
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
+    const { hall } = state(life);
+    if (asked(state(life)) || hall.theirs) return 'They have put a chair there for you, and are looking at it.';
+    if (hall.open) return hall.plays === 0 ? 'They sit there on the wall, and look at your hands, as if something were going to come of them.' : 'Nothing here is waiting for you, except whoever has a chair down there.';
     const n = built(state(life));
     if (isDone(life, 'ember') && n > 0 && n < BURNS) return n >= FINISHED ? 'They have finished what they were putting up on the wall, and are waiting for something, and have not said for what.' : 'They are putting something up on the wall, and nobody down there will say what it is going to be.';
     if (isDone(life, 'ember')) return 'Nothing here is waiting for you, except perhaps the wick.';
@@ -68,6 +80,8 @@ export const emberView: View = {
     let [w, hgt] = [0, 0];
     const fit = () => {
       const ratio = Math.min(devicePixelRatio || 1, 2);
+      // Whatever has a new size is empty until it is drawn on again.
+      if (w === stage.clientWidth && hgt === stage.clientHeight && canvas.width === Math.floor(w * ratio)) return;
       [w, hgt] = [stage.clientWidth, stage.clientHeight];
       canvas.width = w * ratio;
       canvas.height = hgt * ratio;
@@ -87,14 +101,31 @@ export const emberView: View = {
     const watch = vigil(host, () => sit(false));
     const way = h('button', { class: 'burns-down', hidden: true, onclick: () => sit(true) });
     const by = answers(host, () => bar?.querySelector('button')?.focus({ preventScroll: true }));
-    stage.append(way, by.news, by.el, watch.el);
+    /** Somebody has gone to hold up their hands. */
+    let plays = false;
+    const stands = (on: boolean) => {
+      plays = on;
+      show(host.life());
+      if (on) hands.focus();
+      else (hall.hidden ? bar?.querySelector('button') : hall)?.focus({ preventScroll: true });
+    };
+    const hands = handsUp(host, () => stands(false));
+    const hall = h('button', { class: 'burns-down', hidden: true, onclick: () => { const s = state(host.life()); if (!s.hall.theirs) host.deed(asked(s) ? 'sit' : 'raise', { whom: 'them' }); stands(true); } });
+    const wallOf = theatre();
+    stage.append(way, hall, by.news, by.el, watch.el, hands.el);
     function show(life: Life) {
       const s = state(life);
       sits &&= ending(s);
       watch.el.hidden = !sits;
       if (sits) watch.update(s, life.ennui);
-      by.update(s, sits);
-      way.hidden = sits || !ending(s);
+      hands.el.hidden = !plays;
+      if (plays) hands.update(s);
+      by.update(s, sits || plays);
+      way.hidden = sits || plays || !ending(s);
+      const wants = asked(s) ? 'Sit down before them' : s.hall.theirs ? 'Sit down again' : 'Hold up your hands';
+      if (hall.textContent !== wants) hall.textContent = wants;
+      hall.classList.toggle('called', s.hall.plays === 0 || wants !== 'Hold up your hands');
+      hall.hidden = sits || plays || !s.hall.open || !s.lit;
       const say = called(s, life.ennui);
       if (way.textContent !== say) way.textContent = say;
       way.classList.toggle('called', s.end.told > 0 || (s.end.put && life.ennui >= whole(s)));
@@ -102,22 +133,27 @@ export const emberView: View = {
     // What is said stands above the flame, however long it is and however tall that is. For two lines there is always room.
     const voice = stage.parentElement?.querySelector<HTMLElement>('.voice');
     let ceiling = 0;
+    /** Where the page above ends, also while nothing is said. */
+    let brow = 84;
     const watcher = new ResizeObserver(() => {
       fit();
+      brow = voice?.offsetTop || brow;
       ceiling = voice ? voice.offsetTop + Math.max(TWO_LINES, voice.offsetHeight) : 0;
       const keys = (bar?.offsetHeight ?? 0) + (offers?.offsetHeight ?? 0);
       stage.style.setProperty('--keys', `${keys}px`);
-      ground = 1 - (watch.el.offsetHeight || keys + (way.offsetHeight && way.offsetHeight + 8)) / Math.max(1, hgt) - 0.03;
+      ground = 1 - (watch.el.offsetHeight || hands.el.offsetHeight || keys + (way.offsetHeight && way.offsetHeight + 8) + (hall.offsetHeight && hall.offsetHeight + 8)) / Math.max(1, hgt) - 0.03;
     });
     watcher.observe(stage);
     if (bar) watcher.observe(bar);
     if (voice) watcher.observe(voice);
     watcher.observe(watch.el);
     watcher.observe(way);
+    watcher.observe(hall);
+    watcher.observe(hands.el);
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: 0, fox: 0, dog: 0, windows: 0, night: 0, thief: 0, flare: 0, moth: 0 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0, clear: 0, grown: 0, fox: 0, dog: 0, windows: 0, night: 0, shows: 0, thief: 0, flare: 0, moth: 0 };
     /** The same for each flame, from the left. */
     const fires = [0, 1].map(() => ({ wick: 0.4, tall: 0.6, glow: 1 }));
     let last = 0;
@@ -159,6 +195,7 @@ export const emberView: View = {
         toward('grown', raised(s) / 1000, 1, dt);
         toward('dog', hand1 ? 1 : 0, hand1 ? 9 : 5, dt);
         toward('windows', guests.windows > 0 ? 1 : 0, 2, dt);
+        toward('shows', plays ? 1 : 0, 4, dt);
         toward('night', guests.dim > 0 ? 1 : 0, 7, dt);
         toward('flare', guests.flare > 0 ? 1 : 0, 4, dt);
         toward('moth', guests.who === 'moth' && low === undefined ? 1 : 0, 3, dt);
@@ -185,7 +222,7 @@ export const emberView: View = {
         toward('size', fits, fits < eye.size ? 12 : 1.5, dt);
         const { size } = eye;
         const x = w / 2;
-        const foot = hgt * eye.foot + eye.turn * hgt * 0.42;
+        const foot = hgt * eye.foot + eye.turn * hgt * 0.42 + eye.shows * (size * 0.5 + hgt * 0.2);
         if (!by.el.hidden) by.el.style.top = `${Math.round(hgt * eye.foot - Math.min(size * 0.36, hgt * 0.2))}px`;
         const thick = size * (s.kind === 'thick' ? 0.24 : s.kind === 'two' ? 0.17 : 0.13);
         const body = size * (0.14 + 0.36 * eye.wax);
@@ -203,7 +240,8 @@ export const emberView: View = {
         g.fillStyle = halo;
         g.fillRect(0, 0, w, hgt);
 
-        if (eye.seen > 0.01) wall(light * (1 - 0.85 * eye.night), sway);
+        if (eye.shows > 0.02) sees();
+        if (eye.seen > 0.01 && eye.shows < 0.98) wall(light * (1 - 0.85 * eye.night) * (1 - eye.shows), sway);
         if (eye.dark > 0.75 && s.steady >= 5) {
           const blink = Math.sin(t * 0.7) > 0.96 ? 0 : 1;
           g.fillStyle = `rgba(200, 190, 160, ${0.28 * blink * (eye.dark - 0.75) * 4})`;
@@ -291,6 +329,31 @@ export const emberView: View = {
         if (eye.hand > 0.02) hand(x, top - tall * 0.35, size * 0.3);
         if (s.coming > 0 && calm === 1 && !sits) dust(t);
 
+        /** What there is to be seen for whoever holds up their hands. */
+        function sees() {
+          const { play, over } = s.hall;
+          const last = (play ?? over)?.row.at(-1);
+          const floor = hgt * (ground + 0.03) - 8;
+          const top = brow - 8;
+          const bright = light * eye.shows;
+          const glow = g.createRadialGradient(x, floor - (floor - top) * 0.35, 8, x, floor - (floor - top) * 0.35, Math.max(w * 0.8, floor - top));
+          glow.addColorStop(0, `rgba(244, 164, 86, ${0.95 * bright})`);
+          glow.addColorStop(0.45, `rgba(190, 108, 50, ${0.85 * bright})`);
+          glow.addColorStop(1, `rgba(52, 26, 14, ${0.5 * bright})`);
+          g.fillStyle = glow;
+          g.fillRect(0, 0, w, hgt);
+          wallOf(g, {
+            what: play ? last?.what ?? '' : '', ...(s.hall.theirs && { theirs: s.hall.theirs.length }), size: last?.size ?? 1, got: last?.got ?? '', loud: !!last?.loud, n: play?.row.length ?? 0, folk: play?.folk.map((x) => x.id) ?? (over && !s.hall.theirs ? (over.mood === 'gasp' ? over.folk : []) : s.hall.folk), bored: last?.bored ?? [],
+            restless: play ? restless(play) : 0, hand: !!play && play.reply > 0, chair: asked(s), sign: stageOf(s.hall) > 1 ? play?.wish ?? '' : undefined, lamps: play ? (play.n > 0 ? lamps(worth(s.hall, play, 'down')) : 0) : over?.lamps ?? s.hall.lamps,
+          }, { w, top, floor }, { strength: Math.min(1, bright * 1.5), lean: Math.max(-0.45, Math.min(0.45, sway * 1.6)), flicker, lamp: (much) => `rgba(255, 190, 110, ${much * bright})` }, t, dt, calm);
+          // What stands at the top of every page can be read, whatever is behind it.
+          const shut = g.createLinearGradient(0, 0, 0, top + 14);
+          shut.addColorStop(0, `rgba(11, 8, 6, ${0.9 * eye.shows})`);
+          shut.addColorStop(0.75, `rgba(11, 8, 6, ${0.7 * eye.shows})`);
+          shut.addColorStop(1, 'rgba(11, 8, 6, 0)');
+          g.fillStyle = shut;
+          g.fillRect(0, 0, w, top + 14);
+        }
         function wall(bright: number, lean: number) {
           const zoom = 1 + eye.turn * 0.9;
           const wide = Math.min(w, 640) * zoom;
@@ -336,7 +399,9 @@ export const emberView: View = {
             g.lineTo(left + (hx + hw) * u, floor);
             g.fill();
             if (eye.seen > 0.55) {
-              g.fillStyle = `rgba(255, 190, 110, ${Math.min(1, (0.5 + 0.6 * eye.windows) * strength * (eye.seen - 0.55) * 2 + 0.4 * eye.windows * strength)})`;
+              // Whoever has been shown something has left a lamp there.
+              const lamp = Math.max(eye.windows, i < s.hall.lamps ? 1 : 0);
+              g.fillStyle = `rgba(255, 190, 110, ${Math.min(1, (0.5 + 0.6 * lamp) * strength * (eye.seen - 0.55) * 2 + 0.4 * lamp * strength)})`;
               g.fillRect(left + (hx + hw * 0.42) * u + tilt * 0.3, floor - roof * 0.42, hw * 0.16 * u, hw * 0.16 * u);
             }
           });

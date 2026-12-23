@@ -53,6 +53,9 @@ const PEACE = 15;
 /** Beats for which a flame lies flat after a sigh, and after a gust, with the one in which that comes. */
 const FLAT = [0, 2, 4] as const;
 
+/** What one lamp down there comes to. */
+const LAMP = 12;
+
 const tall = (wick: number): number => (wick < 700 ? 250 + Math.floor((wick * 3) / 4) : 775 - Math.floor(((wick - 700) * 3) / 2));
 
 /** What there is only of a kind, as it is when nothing has happened to it yet. */
@@ -77,7 +80,9 @@ function height(s: Ember): number {
 export function flame(s: Ember): number {
   if (!s.lit) return 0;
   // A long wick burns badly: more smoke than flame.
-  return shine(s.guests, s.wax < 150 ? Math.floor((height(s) * (s.wax + 50)) / 200) : height(s));
+  const tall = shine(s.guests, s.wax < 150 ? Math.floor((height(s) * (s.wax + 50)) / 200) : height(s));
+  // And there is what they have left in their windows.
+  return s.hall.lamps > 0 ? Math.min(1000, tall + s.hall.lamps * LAMP) : tall;
 }
 
 /** Each flame that there is, for whoever draws them: how long its wick is, and how tall it stands, 0 where it is out. The one on the left is first. */

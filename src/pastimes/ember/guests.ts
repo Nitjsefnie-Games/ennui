@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, Option, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { unusual } from './end.ts';
+import { stirs } from './hall.ts';
 import { disturbed, flame, longest, startle, WAYS as BURNING } from './kinds.ts';
 import type { Ember } from './rules.ts';
 import { byThis, notes, tell } from './tongue.ts';
@@ -101,7 +102,8 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
     return undefined;
   }
   const who = s.lit && !s.looking ? whose(s, ctx) : undefined;
-  if (!who) {
+  // Before somebody who holds up their hands only a moth has anything to say.
+  if (!who || (who !== 'moth' && s.hall.play?.hand)) {
     g.next = ctx.looked || g.was !== '' ? 4 : LATER;
     return undefined;
   }
@@ -110,7 +112,10 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
   g.who = who;
   g.left = STAYS;
   g.ends[who] ??= '';
-  if (who === 'moth') ctx.first('sense', 'air');
+  if (who === 'moth') {
+    ctx.first('sense', 'air');
+    stirs(s, ctx, 'moth');
+  }
   if (who === 'thief') ctx.first('sense', 'wax');
   ctx.signal(who);
   return undefined;

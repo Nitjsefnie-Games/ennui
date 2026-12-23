@@ -31,7 +31,7 @@ const FULL = 1000;
 const FROM = 3900;
 /** Whoever has finished this in a life before begins so much further on. */
 export const AHEAD = 900;
-const POLITE = 1500;
+export const POLITE = 1500;
 const PAUSE = 480;
 /** Seconds without anybody about after which there is no company. */
 export const COMPANY = 60;
