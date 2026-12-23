@@ -64,7 +64,7 @@ test('every word can be worked out from what is on the screen, whatever the lang
     expect(s.first === 'doer', `seed ${seed}`).toBe(s.tongue.order.indexOf('w') < s.tongue.order.indexOf('o'));
     expect(s.wall.every((l) => lineRight(s, l))).toBe(true);
   }
-}, 120_000);
+});
 
 test('two readings that both fit are told apart by saying one sign alone', () => {
   const life = play(3, (s) => s.step > step('water') && !s.bed && s.words.includes('water'));

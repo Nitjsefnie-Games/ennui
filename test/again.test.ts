@@ -166,7 +166,7 @@ test('a habit whose every deed was refused has not acted, and what it was asked 
 });
 
 test('living a night twice takes well under a second on a phone', () => {
-  const night = took('a night, twice', () => {
+  const night = took('a night, twice', 200, () => {
     live(left.habits);
     live(change({ ...match, ifs: [] }));
   }, 3);

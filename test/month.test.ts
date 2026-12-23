@@ -39,5 +39,5 @@ test.each([['foretold', 'nudge'], ['echo', 'nudge'], ['children', 'foretold'], [
   const written = { name: 'x', when: { p: 'foretold', key: 'ill' }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] };
   if (rules.includes('foretold')) life = game.step({ ...life, ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:foretold.ill': 0 } }, { do: 'write', habit: written });
   expect(life.habits.length).toBeGreaterThan(2);
-  expect(took(`thirty days under ${rules.join(' and ')}`, () => game.step(life, { do: 'pass', to: life.now + 30 * 86_400 }))).toBeLessThan(500);
-}, 30_000);
+  expect(took(`thirty days under ${rules.join(' and ')}`, 500, () => game.step(life, { do: 'pass', to: life.now + 30 * 86_400 }))).toBeLessThan(500);
+});

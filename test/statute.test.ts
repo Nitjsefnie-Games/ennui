@@ -238,7 +238,7 @@ test('nothing new is thought of in an empty room', () => {
   expect(Object.keys(of(away).found).filter((w) => !(w in of(life).found) && !of(life).words.includes(w))).toEqual([]);
 });
 
-test('they write laws against whoever writes, who gets past each by its letter, and at the end asks', { timeout: 20_000 }, () => {
+test('they write laws against whoever writes, who gets past each by its letter, and at the end asks', () => {
   let life = lived(2, 4500, (s) => s.end === 2);
   expect(of(life).laws.map(sayLaw)).toContain('Nobody wipes out a word');
   life = pass(lived(2, 5000, (s) => s.end === 6), 30);

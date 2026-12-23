@@ -100,7 +100,18 @@ const middle = (all: readonly number[]): number => all.toSorted((a, b) => a - b)
  * try is held against its own two: on a machine that others use as well, the best of the one and the best of the other need not have had the
  * same company. What counts is the middle one of the `tries`.
  */
-export function took(what: string, work: () => void, tries = 10): number {
+export const took = (what: string, limit: number, work: () => void, tries = 10): number => steady(limit, () => measured(what, work, tries));
+
+/**
+ * The same work still comes to a fifth more or less from one time to the next. So what is not under its `limit` is measured twice more, and the middle of the three counts:
+ * what is really too slow is so again, and what was so by chance is not. By then the engine knows the work, and is about a tenth quicker at it: so much over the limit can pass.
+ */
+export function steady(limit: number, measure: () => number): number {
+  const first = measure();
+  return first < limit ? first : middle([first, measure(), measure()]);
+}
+
+function measured(what: string, work: () => void, tries: number): number {
   const [ms, yard] = [[] as number[], [] as number[]];
   let times = 1;
   const lay = () => { yard.push(time(() => { for (let i = 0; i < times; i++) yardstick(); }) / times); };

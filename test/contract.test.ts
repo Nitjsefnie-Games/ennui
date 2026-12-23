@@ -54,7 +54,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
 
   test('its state survives being written down', () => {
     expect(plain(fidget(1, 300).life.pastimes[spec.id]!.s)).toEqual([]);
-  }, 30_000);
+  });
 
   test('a deed is doable when there is some way to do it', () => {
     fidget(4, 150, (life) => {
@@ -76,12 +76,12 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     let watched = life;
     while (watched.now < to) watched = game.step(watched, { do: 'pass', to: Math.min(to, watched.now + 1 + (watched.now % 11)) });
     expect(game.step(life, { do: 'pass', to })).toEqual(watched);
-  }, 30_000);
+  });
 
   test('the same life lived twice is the same life', () => {
     const { life, inputs } = fidget(3, 200);
     expect(inputs.reduce((l, input) => game.step(l, input), game.begin(3, [spec.id]))).toEqual(life);
-  }, 30_000);
+  });
 
   test('how it fares is a whole number from 0 to 1000, made of parts, and has words', () => {
     if (!spec.fares) return;
@@ -127,7 +127,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     for (const [kind, tale] of Object.entries(spec.tales))
       if (tale.say[0]!.length > 0 && (later.story.counts[`${spec.id}.${kind}`] ?? 0) > 20) expect(tale.many, kind).toBeTruthy();
     for (const deed of Object.values(spec.deeds)) if (deed.answers) expect(spec.signals).toHaveProperty(deed.answers);
-  }, 30_000);
+  });
 
   test('whatever a habit could not do just then has a reason, in words', () => {
     let { life } = fidget(7, 60);
@@ -172,7 +172,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       const [open, done] = [false, true].map((folded) => ask({ ...life, pastimes: { [spec.id]: { ...place, folded } } }));
       expect(done).not.toBe(open);
     });
-  }, 30_000);
+  });
 
   test('whoever comes back to where they spent the evening hears in a few words how it stands there, and nothing changes by it', () => {
     const { now } = views[spec.id]!;
@@ -184,7 +184,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       expect(now(life)).not.toMatch(/undefined|null|NaN|@/);
       expect(JSON.stringify(life)).toBe(before);
     });
-  }, 30_000);
+  });
 
   test('what a morning can begin with is said in a sentence or not at all, and nothing changes by asking', () => {
     const { became } = views[spec.id]!;
@@ -202,7 +202,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         left = life;
       });
     }
-  }, 30_000);
+  });
 
   test('what a hand has arranged can be put back as it was, is said in words, and is short', () => {
     const { stands } = spec;
@@ -236,7 +236,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       }
     }
     expect(arranged).toBeGreaterThan(5);
-  }, 30_000);
+  });
 
   test('what a habit does something to is named, with what is done to it, and asking changes nothing', () => {
     let { life } = fidget(8, 120);
@@ -258,7 +258,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       expect(JSON.stringify(s)).toBe(before);
       life = game.step(life, { do: 'pass', to: life.now + 600 });
     }
-  }, 30_000);
+  });
 
   test('what a new habit begins with can be chosen', () => {
     const { s } = game.begin(1, [spec.id]).pastimes[spec.id]!;
@@ -315,7 +315,7 @@ test.each(pastimes.filter((p) => p.id in THINGS).map((p) => [`pastime ${p.no}`, 
     }
   }
   expect(changed).toBeGreaterThan(20);
-}, 30_000);
+});
 
 test('a deed names whoever has to make room for it, and nobody where it comes to nothing', () => {
   const named = (p: string, key: string, args: Record<string, string>, change: (s: never) => void = () => {}) => {

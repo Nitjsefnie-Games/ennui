@@ -98,7 +98,7 @@ test.each([
   }
   expect(again).toEqual([]);
   expect(ear.all.length).toBeGreaterThan(least);
-}, 30_000);
+});
 
 const where = (s: Hamlet, name: unknown) => s.people.find((p) => p.name === name);
 /** What must be so where a tale says this. */
@@ -151,7 +151,7 @@ test('whatever is told in words for one occasion is told on that occasion', () =
     });
   }
   expect(met.size).toBeGreaterThan(SO.length / 2);
-}, 30_000);
+});
 
 test('whoever tells about several of the dead in one evening does not hear twice who was listening, and has an answer each time', () => {
   let life: Life = { ...structuredClone(saved('v10-pastime-2')), habits: [], ennui: 9999 };
@@ -186,7 +186,7 @@ test('a joke for one time in a life is told once', () => {
   }
   const said = ear.all.map((x) => sayTale(x.tale, game.pastimes)).filter((x) => /Nobody has mentioned a bucket/.test(x));
   expect(said).toHaveLength(1);
-}, 30_000);
+});
 
 test('what was told of those whom a hand has put somewhere is read again in the words in which it was told', () => {
   let life: Life = { ...saved('v10-pastime-2'), habits: [] };
@@ -277,7 +277,7 @@ test.each(['v4-finished', 'v5-second-life-finished', 'v6-three-finished'])('whoe
     }
   });
   expect(met.size).toBeGreaterThan(5);
-}, 30_000);
+});
 
 /** The band that has just been, as it was before that. */
 const band = (s: Skirmish, before: Skirmish) => before.clans.find((c) => c.banner === s.latest);
@@ -316,7 +316,7 @@ test.each(['v4-pastime-5', 'v5-second-life-finished', 'v7-finished'])('what is t
     }
   });
   expect(met).toBeGreaterThan(3);
-}, 30_000);
+});
 
 /** As above, for the table by the road. A tale is told in the middle of a beat, so what it is about can have been there before it or be there after it. */
 const seat = (s: Bazaar, before: Bazaar, name: unknown) => [...before.sitters, ...s.sitters].find((x) => x.name === name);
@@ -416,7 +416,7 @@ test.each(['v4-finished', 'v5-second-life-finished', 'v6-three-finished'])('what
     }
   });
   expect(met.size).toBeGreaterThan(name === 'v5-second-life-finished' ? 2 : 15);
-}, 30_000);
+});
 
 /** As above, for the board. */
 const wants = (s: Statute, before: Statute, name: unknown) => [...before.cast, ...before.last.cast, ...s.last.cast].filter((p) => p.name === name || cap(p.name) === name).map((p) => WANTS[p.want]!);
@@ -545,4 +545,4 @@ test.each([['bazaar', 'v4-finished', 3], ['statute', 'v7-finished', 1], ['cipher
   const ear = new Ear(id);
   ear.watch(life, 1200);
   expect(ear.all.length).toBeGreaterThan(5);
-}, 30_000);
+});

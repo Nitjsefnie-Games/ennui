@@ -467,4 +467,4 @@ test('the morning after everybody has gone from the wall next door begins with t
   life = all.step(all.step(all.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 28_800 }), { do: 'return' });
   expect(at(life).end).toBe(3);
   expect(forGood(all.pastimes, life, life.past.at(-1)!, 2).map((t) => t.kind)).toEqual(['empty']);
-}, 30_000);
+});
