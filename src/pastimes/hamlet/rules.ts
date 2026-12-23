@@ -1745,6 +1745,11 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
 const ABOUT_ONE = ['grown', 'quarrel', 'wish', 'strike', 'last', 'cough', 'ending', 'shows'];
 const sayWho = (who: string): string => WHO[who]?.say
   ?? (who.startsWith('@from-') ? `someone from ${PLACE_SAY[who.slice(6) as Place]}` : `someone who ${TRAIT_SAY[who.slice(4) as Trait]}`);
+/** Everybody a card can be about, and by what they are looked for. */
+const whoCan = (s: Hamlet, traits: readonly Trait[]): Option[] => [
+  ...Object.keys(WHO).map((value) => ({ value, sort: 'One of them all' })), ...s.open.filter((x) => x !== 'edge').map((x) => ({ value: `@from-${x}`, sort: 'By where they stand' })),
+  ...traits.map((t) => ({ value: `@is-${t}`, sort: 'By what they are like' })),
+].map((o) => ({ ...o, say: sayWho(o.value) }));
 /** Whether it says where to stand without saying who it is about. */
 const standing = (to: string) => ['@wish', '@bare', '@parent'].includes(to) || (to !== 'edge' && (PLACES as readonly string[]).includes(to));
 const sayWhere = (to: string): string => WHERE[to]?.say ?? `at ${PLACE_SAY[to as Place]}`;
@@ -2107,8 +2112,7 @@ export const hamlet: Pastime<Hamlet> = {
         {
           name: 'who',
           options: (s, forHabit): readonly Option[] => (forHabit
-            ? [...Object.keys(WHO), ...s.open.filter((x) => x !== 'edge').map((x) => `@from-${x}`), ...TRAITS.filter((t) => t !== 'goat' || s.story >= GOAT_DAY).map((t) => `@is-${t}`)]
-              .map((value) => ({ value, say: sayWho(value) }))
+            ? whoCan(s, TRAITS.filter((t) => t !== 'goat' || s.story >= GOAT_DAY))
             : s.people.map((p) => ({ value: `p${p.id}`, say: p.name }))),
         },
         {
@@ -2210,12 +2214,12 @@ export const hamlet: Pastime<Hamlet> = {
         {
           name: 'who',
           options: (s, forHabit): readonly Option[] => (forHabit
-            ? [...Object.keys(WHO), ...s.open.filter((x) => x !== 'edge').map((x) => `@from-${x}`), ...BORN.map((t) => `@is-${t}`)].map((value) => ({ value, say: sayWho(value) }))
+            ? whoCan(s, BORN)
             : s.asks.ever ? s.people.filter((p) => listens(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []),
         },
         {
           name: 'of',
-          options: (s, forHabit): readonly Option[] => (forHabit ? [...Object.keys(OF), ...BORN.map((t) => `@is-${t}`)].map((value) => ({ value, say: sayOf(value) }))
+          options: (s, forHabit): readonly Option[] => (forHabit ? [...Object.keys(OF).map((value) => ({ value, say: sayOf(value), sort: 'One of the dead' })), ...BORN.map((t) => ({ value: `@is-${t}`, say: sayOf(`@is-${t}`), sort: 'By what they were like' }))]
             : tellable(s).map((d) => ({ value: `p${d.id}`, say: d.name }))),
         },
       ],

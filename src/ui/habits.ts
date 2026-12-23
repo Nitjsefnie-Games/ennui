@@ -2,7 +2,7 @@ import { withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
-import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
+import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offered, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, panel, points, sayVain } from './again.ts';
 import { h } from './dom.ts';
@@ -10,7 +10,7 @@ import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
-import { inOrder } from './lists.ts';
+import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import type { Session } from './session.ts';
@@ -760,13 +760,13 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     if (plain) draft.name = nameOf(game.pastimes, draft);
   };
   /** `at` finds the same choice again once the cards have been laid out anew. */
-  const choose = (at: string, label: string, value: string, given: [string, string][], set: (v: string) => void, kind?: Word, said = value) => {
+  const choose = (at: string, label: string, value: string, given: [string, string][], set: (v: string) => void, kind?: Word, said = value, sorts?: { label: string; of: readonly Offered[] }[]) => {
     // What the card says is always among them, also when this life has not come across it.
     const options = given.some(([v]) => v === value) ? given : [[value, said] as [string, string], ...given];
     const option = ([v, say]: [string, string]) => h('option', { value: v, selected: v === value }, say);
     const groups = kind ? inOrder(options, {
       own: own(), places: session.life.deal, name: (p) => game.pastimes.get(p)!.name, about: (v) => isAbout(game, draft, kind, split(v)), fresh: (v) => isNew(session, kind, split(v)),
-    }) : [{ label: '', of: options }];
+    }) : sorts && given === options ? sorts.map(({ label: of, of: all }) => ({ label: of, of: all.map((o) => [o.value, o.say] as [string, string]) })) : [{ label: '', of: options }];
     const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => set(el.value)); draw(); } },
       ...(groups.length > 1
         ? groups.map((g) => h('optgroup', { label: g.label }, ...g.of.map(option)))
@@ -849,9 +849,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       choose(`do${i}`, 'What to do', name(c),
         handless(game, life, own()).map((d) => [name(d), sayDeed(game, d)]),
         (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }, 'deed', sayDeed(game, c)),
-      ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
-        slot.options(life.pastimes[c.p]?.s, true).map((o) => [o.value, o.say]),
-        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose')),
+      ...(deed.slots ?? []).map((slot) => ({ slot, all: slot.options(life.pastimes[c.p]?.s, true) })).map(({ slot, all }) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
+        all.map((o) => [o.value, o.say]),
+        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose',
+        inSorts(all, firstDo(game, life, c, draft.when).args[slot.name] ?? '', namedOn(draft, c)))),
       draft.dos.length > 1 && drop(draft.dos, i), sayCost(game, life, c), note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
   }
 

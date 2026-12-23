@@ -339,7 +339,10 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .sum.living .strip:last-of-type { opacity: 0.35; }
 .sheet:has(.editor) { max-height: 97dvh; scroll-padding: 66px 0 80px; }
 .sheet:has(.editor .last-night) { scroll-padding-top: 190px; }
-.sheet:has(.editor) .head h2 { margin: 10px 0; font-size: 1.1rem; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.sheet:has(.editor) .head h2 { margin: 10px 0; font-size: 1.1rem; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+/* The whole of a name stands there, and the night under it stays where it is. */
+.sheet:has(.editor) .head { gap: 10px; min-height: 50px; }
+.sheet:has(.editor) .head h2.long { margin: 5px 0; font-size: 0.88rem; }
 /* The night stands over the cards for as long as they are changed. */
 .last-night { position: sticky; top: 50px; z-index: 1; margin: 0 -18px 10px; padding: 8px 18px; background: #0a0705; border-block: 1px solid var(--edge); }
 .last-night .strip { height: 27px; }

@@ -1,3 +1,5 @@
+import type { HabitDraft, Option } from '../core/types.ts';
+
 /** A choice in a list: its value, as `pastime.key`, and what it says. */
 export type Choice = readonly [value: string, say: string];
 
@@ -28,5 +30,26 @@ export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): { lab
   const groupOf = ([v]: T) => (to.about(v) ? 'about' : placeIn(v) === to.own ? to.own : to.fresh(v) ? 'fresh' : placeIn(v));
   return ([['about', 'What this is about'], [to.own, to.name(to.own)], ['fresh', 'New elsewhere'], ...places.map((p) => [p, to.name(p)] as const)] as const)
     .map(([key, label]) => ({ label, of: all.filter((x) => groupOf(x) === key).sort((a, b) => lookedUp(a[1]).localeCompare(lookedUp(b[1]), 'en')) }))
+    .filter((g) => g.of.length > 0);
+}
+
+/** The last word of a name such as “@from-field”, “at-field” or “field”. */
+const lastWord = (value: string) => value.slice(value.lastIndexOf('-') + 1);
+
+/** What the cards of a habit name beside the deed that is being chosen for: places, tempers. */
+export const namedOn = ({ ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>, but: HabitDraft['dos'][number]): string[] =>
+  [...ifs.map((c) => c.key), ...dos.flatMap((d) => (d === but ? [] : Object.values(d.args)))].map(lastWord);
+
+/**
+ * Whom or what a deed can be done with, for whoever looks for one of many: `first`, which a habit for this signal begins with, and all that is about the
+ * same, then what the other cards name, and then the rest under the headings of the pastime. A list without headings stays as it is.
+ */
+export function inSorts(all: readonly Option[], first: string, named: readonly string[]): { label: string; of: Option[] }[] {
+  if (!all.some((o) => o.sort)) return [{ label: '', of: [...all] }];
+  const it = all.find((o) => o.value === first);
+  const near = (o: Option) => o === it || (!!it && o.say.includes(it.say)) || (o.value.includes('-') && named.includes(lastWord(o.value)));
+  const about = all.filter(near);
+  return [{ label: 'What this is about', of: about.sort((a, b) => Number(b === it) - Number(a === it)) },
+    ...[...new Set(all.map((o) => o.sort ?? ''))].map((label) => ({ label, of: all.filter((o) => (o.sort ?? '') === label && !near(o)).sort((a, b) => lookedUp(a.say).localeCompare(lookedUp(b.say), 'en')) }))]
     .filter((g) => g.of.length > 0);
 }
