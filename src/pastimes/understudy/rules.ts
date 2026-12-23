@@ -1,5 +1,5 @@
 import type { Ctx, Pastime } from '../../core/types.ts';
-import { blame, DARK, darkFor, holds, live, opens, plainly, waysOf, withWay, type Blame, type Card, type Evening } from './hour.ts';
+import { blame, DARK, darker, darkFor, holds, live, opens, plainly, waysOf, withWay, type Blame, type Card, type Evening } from './hour.ts';
 
 export interface Understudy {
   /** Their habits. */
@@ -34,7 +34,7 @@ export const PAGES = 3;
 /** Evenings after which two come in one. */
 const COMPANY = 5;
 /** How many evenings are looked at for one in which something can be done. */
-const TRIES = 8;
+const TRIES = 20;
 
 /** What anybody would write, for whoever has not. */
 const ANYBODY = ([['draught', 'shield'], ['smoke', 'trim'], ['low', 'feed'], ['dark', 'light']] as const)
@@ -80,13 +80,13 @@ export const understudy: Pastime<Understudy> = {
         const page = s.book.findIndex((e) => !holds(live(beside, e, s.wall), live(beside, e, wall)));
         const on = page < 0 ? s.tonight : s.book[page]!;
         const [without, night] = [live(beside, on, s.wall), live(beside, on, wall)];
-        const looks = darkFor(without, night);
-        const end = page >= 0 ? 'caught' : looks >= DARK ? 'dark' : 'nothing';
-        s.slipped = { id: h.id, wall, end, page, dark: looks * 10, why: end === 'nothing' ? [] : blame(without, night, 0, wall) };
+        const dark = darker(without, night);
+        const end = page >= 0 ? 'caught' : darkFor(without, night) >= DARK ? 'dark' : 'nothing';
+        s.slipped = { id: h.id, wall, end, page, dark, why: end === 'nothing' ? [] : blame(without, night, 0, wall) };
         if (end === 'caught') s.caught += 1;
         if (end === 'dark') {
           s.won += 1;
-          s.dark += looks * 10;
+          s.dark += dark;
         }
         ctx.tell(end, 8);
         return end === 'dark';
