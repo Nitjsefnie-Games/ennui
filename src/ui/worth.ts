@@ -6,7 +6,7 @@ import { BUDGET, strips, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
-import { NOTHING, Reasons } from './why.ts';
+import { Reasons } from './why.ts';
 import { capital, nameIn, sayTime } from './words.ts';
 
 /** How the last absence went for one habit, and how it would have gone without it. */
@@ -106,7 +106,7 @@ function weigh(was: Night, night: Night, habit: Habit): Worth {
 export function weighAll(game: Game, session: Session, alive: () => boolean, then: (book: Book, h?: Habit) => void, own?: string, ways: readonly Way[] = []): Book | undefined {
   const [left, night] = [session.left, session.night()];
   if (!left || !night) return undefined;
-  const why = new Reasons(game, () => left);
+  const why = new Reasons(game);
   const book = books.get(left) ?? {
     habits: left.habits, why, asked: new Map(), worth: new Map(), ways: new Map(), wanted: [], todo: left.habits.filter((x) => x.on), going: { nights: again(game, left, left.habits, night.to, why) },
   } as Book;
@@ -193,8 +193,8 @@ export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, n
   if (n === 0) return before ? `It was not asked while you were gone. ${capital(times(by.n))}, ${before}.` : 'Nothing asked it for anything while you were gone.';
   const said = [`It was asked ${times(n)}, and ${onlyLeaves(habit) ? 'left it be' : 'did something'} ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
   if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
-  const mostly = (card: number, tried: boolean) => { const say = why?.mostly(habit.id, card, tried); return say && say !== NOTHING ? say : ''; };
-  if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card. ${mostly(none.card, false)}`.trim());
+  const mostly = (card: number, tried: boolean) => why?.mostly(habit.id, card, tried) ?? '';
+  if (none) said.push(`${capital(times(none.n))} it could not do “${sayCard(game, life, habit, none.card)}”, and passed over that card. ${mostly(none.card, false)}`.trim());
   if (vain) said.push(`${capital(times(vain.n))} it did “${sayCard(game, life, habit, vain.card)}” for nothing. ${mostly(vain.card, true)}`.trim());
   if (before) said.push(`${capital(times(by.n))} it was not asked: ${before}.`);
   return said.join(' ');

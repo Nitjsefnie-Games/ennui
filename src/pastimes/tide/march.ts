@@ -259,6 +259,7 @@ export const deeds: Readonly<Record<string, DeedSpec<Tide>>> = {
   march: {
     say: 'tell them to go on', answers: 'ready', about: ['turn', 'front'],
     can: (s) => !!s.march && s.march.at >= 0 && !s.march.walks,
+    because: (s) => (s.march && s.march.at >= 0 ? 'they were walking already' : 'nobody was crossing the shore'),
     act(s, _, ctx) {
       if (ctx.habit === 0) s.hand = ctx.now;
       s.march!.walks = true;

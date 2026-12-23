@@ -1221,15 +1221,59 @@ export const mayStand = (s: Hamlet, p: Person, at: Place) =>
   && (at !== 'edge' || (custom(s, 'post') && p.trait !== 'goat' && p.name !== s.soul && s.people.length > 4))
   && (grown(s, p) || (at === 'school' && age(s, p) >= 2));
 
+const goatless = (s: Hamlet): string => (s.people.some((p) => p.trait === 'goat') ? 'the goat was not in the village' : 'there was no goat');
+/** What keeps somebody from being sent anywhere. */
+const unfit = (s: Hamlet, p: Person): string => (elsewhere(s, p) ? 'was not in the village' : !grown(s, p) ? 'was still a child' : p.hurt > s.day ? 'was hurt' : p.ill > s.day ? 'was ill' : p.sulks ? 'had sat down and would not work' : 'was waiting to hear about the Edge');
+const NOT_ABOUT = 'it was not about anybody there';
+/** Why nobody is meant by it. */
+function nobody(s: Hamlet, arg: string, ctx: Ctx): string {
+  const people = s.people.filter((p) => p.trait !== 'goat');
+  /** `some` is what all of them are called together. */
+  const why = (all: readonly Person[], none: string, some: string) => {
+    const how = new Set(all.map((p) => unfit(s, p)));
+    return all.length === 0 ? none : `${all.length === 1 ? midway(all[0]!) : some} ${[...how].join(', or ')}`;
+  };
+  if (arg === '@is-goat') return goatless(s);
+  if (['@it', '@heir'].includes(arg) && said(ctx.subject) === 0) return NOT_ABOUT;
+  if (arg.startsWith('@is-')) return why(people.filter((p) => p.trait === arg.slice(4)), `there was nobody who ${WAS[arg.slice(4) as Trait]}`, 'everybody like that');
+  if (arg.startsWith('@from-')) return why(people.filter((p) => p.at === arg.slice(6)), `nobody stood at ${PLACE_SAY[arg.slice(6) as Place]}`, `everybody at ${PLACE_SAY[arg.slice(6) as Place]}`);
+  if (arg === '@idle') return why(people.filter((p) => p.at === ''), 'everybody had a place already', 'everybody who was idle');
+  if (arg === '@heir') return why(people.filter((p) => p.parents.includes(said(ctx.subject))), 'they had no child there', 'every child of theirs');
+  if (arg === '@pupil' && people.some((p) => able(s, p))) return 'everybody who could be sent knew something';
+  if (arg === '@it' || arg.startsWith('p')) {
+    const dead = s.dead.find((d) => d.id === said(arg === '@it' ? ctx.subject : arg));
+    return dead ? `${midway(dead)} was dead` : 'they were not there any more';
+  }
+  return why(people, 'there was nobody left', 'everybody');
+}
+/** Why they cannot be put there. */
+function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): string {
+  const name = midway(p);
+  if (to === '') return arg === '@wish' ? `${name} did not want to be anywhere` : arg === '@parent' ? `no parent of ${name} was known to have stood anywhere`
+    : arg !== '@there' ? 'there was no such place' : said(ctx.subject) === 0 ? NOT_ABOUT : 'the one it was about did not stand anywhere';
+  if (!s.open.includes(to)) return arg === '@wish' ? `${name} wanted to be somewhere that was not there yet` : 'there was no such place yet';
+  if (elsewhere(s, p)) return `${name} was not in the village`;
+  if (p.at === to) return `${name} stood at ${PLACE_SAY[to]} already`;
+  if (p.at === 'edge') return `${name} was at the Edge, and nobody could be called back from there`;
+  if (p.hurt > s.day) return `${name} was hurt`;
+  if (!grown(s, p)) return to === 'school' ? `${name} was too small even for the School` : `${name} was still a child`;
+  if (p.trait === 'goat') return 'the goat would not stay at the Edge';
+  if (p.name === s.soul) return `${name} had not come back to be sent away`;
+  return custom(s, 'post') ? 'there were too few of them to let one go' : 'nobody had come back from the Edge yet';
+}
+/** A name inside a sentence. A few begin with an article. */
+const midway = (p: { name: string }): string => p.name.replace(/^The /, 'the ');
+
 const subject = (s: Hamlet, ctx: Ctx) => find(s, said(ctx.subject));
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800];
 const met = (s: Hamlet) => s.open.filter((x) => x !== 'edge' || custom(s, 'post'));
 
 const GIFTS: readonly Option[] = [{ value: 'grain', say: 'grain' }, { value: 'wood', say: 'wood' }, { value: 'goat', say: 'the goat' }];
 /** Something of theirs for the thing on the post. What comes of it depends on what it was, and nobody wants the same twice. */
-const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
+const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (s: Hamlet) => string, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
   say: `leave ${what}`, answers: 'post', about: ['gave'],
   can: (s) => s.thing && can(s),
+  because: (s) => (s.thing ? short(s) : 'there was nothing on the post'),
   act(s, _, ctx) {
     s.thing = false;
     if (ctx.habit === 0) s.hand = ctx.now;
@@ -1438,6 +1482,10 @@ export const hamlet: Pastime<Hamlet> = {
         if (ctx.habit < 0 && p?.kept && s.day - p.since < HANDS_OFF) return false;
         return !!p && !!to && mayStand(s, p, to);
       },
+      because(s, args, ctx) {
+        const p = who(s, args.who ?? '', ctx);
+        return p ? hindered(s, p, args.to ?? '', where(s, args.to ?? '', ctx, p), ctx) : nobody(s, args.who ?? '', ctx);
+      },
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
         const to = where(s, args.to ?? '', ctx, p) as Place;
@@ -1476,6 +1524,7 @@ export const hamlet: Pastime<Hamlet> = {
     feast: {
       say: 'call a feast', answers: 'quarrel', about: ['grain'],
       can: (s) => alive(s, 'feasts') && s.grain >= 250 && s.people.length >= 4,
+      because: (s) => (!alive(s, 'feasts') ? 'nobody alive knew how to give a feast' : s.grain < 250 ? 'there were not even 25 sacks of grain' : 'there were too few of them for a feast'),
       act(s, _, ctx) {
         s.grain -= 200;
         if (ctx.habit === 0) s.hand = ctx.now;
@@ -1504,17 +1553,17 @@ export const hamlet: Pastime<Hamlet> = {
         return true;
       },
     }]))),
-    'leave-grain': leave('grain', 'ten sacks on the post', (s) => s.grain >= 200 && s.people.length < MOST, (s, ctx) => {
+    'leave-grain': leave('grain', 'ten sacks on the post', (s) => s.grain >= 200 && s.people.length < MOST, (s) => (s.grain < 200 ? 'there were not even 20 sacks of grain' : 'there was no room for anybody else'), (s, ctx) => {
       s.grain -= 100;
       const other = guest(s, ctx);
       ctx.tell('leave-grain', 6, { guest: other.name, trait: TRAIT_SAY[other.trait] });
     }, (s) => { s.grain -= 100; }),
-    'leave-wood': leave('wood', 'ten armfuls on the post', (s) => s.fuel >= 200, (s, ctx) => {
+    'leave-wood': leave('wood', 'ten armfuls on the post', (s) => s.fuel >= 200, () => 'there were not even 20 armfuls of wood', (s, ctx) => {
       s.fuel -= 100;
       s.soil = Math.min(1000, s.soil + 300);
       ctx.tell('leave-wood', 6);
     }, (s) => { s.fuel -= 100; }),
-    'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), (s, ctx) => {
+    'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), goatless, (s, ctx) => {
       s.people.find((p) => p.trait === 'goat')!.at = '';
       s.grain = Math.min(FULL, s.grain + 50);
       ctx.tell('leave-goat', 6);

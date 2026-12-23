@@ -149,6 +149,7 @@ export const children: Twist<Children> = {
         const parent = y && parentOf(life, y);
         return !!parent && roomFor(life, { ...parent, ...y }) <= roomBy(life, parent);
       },
+      because: (s, args, ctx) => (youngOf(s, args.which, ctx) ? 'there was no room for it in your mind' : childless(ctx)),
       act(s, args, ctx) {
         const y = youngOf(s, args.which, ctx)!;
         const parent = parentOf(ctx.mind!.life, y)!;
@@ -175,6 +176,7 @@ export const children: Twist<Children> = {
         options: (s, forHabit) => (forHabit ? [{ value: '@it', say: 'the child' }] : s.young.filter((y) => y.born >= 0).map((y) => ({ value: `h${y.parent}`, say: 'the child' }))),
       }],
       can: (s, args, ctx) => !!youngOf(s, args.which, ctx),
+      because: (_, __, ctx) => childless(ctx),
       act(s, args, ctx) {
         const y = youngOf(s, args.which, ctx)!;
         answered(s, y);
@@ -187,6 +189,7 @@ export const children: Twist<Children> = {
       say: 'have the parent of {which} back',
       slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [] : Object.keys(s.after).map((id) => ({ value: `h${id}`, say: 'it' }))) }],
       can: (_, args, ctx) => !!grown(args.which, ctx),
+      because: () => 'its parent was not there any more, or there was no room for it',
       act(s, args, ctx) {
         const { child, parent } = grown(args.which, ctx)!;
         for (const list of [s.lines, s.names, s.after]) delete list[child.id];
@@ -229,6 +232,7 @@ const idOf = (which = '', ctx: Ctx) => {
   const about = which === '@it' ? ctx.subject : which;
   return /^h\d/.test(about) ? Number(about.slice(1)) : -1;
 };
+const childless = (ctx: Ctx): string => (/^h\d/.test(ctx.subject) ? 'the child was not there any more' : 'it was not about a child');
 const youngOf = (s: Children, which: string | undefined, ctx: Ctx) => s.young.find((y) => y.parent === idOf(which, ctx) && y.born >= 0 && parentOf(ctx.mind!.life, y));
 
 /** A child that has the place of its parent, and room for the parent to have it back. */

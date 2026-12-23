@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { nameOf } from '../src/core/habits.ts';
-import type { Args, Life } from '../src/core/types.ts';
+import type { Args, Ctx, Life } from '../src/core/types.ts';
 import { causeOf } from '../src/pastimes/skirmish/cause.ts';
 import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
 import { against, clanOf, lastOf, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
@@ -558,4 +558,12 @@ test('those who have only come to look are never the ones who stand as ours do',
   const next = pass(life, 2);
   expect(of(next).look).toBe(true);
   expect(of(next).banner).not.toBe('match');
+});
+
+test('an order that changes nothing says so, and a second half that nobody has is not said to be there', () => {
+  const life = raid(game.begin(1));
+  const s = of(life);
+  const why = (what: string) => pastimes.find((p) => p.id === 'skirmish')!.deeds.tell!.because!(s, { who: 's0', what }, Object.create(game.look(life, 'skirmish'), { habit: { value: 1 }, now: { value: life.now + 1000 } }) as Ctx);
+  expect(why(`do:${s.line[0]!.order.do}`)).toBe(`${s.people[0]!.name} had been told that already`);
+  expect(why('if2:none')).toBe(`${s.people[0]!.name} had been told no second half`);
 });

@@ -3,7 +3,7 @@ import type { Game, Witness } from '../core/game.ts';
 import { isLeave } from '../core/habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, SlotSpec, Tale } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
-import { capital, sayDo, sayValue } from './words.ts';
+import { capital, sayDo } from './words.ts';
 
 /** What a tale has to be worth to say why something did no good: a match that is struck says so every time. */
 const REASON = 3;
@@ -28,10 +28,13 @@ function instead(game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { 
 
 const missing = (value: string, options: readonly { value: string }[]) => plain(value) && options.length > 0 && !options.some((o) => o.value === value);
 
-/** What is said when nothing is known but that it could not be done. */
-export const NOTHING = 'There was nothing to do it to just then.';
+/** What was in the way of a deed at this moment, in the words of its pastime. */
+const because = (game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): string => {
+  const say = game.pastimes.get(p)!.deeds[key]!.because?.(s, args, ctx);
+  return say ? `, because ${say}` : '';
+};
 /** What kept a deed from being done, at the moment it was asked for. */
-export function sayStuck(game: Game, life: Life, card: DoCard, s: unknown, ctx: Ctx): string {
+export function sayStuck(game: Game, card: DoCard, s: unknown, ctx: Ctx): string {
   if (isLeave(card)) return 'Somebody was there.';
   const spec = game.pastimes.get(card.p);
   const deed = spec?.deeds[card.key];
@@ -41,24 +44,20 @@ export function sayStuck(game: Game, life: Life, card: DoCard, s: unknown, ctx: 
   if (gone && !other) return 'What it goes on about was not there.';
   if (other) {
     const was = other.slot.options(s, true).find((o) => o.value === card.args[other.slot.name])?.say;
-    return `${was ? `${quote(was)} would not do just then.` : 'What it goes on about was not there.'}${other.say ? ` ${quote(other.say)} would have.` : ''}`;
+    return `${was ? `${quote(was)} would not do just then${because(game, card, s, ctx)}.` : 'What it goes on about was not there.'}${other.say ? ` ${quote(other.say)} would have.` : ''}`;
   }
-  const about = (deed.about ?? []).filter((k) => `sense:${card.p}.${k}` in life.firsts).slice(0, 3)
-    .map((k) => `${spec.senses[k]!.say} was ${sayValue(game, { p: card.p, key: k, op: 'is', v: spec.senses[k]!.read(s, ctx) })}`);
-  return about.length > 0 ? `There was no doing it: ${about.length > 1 ? `${about.slice(0, -1).join(', ')} and ${about.at(-1)}` : about[0]}.` : NOTHING;
+  return `It could not be done${because(game, card, s, ctx) || ' just then'}.`;
 }
 
 /** Listens while a life is lived, and remembers what kept each habit from doing any good. */
 export class Reasons implements Pick<Witness, 'tale' | 'stuck'> {
   readonly #game: Game;
-  readonly #life: () => Life;
   #tales: Tale[] = [];
   readonly #last = new Map<number, { at: number; say: string }[]>();
   /** For each card, and for what was done in vain apart from what could not be done, how often each kind of reason came up, and what it was the last time. */
   readonly #often = new Map<string, Map<string, { n: number; say: string }>>();
-  constructor(game: Game, life: () => Life) {
+  constructor(game: Game) {
     this.#game = game;
-    this.#life = life;
   }
 
   tale(t: Tale): void {
@@ -69,11 +68,11 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck'> {
 
   stuck(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void {
     const tale = tried ? this.#tales.findLast((t) => t.at === ctx.now && t.h === h.id && t.card === card && (t.w >= REASON || this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad)) : undefined;
-    const say = tale ? sayTale(tale, this.#game.pastimes) : tried ? 'It was done, and nothing came of it.' : sayStuck(this.#game, this.#life(), h.dos[card - h.ifs.length - 1]!, s, ctx);
+    const say = tale ? sayTale(tale, this.#game.pastimes) : tried ? 'It was done, and nothing came of it.' : sayStuck(this.#game, h.dos[card - h.ifs.length - 1]!, s, ctx);
     const last = this.#last.get(h.id) ?? [];
     this.#last.set(h.id, [...last.filter((x) => x.at !== ctx.now), { at: ctx.now, say }].slice(-LAST));
-    // Tales of one kind differ in whom they name, and are the same reason.
-    const kind = tale ? tale.kind : say;
+    // What differs only in whom it names is the same reason.
+    const kind = tale ? tale.kind : say.replace(/(?<!\p{L})\p{Lu}\p{Ll}+/gu, '');
     const of = `${h.id} ${card} ${tried}`;
     const often = this.#often.get(of) ?? new Map<string, { n: number; say: string }>();
     often.set(kind, { n: (often.get(kind)?.n ?? 0) + 1, say });
@@ -122,7 +121,7 @@ export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
     // Whom it would find is known only once it is called. What it names itself is known now.
     if (!deed.slots || s === undefined || !Object.values(card.args).every(plain)) continue;
     const ctx = Object.create(game.look(life, card.p), { habit: { value: life.nextHabit } }) as Ctx;
-    if (!deed.can(s, card.args, ctx)) return `As things stand it could not do anything: “${sayDo(game, card, s)}” is not to be done now, or is so already.`;
+    if (!deed.can(s, card.args, ctx)) return `Asked at this moment it could not have done anything: “${sayDo(game, card, s)}” would not do${because(game, card, s, ctx) || ' just now'}.`;
   }
   return '';
 }

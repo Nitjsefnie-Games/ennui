@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { guess } from '../src/core/habits.ts';
-import type { Args, Life, Pastime } from '../src/core/types.ts';
+import type { Args, Ctx, Life, Pastime } from '../src/core/types.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
 import { harms, meanings, misses, outcome, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
 import { bad, retold, sayLaw, statute, type Statute } from '../src/pastimes/statute/rules.ts';
@@ -278,4 +278,12 @@ test('a law that is kept is there when the next life opens the board, with every
   statute.memories!.take(next, JSON.parse(JSON.stringify(memory)), ctx);
   expect(next.laws.map(sayLaw)).toContain(memory!.say);
   expect(next.amends.length).toBeGreaterThan(0);
+});
+
+test('a word that cannot be made to mean another says why not', () => {
+  const life = lived(1, 600);
+  const ctx = Object.create(game.look(life, 'statute'), { habit: { value: 1 } }) as Ctx;
+  const why = (what: string, as: string) => statute.deeds.count!.because!(of(life), { what, as }, ctx);
+  expect(why('act:take', 'thing:goose')).toBe('the one could never count as the other');
+  expect(why('thing:goose', 'thing:goose')).toBe('that was how it counted already');
 });

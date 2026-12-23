@@ -169,6 +169,7 @@ export const past: Twist<Past> = {
         const h = chosen(s, args.which, ctx);
         return !!h && fits(ctx.mind!.life, h);
       },
+      because: (s) => (s.crowd.length > 0 ? 'there was no room for it in your mind' : 'nobody had come'),
       act(s, args, ctx) {
         const h = chosen(s, args.which, ctx)!;
         const who = called(h, ctx);
@@ -182,15 +183,18 @@ export const past: Twist<Past> = {
     },
     in: {
       say: 'let it in', answers: 'knock', light: true, can: (s, _, ctx) => !!s.door && fits(ctx.mind!.life, s.door.draft),
+      because: (s) => (s.door ? 'there was no room for it in your mind' : 'nobody was at the door'),
       act: (s, _, ctx) => (enter(s, s.door!, ctx), true),
     },
     other: {
       say: 'let the other one in', light: true, can: (s, _, ctx) => !!s.other && fits(ctx.mind!.life, s.other.draft),
+      because: (s) => (s.other ? 'there was no room for it in your mind' : 'there was no other one at the door'),
       act: (s, _, ctx) => (enter(s, s.other!, ctx), true),
     },
     swap: {
       say: 'give it the place it asks for', light: true,
       can: (s, _, ctx) => !!s.door?.instead && ctx.mind!.life.habits.some((h) => h.id === s.door!.instead && h.on),
+      because: (s) => (!s.door ? 'nobody was at the door' : s.door.instead ? 'the one whose place it wanted was gone' : 'it did not ask for anybody’s place'),
       act(s, _, ctx) {
         const { draft, instead } = s.door!;
         const old = ctx.mind!.life.habits.find((h) => h.id === instead)!;
@@ -204,6 +208,7 @@ export const past: Twist<Past> = {
     },
     away: {
       say: 'send it away', answers: 'knock', light: true, can: (s) => !!s.door,
+      because: () => 'nobody was at the door',
       act(s, _, ctx) {
         const { id, draft } = s.door!;
         const again = s.sent.includes(id);

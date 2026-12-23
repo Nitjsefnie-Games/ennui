@@ -88,6 +88,7 @@ export const echo: Twist<Echo> = {
     still: {
       say: 'hold your hand still', answers: 'echo', light: true,
       can: (s) => s.done > 0 && s.due.length > 0,
+      because: () => 'your hand was not about to do anything',
       act(s, _, ctx) {
         s.due.shift();
         s.warned = false;

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, describe } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Input, Life } from '../src/core/types.ts';
+import type { Ctx, Input, Life } from '../src/core/types.ts';
 import { mix } from '../src/core/rand.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -11,6 +11,7 @@ import { twists } from '../src/twists/index.ts';
 /** What every pastime owes the rest of the game. A new pastime is covered by being in the registry. */
 
 const DAY = 86_400;
+const game = createGame(pastimes, twists);
 
 /** Whole numbers, strings, booleans and plain containers only: anything else is lost or rounded by a save. */
 function plain(value: unknown, path = 's'): string[] {
@@ -88,12 +89,50 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     for (const deed of Object.values(spec.deeds)) if (deed.answers) expect(spec.signals).toHaveProperty(deed.answers);
   });
 
+  test('whatever a habit could not do just then has a reason, in words', () => {
+    let { life } = fidget(7, 60);
+    for (let i = 0; i < 8; i++) {
+      const s = life.pastimes[spec.id]!.s;
+      for (const { subject } of [{ subject: '' }, ...life.heard]) {
+        const ctx = Object.create(game.look(life, spec.id), { habit: { value: 1 }, subject: { value: subject } }) as Ctx;
+        for (const [key, deed] of Object.entries(spec.deeds)) {
+          if (deed.handOnly) continue;
+          const ways = (deed.slots ?? []).reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(s, true).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
+          for (const args of ways) if (!deed.can(s, args, ctx)) {
+            const why = deed.because!(s, args, ctx);
+            expect(why, `${key} ${JSON.stringify(args)}`).toMatch(/^.{8,}[^.]$/);
+            expect(why, `${key} ${JSON.stringify(args)}`).not.toMatch(/undefined|@/);
+          }
+        }
+      }
+      life = game.step(life, { do: 'pass', to: life.now + 600 });
+    }
+  });
+
   test('what a new habit begins with can be chosen', () => {
     const { s } = game.begin(1).pastimes[spec.id]!;
     for (const deed of Object.values(spec.deeds)) for (const signal of [undefined, ...Object.keys(spec.signals)])
       for (const [slot, value] of Object.entries(deed.starts?.(signal) ?? {}))
         expect(deed.slots!.find((x) => x.name === slot)!.options(s, true).map((o) => o.value), `${signal} ${slot}`).toContain(value);
   });
+});
+
+test('a habit that was called about nobody is told so, and not that somebody has gone', () => {
+  const life = game.begin(4, pastimes.map((p) => p.id));
+  const why = (p: string, key: string, args: Record<string, string>, subject = '') => {
+    const spec = game.pastimes.get(p)!;
+    const ctx = Object.create(game.look(life, p), { habit: { value: 1 }, subject: { value: subject }, folded: { value: false } }) as Ctx;
+    return spec.deeds[key]!.because!(life.pastimes[p]?.s ?? spec.begin(ctx), args, ctx);
+  };
+  expect(why('hamlet', 'put', { who: '@it', to: '@wish' })).toBe('it was not about anybody there');
+  expect(why('hamlet', 'put', { who: '@it', to: '@wish' }, 'p999')).toBe('they were not there any more');
+  expect(why('bazaar', 'wave', { who: '@it' })).toBe('it was not about anybody at the table');
+  expect(why('statute', 'forbid', { what: '@it', over: 'room' })).toBe('it was not about anything that anybody had done');
+});
+
+test('every deed that a habit can do says what was in the way of it', () => {
+  for (const { id, deeds } of [...pastimes, ...twists])
+    for (const [key, deed] of Object.entries(deeds)) if (!deed.handOnly) expect(deed.because, `${id}.${key}`).toBeDefined();
 });
 
 test('the rules read no clock and throw no dice of their own', () => {
