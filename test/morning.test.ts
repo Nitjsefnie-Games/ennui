@@ -282,6 +282,12 @@ test('what was changed is held against the night that was kept as well, and so i
   const most = costOf(session, book);
   expect(most?.ready ?? true).toBe(true);
   if (most) expect(most.kept!.by).toBe(gain(then(habits), then(habits.filter((x) => x.id !== most.x.id))));
+  // Nothing is said any more of a night that has been let go of.
+  const { by } = book.together!.now;
+  session.letGo();
+  const after = weighed(session);
+  expect([after.together!.now.by, after.together!.kept, after.tried!.each.some((x) => x.kept)]).toEqual([by, undefined, false]);
+  expect(costOf(session, after)?.kept).toBeUndefined();
 });
 
 test('what a change comes to is one sentence, a line for each night, and where they disagree it says so', () => {
