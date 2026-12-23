@@ -122,13 +122,17 @@ export function family(game: Game, session: Session) {
     (box.querySelector('button') ?? box).focus();
   };
   let told = all.length === 0;
+  let elsewhere = false;
   return {
     el, ways: all,
+    /** The morning has spoken of this one already. */
+    without(id: number) { left.add(id); elsewhere = true; },
     /** Everything is said at once: what has been read does not change under a finger. */
     tell(book: Book) {
       if (told || !all.every((r) => { const way = book.ways.get(keyOf(r)); return !!way; })) return;
       told = true;
       const first = firstOf(book);
+      if (!first && elsewhere) return void (el.hidden = true);
       if (!first) return say('Somebody lay awake, and it came to the same.', false);
       // Two nights are drawn on a page that can be seen.
       el.addEventListener('toggle', () => { if (el.open && box.childElementCount === 0) show(book); });

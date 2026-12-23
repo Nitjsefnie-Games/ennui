@@ -123,6 +123,8 @@ function held(was: Night, night: Night, about: Habit | string): OtherNight {
 
 /** What is worked out of an absence beside what was asked of each habit. */
 export interface Also {
+  /** What comes before all of it, as soon as the absence is known. */
+  first?: (book: Book) => Generator<void, void>;
   /** Other ways to have gone about it, in each of which one habit has other cards. */
   ways?: readonly Way[];
   /** What came of all that the player had changed before it, and of what a hand had arranged, and then this. */
@@ -130,8 +132,19 @@ export interface Also {
   /** Milliseconds of each frame. */
   budget?: number;
 }
+/** The absence again with one habit done another way, and what most nights are like that. */
+export function* goAnotherWay(game: Game, session: Session, book: Book, way: Way): Generator<void, void> {
+  const left = session.left!;
+  if (book.ways.has(keyOf(way))) return;
+  const old = left.habits.find((x) => x.id === way.h.id)!;
+  const habits = written(left.habits, { ...fresh({ ...old, ifs: way.ifs, dos: way.dos }, old.id, left.now), on: old.on }, old);
+  const [night] = (yield* nightsOf(game, left, book.was!.to, [habits], book.was)) as [Night];
+  const [life, { habits: now }] = [tonight(game, session), session.life];
+  const odds = yield* oddsBetween(game, nightAhead(session), { life, habits: now }, { life, habits: withDraft(session.life, { ...way.h, ifs: way.ifs, dos: way.dos }) });
+  book.ways.set(keyOf(way), { h: way.h, habits, night, worth: { ...held(book.was!, night, way.h), odds } });
+}
 /** Lives the last absence again, a little in each frame for as long as `alive`. `then` hears each time something is known. */
-export function goThrough(game: Game, session: Session, alive: () => boolean, then: (book: Book) => void, { ways = [], tried, budget = BUDGET }: Also = {}): Book | undefined {
+export function goThrough(game: Game, session: Session, alive: () => boolean, then: (book: Book) => void, { first, ways = [], tried, budget = BUDGET }: Also = {}): Book | undefined {
   const [left, night] = [session.left, session.night()];
   if (!left || !night) return undefined;
   const book: Book = books.get(left) ?? { habits: left.habits, why: new Reasons(game), asked: new Map(), ways: new Map(), unhanded: new Map() };
@@ -148,13 +161,9 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
     }
     then(book);
     const was = book.was!;
+    if (first) yield* first(book);
     for (const way of ways) if (!book.ways.has(keyOf(way))) {
-      const old = left.habits.find((x) => x.id === way.h.id)!;
-      const habits = written(left.habits, { ...fresh({ ...old, ifs: way.ifs, dos: way.dos }, old.id, left.now), on: old.on }, old);
-      const other = yield* live(habits);
-      const [life, { habits: now }] = [tonight(game, session), session.life];
-      const odds = yield* oddsBetween(game, nightAhead(session), { life, habits: now }, { life, habits: withDraft(session.life, { ...way.h, ifs: way.ifs, dos: way.dos }) });
-      book.ways.set(keyOf(way), { h: way.h, habits, night: other, worth: { ...held(was, other, way.h), odds } });
+      yield* goAnotherWay(game, session, book, way);
       then(book);
     }
     if (!tried) return;

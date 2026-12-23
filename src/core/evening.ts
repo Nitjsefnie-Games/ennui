@@ -111,7 +111,7 @@ export function latest(habits: readonly Habit[], evening: Evening, ids: readonly
 /** An absence that is as long as this can be a night, but for whoever has just slept for hours. */
 const SHORT = 600;
 /** One that is as long as this is a night for anybody. */
-const LONG = 7200;
+export const LONG = 7200;
 /** Of so many absences the longest says how long a night is. */
 const FEW = 3;
 /** The absences of a life, for as long as somebody is there: the last story that is over is one, and every other one before it. */

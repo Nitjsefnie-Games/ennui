@@ -36,6 +36,8 @@ import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { LARGE, nextOf, Standing } from './large.ts';
 import { lateFold } from './late.ts';
+import { bestFor, sayAnswer, type Answer } from './answer.ts';
+import { between, handIn, headsOf, sayHand, sayHeads } from './heads.ts';
 import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
 import { morning, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
@@ -45,7 +47,7 @@ import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
-import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
+import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { crossed, inFrames, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
@@ -1174,26 +1176,54 @@ const whatLeads = (night: Story) => ({ news: forGood(game.pastimes, session.life
 /** The name of a place before what is said of it, and the way there. */
 const placed = (p: string) => h('small', { class: 'of' }, wayTo(p, game.pastimes.get(p)!.name), ': ');
 
-/** Behind each of the first things of a morning: the habit, what was in its way, and the card on which something can be done about it. */
-function doing(m: Outcome, night: Story, back: () => void, way: 'worst' | 'best', wait: (x: Habit, card: number, tell: (say: string) => void) => void): (HTMLElement | false)[] {
+/** Whose doing the best of a morning was: the habit, and all of those that were changed for the same. */
+function doers(m: Outcome, back: () => void): HTMLElement {
   const { life } = session;
-  if (!m.h) return [];
   const now = life.habits.find((x) => x.id === m.h!.id);
-  const name = `“${now ? nameIn(game, life, now) : m.h.name}”`;
-  if (way === 'best') {
-    const say = quoted(sayDoer(name, m));
-    const all = [m.h, ...m.with].flatMap((x) => life.habits.find((y) => y.id === x.id) ?? []);
-    return [all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say)), h('ul', {}, ...all.map((x) => h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back))))))
-      : h('p', {}, now ? h('span', {}, wayIn(name, () => edit(now, -1, back, back)), say.slice(name.length)) : say)];
-  }
-  if (m.vain === undefined) return [m.line ? tellBehind(m.line.t, night, back, back) : now ? behind(now, 0, `${name} ${sayShare(m)}:`, back, back) : false];
-  const said = h('p', {}, quoted(sayVainly(name, m)));
-  if (!now || now.made >= night.to || m.card === undefined) return [said, !!now && now.made >= night.to && h('p', { class: 'note' }, 'You have done something about it since.')];
-  const reason = lateFold('What was in its way is not known yet.', 'reason two');
-  const card = now.dos[m.card - now.ifs.length - 1] && m.card;
-  if (card) wait(now, card, reason.tell);
-  return [said, behind(now, m.card, card ? '' : 'This card held it back:', back, back, card ? reason.el : undefined)];
+  const name = `“${now ? nameIn(game, life, now) : m.h!.name}”`;
+  const say = quoted(sayDoer(name, m));
+  const all = [m.h!, ...m.with].flatMap((x) => life.habits.find((y) => y.id === x.id) ?? []);
+  return all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say)), h('ul', {}, ...all.map((x) => h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back))))))
+    : h('p', {}, now ? h('span', {}, wayIn(name, () => edit(now, -1, back, back)), say.slice(name.length)) : say);
 }
+/** Whose doing the worst of it was, and the best there is to do about it, which takes a moment to find: `ask` is given the habit, and what it tells goes where there is room for it from the beginning. */
+function blamed(m: Outcome, night: Story, back: () => void): { who: (string | HTMLElement)[]; els: HTMLElement[]; wait?: { h: Habit; card: number; tell(say: string): void } | undefined; ask?: { h: Habit; tell(answer: Answer): void } } {
+  const { life } = session;
+  const [t, id] = [m.line?.t, m.line?.t.h ?? m.h?.id];
+  const x = life.habits.find((y) => y.id === id);
+  if (!x) return { who: ['Behind it was a habit you have since forgotten.'], els: [] };
+  const card = t?.card ?? m.card ?? 0;
+  const deed = x.dos[card - x.ifs.length - 1];
+  const name = `“${nameIn(game, life, x)}”`;
+  const since = !x.on || x.made >= night.to;
+  const holds = !since && card > 0 && card <= x.ifs.length ? `${capital(sayCard(game, life, x, card))}` : '';
+  const say = quoted(m.vain !== undefined ? sayVainly(name, m) : !t ? `${name} ${sayShare(m)}.` : `${name} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : 'had this to do with it.'}`);
+  const who = [wayIn(name, () => edit(x, card, back, back)), `${say.slice(name.length)}${since ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}`];
+  if (since) return { who, els: [] };
+  const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
+  const wait = reason && { h: x, card, tell: reason.tell };
+  // Nobody can change what they do not notice.
+  if (x.nature) return { who, els: reason ? [reason.el] : [], wait };
+  const [text, does] = [h('span', {}, 'You look for what would have helped.'), h('small', {})];
+  const words = h('span', { role: 'status' }, text, ' ', does);
+  let go = () => {};
+  const key = h('button', { class: 'card do answer', disabled: true, onclick: () => go() }, words);
+  const sends = (input: Input) => () => { session.send(input); refresh(); back(); };
+  return { who, els: [...(reason ? [reason.el] : []), key], wait, ask: { h: x, tell(answer) {
+    const say = quoted(sayAnswer(game, life, x, answer, m.vain !== undefined));
+    const { word, way } = answer;
+    const which = `h${x.id}`;
+    [does.textContent, go] = word === 'child' && game.offers(life, (p, k) => p === 'children' && k === 'let').some((o) => o.args.which === which) ? ['let it have its way', sends({ do: 'deed', p: 'children', key: 'let', args: { which } })]
+      : word === 'change' ? ['try it like that', () => edit(x, way!.at, back, back, undefined, undefined, way!.draft)]
+      : word === 'rest' || (m.vain !== undefined && answer.worth.idle) ? ['let it rest', sends({ do: 'rest', id: x.id, on: false })] : ['rewrite it', () => edit(x, card, back, back)];
+    text.textContent = cutTo(say, (some) => { text.textContent = some; return words.scrollHeight <= words.clientHeight + 1; });
+    key.setAttribute('aria-label', `${say} ${does.textContent}`);
+    // What has only just come under a finger is not what it meant to press.
+    setTimeout(() => { key.disabled = false; }, UNSEEN);
+  } } };
+}
+/** Milliseconds for which nobody can have read what they press. */
+const UNSEEN = 700;
 
 /** `but` has been told already, and `more` is told with it. `lacks` is what places do without at this moment. */
 function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], more: readonly (HTMLElement | false)[] = [], lacks: readonly { p: string; say: string }[] = []): HTMLElement {
@@ -1202,29 +1232,32 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
-  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back));
   /** What is there for the first time and stays, and what came of something that a hand had paid for or promised. */
   const { news, became: paid } = story === night ? whatLeads(story) : { news: [], became: [] };
-  const became = [...paid, ...(mine ? tidings(game, session, Math.max(0, FEW - news.length - paid.length)) : [])];
-  const first = mine ? foremost(game, session, [...news, ...became.map(({ p }) => ({ p, kind: '' }))]) : undefined;
+  const became = [...paid, ...(story === night ? tidings(game, session, news.length + paid.length > 0 ? 0 : 1) : [])];
+  const first = story === night ? foremost(game, session, [...news, ...became.map(({ p }) => ({ p, kind: '' }))]) : undefined;
   // What a place lacks now goes before what is over, but for what somebody had been promised.
   const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
   const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
-  const reasons: { h: Habit; card: number; tell(say: string): void }[] = [];
+  const blame = worst && blamed(worst, story, back);
+  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), blame?.ask?.h.id);
+  const reasons: { h: Habit; card: number; tell(say: string): void }[] = blame?.wait ? [blame.wait] : [];
   const why = (x: Habit, card: number, tell: (say: string) => void) => { reasons.push({ h: x, card, tell }); };
   const met = new Set<string>();
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   /** One of the first things of a morning, with its place before it. */
-  const outcome = (title: string, m: Outcome, way: 'worst' | 'best', before: readonly HTMLElement[] = [], after: readonly HTMLElement[] = []) => h('section', { class: `foremost ${way}` }, h('h3', {}, `${title}: `, wayTo(m.p, game.pastimes.get(m.p)!.name)), ...before,
-    (m.line || m.say) && h('p', {}, m.line ? tellers.say(m.line, sayHere(m.line.t, met)) : m.say), ...doing(m, story, back, way, why), ...after);
+  const outcome = (title: string, m: Outcome, way: 'worst' | 'best', who: readonly (string | HTMLElement)[], whose: readonly HTMLElement[], before: readonly HTMLElement[] = [], after: readonly HTMLElement[] = []) => h('section', { class: `foremost ${way}` }, h('h3', {}, `${title}: `, wayTo(m.p, game.pastimes.get(m.p)!.name)), ...before,
+    h('p', {}, m.line ? tellers.say(m.line, sayHere(m.line.t, met)) : m.say, ' ', ...who), ...whose, ...after);
   const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
-    worst ? outcome('What went most wrong', worst, 'worst', lacking(true), lacking(false)) : lacks.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking(false)),
-    best && outcome('What went best', best, 'best'),
+    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, blame!.els, lacking(true), lacking(false)) : lacks.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking(false)),
+    best && outcome('What went best', best, 'best', [], [doers(best, back)]),
   ];
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
   const firsts = mine ? all.lines.filter((x) => x.first && ![worst, best].some((m) => m?.kinds.includes(`${x.t.p}.${x.t.kind}`))).slice(0, 1) : [];
-  const sentences = (first?.sentences ?? []).slice(0, Math.max(1, FEW + 1 - news.length - became.length - firsts.length));
+  const sentences = first?.sentences ?? [];
+  const room = Math.max(0, FEW - news.length - became.length - firsts.length);
+  const toFriends = (all: readonly Tale[]) => all.map((t) => h('p', { class: 'became' }, placed(t.p), sayHere(t, met)));
   const isTold = ({ t }: { t: Tale }) => [...news, ...sentences, ...firsts.map((x) => x.t), ...[worst, best].flatMap((m) => m?.line?.t ?? [])].some((x) => x.p === t.p && x.kind === t.kind);
   const others = all.lines.filter((x) => !isTold(x));
   const rest = all.rest.filter((x) => !isTold(x));
@@ -1265,28 +1298,52 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // Where there is nothing to begin with, as on a first morning, the story is told at once.
   const plainly = !worst && !best && lacks.length === 0;
   const said = !!mine.deeds || !!most || !!finest;
+  // How many there are of those whom somebody looks after is what they want to know first, and whatever else went best can wait then, unless it is of the evening.
+  const heads = headsOf(game, session);
+  const doing = h('p', {});
+  const range = heads && lateFold('You count them through the night once more.', 'finest two', doing);
+  const count = heads && h('section', { class: 'foremost' }, h('p', {}, wayTo(heads.p, game.pastimes.get(heads.p)!.name), sayHeads(heads)), range!.el);
+  const later = !!heads && !best?.did;
+  const soon = function* (book: Book): Generator<void, void> {
+    const how = heads && between(game, heads, book);
+    if (how) range!.tell(how, false);
+    if (blame?.ask) {
+      const answer = yield* bestFor(game, session, book, blame.ask.h, worst!.kinds);
+      blame.ask.tell(answer);
+      if (answer.word !== 'leave') mine.answered();
+      if (answer.word === 'child') kin.without(blame.ask.h.id);
+    }
+    yield* mine.judge();
+    const hand = heads && (yield* handIn(game, session, heads, book));
+    if (!hand) return;
+    const [now, name] = [session.life.habits.find((x) => x.id === hand.h.id), `“${nameIn(game, session.life, hand.h)}”`];
+    const say = `${how} ${sayHand(name, hand)}`;
+    const at = say.indexOf(name);
+    doing.append(say.slice(0, at), now ? wayIn(name, () => edit(now, -1, back, back)) : name, '. So it is on other nights that begin like that one.');
+    range!.tell(say, true);
+  };
   const page = h('div', { class: 'first-things' },
-    most || mine.count, finest || mine.finest,
-    mine.deeds, (mine.deeds || (!finest && mine.finest)) && numbers(),
+    count, most || (!count && mine.count), !later && (finest || mine.finest),
+    mine.deeds, (mine.deeds || (!later && !finest && mine.finest)) && numbers(),
     ...(plainly ? linesOf() : []),
     // What belongs together is read in one go.
     ...news.map((t, i) => (i > 0 && news[i - 1]!.p === t.p ? '' : h('article', { class: 'for-good' }, h('p', {}, placed(t.p), news.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' ')), ...news.slice(i).filter((x) => x.p === t.p && x.h > 0).map(told)))),
     ...became.flatMap((x, i) => (became.findIndex((y) => y.p === x.p) < i ? [] : [h('p', { class: 'became' }, placed(x.p), became.filter((y) => y.p === x.p).map((y) => y.say).join(' '))])),
     ...firsts.map((x) => h('details', { class: 'brief' }, h('summary', {}, h('span', {}, placed(x.t.p), tellers.say(x, sayHere(x.t, met)))), told(x.t))),
-    ...sentences.map((t) => h('p', { class: 'became' }, placed(t.p), sayHere(t, met))),
+    ...toFriends(sentences.slice(0, room)),
     !said && news.length + became.length + sentences.length + lines.length === 0 && h('p', {}, rest.length > 0 ? 'What happened has been told before, and the rest was not much.' : 'Nothing happened. It took its time about it.'),
     bill && session.used * 2 >= session.left!.ennui && bill.el,
     ...more,
     h('details', { class: 'the-rest' }, h('summary', {}, 'All else of the night'),
-      ...(plainly ? [] : linesOf()), howItStands(story),
+      ...toFriends(sentences.slice(room)), later && (finest || mine.finest), ...(plainly ? [] : linesOf()), howItStands(story),
       // What does harm is named before anything that nobody has done.
-      most && mine.count, hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
+      (most || count) && mine.count, hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
       ...tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: [...(worst?.h ? [worst.h.id] : []), ...lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h)], back, why }),
       each, !unnamed() && end),
     // Who it is that tells all this is asked by whoever has read to the end.
     unnamed() && end,
     h('div', { class: 'row' }, canLookBack(session) && h('button', { onclick: () => showAgain(back) }, 'Go through it again'), keepKey(session)));
-  const book = goThrough(game, session, () => each.isConnected, hear, { ways: kin.ways, tried: after() });
+  const book = goThrough(game, session, () => each.isConnected, hear, { first: soon, ways: kin.ways, tried: after() });
   if (book) hear(book);
   return page;
 }
