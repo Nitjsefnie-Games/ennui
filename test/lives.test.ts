@@ -482,6 +482,28 @@ test('what is written before it happens does happen, unless somebody does someth
   expect(right).toBeGreaterThan(crossed);
 });
 
+test('what is written before it happens is known again when it does, also by whoever has gone and come back in between and hears it in other words', () => {
+  let life = pass(under(['foretold'], game.keepable(old).filter((k) => k.kind === 'habit').slice(0, 3)), 60);
+  let came = 0;
+  for (let i = 0; i < 200; i++) {
+    const { written, crossed } = state<Foretold>(life, 'foretold');
+    const [due, other] = written.toSorted((a, b) => a.at - b.at);
+    if (!due) {
+      life = pass(life, 5);
+      continue;
+    }
+    let happened = false;
+    life = game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: due.at + 1, here: true }, {
+      call: () => {},
+      tale: (t) => { happened ||= t.at === due.at && t.p === due.p && t.kind === due.kind; },
+    });
+    if (!happened || other?.at === due.at) continue;
+    came += 1;
+    expect(state<Foretold>(life, 'foretold').crossed, due.text).toBe(crossed);
+  }
+  expect(came).toBeGreaterThan(5);
+});
+
 /** A life under these rules in which nothing but these habits has been written, with room for them and every word on them known. */
 function writes(rules: string, drafts: HabitDraft[]): Life {
   let life = under(rules.split(' '));

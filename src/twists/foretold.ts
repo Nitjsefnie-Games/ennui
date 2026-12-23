@@ -1,3 +1,4 @@
+import { sayTale } from '../core/chronicle.ts';
 import type { Ctx, Option, Tale, Twist } from '../core/types.ts';
 
 /** The Chronicle is written before the events. It says what will happen if nobody does anything about it. */
@@ -5,8 +6,9 @@ interface Written {
   at: number;
   p: string;
   kind: string;
-  /** The words it is told in, by which it is known again. */
+  /** The words it is told in, by which it is known again, and which of its tellings that is. */
   text: string;
+  way?: number;
   bad: boolean;
   warned: boolean;
 }
@@ -65,9 +67,9 @@ export const foretold: Twist<Foretold> = {
     return Math.max(1, Math.min(next - ctx.now, away ? HOUR : OFTEN));
   },
 
-  told(s, tale, text) {
+  told(s, tale, _, ctx) {
     if (s.written.length === 0) return true;
-    const i = s.written.findIndex((w) => w.p === tale.p && w.kind === tale.kind && w.text === text());
+    const i = s.written.findIndex((w) => w.p === tale.p && w.kind === tale.kind && w.text === sayTale({ ...tale, way: w.way }, ctx.mind!.pastimes));
     if (i < 0) return true;
     s.written.splice(i, 1);
     s.right += 1;
@@ -113,7 +115,7 @@ function look(s: Foretold, ctx: Ctx, seconds: number) {
   const worst = (x: { tale: Tale; bad: boolean }) => (x.bad ? 100 : 0) + x.tale.w;
   for (const { tale, text, bad } of seen.sort((a, b) => worst(b) - worst(a)).slice(0, 2)) {
     if (tale.at - ctx.now < 3) continue;
-    s.written.push({ at: tale.at, p: tale.p, kind: tale.kind, text, bad, warned: false });
+    s.written.push({ at: tale.at, p: tale.p, kind: tale.kind, text, way: tale.way, bad, warned: false });
     const first = ctx.first('rule', 'written');
     ctx.tell(first ? 'first' : 'soon', first ? 12 : bad ? 7 : 4, { text });
   }
