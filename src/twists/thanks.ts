@@ -127,6 +127,7 @@ export const thanks: Twist<Thanks> = {
         const to = meant(s, whom, ctx);
         return to.length > 0 && to.every((id) => (s.owed[id] ?? 0) > 0);
       },
+      because: (_, { whom = '' }, ctx) => (whom === '@it' && !/^h\d/.test(ctx.subject) ? 'it was not about a habit' : whom === '@it' ? 'it had been thanked for everything already' : 'nobody else was waiting to be thanked'),
       act(s, { whom = '' }, ctx) {
         const { habits } = ctx.mind!.life;
         const name = (id: number) => { const h = habits.find((x) => x.id === id); return h ? called(h, ctx) : 'It'; };

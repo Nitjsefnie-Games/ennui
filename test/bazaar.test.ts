@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Life, Pastime } from '../src/core/types.ts';
+import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, easy, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
@@ -408,4 +408,15 @@ test('a card that nobody has had a use for says so, and a habit can change it, b
   // One that answers its own card does not get any further in one go.
   const busy = game.step({ ...life, habits: written('card', '@old').habits }, { do: 'deed', p: 'bazaar', key: 'pin', args: { card: 'any>hen' } });
   expect(busy.firsts).not.toHaveProperty(['failure:mind.knot']);
+});
+
+test('a swap that a habit could not make says what was wanted, or that it has gone out of fashion', () => {
+  const why = (life: Life, give: string, who = '@any') => bazaar.deeds.swap!.because!(at(life), { give, who }, Object.create(game.look(life, 'bazaar'), { habit: { value: 1 } }) as Ctx);
+  expect(why(table(['egg'], stands('hen', 'loud')), 'egg')).toBe('Oda wanted something loud, and not an egg');
+  expect(why(table(['egg'], stands('hen', 'loud')), 'flowers')).toBe('you did not have flowers on the table');
+  expect(why(table(['egg'], stands('hen', 'loud')), 'egg', '@has-wool')).toBe('nobody who stood there had brought wool');
+  const old = (want: Want) => table(['button'], (s) => { stands('hen', want)(s); s.dud = 'button'; });
+  expect(why(old('bright'), 'button')).toBe('nobody wanted a button any more');
+  // They would not have taken it before, either.
+  expect(why(old('loud'), 'button')).toBe('Oda wanted something loud, and not a button');
 });

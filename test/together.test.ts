@@ -126,7 +126,7 @@ test('habits whose pastime has not opened yet are told apart as well', () => {
 test('a habit says why it did no good: in the words of what happened, or by what was so', () => {
   const at = (when: string, key: string): HabitDraft => ({ name: key, when: { p: 'ember', key: when }, ifs: [], dos: [{ p: 'ember', key, args: {} }] });
   const life = add({ ...evening, habits: [] }, at('smoke', 'trim'), at('smoke', 'trim'), at('smoke', 'light'), at('dark', 'feed'), at('dark', 'light'));
-  const why = new Reasons(game, () => life);
+  const why = new Reasons(game);
   const night = live(life, life.habits, why);
   const [, twice, late] = life.habits as [Habit, Habit, Habit];
   // The second of them trims what the first has left, and puts the candle out.
@@ -137,9 +137,9 @@ test('a habit says why it did no good: in the words of what happened, or by what
   // A match can always be struck then, and never before.
   expect(why.mostly(late.id, 1)).toBeUndefined();
   const alone = add({ ...evening, habits: [] }, at('smoke', 'light'), at('dark', 'feed'), at('dark', 'light'));
-  const other = new Reasons(game, () => alone);
+  const other = new Reasons(game);
   live(alone, alone.habits, other);
-  expect(other.mostly(alone.habits[0]!.id, 1)).toMatch(/the candle was lit/);
+  expect(other.mostly(alone.habits[0]!.id, 1)).toBe('It could not be done, because it was burning already.');
 });
 
 test('a card that goes on about something that is gone says so, and one that cannot work is not sold without a word', () => {

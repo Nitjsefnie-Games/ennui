@@ -868,6 +868,23 @@ function match(s: Bazaar, args: Args, ctx: Ctx): { guest: Guest; place: number }
   }
   return undefined;
 }
+/** A name inside a sentence. A few begin with an article. */
+const midway = (name: string): string => name.replace(/^The /, 'the ');
+/** Why nobody who stands there is meant. */
+const notThere = (s: Bazaar, who: string, ctx: Ctx): string => (who === '@it' && said(ctx.subject, 'g') === 0 ? 'it was not about anybody at the table' : s.guests.length === 0 ? 'nobody stood at the table'
+  : who === '@has-' ? 'everybody who stood there had brought something' : who.startsWith('@has-') ? `nobody who stood there had brought ${GOODS[who.slice(5) as Kind]?.say ?? 'that'}` : 'they had gone');
+const lacks = (what: string): string => `you did not have ${GOODS[what as Kind]?.say ?? 'that'} on the table`;
+/** Why nobody gets anything, as `match` goes about it. */
+function mismatch(s: Bazaar, { give = '', who = '' }: Args, ctx: Ctx): string {
+  const there = s.guests.filter((g) => reaches(who, g, ctx));
+  if (there.length === 0) return notThere(s, who, ctx);
+  const things = s.table.flatMap((t, i) => (t && (GIVES[give] ? GIVES[give].ok(s, i) : t.kind === give) ? [t.kind] : []));
+  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : lacks(give);
+  // Somebody would have taken it, had it not gone out of fashion.
+  if (s.dud !== '' && things.includes(s.dud) && there.some((g) => GOODS[s.dud as Kind].is.includes(g.want as Quality))) return `nobody wanted ${GOODS[s.dud].say} any more`;
+  const [one, more] = there;
+  return `${more ? 'none of them wanted' : `${midway(one!.name)} wanted ${sayWant(one!.want)}, and not`} ${GIVES[give] ? 'any of that' : GOODS[give as Kind].say}`;
+}
 export const doubted = (s: Bazaar, what: string) => s.doubt === what && s.n < s.doubted;
 const seated = (s: Bazaar, who: string, ctx: Ctx) =>
   (who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : who === '@any' ? s.sitters : s.sitters.filter((x) => x.id === said(who, 's')))
@@ -1037,6 +1054,7 @@ export const bazaar: Pastime<Bazaar> = {
         ];
       },
       can: (s, args, ctx) => match(s, args, ctx) !== undefined,
+      because: mismatch,
       act(s, args, ctx) {
         const { guest: g, place } = match(s, args, ctx)!;
         const before = s.sitters.map((x) => covered(s, x.wants));
@@ -1079,6 +1097,13 @@ export const bazaar: Pastime<Bazaar> = {
       }],
       fits: (_, args, ctx) => ['who=@any', ...(args.who === ctx.subject ? ['who=@it'] : [])],
       can: (s, args, ctx) => seated(s, args.who ?? '', ctx) !== undefined,
+      because(s, { who }, ctx) {
+        const all = who === '@it' ? s.sitters.filter((x) => x.id === said(ctx.subject, 's')) : s.sitters;
+        const full = all.find((x) => complete(s, x));
+        if (full) return watched(ctx) ? `${midway(full.name)} had only just sat down` : `${midway(full.name)} had something to tell, and was waiting until you were there`;
+        if (who === '@it' && said(ctx.subject, 's') === 0) return 'it was not about anybody who sat there';
+        return all.length > 1 ? 'nobody there could have been given all they came for' : all.length > 0 ? `not all that ${midway(all[0]!.name)} had come for was on the table` : who === '@it' && s.sitters.length > 0 ? 'they had got up and gone' : 'nobody sat there';
+      },
       act(s, args, ctx) {
         const x = seated(s, args.who ?? '', ctx)!;
         const { pays } = errand(x.key);
@@ -1118,6 +1143,7 @@ export const bazaar: Pastime<Bazaar> = {
           : s.guests.map((g) => ({ value: `g${g.id}`, say: g.name }))),
       }],
       can: (s, args, ctx) => (done(s, 'waved') || s.guests.length === STANDING) && s.guests.some((g) => reaches(args.who ?? '', g, ctx)),
+      because: (s, args, ctx) => (s.guests.some((g) => reaches(args.who ?? '', g, ctx)) ? 'there was still room for more of them at the table' : notThere(s, args.who ?? '', ctx)),
       act(s, args, ctx) {
         const g = s.guests.find((x) => reaches(args.who ?? '', x, ctx))!;
         s.past.waved ??= s.seen;
@@ -1139,6 +1165,7 @@ export const bazaar: Pastime<Bazaar> = {
         ] : []),
       }],
       can: (s, args) => done(s, 'home') && stowable(s, args.what ?? '') >= 0,
+      because: (s, { what = '' }) => (!done(s, 'home') ? 'somebody lived under the table' : what !== '@up' ? lacks(what) : s.under ? 'no place on the table was empty' : 'there was nothing under the table'),
       act(s, args, ctx) {
         const place = stowable(s, args.what ?? '');
         const down = s.table[place]?.kind;
@@ -1156,6 +1183,7 @@ export const bazaar: Pastime<Bazaar> = {
       slots: [{ name: 'how', options: (s) => (done(s, 'voice') ? [{ value: 'want', say: 'want' }, { value: 'bring', say: 'bring' }] : []) }, { name: 'what', options: (s) => (done(s, 'voice') ? QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })) : []) }],
       can: (s, args) => done(s, 'voice') && QUALITIES.includes(args.what as Quality) && (args.how === 'bring' || args.how === 'want') && !doubted(s, args.what ?? '')
         && !(s.cries > 0 && s.cry === args.what && s.how === args.how),
+      because: (s, args) => (!done(s, 'voice') ? 'you had no voice for it' : doubted(s, args.what ?? '') ? 'nobody believed that call any more' : 'you were calling that already'),
       act(s, args, ctx) {
         s.cry = args.what as Quality;
         s.how = args.how as Bazaar['how'];
@@ -1170,6 +1198,7 @@ export const bazaar: Pastime<Bazaar> = {
       called: ({ road }) => `the post to ${ROAD_SAY[road as Road] ?? 'nowhere'}`,
       slots: [{ name: 'road', options: (s) => (done(s, 'post') ? s.roads.map((r) => ({ value: r, say: ROAD_SAY[r] })) : []) }],
       can: (s, args) => done(s, 'post') && s.roads.includes(args.road as Road) && s.post !== args.road,
+      because: (s, args) => (!done(s, 'post') ? 'there was no post' : s.post === args.road ? 'the post pointed there already' : 'nobody knew of such a road yet'),
       act(s, args, ctx) {
         s.post = args.road as Road;
         if (s.post === s.shut) ctx.tell('nowhere', 5);
@@ -1180,6 +1209,7 @@ export const bazaar: Pastime<Bazaar> = {
       say: 'leave {what} on the road', light: true, called: ({ what = '' }) => `leave ${GOODS[what as Kind]?.say ?? 'something'} on the road`,
       slots: [{ name: 'what', options: (s, forHabit) => (done(s, 'drop') ? forHabit ? kinds(s) : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
       can: (s, args) => done(s, 'drop') && has(s, args.what as Kind),
+      because: (s, { what = '' }) => (done(s, 'drop') ? lacks(what) : 'you had not thought of the road yet'),
       act(s, args, ctx) {
         const kind = take(s, s.table.findIndex((t) => t?.kind === args.what));
         const road = s.roads[ctx.roll(42, s.roads.length)]!;
@@ -1194,6 +1224,7 @@ export const bazaar: Pastime<Bazaar> = {
       say: 'remind {who} of what they owe', light: true, called: ({ who }) => `remind ${who === '@any' ? 'whoever has owed you longest' : 'somebody'} of what they owe`,
       slots: [{ name: 'who', options: (s, forHabit) => (!done(s, 'book') ? [] : forHabit ? [{ value: '@any', say: 'whoever has owed you longest' }] : debtors(s).map((d) => ({ value: `d${d.id}`, say: d.name }))) }],
       can: (s, args) => done(s, 'book') && debtors(s).some((d) => args.who === '@any' || args.who === `d${d.id}`),
+      because: (s) => (!done(s, 'book') ? 'nobody had written down who owed you' : s.due.some((d) => d.owes !== '') ? 'whoever owed you had set out already' : 'nobody owed you anything'),
       act(s, args) {
         const d = debtors(s).find((x) => args.who === '@any' || args.who === `d${x.id}`)!;
         [d.at, d.pressed] = [s.n + 1, true];
@@ -1223,6 +1254,12 @@ export const bazaar: Pastime<Bazaar> = {
       }],
       fits: (s, args) => (s.over?.card.takes === 'any' || s.over?.card.takes === args.what ? ['what=@card'] : []),
       can: (s, args) => carries(s, args.what ?? '', (i) => kept(s, i)) >= 0,
+      because(s, { what = '' }) {
+        if (!s.over || s.over.told === 'gone' || s.over.step === 0) return 'there was no table across the road';
+        if (s.over.asks) return 'they were waiting over there to hear what was to become of the table';
+        const { takes } = s.over.card;
+        return what !== '@card' ? lacks(what) : takes === 'any' ? 'there was nothing on the table to spare for it' : `their card asked for ${GOODS[takes].say}, and there was none on the table`;
+      },
       act(s, args, ctx) {
         const good = carry(s, ctx, carries(s, args.what ?? '', (i) => kept(s, i)), lacking(s, s.over!.card.gives));
         ready(s, ctx);
@@ -1240,6 +1277,8 @@ export const bazaar: Pastime<Bazaar> = {
       }],
       fits: (s, args, ctx) => Object.keys(PINS).filter((k) => { const c = pins(s, ctx, k); return c && cardKey(c) === args.card; }).map((k) => `card=${k}`),
       can: (s, args, ctx) => pins(s, ctx, args.card ?? '') !== undefined,
+      because: (s, { card = '' }) => (!s.over || s.over.told === 'gone' ? 'there was no card across the road' : s.over.told !== 'stays' ? 'the card across the road was not yours to change' : s.n <= s.over.put ? 'the card there had only just gone up'
+        : card === '@old' && choice(s).length === 0 ? 'there was no other card' : card === '@last' && !s.deals.some((d) => d.got.length > 0) ? 'nothing had been swapped that could go on a card' : 'that card was up already'),
       act: (s, args, ctx) => (settles(s, ctx, 'pin', pins(s, ctx, args.card ?? '')), true),
     },
     ...Object.fromEntries(([['fold', 'old', 'fold up the other table'], ['reach', 'mirror', 'put out your hand'], ['curtain', 'mirror', 'hang a cloth in between']] as const)

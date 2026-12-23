@@ -272,6 +272,7 @@ export const ember: Pastime<Ember> = {
     shield: {
       say: 'cup a hand round it', answers: 'draught', about: ['lit', 'force', 'stale'],
       can: (s, _, ctx) => s.lit && s.met.draught && s.shield === 0 && handsFree(s, ctx),
+      because: (s) => (!s.lit ? 'there was no flame to put a hand round' : s.shield > 0 ? 'your hand was round it already' : 'nothing had begun to blow yet'),
       act: (s) => {
         s.shield = HAND;
         return true;
@@ -280,6 +281,7 @@ export const ember: Pastime<Ember> = {
     trim: {
       say: 'trim the wick', answers: 'smoke', about: ['wick', 'flame'],
       can: (s, _, ctx) => s.met.smoke && handsFree(s, ctx),
+      because: () => 'the wick had never been too long yet',
       act: (s, _, ctx) => {
         const short = s.wick < SHORT;
         s.wick = short ? 120 : 200;
@@ -290,6 +292,7 @@ export const ember: Pastime<Ember> = {
     feed: {
       say: 'feed it tallow', answers: 'low', about: ['wax'],
       can: (s, _, ctx) => s.met.low && handsFree(s, ctx),
+      because: () => 'the tallow had never run low yet',
       act: (s, _, ctx) => {
         s.wax += TALLOW;
         if (s.wax <= FULL) return true;
@@ -301,6 +304,7 @@ export const ember: Pastime<Ember> = {
     light: {
       say: 'strike a match', answers: 'dark', about: ['lit', 'flame', 'stale'],
       can: (s, _, ctx) => !s.lit && handsFree(s, ctx),
+      because: () => 'it was burning already',
       act: (s, _, ctx) => {
         if (s.wax < 60) {
           s.met.low = true;

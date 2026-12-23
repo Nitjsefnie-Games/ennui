@@ -909,6 +909,8 @@ function afterThat(s: Cipher): string {
   return !sentence ? 'unread' : !c ? 'none' : c.d === '' ? 'name' : c.not ? `!${c.d}` : c.d;
 }
 const readable = (s: Cipher) => s.bed !== null && lit(s.yard);
+/** Why nothing can be done with the stone, or `otherwise`. */
+const unread = (s: Cipher, ctx: Ctx, otherwise: string): string => (!s.bed ? 'no stone lay there' : kept(s, ctx) ? 'there was something new on the stone, and it was kept for you' : !lit(s.yard) ? 'it was too dark to read' : otherwise);
 const stateOf = (s: Cipher, w: Body) => {
   const it = s.yard[w];
   return it.n === 0 ? 'gone' : !it.awake ? 'asleep' : it.big === 2 ? 'large' : it.big === 0 ? 'small' : 'awake';
@@ -1020,6 +1022,7 @@ export const cipher: Pastime<Cipher> = {
     say: {
       say: 'say it aloud', answers: 'stone', tires: 5,
       can: (s, _, ctx) => readable(s) && !(ctx.habit !== 0 && s.ready) && !kept(s, ctx),
+      because: (s, _, ctx) => unread(s, ctx, 'it was about to be said already'),
       act(s, _, ctx) {
         if (ctx.habit !== 0) return (s.ready = true);
         const stone = s.bed!;
@@ -1030,6 +1033,7 @@ export const cipher: Pastime<Cipher> = {
     aside: {
       say: 'shelve it', answers: 'stone',
       can: (s, _, ctx) => s.bed !== null && s.step > at('sleep') && !kept(s, ctx),
+      because: (s, _, ctx) => (!s.bed || kept(s, ctx) ? unread(s, ctx, '') : 'there was no shelf yet'),
       act(s, _, ctx) {
         const stone = s.bed!;
         clearBed(s, ctx);
@@ -1041,6 +1045,7 @@ export const cipher: Pastime<Cipher> = {
       say: 'send it back', answers: 'stone',
       // Nobody can refuse what they have not read, or a word sent back would never be learnt.
       can: (s, _, ctx) => readable(s) && s.step > at('bird') && !kept(s, ctx) && reading(s, s.bed!.row).unread === 0,
+      because: (s, _, ctx) => unread(s, ctx, s.step > at('bird') ? 'there was a word on it that you had not read' : 'nobody would take it back yet'),
       act(s, _, ctx) {
         clearBed(s, ctx);
         keep(s, 1);
@@ -1053,6 +1058,7 @@ export const cipher: Pastime<Cipher> = {
     turn: {
       say: 'turn it round', answers: 'stone', about: ['hand'],
       can: (s, _, ctx) => readable(s) && s.step > at('old') && !kept(s, ctx),
+      because: (s, _, ctx) => unread(s, ctx, 'nobody had written from the other side yet'),
       act(s) {
         s.bed!.row.reverse();
         return s.bed!.row.join(' ') === s.bed!.mind || s.bed!.hand === 'old';
@@ -1067,6 +1073,7 @@ export const cipher: Pastime<Cipher> = {
         const [x, y] = [signFor(s, a), signFor(s, b)];
         return !!x && !!y && (s.bed!.row.includes(x) || s.bed!.row.includes(y));
       },
+      because: (s, { this: a = '', that: b = '' }, ctx) => unread(s, ctx, a === b ? 'both words were the same' : s.step <= at('small') ? 'nobody had mixed anything up yet' : !signFor(s, a) || !signFor(s, b) ? 'one of the words had no sign yet' : 'neither of the two was on the stone'),
       act(s, { this: a = '', that: b = '' }) {
         const [x, y] = [signFor(s, a), signFor(s, b)];
         const stone = s.bed!;
@@ -1078,6 +1085,7 @@ export const cipher: Pastime<Cipher> = {
       say: 'take {which} off the shelf', light: true, chore: 'going through the shelf', called: ({ which }) => `Take ${which === '@new' ? 'the newest' : 'the oldest'} down`,
       slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [option('@old', 'the oldest stone'), option('@new', 'the newest stone')] : s.shelf.map((x) => option(String(x.id), 'this stone'))) }],
       can: (s, { which }, ctx) => !kept(s, ctx) && (which?.startsWith('@') ? s.shelf.length > 0 && !s.bed : s.shelf.some((x) => String(x.id) === which)),
+      because: (s, _, ctx) => (kept(s, ctx) ? unread(s, ctx, '') : s.shelf.length === 0 ? 'the shelf was empty' : 'a stone lay in front of you already'),
       act(s, { which }) {
         const stone = which === '@old' ? s.shelf[0]! : which === '@new' ? s.shelf.at(-1)! : s.shelf.find((x) => String(x.id) === which)!;
         s.shelf = s.shelf.filter((x) => x !== stone);
@@ -1105,6 +1113,13 @@ export const cipher: Pastime<Cipher> = {
         return [...(w === ctx.subject ? ['who=@it'] : []), `who=${w}`, `does=${does}`, `whom=${whom}`];
       },
       can: (s, args, ctx) => s.step > at('water') && (rowOf(s, args, ctx)?.length ?? 0) > 0,
+      because(s, { who = '', does = 'name', whom = 'none' }, ctx) {
+        if (s.step <= at('water')) return 'you knew too few words to say anything of your own';
+        const w = who === '@it' && !isThing(ctx.subject as Word) ? meaning(s).w : who;
+        if (w === 'unread') return !s.bed ? 'it was not about anything that had a name' : lit(s.yard) ? 'you could not read whom it was about' : 'it was too dark to read whom it was about';
+        const word = [w, does.replace('!', ''), whom].find((x) => (isThing(x as Word) || isDoing(x as Word)) && !signFor(s, x as Word));
+        return word ? `you had no sign for “${word}”` : 'nobody would have understood it like that';
+      },
       act(s, args, ctx) {
         const row = rowOf(s, args, ctx)!;
         const key = row.join(' ');
@@ -1141,6 +1156,7 @@ export const cipher: Pastime<Cipher> = {
       say: 'take {nail} off its nail', light: true, chore: 'taking orders down', called: ({ nail: n }) => `Take the ${n === '@new' ? 'newest' : 'oldest'} order down`,
       slots: [{ name: 'nail', options: (s, forHabit) => (forHabit ? [option('@old', 'the oldest order'), option('@new', 'the newest order')] : s.nails.map((n) => option(String(n.id), 'this order'))) }],
       can: (s, { nail: n }) => (n?.startsWith('@') ? s.nails.length > 0 : s.nails.some((x) => String(x.id) === n)),
+      because: () => 'nothing hung on a nail',
       act(s, { nail: n }) {
         const down = n === '@old' ? s.nails[0] : n === '@new' ? s.nails.at(-1) : s.nails.find((x) => String(x.id) === n);
         s.nails = s.nails.filter((x) => x !== down);
@@ -1160,6 +1176,7 @@ export const cipher: Pastime<Cipher> = {
         // A habit takes no slip away that is hanging somewhere.
         return (s.seen as string[]).includes(word) && s.gloss[sign] !== word && (ctx.habit === 0 || (!(sign in s.gloss) && !Object.values(s.gloss).includes(word as Word)));
       },
+      because: (s, { sign = '', word = '' }) => (sign in s.gloss ? 'a slip hung under that sign already' : Object.values(s.gloss).includes(word as Word) ? 'that word hung under another sign' : 'you had not seen that sign or that word yet'),
       act(s, { sign = '', word = '' }, ctx) {
         if (sign === 'order') {
           s.first = word as Cipher['first'];

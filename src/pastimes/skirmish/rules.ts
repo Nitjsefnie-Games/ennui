@@ -893,6 +893,10 @@ const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
   },
   '@middle': { say: 'whoever stands before the candle', pick: (s) => s.line.reduce((a, p, i) => (p.on && p.x === MIDDLE && (a < 0 || p.y > s.line[a]!.y) ? i : a), -1) },
 };
+const BUSY_SAY = 'your own hand was still at it';
+/** Why nobody can be told, or put anywhere. */
+const noOne = (s: Skirmish, who = ''): string => (who === '@fell' ? (again(s) ? 'nobody had fallen the last time' : 'there had been no fight yet') : who === '@idle' ? 'there had been no fight yet' : who === '@middle' ? 'nobody stood before the candle' : 'nobody had that place any more');
+const nameOf = (s: Skirmish, who = ''): string => midway(s.people[seatOf(s, who)]!.name);
 const seatOf = (s: Skirmish, who: string) => (who.startsWith('s') ? Number(who.slice(1)) : (WHOM[who]?.pick(s) ?? -1));
 const SEATS = ['first', 'second', 'third', 'fourth', 'fifth', 'last'];
 /** Whom a card means: by name where somebody has that seat, and by the seat where nobody does or nobody has been asked. */
@@ -1053,6 +1057,10 @@ export const skirmish: Pastime<Skirmish> = {
         const spot = s.line[seatOf(s, args.who ?? '')];
         return s.acts.length > 1 && !!spot && s.people[seatOf(s, args.who ?? '')]!.trait !== 'goat' && !!change(spot.order, args.what ?? '');
       },
+      because(s, { who, what }, ctx) {
+        const p = s.people[seatOf(s, who ?? '')];
+        return busy(s, ctx) ? BUSY_SAY : s.acts.length < 2 ? 'nobody there knew how to do anything but wait' : !p ? noOne(s, who) : p.trait === 'goat' ? 'the goat did as it liked' : `${nameOf(s, who)} had been told ${what === 'if2:none' ? 'no second half' : 'that already'}`;
+      },
       act(s, args, ctx) {
         const spot = s.line[seatOf(s, args.who ?? '')]!;
         spot.order = change(spot.order, args.what ?? '')!;
@@ -1069,6 +1077,11 @@ export const skirmish: Pastime<Skirmish> = {
         const [to, from] = [seatOf(s, args.who ?? ''), seatOf(s, args.as ?? '')];
         return s.people.length > 1 && to !== from && [to, from].every((i) => s.people[i] && s.people[i]!.trait !== 'goat')
           && JSON.stringify(s.line[to]!.order) !== JSON.stringify(s.line[from]!.order);
+      },
+      because(s, { who, as }, ctx) {
+        const none = [who, as].find((x) => !s.people[seatOf(s, x ?? '')]);
+        return busy(s, ctx) ? BUSY_SAY : none !== undefined ? noOne(s, none) : seatOf(s, who!) === seatOf(s, as!) ? `both of them were ${nameOf(s, who)}`
+          : [who, as].some((x) => s.people[seatOf(s, x!)]!.trait === 'goat') ? 'the goat did as it liked' : `${nameOf(s, who)} had been told the same already`;
       },
       act(s, args, ctx) {
         s.line[seatOf(s, args.who ?? '')]!.order = { ...s.line[seatOf(s, args.as ?? '')]!.order };
@@ -1094,6 +1107,11 @@ export const skirmish: Pastime<Skirmish> = {
         if (args.to === 'wall') return spot.on && s.line.filter((p) => p.on).length > 1;
         const [x, y] = cellOf(s, args.to ?? '');
         return !(spot.on && spot.x === x && spot.y === y);
+      },
+      because(s, { who, to }, ctx) {
+        const spot = s.line[seatOf(s, who ?? '')];
+        return busy(s, ctx) ? BUSY_SAY : !spot ? noOne(s, who) : s.people.length < 2 ? 'there was nobody else to stand there'
+          : to !== 'wall' ? `${nameOf(s, who)} stood there already` : spot.on ? `nobody but ${nameOf(s, who)} was standing` : `${nameOf(s, who)} was by the wall already`;
       },
       act(s, args, ctx) {
         const spot = s.line[seatOf(s, args.who ?? '')]!;
@@ -1132,6 +1150,11 @@ export const skirmish: Pastime<Skirmish> = {
         // A habit that finds everybody standing as they should has seen to it all the same.
         return (s.nights.length > 1 || args.as === '@draft') && !!night && !busy(s, ctx) && (!same(night.line, s.line) || (ctx.habit !== 0 && s.phase === 'edge'));
       },
+      because(s, { as = '' }, ctx) {
+        if (busy(s, ctx)) return BUSY_SAY;
+        if (!nightOf(s, as)) return { '@last': 'you had never sent these home', '@before': 'you remembered no other way of sending these home', '@draft': 'you had not worked anything out yet', '@long': 'there was no night to remember yet' }[as] ?? 'that night had been forgotten';
+        return s.nights.length < 2 && as !== '@draft' ? 'there was only the one night to remember' : 'everybody stood like that already';
+      },
       act(s, args, ctx) {
         const night = nightOf(s, args.as ?? '')!;
         const was = s.line;
@@ -1157,6 +1180,7 @@ export const skirmish: Pastime<Skirmish> = {
     flip: {
       say: 'stand the other way round', chore: 'turning everybody round', answers: 'like', light: true,
       can: (s, _, ctx) => !!s.twin && s.twin.part > 0 && s.phase !== 'fight' && !busy(s, ctx) && !same(flipped(s.line), s.line),
+      because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.phase === 'fight' ? 'they were in the middle of a fight' : same(flipped(s.line), s.line) ? 'it came to the same the other way round' : 'nobody had thought of that yet'),
       act(s, _, ctx) {
         s.line = flipped(s.line);
         think(s, ctx);
@@ -1171,6 +1195,7 @@ export const skirmish: Pastime<Skirmish> = {
     come: {
       say: 'let them come', answers: 'edge', light: true,
       can: (s, _, ctx) => s.phase === 'edge' && !busy(s, ctx),
+      because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.phase === 'fight' ? 'they had come already' : 'nobody stood at the edge of the light'),
       act(s, _, ctx) {
         come(s, ctx);
         return lastOf(s)!.result.held !== isFar(s);
@@ -1180,6 +1205,7 @@ export const skirmish: Pastime<Skirmish> = {
       say: 'show them a light', answers: 'quiet', tires: 8,
       // A hand that reaches for it is there, whatever the clock thinks.
       can: (s, _, ctx) => s.phase === 'quiet' && !s.relit && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
+      because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.phase !== 'quiet' ? 'they were there already' : s.relit ? 'there was a light over there that somebody should look at first' : 'you were not there to see them'),
       act(s, _, ctx) {
         arrive(s, ctx);
         return true;
@@ -1188,6 +1214,7 @@ export const skirmish: Pastime<Skirmish> = {
     end: {
       say: 'see how it ends', light: true,
       can: (s) => s.phase === 'fight' && s.raids > 2,
+      because: (s) => (s.phase === 'fight' ? 'it was too early to know how these things end' : 'nobody was fighting'),
       act(s, _, ctx) {
         after(s, ctx);
         return true;
@@ -1213,6 +1240,7 @@ export const skirmish: Pastime<Skirmish> = {
     all: {
       say: 'ask them all at once',
       can: (s, _, ctx) => s.asked >= 0 && s.phase !== 'fight' && s.rush.length === 0 && !clanOf(s, 'light') && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
+      because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.phase === 'fight' || s.rush.length > 0 ? 'they were there already' : clanOf(s, 'light') ? 'they had all been there, and would not come like that again' : s.asked < 0 ? 'there were not enough of them to ask yet' : 'you were not there to see them'),
       act(s, _, ctx) {
         s.rush = s.clans.filter((c) => c.banner !== 'light').map((c) => c.banner);
         s.asked = s.rush.length;
@@ -1224,6 +1252,7 @@ export const skirmish: Pastime<Skirmish> = {
     keep: {
       say: 'remember this', light: true,
       can: (s) => s.clans.length > 1 && !s.nights.some((n) => same(n.line, s.line) && same(s.line, n.line)) && awake(s) !== undefined,
+      because: (s) => (s.nights.some((n) => same(n.line, s.line) && same(s.line, n.line)) ? 'you remembered that already' : 'it would not have helped on any night that went badly'),
       act(s) {
         const past = awake(s)!;
         const kept = `${BANNER_SAY[past.banner]} kept you awake`;

@@ -158,4 +158,20 @@ test('a habit finds the goat, though it never works', () => {
   const put = hamlet.deeds.put!;
   expect(put.can(s, { who: '@is-goat', to: 'field' }, ctx)).toBe(true);
   expect(put.can(s, { who: '@is-goat', to: 'wood' }, ctx)).toBe(false);
+  expect(put.because!(s, { who: '@is-goat', to: 'wood' }, ctx)).toBe('the goat stood at the Wood already');
+  goat.trait = 'why';
+  expect(put.because!(s, { who: '@is-goat', to: 'wood' }, ctx)).toBe('there was no goat');
+});
+
+test('whoever wants to be somewhere that nobody has found yet is not said to be at the Edge', () => {
+  const life = tended(game.begin(4), 2);
+  const s = village(life);
+  const p = s.people.find((x) => s.day - x.born >= 4 && x.trait !== 'goat')!;
+  Object.assign(p, { at: 'field', wish: 'shrine', hurt: 0 });
+  const ctx = Object.create(game.look(life, 'hamlet'), { habit: { value: 1 }, subject: { value: `p${p.id}` } }) as Ctx;
+  const why = (args: Record<string, string>) => hamlet.deeds.put!.because!(s, args, ctx);
+  expect(why({ who: '@it', to: '@wish' })).toBe(`${p.name} wanted to be somewhere that was not there yet`);
+  expect(why({ who: '@it', to: 'field' })).toBe(`${p.name} stood at the Field already`);
+  p.hurt = s.day + 2;
+  expect(why({ who: '@it', to: 'wood' })).toBe(`${p.name} was hurt`);
 });

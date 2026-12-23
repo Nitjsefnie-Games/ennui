@@ -869,6 +869,24 @@ function may(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add'): boolean {
   // Whoever asks may ask for anything.
   return ctx.habit === 0 && s.end === 5 ? true : !barred(s, act, ctx.habit === 0 ? s.chalk : 'who:habit');
 }
+const UNSAID = 'it was not about anything that anybody had done';
+/** Why a change is none, or cannot be made to the board. */
+function misfit(s: Statute, e: Edit): string {
+  if (e.do === 'count') return kindOf(e.atom) !== kindOf(e.word) ? 'the one could never count as the other' : meanings(s)(e.word, e.atom) === e.on ? 'that was how it counted already' : 'the word would have meant nothing at all';
+  if (e.do === 'law') return 'the board said so already';
+  const law = lawOf(s, e.law);
+  return e.do === 'strike' || !law ? 'the line was not there any more' : law[e.kind] === e.to ? 'it said that already' : 'that word did not fit there';
+}
+/** Why it may not. `none` is what is said when there is nothing that would have to be changed. */
+function mayNot(s: Statute, want: Want, act: 'wipe' | 'add', none: string): string {
+  if (s.last.still) return 'there was no law that day';
+  if (s.end === 6) return 'the board had been washed';
+  if (!want || want === DONE) return none;
+  if (!valid(s, want)) return misfit(s, want);
+  if (want.do === 'count' && !s.counts) return 'nobody had thought of that yet';
+  if (want.do === 'count' && !used(s).includes(want.word)) return 'the word did not stand on the board';
+  return barred(s, act, 'who:habit') ? 'there was a law against it' : 'the line was theirs, and not a habit’s to strike out';
+}
 /** Makes a change, or asks for it. */
 function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'room'): boolean {
   if (want === DONE) return true;
@@ -1064,6 +1082,7 @@ export const statute: Pastime<Statute> = {
       slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
       fits: (s, args, ctx) => slipFits(s, args, ctx, true),
       can: (s, args, ctx) => may(s, ctx, counting(s, args, ctx, true), 'add'),
+      because: (s, args, ctx) => mayNot(s, counting(s, args, ctx, true), 'add', ctx.subject ? 'nobody had got past a word that could be widened' : UNSAID),
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, true), 'add'),
     },
     uncount: {
@@ -1073,6 +1092,7 @@ export const statute: Pastime<Statute> = {
       slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
       fits: (s, args, ctx) => slipFits(s, args, ctx, false),
       can: (s, args, ctx) => may(s, ctx, counting(s, args, ctx, false), 'add'),
+      because: (s, args, ctx) => mayNot(s, counting(s, args, ctx, false), 'add', ctx.subject ? 'no word had come to mean it' : UNSAID),
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, false), 'add'),
     },
     change: {
@@ -1105,6 +1125,7 @@ export const statute: Pastime<Statute> = {
         return [`at=${args.at}`, `to=${args.to}`];
       },
       can: (s, args, ctx) => may(s, ctx, changing(s, args, ctx), 'wipe'),
+      because: (s, args, ctx) => mayNot(s, changing(s, args, ctx), 'wipe', !ctx.subject ? UNSAID : args.at === '@slip' || args.to === '@it' ? 'nobody had got past a word' : args.to === '@why' ? 'no reason of theirs would have let them past' : 'no law had stood in anybody’s way'),
       act: (s, args, ctx) => make(s, ctx, changing(s, args, ctx), 'wipe'),
     },
     forbid: {
@@ -1120,6 +1141,12 @@ export const statute: Pastime<Statute> = {
         const want = forbidding(s, args, ctx);
         return s.day > 0 && s.counts && (want === DONE || (free(s) > 0 && s.room > 1) || (ctx.habit !== 0 && args.over !== 'room')) && may(s, ctx, want, 'add');
       },
+      because(s, args, ctx) {
+        const want = forbidding(s, args, ctx);
+        const no = mayNot(s, want, 'add', UNSAID);
+        if (want === undefined || want === DONE || !may(s, ctx, want, 'add')) return no;
+        return s.day === 0 || !s.counts || s.room < 2 ? 'there was room for only the one line' : 'the board was full';
+      },
       act: (s, args, ctx) => make(s, ctx, forbidding(s, args, ctx), 'add', args.over),
     },
     strike: {
@@ -1132,12 +1159,14 @@ export const statute: Pastime<Statute> = {
         return [a?.o.law !== undefined && args.law === `L${a.o.law}` ? 'law=@it' : `law=${args.law}`];
       },
       can: (s, args, ctx) => s.room > 1 && may(s, ctx, striking(s, args, ctx), 'wipe'),
+      because: (s, args, ctx) => (s.room < 2 ? 'there was room for only the one line' : mayNot(s, striking(s, args, ctx), 'wipe', args.law === '@it' ? 'it was not about any law of yours' : 'there was no line to strike out')),
       act: (s, args, ctx) => make(s, ctx, striking(s, args, ctx), 'wipe'),
     },
     grant: {
       say: 'grant it', answers: 'petition', about: ['effect'], tires: 3,
       // A hand answers what it has read. A habit has a card for that.
       can: (s, _, ctx) => s.petition !== null && !theirs(s) && valid(s, s.petition.edit) && (ctx.habit !== 0 || !!s.petition.seen),
+      because: (s) => (!s.petition ? 'nobody was asking for anything' : theirs(s) ? 'they had stopped asking you' : 'the board had changed, and what they asked for could not be done any more'),
       act(s, _, ctx) {
         const { by, edit } = s.petition!;
         const { better, worse } = effect(s, edit);
@@ -1151,6 +1180,7 @@ export const statute: Pastime<Statute> = {
     refuse: {
       say: 'refuse it', answers: 'petition', about: ['effect'], tires: 3,
       can: (s, _, ctx) => s.petition !== null && (ctx.habit !== 0 || !!s.petition.seen),
+      because: () => 'nobody was asking for anything',
       act(s, _, ctx) {
         const { by, edit } = s.petition!;
         const { better, worse } = valid(s, edit) ? effect(s, edit) : { better: [], worse: [] };
@@ -1213,6 +1243,11 @@ export const statute: Pastime<Statute> = {
       // Only a hand ends the day without a law, once it has looked.
       can: (s, _, ctx) => s.day > 0 && s.told === 0 && s.end !== 6 && here(ctx) && (s.last.still ? ctx.habit === 0 && s.end === LOOKED : ctx.folded || !waits(s))
         && (ctx.habit === 0 || (!ctx.folded && ctx.now - s.hand >= BUSY)),
+      because(s, _, ctx) {
+        const wait = waits(s);
+        return ctx.folded ? 'they kept their own hours by then' : !here(ctx) ? 'you were not there, and it came by itself' : s.last.still || wait === 'still' ? 'a day without a law did not end until you had seen it' : wait ? { petition: 'there was a petition that you had not read', reader: 'somebody at the door was waiting for an answer', line: 'there was a line on the board that you had not read' }[wait]
+          : s.told > 0 ? 'the day was still being told' : s.day === 0 || s.end === 6 ? 'there was no day to end yet' : 'your hand was still at the board';
+      },
       act(s, _, ctx) {
         if (s.last.still) s.end = DONE_WITH;
         s.until = ctx.now + (ctx.habit === 0 ? 1 : 5);

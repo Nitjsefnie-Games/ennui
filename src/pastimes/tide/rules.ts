@@ -1069,6 +1069,21 @@ function reach(s: Tide, args: Args, ctx: Ctx): boolean {
   found = { s, args, i };
   return i >= 0 && i !== s.stone;
 }
+/** What is said of a place that is nowhere just now. */
+const NOWHERE: Readonly<Record<string, string>> = {
+  '@it': 'it did not happen in any one place', '@end': 'the water got all the way to the sea', '@break': 'no bank had given way', '@isle': 'there was no island', '@gull': 'no gull stood anywhere',
+  '@nest': 'nobody had a nest there', '@hut': 'there was no hut', '@bell': 'the bell did not hang anywhere', '@front': 'nobody was crossing the shore', '@column': 'nobody was crossing the shore',
+  '@hand': 'your hand had not been anywhere yet', '@reeds': 'there were no reeds', '@side': 'there was no dry ground beside the river', '@low': 'there was no still water, and so no bank to it',
+  '@high': 'there was no dry ground by the water', '@quick': 'the river did not run', '@deep': 'there was no water',
+};
+/** Why the spade cannot go there. `key` is what would be put down there. */
+function kept(s: Tide, args: Args, ctx: Ctx, key?: 'bell' | 'door' | 'stone'): string {
+  if (key && s[key] === NONE) return `you had not got the ${key}`;
+  const i = place(s, args, ctx);
+  if (args.at === '@hut' && i < 0 && s.hut !== NONE) return 'nobody lived in the hut';
+  if (args.at === '@front' && i < 0 && s.march && s.march.at >= 0) return 'there was only the sea in front of them';
+  return i < 0 ? NOWHERE[args.at ?? ''] ?? 'there was no such place' : key && i === s[key] ? `the ${key} was there already` : 'the stone lay there';
+}
 /** Where the last question led. It is asked right before the deed is done, and finding a place twice is dear. */
 let found: { s: Tide; args: Args; i: number } | undefined;
 function reached(s: Tide, args: Args, ctx: Ctx): number {
@@ -1095,6 +1110,7 @@ const starts = (otherwise: string) => (signal = ''): Args => ({ at: PLACED.inclu
 const sets = (key: 'bell' | 'door' | 'stone', say: string) => ({
   say, chore: `moving the ${key} about`, called: called(say.replace(' {at}', '')), answers: 'turn', slots: [at((s) => s[key] !== NONE)], fits,
   can: (s: Tide, args: Args, ctx: Ctx) => s[key] !== NONE && reach(s, args, ctx) && found!.i !== s[key],
+  because: (s: Tide, args: Args, ctx: Ctx) => kept(s, args, ctx, key),
   act(s: Tide, args: Args, ctx: Ctx) {
     s[key] = reached(s, args, ctx);
     if (key === 'bell') {
@@ -1226,6 +1242,7 @@ export const tide: Pastime<Tide> = {
       say: 'dig {at}', chore: 'digging', goes: true, tires: 5, starts: starts('@bar'), called: called('dig'), answers: 'turn', about: ['bucket', 'bar', 'depth'], slots: [at((s) => s.bucket.length < ROOM)], fits,
       // A habit goes there whether or not there is room.
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket.length < ROOM),
+      because: (s, args, ctx) => kept(s, args, ctx),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
         const full = s.bucket.length >= ROOM;
@@ -1258,6 +1275,7 @@ export const tide: Pastime<Tide> = {
     heap: {
       say: 'heap it up {at}', chore: 'heaping things up', goes: true, tires: 4, starts: starts('@hand'), called: called('heap it up'), answers: 'broke', about: ['bucket', 'bar', 'depth'], slots: [at((s) => s.bucket !== '')], fits,
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket !== ''),
+      because: (s, args, ctx) => kept(s, args, ctx),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
         if (s.bucket === '') {

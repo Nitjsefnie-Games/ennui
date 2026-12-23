@@ -102,7 +102,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
       .map((x) => ({ ...x, key: livedWith(x.with), night: undefined as Night | undefined }));
     const latest = shown.at(-1)!.key;
-    const why = brief || (known.has(latest) && reasons.has(known.get(latest)!)) ? undefined : new Reasons(game, () => left);
+    const why = brief || (known.has(latest) && reasons.has(known.get(latest)!)) ? undefined : new Reasons(game);
     const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, night.to, x.key === latest ? why : undefined)]));
     el.classList.add('living');
     sum.classList.add('living');

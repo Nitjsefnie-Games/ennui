@@ -52,8 +52,12 @@ smallest complete example.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
 - **A habit that did nothing says why,** and has it from the pastime without being told. When a deed did no good, that is the tale it told
-  at that moment, if it was a bad one or worth 3 or more. When it could not be done, it is another choice that would have done, or
-  else what its `about` senses saw: name first whatever has to be so. A choice that is not among the `options` for a habit, and
+  at that moment, if it was a bad one or worth 3 or more. When it could not be done, it is what its `because` says was in the way, and
+  another choice that would have done. Every deed that a habit can do has a `because`, with an answer to whatever `can` can say no to: it
+  completes “It could not be done, because …” in the pastime's own words, as something that was so then, since it is read later: “Hew wanted
+  something loud, and not an egg”. It names whoever it was, and says what a player could not have seen: “everybody who could be sent knew
+  something”. Of several reasons it says the one that somebody could do something about. A choice that is offered to a habit and that `can` always
+  says no to is a fault, and shows here first. A choice that is not among the `options` for a habit, and
   can do nothing, is said to be gone, so what has gone may not stay among them, and what cannot be yet is not offered.
 - **A deed of no pastime.** The core has one of its own, `mind.leave`: a habit that does it leaves be what was called, and no habit after
   it is asked. It can do so just now, or until somebody is back, which means nothing to whoever is there. Until then no habit at all is asked about

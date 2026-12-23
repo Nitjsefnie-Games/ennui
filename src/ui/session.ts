@@ -39,7 +39,7 @@ export class Session {
 
   constructor(game: Game) {
     this.#game = game;
-    this.why = new Reasons(game, () => this.life);
+    this.why = new Reasons(game);
     this.life = game.begin((Math.random() * 2 ** 32) >>> 0);
     const text = localStorage.getItem(KEY);
     if (text) {

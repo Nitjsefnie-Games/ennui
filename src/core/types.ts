@@ -63,7 +63,7 @@ export interface DeedSpec<S> {
   called?(args: Args, s?: S): string;
   /** The signal a hand usually answers with this deed. */
   answers?: string;
-  /** Senses this deed is plainly about: a new habit does not take them for a superstition, and one that could not do it tells what they were. */
+  /** Senses this deed is plainly about: a new habit does not take them for a superstition. */
   about?: readonly string[];
   /** Only a hand can do it: following a crack, looking away. */
   handOnly?: boolean;
@@ -75,6 +75,11 @@ export interface DeedSpec<S> {
    */
   fits?(s: S, args: Args, ctx: Ctx): readonly string[];
   can(s: S, args: Args, ctx: Ctx): boolean;
+  /**
+   * What is in the way, where `can` has just said no to a habit. Completes “It could not be done, because …”, in the words of the
+   * pastime, and as something that was so then: “nobody stood at the table”. Of several reasons it is the one that somebody could do something about.
+   */
+  because?(s: S, args: Args, ctx: Ctx): string;
   /** Changes `s`. Returns whether it did any good. */
   act(s: S, args: Args, ctx: Ctx): boolean;
 }

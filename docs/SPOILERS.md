@@ -411,9 +411,9 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   else. It is for order, and for saying an exception once: it tidies up a pile of habits that wait for the same thing, and does next to nothing
   for a pile that is tidy already.
 - **Asked why,** a habit gives the last five times it was called, what the card that stopped it saw, and why a deed did no good: in the
-  words in which it was told (“You struck a match over an empty dish”), by another choice that would have done, or by what was so just
-  then. A card that has only ever given one answer says so, and so does one that goes on about something that is gone, such as a law
-  that was struck out.
+  words in which it was told (“You struck a match over an empty dish”), or by what was in its way (“because the goat stood at the Wood
+  already”), and which other choice would have done just then. A card that has only ever given one answer says so, and so does one that goes
+  on about something that is gone, such as a law that was struck out.
 - **Before it is paid for,** a habit that could do nothing as things stand says so.
 - **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
