@@ -1770,7 +1770,7 @@ export const hamlet: Pastime<Hamlet> = {
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
     purse: { say: 'your ennui', read: (_, ctx) => ctx.ennui, steps: [10, 20, 30, 50, 100, 200] },
     alike: {
-      say: 'the number who are like the one it is about, themselves included',
+      say: 'the number like the one it is about',
       read: (s, ctx) => { const p = subject(s, ctx); return p ? s.people.filter((x) => x.trait === p.trait).length : 0; }, steps: [2, 3, 4, 5],
     },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
@@ -1877,9 +1877,9 @@ export const hamlet: Pastime<Hamlet> = {
       },
     },
     tell: {
-      say: 'tell {who} about {of}',
+      say: 'tell {who} of {of}',
       chore: 'telling them about the dead',
-      called: ({ who: whom = '', of = '' }) => `tell ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} about ${of.startsWith('p') ? 'one of the dead' : sayOf(of)}`,
+      called: ({ who: whom = '', of = '' }) => `tell ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} of ${of.startsWith('p') ? 'one of the dead' : sayOf(of)}`,
       answers: 'asked',
       about: ['purse', 'alike'],
       starts: (signal = ''): Args => (signal === 'asked' ? { who: '@it', of: '@asked' } : signal === 'died' ? { who: '@heir', of: '@it' } : { who: ABOUT_ONE.includes(signal) ? '@it' : '@youngest', of: '@last' }),

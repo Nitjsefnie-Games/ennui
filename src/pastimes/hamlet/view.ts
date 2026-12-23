@@ -409,8 +409,7 @@ export const hamletView: View = {
     function figure(p: Person): HTMLButtonElement {
       const old = folk.get(p.id);
       if (old) return old;
-      const [pic, path] = svg('0 0 44 60');
-      path.setAttribute('d', FIGURE[p.trait]);
+      const [pic] = svg('0 0 44 60');
       const el = h('button', { class: 'one', onclick: (e: Event) => { e.stopPropagation(); pick(p.id); } });
       el.style.setProperty('--tall', String(0.92 + ((p.id * 7) % 5) * 0.03));
       el.style.setProperty('--late', `${-((p.id * 37) % 50) / 10}s`);
@@ -460,6 +459,8 @@ export const hamletView: View = {
         there.forEach((p, i) => {
           const el = figure(p);
           if (b.folk.children[i] !== el) b.folk.insertBefore(el, b.folk.children[i] ?? null);
+          // Whoever has been told about somebody has their hat from then on.
+          put(el.querySelector('path')!, 'd', FIGURE[p.trait]);
           const news = life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died');
           const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
           const shows = p.id === s.holder;
