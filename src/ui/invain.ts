@@ -3,12 +3,30 @@ import type { Habit, Life, Story } from '../core/types.ts';
 import { athome } from '../twists/past.ts';
 import type { Session } from './session.ts';
 import { sayDo, sayIf, saySeen } from './words.ts';
+import { bookOf } from './worth.ts';
 
-/** So often a habit is called without ever having done anything before it says so itself. */
+/** So often a habit is called without ever having done anything before it says so itself, or so often in so many seconds: what comes seldom is to be heard of in the same evening. */
 const IN_VAIN = 24;
+const [SELDOM, LONG] = [8, 600];
+/** So often where it was too dear each time: that does not get better by waiting. */
+const TOO_DEAR = 3;
 
-/** Whether a habit has been called again and again, and has never done anything. */
-export const inVain = (life: Life, x: Habit): boolean => x.on && !x.nature && x.done === 0 && x.heard >= IN_VAIN && athome(life, x);
+/** Whether a habit has been called again and again, and has never done anything. With a `session` it is known as well whether there was too little ennui for it. */
+export const inVain = (life: Life, x: Habit, session?: Reader): boolean =>
+  x.on && !x.nature && x.done === 0 && (x.heard >= IN_VAIN || (x.heard >= SELDOM && life.now - x.made >= LONG) || (!!session && tooDear(session, x) !== undefined)) && athome(life, x);
+type Reader = Pick<Session, 'life' | 'left' | 'why'>;
+/** How much ennui it takes, where there was less than that each of the last few times. */
+export function tooDear(session: Reader, { id, heard, calls }: Pick<Habit, 'id' | 'heard' | 'calls'>): number | undefined {
+  const last = calls.filter((c) => c.by === undefined).slice(-TOO_DEAR);
+  if (heard < TOO_DEAR || last.length < TOO_DEAR) return undefined;
+  const takes = last.map((c) => Number(/\btakes (\d+) ennui\b.*less than that/.exec((c.card > 0 && (session.why.at(id, c.at) ?? bookOf(session)?.why.at(id, c.at))) || '')?.[1] ?? NaN));
+  return takes.every((n) => n > 0) ? takes.at(-1) : undefined;
+}
+/** How often it was called for nothing, and why, where that is in a word. */
+export function sayInVain(session: Reader, x: Habit): string {
+  const takes = tooDear(session, x);
+  return `called ${x.heard} times, and ${takes === undefined ? 'it has never done anything' : `${x.heard === TOO_DEAR ? 'each time' : 'lately each time'} there was less than the ${takes} ennui it takes`}`;
+}
 
 /** The card that was in its way the last few times, most often of all. */
 export function hurdle({ calls }: Pick<Habit, 'calls'>): number {

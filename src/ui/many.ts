@@ -1,3 +1,4 @@
+import type { Said } from '../core/evening.ts';
 import { fray, type Game } from '../core/game.ts';
 import { placeOf, waitsLike } from '../core/habits.ts';
 import type { Ctx, Habit, Life, Tick } from '../core/types.ts';
@@ -8,7 +9,7 @@ import { sayExpected } from './odds.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
-import { bookOf, isOpen, isTorn, lasting, lastingBy, sayOthersToo, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
+import { bookOf, isOpen, isTorn, lasting, lastingBy, sayOthersToo, sayWhere, sayWithout, type Anew, type Asked, type Book, type Worth } from './worth.ts';
 
 /** So many at most stand out for the harm they did, for having had their first night, and for the good they did. */
 const [HARM, FIRST, GOOD] = [3, 3, 2];
@@ -50,10 +51,11 @@ export const sayMain = (game: Game, x: Habit, w: Worth): string => sayMuch(game,
 export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked, since = false): string =>
   `${sayWithout(since)} ${w ? `${sayMuch(game, x, w)}.${sayOthersToo(w)}` : '….'}${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
 /** What can be expected of a habit that was rewritten since the last absence, once it has been tried on other nights. */
-export const sayTonight = (game: Game, x: Habit, w: Worth): string => (w.odds ? ` ${sayExpected(game, w, w.odds, placeOf(x))}` : '');
-/** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and what it is asked then, and `there` says that it was there. */
-export const sayAnew = (game: Game, x: Habit, now: { worth: Worth; asked: Asked } | undefined, there: boolean): string =>
-  (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now ? sayTonight(game, x, now.worth) : ''}${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}` : 'New. It has not seen a night yet.');
+export const sayTonight = (game: Game, x: Habit, { worth: w, what }: Pick<Anew, 'worth' | 'what'>): string => (w.odds ? ` ${sayExpected(game, w, w.odds, placeOf(x), what)}` : '');
+/** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and what it is asked then, and `there` says that it was there. `night` is what that absence is called, and `said` what the evening has said of one that is new. */
+export const sayAnew = (game: Game, x: Habit, now: Pick<Anew, 'worth' | 'asked' | 'what'> | undefined, there: boolean, { night = 'last night', said }: { night?: string; said?: Said | null | undefined } = {}): string =>
+  (there ? `Rewritten since. For that ${night} goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now ? sayTonight(game, x, now) : ''}${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}`
+    : `New. It has not seen a night yet.${said?.on === 'most' && said.by !== 0 ? ` Most nights are to go ${said.by > 0 ? 'better' : 'worse'} for it, by about ${points(said.by)}.` : ''}`);
 
 /** Counts what is folded away, and says what it did. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], book: Book | undefined, whole = false): string {

@@ -54,6 +54,11 @@ test('on a first evening a number is said only of what stands out, and nobody is
   expect(counts({ ...odds(COUNTS), torn: true })).toBe(false);
   expect(sayAhead(game, odds(120), [100, 140, 120], 'ember')).toBe('Most of these nights go better for it, by about 12 (more light).');
   for (const gains of [[0, 0, 0, 0], [30, 30, 10, -40], [30, 30, 10, -400]]) expect(sayAhead(game, odds(30), gains)).not.toMatch(/\d/);
+  // After a night there is one measure, wherever it is told: what is beside an offer stands over its cards as well.
+  expect(sayAhead(game, odds(-45), [-45, -45, -45], 'ember', true)).toBe('Most of these nights go worse for it, by about 5 (less light).');
+  expect(sayAhead(game, { ...odds(0), torn: true }, [30, 0, -30], 'ember', true)).toBe('These nights go either way. Nobody can say what it will do.');
+  // What a change does is not argued away by its having no number.
+  expect(sayAhead(game, odds(0), [10, -10, 20, 0], 'ember', false, 'Births: 40 a night, and not 22.')).toBe('Births: 40 a night, and not 22. All in all that makes no better night and no worse, only another one.');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {

@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, judge, withDraft, type Night } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { forming } from '../src/core/habits.ts';
-import type { Habit } from '../src/core/types.ts';
+import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { write } from '../src/core/save.ts';
 import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -144,7 +144,7 @@ test('how much better or worse a night is comes to the same number wherever it i
   const night = (...well: number[]) => ({ ...book.was!, fared: { ember: well }, parts: { ember: { light: well } } });
   const [was, without] = [night(300, 900), night(800, 500)];
   expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', of: 'ember', better: 1, by: 50, changes: [], more: 0, was: { ...was, wrong: {} }, without: { ...without, wrong: {} } })).toMatch(/^better by 5.*, but with a worse morning, going by the light$/);
-  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^This is the better night by 5, but with a worse morning\. Better: more light in the Ember\./);
+  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^Last night goes better for it, by 5, but with a worse morning\. Better: more light in the Ember\./);
   expect(sayHow(game, book.habits[0]!, { ...w, p: undefined, better: -1, by: -3, more: 1 })).toBe('worse by a hair, 1 more thing goes wrong');
 });
 
@@ -161,7 +161,7 @@ test('a habit that does nothing any more is not praised or blamed for the night:
   const h = left.habits.find((x) => x.dos[0]!.key === 'light' && x.name !== 'too late')!;
   const never = left.habits.filter((x) => x.name !== 'too late').map((x) => (x === h ? { ...h, ifs: [{ p: 'ember', key: 'lit', op: 'is' as const, v: 'lit' }, { p: 'ember', key: 'lit', op: 'isNot' as const, v: 'lit' }] } : x));
   const was = live(left.habits.filter((x) => x.name !== 'too late'));
-  expect(sayVerdict(game, was, live(never))).toMatch(/^This is the worse night by \d+\. Worse: less light in the Ember\. Like this it never does anything\. What it did before is missed\./);
+  expect(sayVerdict(game, was, live(never))).toMatch(/^Last night goes worse for it, by \d+\. Worse: less light in the Ember\. Like this it never does anything\. What it did before is missed\./);
   expect(sayVerdict(game, live(never), was)).not.toMatch(/never does anything/);
   expect(sayVerdict(game, was, live(never.filter((x) => x.id !== h.id)))).not.toMatch(/never does anything/);
 });
@@ -234,6 +234,24 @@ test('what is shown of a habit before it is paid for is what is written', () => 
       expect(made && { name: made.name, when: made.when, ifs: made.ifs, dos: made.dos }, key).toEqual(draft);
     }
   }
+});
+
+test('other words are tried on an offer before it is anybody’s, and what is taken then is paid for once and is what was tried', () => {
+  // A hand has just fed it.
+  const life = game.step(playsWell(game, game.begin(4), 400), { do: 'deed', p: 'ember', key: 'feed' });
+  const cost = 3;
+  const ready = { ...life, wonder: 400, ennui: cost, habits: [], tired: { 'ember.feed': 9 } };
+  const draft = forming(ready, game.pastimes.get('ember')!, 'feed')!;
+  const other: HabitDraft = { ...draft, name: 'mine', when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] };
+  const now = game.step(ready, { do: 'form', p: 'ember', key: 'feed', habit: other });
+  expect([now.ennui, now.tired['ember.feed'], now.habits.length]).toEqual([0, 0, 1]);
+  expect(now.habits[0]).toMatchObject(other);
+  // Nobody has it for less, or as something that cannot be, and then nothing has changed.
+  for (const [short, habit] of [[{ ...ready, ennui: cost - 1 }, other], [ready, { ...other, when: { p: 'ember', key: 'nothing' } }], [{ ...ready, wonder: 0 }, { ...other, ifs: Array(6).fill(other.ifs[0]) }]] as [Life, HabitDraft][])
+    expect(game.step(short, { do: 'form', p: 'ember', key: 'feed', habit })).toBe(short);
+  // One of that number may be there already. It stays, and this is another one.
+  const again = game.step({ ...now, ennui: cost, tired: { 'ember.feed': 9 }, watched: ready.watched }, { do: 'form', p: 'ember', key: 'feed', habit: { ...other, id: now.habits[0]!.id, dos: [{ p: 'ember', key: 'trim', args: {} }] } });
+  expect(again.habits.map((x) => x.dos[0]!.key)).toEqual(['feed', 'trim']);
 });
 
 test('whoever adds up what went wrong under two nights comes to what is said of them', () => {

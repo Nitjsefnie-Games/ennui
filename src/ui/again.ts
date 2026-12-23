@@ -2,13 +2,13 @@ import { again, changes, firstWrong, gain, judge, LOOKS, morning, onAverage, onl
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
-import { isLeave, livedWith } from '../core/habits.ts';
+import { isLeave, livedWith, waitsLike } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life, Pastime, Tick } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
-import { holds, oddsBetween, sayExpected, tonight } from './odds.ts';
+import { allOthers, holds, nightAhead, notThen, oddsBetween, sayExpected, sayMoreOf, sayUntried, tonight, type Eve } from './odds.ts';
 import type { Session } from './session.ts';
 import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -103,6 +103,8 @@ export interface Panel {
  * come to by `fares`, in hundredths of what a place can come to, and all places taken together.
  */
 export const points = (by: number): number => Math.max(1, Math.round(Math.abs(by) / 10));
+/** What the absence is called that a sentence is about: there may have been a short break after the last night. */
+export const nightOf = ({ from, to }: Pick<Night, 'from' | 'to'>): string => (to - from >= 7200 && to - from <= 86_400 ? 'last night' : 'your last absence');
 /** The number as it stands beside the second of two nights. Where it is what went wrong that decided there is none, and it is a hair. */
 const mark = ({ better, by, p }: { better: number; by: number; p?: string | undefined }): (string | HTMLElement)[] => (better === 0 ? [] : [`${better > 0 ? '+' : '−'}${p ? points(by) : ''}`, ...(p ? [] : [h('small', {}, 'a hair')])]);
 export const wrongs = (more: number): string => `${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} ${Math.abs(more) === 1 ? 'thing goes' : 'things go'} wrong`;
@@ -126,6 +128,8 @@ export function sayChanges(game: Game, all: readonly Change[], better: number, o
   const side = (mine: Change[], says: string[]) => (mine.length > 0 ? `${mine[0]!.by > 0 ? 'Better' : 'Worse'}: ${says.join(', ')}.` : '');
   return `${side(most, said.slice(0, most.length))} ${side(but, said.slice(most.length))}`.trim();
 }
+/** What there is with something of which these are the changes without it: whatever is better without it is worse with it. Nothing where nothing stands out. */
+export const sayWith = (game: Game, all: readonly Change[], own?: string): string[] => sayParts(game, all.filter((x) => x.by > 0).slice(0, NAMED).map((x) => ({ ...x, by: -x.by, gone: false })), own);
 /** The same behind the number, in brackets, with `named` for it and one against it. Where nothing stands out for it, what the place `p` goes by. */
 export function sayChangesShort(game: Game, all: readonly Change[], better: number, p: string | undefined, own?: string, named = 1): string {
   if (!p) return '';
@@ -211,7 +215,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const how = h('span', { class: 'how' });
     return { canvas, how, el: h('div', {}, h('p', { class: 'night' }, h('span', {}, label), how), canvas) };
   };
-  const [was, last, now] = [row('That night'), row('The last time'), row('This time')];
+  const [was, last, now] = [row('As it was'), row('Before this change'), row('')];
   const verdict = h('p', { role: 'status' });
   const line = h('p', { role: 'status' });
   /** What can be expected, which is known a moment later, and what the kept night has to say to that. */
@@ -223,7 +227,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   const tally = h('div', {});
   const hows = h('p', { class: 'note' });
   const parted = h('small', { class: 'parted' });
-  const el = h('section', { class: 'again', 'aria-label': 'That night, again' }, ...(brief ? [] : [was.el, last.el, now.el, parted,
+  const el = h('section', { class: 'again', 'aria-label': 'The night, once more' }, ...(brief ? [] : [was.el, last.el, now.el, parted,
     h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back')), old.el]), verdict, brief && hows, tally);
   let turn = 0;
   let seen = '';
@@ -238,6 +242,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     if (lately) known.set(livedWith(left.habits), lately);
     const between = !stretch && !!before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
     last.el.hidden = !between;
+    now.el.querySelector('span')!.textContent = before && livedWith(before) !== livedWith(habits) ? 'With this change' : 'As you would do it now';
     /** Nothing has been changed just now, and other things have been since. */
     const all = !stretch && !!before && livedWith(before) === livedWith(habits) && livedWith(habits) !== livedWith(left.habits);
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
@@ -308,7 +313,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         hows.textContent = `${then === so ? so : `${called[0]}: ${then} ${called[1]}: ${so}`}${stretch ? ` ${sayChanges(game, whole(changes(a, b), true), judge(a, b).better, p)} That was ${sayTime(to - left.now)}. A night may think otherwise.`.replace('  ', ' ') : ''}`;
       } else if (share !== undefined) for (const x of shown.slice(-2)) cross(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
-      const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined, reasons.get(known.get(latest)!)));
+      const differs = quoted((!e && !stretch && othersIn(habits, a.habits).map((id) => notThen(game, session, habits.find((x) => x.id === id)!)).find(Boolean))
+        || sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined, reasons.get(known.get(latest)!)));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !e ? '' : differs;
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
@@ -320,9 +326,11 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const came = { ...judge(a, b), by: gain(a, b) };
       const rest = (function* (): Generator<void, void> {
         let odds: Odds | undefined;
+        let [what, idle] = ['', ''];
         if (asks) {
-          const life = tonight(game, session);
-          odds = yield* oddsBetween(game, to - left.now, { life, habits: had }, { life, habits: has });
+          const [life, seconds] = [tonight(game, session), nightAhead(session)];
+          const [was, now] = [{ life, habits: had }, { life, habits: has }] as [Eve, Eve];
+          odds = yield* oddsBetween(game, seconds, was, now);
           const other = instead?.(odds);
           sum.classList.remove('living');
           line.textContent = other ? quoted(other) : said;
@@ -333,6 +341,14 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           }
           two.trust(holds(came, odds));
           most.textContent = quoted(sayExpected(game, came, odds, p));
+          // Where that has no number there is something else to say of it.
+          if (odds.better === 0) {
+            yield* allOthers(game, seconds, [was, now]);
+            const [one, ...others] = othersIn(has, had).map((id) => has.find((x) => x.id === id)!);
+            what = sayMoreOf(game, life, seconds, was, now);
+            idle = one && others.length === 0 && !what ? sayUntried(game, session.life, seconds, now, one) : '';
+            most.textContent = quoted(idle || sayExpected(game, came, odds, p, what));
+          }
         }
         if (kept) {
           const three = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, ...(since ?? [heldAgainst(kept, habits, before), habits] as const)])) as [Night, Night, Night];
@@ -340,7 +356,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           old.el.classList.remove('not-yet');
           const more = sayWithKept(game, three, odds, p, kept.life.pastimes[p] ? undefined : p);
           most.hidden = !asks && !more;
-          most.textContent = quoted(`${asks ? sayExpected(game, came, odds!, p) : ''} ${more}`.trim());
+          most.textContent = quoted(`${asks ? idle || sayExpected(game, came, odds!, p, what) : ''} ${more}`.trim());
         }
         heard?.(odds);
       })();
@@ -405,7 +421,7 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
     if (livedWith(a.habits) === livedWith(b.habits)) return `${same}, to the second. You do nothing differently now.`;
     const [gone, changed] = [othersIn(a.habits, b.habits), othersIn(b.habits, a.habits)];
     const came = b.calls.filter((c) => changed.includes(c.h));
-    return `${same}, to the second. What you have changed ${came.length > 0 || a.calls.some((c) => gone.includes(c.h) && !b.habits.some((x) => x.on && x.id === c.h)) ? `came up, and nothing came of it. ${sayIdleCalls(game, life, b, a.habits, came, names, why)}`.trim() : 'never came up.'}`;
+    return `${same}, to the second. What you have changed ${came.length > 0 || a.calls.some((c) => gone.includes(c.h) && !b.habits.some((x) => x.on && x.id === c.h)) ? `came up, and nothing came of it. ${sayIdleCalls(game, life, b, a.habits, came, names, why)}`.trim() : changed.length === 1 && !a.calls.some((c) => { const [x, y] = [a.habits.find((h) => h.id === c.h), b.habits.find((h) => h.id === changed[0])]; return x && y && waitsLike(x, y); }) ? `waits for something that did not come${same === 'The same' ? '' : ` ${nightOf(a)}`}: “${capital(sayWord(game, 'signals', b.habits.find((x) => x.id === changed[0])!.when, life) ?? '')}”.` : 'never came up.'}`;
   }
   const said: string[] = [`${same} for ${sayTime(e.at - a.from)}. Then ${sayWord(game, 'signals', e.when, life)}.`];
   // One that no longer answers goes by the name it had when it did.
@@ -496,18 +512,17 @@ function sayIdly(a: Night, b: Night, better: number): string {
 export function sayVerdict(game: Game, a: Night, b: Night, { brief, all, last, own }: { brief?: boolean; all?: boolean; last?: boolean; own?: string } = {}): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
-  if (better === 0) return 'All in all it makes no difference.';
-  const how = better > 0 ? 'better' : 'worse';
-  const it = all ? 'With everything that you have changed since, this' : last ? 'Held against the last time, this' : 'This';
-  if (!p) return `${it} is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
+  if (better === 0) return `All in all ${nightOf(a)} comes to the same.`;
+  const it = `${all ? `With everything that you have changed since, ${nightOf(a)}` : last ? `Held against what you had before, ${nightOf(a)}` : capital(nightOf(a))} goes ${better > 0 ? 'better' : 'worse'}${all ? '' : ' for it'}`;
+  if (!p) return `${it} by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
   const ends = sayMorning(a, b, p, better);
   const what = whole(changes(a, b), ends !== '');
-  const by = [`${it} is the ${how} night by ${points(gain(a, b))}${goingBy(game, what, better, p)}${ends}.`, sayChanges(game, what, better, own), sayIdly(a, b, better)].filter(Boolean).join(' ');
+  const by = [`${it}, by ${points(gain(a, b))}${goingBy(game, what, better, p)}${ends}.`, sayChanges(game, what, better, own), sayIdly(a, b, better)].filter(Boolean).join(' ');
   return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 
 /** What is not among the rows of what goes wrong is counted in one of its own, so that they add up to what one night has more of than the other. Where that is the same on all of them there is nothing to be read from it. */
-const OTHERS = 'Whatever else went wrong';
+export const UNCOUNTED = 'Whatever else went wrong';
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */
 export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Night, 'counts' | 'told' | 'wrongs'>[]): { say: string; times: number[]; bad: boolean }[] {
   const kinds = [...new Set(nights.flatMap((n) => Object.keys(n.counts)))].flatMap((key) => {
@@ -520,16 +535,16 @@ export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Nigh
   }).sort((p, q) => q.by - p.by);
   const bad = kinds.filter((k) => k.bad).slice(0, 3);
   const others = nights.map((n, i) => n.wrongs.length - bad.reduce((sum, k) => sum + k.times[i]!, 0));
-  return [...bad, ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: OTHERS }] : [])];
+  return [...bad, ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: UNCOUNTED }] : [])];
 }
 function count(game: Game, nights: readonly Night[]): HTMLElement | string {
   const rows = tallied(game, nights);
   if (rows.length === 0) return '';
-  const heads = nights.length === 3 ? ['then', 'last', 'now'] : ['then', 'now'];
+  const heads = nights.length === 3 ? ['was', 'before', 'now'] : ['was', 'now'];
   return h('table', { class: 'tally' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'How often'), ...heads.map((x) => h('th', { scope: 'col' }, x)))),
     h('tbody', {}, ...rows.map((r) => h('tr', { class: r.bad ? 'bad' : undefined },
-      h('th', { scope: 'row' }, r.say, r.bad && r.say !== OTHERS && h('span', { class: 'unseen' }, ' This went wrong.')), ...r.times.map((n) => h('td', {}, String(n)))))));
+      h('th', { scope: 'row' }, r.say, r.bad && r.say !== UNCOUNTED && h('span', { class: 'unseen' }, ' This went wrong.')), ...r.times.map((n) => h('td', {}, String(n)))))));
 }
 
 const sentence = (text: string) => /^.{12,}?[.?!](?=\s|$)/.exec(text)?.[0] ?? text;
