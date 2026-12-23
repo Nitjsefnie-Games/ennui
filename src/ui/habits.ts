@@ -258,11 +258,11 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const signal = name && sayWord(game, 'signals', { p: name.split('.')[0]!, key: name.split('.')[1]! }, life);
     return signal ? `Kept from the life before. Nothing here is what it knows, so it helps out when ${signal}.` : 'Kept from the life before. Nothing here is what it knows.';
   };
-  /** How often it has acted, and when it last did: one that no longer does anything is found without opening it. */
+  /** How often it has acted, and when that last went well: one that no longer does anything is found without opening it. What came to nothing is not told from what could not be done. */
   const acted = (habit: Habit) => {
     if (habit.nature || inVain(life, habit)) return '';
-    const last = habit.calls.findLast((c) => c.by === undefined && (c.card === 0 || c.card > habit.ifs.length + 1));
-    return habit.done === 0 ? (habit.heard === 0 ? '. Never called yet' : '. Has not done anything yet') : `. Acted ${habit.done === 1 ? 'once' : `${habit.done} times`}${last ? `, ${sayTime(life.now - last.at)} ago` : habit.calls.length > 0 ? ', and not the last times it was called' : ''}`;
+    const last = habit.calls.findLast((c) => c.by === undefined && c.card === 0);
+    return habit.done === 0 ? (habit.heard === 0 ? '. Never called yet' : '. Has not done anything yet') : `. Acted ${habit.done === 1 ? 'once' : `${habit.done} times`}${last ? `, and it last went well ${sayTime(life.now - last.at)} ago` : habit.calls.length > 0 ? ', and has not gone well lately' : ''}`;
   };
   /** Its cards in one line, without the one it is named after, unless that is one of several things it does. */
   const brief = (habit: Habit) => {
