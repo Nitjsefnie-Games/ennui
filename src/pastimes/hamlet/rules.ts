@@ -308,10 +308,12 @@ function reach(s: Hamlet, party: readonly Person[]): number {
   while (at < STOPS.length && party.some((p) => passes(s, STOPS[at]!, p))) at += 1;
   return at + 1;
 }
+/** Whether it is time for somebody to come up with this, or so many days before that. What has stopped somebody on the way is on everybody's mind. */
+const ripe = (s: Hamlet, f: Finding, early = 0) => s.story >= f.day - early || stop(s)?.craft === f.craft;
 /** What they are about to come up with by themselves, and whether they stand where they can. */
 export function itch(s: Hamlet, p: Person): { craft: Craft; there: boolean } | undefined {
   const all = known(s);
-  const f = FINDINGS.find((x) => x.trait === p.trait && s.story >= x.day && !(all & x.bit) && x.at.some((at) => s.open.includes(at)));
+  const f = FINDINGS.find((x) => x.trait === p.trait && ripe(s, x) && !(all & x.bit) && x.at.some((at) => s.open.includes(at)));
   return f && able(s, p) ? { craft: f.craft, there: f.at.includes(p.at as Place) } : undefined;
 }
 const today = (s: Hamlet) => (s.just.day === s.day ? s.just : (s.just = { day: s.day, moved: [], died: [] }));
@@ -323,9 +325,9 @@ const needed = (s: Hamlet, ctx: Ctx, p: Person) => p.knows !== 0 && deserted(ctx
 /** Whether there is anybody to show this to. */
 const watched = (s: Hamlet, ctx: Ctx, what = '') =>
   ctx.folded || (what === 'asks' || (what === 'back' && s.memory.granted >= 2) ? ctx.now - s.hand <= LOOKING : ctx.now - ctx.here <= ALONE);
-/** Who does not die yet: they have something to show, or somewhere to go. */
+/** Who does not die yet: they have something to show, or somewhere to go, or are on their way. */
 const stays = (s: Hamlet, p: Person) =>
-  p.id === s.holder || (p.name === s.soul && (s.memory.granted >= 3 || (s.memory.granted === 2 && s.memory.asking)));
+  p.id === s.holder || p.at === 'edge' || (p.name === s.soul && (s.memory.granted >= 3 || (s.memory.granted === 2 && s.memory.asking)));
 
 /** News that changes how things go and asks nothing of anybody. */
 const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4'];
@@ -556,7 +558,7 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
  */
 function missing(s: Hamlet): Trait | undefined {
   const all = known(s);
-  const due = FINDINGS.filter((f) => !(all & f.bit) && s.story >= f.day - 8 && !s.people.some((p) => p.trait === f.trait));
+  const due = FINDINGS.filter((f) => !(all & f.bit) && ripe(s, f, 8) && !s.people.some((p) => p.trait === f.trait));
   return (due.find((f) => s.found[f.craft] === undefined) ?? due[0])?.trait;
 }
 
@@ -1007,7 +1009,7 @@ function errands(s: Hamlet, ctx: Ctx) {
 function finds(s: Hamlet, ctx: Ctx) {
   const all = known(s);
   for (const f of FINDINGS) {
-    if (s.story < f.day || all & f.bit) continue;
+    if (!ripe(s, f) || all & f.bit) continue;
     if (s.found[f.craft] === undefined && (s.waits !== '' || s.story - s.lastFind < 6)) continue;
     let who: Person | undefined;
     let idler: Person | undefined;
@@ -1019,7 +1021,7 @@ function finds(s: Hamlet, ctx: Ctx) {
     if (!who) {
       if (s.brewing[f.craft]) s.brewing[f.craft] = 0;
       // Long enough to have had the idea oneself.
-      if (s.day % 6 !== 0 || s.story < f.day + 3) continue;
+      if (s.day % 6 !== 0 || !ripe(s, f, -3)) continue;
       const place = f.at.find((x) => s.open.includes(x));
       if (idler && place) ctx.tell(`hint-${f.craft}`, 6, { who: idler.name, at: PLACE_SAY[place] });
       continue;
