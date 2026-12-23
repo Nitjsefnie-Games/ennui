@@ -84,8 +84,21 @@ export interface DeedSpec<S> {
    * pastime, and as something that was so then: “nobody stood at the table”. Of several reasons it is the one that somebody could do something about.
    */
   because?(s: S, args: Args, ctx: Ctx): string;
+  /**
+   * What on its page this does something to, so that a player gets from a thing they press to the habits that had a hand in it. Asked just before it is
+   * done, and also when it cannot be: then it names what is meant as things stand, or nothing. Only a page asks, never a rule.
+   */
+  touches?(s: S, args: Args, ctx: Ctx): readonly Touch[];
   /** Changes `s`. Returns whether it did any good. */
   act(s: S, args: Args, ctx: Ctx): boolean;
+}
+
+/** One thing that a deed does something to. */
+export interface Touch {
+  /** The name by which the view asks about it: see `Host.habits`. */
+  what: string;
+  /** What was done, seen from there. Completes “It …”: “put Osk there”. */
+  say: string;
 }
 
 /** Something that comes to a pastime from outside, whoever sends it. In a player's own life nobody can. */
