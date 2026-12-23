@@ -1115,7 +1115,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const became = [...paid, ...(mine ? tidings(game, session, Math.max(0, FEW - news.length - paid.length)) : [])];
   const first = mine ? foremost(game, session, [...news, ...became.map(({ p }) => ({ p, kind: '' }))]) : undefined;
   // What a place lacks now goes before what is over, but for what somebody had been promised.
-  const lacked = first?.worst[0]?.vain === undefined && lacks[0]?.p;
+  const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
   const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = [];
   const why = (x: Habit, card: number, tell: (say: string) => void) => { reasons.push({ h: x, card, tell }); };
