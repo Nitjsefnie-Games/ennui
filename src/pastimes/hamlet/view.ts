@@ -177,7 +177,7 @@ function pending(s: Hamlet): string {
     case 'beloved': return `Everybody is in love with ${name(s.about) ?? 'somebody who is no longer here'}.`;
     case 'statue': return 'There is a very large straw hand, upwind.';
   }
-  return question(s);
+  return '';
 }
 
 /** Who has asked about whom, if anybody has. */
@@ -249,7 +249,7 @@ export const hamletView: View = {
   describe(life) {
     const s = state(life);
     const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
-    return [weather(s), pending(s) || lately(s, long(life)), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+    return [weather(s), pending(s) || lately(s, long(life)) || question(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
 
@@ -260,8 +260,8 @@ export const hamletView: View = {
     /** The evening: everybody there is, and everybody there is something to tell of. */
     const sitUp = h('button', { class: 'situp', onclick: () => evening(true) });
     const [dead, living, light0] = [h('div', { class: 'gone', role: 'group', 'aria-label': 'About whom' }), h('div', { class: 'round', role: 'group', 'aria-label': 'Whom you tell' }), h('i', { class: 'flame', 'aria-hidden': 'true' })];
-    const [long, spoken, before, tell, bed] = [h('p', { class: 'long' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => evening(false) }, 'Good night')];
-    const night = h('div', { class: 'evening', hidden: true }, long, dead, light0, living, h('div', { class: 'spoken' }, spoken, before), h('div', { class: 'choice' }, tell, bed));
+    const [long, spoken, before, tell, bed] = [h('p', { class: 'hour' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => evening(false) }, 'Good night')];
+    const night = h('div', { class: 'evening', hidden: true }, long, dead, light0, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), h('div', { class: 'choice' }, tell, bed));
     stage.append(canvas, places, who, sitUp, night);
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
@@ -285,12 +285,16 @@ export const hamletView: View = {
 
     /** Whom the evening is about, and whether there is one. */
     let [about0, late] = [0, false];
+    /** Who was in hand before it, and is again after it, unless somebody was told: then it is they, who may want to be somewhere else now. */
+    let held = 0;
     const seats = new Map<string, HTMLButtonElement>();
 
     function evening(on: boolean) {
       const s = state(host.life());
       late = on;
-      if (on) {
+      if (!on) chosen = held;
+      else {
+        held = chosen;
         const asker = s.people.find((p) => p.id === s.asks.who);
         const all = tellable(s);
         const old = s.people.find((p) => p.id === chosen && listens(s, p));
@@ -300,9 +304,11 @@ export const hamletView: View = {
       asked = undefined;
       refused = '';
       update(host.life());
-      (on ? (tell.disabled ? bed : tell) : sitUp).focus({ preventScroll: true });
+      (on ? tell : sitUp).focus({ preventScroll: true });
     }
     function told() {
+      if (tell.getAttribute('aria-disabled') === 'true') return;
+      held = chosen;
       host.deed('tell', { who: `p${chosen}`, of: `p${about0}` });
       update(host.life());
     }
@@ -350,8 +356,9 @@ export const hamletView: View = {
       write(spoken, of ? was(s, of, me) : '');
       write(before, me ? is(s, me, of) : '');
       const cost = of ? price(s, of) : 0;
-      tell.disabled = !me || !of || me.trait === of.trait || cost > ennui;
-      write(tell, !me || !of ? 'There is nobody to tell of' : me.trait === of.trait ? `${me.name} is like that already` : cost > ennui ? `You are not bored enough (${cost} ennui)` : `Tell ${me.name} about ${of.name} (${cost} ennui)`);
+      // It can be reached all the same, so that whoever goes by keys stays where they are.
+      put(tell, 'aria-disabled', String(!me || !of || me.trait === of.trait || cost > ennui));
+      write(tell, !me || !of ? 'Choose whom to tell, and of whom' : me.trait === of.trait ? `${me.name} is like that already` : cost > ennui ? `You are not bored enough (${cost} ennui)` : `Tell ${me.name} about ${of.name} (${cost} ennui)`);
     }
 
     const pick = (id: number) => {
@@ -479,7 +486,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || lately(s, long(life))];
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || lately(s, long(life)) || question(s)];
       const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}`;
       if (who.dataset.say !== say) {

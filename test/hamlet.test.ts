@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, POST, tellable, wanting, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, listening, POST, tellable, wanting, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -464,6 +464,52 @@ test('what is said before somebody is told is what the village lacks', () => {
   expect(wanting(s, una, a)).toEqual({ alike: [], craft: 'lullaby' });
   Object.assign(b, { trait: 'sings', knows: 32 });
   expect(wanting(s, una, a)).toEqual({ alike: [b] });
+});
+
+test('the first of them asks in the second winter, and not an empty room', () => {
+  const { life, s } = asking();
+  const first = (story: number, day: number, step: typeof watch) => {
+    const l = structuredClone(life);
+    Object.assign(village(l), { story, seen: story, day: s.day - (s.day % 24) + day, asks: { who: 0, of: 0, day: 0, ever: false } });
+    return village(step(l, 40)).asks.ever;
+  };
+  expect(first(40, 18, watch)).toBe(true);
+  expect(first(40, 7, watch)).toBe(false);
+  expect(first(18, 18, watch)).toBe(false);
+  expect(first(40, 18, (l, n) => pass({ ...l, here: l.now - 500 }, n))).toBe(false);
+});
+
+test('nobody is asked about again before the season is over, unless somebody has answered', () => {
+  const { life, s } = asking();
+  s.day += 18 - (s.day % 24);
+  Object.assign(s, { story: 40, seen: 40, asks: { who: 0, of: 0, day: 0, ever: true } });
+  const once = watch(life, 20);
+  const { asks } = village(once);
+  expect(asks.who).not.toBe(0);
+  expect(village(watch(once, 60)).asks).toEqual(asks);
+  const told = tellOf(once, asks.who, asks.of);
+  expect(village(watch(told, 60)).asks.who).not.toBe(0);
+});
+
+test('who was listening is left alone by it when they have somebody, or are of one family', () => {
+  const { s, a, b, c } = asking();
+  const una = s.dead[0]!;
+  expect(listening(s, a, una)).toEqual({ widow: b, foe: c });
+  b.love = 77;
+  c.hate = 77;
+  expect(listening(s, a, una)).toEqual({});
+  Object.assign(b, { love: 0, parents: [a.id] });
+  expect(listening(s, a, una).widow).toBeUndefined();
+});
+
+test('a habit that could tell nobody says what was in its way', () => {
+  const { life, s, a } = asking();
+  const why = (args: Record<string, string>, subject = '', ennui = 100) =>
+    hamlet.deeds.tell!.because!(s, args, Object.create(game.look({ ...life, ennui }, 'hamlet'), { habit: { value: 1 }, subject: { value: subject } }) as Ctx);
+  expect(why({ who: '@it', of: '@it' }, `p${a.id}`)).toBe(`it was about ${a.name}, who was alive`);
+  expect(why({ who: '@youngest', of: '@it' })).toBe('it was not about anybody there');
+  expect(why({ who: `p${a.id}`, of: '@is-why' })).toBe('none of the dead whose names are left asked why');
+  expect(why({ who: `p${a.id}`, of: 'p901' }, '', 5)).toBe('it takes 30 ennui to tell all of Una, and there was less than that');
 });
 
 test('it costs a day for each day they had, half of that in winter, and cannot be done with less', () => {

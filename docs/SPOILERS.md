@@ -92,7 +92,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     in the next. It is also a matter of who hears it: about somebody who was afraid of the dark, the right one or the wrong one in the same village.
   - They ask once in a season, and in winter once more if they were answered. Nothing comes of saying nothing. Anybody can be told about anybody at any time.
   - **Whoever was told about is remembered.** Six of the dead have a name left, and up to three of them are those last told about. The others give way to whoever dies next.
-  - A habit can do it: *when someone dies, tell a child of theirs about the one it is about*, *when something is forgotten, tell the youngest about somebody who threw
+  - A habit can do it: *when someone dies, tell a child of theirs of the one it is about*, *when something is forgotten, tell the youngest of somebody who threw
     nothing away*. It pays as well, and can empty the purse in a night, unless a card asks how much ennui there is.
   - The one who comes back is never told about: it is not over with them. Nor is the goat, whom nobody has understood.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
