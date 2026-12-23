@@ -34,6 +34,9 @@ export function sayFolded(all: readonly Habit[], known: boolean, whole = false):
 /** Those that never do anything on nights like this one, in one line of their own. */
 export const sayIdlers = (n: number): string => `${n} ${n === 1 ? 'does' : 'do'} nothing on nights like this one. ${n === 1 ? 'It takes' : 'They take'} up room, and that is all.`;
 
+/** Those whose work others take back at once, in another one. */
+export const sayCrossed = (n: number): string => `${n} ${n === 1 ? 'habit does' : 'habits do'} what another one takes back in the same moment. Nothing comes of ${n === 1 ? 'it' : 'them'}.`;
+
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], whole = false): string {
   const rest = all.filter((x) => !x.on).length;

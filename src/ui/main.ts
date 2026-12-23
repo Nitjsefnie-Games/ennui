@@ -41,7 +41,7 @@ import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
-import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { crossed, inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { bookOf, goThrough, sayAsked, sayEach } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -500,6 +500,7 @@ function showVerdict(x: Habit, back: () => void) {
     h('p', {}, h('b', { class: 'worth-number' }, numberOf(v)), sayVerdict(game, life, x, v, 2)),
     cards(game, life, x, at),
     then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
+    ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { class: 'wide', onclick: () => showVerdict(other, () => showVerdict(x, back)) }, `Look at “${nameIn(game, life, other)}”`)] : []; }),
     h('div', { class: 'row foot' },
       v.way && h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that'),
       h('button', { class: v.word === 'redo' && 'main', onclick: () => edit(x, at, back, back) }, 'Rewrite it'),

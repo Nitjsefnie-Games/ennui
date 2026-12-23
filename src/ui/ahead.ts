@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { asTold, hasSlept, nightAhead, oddsBetween, sayUntried, tonight, type Eve } from './odds.ts';
 import { sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { doesHarm, inFrames, isGood, judgeOne, numberOf, sayBeside, sayLittle, sayVerdict, verdictOf, wordFor, type Verdict } from './verdict.ts';
+import { clashes, doesHarm, inFrames, isGood, judgeOne, numberOf, sayBeside, sayLittle, sayUndoes, sayUndone, sayVerdict, verdictOf, wordFor, type Verdict } from './verdict.ts';
 
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'Four nights that begin like this one. With one other word on a card they might be others.';
@@ -79,7 +79,7 @@ export function ahead(game: Game, session: Session): Ahead {
       const known = changed ? undefined : verdictOf(game, session, it);
       /** The word is the one that the list has for it, or will have: what does harm is tried here as it is there. */
       const word = function* (): Generator<void, Verdict> {
-        return { ...worth, ...(known?.word ? known : doesHarm(worth) ? yield* wordFor(game, session, habits, it, worth) : { word: 'leave' as const }) };
+        return { ...worth, ...clashes(game, session, habits).get(it.id), ...(known?.word ? known : doesHarm(worth) ? yield* wordFor(game, session, habits, it, worth) : { word: 'leave' as const }) };
       };
       if (!changed) {
         if (known?.word === undefined) tell(worth, sayVerdict(game, life, it, worth));
@@ -97,7 +97,7 @@ export function ahead(game: Game, session: Session): Ahead {
       const say = (v: Verdict) => {
         const mainly = v.purpose && (!untried || v.purpose.shows) && sayPurpose(game, life, v.purpose, before?.purpose);
         // What was asked first is what became of what it is for.
-        const what = v.word !== 'leave' ? [sayVerdict(game, life, it, v, 2, before?.purpose)] : [mainly, untried || (isGood(game, v) ? sayBeside(game, it, v, 1, 2) : !than && sayLittle(v))];
+        const what = v.word !== 'leave' ? [sayVerdict(game, life, it, v, 2, before?.purpose)] : [mainly, untried || (isGood(game, v) ? sayBeside(game, it, v, 1, 2) : !than && sayLittle(v)), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)];
         tell(v, first && FOUND, ...what, than, hooks && HOOK);
       };
       if (doesHarm(worth)) say({ ...worth, word: undefined });
