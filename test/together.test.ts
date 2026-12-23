@@ -150,7 +150,7 @@ test('a card that goes on about something that is gone says so, and one that can
   expect(lostCards(game, life, gone)).toEqual([1]);
   expect(lostCards(game, life, fine)).toEqual([]);
   const { name, when, ifs, dos } = gone;
-  expect(sayIdle(game, life, { name, when, ifs, dos })).toMatch(/not here/);
+  expect(sayIdle(game, life, { name, when, ifs, dos })).toMatch(/not in the \w+ now/);
   expect(sayIdle(game, life, { name, when, dos: fine.dos, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 700 }, { p: 'ember', key: 'wax', op: 'under', v: 300 }] })).toMatch(/both/);
   expect(sayIdle(game, life, { name, when, ifs, dos: fine.dos })).toBe('');
   expect(sayIdle(game, life, { name, when, ifs, dos: [...fine.dos, ...fine.dos] })).toBe('');

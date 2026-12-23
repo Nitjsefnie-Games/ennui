@@ -537,6 +537,8 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
+/** What is said the first time an absence is lived again. */
+const SLEEPLESS = 'You do not sleep. You lie there and go through it once more, from the moment you left, and this time you do what you would do now.';
 /** The last absence, lived again with the habits there are now, until the player has had enough of it. */
 function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   const known = canLookBack(session);
@@ -547,7 +549,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   const left = h('div', {});
   const here = () => showAgain(back, before, id);
   open('That night, again', h('div', {},
-    !known && h('p', {}, 'You do not sleep. You lie there and go through it once more, from the moment you left, and this time you do what you would do now.'),
+    !known && h('p', {}, SLEEPLESS),
     twice.el, keepIt(session, () => here()), left,
     h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
     h('div', { class: 'row foot' }, twice.sum,
@@ -748,6 +750,7 @@ function welcomeBack() {
       return h('p', { class: 'ready' }, 'The same night can be lived again, with one word changed. ', h('button', { onclick: () => {
         session.send({ do: 'lookBack' });
         edit(session.life.habits.find((x) => x.id === ready.habit.id) ?? ready.habit, -1, tell, tell);
+        sheet.querySelector('.editor')!.before(h('p', {}, SLEEPLESS));
       } }, `Try it on “${nameIn(game, session.life, ready.habit)}”`));
     }
     return ready?.what === 'several' && session.said.several !== KNOWN
