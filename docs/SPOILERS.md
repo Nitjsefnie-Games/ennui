@@ -81,6 +81,19 @@ two minutes, so that a night away is a dozen generations and not fifty.
   (calendar, graves: everyone knows how long they have), verses (lullaby, letters: children are born knowing the rarest
   craft), the procession (calendar, faith: every spring everybody moves round one place) and the post (letters, road:
   whoever is put at the Edge comes back with somebody).
+- **The evenings.** From the second winter on somebody asks what one of the dead was like, and the player is the only one who still knows. Telling
+  it costs ennui, one for each day that the dead one had, and half of that in winter, when nobody has to be up. Whoever has heard all of it takes after the dead
+  one: their temper, and with it the place they wish for, what they could come up with, how far they would get past the Edge, and whom they take to. The one who went
+  home with the dead one listens at the door, and so does the one who could not stand them.
+  - The page of an evening shows those who are there round the light, and behind it those there is something to tell of. Whoever is chosen of either is said to be
+    what they are, what would be lost with it, and who will be listening, before anything is paid.
+  - No temper is best. Of two who have the same, neither can stand the other, and whoever was the last to count takes that along. In eight villages, a year after the
+    same telling, those that did best by it were told about somebody of six different tempers, and what was best in one did harm in another.
+  - They ask once in a season, and in winter once more if they were answered. Nothing comes of saying nothing. Anybody can be told about anybody at any time.
+  - **Whoever was told about is remembered.** Six of the dead have a name left, and up to three of them are those last told about. The others give way to whoever dies next.
+  - A habit can do it: *when someone dies, tell a child of theirs about the one it is about*, *when something is forgotten, tell the youngest about somebody who threw
+    nothing away*. It pays as well, and can empty the purse in a night, unless a card asks how much ennui there is.
+  - The one who comes back is never told about: it is not over with them. Nor is the goat, whom nobody has understood.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
 - **Odd days** come when it has been quiet for a week, each once in a life, and all but one ask for a decision: bees, a river,
   a stone with writing on it, a shadow play about you, twins, singing at night, somebody everyone is in love with, a very large straw hand.

@@ -3,8 +3,9 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, POST, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, POST, tellable, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
@@ -425,4 +426,92 @@ test('how a village does is what there is to see of it: what is in store counts,
   expect(say(full(900, 900))).toMatch(/^A full village/);
   for (const [grain, fuel] of [[0, 900], [590, 900], [900, 0], [900, 410]] as const) expect(say(full(grain, fuel))).not.toMatch(/^A full village/);
   expect(full(900, 900, 1)).toBeLessThan(full(900, 900));
+});
+
+/** A village in which somebody has asked about the dead, on a summer day, with two of them to tell of and the ennui for it. */
+function asking(): { life: Life; s: Hamlet; a: Hamlet['people'][number]; b: Hamlet['people'][number]; c: Hamlet['people'][number] } {
+  const life = { ...settled(), habits: [], ennui: 100 };
+  const s = plain(life);
+  s.day += 9 - (s.day % 24);
+  for (const p of s.people) Object.assign(p, { born: s.day - 8, till: s.day + 40, trait: 'gentle', parents: [] });
+  const [a, b, c] = s.people as [typeof s.people[number], typeof s.people[number], typeof s.people[number]];
+  s.dead = [
+    { id: 901, name: 'Una', at: 'field', trait: 'sings', days: 30, love: b.id, hate: c.id },
+    { id: 902, name: 'Ulf', at: 'wood', trait: 'afraid', days: 21, love: 0, hate: 0 },
+  ];
+  s.asks = { who: a.id, of: 902, day: s.day, ever: true };
+  return { life, s, a, b, c };
+}
+const tellOf = (life: Life, who: number, of: number) => game.step(life, { do: 'deed', p: 'hamlet', key: 'tell', args: { who: `p${who}`, of: `p${of}` } });
+const one = (life: Life, id: number) => village(life).people.find((p) => p.id === id)!;
+
+test('whoever is told about one of the dead takes after them, with whom they loved and whom they could not stand', () => {
+  const { life, a, b, c } = asking();
+  const told = tellOf(life, a.id, 901);
+  expect(told.ennui).toBe(70);
+  expect(one(told, a.id)).toMatchObject({ trait: 'sings', wish: 'watch', love: b.id, hate: c.id, at: 'field' });
+  expect(one(told, b.id).love).toBe(a.id);
+  expect(one(told, c.id).hate).toBe(a.id);
+  expect(village(told).asks).toMatchObject({ who: 0, ever: true });
+  // Whoever is like that already has nothing to hear.
+  expect(tellOf(told, a.id, 901)).toBe(told);
+});
+
+test('it costs a day for each day they had, half of that in winter, and cannot be done with less', () => {
+  const { life, s, a } = asking();
+  expect(tellOf({ ...life, ennui: 29 }, a.id, 901).ennui).toBe(29);
+  s.day += 10;
+  expect(tellOf({ ...life, ennui: 15 }, a.id, 901).ennui).toBe(0);
+});
+
+test('a habit answers whoever asks until there is nothing left to tell it with, and that is told', () => {
+  const { life, s } = asking();
+  // Nobody has to die for somebody to be asked about.
+  s.dead.push(...(['why', 'counts', 'hungry', 'thrifty'] as const).map((trait, i) => ({ id: 903 + i, name: `Zeb ${i}`, at: 'field' as const, trait, days: 30, love: 0, hate: 0 })));
+  const habit = { name: 'x', when: { p: 'hamlet', key: 'asked' }, ifs: [], dos: [{ p: 'hamlet', key: 'tell', args: { who: '@it', of: '@asked' } }] };
+  const met = { ...life.firsts, 'signal:hamlet.asked': 0, 'deed:hamlet.tell': 0 };
+  const night = pass(game.step({ ...life, firsts: met, ennui: 100, wonder: 1000 }, { do: 'write', habit }), 40_000);
+  expect(night.habits[0]!.done).toBeGreaterThan(1);
+  expect(night.ennui).toBeLessThan(35);
+  expect(night.story.counts['hamlet.spent']).toBeGreaterThan(0);
+});
+
+test('somebody asks in every season once they have dead to ask about, and nothing comes of it when nobody answers', () => {
+  const { life, s } = asking();
+  Object.assign(s, { story: 40, seen: 40, asks: { who: 0, of: 0, day: 0, ever: true } });
+  const seasons = new Set<number>();
+  let now: Life = life;
+  for (let i = 0; i < 24; i++) {
+    const was = village(now).asks;
+    now = watch(now, 20);
+    if (village(now).asks.who !== 0 && village(now).asks.who !== was.who) seasons.add(Math.floor((village(now).day % 24) / 6));
+  }
+  expect(seasons.size).toBe(4);
+  expect(now.ennui).toBe(life.ennui);
+  expect(now.story.unanswered).not.toHaveProperty(['hamlet.asked']);
+});
+
+test('of the dead those stay who have been told about', () => {
+  const { life, a } = asking();
+  const told = tellOf(life, a.id, 902);
+  let now = told;
+  for (let i = 0; i < 8; i++) {
+    const s = village(now);
+    s.people.find((p) => p.id !== a.id && p.trait !== 'goat')!.till = s.day;
+    now = watch(now, 20);
+  }
+  const { dead } = village(now);
+  expect(dead).toHaveLength(6);
+  expect(dead.map((d) => d.id)).toContain(902);
+  expect(dead.map((d) => d.id)).not.toContain(901);
+});
+
+test('a village from before anybody asked goes on, and asks only about those who die from now on', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const { life } = read(readFileSync(new URL('./saves/v7-pastime-2.json', import.meta.url), 'utf8'), all.pastimes);
+  expect(village(life).asks).toMatchObject({ who: 0, ever: false });
+  expect(village(life).dead.length).toBeGreaterThan(0);
+  expect(tellable(village(life))).toEqual([]);
+  const later = Array.from({ length: 150 }).reduce((l: Life) => all.step(l, { do: 'pass', to: l.now + 20, here: true }), life);
+  expect(village(later).asks.ever).toBe(true);
 });

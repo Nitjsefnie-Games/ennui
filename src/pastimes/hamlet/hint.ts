@@ -1,5 +1,5 @@
 import type { Hint } from '../hint.ts';
-import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, mayStand, passes, POST, ripe, stop, type Hamlet, type Person, type Place } from './rules.ts';
+import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, passes, POST, price, ripe, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -26,8 +26,11 @@ function walker(s: Hamlet, fit: readonly Person[]): Person | undefined {
   return last ? all.find((p) => passes(s, last, p)) : all[0];
 }
 
+/** Ennui that somebody keeps for a habit or two. */
+const SPARE = 15;
+
 export const hint: Hint<Hamlet> = {
-  play(s, _, call) {
+  play(s, ctx, call) {
     const put = (p: Person | undefined, to: Place | undefined) =>
       (p && to && mayStand(s, p, to) ? { key: 'put', args: { who: `p${p.id}`, to } } : undefined);
     const fit = s.people.filter((p) => grown(s, p) && p.hurt <= s.day && p.trait !== 'goat' && p.name !== s.soul);
@@ -48,6 +51,12 @@ export const hint: Hint<Hamlet> = {
         return put(fit.find((p) => p.at === 'field'), 'wood');
       case 'shows':
         return { key: 'see' };
+      case 'asked': {
+        // Whoever they ask about, or rather somebody nobody down there is like any more.
+        const all = tellable(s).filter((d) => it && listens(s, it) && d.trait !== it.trait && ctx.ennui >= price(s, d) + SPARE);
+        const of = all.find((d) => !s.people.some((p) => p.trait === d.trait)) ?? all.find((d) => d.id === s.asks.of);
+        return it && of && s.people.filter((p) => p.trait === it.trait).length > 1 ? { key: 'tell', args: { who: `p${it.id}`, of: `p${of.id}` } } : undefined;
+      }
       case 'ending':
         return it?.knows ? pupil() : undefined;
       case undefined: {
