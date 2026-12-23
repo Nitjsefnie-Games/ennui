@@ -356,6 +356,7 @@ export interface Beside {
 
 /** What a rule of a whole life may do to it. Only a `Twist` gets one. */
 export interface Mind {
+  /** Its story, what has been met and the states of places are shared with the life before this one: put something else in their place, and never write into them. */
   readonly life: Life;
   readonly pastimes: ReadonlyMap<string, Pastime>;
   /** Beats again at this moment, if it would not before. */
