@@ -22,7 +22,8 @@ import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
 import { handsIn, isKnown, type Thing } from './many.ts';
-import { Session } from './session.ts';
+import { readyFor } from './ready.ts';
+import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -463,7 +464,7 @@ function showHabits(at = 0) {
   open('Habits', h('div', {}, mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back));
-  }, showTogether)));
+  }, () => showTogether())));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
   sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
@@ -514,8 +515,9 @@ function showThanks() {
   if (book) tell(book);
 }
 
-function showTogether() {
-  open('Without several of them', together(game, session, shown, () => { showHabits(); refresh(); }));
+function showTogether(back: () => void = showHabits) {
+  session.knows('several');
+  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }));
 }
 
 /**
@@ -738,8 +740,24 @@ function welcomeBack() {
   waiting.length = 0;
   const { unbored } = session;
   if (unbored) session.told();
+  const ready = readyFor(session.life, session.night()!, session.said);
+  if (ready) session.saying(ready.what);
+  /** It stands there until somebody has done it, whatever else of the sheet is gone into. */
+  const hint = () => {
+    if (ready?.what === 'again' && !canLookBack(session)) {
+      return h('p', { class: 'ready' }, 'The same night can be lived again, with one word changed. ', h('button', { onclick: () => {
+        session.send({ do: 'lookBack' });
+        edit(session.life.habits.find((x) => x.id === ready.habit.id) ?? ready.habit, -1, tell, tell);
+      } }, `Try it on “${nameIn(game, session.life, ready.habit)}”`));
+    }
+    return ready?.what === 'several' && session.said.several !== KNOWN
+      && h('p', { class: 'ready' }, 'Many of your habits were at work, and it might have gone better without some of them. ', h('button', { onclick: () => showTogether(tell) }, 'Leave out several, and see'));
+  };
   const tell = () => {
     const story = tellStory(session.night()!, tell);
+    const line = hint();
+    // After what happened, and before how each place went.
+    if (line) story.querySelector('.each')!.before(line);
     if (unbored) story.prepend(h('p', { class: 'note' }, 'You have not been bored once in all that time. It is being here that does it.'));
     open(`You were gone for ${sayTime(away)}`, story);
   };
