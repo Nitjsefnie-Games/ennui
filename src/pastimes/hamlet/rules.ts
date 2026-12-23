@@ -809,7 +809,6 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
 function cross(s: Hamlet, ctx: Ctx, a: Person, b: Person) {
   const p = [a, b].find((x) => x.at !== x.wish && s.open.includes(x.wish) && x.wish !== 'edge' && !rooted(x) && x.name !== s.soul);
   if (!p) return;
-  ctx.first('rule', 'cross');
   ctx.tell('cross', 4, { a: p.name, b: (p === a ? b : a).name, at: PLACE_SAY[p.wish] });
   asks(s, ctx, p);
 }
@@ -1453,7 +1452,6 @@ function wishes(s: Hamlet, ctx: Ctx) {
   if (!p || p.name === s.soul) return;
   if (sideOf(s, p) === 'others') {
     if (!goes(s, p)) return;
-    ctx.first('rule', 'by-themselves');
     return ctx.tell('by-themselves', 4, { who: p.name, at: PLACE_SAY[p.at as Place] });
   }
   if (asks(s, ctx, p)) ctx.tell('wish', 3, { who: p.name, at: PLACE_SAY[p.wish], trait: TRAIT_SAY[p.trait] });

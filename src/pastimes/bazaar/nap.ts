@@ -89,8 +89,7 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
   s.past.yawn ??= s.n;
   if (ctx.world('asking', false) && s.n - s.past.yawn < POLITE) return;
   s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', at: 0, soon: null, bench: '' };
-  ctx.first('rule', 'nap');
-  ctx.tell('nap', 14, { who: s.nap.name });
+  ctx.tell(ctx.again > 0 ? 'nap-again' : 'nap', 14, { who: s.nap.name });
 }
 
 export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
@@ -121,7 +120,6 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
       Object.assign(nap, { put: false, over: what, at: ctx.now, soon: null, bench: '' });
       s.past.asleep = s.seen;
       ctx.first('sense', 'soon');
-      ctx.first('rule', `asleep-${what}`);
       ctx.tell(`asleep-${what}`, 15, { who: nap.name });
       return true;
     },
@@ -132,7 +130,6 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     can: (s, { who }) => !!s.nap && s.nap.over !== '' && who === `n${s.nap.id}`,
     act(s, _, ctx) {
       Object.assign(s.nap!, { over: '', told: [], nights: FEWEST, soon: null, bench: '' });
-      ctx.first('rule', 'roused');
       ctx.tell('roused', 10, { who: s.nap!.name });
       return true;
     },
@@ -141,6 +138,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
 
 export const napTales: Readonly<Record<string, TaleSpec>> = {
   nap: { say: [(d) => `${d.who} has sat down at the end of the table, and wants nothing that lies on it. They have not slept for forty nights. They have been told that nobody anywhere has seen as much of the same thing as you.`] },
+  'nap-again': { say: [(d) => `${d.who} has sat down at the end of the table, and has not slept for forty nights. They had a grandmother who slept under this table for years, and never better. They wonder whether you would still know how it went.`] },
   'nap-put': { say: [(d) => `You have said that you will bore them. ${d.who} has taken their boots off, and sits there as if something were about to begin.`] },
   'nap-later': { say: [(d) => `You have said that it will be some other night. ${d.who} says that they will be up.`] },
   'asleep-stopped': { many: 'people bored to sleep', say: [(d) => `You go through everybody who has stopped here, and what each of them put down. At the eleventh egg ${d.who} is under the table, asleep. They have gone on with it by themselves. They are saying who comes next.`] },
