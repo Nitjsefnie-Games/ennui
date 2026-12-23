@@ -7,6 +7,9 @@ const HOUR = 3600;
 export const attended = (life: Life): Tick =>
   life.past.reduce((sum, s, i) => sum + (i % 2 === 0 ? s.to - s.from : 0), life.now - life.story.from);
 
+/** Whether they have been told that the name of a place answers, or have pressed one by themselves. Until then nothing about it looks as if it did. */
+export const knowsNames = (said: Readonly<Record<string, number>>): boolean => (said.names ?? 0) > 0;
+
 /**
  * Whether somebody on this page would want to know that its name answers: it is not finished, and they know it from an earlier life or have
  * come back to it. In the first hour of a first life there is enough to find out.
