@@ -189,13 +189,13 @@ function question(s: Hamlet): string {
 function was(s: Hamlet, d: Dead, p?: Person): string {
   const { widow, foe } = p ? listening(s, p, d) : {};
   const { alike, craft } = wanting(s, d, p);
-  const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and people who are alike seldom get on.`
+  const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and two of a kind seldom get on.`
     : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
   return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''} ${now}`;
 }
 /** Whoever is told, and what is lost and gained by it. */
-const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and is the last one like that'}.`
-  + (d && d.trait !== p.trait ? ` Afterwards ${p.name} would take after ${d.name} instead${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}.` : '');
+const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and nobody else is like that'}.`
+  + (d && d.trait !== p.trait ? ` Would then take after ${d.name}${s.open.includes(WISH[d.trait!]) && WISH[d.trait!] !== p.wish ? `, and rather be at ${PLACE_SAY[WISH[d.trait!]]}` : ''}.` : '');
 
 /** What somebody would come up with if they stood in the right place. */
 const ITCH: Record<Craft, string> = {
@@ -305,6 +305,7 @@ export const hamletView: View = {
       refused = '';
       update(host.life());
       (on ? tell : sitUp).focus({ preventScroll: true });
+      if (on) seats.get(`p${chosen}`)?.scrollIntoView({ block: 'nearest' });
     }
     function told() {
       if (tell.getAttribute('aria-disabled') === 'true') return;
