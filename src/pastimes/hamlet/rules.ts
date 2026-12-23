@@ -1,4 +1,5 @@
 import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
+import { asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -151,6 +152,7 @@ export interface Hamlet {
    * hear, then the one by which it is to be kept, and with nobody the one from which on somebody may ask again.
    */
   word: { who: number; given: boolean; till: number };
+  bucket: Bucket;
   deaths: number;
   grain: number;
   fuel: number;
@@ -520,6 +522,8 @@ function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Perso
 
 /** How many of the dead have a name still, and how many of those because somebody was told about them. */
 const STONES = 6;
+/** And where they are washed. */
+const WASHED = 9;
 const REMEMBERED = 3;
 const remembered = (s: Hamlet) => [...s.dead.filter((d) => d.id === s.word.who), ...s.dead.filter((d) => d.told !== undefined && d.id !== s.word.who).sort((a, b) => b.told! - a.told!)].slice(0, REMEMBERED);
 /** From so many days on they call it a long life. */
@@ -544,10 +548,8 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const promised = p.id === s.word.who && s.word.given;
   s.dead.unshift({ id: p.id, name: p.name, at: p.at, trait: p.trait, days: age(s, p), love: p.love, hate: p.hate, ...(promised && { knows: p.knows }) });
   if (promised) s.word.till = s.day + YEAR;
-  if (s.dead.length > STONES) {
-    const kept = remembered(s);
-    s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
-  }
+  const kept = remembered(s);
+  while (s.dead.length > (s.bucket.at === 'hill' ? WASHED : STONES)) s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
   today(s).died.push({ who: p.name, at: how === 'strayed' ? 'into the dark' : how === 'taken' ? '' : elsewhere(s, p) ? 'at the shore' : p.at === '' ? 'by the doors' : `at ${PLACE_SAY[p.at]}` });
   for (const other of s.people) {
     if (other.love === p.id) other.love = 0;
@@ -596,8 +598,8 @@ export const WORN = 400;
 export const RICH = 1000;
 /** How much one of them does in a day, in tenths. */
 const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
-/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out. */
-const turns = (winter: boolean, farmers: number) => (winter ? 30 : 24 - Math.floor((farmers * 4) / 5));
+/** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out, where nobody waters it. */
+const turns = (s: Hamlet, winter: boolean, farmers: number) => Math.max(s.bucket.at === 'field' ? 0 : -Infinity, winter ? 30 : 24 - Math.floor((farmers * 4) / 5));
 /**
  * What those who are in the Field now do to the soil when there is no snow: on a day of digging, and in six days, of which one may be too holy
  * to dig on. Below 0 it wears out, above it mends.
@@ -606,8 +608,8 @@ export function soilGoes(s: Hamlet): { dug: boolean; day: number; six: number } 
   const dull = wise(s);
   let farmers = 0;
   for (const p of s.people) if (p.at === 'field' && able(s, p)) farmers += effort(p, dull);
-  const day = turns(false, farmers);
-  return { dug: farmers > 0, day, six: 5 * day + (s.holy === 'field' && staffed(s, 'shrine') ? turns(false, 0) : day) };
+  const day = turns(s, false, farmers);
+  return { dug: farmers > 0, day, six: 5 * day + (s.holy === 'field' && staffed(s, 'shrine') ? turns(s, false, 0) : day) };
 }
 
 /** So many at work on a day, in tenths. */
@@ -624,6 +626,8 @@ function hands(s: Hamlet, day: number): Hands {
   }
   return all;
 }
+/** What is found in the bucket in the evening, in tenths of a sack: enough for three. */
+const MUSHROOMS = 30;
 /** What is in store, and how the soil is. */
 interface Store { grain: number; fuel: number; soil: number }
 /** What a day makes of that. Below 0 somebody has gone without. `light` is that of the sky, and `bleak` how much more a cold day burns. */
@@ -632,9 +636,9 @@ function aDay(s: Hamlet, was: Store, day: number, { farmers, cutters }: Hands, l
   const crop = winter ? 0 : Math.floor((farmers * 40 * was.soil) / 10_000);
   const barn = Math.min(FULL, was.grain + (light < 200 && !custom(s, 'lantern') ? crop >> 1 : crop));
   return {
-    grain: (goatAt(s) === 'field' ? Math.max(0, barn - 15) : barn) + Math.floor(cutters / 3) - s.people.length * 10,
+    grain: (goatAt(s) === 'field' ? Math.max(0, barn - 15) : barn) + Math.floor(cutters / 3) + (cutters > 0 && s.bucket.at === 'wood' ? MUSHROOMS : 0) - s.people.length * 10,
     fuel: Math.min(FULL, was.fuel + Math.floor(cutters * 3)) - (winter ? s.people.length * (7 + Math.floor(bleak / 3)) : 0),
-    soil: Math.max(WORN, Math.min(RICH, was.soil + turns(winter, farmers))),
+    soil: Math.max(WORN, Math.min(RICH, was.soil + turns(s, winter, farmers))),
   };
 }
 
@@ -687,6 +691,8 @@ function hunger(s: Hamlet, ctx: Ctx) {
   if (s.grain < s.people.length * 10 && ctx.now - ctx.here <= ALONE && ctx.first('rule', 'hunger')) ctx.tell('hunger', 14, eldest(s)!.trait === 'goat' ? { goat: 1 } : {});
 }
 
+/** What the dish of the candle holds before it brims. */
+const BRIM = 840;
 /** `counts`: whether anything of this day leaves the village. */
 function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   // After an absence that day may have come already.
@@ -702,7 +708,9 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
     ctx.tell('tired', 6);
     ctx.signal('tired');
   } else if (s.soil > 800) s.tired = false;
-  if (counts && chandlers > 0 && goatAt(s) !== 'chandlery') ctx.send('tallow', chandlers * 50);
+  // A bucket takes what the dish has no room for.
+  const room = s.bucket.at === 'chandlery' ? Math.max(0, BRIM - ctx.world('wax', 0)) : Infinity;
+  if (counts && chandlers > 0 && room > 0 && goatAt(s) !== 'chandlery') ctx.send('tallow', Math.min(room, chandlers * 50));
 
   const [starving, freezing] = [after.grain < 0, after.fuel < 0];
   s.grain = Math.max(0, after.grain);
@@ -724,6 +732,10 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
     ctx.signal('hungry');
   }
   s.short.grain = low;
+  if (s.bucket.at === 'watch' && !low && s.day % 6 === 0 && staffed(s, 'watch') && (outlook(s, 'grain', ctx.world('light', 700)).out ?? Infinity) <= WARNED) {
+    ctx.tell('beaten', 6);
+    ctx.signal('beaten');
+  }
   const chilly = season(s.day) >= 2 && s.fuel < s.people.length * 7 * Math.min(6, YEAR - (s.day % YEAR));
   if (chilly && (!s.short.fuel || s.day % 6 === 0) && (winter || alive(s, 'calendar'))) {
     ctx.first('sense', 'fuel');
@@ -737,6 +749,7 @@ function suits(a: Person, b: Person): boolean {
   if (a.trait === b.trait) return false;
   return (TRAITS.indexOf(a.trait) * 7 + TRAITS.indexOf(b.trait) * 7 + TRAITS.indexOf(a.trait) * TRAITS.indexOf(b.trait)) % 5 !== 2;
 }
+const sayPlace = (at: Place): string => PLACE_SAY[at];
 const kin = (a: Person, b: Person) => a.parents.includes(b.id) || b.parents.includes(a.id) || a.parents.some((x) => b.parents.includes(x));
 
 function company(s: Hamlet, ctx: Ctx, turn: number) {
@@ -768,10 +781,12 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
       ctx.tell('mended', 5, { a: a.name, b: b.name });
       return;
     }
+    if (gaveWay(s, ctx, a, b, sayPlace)) return;
     const [older, younger] = a.born > b.born ? [b, a] : [a, b];
     younger.hurt = s.day + 3;
     ctx.first('failure', 'fight');
-    ctx.tell('fight', 6, { a: older.name, b: younger.name, at: PLACE_SAY[a.at as Place] }, 'grown');
+    ctx.tell('fight', 6, { a: older.name, b: younger.name, at: PLACE_SAY[a.at as Place], it: over(s) }, 'grown');
+    quarrelled(s, a, b, PLACE_SAY[a.at as Place]);
     ctx.signal('quarrel', `p${younger.id}`);
   } else if (a.love === b.id) {
     if (n < MOST && s.grain > n * 15 && s.day % 3 !== 0) birth(s, ctx, a, b, turn);
@@ -779,12 +794,24 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
     if (suits(a, b)) {
       [a.love, b.love] = [b.id, a.id];
       ctx.tell('love', 4, { a: a.name, b: b.name, at: PLACE_SAY[a.at as Place] });
-    } else {
+    } else if (s.bucket.whose === 'nobody') cross(s, ctx, a, b);
+    else {
       [a.hate, b.hate] = [b.id, a.id];
-      ctx.tell('hate', 4, { a: a.name, b: b.name, at: PLACE_SAY[a.at as Place] });
+      if (gaveWay(s, ctx, a, b, sayPlace)) return;
+      ctx.tell('hate', 4, { a: a.name, b: b.name, at: PLACE_SAY[a.at as Place], it: over(s) });
+      quarrelled(s, a, b, PLACE_SAY[a.at as Place]);
       ctx.signal('quarrel', `p${(a.born > b.born ? a : b).id}`);
     }
   }
+}
+
+/** Two who have nothing to fall out over: one of them, who is not where they would like to be, comes and says so. */
+function cross(s: Hamlet, ctx: Ctx, a: Person, b: Person) {
+  const p = [a, b].find((x) => x.at !== x.wish && s.open.includes(x.wish) && x.wish !== 'edge' && !rooted(x) && x.name !== s.soul);
+  if (!p) return;
+  ctx.first('rule', 'cross');
+  ctx.tell('cross', 4, { a: p.name, b: (p === a ? b : a).name, at: PLACE_SAY[p.wish] });
+  asks(s, ctx, p);
 }
 
 /**
@@ -1277,7 +1304,7 @@ function errands(s: Hamlet, ctx: Ctx) {
   }
   if (foe) {
     ctx.first('failure', 'way-quarrel');
-    tellErrand(s, ctx, out, 'way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name });
+    tellErrand(s, ctx, out, 'way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name, it: over(s) });
   } else if (s.people.length < MOST && (custom(s, 'post') || s.people.length < HANDFUL)) {
     const other = guest(s, ctx);
     s.grain = Math.min(FULL, s.grain + 60);
@@ -1316,9 +1343,10 @@ function finds(s: Hamlet, ctx: Ctx) {
   }
 }
 
-/** What the place is for is taught first. */
-function lessonOf(teacher: Person, p: Person): Finding {
+/** What the place is for is taught first, and where the slates are washed what fewest of them know. */
+function lessonOf(s: Hamlet, teacher: Person, p: Person): Finding {
   const news = teacher.knows & ~p.knows;
+  if (s.bucket.at === 'school' && p.at === 'school') return FINDINGS.filter((f) => news & f.bit).map((f) => ({ f, n: s.people.reduce((n, x) => n + Number((x.knows & f.bit) !== 0), 0) })).reduce((a, b) => (b.n < a.n ? b : a)).f;
   return FINDINGS.find((f) => news & f.bit && f.taught === p.at) ?? FINDINGS.find((f) => news & f.bit)!;
 }
 
@@ -1326,7 +1354,7 @@ function lessonOf(teacher: Person, p: Person): Finding {
 export function learning(s: Hamlet, p: Person): { from: string; what: Craft; done: number } | undefined {
   if (p.lesson === 0 || p.at === '') return undefined;
   const teacher = s.people.find((t) => t.at === p.at && t.knows & ~p.knows);
-  return teacher && { from: teacher.name, what: lessonOf(teacher, p).craft, done: p.lesson };
+  return teacher && { from: teacher.name, what: lessonOf(s, teacher, p).craft, done: p.lesson };
 }
 
 function lessons(s: Hamlet, ctx: Ctx) {
@@ -1352,7 +1380,7 @@ function lessons(s: Hamlet, ctx: Ctx) {
       tell(p);
       continue;
     }
-    const lesson = lessonOf(teacher, p);
+    const lesson = lessonOf(s, teacher, p);
     // Quick at the school, slower on the job, slowest across a hedge.
     p.lesson += school ? 4 : lesson.taught === p.at ? 2 : 1;
     if (p.lesson < 12) continue;
@@ -1423,6 +1451,15 @@ function wishes(s: Hamlet, ctx: Ctx) {
     && !rooted(p));
   const p = asking[ctx.roll(60, Math.max(1, asking.length))];
   if (!p || p.name === s.soul) return;
+  if (sideOf(s, p) === 'others') {
+    if (!goes(s, p)) return;
+    ctx.first('rule', 'by-themselves');
+    return ctx.tell('by-themselves', 4, { who: p.name, at: PLACE_SAY[p.at as Place] });
+  }
+  if (asks(s, ctx, p)) ctx.tell('wish', 3, { who: p.name, at: PLACE_SAY[p.wish], trait: TRAIT_SAY[p.trait] });
+}
+/** Somebody asks to be elsewhere, and sits down when it has been let pass too often. True when they have only asked. */
+function asks(s: Hamlet, ctx: Ctx, p: Person): boolean {
   ctx.first('sense', 'wish');
   p.asked += 1;
   if (p.asked >= 3 && s.day > 60) {
@@ -1430,15 +1467,15 @@ function wishes(s: Hamlet, ctx: Ctx) {
     ctx.first('failure', 'strike');
     ctx.tell('strike', 7, { who: p.name, at: PLACE_SAY[p.at as Place], to: PLACE_SAY[p.wish] }, 'wish');
     ctx.signal('strike', `p${p.id}`);
-    return;
+    return false;
   }
-  ctx.tell('wish', 3, { who: p.name, at: PLACE_SAY[p.wish], trait: TRAIT_SAY[p.trait] });
   ctx.signal('wish', `p${p.id}`);
+  return true;
 }
 
 /** A grudge is left to the children, with the furniture. */
 function inherit(s: Hamlet, ctx: Ctx, p: Person) {
-  if (custom(s, 'wake')) return;
+  if (custom(s, 'wake') || s.bucket.whose === 'nobody') return;
   for (const id of p.parents) {
     const foe = find(s, id)?.hate;
     const other = s.people.find((q) => q !== p && q.hate === 0 && grown(s, q) && (q.id === foe || (foe && q.parents.includes(foe))));
@@ -1446,6 +1483,7 @@ function inherit(s: Hamlet, ctx: Ctx, p: Person) {
     [p.hate, other.hate] = [other.id, p.id];
     ctx.first('rule', 'feud');
     ctx.tell('feud', 7, { a: p.name, b: other.name });
+    quarrelled(s, p, other, '');
     ctx.signal('quarrel', `p${p.id}`);
   }
 }
@@ -1476,7 +1514,7 @@ function omens(s: Hamlet, ctx: Ctx) {
 function faith(s: Hamlet, ctx: Ctx) {
   if (s.found.faith === undefined || !staffed(s, 'shrine')) return;
   // The first commandment comes as soon as there is somewhere to say it. After that, one a year.
-  if (s.holy !== '' && (s.day - s.found.faith) % YEAR !== 6) return;
+  if (s.bucket.at === 'shrine' || (s.holy !== '' && (s.day - s.found.faith) % YEAR !== 6)) return;
   const goat = goatAt(s);
   const busiest = goat !== '' && s.people.find((p) => p.trait === 'goat')!.moved > 0 ? goat : s.open.filter((x) => x !== 'edge' && x !== 'shrine')
     .reduce((a, b) => (working(s, b) > working(s, a) ? b : a));
@@ -1514,6 +1552,11 @@ function putBy(s: Hamlet): number {
   const [p, d] = s.word.given ? [find(s, s.word.who), s.dead.find((x) => x.id === s.word.who)] : [];
   return p ? age(s, p) : d ? price(s, d) : 0;
 }
+/** All that no habit spends on anybody else, and whom or what the first of it is for. */
+function saved(s: Hamlet, ctx: Ctx): { n: number; say: string } {
+  const all = [{ n: putBy(s), say: `${midway(promised(s) ?? { name: '' })}, who had your word` }, { n: setBy(s), say: 'the bucket, which you had said that you would hear about' }, { n: ctx.world('saving', 0), say: 'whoever sat at the table and could not sleep' }].filter((x) => x.n > 0);
+  return { n: all.reduce((n, x) => n + x.n, 0), say: all[0]?.say ?? '' };
+}
 /** What waits to be shown, and is an answer to something that was decided before: whoever has seen it may have nothing new to decide. */
 const answered = (what: string): boolean => what.startsWith('way-') || FINDINGS.some((f) => f.craft === what);
 /** Days for which nobody asks after somebody had their answer, and after a word that was not kept. */
@@ -1536,7 +1579,7 @@ function words(s: Hamlet, ctx: Ctx) {
     }
     return;
   }
-  if (!s.asks.ever || s.day < word.till || s.choice !== '' || (s.waits !== '' && (here || !answered(s.waits))) || (here ? season(s.day) === 3 || s.day % YEAR < 2 : ctx.now - ctx.here < HOUR || (s.waits === '' && s.story - s.seen < UNSEEN))) return;
+  if (!s.asks.ever || (matters(s) && s.bucket.put) || ctx.world('saving', 0) > 0 || s.day < word.till || s.choice !== '' || (s.waits !== '' && (here || !answered(s.waits))) || (here ? season(s.day) === 3 || s.day % YEAR < 2 : ctx.now - ctx.here < HOUR || (s.waits === '' && s.story - s.seen < UNSEEN))) return;
   let who: Person | undefined;
   for (const p of s.people) if (grown(s, p) && listens(s, p) && p.till - s.day <= 8 && (!who || many(p.knows) > many(who.knows))) who = p;
   if (!who) return;
@@ -1551,14 +1594,14 @@ function takes(s: Hamlet, of: string, ctx: Ctx): string {
   const winter = season(s.day) === 3;
   // Who has asked, and whom it is about, is known only then.
   const d = ['@it', '@parent', '@asked'].includes(of) ? undefined : ofWhom(s, of, ctx, undefined);
-  const word = promised(s);
+  const [word, aside] = [promised(s), saved(s, ctx)];
   if (word && (d?.id === s.word.who || of === '@word')) return `${putBy(s)} ennui whenever there is that much, as things stand, for all of ${word.name}, who has your word, and no less in winter`;
   if (of === '@word') return 'one ennui for each day that they had, and no less in winter';
   const costs = (d ? [d] : all).map((x) => price(s, x));
   const [low, high] = [Math.min(...costs), Math.max(...costs)];
   const other = winter ? 'twice that once the snow goes' : 'half of that in winter';
   if (costs.length === 0) return 'one ennui for each day that they had, and half of that in winter';
-  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much${word ? ` beside the ${putBy(s)} that are put by for ${word.name}` : ''}, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}`;
+  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much${aside.n > 0 ? ` beside the ${aside.n} that are put by${word ? ` for ${word.name}` : ''}` : ''}, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}`;
 }
 /** The day of the year, in the last of winter, on which it is said that the evenings are getting shorter: three days before they are short. */
 const SHORTER = 21;
@@ -1608,7 +1651,7 @@ export function listening(s: Hamlet, p: Person, d: Dead): { widow?: Person; foe?
   if (!grown(s, p)) return {};
   return {
     ...(widow && widow !== p && widow.love === 0 && p.love === 0 && widow.hate !== p.id && !kin(p, widow) && { widow }),
-    ...(foe && foe !== p && foe.hate === 0 && p.hate === 0 && foe.love !== p.id && { foe }),
+    ...(foe && s.bucket.whose !== 'nobody' && foe !== p && foe.hate === 0 && p.hate === 0 && foe.love !== p.id && { foe }),
   };
 }
 
@@ -1648,7 +1691,7 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   }
   if (foe) {
     [p.hate, foe.hate] = [foe.id, p.id];
-    ctx.tell('told-hate', 8, { ...data, with: foe.name });
+    ctx.tell('told-hate', 8, { ...data, with: foe.name, it: over(s) });
   }
   // A habit gives nobody's word unless a card says so.
   if (p.heard >= 3 && ctx.habit === 0 && s.word.who === 0 && ctx.first('rule', 'thrice')) {
@@ -1841,7 +1884,7 @@ function untold(s: Hamlet, args: Args, ctx: Ctx): string {
     : args.of?.startsWith('@is-') ? `none of the dead whose names are left ${WAS[args.of.slice(4) as Trait]}` : 'there was nothing left of them but a name, if that';
   if (!listens(s, p)) return p.trait === 'goat' ? 'the goat would not listen' : p.name === s.soul ? `${name} knew all that` : p.at === 'edge' || elsewhere(s, p) ? `${name} was not there` : `${name} was too small to sit still for it`;
   if (p.trait === d.trait) return `${name} ${WAS[p.trait]} already, like ${d.name}`;
-  if (ctx.habit !== 0 && ctx.ennui >= price(s, d)) return `what there was had been put by for ${midway(promised(s)!)}, who had your word`;
+  if (ctx.habit !== 0 && ctx.ennui >= price(s, d)) return `what there was had been put by for ${saved(s, ctx).say}`;
   return `it takes ${price(s, d)} ennui to tell all of ${d.name}, and there was less than that`;
 }
 
@@ -1995,7 +2038,7 @@ export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 9,
+  v: 10,
   migrations: {
     1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
       people: (old as Hamlet).people.map((p) => ({ ...p, kept: false })) }),
@@ -2009,11 +2052,21 @@ export const hamlet: Pastime<Hamlet> = {
     6: (old) => ({ ...(old as Hamlet), asks: { who: 0, of: 0, day: 0, ever: false } }),
     7: (old) => ({ ...(old as Hamlet), word: { who: 0, given: false, till: 0 } }),
     8: (old) => ({ ...(old as Hamlet), yours: [], people: (old as Hamlet).people.map((p) => ({ ...p, held: p.kept ? p.since + HELD : 0 })) }),
+    // They have been at it for as long as anybody has asked about the dead, and nobody has counted. Whoever is not speaking to somebody now is where it is told from.
+    9: (old) => {
+      const s: Hamlet = { ...(old as Hamlet), bucket: noBucket() };
+      for (const p of s.people) {
+        const foe = s.people.find((x) => x.id === p.hate && x.id > p.id);
+        if (foe) quarrelled(s, p, foe, p.at === '' ? '' : PLACE_SAY[p.at]);
+      }
+      if (s.asks.ever) s.bucket.n = Math.max(s.bucket.n, 5);
+      return s;
+    },
   },
 
   begin(ctx) {
     const s: Hamlet = {
-      day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: ctx.now, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
+      day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: ctx.now, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, bucket: noBucket(), deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
       found: {}, lost: [], brewing: {}, lastFind: 0, short: { grain: false, fuel: false }, dark: 0, holy: '', cough: 94, tired: false, soul: '',
       memory: { lives: 0, granted: 0, from: '', to: '', snow: false, moves: 0, due: 0, asking: false, nod: 0, nods: 0 },
       uses: {}, rule: '', years: 0, written: '', way: 0, missed: 0, were: 0, grace: 0, dawn: ctx.now, just: { day: 0, moved: [], died: [] }, yours: [],
@@ -2096,6 +2149,7 @@ export const hamlet: Pastime<Hamlet> = {
     returns(s, ctx);
     evening(s, ctx);
     words(s, ctx);
+    if (ctx.now - ctx.here <= ALONE) matter(s, ctx);
     if (s.lost.length > 0 && s.day % 8 === 0) ctx.signal('lost');
     return ctx.folded && !ctx.looked ? DAY * SLOW : DAY;
   },
@@ -2123,6 +2177,7 @@ export const hamlet: Pastime<Hamlet> = {
     post: { say: 'there is something on the post at the Edge', once: true },
     asked: { say: 'someone asks about the dead', quiet: true },
     word: { say: 'someone asks for your word', quiet: true },
+    beaten: { say: 'the bucket is beaten at the Watch' },
   },
 
   senses: {
@@ -2152,6 +2207,7 @@ export const hamlet: Pastime<Hamlet> = {
       // Somebody who has just died is asked about as well.
       read: (s, ctx) => { const trait = (subject(s, ctx) ?? s.dead.find((d) => d.id === said(ctx.subject)))?.trait; return s.people.filter((x) => x.trait === trait).length; }, steps: [1, 2, 3, 4, 5],
     },
+    bucket: bucketSense(() => PLACE_SAY),
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
       say: WAY[t], read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
       show: (v: Value) => LIKE[v === 'yes' ? 0 : 1]!, options: () => ['yes', 'no'].map((value, i) => ({ value, say: LIKE[i]! })),
@@ -2298,7 +2354,7 @@ export const hamlet: Pastime<Hamlet> = {
         if (!s.asks.ever || ctx.habit < 0) return false;
         const p = who(s, args.who ?? '', ctx);
         const d = ofWhom(s, args.of ?? '', ctx, p);
-        return !!p && !!d && listens(s, p) && p.trait !== d.trait && ctx.ennui >= price(s, d) + (ctx.habit !== 0 && d.id !== s.word.who ? putBy(s) : 0);
+        return !!p && !!d && listens(s, p) && p.trait !== d.trait && ctx.ennui >= price(s, d) + (ctx.habit !== 0 ? saved(s, ctx).n - (d.id === s.word.who ? putBy(s) : 0) : 0);
       },
       because: untold,
       costs: (s, args, ctx) => takes(s, args.of ?? '', ctx),
@@ -2360,6 +2416,7 @@ export const hamlet: Pastime<Hamlet> = {
         return sour > 0;
       },
     },
+    ...bucketDeeds(() => PLACE_SAY),
     see: {
       say: 'see what it is', answers: 'shows', handOnly: true, light: true,
       can: (s) => s.waits !== '',
@@ -2479,6 +2536,7 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   gives: {
+    asking,
     people: (s) => s.people.filter((p) => p.trait !== 'goat').map((p) => ({ id: p.id, name: p.name, trait: p.trait, at: p.at })),
     deaths: (s) => s.deaths,
     winter: (s) => season(s.day) === 3,
@@ -2498,6 +2556,7 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   tales: {
+    ...bucketTales,
     boots: { say: [() => 'Boots have gone through the village, five abreast and in step, without asking the way. Everybody stood in their doors. Afterwards they swept the street, and then swept it again.'] },
     begin: { say: [(d) => `${d.who} has put down what they were carrying. They are still looking at you.`] },
     'begin-again': { say: [(d) => `There are some of them here already. ${d.who} has put down what they were carrying, and says to the others: “There. What did I tell you.”`] },
@@ -2536,17 +2595,17 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.a} has washed. At ${d.at} they are all looking at ${d.b}.`,
     ] },
     hate: { many: 'people not speaking to somebody', say: [
-      (d) => `${d.a} and ${d.b} are not speaking. It is about a bucket.`,
+      (d) => `${d.a} and ${d.b} are not speaking. It is about a ${d.it ?? 'bucket'}.`,
       (d) => `${d.a} has said something about ${d.b}’s mother. Nobody at ${d.at} is saying anything.`,
       (d) => `${d.a} and ${d.b} are both at ${d.at}, and each of them says that nobody else is.`,
-      (d) => `${d.a} has moved a bucket away from ${d.b}’s bucket.`,
+      (d) => `${d.a} has moved a ${d.it ?? 'bucket'} away from ${d.b}’s ${d.it ?? 'bucket'}.`,
     ] },
     mended: { many: 'grudges dropped, on your supposed instructions', say: [(d) => `${d.a} forgave ${d.b}, in front of witnesses, on instructions they believe are yours.`, (d) => `${d.a} has shaken hands with ${d.b}. It is said that you wanted it. Both of them washed afterwards.`] },
     fight: { many: 'fights', bad: true, say: [
       (d) => `${d.a} and ${d.b} came to blows at ${d.at}. Whoever stood them next to each other might have known.`,
       (d) => `Blood at ${d.at}. ${d.a} says ${d.b} started it. ${d.b} cannot say much at the moment.`,
       (d) => `${d.a} hit ${d.b} with the nearest thing at ${d.at}. The nearest thing was a shovel.`,
-      (d) => `It was about the bucket after all. ${d.a} and ${d.b} have both let go of it now.`,
+      (d) => `It was about the ${d.it ?? 'bucket'} after all. ${d.a} and ${d.b} have both let go of it now.`,
     ] },
     'asked-first': { say: [(d) => `${d.who} has asked the light what ${d.of} was like. Nobody down there remembers it as you do. You remember all of it. That is rather the trouble.`] },
     asked: { many: 'questions about the dead', say: [
@@ -2611,7 +2670,7 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     'told-own': { many: 'evenings with somebody who had been there', say: [(d) => `${d.who} went home with ${d.of}, and knew all of it, and corrected you twice, and asked you to go on.`] },
     'told-love': { many: 'people who had been listening at the door', say: [(d) => `${d.with} went home with ${d.of} once, and had been listening at the door. ${d.with} came in and sat down next to ${d.who}, to hear the end of it.`] },
-    'told-hate': { many: 'grudges told along with the rest', say: [(d) => `${d.with} never could stand ${d.of}, heard you through the wall, and is not speaking to ${d.who} now. You ought to have left out the bucket.`] },
+    'told-hate': { many: 'grudges told along with the rest', say: [(d) => `${d.with} never could stand ${d.of}, heard you through the wall, and is not speaking to ${d.who} now. You ought to have left out the ${d.it ?? 'bucket'}.`] },
     'told-thrice': { many: 'people who asked whether they would be told about', say: [(d) => `${d.who} has heard about a good many people by now, and asks whether anybody will be told about ${d.who}. You said that you would see to it. You have said so out loud, and it counts.`] },
     'word-asked': { many: 'people who wanted to know whether they would be told about', say: [
       (d) => `${d.who} has not many days left, and has been counting who will remember them. Would you tell somebody about ${d.who}, when it is over? They would like to have your word.`,
@@ -2679,7 +2738,7 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     'way-idle': { many: 'evenings at the post', say: [(d) => `${d.who} sat by the post for some days. Nobody came. It is a good post, they say.`] },
     'way-quarrel': { many: 'walks cut short by an old story', bad: true, say: [
-      (d) => `${d.a} and ${d.b} were sent out together. They got as far as the first hill before one of them mentioned the bucket. They came back by different ways.`,
+      (d) => `${d.a} and ${d.b} were sent out together. They got as far as the first hill before one of them mentioned the ${d.it ?? 'bucket'}. They came back by different ways.`,
       (d) => `${d.a} and ${d.b} each say that they would have got there, by themselves.`,
     ] },
     met: { many: 'people found in the dark', say: [
