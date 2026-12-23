@@ -1,0 +1,18 @@
+import { isDone } from '../core/lives.ts';
+import type { Life, Tick } from '../core/types.ts';
+
+const HOUR = 3600;
+
+/** For how long somebody has been there in this life. What is past lies in turns: a visit, and the absence after it. */
+export const attended = (life: Life): Tick =>
+  life.past.reduce((sum, s, i) => sum + (i % 2 === 0 ? s.to - s.from : 0), life.now - life.story.from);
+
+/**
+ * Whether somebody on this page would want to know that its name answers: it is not finished, and they know it from an earlier life or have
+ * come back to it. In the first hour of a first life there is enough to find out.
+ */
+export function wondersAt(life: Life, p: string): boolean {
+  const place = life.pastimes[p];
+  if (!place || isDone(life, p) || (life.no === 1 && attended(life) < HOUR)) return false;
+  return (life.finished[p] ?? 0) > 0 || life.past.some((s, i) => i % 2 === 1 && s.from >= place.opened);
+}

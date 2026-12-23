@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { attended, wondersAt } from '../src/ui/left.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -69,4 +70,28 @@ test('a pastime written since the last visit opens when the player comes back, n
   vi.advanceTimersByTime(8 * 3600 * 1000);
   later.catchUp();
   expect(later.life.pastimes[second!.id]!.opened).toBe(8 * 3600);
+});
+
+test('that the name of a place answers is told to whoever comes back to one that is not finished, and never in the first hour of a first life', () => {
+  // A save from before names answered.
+  const old = readFileSync(new URL('./saves/v3-last-called.json', import.meta.url), 'utf8');
+  const session = opened(old, 8 * 3600);
+  expect(session.said).toEqual({});
+  const { life } = session;
+  const p = life.deal.findLast((id) => life.pastimes[id])!;
+  const at = (hours: number, more: object = {}) => {
+    const opened = life.now - 9 * 3600;
+    const story = (from: number, to: number) => ({ ...life.story, from, to });
+    const past = [story(life.now - (8 + hours) * 3600, life.now - 8 * 3600), story(life.now - 8 * 3600, life.now)];
+    return { ...life, story: story(life.now, life.now), past, pastimes: { ...life.pastimes, [p]: { ...life.pastimes[p]!, opened, folded: false } }, ...more };
+  };
+  expect(attended(at(2))).toBe(2 * 3600);
+  expect(wondersAt(at(0.5), p)).toBe(false);
+  expect(wondersAt(at(2), p)).toBe(true);
+  // Nobody has been away from it yet.
+  expect(wondersAt(at(2, { past: at(2).past.slice(0, 1) }), p)).toBe(false);
+  expect(wondersAt(at(0.5, { no: 2, past: [], finished: { [p]: 1 } }), p)).toBe(true);
+  expect(wondersAt(at(2, { pastimes: { ...life.pastimes, [p]: { ...life.pastimes[p]!, folded: true } } }), p)).toBe(false);
+  session.saying('names');
+  expect(opened(session.text(), 60).said).toEqual({ names: 1 });
 });
