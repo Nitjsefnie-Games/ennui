@@ -250,6 +250,65 @@ test('whoever goes to look for the other light gets past what stopped the last o
   expect(village(send(dark, b.id)).way).toBe(2);
 });
 
+/** Three of them put somewhere by a hand, on the last day of a winter, in a village in which nobody else does anything. */
+function placed(change: (s: Hamlet) => void, places = ['wood', 'chandlery', 'watch']) {
+  const from = settled();
+  village(from).day = 48 - 1;
+  const s = plain(from);
+  // Whoever is stubborn is moved once and never again.
+  for (const p of s.people) p.trait = 'counts';
+  change(s);
+  const by = new Map(s.people.slice(0, 3).map((p, i) => [p.id, places[i]!]));
+  let life: Life = { ...from, habits: [] };
+  for (const [id, to] of by) life = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${id}`, to } });
+  const those = (l: Life) => village(l).people.filter((p) => by.has(p.id));
+  expect(those(life).map((p) => [p.at, p.kept])).toEqual([...by.values()].map((to) => [to, true]));
+  return { life, by, those };
+}
+
+test('whoever changes places in spring was not put there by a hand any more, and whoever stays where they were was', () => {
+  // Two of them stand side by side, so one takes the place of the other and has not moved.
+  const { life, by, those } = placed((s) => { s.customs = ['procession']; }, ['wood', 'wood', 'watch']);
+  const spring = watch(life, 60);
+  expect(village(spring).day % 24).toBeGreaterThan(0);
+  expect(new Set(those(spring).map((p) => p.at === by.get(p.id)))).toEqual(new Set([true, false]));
+  for (const p of those(spring)) expect(p.kept, `${p.name}, from ${by.get(p.id)} to ${p.at}`).toBe(p.at === by.get(p.id));
+  // Without that custom nobody moves, and it was the hand.
+  const still = placed(() => {});
+  expect(still.those(watch(still.life, 60)).map((p) => [p.at, p.kept])).toEqual([...still.by.values()].map((to) => [to, true]));
+});
+
+test('whoever does what is written was not put there by a hand', () => {
+  const { life, by } = placed(() => {});
+  const s = village(life);
+  s.written = 'hill';
+  // Nobody loses their place with the mark on them any more, but a save from before may hold somebody who has.
+  const [p] = s.people.filter((x) => by.has(x.id));
+  Object.assign(p!, { at: '', since: s.day - 9 });
+  const after = village(watch(life, 20)).people.find((x) => x.id === p!.id)!;
+  expect([after.at, after.kept]).toEqual(['hill', false]);
+});
+
+test('whoever goes to live elsewhere is nowhere that a hand has put them', () => {
+  const { life, by } = placed(() => {});
+  const [id] = by.keys();
+  const s = village(life);
+  hamlet.beat(s, Object.create(game.look(life, 'hamlet'), { world: { value: (key: string, otherwise: unknown) => (key === 'settler' ? id : otherwise) } }) as Ctx);
+  const p = s.people.find((x) => x.id === id)!;
+  expect([p.at, p.kept]).toEqual(['', false]);
+});
+
+test('whoever takes somebody at the post takes nobody who lives elsewhere', () => {
+  const from = settled();
+  const s = plain(from);
+  const [first] = s.people;
+  // More than six, and nobody at home whom anybody could take.
+  s.people = Array.from({ length: 8 }, (_, i) => ({ ...first!, id: 900 + i, name: `N${i}`, trait: 'counts', at: '', hurt: s.day + 99 }));
+  Object.assign(s, { thing: true, gave: 'grain', same: 2 });
+  const after = village(game.step({ ...from, habits: [] }, { do: 'deed', p: 'hamlet', key: 'leave-grain' }));
+  expect([after.same, after.people.length]).toEqual([3, 8]);
+});
+
 test('no more go to the Edge than the others can do without', () => {
   const life = settled();
   const s = plain(life);
