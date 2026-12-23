@@ -212,8 +212,11 @@
   /* A long line is written smaller, or the last of the rows would have to go for it. */
   [data-pastime='hamlet']:has(.places.many) > .voice.long { height: auto; min-height: 4.4rem; font-size: 0.9rem; line-height: 1.22; }
   [data-pastime='hamlet']:has(.places.many) > .voice.longest { font-size: 0.8rem; line-height: 1.2; }
-  [data-pastime='hamlet'] .places.many { --least: 33px; grid-auto-rows: minmax(33px, 1fr); padding-top: 3px; }
-  [data-pastime='hamlet'] .many .band { min-height: 33px; }
+  [data-pastime='hamlet'] .places.many { --least: 40px; grid-auto-rows: minmax(40px, 1fr); padding-top: 3px; }
+  [data-pastime='hamlet'] .many .band { min-height: 40px; }
+  /* Whoever stands there is to be told apart and pressed, however much there is to do beside that: what there is to do is written smaller first. */
+  [data-pastime='hamlet'] > .bar[data-n='4'] { grid-template-rows: auto; }
+  [data-pastime='hamlet'] > .bar[data-rows='2'] .deed button { min-height: 40px; padding-block: 0; font-size: 0.75rem; line-height: 1.08; }
   [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 11px; }
   /* As easy to press as elsewhere, and a good deal lower. */
   [data-pastime='hamlet'] .situp { position: relative; min-height: 30px; margin: 0; font-size: 0.84rem; }
