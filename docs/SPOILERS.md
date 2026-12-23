@@ -21,7 +21,7 @@ capable of ruining your day, at the end.
 | 3 | Bazaar | trade | Barter with no money. Prices are what the people of the Hamlet want today, so you can cause a price instead of predicting it | Somebody is buying the one thing nobody needs | Wants: the forces that move every later system |
 | 4 | Tide | shape | A living landscape on a grid: water, silt and reeds under a few simple rules. You dig channels and it answers | The pattern it settles into is writing | Ground: the map everything else stands on |
 | 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | They have a light of their own, and stand round it as you once stood | Pressure: threats that arrive at the other pastimes |
-| 6 | Statute | legislate | Write laws for mortals who read them by the letter, and say what the words in them mean. Then they start to write petitions back in the same cards | A law passes that you did not write | Order: how many of them get what they want without harm |
+| 6 | Statute | legislate | Write laws for mortals who read them by the letter, and say what the words in them mean. Then they start to write petitions back in the same cards, and to want things of each other that no law can order | A law passes that you did not write | Order: how many of them get what they want without harm |
 | 7 | Cipher | decipher | A dead language, another in every life, in which whatever is said aloud happens. Later lives only | The wall is addressed to you, and it is a list of standing orders: the habits of your last life | Words: which sign is which, for what was always on the screen |
 | 8 | Understudy | outwit | Next door somebody has the candle and the habits of your previous life. Change one card so that it goes out tonight, and would have been fine on every evening in their book. Then they write as well. Later lives only | It is bored, too | A neighbour, who goes on slipping cards in |
 
@@ -601,7 +601,32 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   before the board all day. And harmless people do harm because the board says so.
 - **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one shows yesterday as if it were granted. Nobody's answer is a yes after three days, and the page counts them.
   - Whoever has opened one has it to themselves while they stay on the page: no habit answers it, or calls for the next morning. Once they have turned to another page it is their habits' again.
-- **It waits for whoever is there.** A petition, the visitor, a line in another hand and the empty board keep the morning from coming, for a finger
+- **Two who want something of each other,** from about minute fifteen on (six people, the first chairs), and then again a week or so after the last two. This is what a good day there is good for.
+  - Zeb would like to sleep, and Moss would like somebody else to be awake. Each waits for three things to be *done*, one after the other, by whoever it may be: that somebody puts a hat on a candle, then that somebody sneezes at one at dusk, and in the end that somebody puts a hat on one before breakfast. Up to
+    here a board only ever kept things from happening. This is about leaving exactly one thing open: people do whatever is nearest, so everything nearer has to be closed, and what is waited for has to stay open. A word that is changed tells yesterday anew, so it is seen at once.
+  - It does not count when they have to, or on a day on which a line stands on its head. So no line can order it.
+  - The first of the three is one word out of the ordinary, and comes about by itself now and then. The others are two at once, *sneezes* and *at dusk*. A clerk who counts one thing a day as another never leaves that open, since whoever sneezes has done it after dark long before. In eight hours of somebody being there and doing nothing, by the
+    habits of two old saves, 44 pairs came and none of them got past the first. By hand it was four or five changes for each wish on the boards of those saves, and it often takes a line of its own, for which another one has to go.
+  - *Whose side you take* is said by pressing one of the two names, which stand on either side of how the day went, each over three dots. What yours waits for is no matter for the law from then on, so no clerk closes it by itself. What the other one waits for still is.
+    The panel says what is between them and it: a line that forbids it, something nearer, a day off, or that it has not occurred to anybody yet, and how many evenings with turnips that takes. Whoever is waited for goes on thinking in any case.
+  - *Whoever gets there first* has it, and it stays in the street. The other one does not get theirs. What each would leave is said before a side is taken.
+
+    | they want | if the first gets there | if the second does |
+    |---|---|---|
+    | to sleep, or somebody else to be awake | nobody gets up after dark for anything that is not theirs | nobody is the worse for a noise, at any hour |
+    | to be asked for once, or never to have to ask again | whoever wants something thinks of asking first | what somebody says is theirs is theirs |
+    | not to be sent any more, or people to do things by themselves | nobody sends a child or a goat | nobody does anything in twos, or asleep |
+    | it written down, or forgotten | no word loses its meaning by itself | whoever goes without thinks no further |
+    | a larger board, or people to be let be | room for one line more | room for one thing more that nobody minds |
+    | everybody at supper, or something to themselves | nobody is after anybody else’s supper | nobody is after anybody else’s fence or chair |
+
+  - *Sitting between them.* When both are one thing short of it, the player can sit there until it is light, and then both have what they wanted, for good. It takes 40 ennui, and 20 more each time, so 540 for all six. That has to be brought about, by holding back the one who is ahead. Whoever has not enough can say that they will: then it is put by, no habit spends
+    it, and the two of them wait.
+  - What only one of them has the other can ask to have back, once an hour of company has gone by. If nobody gets any nearer for forty days they let it rest, and nothing comes of it. The last of the three never comes about with nobody there. While there is a line on the board that is not the player’s, both wait.
+  - A habit can do all of it: *when two people want something of each other, take the side of whoever is nearer to it*, *when nobody does what the one waits for whose side you have taken, if what is between them and it is a line, no longer count what somebody waits for as the word*, *when two people are both one thing short of it, sit between them*.
+    A purse that does that by itself is empty soon.
+  - Each pair has its six wishes with a reason for each, three for the first time and three for the next, and what is said of them comes once.
+- **It waits for whoever is there.** A petition, the visitor, a line in another hand, what may stay of a day on its head and the empty board keep the morning from coming, for a finger
   and for a habit, until somebody has seen them, and are then all there is to press. With nobody there it goes on, but for the empty board, which waits for them.
 - **Habits** are the clerk. *When somebody finds a way round, count what they did as the word they got past.* That habit makes words
   swell until harmless people are stopped; its counterpart takes back what stopped them. Others write a line of its own against it,
@@ -611,10 +636,10 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   needed, until some habit is written anew.
 - **A line on its head.** Under one large law all is well day after day, and half of them have turnips. The page says how many. Once all has been well for three days, or after thirty days in any case, one of them asks what it would be like the other way round.
   - For one day everybody *has to* do what a line forbids, each something else, in the senses that its words have come to mean: *Hesper wins Kit's hen at cards. The goat straightens Zeb's candle, outwards.* So the swollen law of a clerk makes the best such day, and it is the player's own nonsense that is carried out.
-  - It takes 8 ennui, and one for every six ways of doing what the line forbids: 8 to 13 for a line that says what it says, about 80 for one that means 28 things done to 17. Half as much is added each time, which wears off in twenty minutes of company each, and a day of turnips takes one off, up to a third.
+  - It takes 8 ennui, and one for every six ways of doing what the line forbids: 8 to 13 for a line that says what it says, about 80 for one that means 28 things done to 17. What it takes besides stands on the same button, counted: 8 of the 15 things that “eats” means, and that it is for tomorrow. Half as much is added each time, which wears off in twenty minutes of company each, and a day of turnips takes one off, up to a third.
   - What was done that day cannot well be forbidden on the next, so the words of the line lose it. What people think of from then on are ways round again, and the clerk has something to do. That is the disturbance, and it is over as soon as somebody has said again what counts.
   - *One thing that was done may stay as a custom:* nobody minds it, whatever it is done to, no line speaks of it, and nobody is the worse for it. Borrowing helps nearly everybody, putting a hat on it only whoever cannot sleep. To have borrowing on the day it has to mean what the line forbids, so whoever wants it says so beforehand. There is room for two, the older
-    gives way, and what nobody has done for forty minutes of company is minded again.
+    gives way, and what nobody has done for forty minutes of company is minded again. It is asked until it is answered, also on the days after it for whoever was away, and that nothing stays is an answer as well.
   - A habit can do both: *when nothing has happened for days, if the ennui is at least 80, stand the line that means most on its head*, and *when a line has stood on its head, let nobody mind what would help most of them*. No habit ends the day before something has been said to stay, while somebody is there.
 - **What a habit has answered** before anybody had read it stands among the people for three days, with whose habit it was. What was refused can be had back, and then no habit touches it.
 - **After an absence** somebody has written on the board themselves, whatever stops most people, and everybody has kept to it since. Somebody
@@ -658,6 +683,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
     | by name | 500 | 510 | 490 |
 
     Which of them did best was another one in each save.
+- **On a phone** the whole board is in sight, a line to a row where it fits, and closer together where it does not. The people stand below it in two rows, each beside their name, and are only names while a word is open.
 - **Pace** in simulated lives: never much more than three minutes without a first, or five for whoever lets every other call
   go by. The way onward is found between minutes 41 and 66, and by the slowest at 77. In visits of five minutes twice a day it takes four days.
 - **What is kept** of it: a line, with everything that its words had come to mean.
