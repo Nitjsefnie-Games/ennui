@@ -1,10 +1,12 @@
 import { fray, type Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
-import type { Habit } from '../core/types.ts';
+import type { Ctx, Habit } from '../core/types.ts';
 import { points } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
-import { sayWhere, type Asked, type Book, type Worth } from './worth.ts';
+import type { Did } from './why.ts';
+import { capital, sayTime } from './words.ts';
+import { bookOf, sayWhere, type Asked, type Book, type Worth } from './worth.ts';
 
 /** So many at most stand out for the harm they did, for having had their first night, and for the good they did. */
 const [HARM, FIRST, GOOD] = [3, 3, 2];
@@ -61,6 +63,33 @@ export function sayOthers(name: string, all: readonly Habit[], book: Book | unde
 export function byOccasion(all: readonly Habit[]): { alone: Habit[]; groups: Habit[][] } {
   const lots = all.filter((x, i) => all.findIndex((y) => waitsLike(x, y)) === i).map((x) => all.filter((y) => waitsLike(x, y)));
   return { alone: lots.filter((x) => x.length === 1).flat(), groups: lots.filter((x) => x.length > 1) };
+}
+
+/** A thing of a pastime that was pressed, by its name in `DeedSpec.touches`, and what it is called. */
+export interface Thing {
+  p: string;
+  what: string;
+  name: string;
+}
+/** The habits that have a hand in a thing, in the order in which they are asked: whoever did something to it in the last absence or since, and whoever would at this moment. */
+export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, 'p' | 'what'>): { x: Habit; did?: Did | undefined }[] {
+  const { life } = session;
+  const back = session.night()?.to ?? 0;
+  const [since, then] = [session.why.did(p, what), bookOf(session)?.why.did(p, what)];
+  const [s, look, { deeds }] = [life.pastimes[p]!.s, game.look(life, p), game.pastimes.get(p)!];
+  const would = (x: Habit) => x.on && x.dos.some((c) => c.p === p && deeds[c.key]?.touches?.(s, c.args, Object.create(look, { habit: { value: x.id } }) as Ctx).some((t) => t.what === what));
+  return life.habits.flatMap((x) => {
+    const lately = since?.get(x.id);
+    const did = lately && lately.at >= back ? lately : then?.get(x.id);
+    return did || would(x) ? [{ x, did }] : [];
+  });
+}
+/** What one of them did to it the last time, and how often in the last absence. */
+export function sayHand(session: Session, did: Did | undefined): string {
+  const night = session.night();
+  if (!did) return night ? 'It did nothing here while you were gone.' : 'It has done nothing here yet.';
+  if (!night || did.at >= night.to) return `${capital(did.say)}, ${sayTime(session.life.now - did.at)} ago.`;
+  return `${capital(did.say)}, ${sayTime(night.to - did.at)} before you came back${did.n > 1 ? (did.n === 2 ? ', the second time' : `, the last of ${did.n} times`) : ''}.`;
 }
 
 /** Every habit as a mark, place by place: up for the good it did, and down for the harm. It is only for the eye: the words are below it. */

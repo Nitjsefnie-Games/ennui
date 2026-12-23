@@ -6,6 +6,11 @@ export interface Host {
   deed(key: string, args?: Args): void;
   /** What another pastime gives under this name, for drawing its effect here. */
   world<T>(key: string, otherwise: T): T;
+  /**
+   * A button that leads to the habits that have a hand in a thing, by its name in `DeedSpec.touches`, for the line that says what the thing is. `name` is what it is
+   * called: “the Field”. Nothing where no habit has, or where there are so few that nobody loses their way among them.
+   */
+  habits(what: string, name: string): HTMLElement | undefined;
 }
 
 export interface Instance {

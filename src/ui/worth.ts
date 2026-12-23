@@ -66,6 +66,9 @@ export interface Book {
 /** One for each absence, so that nothing is worked out twice while it is the last. */
 const books = new WeakMap<Life, Book>();
 
+/** What is known of the last absence so far. */
+export const bookOf = ({ left }: Pick<Session, 'left'>): Book | undefined => left && books.get(left);
+
 export const keyOf = ({ h, when, ifs, dos }: Way): string => JSON.stringify([h.id, when ?? h.when, ifs, dos]);
 
 const only = (night: Night, p: string): Lived => ({ fared: { [p]: night.fared[p] ?? [] }, wrong: { [p]: night.wrong[p] ?? [] } });

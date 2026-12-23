@@ -90,7 +90,7 @@ export class Session {
     const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t) => {
       this.why.tale(t);
       if (this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad) this.minutes.tell(t);
-    }, stuck: (...at) => this.why.stuck(...at) };
+    }, stuck: (...at) => this.why.stuck(...at), touched: (...at) => this.why.touched(...at) };
     const next = this.#game.step(this.life, input, alone ? undefined : witness);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
