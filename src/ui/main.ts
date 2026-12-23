@@ -1114,17 +1114,19 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const { news, became: paid } = story === night ? whatLeads(story) : { news: [], became: [] };
   const became = [...paid, ...(mine ? tidings(game, session, Math.max(0, FEW - news.length - paid.length)) : [])];
   const first = mine ? foremost(game, session, [...news, ...became.map(({ p }) => ({ p, kind: '' }))]) : undefined;
-  const [worst, best] = [first?.worst[0], first?.best[0]];
+  // What a place lacks now goes before what is over, but for what somebody had been promised.
+  const lacked = first?.worst[0]?.vain === undefined && lacks[0]?.p;
+  const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = [];
   const why = (x: Habit, card: number, tell: (say: string) => void) => { reasons.push({ h: x, card, tell }); };
   const met = new Set<string>();
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   /** One of the first things of a morning, with its place before it. */
-  const outcome = (title: string, m: Outcome, way: 'worst' | 'best', ...before: HTMLElement[]) => h('section', { class: `foremost ${way}` }, h('h3', {}, `${title}: `, wayTo(m.p, game.pastimes.get(m.p)!.name)), ...before,
-    (m.line || m.say) && h('p', {}, m.line ? tellers.say(m.line, sayHere(m.line.t, met)) : m.say), ...doing(m, story, back, way, why));
-  const lacking = lacks.map(({ p, say }) => h('p', {}, p !== worst?.p && placed(p), wayIn(say, () => leaveFor(p))));
+  const outcome = (title: string, m: Outcome, way: 'worst' | 'best', before: readonly HTMLElement[] = [], after: readonly HTMLElement[] = []) => h('section', { class: `foremost ${way}` }, h('h3', {}, `${title}: `, wayTo(m.p, game.pastimes.get(m.p)!.name)), ...before,
+    (m.line || m.say) && h('p', {}, m.line ? tellers.say(m.line, sayHere(m.line.t, met)) : m.say), ...doing(m, story, back, way, why), ...after);
+  const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
-    worst ? outcome('What went most wrong', worst, 'worst', ...lacking) : lacking.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking),
+    worst ? outcome('What went most wrong', worst, 'worst', lacking(true), lacking(false)) : lacks.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking(false)),
     best && outcome('What went best', best, 'best'),
   ];
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
