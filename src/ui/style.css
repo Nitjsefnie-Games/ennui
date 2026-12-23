@@ -118,10 +118,12 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 #game.folded > .offers { justify-content: center; height: calc(34px + env(safe-area-inset-bottom)); padding: 0 6px calc(4px + env(safe-area-inset-bottom)); }
 #game > .offers > .can-wait { position: relative; padding: 0 1.2em; border: 0; border-radius: 15px; font-size: 0.86rem; font-style: italic; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 /* What belongs to the question stands in the same row, on the right, and the row is as high whether it can be done just now or not. */
-#game.folded.keeps { --row: calc(46px + env(safe-area-inset-bottom)); }
-#game.folded.keeps > .offers { height: var(--row); padding: 0 50% calc(2px + env(safe-area-inset-bottom)) 6px; }
+#game.folded.keeps { --row: calc(46px + env(safe-area-inset-bottom)); --line: 50%; }
+#game.folded.keeps-two { --line: 34%; }
+#game.keeps-two > .offers > .can-wait { font-size: 0.76rem; line-height: 1.15; }
+#game.folded.keeps > .offers { height: var(--row); padding: 0 calc(100% - var(--line)) calc(2px + env(safe-area-inset-bottom)) 6px; }
 #game.folded.keeps > .offers > .can-wait { flex: 1; padding: 0 0.4em; }
-#game.folded.keeps > .bar { position: relative; display: flex; height: var(--row); min-height: 0; margin-top: calc(-1 * var(--row)); padding: 0 6px calc(2px + env(safe-area-inset-bottom)) calc(50% + 6px); pointer-events: none; }
+#game.folded.keeps > .bar { position: relative; display: flex; height: var(--row); min-height: 0; margin-top: calc(-1 * var(--row)); padding: 0 6px calc(2px + env(safe-area-inset-bottom)) calc(var(--line) + 6px); pointer-events: none; }
 #game.folded.keeps > .bar > .kept > button { flex: 1; min-height: 44px; pointer-events: auto; }
 .keeps .can-wait::after { inset: 0; }
 .can-wait::after { content: '' / ''; position: absolute; inset: -4px -30px -6px; }

@@ -263,7 +263,8 @@ life outside.
    there. Where ink and paper change with the light, they change at the same moment.
 8. **A question says that it is one,** and what comes of saying nothing, on the page and for as long as it can be answered. Whatever is open on the page and waits for the player, a question or the words
    to choose from, is marked `data-asks` on the element that holds the answers, for as long as that is not `hidden`. On a phone the page around it then folds what is on offer and what else there is to do into one line (`src/ui/fold.ts`).
-   Where one deed of that row belongs to what is open, the mark names it by its key (`data-asks="morning"`), and it stays beside the line.
+   Where one or two deeds of that row belong to what is open, the mark names them by their keys (`data-asks="grant refuse"`), and they stay beside the line.
+   The question itself can be read whole at 390 by 664 for as long as its answers are on the page: it stands before all else that is said there, and what there is no room for beside it waits. One that is decided without the player says how long it waits, and that time does not run out while a hand is seeing to it.
    Leave the mark out where the answers stand in the shared row of buttons, and where they open into room that is there in any case.
 9. **Time stands still behind what is there to be read.** Whatever covers the picture with something to read, and does not live by time itself, is marked `data-still` for as long as it is there. Nobody dies behind it, and each deed done on it takes a second. What does live by time says so.
 
