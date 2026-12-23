@@ -18,7 +18,7 @@ const second = read(readFileSync(new URL('./saves/v5-second-life.json', import.m
 /** A later life in which it has just opened. */
 function opened(seed: number, more: Partial<Life> = {}): Life {
   const place = (s: unknown) => ({ ...second, seed, here: second.now, deal: ['ember', 'understudy'], twists: [], known: { ...second.known }, ...more,
-    pastimes: { ember: second.pastimes.ember!, understudy: { v: 1, opened: second.now, folded: false, next: second.now + 1, s } } });
+    pastimes: { ember: second.pastimes.ember!, understudy: { v: understudy.v, opened: second.now, folded: false, next: second.now + 1, s } } });
   return place(understudy.begin(game.look(place({}), 'understudy')));
 }
 const at = (life: Life) => life.pastimes.understudy!.s as Understudy;
@@ -37,8 +37,11 @@ function deed(life: Life, key: string, args: Args = {}): Life {
 const slip = (life: Life, f: { id: number; key: string }) => deed(life, 'slip', { habit: String(f.id), way: f.key });
 /** To the next evening, whatever came of this one. */
 function on(life: Life): Life {
+  return dusk(morning(life));
+}
+function morning(life: Life): Life {
   life = deed(life, 'on');
-  return dusk(at(life).home ? deed(deed(life, 'keep', { which: '@most' }), 'on') : life);
+  return at(life).home ? deed(deed(life, 'keep', { which: '@most' }), 'on') : life;
 }
 /** What somebody does who sees what can be done. */
 const answered = (life: Life): Life => (at(life).none || at(life).hole ? deed(life, 'leave') : slip(life, at(life).open[0]!));
@@ -50,7 +53,7 @@ function whole(seed: number, more?: Partial<Life>): Life[] {
   while (at(all.at(-1)!).end < 3) all.push(on(answered(all.at(-1)!)));
   return all;
 }
-const games = [3, 4].map((seed) => whole(seed));
+const games = [1, 2].map((seed) => whole(seed));
 /** The evenings before anybody leaves a hole on purpose. */
 const evenings = games.flatMap((all) => all.filter((l) => at(l).end === 0));
 
@@ -140,6 +143,25 @@ describe('next door', () => {
     expect(wrote).toBeGreaterThanOrEqual(3 * games.length);
   });
 
+  test('while the player thinks, they are got ready for being fooled as well: nobody waits for the card they write, and without it nothing hangs there', () => {
+    let wrote = 0;
+    for (const life of games[0]!) {
+      if (!at(life).ahead) continue;
+      wrote += 1;
+      const thought = pass(life, 200);
+      const { wall, open } = at(thought);
+      expect([wall, open, at(thought).hang]).toEqual([at(life).wall, at(life).open, null]);
+      const fooled = morning(slip(thought, open[0]!));
+      expect(at(fooled).tonight).not.toBeNull();
+      // Now and then nothing they could write is any better.
+      expect(at(fooled).fresh).toBe(at(thought).ahead!.hang?.id ?? 0);
+      const left = on(deed(thought, 'leave'));
+      expect(at(left).fresh).toBe(0);
+      expect(at(left).wall).toEqual(wall);
+    }
+    expect(wrote).toBeGreaterThanOrEqual(3);
+  });
+
   test('a card that comes back can be followed by another, and the second to come back ends the evening', () => {
     const life = evenings.find((l) => at(l).evenings > 0 && !at(l).none && at(l).tonight!.goal.kind === 'dark')!;
     const { wall, tonight, book } = at(life);
@@ -218,6 +240,7 @@ test('whatever comes to nothing says why, and it is so', () => {
 test.each(['new', 'end'])('a life from before the questions at home were dealt otherwise goes on with the evening it had: %s', (name) => {
   const { life } = read(readFileSync(new URL(`./saves/v7-pastime-8-${name}.json`, import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
   const { tonight, evenings: n } = at(life);
+  expect(at(life)).toMatchObject({ ahead: null, waited: 0 });
   const dark = dusk(life);
   if (tonight) expect(at(dark).tonight).toEqual(tonight);
   expect(at(on(answered(dark))).evenings).toBe(n + 1);
