@@ -43,9 +43,9 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   across: { say: [() => 'It is five steps from their light to yours. Nobody here has ever counted them from this side.'] },
   morning: { many: 'times you were told what you had missed', say: [
     (d) => `While nobody was looking they came ${d.all}. ${d.lost === 'never' ? 'It came to nothing every time.' : d.held === 'never' ? 'They got in every time.' : `${cap(d.held)} it came to nothing, and ${d.lost} they got in.`}${goatAt(d, (b) => `The goat is with the ones with ${b}.`)}`,
-    is('lost', 'never', (d) => `They came ${d.all} while you were away, and got nothing for it. Yours are sitting there as if it had been no trouble, and have stayed up to be asked.${goatAt(d, (b) => `The goat had gone along with the ones with ${b} by then.`)}`),
+    is('lost', 'never', (d) => `They came ${d.all} while you were away, and got nothing for it. Yours have stayed up, so as to be asked.${goatAt(d, (b) => `The goat had gone along with the ones with ${b} by then.`)}`),
     is('held', 'never', (d) => `They came ${d.all} while you were away, and never went home without. Yours would like to talk about something else.${goatAt(d, (b) => `One can hear the goat, from where the ones with ${b} live.`)}`),
-    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing, and yours tell you about that at some length. They got in ${d.lost}, and about that it is all rather short.${goatAt(d, (b) => `And the ones with ${b} have the goat.`)}`),
+    when((d) => d.lost !== 'never' && d.held !== 'never', (d) => `You were away, and they came ${d.all}. ${cap(d.held)} it came to nothing, and you hear a great deal about that. They got in ${d.lost}.${goatAt(d, (b) => `And the ones with ${b} have the goat.`)}`),
     when((d, { nth }) => nth >= 3 && d.lost !== 'never', (d) => `Somebody has kept a list for you. They came ${d.all}, it says, and got in ${d.lost}. It is not signed.${goatAt(d, (b) => `Under “goat” it only says: ${b}.`)}`),
   ] },
   nobody: { many: 'walks home in the dark', say: [
@@ -166,7 +166,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
   wise: { many: 'bands who knew what was coming', say: [
     (d) => `The ones with ${d.banner} do not wonder any more how you will stand. You have always chosen in the same way, and they have worked out what comes next.`,
     (d) => `Under ${d.banner} they had already practised for tonight. Whoever chooses for you has become easy to read.`,
-    (d) => `Under ${d.banner} there was to be a bet on how you would stand. Nobody would take the other side.`,
+    (d) => `Under ${d.banner} somebody has said out loud how you would stand, a moment before you did. The others have stopped laughing at that.`,
     (d) => `The ones with ${d.banner} have one among them who stands the way you are going to, so that the others can try it out.`,
     from(3, (d) => `They have come early, the ones with ${d.banner}. They did not have to wait and see how you would stand.`),
     from(5, (d) => `Whoever chooses for you could have stayed at home. The ones with ${d.banner} would have known what it was going to say.`),
