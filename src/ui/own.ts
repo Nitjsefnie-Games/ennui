@@ -34,6 +34,9 @@ export interface Around {
  */
 export const follow = (shown: string, now: string, untouched: number): string => (now === '' || untouched >= UNTOUCHED ? now : shown);
 
+/** What can be read on a button, also while the player has written nothing on it. */
+export const sayKey = (which: Which, { name }: Pick<Button, 'name'>): string => name || `${sayButton(which)}, still blank`;
+
 /** So many of the things that were done are named, and the rest counted. */
 const NAMED = 4;
 /** What came of a press: what habits did, those included that they called by pressing in turn. */
@@ -175,10 +178,9 @@ export class Mine {
         this.#keys.set(which, (key = { el, left }));
       }
       const { el, left } = key;
-      const say = b.name || ' ';
+      const say = sayKey(which, b);
       if (el.firstChild!.textContent !== say) el.firstChild!.textContent = say;
-      if (b.name === '') el.setAttribute('aria-label', `${sayButton(which)}, nothing is written on it`);
-      else el.removeAttribute('aria-label');
+      el.classList.toggle('bare', b.name === '');
       if (b.stays === 0) el.removeAttribute('aria-pressed');
       else el.setAttribute('aria-pressed', String(isDown(b)));
       left.style.width = b.down > 0 ? `${Math.min(100, (100 * (b.down - life.now)) / b.stays)}%` : '0';

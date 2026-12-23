@@ -625,7 +625,7 @@ to less, and no other card made it more), and no habit doing anything twice runn
     remembers what it came to say.
   - **It asks to be let go.** Whoever says no has it back, very straight, and is asked about another one after seventy minutes. Whoever says yes
     can no longer do that by hand: it is the habits' alone. It leaves behind the ennui it had gathered, thirty, and a button.
-  - **The button is the player's own.** Nothing is written on it. It gets a name and a place, on one page or on all, and what it does is only what habits do
+  - **The button is the player's own.** Nothing is written on it but that it is still blank. It gets a name and a place, on one page or on all, and what it does is only what habits do
     when it is pressed. It looks the same on every page, unlike anything there.
   - **The second to ask is a whole page,** ten minutes after a habit has first pressed the first button, or thirty-five after it has been given something to do where none ever does: a finished one on which nobody has done anything by hand for
     half an hour. Its name leans, and it asks. What goes on there goes on without anybody looking. That button knows how to stay where it has been put, and teaches the others.
