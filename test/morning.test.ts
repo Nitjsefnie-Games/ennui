@@ -12,7 +12,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { theFew } from '../src/ui/many.ts';
-import { promisedOf, sayBothNights, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised } from '../src/ui/morning.ts';
+import { promisedOf, sayBothNights, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
 import { Session } from '../src/ui/session.ts';
 import { costliest, costOf, foresee, sayThen, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -151,6 +151,10 @@ test('what came of a change is the night held against the same night without it,
   expect(mine.worth.by - -book.worth.get(trim.id)!.by).toBe(gain(live(session, undo(left, session.tried!, trim.id)), without));
   const hair = book.tried!.each.map((x) => ({ ...x, worth: { ...x.worth, p: undefined } }));
   expect(sayMost(game, session.life, { all: { ...book.tried!.all, p: undefined }, each: hair })).toBe('None of it made much of a difference by itself.');
+  // Of one that nothing stands out of there is nothing more to say than what it came to.
+  const plain = { ...mine, how: 'rest' as const, said: undefined, worth: { ...mine.worth, better: 0 as const, by: 0, p: undefined, more: 0, changes: [] } };
+  expect(sayWhatFor(game, session.life, plain, book)).toBe('');
+  expect(sayWhatFor(game, session.life, { ...plain, worth: { ...plain.worth, better: 1, more: -2 } }, book)).toBe('2 fewer things go wrong.');
   // One that was rewritten and then laid to rest goes by the name it had on the nights when it did something.
   const rested = { ...trim, name: 'as it was' };
   const later = { ...session.life, habits: session.life.habits.map((x) => (x.id === trim.id ? { ...x, name: 'as it is', dos: other.dos } : x)) };
