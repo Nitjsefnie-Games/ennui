@@ -2,10 +2,11 @@ import type { Ctx, DeedSpec, SenseSpec, SignalSpec } from '../../core/types.ts';
 import { putByElsewhere } from '../gifts.ts';
 import { HOUR } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
-import { boardOf, forbidder, meanings, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { boardOf, forbidder, KEEN, meanings, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { offers, rested, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, streetOf, thinkable } from './street.ts';
+import { roomFor } from './head.ts';
 import { speak } from './tongue.ts';
 import { WANTS } from './wants.ts';
 import { ACTS, keyOf, kindOf, sayAct, THINGS, WHEN } from './words.ts';
@@ -88,7 +89,7 @@ export function goal(s: Statute, x: Which): Way | undefined {
   const p = s.last.cast[doer(s, x)];
   const street = streetOf(s.street);
   // Whoever is waited for does not think of asking before anything else, as the others may by then.
-  return p && waysOf(p.want, p.trait).find((w) => fits(wishOf(s.sides.open!, x), w) && thinkable(street, w));
+  return p && waysOf(p.want, p.trait).find((w) => fits(wishOf(s.sides.open!, x), w) && thinkable(street, w, WANTS[p.want]!));
 }
 /** What there is between somebody and the next thing they wait for, by the board as it stands, with every line in it: which of them had its day off yesterday says nothing about the days to come. */
 export function between(s: Statute, x: Which): Between | undefined {
@@ -100,7 +101,7 @@ export function between(s: Statute, x: Which): Between | undefined {
   const { off: _, ...day } = s.last;
   const all = tell(boardOf(s), day, s.words);
   const [p, o, wish] = [s.last.cast[i]!, all[i]!, wishOf(q, x)];
-  const nights = Math.max(0, Math.ceil((way.cost - p.wit) / 10));
+  const nights = Math.max(0, Math.ceil((way.cost - p.wit - (s.last.keen ? KEEN : 0)) / 10));
   if (all.some((o) => happens(o, wish))) return { why: 'done', p, o, way, nights: 0 };
   const law = forbidder(s, way);
   if (law) return { why: 'law', p, o, way, law, nights };
@@ -131,16 +132,16 @@ export const putBy = (s: Statute): number => (s.sides.open?.put ? settling(s) : 
 export function minds(s: Statute) {
   const q = s.sides.open;
   if (!q) for (const p of s.cast) delete p.for;
-  s.wish = q?.mine ? [...wishOf(q, q.mine)] : [];
+  s.wish = q?.mine ? [wishOf(q, q.mine)] : [];
   s.street = Object.entries(s.sides.ends).flatMap(([key, { how }]) => (how === 'both' ? BOTH : [how]).map((x) => `${key}.${x}`));
   s.asis = false;
 }
 
 /** Whoever is after what one of the two waits for, or has been after something else for longest. */
-function finds(s: Statute, key: string, whom: readonly Which[], nice: (p: Person) => boolean, self: (p: Person) => boolean): Person[] | undefined {
+function finds(s: Statute, key: string, whom: readonly Which[], nice: (p: Person) => boolean, self: (p: Person) => boolean, not: readonly (string | undefined)[]): Person[] | undefined {
   const all: Person[] = [];
   const themes = BOTH.map((x) => QUARRELS[key]![x].theme);
-  const bad = s.cast.filter((p) => !nice(p) && !self(p) && !p.for).sort((a, b) => a.since - b.since);
+  const bad = s.cast.filter((p) => !nice(p) && !self(p) && !p.for && !not.includes(p.name)).sort((a, b) => a.since - b.since);
   for (const x of whom) {
     const { theme } = QUARRELS[key]![x];
     const p = bad.find((p) => p.want === theme) ?? bad.find((p) => !all.includes(p) && !themes.includes(p.want));
@@ -153,7 +154,7 @@ function finds(s: Statute, key: string, whom: readonly Which[], nice: (p: Person
 export function stands(s: Statute, pin: (p: Person, x: Which) => void, nice: (p: Person) => boolean, self: (p: Person) => boolean) {
   const q = s.sides.open;
   const gone = q ? BOTH.filter((x) => !s.cast.some((p) => p.for === x)) : [];
-  if (gone.length > 0) finds(s, q!.key, gone, nice, self)?.forEach((p, i) => pin(p, gone[i]!));
+  if (gone.length > 0) finds(s, q!.key, gone, nice, self, [q!.a.who, q!.b.who])?.forEach((p, i) => pin(p, gone[i]!));
 }
 /** Another two, on a day on which nothing else is the matter. */
 export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void, nice: (p: Person) => boolean, self: (p: Person) => boolean, all: readonly Outcome[]): boolean {
@@ -165,7 +166,7 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
   const key = fresh.length > 0 ? fresh[ctx.roll(500, fresh.length)] : keys.sort((a, b) => sides.ends[a]!.n - sides.ends[b]!.n)[0];
   if (!key) return false;
   const was = sides.ends[key];
-  const doers = finds(s, key, BOTH, nice, self);
+  const doers = finds(s, key, BOTH, nice, self, [was?.a, was?.b]);
   if (!doers) return false;
   const left = s.cast.filter((p) => !doers.includes(p) && !self(p)).sort((a, b) => Number(nice(b)) - Number(nice(a)));
   const at = ctx.roll(501, Math.max(1, left.length));
@@ -189,10 +190,14 @@ export function begins(s: Statute, ctx: Ctx, pin: (p: Person, x: Which) => void,
 
 /** Nobody wants anything of anybody, for some days. */
 function over(s: Statute) {
+  const { wish } = s;
   s.sides.over[s.sides.open!.key] = s.voice.company;
   s.sides.next = s.day + REST;
   s.sides.open = null;
   minds(s);
+  // Nobody is the worse that evening for what has just been waited for. There may be room for less by now that nobody minds.
+  s.wish = wish;
+  s.customs = s.customs.slice(-roomFor(s));
 }
 function ends(s: Statute, ctx: Ctx, how: Which | 'both', sat = false) {
   const { sides } = s;
@@ -216,7 +221,10 @@ export function nearer(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: bool
   }
   const there = BOTH.filter((x) => q[x].step >= STEPS);
   if (there.length > 0) return ends(s, ctx, there.length > 1 ? 'both' : there[0]!);
-  if (got.length > 0) minds(s);
+  // It is for them that it was done, until the evening is over.
+  if (got.length > 0) s.wish = q.mine ? [wishOf(q, q.mine), ...s.wish] : [];
+  // Days that nobody has seen are not held against anybody.
+  else if (!seen) q.since += 1;
   else if (!q.put && s.day - q.since > SEASON) {
     over(s);
     speak(s, ctx, 'sides-rest', 8, { a: q.a.who, b: q.b.who });

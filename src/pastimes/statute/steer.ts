@@ -17,7 +17,7 @@ export function steer(s: Statute, x: Which, deep = DEEP, wide = WIDE): Edit[] {
   const street = streetOf(s.street);
   const wish = wishOf(q, x);
   // Whoever has not thought of it yet will.
-  const all = waysOf(p.want, p.trait).filter((w) => WANTS[p.want]!.nice || thinkable(street, w));
+  const all = waysOf(p.want, p.trait).filter((w) => thinkable(street, w, WANTS[p.want]!));
   const at = all.findIndex((w) => fits(wish, w));
   if (at < 0) return [];
   const nearer = all.slice(0, at).filter((w) => !fits(wish, w));

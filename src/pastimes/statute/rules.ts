@@ -5,7 +5,7 @@ import {
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
-import { begins, calls, inTheWay, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
+import { begins, calls, inTheWay, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
@@ -165,7 +165,7 @@ export interface Statute extends Board {
   head: Head;
   customs: Custom[];
   street: readonly string[];
-  wish: readonly string[];
+  wish: readonly (readonly string[])[];
   answered: Answered | null;
   /** Two people who want something of each other, and what has stayed of those before them. */
   sides: Sides;
@@ -528,6 +528,8 @@ function dawn(s: Statute, ctx: Ctx) {
     s.until = ctx.now + LONG;
     return;
   }
+  // What was waited for yesterday is waited for no more, and the next thing is.
+  if (s.sides.open || s.wish.length > 0) minds(s);
   s.day += 1;
   s.asis = true;
   if (s.end === 6) return empty(s, ctx);
@@ -542,6 +544,13 @@ function dawn(s: Statute, ctx: Ctx) {
   // Nobody wants the same for ever, and what they turn to has been seen before.
   s.cast.forEach((p, i) => {
     if (p.for) return;
+    // Where nobody is after that any more, whoever still was turns to something else, or takes up what nobody has thought of yet.
+    if (streetOf(s.street).gone.has(p.want)) {
+      const others = (all: string[]) => all.filter((w) => !WANTS[w]!.nice && !WANTS[w]!.self && !streetOf(s.street).gone.has(w));
+      const free = others(themes(s)).filter((w) => !s.cast.some((q) => q.want === w));
+      const all = free.length > 0 ? free : others(Object.keys(WANTS));
+      return turnTo(s, ctx, p, all[ctx.roll(60 + i, all.length)]!, 80 + i);
+    }
     const nice = !!WANTS[p.want]!.nice;
     const end = had.get(p)?.end;
     const content = !nice && ((end === 'wrong' && s.last.off !== undefined && had.get(p)!.law === s.last.off) || end === 'fine' || end === 'back' || (end === 'turnips' && p.wit >= MOST));
@@ -650,7 +659,7 @@ function fade(s: Statute, ctx: Ctx) {
   if (theirs(s)) return;
   // One thing a day, unless nobody reads it: then everything goes that is not of use.
   const unread = s.routine >= WISE;
-  const old = !unread && s.street.includes('memory.a') ? undefined : s.amends.find((a) => s.day - a.at > (unread ? UNREAD : FORGET));
+  const old = s.street.includes('memory.a') ? undefined : s.amends.find((a) => s.day - a.at > (unread ? UNREAD : FORGET));
   if (old) {
     s.amends = s.amends.filter((a) => a !== old && !(unread && s.day - a.at > UNREAD));
     s.asis = false;
@@ -1211,8 +1220,8 @@ export const statute: Pastime<Statute> = {
     3: (old) => ({ ...(old as Statute), ...unspoken() }),
     4: (old) => ({ ...(old as Statute), head: noHead(), customs: [], answered: null }),
     // Whoever has read it and gone to bed over it has it before them still.
-    6: (old) => { const s = old as Statute; return { ...s, head: { ...s.head, left: s.last.chosen ? [] : acts(s.last) }, sides: noSides(), street: [], wish: [] }; },
     5: (old) => { const { petition } = old as Statute; return { ...(old as Statute), petition: petition?.seen && !petition.yours ? { ...petition, open: true } : petition }; },
+    6: (old) => { const s = old as Statute; return { ...s, head: { ...s.head, left: s.last.chosen ? [] : acts(s.last) }, sides: noSides(), street: [], wish: [] }; },
   },
   later: true,
 

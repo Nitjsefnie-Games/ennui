@@ -4,6 +4,7 @@ import { from, has, yes } from '../tongue.ts';
 import { pledged } from './keeping.ts';
 import { atomsOf, countsAs, sayLaw, sayWay, wayOf, type Law, type Outcome, type Person } from './law.ts';
 import type { Statute } from './rules.ts';
+import { putBy } from './sides.ts';
 import { speak } from './tongue.ts';
 import { keyOf, sayAtom, THINGS } from './words.ts';
 import { WANTS } from './wants.ts';
@@ -144,7 +145,7 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
     starts: () => ({ line: '@wide' }),
     costs: (s, { line }) => { const law = meant(s, line); return `${law ? `${price(s, law)} ennui` : 'more ennui the more it means'}, and some of what its words mean`; },
     slots: [{ name: 'line', options: (s, forHabit) => (!forHabit && !s.head.open ? [] : [...(forHabit ? Object.entries(LINES).map(([value, say]) => ({ value, say })) : []), ...heads(s).map((l) => ({ value: `L${l.id}`, say: sayBrief(l) }))]) }],
-    can: (s, { line }, ctx) => { if (!s.head.open) return false; const law = meant(s, line); return !!law && ctx.ennui >= price(s, law) + (ctx.habit === 0 ? 0 : pledged(s) + putByElsewhere(ctx, 'pledged')); },
+    can: (s, { line }, ctx) => { if (!s.head.open) return false; const law = meant(s, line); return !!law && ctx.ennui >= price(s, law) + (ctx.habit === 0 ? 0 : pledged(s) + putBy(s) + putByElsewhere(ctx, 'pledged')); },
     because(s, { line }, ctx) {
       const law = meant(s, line);
       if (!law) return !s.head.open ? 'nobody had thought of that yet' : s.head.next > 0 || s.last.fest ? 'one of them was on its head already' : 'there was no line of yours that could be stood on its head';

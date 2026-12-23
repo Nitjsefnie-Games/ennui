@@ -40,8 +40,8 @@ export interface Board {
   customs?: readonly { act: string }[];
   /** What has stayed of quarrels: see `street.ts`. */
   street?: readonly string[];
-  /** What the one waits for whose side you have taken: nobody is the worse for that. */
-  wish?: readonly string[];
+  /** What the one waits for whose side you have taken, and what they have got on the last day: nobody is the worse for that. */
+  wish?: readonly (readonly string[])[];
 }
 export interface Person {
   name: string;
@@ -139,7 +139,7 @@ const BENT: Readonly<Record<string, Readonly<Record<string, number>>>> = {
 /** How far asking is out of anybody’s way once it has become the custom. */
 const NEAR = 12;
 /** How much further somebody thinks who knows what is coming. */
-const KEEN = 30;
+export const KEEN = 30;
 /** Nobody thinks further than this. */
 export const MOST = 96;
 
@@ -285,17 +285,19 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   const { customs = [] } = board;
   // What is a custom does nobody any harm.
   const street = streetOf(board.street);
-  const hurts = (w: Way): boolean => harms(w) && !customs.some((c) => c.act === w.act) && !street.kind.has(w.thing) && !street.kind.has(w.why) && !(board.wish && wished(board.wish, w));
+  const hurts = (w: Way): boolean => harms(w) && !customs.some((c) => c.act === w.act) && !street.kind.has(w.thing) && !street.kind.has(w.why) && !board.wish?.some((x) => wished(x, w));
   if (board.how === 'turns' || board.how === 'names') laws = laws.filter((l) => holds(board, l.law, day, person.name));
   const spec = WANTS[person.want]!;
   const met = metOf(words);
-  const wit = person.wit + (day.keen && !spec.nice ? KEEN : 0);
+  let wit = person.wit + (day.keen && !spec.nice ? KEEN : 0);
+  // Whoever means no harm and used to send somebody does it themselves, and need not think about it first.
+  if (spec.nice && street.never.size > 0) wit += waysOf(person.want, person.trait).find((w) => thinkable(street, w, spec))?.cost ?? 0;
   let done: Way | undefined;
   let first: { way: Way; law: number } | undefined;
   let honest: { way: Way; law: number } | undefined;
   for (const way of waysOf(person.want, person.trait, street.asks && !person.for)) {
     if (way.cost > wit) break;
-    if (!spec.nice && !thinkable(street, way)) continue;
+    if (!thinkable(street, way, spec)) continue;
     // Nobody thinks of asking before somebody has.
     if (way.why === 'why:asked' && !met[ASKED]) continue;
     if (day.shy && way.cost > 0 && !way.at!.every((n) => met[n])) continue;

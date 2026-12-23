@@ -126,7 +126,7 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
       theme: 'letter', wants: 'would like it to be written down',
       waits: [
         [['act:hold'], 'There is something on the back of it, says {w}. One would only have to hold it up to the light.'],
-        [['act:copy', 'thing:diary'], 'It stands in a diary, and {w} cannot be the one to say in whose. A copy would do.'],
+        [['act:copy', 'thing:diary'], 'It is written in a diary, and {w} cannot be the one to say in whose. A copy would do.'],
         [['act:recite', 'when:dusk'], 'What somebody can say when it has got too dark to read is safe. {w} would feel easier.'],
         [['thing:diary'], 'A letter is only what one would like to have said. For {w} it has to be a diary.'],
         [['act:hold', 'when:dusk'], 'The ink only shows against a low light. {w} has been waiting for the right evening since spring.'],
@@ -168,7 +168,7 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
       end: 'The board is longer by the width of a gate. There is room for one line more, and {w} stands before it with the chalk and cannot think of anything. {o} has a garden that one can simply walk into.',
     },
     b: {
-      theme: 'bird', wants: 'would like people to be let be',
+      theme: 'bird', wants: 'would like people to be left in peace',
       waits: [
         [['act:lead'], 'Nobody has to be carried off, says {w}. One can go along. It would help if some bird were to show it.'],
         [['act:lead', 'thing:hen'], 'With a goose it is nothing special. If somebody walked home beside a hen, people would think, says {w}.'],
@@ -197,7 +197,7 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:lead', 'thing:egg'], 'Somebody ought to come with an egg, and walk slowly. {w} would see from far off that there was a guest.'],
       ],
       came: ['{w} has laid three places, and has put one away again.', '{w} has set two doors on trestles. They belong to other people, who are invited.'],
-      end: 'There are nineteen of them at the table, and nobody is after anybody else’s supper any more. The soup is thin. {w} goes round behind the chairs and touches each of them. {o} has come as well, and has brought a chair.',
+      end: 'There are nineteen of them at the table, and that is supper seen to. The soup is thin. {w} goes round behind the chairs and touches each of them. {o} has come as well, and has brought a chair.',
     },
     b: {
       theme: 'seat', wants: 'would like to have something to themselves',
@@ -210,7 +210,7 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:stand', 'thing:bed'], 'Nobody can stand on a bed together. {w} has tried it, with a number of people.'],
       ],
       came: ['{w} has written a name under something, where one would have to lie down to read it.', '{w} has shut a door from the inside, to hear what that sounds like.'],
-      end: 'Everybody has a yard and a chair of their own, since then, and leaves the others’ alone. {w} sits on theirs, in theirs. By the evening it has moved a little, towards the wall behind which {o} has the long table.',
+      end: 'Everybody has a yard and a chair of their own, since then. {w} sits on theirs, in theirs. By the evening it has moved a little, towards the wall behind which {o} has the long table.',
     },
   },
 };

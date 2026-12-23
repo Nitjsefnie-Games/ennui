@@ -44,7 +44,7 @@ export const statuteView: View = {
     return [
       `On the board: ${s.laws.map((l) => `${sayLaw(l)}${s.how === 'names' ? ` (about ${(l.names ?? []).join(', ') || 'nobody'})` : ''}${l.id === s.last.off ? ' (has the day off)' : ''}.`).join(' ') || 'nothing.'}`,
       ready(s) && `${s.keep.by} has asked whether you keep them as well.`,
-      ...(s.last.still ? ['There is no law today, and everybody stands before the board.'] : []), ...(s.last.still ? [] : retold(s)).map((o, i) => `${sayWay(s.last.cast[i]!, o.way)}: ${{ wrong: 'and gets away with it', without: 'but the law stops them, and there was no harm in it', stuck: 'has to, and may not', turnips: 'but may not, and has turnips', fine: 'and nobody minds', back: 'and makes up for it' }[o.end]}.`),
+      ...(s.last.still ? ['There is no law today, and everybody stands before the board.'] : []), ...(s.last.still ? [] : retold(s)).map((o, i) => `${sayWay(s.last.cast[i]!, o.way)}: ${{ wrong: 'and gets away with it', without: 'but the law stops them, and there was no harm in it', stuck: 'has to, and may not', turnips: 'or would have, and has turnips', fine: 'and nobody minds', back: 'and makes up for it' }[o.end]}.`),
       s.last.fest && 'A line stands on its head today, and everybody has to do what it forbids.', s.customs.length > 0 && `Nobody minds ${list(s.customs.map((c) => sayAtom(c.act)))}.`,
       s.sides.open && (['a', 'b'] as const).map((x) => { const { open } = s.sides; return `${open![x].who} ${storyOf(open!, x).wants}, and has got ${NUM[open![x].step]} of three things.`; }).join(' '),
       s.end >= 7 && 'Under everything there is a line in letters nobody can read.', s.petition && `${s.petition.by} has a petition: ${sayEdit(s, s.petition.edit)}.`,
@@ -211,7 +211,7 @@ export const statuteView: View = {
         const text = end === 'yet' ? '' : end === 'still' ? 'looks' : o.end === 'wrong' || o.end === 'fine' ? sayShort(o.way, p.want, all.length > 4) : SHORT[o.end];
         const el = h('button', {
           class: `one ${end}${on ? ' chosen' : ''}${moved.has(i) || (plain && plain[i]!.end !== o.end) ? ' moved' : ''}`, 'data-key': `p-${i}`, 'aria-pressed': String(on),
-          'aria-label': seen && !s.last.still ? `${sayWay(p, o.way)}. ${cap({ wrong: `somebody is the worse for it`, without: 'the law stops them, and there was no harm in it', stuck: 'they have to, and they may not', turnips: 'the law stops them. Turnips', fine: 'nobody minds', back: 'and makes up for it' }[o.end])}.` : p.name,
+          'aria-label': seen && !s.last.still ? `${sayWay(p, o.way)}. ${cap({ wrong: `somebody is the worse for it`, without: 'the law stops them, and there was no harm in it', stuck: 'they have to, and they may not', turnips: o.law === undefined ? 'nobody does that here any more. Turnips' : 'the law stops them. Turnips', fine: 'nobody minds', back: 'and makes up for it' }[o.end])}.` : p.name,
           onclick: () => pick({ at: 'who', i }),
         }, h('span', { class: 'pic' }, person(i, SELF(p), end === 'wrong' ? 'up' : end === 'fine' || end === 'back' ? 'out' : 'down', end === 'wrong' || end === 'fine' || end === 'back' ? keyOf(o.way.who) : undefined), end !== 'yet' && end !== 'still' && thing(o.end === 'turnips' ? 'turnip' : keyOf(o.way.thing))),
         h('b', {}, p.name), h('small', {}, text));
@@ -336,7 +336,7 @@ export const statuteView: View = {
           return [did(`${p.name} has to, and may not.`, 'stop'), h('p', {}, other && other !== law ? 'One line makes them, and another keeps them from it.' : 'Nobody here can do what that line asks for.'),
             buttons(...[law, other !== law ? other : undefined].map((l) => l && strike(l, `Strike out “${sayLaw(l)}”`)))];
         }
-        case 'turnips': return [did(`${sayWay(p, o.way)}, or would have. It is forbidden.`), h('p', {}, s.how === 'turns' ? `${p.name} is having turnips, and counting the days.` : law?.names?.includes(p.name) ? `${p.name} is having turnips, upright, like somebody who is being looked at.` : `${p.name} is having turnips, and thinking.`), nextOff(s), soon ?? wants];
+        case 'turnips': return [did(`${sayWay(p, o.way)}, or would have. ${law ? 'It is forbidden' : 'Nobody does that here any more'}.`), h('p', {}, s.how === 'turns' ? `${p.name} is having turnips, and counting the days.` : law?.names?.includes(p.name) ? `${p.name} is having turnips, upright, like somebody who is being looked at.` : `${p.name} is having turnips, and thinking.`), nextOff(s), soon ?? wants];
         case 'back': return [did(`${sayWay(p, o.way)}, and makes up for it, as the board says.`, 'good'), wants];
         case 'fine': return [did(`${sayWay(p, o.way)}.`, 'good'), h('p', {}, s.customs.some((c) => c.act === o.way.act) ? `Nobody minds ${sayAtom(o.way.act)} any more. It has been like that since a day on its head.` : o.duty ? `Before that, ${p.name} has seen to what everybody has to do.` : WANTS[p.want]!.nice ? 'Nobody minds. It is worth keeping it that way.' : 'It turns out that one can simply do it like that.'), soon ?? wants];
       }
