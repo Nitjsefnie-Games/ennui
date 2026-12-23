@@ -1,0 +1,93 @@
+import type { TaleSpec } from '../../core/types.ts';
+
+/** What is said next door, in the order in which it is said. The last line stays. */
+const inTurn = (lines: readonly string[]) => [(d: Readonly<Record<string, string | number>>) => lines[Math.min(lines.length, Number(d.n ?? 1)) - 1]!];
+
+export const tales: Readonly<Record<string, TaleSpec>> = {
+  begin: { say: [() => 'Somebody has moved in next door. They have your candle, your habits and your handwriting, and it goes well. Nobody has slipped a card in yet.'] },
+  'begin-again': { say: [() => 'Next door they have moved in again. This time they have heard about you: they know what everybody asks a card first, and they have hung up one that you do not know.'] },
+  kept: { say: [() => 'They have moved in next door again, and brought their own cards. There is a chair by the window. It is turned towards yours.'] },
+  caught: {
+    bad: true,
+    many: 'cards given back',
+    say: inTurn([
+      'It comes back under your door. Underneath it says, in your own hand: “Yours, I think.”',
+      'It comes back under your door, folded very small.',
+      'Your card is back. They have corrected the spelling.',
+      'It comes back with the evening pinned to it. They have ringed the minute.',
+      'They slip it back, and wait on the other side to hear whether you read it.',
+      'Your card comes back. Under it: “Nearly.”',
+      'It is back before you are at your chair. They were standing at the door.',
+      'Your card, and a clean one with it, in case you want to try again.',
+    ]),
+  },
+  dark: {
+    say: inTurn([
+      'It is dark next door. They had tried it. It was fine on every evening they had.',
+      'Next door somebody says, in the dark, that it had always worked.',
+      'Somebody walks into a chair next door, and apologises to it.',
+      'It is dark next door. They are reading your card with a match, and then without.',
+      'You hear them go through the evenings in their book, aloud, one after the other. Then again from the front.',
+      'It is dark next door, and quiet, and then somebody laughs once. You know that laugh.',
+      'It is dark next door. They say what you would have said.',
+      'It goes dark next door, and somebody claps, twice, slowly.',
+      'It is dark next door. They have put the chair out of the way beforehand.',
+      'It is dark next door. They say “ah”, as one does when it is a good one.',
+    ]),
+  },
+  seen: {
+    say: inTurn([
+      'It went out just as somebody passed. They stopped, looked up at the window, and wrote something down.',
+      'It went out as somebody passed. Next door they are explaining it through the window, with their hands.',
+      'It went out under their eyes. “It never does that,” somebody says next door, and it is nearly true.',
+      'It went out just then. Whoever was passing has gone home to tell somebody.',
+      'It went out just then. Next door they draw the curtain, a little late.',
+    ]),
+  },
+  right: { say: inTurn([
+    'You leave them alone tonight. They sleep very well, and so do you, which is new.',
+    'Nothing for tonight. You both sit up for a while, in case.',
+  ]) },
+  wrong: { say: [() => 'You leave them alone tonight. It would have been a good night for it.', () => 'You let it be. Next door it burns as if it knew.'] },
+  over: { say: [() => 'That was the second one tonight. You go to bed, and next door it burns until morning.', () => 'Both cards are back. They have used a paper clip.'] },
+  nothing: { many: 'evenings with nothing to be seen', say: [() => 'Your habit looked through the evening for you, and saw nothing of the kind it looks for.'] },
+  wrote: {
+    say: inTurn([
+      'They have been writing half the night. In the morning there is a card on their wall that is not yours.',
+      'They have written another one. Everything next door goes a little better with it, and they have you to thank.',
+      'One of your cards is gone from their wall, and there is one of theirs. The wallpaper is lighter where yours was.',
+      'They have hung up another card of their own. There is not much left over there that you would know.',
+    ]),
+  },
+  passer: { say: [() => 'Somebody is going to pass tonight. A match can mend the dark. It cannot mend having been seen.'] },
+  sitter: { say: [() => 'Somebody is going to sit down across the yard tonight, and look at their window for a while.'] },
+  pair: { say: [() => 'Two are going to pass tonight. The second one has been told by the first, and will not believe it.'] },
+  borrowed: { say: [() => 'Somebody is going to borrow their matches tonight. They lend them gladly. So would you.'] },
+  loose: { say: [() => 'A page has come out of their book. It is lying in the yard, and says that it was a quiet evening.', () => 'One evening is missing from their book. They have not missed it yet.'] },
+  called: { say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
+  waited: { say: [() => 'Next door they have sat up for you. It has burnt all this time, and nobody has enjoyed it.', () => 'Nothing has gone out next door while you were away. They mention it.', () => 'You have been missed next door. They would not put it like that.'] },
+  reading: { say: [() => 'The book next door has lain open all this time at the evening you left. They have read it twice, and turned down the corner.', () => 'Next door they have gone through that evening again without you, with a finger on the page.'] },
+  here: { say: [() => 'There have been questions about your own wall. Somebody next door wants to know how you put your cards.'] },
+  'here-past': {
+    bad: true,
+    many: 'dark evenings over here',
+    say: inTurn([
+      'It is dark over here. It was fine on every evening you had kept.',
+      'You sit in the dark, and it had always worked.',
+      'It is dark over here. Through the wall you hear them move a chair out of the way, for you.',
+    ]),
+  },
+  'here-held': {
+    say: inTurn([
+      'You find it before the evening does, and slip it back under their door.',
+      'You hand it back over the wall without a word. “Nearly,” you write on it.',
+      'It is on your wall for as long as it takes to read it. You keep a copy.',
+    ]),
+  },
+  hole: { say: [() => 'You have not slipped anything in, and it is going to be dark next door. The card that does it is one of yours. They have hung it up themselves.'] },
+  'hole-again': { say: [() => 'The same card, and the same minute. Nobody overlooks the same thing twice. You should know: you have watched them for weeks.'] },
+  left: { say: [() => 'It was dark at that minute, and somebody stood at the window, and looked over here.'] },
+  empty: { say: [() => 'Tonight nobody looks after anything next door. The cards are down. The wallpaper shows where each of them was. One has been left hanging.'] },
+  met: { say: [() => 'You go over. A match is struck before you have found the chair. They are bored, too. They have been ever since it stopped going out by itself.'] },
+  drawer: { many: 'evenings with a card slipped in', say: [() => 'You have slipped a card in next door, and they have slipped one in here. Neither of you says a word about it at breakfast.'] },
+};
