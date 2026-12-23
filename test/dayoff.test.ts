@@ -6,7 +6,7 @@ import type { Args, Life } from '../src/core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../src/pastimes/gifts.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { heardOf, IN, near, OUT, outward, PATIENT, speaker, speech, wants, whole, type How } from '../src/pastimes/tide/off.ts';
-import { sea, seaDoes, tide, TIDE, type Tide } from '../src/pastimes/tide/rules.ts';
+import { sea, seaDoes, standing, tide, TIDE, type Tide } from '../src/pastimes/tide/rules.ts';
 import { W } from '../src/pastimes/tide/water.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -65,13 +65,14 @@ test('it takes more ennui the more of them live there, no habit spends what is p
   const life = asked();
   const bare = structuredClone(life);
   of(bare).folk = {};
-  expect(whole(of(bare))).toBeLessThan(whole(of(life)) + 1);
+  of(life).folk.crab = { at: 13 * W + 5, since: 0, sour: 0, name: 'Somebody', id: 0 };
+  expect(whole(of(bare))).toBeLessThan(whole(of(life)));
   expect(whole(of(life))).toBeLessThanOrEqual(60);
   expect(busyElsewhere(game.look(life, 'ember'), 'ending')).toBe(true);
   const put = does(life, 'grant');
   expect(putByElsewhere(game.look(put, 'ember'), 'kept')).toBe(whole(of(life)));
   expect(putByElsewhere(game.look(does(put, 'deny'), 'ember'), 'kept')).toBe(0);
-  const poor = asked(whole(of(life)) - 1);
+  const poor = { ...life, ennui: whole(of(life)) - 1 };
   expect(does(poor, 'fillin')).toBe(poor);
   expect(does(life, 'fillin').ennui).toBe(100 - whole(of(life)));
 });
@@ -159,15 +160,24 @@ test('it stays out until it is called, comes higher the longer it has waited, an
   for (let i = 0; i < PATIENT; i++) life = watch(life, TIDE);
   expect(Math.max(sea(of(life)), top(life)[1])).toBeGreaterThan(220);
   expect(of(called).off.missed).toBe(0);
+  // Where it has stayed outside for long there is no wet sand, and that is said.
+  const dry = structuredClone(life);
+  of(dry).salt = of(dry).salt.map(() => 0);
+  delete of(dry).folk.heron;
+  expect(standing(of(dry), 'crab', false).say).not.toMatch(/none/);
 }, 20_000);
 
 test('the night before is gone through again with the sea as it comes in by now', () => {
   const then = of(saved());
   const now = of(settled('call'));
-  const put = tide.settled!(then, now)!;
-  expect(put.off.how).toBe('call');
-  expect(put.t).toBe(then.t);
+  const again = tide.settled!(then, now)!;
+  expect(again.off.how).toBe('call');
+  expect(again.t).toBe(then.t);
   expect(tide.settled!(now, now)).toBeUndefined();
+  // Where a habit has moved the stick to is part of the night, and settles nothing.
+  const put = (stick: number) => ({ ...now, off: { ...now.off, how: 'stick' as const }, stick });
+  expect(tide.settled!(put(-2), put(9 * W + 5))!.stick).toBe(9 * W + 5);
+  expect(tide.settled!(put(8 * W + 5), put(9 * W + 5))).toBeUndefined();
 }, 20_000);
 
 test('where a habit has driven off the heron, a card can ask whether it stands there', () => {
@@ -176,8 +186,8 @@ test('where a habit has driven off the heron, a card can ask whether it stands t
   s.folk.heron = { at: 5 * W + 5, since: 0, sour: 0, name: 'Somebody', id: 0 };
   s.stone = -1;
   s.bucket = '';
-  const read = (l: Life) => tide.senses['by-stone']!.read(of(l), game.look(l, 'tide'));
   expect(tide.senses['by-it']!.read(s, { ...game.look(life, 'tide'), subject: `c${5 * W + 6}` })).toBe('heron');
   expect(tide.senses['by-it']!.read(s, { ...game.look(life, 'tide'), subject: `c${12 * W + 6}` })).toBe('nobody');
-  expect(() => read(life)).toThrow();
+  // The word is there only for whoever has seen it happen.
+  expect(life.firsts['sense:tide.by-it']).toBeUndefined();
 });

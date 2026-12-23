@@ -647,7 +647,7 @@ function after(s: Skirmish, ctx: Ctx) {
   if (rushed) {
     s.kept += Number(result.held);
     if (s.rush.length === 0) {
-      const got = s.clans.filter((c) => c.past && !c.past.far && !c.past.result.held).map((c) => BANNER_SAY[c.banner]);
+      const got = foes(s).filter((c) => c.past && !c.past.far && !c.past.result.held).map((c) => BANNER_SAY[c.banner]);
       tell(s, ctx, s.kept < s.asked ? (s.kept > 1 ? 'rush-some' : 'rush-none') : ctx.first('rule', 'rush-all') ? 'rush-all' : 'rush-again', ASKED,
         { kept: COUNT[s.kept]!, of: COUNT[s.asked]!, who: got.join(' and with '), ...counted(s.kept, s.withstood, got.length) });
       s.withstood = s.kept;
@@ -998,6 +998,8 @@ const CELLS: readonly Option[] = [3, 4, 5].flatMap((y) => [0, 1, 2, 3, 4].map((x
 const whoOptions = (s: Skirmish, forHabit: boolean): readonly Option[] => [
   ...(forHabit ? Object.entries(WHOM).map(([value, { say }]) => ({ value, say })) : []), ...s.people.map((p, i) => ({ value: `s${i}`, say: p.name })),
 ];
+/** The same without those who have a card of their own, and can be told nothing. */
+const whoTold = (s: Skirmish, forHabit: boolean): readonly Option[] => whoOptions(s, forHabit).filter(({ value }) => !(value.startsWith('s') && own(s.people[Number(value.slice(1))]!.trait)));
 /** Another word on a card, as an order to change it. */
 const sayWord = (word: string): string => {
   const [part, to] = word.split(':') as [keyof Order, string];
@@ -1084,7 +1086,10 @@ export const skirmish: Pastime<Skirmish> = {
       s.alone = 0;
       delete s.lost;
       if (laid(s) && ctx.looked) {
-        // Nobody comes for a candle that they are sitting round.
+        // Nobody comes for a candle that they are sitting round. Whoever has done so while nobody was looking has sat down again.
+        s.rush = [];
+        if (s.phase === 'fight') after(s, ctx);
+        s.phase = 'quiet';
         s.until = Math.max(s.until, ctx.now + LULL);
         s.supper.at = ctx.now;
       } else invites(s, ctx, s.phase !== 'fight' && !s.offer && !s.look && !s.relit && s.rush.length === 0 && s.raids > 2 && (ctx.folded || !clanOf(s, 'light')));
@@ -1152,7 +1157,7 @@ export const skirmish: Pastime<Skirmish> = {
     tell: {
       say: 'tell {who} {what}', called: ({ who, what }, s) => (what ? `tell ${sayWho(who, s)} ${sayWord(what)}` : ''), chore: 'telling people what to do', light: true,
       slots: [
-        { name: 'who', options: whoOptions },
+        { name: 'who', options: whoTold },
         {
           name: 'what',
           // What was learnt last is what somebody would think of first.
@@ -1183,7 +1188,7 @@ export const skirmish: Pastime<Skirmish> = {
     },
     same: {
       say: 'tell {who} the same as {as}', called: ({ who, as }, s) => `tell ${sayWho(who, s)} the same as ${sayWho(as, s)}`, chore: 'telling people the same thing', light: true,
-      slots: [{ name: 'who', options: whoOptions }, { name: 'as', options: whoOptions }],
+      slots: [{ name: 'who', options: whoTold }, { name: 'as', options: whoTold }],
       can(s, args, ctx) {
         if (busy(s, ctx)) return false;
         const [to, from] = [seatOf(s, args.who ?? ''), seatOf(s, args.as ?? '')];

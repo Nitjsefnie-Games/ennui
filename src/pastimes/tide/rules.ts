@@ -350,6 +350,7 @@ const WANT: Record<Kind, { from: number; look(s: Tide, dark: boolean, way: reado
       const bare = salt.filter((i) => dry(s, i) && s.reeds[i] === 0);
       if (s.folk.heron) return { at: s.folk.heron.at, lack: 'It will not come while there is a heron.' };
       if (bare.length >= 8) return { at: bare[(tideNo(s) * 7) % bare.length]! };
+      if (salt.length === 0) return { at: NONE, lack: 'The sea does not get over any of the sand, and it would take twelve patches.' };
       if (salt.length < 12) return { at: NONE, lack: `The sand lies too high. The sea gets over ${salt.length === 1 ? 'one patch' : `${FEW[salt.length]} patches`} of it, and it would take twelve.` };
       return { at: best(salt, (i) => s.water[i]!), lack: `The sea gets over enough sand, but ${bare.length === 0 ? 'none of it is' : `only ${bare.length === 1 ? 'one patch is' : `${FEW[bare.length]} patches are`}`} bare now, and it would take eight.` };
     },
@@ -1438,7 +1439,8 @@ export const tide: Pastime<Tide> = {
   },
 
   settled(then, now) {
-    if (then.off.how === now.off.how && then.stick === now.stick) return undefined;
+    // Where the stick has gone since is a night's own affair, once it has been put down at all.
+    if (then.off.how === now.off.how && !(then.stick < 0 && now.stick >= 0)) return undefined;
     return { ...then, off: { ...now.off, on: false }, stick: now.stick };
   },
 

@@ -60,5 +60,5 @@ export const emblem = (banner: Banner): SVGElement => svg('svg', { viewBox: '-9 
 /** How somebody stood on a night, small enough for a button. */
 export function sampler(cells: readonly { x: number; y: number; seat: number }[]): SVGElement {
   return svg('svg', { viewBox: '0 0 30 18', class: 'sampler' }, path('M15 13l2 4h-4z', 'wick'),
-    ...cells.map(({ x, y, seat }) => svg('rect', { x: x * 6 + 1, y: (y - 3) * 6 + 1, width: 4, height: 4, fill: WOOL[seat]! })));
+    ...cells.map(({ x, y, seat }) => svg('rect', { x: x * 6 + 1, y: (y - 3) * 6 + 1, width: 4, height: 4, fill: wool(seat) })));
 }

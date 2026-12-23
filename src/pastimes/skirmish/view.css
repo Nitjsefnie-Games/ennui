@@ -190,7 +190,8 @@
 [data-pastime='skirmish'] .below { flex: none; box-sizing: border-box; width: min(100%, 40rem); height: 252px; padding: 4px 14px 8px; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none; }
 [data-pastime='skirmish'] .asks .below { flex: 0 1 auto; height: auto; min-height: 0; }
 /* The table keeps enough of its size for everybody's name. */
-[data-pastime='skirmish'] .asks .round { flex: 1 0 236px; }
+[data-pastime='skirmish'] .asks .round { flex: 1 0 226px; }
+[data-pastime='skirmish'] .asks .talk { min-height: 8.6rem; }
 [data-pastime='skirmish'] .asks .taken { width: 44px; height: 50px; }
 [data-pastime='skirmish'] .asks .taken .body { height: 39px; }
 [data-pastime='skirmish'] .supper:has(.round[hidden]) { justify-content: center; }
@@ -211,8 +212,10 @@
 [data-pastime='skirmish'] .does button { min-height: 42px; padding: 0.3em 0.8em; background: #f4ecd8; border: 1px solid var(--edge); border-radius: 3px; }
 [data-pastime='skirmish'] .does .go { border-color: var(--light); color: var(--light); }
 [data-pastime='skirmish'] .does [aria-disabled='true'] { opacity: 0.65; }
-[data-pastime='skirmish'] .does .choice { flex: 1 1 100%; text-align: left; line-height: 1.2; padding: 0.35em 0.7em; font-size: 0.92rem; }
-[data-pastime='skirmish'] .does .choice small { color: var(--dim); font-size: 0.84rem; }
+/* Every answer is in sight, whatever is said over them. */
+[data-pastime='skirmish'] .asks .does { display: grid; grid-template-columns: 1fr 1fr; }
+[data-pastime='skirmish'] .does .choice { min-height: 40px; line-height: 1.1; padding: 0.2em 0.4em; font-size: 0.92rem; }
+[data-pastime='skirmish'] .does .choice[aria-pressed='true'] { border: 2px solid var(--light); background: #f2c14e; }
 [data-pastime='skirmish'] .flags .ask-in { flex: 0 0 58px; flex-direction: column; gap: 0; background: #f4ecd8; color: var(--thread); border-bottom-color: var(--light); font-size: 0.74rem; line-height: 1; }
 [data-pastime='skirmish'] .ask-in svg { width: 26px; height: 20px; }
 [data-pastime='skirmish'] .ask-in path { fill: none; stroke: var(--thread); stroke-width: 1.8; stroke-linecap: round; }
@@ -253,7 +256,7 @@
   [data-pastime='skirmish'] > .voice p { flex: none; }
 }
 /* It goes sooner where a verdict waits under it. */
-@media (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish']:has(.verdict:not(:empty)) > .voice p { --said: 6s !important; } }
+@media (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish']:has(.verdict:not(:empty)) > .voice:not(.long) p { --said: 6s !important; } }
 /* What is said goes again also for whoever wants nothing to move. */
 @media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told var(--said, 11s) forwards !important; } }
 /* It is there at once, over the whole row, and stays for as long as it is being said. */
