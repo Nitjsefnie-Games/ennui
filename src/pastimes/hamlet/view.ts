@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, mayStand, passes, PLACE_SAY, POST, season, SLOW, spared, stop, TRAIT_SAY, wise, type Craft, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, mayStand, passes, PLACE_SAY, POST, season, SLOW, spared, stop, TRAIT_SAY, whyNot, wise, type Craft, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -124,8 +124,8 @@ function caption(s: Hamlet, at: Place, brief = false): string {
   if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7), brief);
   if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? (spared(s) ? 'gone to look' : 'nobody else can be spared') : BEYOND[s.way]!;
   if (at === 'hill' && s.lost.length > 0) return `remembers ${s.lost.length === 1 ? 'one thing' : `${s.lost.length} things`}`;
-  if (lostAt(s, at)) return 'nobody knows how';
-  return s.holy === at ? 'holy, some days' : '';
+  if (lostAt(s, at)) return brief ? 'forgotten' : 'nobody knows how';
+  return s.holy !== at ? '' : brief ? 'holy' : 'holy, some days';
 }
 
 /** What is on the stones: the last few who were put there, and how many there were before them. */
@@ -141,7 +141,7 @@ function about(life: Life, at: Place | ''): string {
   if (at !== '' && lostAt(s, at)) return `${at === 'hill' ? `${names(s)} ` : ''}Nobody knows how to do this any more.${s.open.includes('hill') && at !== 'hill' ? ' It is on a stone on the Hill.' : ''}`;
   switch (at) {
     case '': return 'Children, and whoever has not been told what to do.';
-    case 'field': return 'Grain, except in winter. Too many hands wear it out. With grain to spare, couples have children.';
+    case 'field': return s.grain < s.people.length * 10 ? 'There is no grain. The oldest say that they have already eaten.' : 'Grain, except in winter. Too many hands wear it out. With grain to spare, couples have children.';
     case 'wood': return 'Wood for the winter. Without it they burn the chairs, and then get old quickly.';
     case 'chandlery': return 'Tallow for your candle. It is possible to send too much.';
     case 'watch': return 'While somebody stands here, nobody walks off when the sky goes out.';
@@ -250,6 +250,8 @@ export const hamletView: View = {
     let chosen = 0;
     /** The place that was asked about. */
     let asked: Place | '' | undefined;
+    /** Why whoever is in hand could not be put where they were to go. */
+    let refused = '';
     let last: Life | undefined;
     let light = 0.7;
     let lit = 0.7;
@@ -259,17 +261,28 @@ export const hamletView: View = {
     const pick = (id: number) => {
       chosen = chosen === id ? 0 : id;
       asked = undefined;
+      refused = '';
+      update(host.life());
+    };
+    /** What a place is for can be read also with somebody in hand. */
+    const ask = (at: Place | '') => {
+      asked = asked === at ? undefined : at;
+      refused = '';
       update(host.life());
     };
     const send = (to: Place | '') => {
-      const p = state(host.life()).people.find((x) => x.id === chosen);
-      if (!p) {
-        asked = asked === to ? undefined : to;
-        update(host.life());
-      }
-      if (!p || to === '' || !welcome(state(host.life()), p, to)) return;
-      chosen = 0;
-      host.deed('put', { who: `p${p.id}`, to });
+      const s = state(host.life());
+      const p = s.people.find((x) => x.id === chosen);
+      if (!p) return ask(to);
+      if (to === '') return;
+      asked = undefined;
+      refused = '';
+      if (welcome(s, p, to)) host.deed('put', { who: `p${p.id}`, to });
+      const now = state(host.life());
+      const after = now.people.find((x) => x.id === p.id);
+      if (after && after.at !== to) refused = whyNot(now, after, to);
+      else if (after && !welcome(s, p, to)) refused = whyNot(s, p, to);
+      else chosen = 0;
       update(host.life());
     };
     const welcome = (s: Hamlet, p: Person | undefined, to: Place | '') => !!p && to !== '' && mayStand(s, p, to);
@@ -284,8 +297,9 @@ export const hamletView: View = {
       const [pic, path] = svg('0 0 72 60');
       const note = h('small');
       const mark = h('button', { class: 'place', onclick: (e: Event) => { e.stopPropagation(); send(at); } });
-      mark.append(pic, h('span', {}, at === '' ? 'the doors' : PLACE_SAY[at]));
-      const row = h('section', { class: 'band', 'data-at': at || 'doors', onclick: () => send(at) }, mark);
+      mark.append(pic);
+      const name = h('button', { class: 'about', 'aria-label': `What ${at === '' ? 'the doors are' : `${PLACE_SAY[at]} is`} for`, onclick: (e: Event) => { e.stopPropagation(); ask(at); } }, at === '' ? 'the doors' : PLACE_SAY[at]);
+      const row = h('section', { class: 'band', 'data-at': at || 'doors', onclick: () => send(at) }, h('div', { class: 'site' }, mark, name));
       const list = h('div', { class: 'folk' });
       row.append(list, note);
       const made = { row, mark, path, note, folk: list };
@@ -327,11 +341,13 @@ export const hamletView: View = {
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? GROUND : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
-        write(b.note, at === '' ? '' : caption(s, at, rows.length > 6));
+        // Where two places share a row, a crowd needs all of it.
+        const half = rows.length > 6 && !['', 'field', 'edge'].includes(at);
+        write(b.note, at === '' || (half && there.length > 2) ? '' : caption(s, at, half));
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && s.way < POST ? ' beyond' : ''}`;
-        b.mark.disabled = !!me && !can;
+        put(b.mark, 'aria-disabled', String(!!me && !can));
         put(b.mark, 'aria-label', can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
         put(b.folk, 'style', `--n:${there.length}`);
         there.forEach((p, i) => {
@@ -355,11 +371,11 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me ? portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days are long here, since you left it to itself.' : ''), pending(s) || lately(s, life.pastimes.hamlet!.folded)];
-      const say = `${me?.name ?? ''}|${first}|${rest}`;
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days are long here, since you left it to itself.' : ''), pending(s) || lately(s, life.pastimes.hamlet!.folded)];
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
-        who.replaceChildren(h('p', {}, me ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest));
+        who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest));
       }
     }
 

@@ -1111,7 +1111,7 @@ function fading(s: Hamlet): { who: Person; craft: Craft } | undefined {
     let last: Person | undefined;
     let knowers = 0;
     for (const p of s.people) if (p.knows & f.bit) [last, knowers] = [p, knowers + 1];
-    if (knowers === 1 && last && last.till - s.day <= 14) return { who: last, craft: f.craft };
+    if (knowers === 1 && last && last.at !== 'edge' && last.till - s.day <= 14) return { who: last, craft: f.craft };
   }
   return undefined;
 }
@@ -1149,7 +1149,9 @@ function nights(s: Hamlet, ctx: Ctx) {
 
 function wishes(s: Hamlet, ctx: Ctx) {
   if (s.day % 4 !== 1) return;
-  const asking = s.people.filter((p) => able(s, p) && p.at !== p.wish && p.at !== '' && p.at !== 'edge' && s.open.includes(p.wish) && s.day - p.since > 3);
+  const asking = s.people.filter((p) => able(s, p) && p.at !== p.wish && p.at !== '' && p.at !== 'edge' && s.open.includes(p.wish) && s.day - p.since > 3
+    // Whoever will not be moved again has nothing to ask for.
+    && !(p.trait === 'stubborn' && p.moved > 0));
   const p = asking[ctx.roll(60, Math.max(1, asking.length))];
   if (!p || p.name === s.soul) return;
   ctx.first('sense', 'wish');
@@ -1303,16 +1305,18 @@ const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Person | und
     pick: (s) => pickOf(s.people.filter((p) => able(s, p) && p.knows === 0), (a, b) => b.born - a.born),
   },
 };
+/** Where somebody stands, stood or lies, for whoever is to go there as well. Nobody is sent out after those who have gone to the Edge. */
+const beside = (one: { at: Place | '' } | undefined): Place | '' => (one && one.at !== 'edge' ? one.at : '');
 /** Where a habit means. */
 const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person): Place | '' }> = {
   '@wish': { say: 'where they want to be', pick: (_, __, who) => who.wish },
   '@there': {
     say: 'where the one it is about stands',
-    pick: (s, ctx) => (find(s, said(ctx.subject)) ?? s.dead.find((d) => d.id === said(ctx.subject)))?.at ?? '',
+    pick: (s, ctx) => beside(find(s, said(ctx.subject)) ?? s.dead.find((d) => d.id === said(ctx.subject))),
   },
   '@parent': {
     say: 'where their parent stood',
-    pick: (s, _, who) => (s.people.find((p) => who.parents.includes(p.id)) ?? s.dead.find((d) => who.parents.includes(d.id)))?.at ?? '',
+    pick: (s, _, who) => beside(s.people.find((p) => who.parents.includes(p.id)) ?? s.dead.find((d) => who.parents.includes(d.id))),
   },
   '@bare': {
     say: 'at the emptiest place',
@@ -1379,7 +1383,7 @@ function nobody(s: Hamlet, arg: string, ctx: Ctx): string {
 function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): string {
   const name = midway(p);
   if (to === '') return arg === '@wish' ? `${name} did not want to be anywhere` : arg === '@parent' ? `no parent of ${name} was known to have stood anywhere`
-    : arg !== '@there' ? 'there was no such place' : said(ctx.subject) === 0 ? NOT_ABOUT : 'the one it was about did not stand anywhere';
+    : arg !== '@there' ? 'there was no such place' : said(ctx.subject) === 0 ? NOT_ABOUT : find(s, said(ctx.subject))?.at === 'edge' ? 'the one it was about had gone to the Edge' : 'the one it was about did not stand anywhere';
   if (!s.open.includes(to)) return arg === '@wish' ? `${name} wanted to be somewhere that was not there yet` : 'there was no such place yet';
   if (elsewhere(s, p)) return `${name} was not in the village`;
   if (p.at === to) return `${name} stood at ${PLACE_SAY[to]} already`;
@@ -1387,8 +1391,13 @@ function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): 
   if (p.hurt > s.day) return `${name} was hurt`;
   if (!grown(s, p)) return to === 'school' ? `${name} was too small even for the School` : `${name} was still a child`;
   if (p.trait === 'goat') return 'the goat would not stay at the Edge';
-  if (p.name === s.soul) return `${name} had not come back to be sent away`;
+  if (p.name === s.soul) return p.wish === 'edge' ? `${name} was waiting to be let go` : `${name} looked at the light out there, and shook their head: not yet`;
   return s.people.length > 3 ? 'nobody else could be spared' : 'there were too few of them to let one go';
+}
+/** Why a hand cannot put them there, or why they are still where they were after it has tried. */
+export function whyNot(s: Hamlet, p: Person, to: Place): string {
+  const why = mayStand(s, p, to) ? `${midway(p)} had been moved once, and had decided that was plenty` : hindered(s, p, to, to, { subject: '' } as Ctx);
+  return `${why[0]!.toUpperCase()}${why.slice(1)}.`;
 }
 /** A name inside a sentence. A few begin with an article. */
 const midway = (p: { name: string }): string => p.name.replace(/^The /, 'the ');
