@@ -25,8 +25,6 @@ function sided(s: Statute, ennui: number): Move | undefined {
   const n = settling(s);
   if (brink(s)) {
     if (ennui >= n) return { key: 'settle' };
-    if (ennui >= n - 8 && !q.put) return { key: 'promise', args: { when: 'soon' } };
-    if (q.put) return undefined;
   }
   const far: Which = q.a.step < q.b.step ? 'a' : 'b';
   const mine = q.mine && q[q.mine].step === STEPS - 1 && !brink(s) && ennui >= n - 8 ? far : q.mine || 'a';

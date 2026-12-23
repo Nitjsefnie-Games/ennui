@@ -310,7 +310,7 @@ function goOn(s: Statute, ctx: Ctx) {
   const right = step === 'must' ? putsRight(s) : undefined;
   if (step === 'must' && !right && time < GAP) return;
   // Whoever has said that they will keep them for a day has the time to do it, before anybody else writes any.
-  if (step === 'hand' && ((s.keep.put && time < PLEDGE) || (s.sides.open && time < 2 * GAP))) return;
+  if (step === 'hand' && ((s.keep.put && time < PLEDGE) || (s.sides.open && time < GAP + CALM))) return;
   s.step += 1;
   [s.news, s.since, s.waited] = [s.time + (s.waited ? SETTLE : 0), s.day, false];
   const say = (kind: string, who?: string) => ctx.tell(kind, 10, who ? { who } : {});
@@ -1401,8 +1401,12 @@ export const statute: Pastime<Statute> = {
       ],
       fits: (_, args, ctx) => (args.what === ctx.subject || ctx.subject === '' ? ['what=@it', 'over=room'] : [`what=${args.what}`, 'over=room']),
       can(s, args, ctx) {
+        if (s.day === 0 || !s.counts) return false;
+        const roomy = (free(s) > 0 && s.room > 1) || (ctx.habit !== 0 && args.over !== 'room');
+        // A hand is asked this at every turn, and what everybody did takes long to tell.
+        if (!roomy && ctx.habit === 0) return false;
         const want = forbidding(s, args, ctx);
-        return s.day > 0 && s.counts && (want === DONE || (free(s) > 0 && s.room > 1) || (ctx.habit !== 0 && args.over !== 'room')) && may(s, ctx, want, 'add');
+        return (want === DONE || roomy) && may(s, ctx, want, 'add');
       },
       because(s, args, ctx) {
         const want = forbidding(s, args, ctx);
