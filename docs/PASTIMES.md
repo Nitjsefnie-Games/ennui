@@ -91,7 +91,9 @@ smallest complete example.
   what comes back by itself alone, and nothing that is bad for the place makes it more. It has to count what goes on being wrong, which
   the tales do not: going dark once and staying dark is worse than going dark ten times. What cannot go on for long, an empty barn, counts as
   well. A night is told by its average and, where its last moment gets another sentence, by that one too: each has to be true of every state that
-  gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen.
+  gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen. Of
+  two nights it is said when the worse one has the better morning, but not in the short lists of habits, nor where they come to the same number, or where one
+  sentence tells of two pairs of them.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
   at once. `ctx.again` counts the lives that have finished this pastime before: whoever has does not want its first hour
