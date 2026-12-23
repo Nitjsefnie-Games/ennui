@@ -10,7 +10,7 @@ const aloud: Sound = [{ pitch: 392, of: [1, 2.01, 3.03], up: 0.07, out: 0.35, lo
 /** Limestone. */
 export const cipherSounds: Sounds = {
   done: {
-    say: aloud, speak: aloud, aside: shelf, take: shelf, back: [grinds(0, 900, 620), stone(0.27, 500)],
+    say: aloud, speak: aloud, ask: aloud, carve: [...chisel, stone(0.26, 1840, 0.05)], spare: [grinds(0, 620, 900)], aside: shelf, take: shelf, back: [grinds(0, 900, 620), stone(0.27, 500)],
     turn: [grinds(0, 650, 950)], swap: chisel, gloss: chisel,
   },
   comes: { stone: [grinds(0, 600, 900), stone(0.28, 640)] },

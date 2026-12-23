@@ -43,6 +43,8 @@
 [data-pastime='cipher'] .slab { height: 100%; display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); padding: 0 8px; }
 [data-pastime='cipher'] .slab .frieze svg { display: block; width: 100%; max-height: 24vh; border-block: 2px solid var(--cut); box-shadow: 0 1px 0 var(--lit); }
 [data-pastime='cipher'] .slab .ground { stroke: var(--cut); stroke-width: 1.5; }
+[data-pastime='cipher'] .slab .crack { fill: rgb(20 12 4 / 0.34); stroke: var(--cut); stroke-width: 1.6; stroke-linejoin: round; }
+[data-pastime='cipher'] .slab .crack.lit { fill: rgb(255 178 74 / 0.5); }
 [data-pastime='cipher'] .slab .frieze .line, [data-pastime='cipher'] .slab .tag path { fill: none; stroke: var(--cut); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 [data-pastime='cipher'] .slab .tag path { stroke: var(--pen); stroke-width: 2.2; }
 [data-pastime='cipher'] .slab .body { fill: var(--pigment); stroke: var(--cut); stroke-width: 1.4; filter: drop-shadow(1px 1px 0 var(--lit)); transition: fill 0.6s; }
@@ -165,6 +167,34 @@
 [data-pastime='cipher'].night .slab .cut-page .laid .main { background: rgb(60 50 36 / 0.7); }
 [data-pastime='cipher'] .slab .cut-page .main[aria-disabled='true'] { border-color: var(--edge); color: var(--dim); }
 [data-pastime='cipher'] .slab .own { border-left: 4px solid var(--light); }
+
+/* Where they carve: by the light that has come down there, and with a hand for nothing else. */
+[data-pastime='cipher'].under-floor > :is(.bar, .offers), [data-pastime='cipher'].under-floor .slab > :is(.frieze, .leaves, .side) { display: none; }
+[data-pastime='cipher'].under-floor .slab { display: flex; flex-direction: column; }
+[data-pastime='cipher'] .slab .below-page { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; box-sizing: border-box; padding-bottom: 0; }
+[data-pastime='cipher'] .slab .heap { display: flex; justify-content: center; gap: 14px; }
+[data-pastime='cipher'] .slab .heap > span { display: grid; justify-items: center; gap: 2px; }
+[data-pastime='cipher'] .slab .heap .glyph { width: 34px; height: 34px; }
+[data-pastime='cipher'] .slab .heap .slip { color: var(--pen); font-style: italic; }
+[data-pastime='cipher'] .slab .grooves { border: 1px solid var(--cut); border-radius: 3px; background: linear-gradient(var(--lit), transparent); }
+[data-pastime='cipher'] .slab .groove { margin: 0; padding: 5px 8px; min-height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--edge); }
+[data-pastime='cipher'] .slab .groove:last-child { border-bottom: 0; }
+[data-pastime='cipher'] .slab .groove p { flex: 1; margin: 0; }
+[data-pastime='cipher'] .slab .groove b, [data-pastime='cipher'] .slab .groove p > .read { display: block; font-size: 0.94rem; line-height: 1.25; }
+[data-pastime='cipher'] .slab .groove button { flex: none; min-height: 44px; padding: 0 8px; border: 1px solid var(--edge); font-size: 0.8rem; }
+[data-pastime='cipher'] .slab .groove.open { font-size: 0.86rem; line-height: 1.3; }
+[data-pastime='cipher'] .slab .scrap { display: block; width: 100%; min-height: 46px; margin: 4px 0; padding: 5px 9px; text-align: left; border: 1px solid var(--edge); border-radius: 2px; background: var(--slip); color: var(--pen); }
+[data-pastime='cipher'] .slab .scrap b { display: block; font-weight: 600; line-height: 1.25; }
+[data-pastime='cipher'] .slab .scrap small { color: var(--pen); }
+[data-pastime='cipher'] .slab .scrap[aria-disabled='true'] { background: none; border-style: dashed; color: var(--dim); }
+[data-pastime='cipher'] .slab .scraps summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+[data-pastime='cipher'] .slab .scraps summary::before { content: '▸'; width: 1.2em; }
+[data-pastime='cipher'] .slab .scraps [open] > summary::before { content: '▾'; }
+[data-pastime='cipher'] .slab .foot { position: sticky; bottom: 0; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--rock); border-top: 1px solid var(--edge); border-bottom: 0; }
+[data-pastime='cipher'] .slab .foot .main { flex: 1; min-height: 46px; }
+[data-pastime='cipher'] .slab .ways { flex: none; display: grid; gap: 4px; padding: 3px 0; }
+[data-pastime='cipher'] .slab .ways .main { min-height: 44px; padding: 0 10px; font-size: 0.94rem; }
+[data-pastime='cipher'] .slab .laid .main[aria-disabled='true'] { border-color: var(--edge); color: var(--dim); }
 
 /* A phone with the bars of its browser: the stone and that line are both in sight above two rows of buttons. */
 @media (max-width: 59.99rem) and (max-height: 46rem) {

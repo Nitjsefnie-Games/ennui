@@ -1,0 +1,103 @@
+import type { Habit } from '../../core/types.ts';
+import { clause, isDoing, isThing, takesTwo, type Clause, type Doing, type Thing } from './tongue.ts';
+
+/** What a habit comes to on a wall, where there are only the words of this language for it: each time something happens, let something be done. */
+export interface Carved {
+  /** The habit as it was called, and which it was. */
+  id: number;
+  name: string;
+  when: Clause;
+  then: Clause;
+  /** What there was to say of it when it was chosen, and how many there were of its like. */
+  why?: Why;
+  n?: number;
+}
+export type Why = 'most' | 'first' | 'newest' | 'never' | 'alike';
+
+/** Who stands for each place, for whatever has no words of its own below. */
+const WHO: Readonly<Record<string, Thing>> = { ember: 'fire', hamlet: 'bird', bazaar: 'cat', tide: 'water', skirmish: 'wind', statute: 'stone', cipher: 'stone', understudy: 'moon', own: 'door' };
+/**
+ * What there is to wait for, by its place and name: who, and what they do, with a “!” before what they do not. The words are few, and somebody has done what they could with them. Nobody eats
+ * and nobody becomes anything here: beside the sign for the player, at the head of the line, that would say something else.
+ */
+const WHEN: Readonly<Record<string, string>> = {
+  'ember.brim': 'fire rise', 'ember.draught': 'wind come', 'ember.door': 'door sing', 'ember.smoke': 'fire grow', 'ember.low': 'fire shrink', 'ember.dark': 'fire sleep', 'ember.half': 'fire fall', 'ember.moth': 'bird come', 'ember.thief': 'cat come', 'ember.fox': 'cat rise',
+  'hamlet.grown': 'bird grow', 'hamlet.died': 'bird go', 'hamlet.quarrel': 'bird sing', 'hamlet.wish': 'bird rise', 'hamlet.strike': 'bird sleep', 'hamlet.last': 'tree sleep', 'hamlet.hungry': 'tree shrink', 'hamlet.cold': 'fire shrink', 'hamlet.thins': 'tree shrink',
+  'hamlet.tired': 'tree go', 'hamlet.ebb': 'bird !come', 'hamlet.cough': 'bird shrink', 'hamlet.snow': 'water fall', 'hamlet.frost': 'moon grow', 'hamlet.thaw': 'water go', 'hamlet.dark': 'moon go', 'hamlet.dawn': 'moon come', 'hamlet.lost': 'stone go',
+  'hamlet.few': 'bird !sing', 'hamlet.ending': 'bird fall', 'hamlet.shows': 'bird come', 'hamlet.post': 'door grow', 'hamlet.asked': 'stone sing', 'hamlet.word': 'bird come', 'hamlet.beaten': 'stone sing',
+  'bazaar.comes': 'cat come', 'bazaar.back': 'cat rise', 'bazaar.going': 'cat go', 'bazaar.sits': 'cat fall', 'bazaar.ready': 'cat grow', 'bazaar.bare': 'stone go', 'bazaar.turns': 'water sleep', 'bazaar.eaten': 'cat grow', 'bazaar.goat': 'cat sing', 'bazaar.hoarse': 'wind sleep',
+  'bazaar.worn': 'door sleep', 'bazaar.shut': 'door sleep', 'bazaar.fashion': 'moon grow', 'bazaar.wakeful': 'cat !sleep', 'bazaar.mumbles': 'cat sleep', 'bazaar.sale': 'stone come',
+  'tide.turn': 'water fall', 'tide.full': 'water grow', 'tide.choked': 'water sleep', 'tide.broke': 'water come', 'tide.rain': 'water fall', 'tide.spate': 'water rise', 'tide.isle': 'stone rise', 'tide.glint': 'stone come', 'tide.came': 'bird come', 'tide.gone': 'bird go', 'tide.nest': 'bird rise',
+  'tide.dammed': 'tree grow', 'tide.bell': 'stone sing', 'tide.hush': 'stone sleep', 'tide.knock': 'water come',
+  'skirmish.edge': 'wind come', 'skirmish.held': 'wind go', 'skirmish.lost': 'wind grow', 'skirmish.quiet': 'wind sleep', 'skirmish.other': 'moon come', 'skirmish.stare': 'wind !go', 'skirmish.home': 'bird go', 'skirmish.ponders': 'bird sing',
+  'statute.round': 'cat rise', 'statute.wrong': 'cat grow', 'statute.without': 'door sleep', 'statute.clash': 'stone fall', 'statute.petition': 'stone come', 'statute.forgot': 'stone go', 'statute.other': 'cat come', 'statute.over': 'moon come', 'statute.dull': 'stone sleep', 'statute.upended': 'stone rise',
+  'cipher.stone': 'stone come', 'cipher.dark': 'fire sleep', 'cipher.asleep': 'cat sleep', 'cipher.gone': 'bird go', 'cipher.flood': 'water grow', 'cipher.gale': 'wind grow', 'cipher.blaze': 'fire grow', 'cipher.stalk': 'cat come', 'cipher.odd': 'moon fall', 'cipher.worn': 'stone sing', 'cipher.grand': 'cat grow', 'cipher.cutout': 'stone sleep',
+  'past.knock': 'door sing', 'past.crowd': 'door come', 'echo.echo': 'me sing', 'thanks.sulks': 'cat !come', 'children.born': 'bird come', 'children.awake': 'bird !sleep', 'foretold.ill': 'stone sing', 'nudge.wall': 'stone !go', 'turns.spoilt': 'stone fall',
+  'understudy.evening': 'moon come', 'understudy.back': 'stone come', 'understudy.written': 'stone sing', 'understudy.home': 'moon fall', 'understudy.done': 'moon go',
+};
+/** What there is to do, in the same way. “me” is the player. */
+const THEN: Readonly<Record<string, string>> = {
+  'ember.shield': 'fire !sleep', 'ember.trim': 'fire shrink', 'ember.feed': 'fire grow', 'ember.light': 'fire come', 'ember.kindle': 'fire rise', 'ember.moth': 'bird go', 'ember.thief': 'cat go', 'ember.fox': 'cat fall',
+  'hamlet.put': 'bird go', 'hamlet.tell': 'me sing', 'hamlet.promise': 'me !go', 'hamlet.release': 'me go', 'hamlet.feast': 'bird eat tree', 'hamlet.without': 'bird !eat tree', 'hamlet.leave-grain': 'tree go', 'hamlet.leave-wood': 'tree fall', 'hamlet.leave-goat': 'cat go', 'hamlet.carry': 'water come',
+  'bazaar.swap': 'stone become cat', 'bazaar.hand': 'stone go', 'bazaar.wave': 'cat go', 'bazaar.stow': 'stone fall', 'bazaar.hold': 'stone !go', 'bazaar.loose': 'stone go', 'bazaar.cry': 'me sing', 'bazaar.turn': 'door grow', 'bazaar.drop': 'stone fall', 'bazaar.remind': 'cat come',
+  'bazaar.across': 'stone rise', 'bazaar.pin': 'stone sing', 'bazaar.bore': 'cat sleep', 'bazaar.rouse': 'cat !sleep', 'bazaar.stay': 'me !go',
+  'tide.dig': 'water fall', 'tide.heap': 'stone grow', 'tide.bell': 'stone sing', 'tide.door': 'door sleep', 'tide.stone': 'stone fall', 'tide.march': 'bird come', 'tide.letin': 'water come', 'tide.stick': 'tree come',
+  'skirmish.tell': 'me sing', 'skirmish.same': 'bird sing', 'skirmish.place': 'bird fall', 'skirmish.stand': 'bird !sleep', 'skirmish.flip': 'bird become cat', 'skirmish.come': 'wind come', 'skirmish.call': 'fire rise', 'skirmish.end': 'moon fall', 'skirmish.all': 'wind grow', 'skirmish.keep': 'stone !go',
+  'statute.count': 'cat become bird', 'statute.uncount': 'cat !become bird', 'statute.change': 'stone grow', 'statute.forbid': 'cat !come', 'statute.strike': 'stone go', 'statute.grant': 'door come', 'statute.refuse': 'door sleep', 'statute.dayoff': 'stone sleep', 'statute.name': 'stone come',
+  'statute.unname': 'stone shrink', 'statute.upend': 'stone fall', 'statute.custom': 'cat come', 'statute.object': 'cat go', 'statute.morning': 'moon go',
+  'cipher.say': 'me sing', 'cipher.aside': 'stone sleep', 'cipher.back': 'stone go', 'cipher.turn': 'stone fall', 'cipher.swap': 'bird become cat', 'cipher.take': 'stone rise', 'cipher.off': 'stone !sing', 'cipher.gloss': 'stone come', 'cipher.ask': 'stone grow',
+  'understudy.slip': 'cat come', 'understudy.leave': 'me sleep', 'understudy.keep': 'moon !go', 'mind.leave': 'me sleep', 'own.press': 'me fall',
+};
+function toClause(said: string): Clause {
+  const [w, d, o = ''] = said.split(' ') as [Thing, string, Thing?];
+  return clause(w, d.replace('!', '') as Doing, o, d.startsWith('!') ? { not: true } : {});
+}
+
+/** The words that a habit is cut in. One that says something aloud in this language is cut as it is said. */
+export function inFewWords({ when, dos }: Pick<Habit, 'when' | 'dos'>): Pick<Carved, 'when' | 'then'> {
+  const waits = toClause(WHEN[`${when.p}.${when.key}`] ?? `${WHO[when.p] ?? 'me'} come`);
+  const [first] = dos;
+  if (!first) return { when: waits, then: clause('me', 'sleep') };
+  if (first.p === 'cipher' && first.key === 'speak') {
+    const { who = '', does = 'name', whom = 'none' } = first.args;
+    const [w, d] = [who === '@it' ? waits.w : who, does.replace('!', '')];
+    // What was said sign by sign was said in the signs of that life, and nobody knows them any more.
+    if (isThing(w as Thing)) return { when: waits, then: clause(w as Thing, isDoing(d as Doing) ? (d as Doing) : '', takesTwo(d as Doing) && isThing(whom as Thing) ? (whom as Thing) : '', does.startsWith('!') ? { not: true } : {}) };
+    return { when: waits, then: clause('me', 'sing') };
+  }
+  return { when: waits, then: toClause(THEN[`${first.p}.${first.key}`] ?? (first.p !== 'own' && first.p in WHO ? `${WHO[first.p]} come` : 'me sing')) };
+}
+
+/** Those that would be the same but for one word, if there are more than two of them, and what they have in common. */
+export function alike(habits: readonly Pick<Habit, 'id' | 'name'>[]): { ids: number[]; say: string } | undefined {
+  const all = new Map<string, number[]>();
+  for (const { id, name } of habits) {
+    const words = name.split(' ');
+    if (words.length < 2) continue;
+    // The marks round a word are not the word.
+    for (const key of new Set(words.map((_, i) => words.map((x, k) => (k === i ? x.replace(/[\p{L}\p{N}’'-]+/u, '…') : x)).join(' ')))) all.set(key, [...(all.get(key) ?? []), id]);
+  }
+  const [say, ids] = [...all].reduce((a, b) => (b[1].length > a[1].length ? b : a), ['', []]);
+  return ids.length > 2 ? { ids, say } : undefined;
+}
+
+export interface Pile {
+  /** Those that lie on top, each with what there is to say of it, and how many are like it. */
+  top: { h: Habit; why: Why; n?: number }[];
+  /** Those that are the same but for one word. */
+  same?: { ids: number[]; say: string } | undefined;
+}
+/** Everything that somebody down there has to cut, by what stands out in it. */
+export function pileOf(habits: readonly Habit[]): Pile {
+  const top: Pile['top'] = [];
+  const put = (h: Habit | undefined, why: Why, n?: number) => { if (h && !top.some((x) => x.h === h)) top.push({ h, why, ...(n && { n }) }); };
+  const by = (of: (h: Habit) => number) => (habits.length === 0 ? undefined : habits.reduce((a, b) => (of(b) > of(a) ? b : a)));
+  const same = alike(habits);
+  const most = by((h) => h.done);
+  put(most && most.done > 0 ? most : undefined, 'most');
+  put(by((h) => h.made * 1e6 + h.id), 'newest');
+  put(by((h) => -h.id), 'first');
+  if (same) put(habits.filter((h) => same.ids.includes(h.id)).reduce((a, b) => (b.done > a.done ? b : a)), 'alike', same.ids.length);
+  put(habits.find((h) => h.done === 0), 'never');
+  return { top, same };
+}

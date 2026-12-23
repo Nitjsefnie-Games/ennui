@@ -38,6 +38,13 @@ export const WIDTH = 392;
 export const HEIGHT = 124;
 const GROUND = 100;
 
+/** Where the floor has given way under one of them, and whether there is any light in it. */
+export function crackArt(at: number, wide: number, lit: boolean): string {
+  const [x, r] = [28 + at * 48, wide * 15];
+  const down = [[-1, 0], [-0.72, 7], [-0.8, 12], [-0.34, 16], [-0.4, 21], [0.05, 23], [0.3, 15], [0.62, 17], [0.7, 8], [1, 0]].map(([dx, dy]) => `${(Math.min(WIDTH - 2, Math.max(2, x + dx! * r))).toFixed(1)} ${101 + dy!}`);
+  return `<path class="crack${lit ? ' lit' : ''}" d="M${down.join('L')}Z"/>`;
+}
+
 /** One of them, painted when it is awake, bare stone when it sleeps, and a hollow where it once was. */
 export function bodyArt(w: Body, at: number, it: It, sign?: Sign): string {
   const { fill, line, eye, open } = BODIES[w];
