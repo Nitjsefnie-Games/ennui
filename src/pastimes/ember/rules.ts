@@ -154,7 +154,8 @@ function season(s: Ember, ctx: Ctx) {
 function burn(s: Ember, ctx: Ctx) {
   const { wax, wick } = s;
   const [way, long] = [WAYS[s.kind], smokes(s)];
-  for (const x of s.two?.lit ? [s.wick, s.two.wick] : [s.wick]) s.wax -= x >= way.long ? way.greedy : way.eats;
+  s.wax -= wick >= way.long ? way.greedy : way.eats;
+  if (s.two?.lit) s.wax -= s.two.wick >= way.long ? way.greedy : way.eats;
   s.wick = Math.min(1000, s.wick + way.grows);
   s.steady += 1;
   if (s.wax <= 0) {
@@ -176,8 +177,9 @@ function burn(s: Ember, ctx: Ctx) {
   }
   if (s.shield > 0) {
     s.shield -= 1;
+    // Air that is stale already has been met.
+    if (s.stale === 0) ctx.first('sense', 'stale');
     s.stale += s.two?.lit ? 2 : 1;
-    ctx.first('sense', 'stale');
     if (s.stale >= SMOTHERED) {
       if (s.two?.lit) oneOut(s, ctx, ctx.roll(4, 2) === 0, 'choked', 'draught');
       else out(s, ctx, 'smothered', 'draught');
@@ -188,6 +190,8 @@ function burn(s: Ember, ctx: Ctx) {
 function wall(s: Ember, ctx: Ctx) {
   // Whoever has seen it all, or sits in the dark without looking, has nothing to see.
   if (!s.looking && (!s.lit || (s.met.shadow && s.seen >= WATCHED))) return;
+  // Of whoever does not look, all that follows goes by how long it has burnt, and most beats are none of those.
+  if (!s.looking && s.met.shadow && s.steady !== STEADY && s.steady !== UNSEEN && s.steady !== 30 && s.steady % UNLOOKED !== 0) return;
   if (!s.met.shadow && s.lit && s.steady >= STEADY && s.met.draught && s.met.smoke) {
     s.met.shadow = true;
     ctx.tell('shadow', 9);

@@ -1453,8 +1453,10 @@ function home(s: Hamlet, ctx: Ctx) {
  * village they come back with somebody, and in any once they can write “come here”.
  */
 function errands(s: Hamlet, ctx: Ctx) {
+  // Mostly nobody is.
+  if (!s.people.some((p) => p.at === 'edge')) return;
   const out = s.people.filter((p) => p.at === 'edge');
-  if (out.length === 0 || out.some((p) => p.id === s.holder)) return;
+  if (out.some((p) => p.id === s.holder)) return;
   const since = out.map((p) => p.since);
   if (s.day - Math.max(...since) < WALK && s.day - Math.min(...since) < 2 * WALK) return;
   const first = out[0]!;
@@ -1528,9 +1530,8 @@ function lessons(s: Hamlet, ctx: Ctx) {
   const dull = wise(s);
   const goat = goatAt(s);
   /** What is known in each place, by any of those who stand there. In most there is nothing that anybody could still learn. */
-  const there: Partial<Record<Place | '', number>> = {};
-  const knows = (p: Person) => { there[p.at] = (there[p.at] ?? 0) | p.knows; };
-  s.people.forEach(knows);
+  const there: Record<Place | '', number> = { '': 0, field: 0, wood: 0, chandlery: 0, watch: 0, hill: 0, school: 0, shrine: 0, edge: 0 };
+  for (const p of s.people) there[p.at] |= p.knows;
   for (const p of s.people) {
     // Whoever has gone from there, or has been told by somebody else, has no stone any more.
     if (p.stone && (p.at !== 'hill' || !s.lost.includes(p.stone))) unread(p);
@@ -1538,7 +1539,7 @@ function lessons(s: Hamlet, ctx: Ctx) {
     const school = p.at === 'school' && lettered;
     if (school && goat === 'school') continue;
     let teacher: Person | undefined;
-    if (there[p.at]! & ~p.knows && !bent(s, p)) for (const t of s.people) {
+    if (there[p.at] & ~p.knows && !bent(s, p)) for (const t of s.people) {
       if (t.at !== p.at || (t.knows & ~p.knows) === 0) continue;
       teacher = t;
       break;
@@ -1548,7 +1549,7 @@ function lessons(s: Hamlet, ctx: Ctx) {
         p.stone = stoneOf(s, p)!;
         if (++p.lesson >= READING) recall(s, ctx, p);
       }
-      knows(p);
+      there[p.at] |= p.knows;
       continue;
     }
     const lesson = lessonOf(s, teacher, p);
@@ -1557,12 +1558,12 @@ function lessons(s: Hamlet, ctx: Ctx) {
     if (p.lesson < 12) continue;
     p.lesson = 0;
     p.knows |= lesson.bit;
-    knows(p);
+    there[p.at] |= p.knows;
     tell(s, ctx, 'learnt', 3, { who: p.name, from: teacher.name, what: CRAFT_SAY[lesson.craft], craft: lesson.craft, temper: p.trait, ...(p.parents.includes(teacher.id) && { child: 1 }) });
     const twin = s.pair.includes(p.id) && s.people.find((x) => x !== p && s.pair.includes(x.id));
     if (!twin || twin.knows & lesson.bit) continue;
     twin.knows |= lesson.bit;
-    knows(twin);
+    there[twin.at] |= twin.knows;
     tell(s, ctx, 'twin', 5, { who: p.name, with: twin.name, what: CRAFT_SAY[lesson.craft] });
   }
   if (s.day % 5 !== 0) return;
