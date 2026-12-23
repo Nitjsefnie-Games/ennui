@@ -8,8 +8,9 @@ import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { writeNames } from './names.ts';
 import { BROKEN, questions, WAITS, type Answer } from './questions.ts';
-import { FINGER, lay } from './rows.ts';
+import { lay, PAD, type Cell } from './rows.ts';
 import { risks, shortAt, some } from './short.ts';
+import { ASKS, GROUND, HATES, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
   age, askerOf, became, CRAFT_SAY, crafts, DAY, eldest, elsewhere, faster, fasts, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
@@ -55,15 +56,22 @@ const LANDMARK: Record<Place | '', string> = {
 const SNOWED = 'M0 60c6-7 14-9 22-6 8-6 20-6 27 0 8-3 17-1 23 6z';
 
 /** The Edge before anybody has been there: the last of the ground. */
-const GROUND = 'M0 60c10-5 22-7 34-5 12 1 24 3 38 5z';
+const LAST = 'M0 60c10-5 22-7 34-5 12 1 24 3 38 5z';
 
-/** What hangs over somebody's head after a signal about them. */
-const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…', asked: '“', word: '“' };
 const ASKING = 30;
 /** From so many pixels on the page is a desk, where there is room to say everything. */
 const WIDE = 760;
-/** Pixels that somebody has at most, as in the style sheet. */
-const EACH = 46;
+/** Pixels that a rank has at most, and those that what is said below always has, however long it is. Only when nobody could be told apart any more does it give way as well. */
+const HIGH = 118;
+const TOLD = 68;
+const LESS = 52;
+/** What is on the stones needs room to be pressed. */
+const STONES = 118;
+/** So much more it is given where the picture has no use for it. */
+const MORE = 44;
+/** Pixels beside the picture, and above it for the tallest hats. */
+const SIDE = 8;
+const ABOVE = 8;
 
 function svg(box: string): [SVGSVGElement, SVGPathElement] {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -295,20 +303,18 @@ const tells = (life: Life) => life.habits.some((x) => x.on && x.dos.some((d) => 
 /** For how long yet no habit moves somebody whom a hand has put there. */
 const staying = (s: Hamlet, p: Person) => (p.held - s.day > 5 ? 'for days yet' : p.held - s.day > 2 ? 'for some days yet' : p.held - s.day > 1 ? 'until the day after tomorrow' : 'until tomorrow');
 
-function portrait(s: Hamlet, p: Person, told: boolean): string[] {
-  const stays = told && isHeld(s, p) ? [`You put them here yourself, and ${staying(s, p)} no habit moves them.`] : [];
-  if (p.trait === 'goat') return ['is a goat.', ['It has views.', ...stays].join(' ')];
+/** Who somebody is, and whatever else there is to say of them: first what can be seen on them, with the sign that it is seen by. */
+function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): [string, Said[]] {
+  const stays = told && isHeld(s, p) ? [{ mark: GROUND, says: `You put them here yourself, and ${staying(s, p)} no habit moves them.` }] : [];
+  if (p.trait === 'goat') return ['is a goat.', [{ says: 'It has views.' }, ...stays]];
   const name = (id: number) => s.people.find((q) => q.id === id)?.name;
   const [love, hate] = [name(p.love), name(p.hate)];
-  const more: string[] = stays;
+  const more: string[] = [];
   if (p.trait === 'stubborn') more.push(rooted(p) ? 'Was moved once, and has decided that was plenty.' : 'Lets you move them once, and that is still to come.');
-  if (p.ill > s.day) more.push('Has a cough.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
-  if (p.sulks) more.push('Will not work here any more.');
   if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
   if (p.id === s.word.who && s.word.given) more.push(`${capital(HAS_WORD)}`);
   if (p.knows) more.push(knowing(s, p));
-  if (p.id === s.holder) more.push('Has something to show you.');
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
@@ -327,8 +333,14 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   if (s.grain < s.people.length * 10 && s.without.who !== 'all' && (faster(s) ?? eldest(s)) === p) more.push('Goes without whenever there is not enough, and a day of that is as long as five.');
   const waited = age(s, p) - lived(s, p);
   if (waited >= WAITED) more.unshift(`Would have died ${waited} days ago, and has waited for you instead.`);
-  return [`${TRAIT_SAY[p.trait]}. ${capital(grown(s, p) ? years(s, p) : childhood(s, p))}.`, more.join(' ')];
+  // The two of them are marked for as long as this one is in hand.
+  const marks = new Map([[`Goes home with ${love}.`, LOVES], [`Cannot stand ${hate}.`, HATES]]);
+  return [`${TRAIT_SAY[p.trait]}. ${capital(grown(s, p) ? years(s, p) : childhood(s, p))}.`,
+    [...(sign ? [sign] : []), ...stays, ...more.filter((x) => x !== sign?.says).map((says): Said => ({ says, ...(marks.has(says) && { mark: marks.get(says)! }) }))]];
 }
+
+/** What can be seen on somebody at this moment. */
+const signed = (life: Life, p: Person): Said | undefined => signOf(state(life), p, life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died')?.key.slice(7));
 
 function weather(s: Hamlet): string {
   const now = SEASONS[season(s.day)]!;
@@ -377,15 +389,20 @@ export const hamletView: View = {
 
   mount(stage, host) {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
-    const places = h('div', { class: 'places' });
+    /** As high as the picture is, for a window that is lower. */
+    const ground = h('i', { class: 'ground', 'aria-hidden': 'true' });
+    const places = h('div', { class: 'places' }, ground);
     const who = h('div', { class: 'who' });
-    // The places keep their room, whatever there is to say. What is too much for the rest of the page is written smaller, and what does not fit even so goes on below.
+    // The places keep their room, whatever there is to say. What is too much for the rest of the page is written a little smaller, and what does not fit even so goes on below.
     const about = beyond(who, () => who.children, () => []);
+    const picture = beyond(places, () => places.querySelectorAll('.band:not([hidden])'));
+    picture.el.classList.add('picture');
+    about.el.classList.add('about-them');
     const fitWho = () => {
-      who.classList.remove('tight', 'tighter');
+      who.classList.remove('tight');
       // What says that there is more takes its room from the text, and is asked anew.
       for (const more of about.el.querySelectorAll<HTMLElement>('.over, .under')) more.hidden = true;
-      for (const how of ['tight', 'tighter']) if (who.scrollHeight > who.clientHeight + 1) who.classList.add(how);
+      who.classList.toggle('tight', who.scrollHeight > who.clientHeight + 1);
       about.look();
     };
     /** The evening: everybody there is, and everybody there is something to tell of. */
@@ -404,17 +421,18 @@ export const hamletView: View = {
     const replies = h('div', { class: 'answers', role: 'group', 'aria-label': 'What you can say to that' });
     /** Something out there wants something for something, and where that is said it can be answered. */
     const thing = h('button', { class: 'situp', 'aria-label': 'What is on the post', onclick: () => { if (asked !== 'edge') ask('edge'); } }, 'The post');
-    stage.append(canvas, places, about.el, replies, h('div', { class: 'nights' }, sitUp, hears, thing), night, matter.el);
+    const nights = h('div', { class: 'nights' }, sitUp, hears, thing);
+    stage.append(canvas, picture.el, about.el, replies, nights, night, matter.el);
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
     const fit = () => {
       [w, hgt] = [canvas.clientWidth, canvas.clientHeight];
       [canvas.width, canvas.height] = [w, hgt];
       if (last) update(last);
-      fitWho();
+      if (!about.el.hidden) fitWho();
     };
     const watcher = new ResizeObserver(fit);
-    watcher.observe(canvas);
+    for (const x of [canvas, replies, nights]) watcher.observe(x);
 
     let chosen = 0;
     /** The place that was asked about. */
@@ -533,7 +551,7 @@ export const hamletView: View = {
         const el = seat(`p${p.id}`, p.name, p.trait, () => { chosen = p.id; update(host.life()); });
         const tie = of && of.love === p.id ? ' loved' : of && of.hate === p.id ? ' hated' : '';
         el.className = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) ? '' : ' small'}`;
-        if (p.id === s.asks.who) put(el, 'data-mark', MARK.asked!);
+        if (p.id === s.asks.who) put(el, 'data-mark', ASKS);
         else el.removeAttribute('data-mark');
         put(el, 'aria-pressed', String(p === me));
         put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${p.id === s.asks.who ? ', who has asked' : ''}`);
@@ -665,33 +683,66 @@ export const hamletView: View = {
       return made;
     }
 
-    /** How wide a name is in the size of its letters. Whoever is in hand has theirs in bold, and it is as wide as that for everybody, so that nothing moves for it. */
+    /** How wide something is in the size of its letters. */
     const widths = new Map<string, number>();
-    function wide(name: string): number {
-      let n = widths.get(name);
+    function wide(text: string, how: 'bold' | 'italic'): number {
+      const key = `${how} ${text}`;
+      let n = widths.get(key);
       if (n === undefined) {
-        g.font = `bold 100px ${getComputedStyle(places).fontFamily}`;
-        widths.set(name, (n = g.measureText(name).width / 100));
+        g.font = `${how} 100px ${getComputedStyle(places).fontFamily}`;
+        widths.set(key, (n = g.measureText(text).width / 100));
       }
       return n;
     }
-    /** Writes the names of each row under those who stand there, once everybody has their place. */
-    function writeAll() {
-      const rows = [...bands.values()].map(({ row, folk: list }) => ({ row, all: [...list.children] as HTMLElement[], room: list.clientWidth - 4 }));
-      for (const { row, all, room } of rows) {
-        // A crowd stands in two rows, one behind the other.
-        const each = row.classList.contains('tall') ? Math.ceil(all.length / 2) : all.length;
-        const ranks = all.length === 0 || room <= 0 ? [] : [all.slice(0, each), all.slice(each)].filter((x) => x.length > 0).map((rank) => ({ rank, ...writeNames(rank.map((el) => wide(el.textContent!)), Math.min(EACH, room / each), room) }));
-        const [size, lines] = [Math.min(12, ...ranks.map((x) => x.size)), Math.max(1, ...ranks.map((x) => x.lines))];
-        for (const [key, value] of Object.entries({ '--each': `${each}`, '--name': `${size}px`, '--under': `${lines === 1 ? 18 : Math.ceil(lines * (size + 0.5)) + 1}px`, '--line': `${lines === 1 ? 19 : size + 0.5}px` })) row.style.setProperty(key, value);
-        for (const { rank, at } of ranks) rank.forEach((el, i) => {
-          const { shift, line } = at[i]!;
-          put(el, 'data-line', String(line));
-          el.style.setProperty('--shift', `${shift}px`);
-          el.style.setProperty('--drop', `${Math.max(0, line) * (size + 0.5)}px`);
-        });
-      }
+    /** Writes the names under those who stand there. Whoever is in hand has theirs in bold, and it is as wide as that for everybody, so that nothing moves for it. */
+    function writeAll(b: ReturnType<typeof band>, { per, ranks, each }: Cell) {
+      const all = [...b.folk.children] as HTMLElement[];
+      const rows = Array.from({ length: ranks }, (_, i) => all.slice(i * per, (i + 1) * per)).filter((x) => x.length > 0).map((rank) => ({ rank, ...writeNames(rank.map((el) => wide(el.textContent!, 'bold')), each, per * each) }));
+      const [size, lines] = [Math.min(12, ...rows.map((x) => x.size)), Math.max(1, ...rows.map((x) => x.lines))];
+      b.row.style.setProperty('--name', `${size}px`);
+      b.row.style.setProperty('--lines', String(lines));
+      for (const { rank, at } of rows) rank.forEach((el, i) => {
+        el.style.setProperty('--shift', `${at[i]!.shift}px`);
+        el.style.setProperty('--drop', `${at[i]!.line * (size + 0.5)}px`);
+      });
     }
+    /** Puts every place where it has room for all who stand there. */
+    let arranged = '';
+    function arrange(s: Hamlet, shown: readonly (Place | '')[], crowd: (at: Place | '') => number, graves: boolean) {
+      const room = stage.clientHeight - replies.offsetHeight - nights.offsetHeight;
+      const across = stage.clientWidth - 2 * SIDE;
+      const desk = stage.clientWidth >= WIDE;
+      const said = shown.map((at) => (at === '' ? [] : [...new Set((desk ? [false] : [false, true]).map((brief) => caption(s, at, brief)))].filter((x) => x !== '')));
+      const now = JSON.stringify([room, across, graves, shown.map((at, i) => [at, crowd(at), said[i]])]);
+      if (now === arranged || across <= 0) return;
+      arranged = now;
+      const rooms = shown.map((at, i) => ({
+        site: Math.max(desk ? 78 : 54, Math.ceil(wide(at === '' ? 'the doors' : PLACE_SAY[at], 'italic') * 12) + 2), n: crowd(at), notes: said[i]!.map((x) => Math.ceil(wide(x, 'italic') * 11) + 4), ...(at === 'edge' && { alone: true as const }),
+      }));
+      const told = graves ? STONES : TOLD;
+      const { cells, tall, height } = lay(rooms, across, room - told - ABOVE, HIGH);
+      // What the picture has no use for goes to the text, and what it lacks comes from there as far as that can be read.
+      const text = Math.max(graves ? STONES : LESS, Math.min(told + (graves ? 0 : MORE), Math.max(room - ABOVE - height, 0)));
+      stage.style.setProperty('--told', `${text}px`);
+      stage.style.setProperty('--high', `${tall}px`);
+      stage.classList.toggle('low', tall < 58);
+      // A little above the middle, and from the top where it has to be rolled.
+      const from = ABOVE + Math.max(0, Math.floor((room - text - ABOVE - height) / 2));
+      ground.style.height = `${from + height}px`;
+      shown.forEach((at, i) => {
+        const [b, x] = [band(at), cells[i]!];
+        Object.assign(b.row.style, { left: `${SIDE + x.left}px`, top: `${from + x.top}px`, width: `${x.width}px`, height: `${x.height}px` });
+        b.row.style.setProperty('--site', `${rooms[i]!.site}px`);
+        b.row.style.setProperty('--each', `${x.each}px`);
+        b.row.style.setProperty('--per', String(x.per));
+        b.row.style.setProperty('--stand', `${rooms[i]!.site + (rooms[i]!.n > 0 ? PAD + x.per * x.each : 0)}px`);
+        b.row.classList.toggle('above', x.above && x.note >= 0);
+        write(b.note, said[i]![x.note] ?? '');
+        cellOf.set(at, x);
+      });
+      picture.look();
+    }
+    const cellOf = new Map<Place | '', Cell>();
 
     function figure(p: Person): HTMLButtonElement {
       const old = folk.get(p.id);
@@ -714,6 +765,9 @@ export const hamletView: View = {
       return el;
     })();
 
+    /** What there is to say, and before it the sign that says the same in the picture. */
+    const spelt = (all: readonly Said[]) => all.flatMap(({ mark, says }, i) => [i > 0 ? ' ' : '', mark ? h('span', { class: 'signed' }, h('b', { class: mark === GROUND ? 'sign stands' : 'sign', 'aria-hidden': 'true' }, mark === GROUND ? '' : mark), '\u00a0') : '', says]);
+
     function update(life: Life) {
       last = life;
       const s = state(life);
@@ -728,7 +782,7 @@ export const hamletView: View = {
       const yours = s.bucket.whose === 'yours';
       pail &&= yours;
       stage.classList.toggle('late', late || heard);
-      [places.hidden, about.el.hidden, night.hidden, matter.el.hidden] = [late || heard, late || heard, !late, !heard];
+      [picture.el.hidden, about.el.hidden, night.hidden, matter.el.hidden] = [late || heard, late || heard, !late, !heard];
       if (heard) matter.update(s, life.ennui);
       // It is there from the first question on, whether or not anybody asks, so that nothing moves for it.
       sitUp.hidden = late || heard || !s.asks.ever || tellable(s).length === 0;
@@ -739,61 +793,45 @@ export const hamletView: View = {
       thing.hidden = late || heard || !s.thing || asked === 'edge';
       drawAnswers(s);
       stage.classList.toggle('asks', list.length > 0);
+      stage.classList.toggle('reads', asked === 'hill' && s.lost.length > 0);
       const asker = askerOf(s);
       write(sitUp, `Sit up with ${(me && listens(s, me) ? me : asker)?.name ?? 'somebody'}`);
       sitUp.classList.toggle('called', !!asker && !me);
       if (late) drawEvening(s, life.ennui);
 
       // The dark is at the bottom, whatever has been built since.
-      const told = tells(life);
+      const ruled = tells(life);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
-      const many = rows.length > 3;
-      places.classList.toggle('many', many);
-      // Two in a row, wherever there is room for everybody in both.
       const crowd = (at: Place | '') => s.people.filter((p) => p.at === at && !elsewhere(s, p)).length + Number(yours && s.bucket.at === at);
-      const shown = rows.filter((at) => at !== '' || crowd('') > 0);
-      const { cells, rows: high } = lay(shown.map((at) => ({ need: (at === 'wood' || at === 'hill' ? 54 : 66) + crowd(at) * FINGER, whole: at === 'edge' })), Math.max(1, places.clientWidth - 16));
-      put(places, 'style', `--rows: ${high}`);
       for (const at of rows) {
         const b = band(at);
         if (at === 'edge' && places.lastElementChild !== b.row) places.append(b.row);
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
-        put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? GROUND : LANDMARK[at]);
+        put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
-        const cell = cells[shown.indexOf(at)];
-        const half = many && at !== '' && !!cell?.half && places.clientWidth < WIDE;
-        b.row.style.setProperty('--across', cell ? `${cell.from + 1} / ${cell.to + 1}` : 'auto');
-        b.row.style.setProperty('--row', cell ? `${cell.row} / span ${cell.tall ? 2 : 1}` : 'auto');
-        // They are not drawn smaller for a word where many share half a row: only for how much there is.
-        const gives = half && there.length > 2 && at !== 'wood' && at !== 'field' && !(at === 'hill' && s.lost.length > 0);
-        // What a shortage is about is said under it at length, and who is to be sent or named is more than a number.
-        const repeats = half && list.length > 0 && (asked === 'field' || asked === 'wood') && (at === 'field' || at === 'wood');
-        write(b.note, at === '' || gives || repeats ? '' : caption(s, at, half));
         const [can, holds] = [pail ? at !== '' && at !== s.bucket.at : welcome(s, me, at), yours && s.bucket.at === at];
         b.row.hidden = at === '' && there.length === 0 && !holds;
-        b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}${cell?.half ? ' half' : ''}${cell?.tall ? ' tall' : ''}`;
+        b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}${b.row.classList.contains('above') ? ' above' : ''}`;
         put(b.mark, 'aria-disabled', String(!!me && !can && me.at !== at));
         put(b.mark, 'aria-label', pail && can ? `Put the bucket at ${PLACE_SAY[at as Place]}` : me?.at === at ? `Leave ${me.name} ${at === '' ? 'by the doors' : `at ${PLACE_SAY[at]}`}` : can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}${me ? `. ${whyNot(s, me, at)}` : ''}`);
-        put(b.folk, 'style', `--n:${there.length + Number(holds)}`);
         there.forEach((p, i) => {
           const el = figure(p);
           if (b.folk.children[i] !== el) b.folk.insertBefore(el, b.folk.children[i] ?? null);
           // Whoever has been told about somebody has their hat from then on.
           put(el.querySelector('path')!, 'd', tooSmall(s, p) ? CRAWLS : FIGURE[p.trait]);
-          const news = life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died');
+          const sign = signed(life, p);
           const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
           const shows = p.id === s.holder;
-          const stays = told && isHeld(s, p);
-          const mark = shows ? '✦' : waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : p.id === s.word.who && !s.word.given ? MARK.word! : news ? (MARK[news.key.slice(7)] ?? '') : '';
+          const stays = ruled && isHeld(s, p);
           const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
           const cls = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) || p.trait === 'goat' ? '' : tooSmall(s, p) ? ' small crawls' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
             + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}${stays ? ' stays' : ''}`;
           if (stays) el.style.setProperty('--stays', String((p.held - s.day) / HELD));
           if (el.className !== cls) el.className = cls;
-          if (mark) put(el, 'data-mark', mark);
+          if (sign) put(el, 'data-mark', sign.mark!);
           else el.removeAttribute('data-mark');
           put(el, 'aria-pressed', String(p === me));
-          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${grown(s, p) || p.trait === 'goat' ? '' : `, ${childhood(s, p)}`}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}`);
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${grown(s, p) || p.trait === 'goat' ? '' : `, ${childhood(s, p)}`}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}${sign && !waits && !shows ? `. ${sign.says}` : ''}`);
         });
         if (holds && b.folk.children[there.length] !== bucket) b.folk.insertBefore(bucket, b.folk.children[there.length] ?? null);
         while (b.folk.children.length > there.length + Number(holds)) b.folk.lastElementChild!.remove();
@@ -801,11 +839,10 @@ export const hamletView: View = {
       bucket.classList.toggle('chosen', pail);
       put(bucket, 'aria-pressed', String(pail));
       put(bucket, 'aria-label', `Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}`);
-      if (!late && !heard) writeAll();
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : naming ? ['Who is to go without? Touch them.', risks(s, ...sky())] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? shortAt(s, asked, ...sky()) ?? [purpose(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
+      const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, ruled, signed(life, me)) : naming ? ['Who is to go without? Touch them.', risks(s, ...sky())] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? shortAt(s, asked, ...sky()) ?? [purpose(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       // Only somebody who can read, and who is there or could go there.
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
       const graves = asked === 'hill' && s.lost.length > 0 && (!me || reader);
@@ -818,17 +855,24 @@ export const hamletView: View = {
       for (const [at, { note }] of bands) note.classList.toggle('lacking', !hidden && what === at);
       // What is short says so by itself, and leads to where it says what comes of it.
       const [lack] = me || pail || asked !== undefined ? [] : lacks(s);
-      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}|${lack?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      const more = typeof rest === 'string' ? [{ says: rest }] : rest!;
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lack?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      let told = false;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
         const leads = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lack.say);
-        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} ${rest}`), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
+        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
-        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
         who.scrollTop = 0;
-        fitWho();
+        told = true;
       }
+      if (!late && !heard) {
+        arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, !!graves);
+        for (const [at, x] of cellOf) if (!band(at).row.hidden) writeAll(band(at), x);
+      }
+      if (told) fitWho();
     }
 
     /** Snow, each flake where it would be at this moment. */
@@ -869,7 +913,7 @@ export const hamletView: View = {
       destroy() {
         watcher.disconnect();
         stage.removeEventListener('keydown', drop);
-        stage.classList.remove('night', 'lanterns', 'late', 'asks');
+        stage.classList.remove('night', 'lanterns', 'late', 'asks', 'reads', 'low');
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
     };
