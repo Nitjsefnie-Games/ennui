@@ -1209,7 +1209,9 @@ document.addEventListener('keydown', (e) => {
   }
   if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input, textarea, select')) return;
   const n = Number(e.key);
-  if (n >= 1) bar.querySelectorAll<HTMLElement>(':scope > .deed > button')[n - 1]?.click();
+  const key = n >= 1 && bar.querySelectorAll<HTMLElement>(':scope > .deed > button')[n - 1];
+  // What a page has put away behind something of its own is not there to be pressed.
+  if (key && key.checkVisibility({ visibilityProperty: true })) key.click();
 });
 addEventListener('wheel', () => getUp(), { passive: true });
 // A screen reader or a switch only ever clicks.
