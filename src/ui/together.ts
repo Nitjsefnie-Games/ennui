@@ -82,6 +82,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const leave = h('button', { onclick: back }, 'Leave them be');
   /** The one that does the better thing is lit, and neither while that is not known or cannot be said. */
   const light = (better: number) => { rest.classList.toggle('main', better > 0); leave.classList.toggle('main', better < 0); };
+  const mark = h('div', { class: 'row', role: 'group', 'aria-label': 'Mark' }, h('span', {}, 'Mark'), those, none);
   const hint = h('p', { class: 'note' }, 'Press whichever you want to leave out.');
   const choose = (now: readonly number[]) => {
     asFound = false;
@@ -101,6 +102,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     rest.disabled = now.length === 0;
     sum.hidden = now.length === 0;
     hint.hidden = now.length > 0;
+    mark.hidden = those.hidden && none.disabled;
   }
   function live() {
     const [mine, now] = [++turn, ids()];
@@ -136,7 +138,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const places = [...new Set([own, ...life.deal, ...all.map(placeOf)])].map((p) => ({ p, mine: all.filter((x) => placeOf(x) === p) })).filter((x) => x.mine.length > 0);
   body.append(
     h('p', {}, 'You go through nights like this one, and leave out all that are marked.'),
-    h('div', { class: 'row', role: 'group', 'aria-label': 'Mark' }, h('span', {}, 'Mark'), those, none),
+    mark,
     ...places.flatMap(({ p, mine }) => [h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...mine.map((x) => {
       const [line, much] = [h('small', {}), h('b', { class: 'worth-number' })];
       const el = h('button', { class: 'pick', 'aria-pressed': 'false', onclick: () => {

@@ -487,12 +487,13 @@ function showVerdict(x: Habit, back: () => void) {
   const key = (say: string, input: Input, main = false) => h('button', { class: main ? 'main' : undefined, onclick: () => { session.send(input); back(); refresh(); } }, say);
   const [book, at] = [bookOf(session), v.way?.at ?? -1];
   const [then, asked] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
-  open(`“${nameIn(game, life, x)}”`, h('div', { class: 'to-do' },
+  open(`“${nameIn(game, life, x)}”`, h('div', { class: `to-do${v.word === 'leave' ? '' : ' harm'}` },
     h('p', {}, h('b', { class: 'worth-number' }, numberOf(v)), sayVerdict(game, life, x, v, 2)),
     cards(game, life, x, at),
     then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
     h('div', { class: 'row foot' },
-      h('button', { class: v.word === 'change' ? 'main' : undefined, onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
+      v.way && h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that'),
+      h('button', { onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
       key('Let it rest', { do: 'rest', id: x.id, on: false }, v.word === 'rest'),
       h('button', { onclick: back }, 'Leave it as it is'))));
 }
@@ -680,9 +681,9 @@ function open(title: string, body: HTMLElement) {
 /** `at` is how far down the list they were. */
 function showHabits(at = 0) {
   looked = session.life.now;
-  open('Habits', h('div', {}, mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark) => {
+  open('Habits', h('div', {}, mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark, as) => {
     const back = sheet.scrollTop;
-    edit(habit, mark, () => showHabits(back));
+    edit(habit, mark, () => showHabits(back), undefined, undefined, undefined, as);
   }, () => showTogether()), ofTonight(game, session)));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
@@ -698,9 +699,9 @@ function handKey(thing: Thing): HTMLElement | undefined {
     ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, 'Whose doing is this?') : undefined;
 }
 function showHands(thing: Thing, at = 0) {
-  open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark) => {
+  open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark, as) => {
     const back = sheet.scrollTop;
-    edit(habit, mark, () => showHands(thing, back));
+    edit(habit, mark, () => showHands(thing, back), undefined, undefined, undefined, as);
   }, () => showTogether(), thing));
   sheet.scrollTop = at;
 }
@@ -777,9 +778,9 @@ function showTogether(back: () => void = showHabits, harm = false) {
 
 /**
  * `back` is where the player came from and returns to. With `leave`, what was written is tried on the last absence first,
- * and that is where they go from there. `price` is what one that is on offer is to be had for, and where somebody goes who has taken it.
+ * and that is where they go from there. `price` is what one that is on offer is to be had for, and where somebody goes who has taken it. `as` is what they want to try on it.
  */
-function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void }) {
+function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void }, as?: HabitDraft) {
   looked = session.life.now;
   const before = session.life.habits;
   open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
@@ -791,7 +792,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else if (saved) then();
     else back();
     refresh();
-  }, matter, (other, of) => edit(other, -1, back, leave, of), price));
+  }, matter, (other, of) => edit(other, -1, back, leave, of), price, as));
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -1044,7 +1045,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const page = h('div', {},
     // What belongs together is read in one go.
     ...news.map((t, i) => (i > 0 && news[i - 1]!.p === t.p ? '' : h('article', { class: 'for-good' }, h('p', {}, placed(t.p), news.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' ')), ...news.slice(i).filter((x) => x.p === t.p && x.h > 0).map(told)))),
-    ...became.map((x) => h('p', { class: 'became' }, placed(x.p), x.say)),
+    ...became.flatMap((x, i) => (became.findIndex((y) => y.p === x.p) < i ? [] : [h('p', { class: 'became' }, placed(x.p), became.filter((y) => y.p === x.p).map((y) => y.say).join(' '))])),
     mine && mine.deeds,
     hands?.el,
     did && numbers(),

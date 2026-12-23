@@ -80,6 +80,27 @@ test('the number stays while somebody does something else, and other habits are 
   expect(all.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was);
 });
 
+test('somebody who opens the page again in the same evening reads the same of every habit, and nobody does after a night', () => {
+  const session = page();
+  judge(session);
+  const all = session.life.habits;
+  const say = (of: Session) => all.map((x) => { const v = verdictOf(game, of, x); return v && [v.word, v.odds.by]; });
+  const was = say(session);
+  const open = (text: string, ms = 0) => {
+    vi.advanceTimersByTime(ms);
+    vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
+    return new Session(game);
+  };
+  // Seconds later a night begins somewhat otherwise, and might say something else.
+  const later = open(session.text(), 40_000);
+  expect(say(later)).toEqual(was);
+  expect(say(open(later.text(), 40_000))).toEqual(was);
+  expect(say(open(session.text(), 8 * 3600_000)).every((x) => x === undefined)).toBe(true);
+  // A save from before any of this was kept, or one that somebody has written over, has it found out anew.
+  const { judged: _, ...before } = JSON.parse(session.text()) as Record<string, unknown>;
+  for (const text of [JSON.stringify(before), JSON.stringify({ ...before, judged: { at: 'then' } })]) expect(say(open(text)).every((x) => x === undefined)).toBe(true);
+});
+
 test('whoever is told to let one rest, or to change a word, has that tried on twice as many nights, and all that rest can rest together', () => {
   const session = page(game, drowns, does('idles', 'smoke', 'light'));
   judge(session);

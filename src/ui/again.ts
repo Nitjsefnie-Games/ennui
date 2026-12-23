@@ -242,7 +242,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, to, x.key === latest ? why : undefined, stretch && (x.row === was ? stretch.did : stretch.hands))]));
     el.classList.add('living');
     sum.classList.add('living');
-    const kept = stretch ? undefined : keptApart(session);
+    // Where the whole night is told the kept one has a line of its own.
+    const kept = stretch || !brief ? undefined : keptApart(session);
     most.hidden = true;
     old.el.hidden = !kept;
     two.point(at);

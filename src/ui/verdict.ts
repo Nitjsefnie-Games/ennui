@@ -4,10 +4,11 @@ import { lastNight } from '../core/evening.ts';
 import { fray, SPENT as REMEMBERED, type Game } from '../core/game.ts';
 import { placeOf } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
-import type { Habit, Life } from '../core/types.ts';
+import type { Judged } from '../core/save.ts';
+import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
-import { acts, asTold, gainsOf, liveOthers, mayMind, mindedOf, moreSoFar, nightAhead, oddsBetween, othersLike, tonight, type Eve, type Minded, type Often, type OtherWay } from './odds.ts';
+import { acts, asTold, gainsOf, isEvening, liveOthers, mayMind, mindedOf, moreSoFar, nightAhead, oddsBetween, othersLike, tonight, type Eve, type Minded, type Often, type OtherWay } from './odds.ts';
 import type { Session } from './session.ts';
 
 /**
@@ -114,7 +115,27 @@ interface Court {
   tried: string;
 }
 const courts = new WeakMap<Life, Court>();
-const courtOf = (evening: Life): Court => courts.get(evening) ?? courts.set(evening, { worth: new Map(), words: new Map(), tried: '' }).get(evening)!;
+/** Those of a session that have been found out while its page is open: any other it has from the save. */
+const mine = new WeakSet<Judged>();
+/** What is known of this evening, also from before the page was opened. */
+function courtOf(game: Game, session: Session): Court {
+  const evening = tonight(game, session);
+  const known = courts.get(evening);
+  if (known) return known;
+  const { judged } = session;
+  const old = judged && !mine.has(judged) && isEvening(session.life, judged.at) ? judged : undefined;
+  const court: Court = { worth: new Map(old?.worth as [string, Worth][]), words: new Map(old?.words as [string, { word: Word }][]), tried: old?.tried ?? '' };
+  // It is of the same evening for as long as it would have been with the page open.
+  if (old) began.set(court, old.at);
+  courts.set(evening, court);
+  return court;
+}
+const began = new WeakMap<Court, Tick>();
+/** Has it kept with the life. */
+function keep(session: Session, evening: Life, court: Court): void {
+  session.judged = { at: began.get(court) ?? evening.now, worth: [...court.worth], words: [...court.words], tried: court.tried };
+  mine.add(session.judged);
+}
 const keyOf = ({ id, when, ifs, dos }: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>): string => JSON.stringify([id, when, ifs, dos]);
 const allOf = (habits: readonly Habit[]): string => habits.filter((x) => x.on).map(keyOf).join();
 const worn = (x: Habit): number => Math.max(0, ...x.wear.map((_, i) => fray(x, i)));
@@ -130,7 +151,7 @@ function suspects({ worth }: Court, habits: readonly Habit[]): Habit[] {
 /** What is known by now of a habit as it is written. */
 export function verdictOf(game: Game, session: Session, x: Habit): Verdict | undefined {
   const { habits } = session.life;
-  const court = courtOf(tonight(game, session));
+  const court = courtOf(game, session);
   const worth = x.on ? court.worth.get(keyOf(x)) : undefined;
   if (!worth) return undefined;
   if (court.tried === allOf(habits)) return { ...worth, word: 'leave', ...court.words.get(keyOf(x)) };
@@ -138,17 +159,20 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   return { ...worth, word: x.nature || (worn(x) === 0 && !doesHarm(worth)) ? 'leave' : undefined };
 }
 /** Whether it is known of all of them. */
-export const allJudged = (game: Game, session: Session): boolean => courtOf(tonight(game, session)).tried === allOf(session.life.habits);
+export const allJudged = (game: Game, session: Session): boolean => courtOf(game, session).tried === allOf(session.life.habits);
 /** Of how many of them it is known what they are worth. */
-export const judgedSoFar = (game: Game, session: Session): number => session.life.habits.filter((x) => x.on && courtOf(tonight(game, session)).worth.has(keyOf(x))).length;
+export const judgedSoFar = (game: Game, session: Session): number => session.life.habits.filter((x) => x.on && courtOf(game, session).worth.has(keyOf(x))).length;
 
 /** Finds out what each of them is worth, those of the page `own` first, and what is to be done. `tell` hears of each, and of nobody once all of it is known. */
 export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => void, own?: string): Generator<void, void> {
   const { habits } = session.life;
-  const court = courtOf(tonight(game, session));
+  const [evening, court] = [tonight(game, session), courtOf(game, session)];
   if (court.tried === allOf(habits)) return tell();
   for (const x of habits.filter((y) => y.on).sort((a, b) => Number(placeOf(b) === own) - Number(placeOf(a) === own))) {
-    if (!court.worth.has(keyOf(x))) court.worth.set(keyOf(x), yield* worthOf(game, session, habits, x.id, true));
+    if (!court.worth.has(keyOf(x))) {
+      court.worth.set(keyOf(x), yield* worthOf(game, session, habits, x.id, true));
+      keep(session, evening, court);
+    }
     tell(x);
   }
   const words: Court['words'] = new Map();
@@ -165,13 +189,15 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
     }
   }
   [court.words, court.tried] = [words, allOf(habits)];
+  keep(session, evening, court);
   tell();
 }
 /** What a habit is worth as somebody has just written it, which is kept: once it is theirs the list says the same. */
 export function* judgeOne(game: Game, session: Session, habits: readonly Habit[], x: Habit): Generator<void, Worth> {
-  const court = courtOf(tonight(game, session));
+  const court = courtOf(game, session);
   const worth = yield* worthOf(game, session, habits, x.id);
   court.worth.set(keyOf(x), worth);
+  keep(session, tonight(game, session), court);
   return worth;
 }
 /** Goes on with something a little in each frame, for as long as anybody wants to know. */
