@@ -8,6 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { alone } from './players.ts';
+import { wayOf } from '../src/ui/purpose.ts';
 
 /** What every pastime owes the rest of the game. A new pastime is covered by being in the registry. */
 
@@ -147,6 +148,10 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     for (const [key, { shows }] of Object.entries(spec.signals)) if (shows) {
       expect(shows.filter((x) => !spec.tales[x]), `${key} shows tales that are not there`).toEqual([]);
       expect(spec.tales[shows[0]!]?.many, key).toBeTruthy();
+      // They are counted together, so there had better be more of all of them, or less of all.
+      const ways = new Set(shows.map((x) => wayOf(game, spec.id, x)));
+      expect(ways.size, key).toBe(1);
+      expect(ways.has(0), `nobody has said whether more or fewer of ${shows.join(', ')} is better`).toBe(false);
     }
   });
 

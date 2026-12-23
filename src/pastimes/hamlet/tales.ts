@@ -502,14 +502,14 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `The rows stand a little further apart than they did. Nobody has done anything wrong. ${cap(d.n)} of them have done it every day, that is all.`,
     from(3, (d) => `The Field is going again, and says so in the only way it has. It is ${d.soil}. There are ${d.n} of them digging, and one would think that they had met it before.`),
   ] },
-  tired: { many: 'times the soil gave out', say: [
+  tired: { better: 'fewer', many: 'times the soil gave out', say: [
     () => 'The field gives less each time it is asked. It might like to be left alone.',
     () => 'The Field has gone the colour of the sky on a bad day. They keep asking it for more.',
     from(2, () => 'The soil has gone grey again. The Field remembers the last time, and had hoped that they would.'),
     () => 'The Field was asked for more this morning, and has handed over a stone.',
   ] },
   // Not `bad`: a village that nobody tends has one every day, and next to that nobody would find anything else that went wrong in a night.
-  undone: { many: 'days with an empty Field or Wood, or somebody idle', say: [
+  undone: { better: 'fewer', many: 'days with an empty Field or Wood, or somebody idle', say: [
     () => 'There was work left over this evening. It has been put with the rest of it.',
     is('place', 'wood', () => 'Nobody has been to the Wood today. The trees have had it to themselves, and have not brought any wood.'),
     is('place', 'field', () => 'The rows in the Field have been left as they were yesterday. There is nobody in there but the birds, and they are not digging.'),
@@ -616,14 +616,14 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     has('child', (d) => `${d.from} has taught their own child ${d.what}. ${d.who} knows it now. Neither of them wants to say how it went.`),
     is('temper', 'stubborn', (d) => `${d.who} has learnt ${d.what} from ${d.from}, and says that they had it already.`),
   ] },
-  recalled: { many: 'things read off a stone', say: [
+  recalled: { better: 'more', many: 'things read off a stone', say: [
     (d) => `${d.who} spent so long reading the stones on the Hill that they worked out ${d.what} again.`,
     (d) => `It was on the stones the whole time: ${d.what}. ${d.who} is the first to have read to the end.`,
     has('meant', (d) => `${d.who} has read to the end of the stone that you had meant. It said ${d.what}, and underneath, smaller, that somebody was sorry about the goose.`),
     (d) => `${d.who} has got up from in front of a stone, and knows ${d.what}. Their knees will take longer.`,
     from(3, (d) => `${d.who} knows ${d.what} again, off a stone. They have begun to write more on the stones, in case.`),
   ] },
-  again: { many: 'discoveries, all of them made before', say: [
+  again: { better: 'more', many: 'discoveries, all of them made before', say: [
     (d) => `${d.who} has discovered ${d.what}, for the first time ever, again.`,
     (d) => `${d.who} has come up with ${d.what}. Whoever came up with it before could say something about that, and is not there any more.`,
     is('craft', 'candles', (d) => `${d.who} has boiled down some fat, and there is light. Several of them say now that there had always been a smell.`),

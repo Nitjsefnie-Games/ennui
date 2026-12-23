@@ -243,7 +243,7 @@ export const saleTales: Readonly<Record<string, TaleSpec>> = {
     has('back', (d) => `The stools are out again, before ${d.lot}. ${d.back} is there as well, and has brought a cushion.`),
     has('back', (d) => `${d.back} was there before the stools were. It is about ${d.lot}, they say. It does not look as if it were about ${d.lot}.`),
   ] },
-  'sale-won': { many: 'things that you had for sitting longest', say: [
+  'sale-won': { better: 'more', many: 'things that you had for sitting longest', say: [
     (d) => `${d.who} has got up. For a moment you are not sure how that is done. It hangs over the table now: ${d.lot}.`,
     (d) => `You were the last, and it cost you ${d.paid} ennui, and ${d.who} says that it is not worth that. ${d.who} would know. You hang up ${d.lot}, where everybody can see it.`,
     (d) => `${d.who} has gone, and did not look round. There is a nail over your table, and by now there is something on it: ${d.lot}.`,

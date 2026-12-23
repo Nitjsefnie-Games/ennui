@@ -140,6 +140,8 @@ export interface VisitSpec<S> {
 export interface TaleSpec<S = unknown> {
   /** Something went wrong: Hindsight counts these. */
   bad?: boolean;
+  /** Of what is no harm in itself, but shows how it went with a signal: which there had better be of it. What is `bad`, or `dear` to whoever looks after the place, says so already. */
+  better?: 'more' | 'fewer';
   /** Several tellings; which one is used depends on the moment, never on chance. */
   say: readonly ((d: TaleData) => string)[];
   /** What a lot of these are called: "strangers" in "137 strangers". A telling that needs no data can do without. */

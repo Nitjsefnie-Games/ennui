@@ -224,7 +224,7 @@ export const headTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `“Everybody?” they have asked, and have read it once more. ${low(d.what)}.${d.also ? ` ${d.also}.` : ''} It cannot be said that they had not thought about it before.`,
     from(3, (d) => `They have got practice in it by now. ${low(d.what)}, as last time, only with more feeling.${d.also ? ` ${d.also}.` : ''}`),
   ] },
-  custom: { many: 'things that nobody minds any more', say: [
+  custom: { better: 'more', many: 'things that nobody minds any more', say: [
     (d) => `It has been a good day, and something of it stays: nobody minds ${d.act} any more. Several of them have gone home to think about what that is good for.${d.gone ? ` ${low(d.gone).replace(/^./, (c) => c.toUpperCase())} is minded again. One cannot let everything pass.` : ''}`,
     (d) => `From now on nobody minds ${d.act}. You have said so, and it was so quiet that you have said it again.${d.gone ? ` What they do mind once more is ${d.gone}.` : ''}`,
     (d) => `Nobody minds ${d.act} from today. There is always somebody who asks why they ever did.${d.gone ? ` For that it is all over with ${d.gone}.` : ''}`,
