@@ -232,6 +232,8 @@ test.each(['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-
     expect(lines.length).toBeLessThanOrEqual(was.length);
     long.push(lines.reduce((n, x) => n + sayLine(all.pastimes, x).length, 0));
     longWas.push(was.reduce((n, t) => n + sayTale(t, all.pastimes).length, 0));
+    // Nor what was said the evening before.
+    for (const x of lines) if (i > 0 && l.past.at(-2)!.best.some((y) => sayTale(y, all.pastimes) === sayTale(x.t, all.pastimes))) expect(x).toMatchObject({ again: true });
     if (i > 0) for (const x of lines) if (before.some((y) => sayTale(y.t, all.pastimes) === sayTale(x.t, all.pastimes))) expect(x).toMatchObject({ again: true, short: true });
     // Whoever has just come back can do something about what a habit got wrong, so it does not stand below what went as always.
     if (i > 0) {

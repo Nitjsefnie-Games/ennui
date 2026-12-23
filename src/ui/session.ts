@@ -1,5 +1,5 @@
 import type { Game, Witness } from '../core/game.ts';
-import { read, write, type Ended, type Kept, type Save } from '../core/save.ts';
+import { read, write, type Ended, type Kept, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
 import { Reasons } from './why.ts';
@@ -40,6 +40,8 @@ export class Session {
   #told = false;
   /** How often the player has been told of something that is said only once or twice, in whichever life. */
   said: Readonly<Record<string, number>> = {};
+  /** How each place was said to have gone, in the last absences somebody was told of. */
+  #went: readonly Went[] = [];
   /** The page that is on the screen. */
   page = '';
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
@@ -84,6 +86,7 @@ export class Session {
     this.ended = save.ended;
     this.#told = save.unbored === true;
     this.said = save.said ?? {};
+    this.#went = save.went ?? [];
     this.wall = save.wall || Date.now();
     this.catchUp();
     this.#listen();
@@ -136,6 +139,7 @@ export class Session {
     this.kept = undefined;
     this.read = undefined;
     this.laid = [];
+    this.#went = [];
     // Whatever was still to be told is of the life before.
     this.away = 0;
     this.#listen();
@@ -206,6 +210,13 @@ export class Session {
     this.said = { ...this.said, [what]: KNOWN };
   }
 
+  /** Remembers how each place went in an absence, and gives back how it went in the one before, as far as somebody was told. */
+  went(to: Tick, said: Readonly<Record<string, string>>): Readonly<Record<string, string>> {
+    const before = this.#went.filter((x) => x.to < to);
+    this.#went = [...before, { to, said }].slice(-2);
+    return before.at(-1)?.said ?? {};
+  }
+
   /** The last absence, for as long as the life it began with is kept. */
   night(): Story | undefined {
     return this.left && this.life.past.find((s) => s.from === this.left!.now && s.to > s.from);
@@ -235,6 +246,7 @@ export class Session {
     if (this.ended) save.ended = this.ended;
     if (this.#told) save.unbored = true;
     if (Object.keys(this.said).length > 0) save.said = this.said;
+    if (this.#went.length > 0) save.went = this.#went;
     return write(save);
   }
 
@@ -259,6 +271,7 @@ export class Session {
     this.#told = false;
     this.said = {};
     this.#listen();
+    this.#went = [];
     this.wall = Date.now();
     this.keep();
   }

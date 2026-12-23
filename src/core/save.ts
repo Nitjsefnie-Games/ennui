@@ -19,6 +19,12 @@ export interface Save {
   unbored?: true;
   /** How often the player has been told of something that is said only once or twice. */
   said?: Readonly<Record<string, number>>;
+  /** How each place was said to have gone, in the last two absences, by when they ended. */
+  went?: readonly Went[];
+}
+export interface Went {
+  to: Tick;
+  said: Readonly<Record<string, string>>;
 }
 export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
@@ -95,7 +101,7 @@ interface Raw {
 }
 
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown; said?: unknown };
+  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown; said?: unknown; went?: unknown };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const one = ({ life, left, kept, read: looked, laid }: Raw): Ended => {
     // Before the life moves on to another version.
@@ -108,7 +114,8 @@ export function read(text: string, pastimes: Known): Save {
     };
   };
   return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
-    ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}) };
+    ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}),
+    ...(Array.isArray(raw.went) ? { went: raw.went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null) as Went[] } : {}) };
 }
 
 export function write(save: Save): string {
