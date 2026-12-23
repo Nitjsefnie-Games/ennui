@@ -77,6 +77,8 @@ export interface Book {
   joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes'> };
   /** What the player had changed, whatever mattered most first, once it is known of all of it, and what all of that came to together. */
   tried?: { all: Worth; each: readonly Deed[] };
+  /** What all of it came to, where there is more than one, which is known before that. */
+  together?: Worth;
   todo: Habit[];
   /** Other ways that somebody has asked about. They come before `todo`. */
   wanted: Way[];
@@ -232,6 +234,10 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     if (deeds.length > 0 && !book.tried) {
       const [was, each] = [book.was!, [] as Deed[]];
       const live = function* (some: readonly Habit[]): Generator<void, Night> { return ((yield* nightsOf(game, left!, night!.to, [some], was)) as [Night])[0]; };
+      if (deeds.length > 1) {
+        book.together = weigh(yield* live(undoAll(habits, evening)), was, habits[0] ?? left!.habits[0]!);
+        then(book);
+      }
       for (const { id, how } of deeds) {
         const old = undo(habits, evening, id);
         const h = habits.find((x) => x.id === id && x.on) ?? old.find((x) => x.id === id)!;
@@ -240,10 +246,9 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       const much = ({ worth: { better, by, p, more } }: Deed) => (better === 0 ? 0 : p ? 1000 + Math.abs(by) : Math.min(999, Math.abs(more)));
       each.sort((a, b) => much(b) - much(a));
       const [top] = each as [Deed, ...Deed[]];
-      const all = deeds.length === 1 ? top.worth : weigh(yield* live(undoAll(habits, evening)), was, top.h);
       // What took the place of something is told apart from the old one being gone.
       if (replaces(top) && !book.worth.has(top.id)) settle(top.h, yield* live(habits.filter((x) => x.id !== top.id)));
-      book.tried = { all, each };
+      book.tried = { all: book.together ?? top.worth, each };
       then(book);
     }
     if (tried && tried !== true) yield* tried;

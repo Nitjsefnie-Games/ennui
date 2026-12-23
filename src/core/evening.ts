@@ -120,13 +120,13 @@ export function wasNight(life: Pick<Life, 'past'>): boolean {
   return !!last && isNight(last.to - last.from, all.slice(0, -1));
 }
 /**
- * What is still known of an evening of which nobody took any note, by when habits were written: which are new, or not as they were at the last departure. Nothing
+ * What is still known of an evening of which nobody took any note, by when habits were written: which are new, or not as they were at the last departure. None
  * where there has been no night: nobody knows any more which of them are of today.
  */
-export function lastEvening(life: Life, left: Life | undefined): Evening {
+export function lastEvening(life: Life, left: Life | undefined): Evening | undefined {
   const all = absences(life);
   const night = all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
-  return !night ? {} : Object.fromEntries(life.habits.filter((x) => x.made >= night.to).map((x): [number, Touched] => {
+  return night && Object.fromEntries(life.habits.filter((x) => x.made >= night.to).map((x): [number, Touched] => {
     const old = left?.habits.find((y) => y.id === x.id && y.made < night.to);
     return [x.id, old ? { was: { name: old.name, on: old.on, when: old.when, ifs: old.ifs, dos: old.dos } } : {}];
   }));

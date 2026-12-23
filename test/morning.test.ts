@@ -12,7 +12,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { theFew } from '../src/ui/many.ts';
-import { costliest, sayCame, sayCount, sayDeeds, sayOthers, sayOwn, sayPromised } from '../src/ui/morning.ts';
+import { costliest, sayCame, sayCount, sayDeeds, sayName, sayOthers, sayOwn, sayPromised } from '../src/ui/morning.ts';
 import { Session } from '../src/ui/session.ts';
 import { foresee, sayThen, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -106,7 +106,7 @@ test('a save from before anybody took note says what was written since the last 
   // Where there has been no night nobody knows which are of today.
   const first = JSON.parse(old) as { life: { past: unknown[] } };
   first.life.past = [];
-  expect(read(JSON.stringify(first), game.pastimes).evening).toEqual({});
+  expect(read(JSON.stringify(first), game.pastimes).evening).toBeUndefined();
   // From then on it is known, and answered for on the first morning of all.
   const begun = page(JSON.stringify(first));
   const a = begun.life.habits.find((x) => x.on)!;
@@ -151,6 +151,10 @@ test('what came of a change is the night held against the same night without it,
   expect(mine.worth.by - -book.worth.get(trim.id)!.by).toBe(gain(live(session, undo(left, session.tried!, trim.id)), without));
   const hair = book.tried!.each.map((x) => ({ ...x, worth: { ...x.worth, p: undefined } }));
   expect(sayCame(game, session.life, { ...book, tried: { all: { ...book.tried!.all, p: undefined }, each: hair } })).toBe('None of that made much of a difference.');
+  // One that was rewritten and then laid to rest goes by the name it had on the nights when it did something.
+  const rested = { ...trim, name: 'as it was' };
+  const later = { ...session.life, habits: session.life.habits.map((x) => (x.id === trim.id ? { ...x, name: 'as it is', dos: other.dos } : x)) };
+  expect(sayName(game, later, rested)).toBe('“as it was”');
   expect(sayCame(game, session.life, book)).toMatch(/^(Together that (did (good|harm): it goes (better|worse) by|made no difference)|One by one|None of that)/);
 });
 
@@ -315,7 +319,8 @@ test('the words for what somebody did, and for what of it was the old one being 
   expect(sayOwn(by(8), by(-5), true)).toBe('By itself it does good by 5, and the rest is that the old one is gone.');
   expect(sayOwn(by(3), by(5), true)).toBe('By itself it does harm by 5, but the old one did more.');
   expect(sayOwn(by(3), by(-8), true)).toBe('By itself it does good by 8, and the old one did good as well.');
-  const others = (...all: (-1 | 0 | 1)[]) => sayOthers([0, ...all].map((better) => ({ worth: { better } as Worth })));
+  const others = (...all: (-1 | 0 | 1)[]) => sayOthers([1, ...all].map((better) => ({ worth: { better, p: 'ember' } as Worth })));
+  expect(sayOthers([{ worth: { better: 1 } as Worth }, { worth: { better: 1 } as Worth }])).toBe('What came of each of them.');
   expect(others(1)).toBe('The other one did good.');
   expect(others(-1, -1)).toBe('Both others did harm.');
   expect(others(1, -1, 0)).toBe('Of the 3 others 1 did good and 1 did harm.');

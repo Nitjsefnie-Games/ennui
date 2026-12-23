@@ -132,7 +132,7 @@ export function read(text: string, pastimes: Known): Save {
     const now = migrate(life!, pastimes);
     const since = isRecord(evening) ? evening : lastEvening(now, last);
     return {
-      life: now, evening: since, ...(isRecord(tried) && { tried }), ...(isRecord(lacked) && { lacked }),
+      life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isRecord(lacked) && { lacked }),
       ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null) as Went[] }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
