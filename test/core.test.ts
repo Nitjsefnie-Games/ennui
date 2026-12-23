@@ -82,9 +82,9 @@ test('a habit begins with the dark that is there already', () => {
   expect(game.step(life, { do: 'pass', to: life.now + 2 }).habits[0]!.done).toBe(1);
 });
 
-// A life holds five of them. What only later lives are dealt is measured in one that has as much of it as can be.
+// A life holds five of them, and what every later one ends with. What only later lives are dealt is measured in one that has as much of it as can be.
 const later = pastimes.filter((p) => p.later);
-const dealt = [pastimes.filter((p) => !p.later), ...(later.length > 0 ? [[...pastimes.slice(0, 2), ...later, ...pastimes.slice(2)].slice(0, 5)] : [])];
+const dealt = [pastimes.filter((p) => !p.later), ...(later.length > 0 ? [[...pastimes.slice(0, 2), ...later.filter((p) => !p.last), ...pastimes.slice(2)].slice(0, 5).concat(later.filter((p) => p.last))] : [])];
 test.each(dealt.map((all) => [all.map((p) => p.no).join(', '), all] as const))('thirty days away catch up quickly, with pastimes %s open', (_, all) => {
   const game = createGame(all.map((p) => ({ ...p, later: false })));
   let start = playsWell(game, game.begin(3), 1500);

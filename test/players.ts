@@ -4,7 +4,7 @@ import { BLANK_COST, fray, type Game } from '../src/core/game.ts';
 import { cardsHeld, guess, habitCost, mind, refusal, roomFor } from '../src/core/habits.ts';
 import { isDone, isOver } from '../src/core/lives.ts';
 import { mix } from '../src/core/rand.ts';
-import type { Args, DeedSpec, Habit, HabitDraft, Input, Keepsake, Life, Option, Story, Tick } from '../src/core/types.ts';
+import type { Args, DeedSpec, Habit, HabitDraft, Input, Keepsake, Life, Option, Pastime, Story, Tick } from '../src/core/types.ts';
 import { variants, wordsIn, type Variant } from '../src/core/vary.ts';
 import { athome } from '../src/twists/past.ts';
 import type { Hint } from '../src/pastimes/hint.ts';
@@ -13,6 +13,9 @@ import { pastimes } from '../src/pastimes/index.ts';
 /** The players of the boredom test. They know the contract and no pastime: what one needs to be told is in its hint. */
 
 const DAY = 86_400;
+
+/** A pastime by itself, which only later lives may be dealt. One that asks about lives beside its own has the first there as well: to be lived in, and not dealt. */
+export const alone = (spec: Pastime): Pastime[] => [...(spec.asks ? pastimes.slice(0, 1) : []), { ...spec, later: false }];
 /** Seconds a hand needs for one deed. */
 const HAND = 2;
 /** The longest a player looks without blinking. Nothing changes between beats, so most looks end at the next one. */

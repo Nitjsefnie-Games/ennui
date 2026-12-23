@@ -61,9 +61,9 @@ export function keepable(life: Life, pastimes: ReadonlyMap<string, Pastime>): Ke
 
 const bySeed = (seed: number, salt: number) => (a: { no: number }, b: { no: number }) => mix(seed, a.no, salt) - mix(seed, b.no, salt);
 
-/** The pastimes of the next life. What was never played comes first, and never are they the same three as the last time, once there are more than three. */
+/** The pastimes of the next life, those that every later life ends with after three that the seed deals. What was never played comes first, and never are they the same three as the last time, once there are more than three. */
 export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[]): string[] {
-  const pool = list.slice(OPENING);
+  const pool = list.slice(OPENING).filter((p) => !p.last);
   const last = old.deal.filter((id) => pool.some((p) => p.id === id));
   const chosen = pool.filter((p) => kept.some((k) => k.p === p.id)).sort(bySeed(seed, 1)).slice(0, CHOSEN);
   const isNew = (p: Pastime) => Number(!!old.pastimes[p.id] || (old.finished[p.id] ?? 0) > 0);
@@ -75,7 +75,7 @@ export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kep
   const waits = (p: Pastime) => Number(!kept.some((k) => k.p === p.id && k.kind !== 'habit' && k.kind !== 'word'));
   three.sort((a, b) => waits(a) - waits(b) || bySeed(seed, 3)(a, b));
   if (three.length > 1 && three.map((p) => p.id).join() === last.join()) three.splice(-2, 2, three.at(-1)!, three.at(-2)!);
-  return [...list.slice(0, OPENING), ...three].map((p) => p.id);
+  return [...list.slice(0, OPENING), ...three, ...list.slice(OPENING).filter((p) => p.last)].map((p) => p.id);
 }
 
 /** The rules of the next life: what belongs to every later one, those that were kept, and two others, first those never met. */
