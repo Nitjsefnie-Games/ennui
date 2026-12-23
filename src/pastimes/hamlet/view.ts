@@ -13,7 +13,7 @@ import { risks, shortAt, some, starves } from './short.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, askerOf, became, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fasts, FINDINGS, grown, HANDFUL, HELD, heardAll, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, news, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, askerOf, became, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fasts, FINDINGS, goesShort, grown, HANDFUL, HELD, heardAll, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, news, NUMBER, outlook, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, SORRY, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -251,7 +251,7 @@ function wanted(s: Hamlet): string {
 /** Who goes without if nobody says anything. What that would cost stands with the answers. */
 const hungers = (p: Person | undefined): string => (p ? `Somebody has to go without. If you say nothing it is ${p.name}, who is the oldest, and a day of that is as long as five.` : '');
 /** Who does, for whoever sees that there is no grain. */
-const fasting = (s: Hamlet): string => (s.without.who === 'all' ? ' They all go without, a little.' : s.without.hand || faster(s) ? ` ${(faster(s) ?? eldest(s))!.name} goes without.` : '');
+const fasting = (s: Hamlet, light: number, bleak: number): string => (!goesShort(outlook(s, 'grain', light, bleak)) ? '' : s.without.who === 'all' ? ' They all go without, a little.' : s.without.hand || faster(s) ? ` ${(faster(s) ?? eldest(s))!.name} goes without.` : '');
 /** What is to be done about a word while whoever has it is alive. */
 const HAS_WORD = `has your word, for the ${YEAR} days after their death${WAITS} ${BROKEN}`;
 /** What is still to be done about a word that was given. */
@@ -638,7 +638,7 @@ export const hamletView: View = {
         write(el.firstElementChild!, capital(x.say));
         write(el.lastElementChild!, x.guess);
         // Of those of which one is always so it is said which.
-        if (list.some((y) => y.on)) put(el, 'aria-pressed', String(!!x.on || (x.key === '' && naming)));
+        if (list.some((y) => y.on || y.key === '')) put(el, 'aria-pressed', String(!!x.on || (x.key === '' && naming)));
       });
     }
 
@@ -914,7 +914,7 @@ export const hamletView: View = {
       const blamed = harm ? short.find((x) => x.say === host.harm.querySelector('b')?.textContent) : undefined;
       const lack = blamed ?? short[0];
       const others = short.filter((x) => x !== lack && x.what === lack!.what).map((x) => x.say);
-      const lacking = lack && [`${lack.say}${lack.key === 'grain' ? fasting(s) : ''}`, ...(blamed ? [] : others)].join(' ');
+      const lacking = lack && [`${lack.say}${lack.key === 'grain' ? fasting(s, ...sky()) : ''}`, ...(blamed ? [] : others)].join(' ');
       // What is about to be is said where nothing is lacking.
       const soon = me || pail || asked !== undefined || naming ? undefined : ending(s);
       const more = typeof rest === 'string' ? [{ says: rest }] : rest!;

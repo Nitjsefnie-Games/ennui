@@ -121,10 +121,17 @@ test('without grain there is always something that can be done about it, whoever
 });
 
 test('who goes without is asked on the page itself, until somebody has said it, and again once the snow has gone', () => {
-  const { life, old } = snowed();
+  const { life, old, young } = snowed();
   const keys = (l: Life) => asks(l).map((x) => x.args.who ?? x.key);
   expect(keys(life)).toEqual(['@oldest', '@all', '']);
-  for (const who of ['@oldest', '@all', `p${one(life, old.id)!.id + 1}`]) if (who[0] === '@' || one(life, Number(who.slice(1)))) expect(keys(does(life, 'without', { who }))).toEqual([]);
+  for (const who of ['@oldest', '@all', `p${young.id}`]) {
+    const said = does(life, 'without', { who });
+    expect(keys(said)).toEqual([]);
+    // No habit says otherwise after that.
+    const ctx = Object.create(game.look(said, 'hamlet'), { habit: { value: 7 } });
+    for (const other of ['@oldest', '@all', '@youngest']) expect(hamlet.deeds.without!.can(village(said), { who: other }, ctx)).toBe(false);
+    expect(hamlet.deeds.without!.because!(village(said), { who: '@all' }, ctx)).toBe('you had said yourself who was to go without');
+  }
   // Whoever is putting somebody somewhere needs the room, and whatever else is asked comes first.
   expect(questions(village(life), undefined, 700, 0, true)).toEqual([]);
   const odd = structuredClone(life);

@@ -1,4 +1,4 @@
-import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
@@ -44,8 +44,6 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
   return `${some(all)} ${one ? 'brings' : 'bring'} in ${more}. ${!none ? `It is getting better${o.out === undefined ? '' : ', and will not last through the winter'}.`
     : soon ? `T${soon.slice(1)}${o.again ? ', but not enough for the winter' : ''}.` : 'There will be nothing over before the snow comes, all the same.'}`;
 }
-/** Days within which it counts as so already. */
-const SOON = 2;
 /** So many are not named as the first of all. */
 const FEW = 4;
 /** For how long it holds what was said about that. */
@@ -54,13 +52,13 @@ const HOLDS = (s: Hamlet) => `That is until there is something over again${seaso
 export function starves(s: Hamlet, light: number, bleak: number): Person | undefined {
   if (s.grain >= s.people.length * 10 || s.without.who !== '' || s.without.hand) return undefined;
   const p = eldest(s);
-  return p && p.trait !== 'goat' && (outlook(s, 'grain', light, bleak).out ?? Infinity) <= SOON ? p : undefined;
+  return p && p.trait !== 'goat' && goesShort(outlook(s, 'grain', light, bleak)) ? p : undefined;
 }
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
   const told = faster(s);
-  if (o.out === undefined || o.out > SOON) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
+  if (!goesShort(o)) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
   if (s.without.who === 'all') return `They all go without, a little, and every evening each of them is two days older and not one. ${HOLDS(s)} Nobody has a child.`;
   const p = told ?? eldest(s)!;
   // Who it is stands on the answers under it as well.
