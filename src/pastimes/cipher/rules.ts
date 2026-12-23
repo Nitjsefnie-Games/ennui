@@ -1241,6 +1241,36 @@ export const cipher: Pastime<Cipher> = {
 
   tales,
 
+  stands: {
+    by: ['say', 'speak', 'off', 'gloss'],
+    read: (s) => ({
+      order: s.first, ...Object.fromEntries(Object.entries(s.gloss).map(([sign, word]) => [`slip ${sign}`, word])), ...Object.fromEntries(s.nails.map(({ n: _, ...x }) => [`nail ${x.id}`, JSON.stringify(x)])),
+    }),
+    back(s, was) {
+      for (const [key, as] of Object.entries(was)) {
+        const [what, of = ''] = key.split(' ');
+        if (what === 'order') s.first = as as Cipher['first'];
+        else if (what === 'nail') s.nails = [...s.nails.filter((x) => String(x.id) !== of), ...(as === '' ? [] : [{ ...(JSON.parse(as) as Nail), n: 0 }])].sort((a, b) => a.id - b.id);
+        else {
+          // There is one slip for each word.
+          for (const x of Object.keys(s.gloss)) if (x === of || s.gloss[x] === as) delete s.gloss[x];
+          if (as !== '') s.gloss[of] = as as Word;
+        }
+      }
+    },
+    say(s, was) {
+      const keys = Object.keys(was);
+      const nails = keys.filter((x) => x.startsWith('nail ')).map((key) => s.nails.find((x) => `nail ${x.id}` === key));
+      const slips = keys.filter((x) => x.startsWith('slip ')).map((x) => s.gloss[x.slice(5)]);
+      const [hung, written] = [nails.flatMap((x) => x ?? []), slips.flatMap((x) => x ?? [])];
+      return [
+        hung.length > 0 ? `hung ${hung.length === 1 ? `“${sayReading(s, hung[0]!.row)}” on a nail` : 'orders on nails'}` : nails.length > 0 && 'took an order off its nail',
+        written.length > 0 ? `wrote ${written.length === 1 ? `“${WORD_SAY[written[0]!]}” on a slip` : `${written.length} slips`}` : slips.length > 0 && 'took a slip away',
+        keys.length === 1 && 'order' in was && 'said who comes first in a sentence',
+      ].filter(Boolean).join(' and ');
+    },
+  },
+
   gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }) },
 
   fares: {

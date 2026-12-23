@@ -963,6 +963,16 @@ const parts = (s: Skirmish): Part[] => {
 const HOW: Record<string, string> = { blown: 'somebody walking in', knocked: 'one of your own, pushed', rolled: 'one of your own, lying down', shot: 'a shoe' };
 const yesNo = (yes: string, no: string): (() => readonly Option[]) => () => [{ value: 'yes', say: yes }, { value: 'no', say: no }];
 
+const lineUp = (line: readonly Spot[]): string => JSON.stringify(line);
+/** Somebody is put where they stood, with what they had been told then. Whoever is there now takes the place that is left. */
+function putBack(s: Skirmish, i: number, was: Spot) {
+  const spot = s.line[i];
+  if (!spot) return;
+  const other = was.on && s.line.find((p) => p !== spot && p.on && p.x === was.x && p.y === was.y);
+  if (other) spot.on ? ([other.x, other.y] = [spot.x, spot.y]) : (other.on = false);
+  s.line[i] = was;
+}
+
 export const skirmish: Pastime<Skirmish> = {
   id: 'skirmish',
   no: 5,
@@ -1385,6 +1395,38 @@ export const skirmish: Pastime<Skirmish> = {
       }
       ctx.first('sense', 'known');
       ctx.tell('kept-night', 12, { as: sayNight(night) });
+    },
+  },
+
+  stands: {
+    by: ['tell', 'place', 'stand', 'flip'],
+    read: (s) => ({ ...Object.fromEntries(s.line.map((p, i) => [`s${i}`, p.on ? JSON.stringify(p) : 'wall'])), ...(s.draft && { draft: lineUp(s.draft) }) }),
+    back(s, { draft, ...was }) {
+      const mine = s.draft;
+      if (draft !== undefined && mine) {
+        // A night on which they stood like that is known only because of it. shortcut: also one known for longer, if a hand has worked out the same once more; tell them apart once a night says when it was.
+        const gone = s.nights.filter((n) => same(n.line, mine) && same(mine, n.line)).map((n) => n.id);
+        s.nights = s.nights.filter((n) => !gone.includes(n.id));
+        for (const c of s.clans) c.beaten = c.beaten.filter((id) => !gone.includes(id));
+        s.draft = draft === '' ? null : (JSON.parse(draft) as Spot[]);
+      }
+      for (const [key, as] of Object.entries(was)) {
+        const i = Number(key.slice(1));
+        if (as === 'wall' && s.line[i]) s.line[i]!.on = false;
+        else if (as !== '' && as !== 'wall') putBack(s, i, JSON.parse(as) as Spot);
+      }
+    },
+    say(s, { draft: _, ...was }) {
+      const seats = Object.keys(was).map((key) => Number(key.slice(1))).filter((i) => s.people[i]);
+      const names = seats.map((i) => midway(s.people[i]!.name));
+      const [i] = seats;
+      if (i === undefined) return 'worked out how everybody was to stand';
+      if (seats.length > 3) return `had ${COUNT[seats.length] ?? 'all'} of them stand otherwise`;
+      if (seats.length > 1) return `had ${names.slice(0, -1).join(', ')} and ${names.at(-1)} stand otherwise`;
+      const [spot, as] = [s.line[i]!, was[`s${i}`]!];
+      if (!spot.on) return `had ${names[0]} sit down`;
+      const old = as === '' || as === 'wall' ? undefined : (JSON.parse(as) as Spot);
+      return old && old.x === spot.x && old.y === spot.y ? `told ${names[0]} something else` : `put ${names[0]} ${CELLS.find((c) => c.value === `c${spot.x}${spot.y}`)?.say.replace(', ', ' and ') ?? 'elsewhere'}`;
     },
   },
 
