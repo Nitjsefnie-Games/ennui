@@ -207,6 +207,44 @@ test('a night can be looked at closely, in a house that has been lived in for a 
   expect(at.variants(plan, whole[0]!).some((v) => v.draft.ifs.some((c) => c.key === 'hand'))).toBe(false);
 });
 
+test('a house can be handed over as the night begins, and is then the same whoever has it', () => {
+  const at = game.look(life, 'lookout').beside!;
+  const whole = four.map((h) => ({ ...h, ifs: [] }));
+  const house = { seed: 7, deal: ['ember'], age: 2700, until: whole };
+  const plan = (habits: HabitDraft[], more: Partial<Plan> = {}): Plan => ({ house, habits, seconds: 1200, closely: true, ...more });
+  const was = at.live(plan(whole))!;
+  // Handed over to the same habits, it is the night it was, and only the habits know that they have just come.
+  const { habits: _, ...rest } = was;
+  expect(at.live({ ...plan(whole), house: { seed: 7, deal: ['ember'], age: 2700 } })).toMatchObject(rest);
+  for (const card of [{ key: 'wax', op: 'atLeast' as const, v: 300 }, { key: 'force', op: 'atLeast' as const, v: 3 }]) {
+    const passes = (saw: Readonly<Record<string, unknown>>) => (saw[card.key] as number) >= card.v;
+    const next = whole.map((h) => (h.id === 3 ? { ...h, ifs: [{ p: 'ember', ...card }] } : h));
+    const night = at.live(plan(next))!;
+    // What was so when it was asked is what stopped the card, and until then nothing was different.
+    const first = was.heard!.find((x) => x.key === 'low' && !passes(x.saw))!;
+    expect(night.calls.find((c) => c.h === 3 && c.card === 1)!.at).toBe(first.at);
+    expect(night.heard!.filter((x) => x.at <= first.at)).toEqual(was.heard!.filter((x) => x.at <= first.at));
+    expect(night.heard).not.toEqual(was.heard);
+    // A house that was handed over to somebody else in between is still the same one.
+    expect(at.live(plan(next, { closely: undefined } as object))!.calls).toEqual(night.calls);
+    const other = game.look({ ...life, known: { ...known } }, 'lookout').beside!;
+    expect(other.live(plan(next), 2700 + 600)).toBeUndefined();
+    expect(other.live(plan(next))).toEqual(night);
+  }
+});
+
+test('somebody borrows the matches, and it stays dark until they are back', () => {
+  const at = game.look(life, 'lookout').beside!;
+  const whole = four.map((h) => ({ ...h, ifs: [] }));
+  const plan: Plan = { house: { seed: 7, deal: ['ember'], age: 300, until: whole }, habits: whole, seconds: 1200, closely: true };
+  const blow = { p: 'ember', visit: 'blow', after: 400 };
+  const dark = (night: { seen?: Record<string, unknown[]> }) => night.seen!['ember.lit']!.filter((x) => x === 'out').length;
+  expect(dark(at.live({ ...plan, doings: [blow] })!)).toBe(0);
+  const lent = at.live({ ...plan, doings: [{ p: 'ember', visit: 'matches', after: 300 }, blow] })!;
+  expect(dark(lent)).toBeGreaterThan(20);
+  expect(lent.seen!['ember.lit']!.at(-1)).toBe('lit');
+});
+
 test('nobody can be sent into the life outside, by hand or by habit', () => {
   for (const spec of pastimes) for (const key of Object.keys(spec.visits ?? {})) {
     expect(spec.deeds).not.toHaveProperty(key);

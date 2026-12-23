@@ -25,6 +25,8 @@ export interface Ember {
   seen: number;
   /** Matches struck by hand. */
   struck: number;
+  /** Beats for which somebody has borrowed the matches. Only ever so in a house next door, and so never in a save. */
+  lent?: number;
   met: { draught: boolean; smoke: boolean; low: boolean; dark: boolean; shadow: boolean };
 }
 
@@ -38,6 +40,8 @@ const FULL = 1050;
 const BRIM = 850;
 const SMOTHERED = 12;
 const HAND = 5;
+/** Beats that somebody keeps the matches who has only come to borrow them. */
+const LENT = 36;
 /** Beats of a steady flame before the wall is worth a look, and beats of looking before it looks back. */
 const STEADY = 12;
 /** Beats of a steady flame, the shadow left alone, before it does something about that. */
@@ -235,6 +239,7 @@ export const ember: Pastime<Ember> = {
     if (ctx.now - ctx.here < 3600 && ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
     season(s, ctx);
     wind(s, ctx);
+    if (s.lent && --s.lent === 0 && !s.lit) ctx.signal('dark');
     if (s.lit) burn(s, ctx);
     else {
       s.steady += 1;
@@ -250,6 +255,7 @@ export const ember: Pastime<Ember> = {
     gale: { say: 'a gale', can: (s) => s.lit && s.coming === 0, come: (s, ctx) => setsOut(s, ctx, 3) },
     blow: { say: 'somebody who blows the candle out', can: (s) => s.lit, come: (s, ctx) => blowOut(s, ctx) },
     tallow: { say: 'somebody who means well, with tallow', can: (s) => s.lit, come: (s, ctx) => pour(s, 400, ctx) },
+    matches: { say: 'somebody who borrows the matches', can: (s) => !s.lent, come: (s) => { s.lent = LENT; } },
   },
 
   takes: {
@@ -281,6 +287,7 @@ export const ember: Pastime<Ember> = {
     },
     // Nobody meets it: it is there to be drawn.
     hand: { say: 'the hand', read: (s) => (s.shield > 0 ? 'up' : 'down') },
+    lent: { say: 'the box of matches', read: (s) => (s.lent ? 'lent' : 'here') },
     lit: {
       say: 'the candle', read: (s) => (s.lit ? 'lit' : 'out'),
       options: () => [{ value: 'lit', say: 'lit' }, { value: 'out', say: 'out' }],
@@ -322,8 +329,8 @@ export const ember: Pastime<Ember> = {
     },
     light: {
       say: 'strike a match', answers: 'dark', about: ['lit', 'flame', 'stale'],
-      can: (s, _, ctx) => !s.lit && handsFree(s, ctx),
-      because: () => 'it was burning already',
+      can: (s, _, ctx) => !s.lit && !s.lent && handsFree(s, ctx),
+      because: (s) => (s.lit ? 'it was burning already' : 'somebody had borrowed the matches'),
       act: (s, _, ctx) => {
         if (s.wax < 60) {
           s.met.low = true;
