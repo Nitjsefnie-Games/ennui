@@ -1,6 +1,7 @@
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
+import { beyond } from '../../ui/beyond.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { bodyArt, HEIGHT, shapeOf, signArt, WIDTH } from './art.ts';
@@ -208,7 +209,8 @@ export const cipherView: View = {
         const main = word && !(night && page === 'stone') ? wordPage(s, word) : { stone: stonePage, own: ownPage, book: bookPage, wall: wallPage }[page](s);
         // On a desk everything lies side by side.
         const side = h('div', { class: 'side' }, ...(page === 'wall' && !word ? [bookPage(s)] : [wallPage(s), bookPage(s)]).map((x) => (x.classList.add('side'), x)));
-        root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.map(tab)), main, side);
+        const below = () => main.querySelectorAll('.stone, .shelf, .nail');
+        root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.map(tab)), main.classList.contains('stone-page') ? beyond(main, below).el : main, side);
         places.set(before, scroll);
         // Whoever has written a word goes on where they were.
         if (here === before || before.startsWith(`${page} s`)) main.scrollTop = places.get(here) ?? 0;
