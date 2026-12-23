@@ -63,8 +63,8 @@ export class Session {
   called: { h: Habit; did: readonly DoCard[] }[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
   why: Reasons;
-  /** When a hand last did something in a place. */
-  handed: Tick = 0;
+  /** How often a hand has done something in a place. */
+  handed = 0;
   /** Since when anybody has listened: what habits did before that is known only of the last absence, which can be lived again. */
   listens: Tick = 0;
   /** What has just been lived, for as long as the page is open and somebody is there. */
@@ -110,7 +110,8 @@ export class Session {
 
   /** What is known of habits is of this life, and begins now. */
   #listen() {
-    [this.why, this.listens, this.handed] = [new Reasons(this.#game), this.life.now, 0];
+    [this.why, this.listens] = [new Reasons(this.#game), this.life.now];
+    this.handed += 1;
   }
 
   send(input: Input): boolean {
@@ -125,13 +126,14 @@ export class Session {
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
-    if (changed && input.do === 'deed') this.handed = next.now;
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
       this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
         this.foresee(this.life.habits, next.habits));
     }
     this.life = next;
+    // From here on it is another evening than the one that was asked about.
+    if (changed && input.do === 'deed') this.handed += 1;
     return changed;
   }
 

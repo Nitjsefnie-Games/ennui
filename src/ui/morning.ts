@@ -9,12 +9,12 @@ import { points, sayChanges, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import { keptApart, sayOtherwise } from './kept.ts';
 import { lateDoor, lateFold, lateLine } from './late.ts';
-import { harmKnown, sayMain } from './many.ts';
+import { allWeighed, sayMain } from './many.ts';
 import type { Session } from './session.ts';
 import { sayHolds, sayLasts, type Came } from './odds.ts';
 import { spared } from './together.ts';
 import { nameIn } from './words.ts';
-import { costOf, isOpen, lasting, replaces, sayAskedShort, type Book, type Deed, type Worth } from './worth.ts';
+import { costOf, isOpen, isTorn, lasting, replaces, sayAskedShort, type Book, type Deed, type Worth } from './worth.ts';
 
 /** From so many habits on it is worth counting which of them did good. */
 const COUNTED = 4;
@@ -129,10 +129,13 @@ export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A place
 /** Of the habits that do harm on most nights, what comes of leaving out all of them, and whether that was luck, a line for each. Those that only did so on this one had bad luck. */
 export function sayHarm(all: readonly Pick<Worth, 'better' | 'p' | 'odds'>[], joint?: Came & { odds?: Odds | undefined }): [string, string] {
   const harm = all.filter((w) => lasting(w) > 0).length;
-  const unlucky = all.filter((w) => w.p && w.better > 0 && lasting(w) <= 0).length;
-  const others = unlucky === 0 ? 'Nor did any of them have bad luck.' : `${unlucky === 1 ? 'One' : unlucky}${harm > 0 ? (unlucky === 1 ? ' other' : ' others') : ''} had nothing but bad luck.`;
-  if (harm === 0) return ['None of your habits does harm.', others];
-  if (harm === 1) return ['Only one of your habits does harm.', unlucky === 0 ? 'None of the others had bad luck.' : others];
+  // What nobody can say is no bad luck, and what no other night was asked about is not known.
+  const [unlucky, torn] = [all.filter((w) => w.p && w.better > 0 && !isTorn(w) && lasting(w) <= 0).length, all.filter(isTorn).length];
+  const luck = `${unlucky}${harm > 0 ? ' more' : ''} had bad luck`;
+  const others = torn === 0 ? `${luck}.` : `${unlucky > 0 ? `${luck}, and of` : 'Of'} ${torn} nobody can say.`;
+  const none = unlucky + torn === 0;
+  if (harm === 0) return ['None of your habits is known to do harm.', none ? 'Nor did any of them have bad luck.' : others];
+  if (harm === 1) return ['Only one of your habits is known to do harm.', none ? 'None of the others had bad luck.' : others];
   const so = !joint || joint.better === 0 ? 'the same' : `${joint.better > 0 ? 'better' : 'worse'} by ${joint.p ? points(joint.by) : 'a hair'}`;
   return [`Without all that do harm: ${so}.`, joint?.odds ? sayWithout(joint, joint.odds) : 'One night is not much to go by.'];
 }
@@ -201,7 +204,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
         if (most) each.replaceChildren(...book.tried.each.map((x) => h('li', {}, ...linked(sayEachDeed(game, life, x, book, sayPromised(game, x.said, on(x.said))), x.h))));
       }
       // What all of those come to that did harm is known last.
-      if (!count || told || !harmKnown(book) || (book.joint ? isOpen(book.joint.worth) : [...book.worth.values()].filter((w) => lasting(w) > 0).length > 1)) return;
+      if (!count || told || !allWeighed(book) || (book.joint ? isOpen(book.joint.worth) : [...book.worth.values()].filter((w) => lasting(w) > 0).length > 1)) return;
       const worst = costOf(session, book);
       if (worst && !worst.ready) return;
       told = true;

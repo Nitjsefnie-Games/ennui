@@ -51,14 +51,14 @@ export function* oddsBetween(game: Pick<Game, 'pastimes' | 'along'>, seconds: Ti
 
 /** For so many seconds the evening is taken for the same one, as long as no hand does anything in it. */
 const SAME = 600;
-const eves = new WeakMap<Session, Life>();
+const eves = new WeakMap<Session, { life: Life; handed: number }>();
 /** The life as somebody would leave it now: what a night can be expected to come to is asked of this one, and not of the last. */
 export function tonight(game: Game, session: Session): Life {
   const { life } = session;
   const old = eves.get(session);
-  if (old && old.seed === life.seed && life.now >= old.now && life.now - old.now <= SAME && session.handed <= old.now) return old;
+  if (old && old.handed === session.handed && life.now >= old.life.now && life.now - old.life.now <= SAME) return old.life;
   const now = game.step(life, { do: 'leave' });
-  eves.set(session, now);
+  eves.set(session, { life: now, handed: session.handed });
   return now;
 }
 

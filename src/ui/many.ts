@@ -1,21 +1,20 @@
 import { fray, type Game } from '../core/game.ts';
-import { waitsLike } from '../core/habits.ts';
+import { placeOf, waitsLike } from '../core/habits.ts';
 import type { Ctx, Habit, Life, Tick } from '../core/types.ts';
 import { points, sayChangesShort } from './again.ts';
 import { MANY } from './kept.ts';
 import { h } from './dom.ts';
+import { sayExpected } from './odds.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
-import { bookOf, isOpen, lasting, lastingBy, sayOthersToo, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
+import { bookOf, isOpen, isTorn, lasting, lastingBy, sayOthersToo, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
 
 /** So many at most stand out for the harm they did, for having had their first night, and for the good they did. */
 const [HARM, FIRST, GOOD] = [3, 3, 2];
 
 /** Whether the last absence has been lived without each of them, and whatever that said has been tried on a few other nights. */
 export const allWeighed = (book: Book | undefined): book is Book => !!book && book.worth.size > 0 && book.worth.size === book.habits.filter((x) => x.on).length && ![...book.worth.values()].some(isOpen);
-/** The same of those that did harm alone, which is all that a morning speaks of. */
-export const harmKnown = (book: Book): boolean => book.worth.size === book.habits.filter((x) => x.on).length && ![...book.worth.values()].some((w) => w.better > 0 && isOpen(w));
 /** How many of them that is so of by now. */
 export const weighedSoFar = ({ worth }: Book): number => [...worth.values()].filter((w) => !isOpen(w)).length;
 
@@ -50,20 +49,22 @@ export const sayMain = (game: Game, x: Habit, w: Worth): string => sayMuch(game,
 /** What there is to know of one among many. The rest is told when it is opened. */
 export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked, since = false): string =>
   `${sayWithout(since)} ${w ? `${sayMuch(game, x, w)}.${sayOthersToo(w)}` : '….'}${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
+/** What can be expected of a habit that was rewritten since the last absence, once it has been tried on other nights. */
+export const sayTonight = (game: Game, x: Habit, w: Worth): string => (w.odds ? ` ${sayExpected(game, w, w.odds, placeOf(x))}` : '');
 /** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and what it is asked then, and `there` says that it was there. */
 export const sayAnew = (game: Game, x: Habit, now: { worth: Worth; asked: Asked } | undefined, there: boolean): string =>
-  (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}` : 'New. It has not seen a night yet.');
+  (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now ? sayTonight(game, x, now.worth) : ''}${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}` : 'New. It has not seen a night yet.');
 
 /** Counts what is folded away, and says what it did. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], book: Book | undefined, whole = false): string {
   const said = `${name}: ${all.length}${whole ? '' : ' more'}`;
   if (!allWeighed(book)) return `${said}.`;
-  const count = (better: number) => all.filter((x) => { const w = x.on && book.worth.get(x.id); return w && lasting(w) === better; }).length;
-  const [good, harm, same, rest] = [count(-1), count(1), count(0), all.filter((x) => !x.on).length];
-  if (same === all.length) return `${said}, and ${same === 1 ? 'it makes no' : 'none of them makes a'} difference.`;
+  const count = (of: (w: Worth) => boolean) => all.filter((x) => { const w = x.on && book.worth.get(x.id); return w && of(w); }).length;
+  const [good, harm, torn, same, rest] = [count((w) => lasting(w) < 0), count((w) => lasting(w) > 0), count(isTorn), count((w) => lasting(w) === 0 && !isTorn(w)), all.filter((x) => !x.on).length];
+  if (same === all.length) return `${said}, and ${same === 1 ? 'it made no' : 'none of them made a'} difference to speak of.`;
   const some = (n: number, did: string) => (n > 0 ? [`${n} ${did}`] : []);
-  const parts = [...some(good, good === 1 ? 'does some good' : 'do some good'), ...some(harm, harm === 1 ? 'does some harm' : 'do some harm'), ...some(same, same === 1 ? 'makes no difference' : 'make no difference'), ...some(rest, rest === 1 ? 'is resting' : 'are resting')];
-  return `${said}.${parts.length > 0 ? ` ${parts.join(', ')}.` : ''}`;
+  const parts = [...some(good, good === 1 ? 'does some good' : 'do some good'), ...some(harm, harm === 1 ? 'does some harm' : 'do some harm'), ...(torn > 0 ? [`of ${torn} nobody can say`] : []), ...some(same, 'made no difference to speak of'), ...some(rest, rest === 1 ? 'is resting' : 'are resting')];
+  return `${said}.${parts.length > 0 ? ` ${capital(parts.join(', '))}.` : ''}`;
 }
 
 /** Those that wait for the same thing, each lot in the order in which it is asked, and before them whoever has nobody to share with. */

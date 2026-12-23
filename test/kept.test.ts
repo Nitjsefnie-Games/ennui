@@ -245,8 +245,11 @@ test('of many habits those stand out that did most harm or good, that are worn, 
   expect(theFew(session, but(c), () => false).map((h) => h.id)).toEqual([a, b].map((h) => h.id));
   // While it is not all known, nothing is taken for the most.
   expect(theFew(session, { ...book, worth: new Map([...worth].slice(1)) }, () => false).map((h) => h.id)).toEqual([a, b].map((h) => h.id));
-  expect(sayOthers('Hamlet', [f, g, i, asks], book)).toBe('Hamlet: 4 more. 1 does some good, 1 does some harm, 1 makes no difference, 1 is resting.');
-  expect(sayOthers('Hamlet', all.slice(9, 12), book)).toBe('Hamlet: 3 more, and none of them makes a difference.');
+  expect(sayOthers('Hamlet', [f, g, i, asks], book)).toBe('Hamlet: 4 more. 1 does some good, 1 does some harm, 1 made no difference to speak of, 1 is resting.');
+  expect(sayOthers('Hamlet', all.slice(9, 12), book)).toBe('Hamlet: 3 more, and none of them made a difference to speak of.');
+  // What nobody can say is not told as if it were nothing.
+  const torn = new Map(worth).set(all[9]!.id, { ...worth.get(c.id)!, odds: { better: 0, by: 0, torn: true, changes: [] } });
+  expect(sayOthers('Hamlet', all.slice(9, 12), { ...book, worth: torn })).toBe('Hamlet: 3 more. Of 1 nobody can say, 2 made no difference to speak of.');
   expect(sayOthers('Hamlet', all.slice(9, 12), undefined)).toBe('Hamlet: 3 more.');
 });
 

@@ -310,9 +310,14 @@ test('of those that do harm it is told what comes of leaving them all out, and o
   const joint = { better: -1 as const, by: -280, p: 'ember' };
   expect(sayHarm([of(-1, -1), of(1, 1), of(1, 1), of(1, 0)], { ...joint, odds: { better: -1, by: -270, changes: [] } })).toEqual(['Without all that do harm: worse by 28.', 'So do most nights.']);
   expect(sayHarm([of(1, 1), of(1, 1)], { better: 0, by: 0 })).toEqual(['Without all that do harm: the same.', 'One night is not much to go by.']);
-  expect(sayHarm([of(-1, -1), of(1, 1), of(1, 0), of(1, -1)])).toEqual(['Only one of your habits does harm.', '2 others had nothing but bad luck.']);
-  expect(sayHarm([of(1, 0)])).toEqual(['None of your habits does harm.', 'One had nothing but bad luck.']);
-  expect(sayHarm([of(0, 0)])).toEqual(['None of your habits does harm.', 'Nor did any of them have bad luck.']);
+  const torn = { ...of(1, 0), odds: { ...of(1, 0).odds, torn: true as const } };
+  expect(sayHarm([of(-1, -1), of(1, 1), of(1, 0), of(1, -1)])).toEqual(['Only one of your habits is known to do harm.', '2 more had bad luck.']);
+  expect(sayHarm([of(1, 0)])).toEqual(['None of your habits is known to do harm.', '1 had bad luck.']);
+  expect(sayHarm([of(0, 0)])).toEqual(['None of your habits is known to do harm.', 'Nor did any of them have bad luck.']);
+  // Of what nobody can say nobody says that it was bad luck.
+  expect(sayHarm([of(1, 0), torn, torn])).toEqual(['None of your habits is known to do harm.', '1 had bad luck, and of 2 nobody can say.']);
+  expect(sayHarm([of(1, 1), torn])).toEqual(['Only one of your habits is known to do harm.', 'Of 1 nobody can say.']);
+  expect(sayHarm([of(1, 1)])[1]).toBe('None of the others had bad luck.');
 });
 
 test('what was promised of several changes is their sum, where each was tried in the same way', () => {

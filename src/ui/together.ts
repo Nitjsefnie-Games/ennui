@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { sayBoth } from './family.ts';
 import type { Session } from './session.ts';
 import { nameIn } from './words.ts';
-import { lasting, lastingBy, sayHow, sayOthersToo, weighAll, type Book, type Worth } from './worth.ts';
+import { isTorn, lasting, lastingBy, sayHow, sayOthersToo, weighAll, type Book, type Worth } from './worth.ts';
 
 /** Which habits are left out of the last absence together, for as long as it is the last. */
 const marked = new WeakMap<Life, Set<number>>();
@@ -36,7 +36,7 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
 }
 
 /** What all of them together come to that did harm one by one, where they are missed or matter to nobody. */
-export function sayJoint(game: Game, { joint }: { joint?: Omit<NonNullable<Book['joint']>, 'of'> | undefined }): string {
+export function sayJoint(game: Game, { joint }: Pick<Book, 'joint'>): string {
   // Where most nights say something else of it than the last one, that one is no riddle.
   if (!joint || joint.worth.better > 0 || (joint.worth.odds && joint.worth.odds.better !== joint.worth.better)) return '';
   const { n, worth: { better, by, p, changes } } = joint;
@@ -147,12 +147,17 @@ export function together(game: Game, session: Session, own: string, back: () => 
     }
     const places = now.map((id) => placeOf(all.find((x) => x.id === id)!));
     const most = places.reduce((a, b) => (places.filter((p) => p === b).length > places.filter((p) => p === a).length ? b : a));
+    /** It goes better in one thing for it and worse in another. */
+    let torn = false;
     twice.live({
       habits: left.habits.filter((x) => !chosen.has(x.id)), p: most, was: book?.was, since: [life.habits, life.habits.filter((x) => !chosen.has(x.id))], names: ['as it was', `without ${them(now.length)}`],
-      says: (was, night) => sayTogether(game, life, was, night, now, book?.worth ?? new Map(), most),
+      says: (was, night) => {
+        torn = sides(was, night).torn > 0;
+        return sayTogether(game, life, was, night, now, book?.worth ?? new Map(), most);
+      },
       // Nothing is held out to be pressed for the luck of one night.
       last: (odds) => {
-        light(odds?.better ?? 0);
+        light(torn ? 0 : odds?.better ?? 0);
         busy = false;
         weigh();
       },
@@ -160,9 +165,11 @@ export function together(game: Game, session: Session, own: string, back: () => 
   }
 
   /** They stay where they are while more becomes known, so that none moves away from under a finger. */
-  const kinds: [string, number | undefined][] = [['It goes better without each of these', 1], ['It comes to the same without each of these', 0], ['It goes worse without each of these', -1], ['Still to be gone through', undefined]];
+  /** A number that is none stands for those of which nobody knows. */
+  const kindOf = (id: number) => { const w = book?.worth.get(id); return w && isTorn(w) ? NaN : better(id); };
+  const kinds: [string, number | undefined][] = [['It goes better without each of these', 1], ['Nobody can say what comes of leaving these out', NaN], ['It makes no difference to speak of without each of these', 0], ['It goes worse without each of these', -1], ['Still to be gone through', undefined]];
   const lists = kinds.flatMap(([title, kind]) => {
-    const mine = all.filter((x) => better(x.id) === kind).sort((a, b) => much(b.id) - much(a.id));
+    const mine = all.filter((x) => Object.is(kindOf(x.id), kind)).sort((a, b) => much(b.id) - much(a.id));
     return mine.length === 0 ? [] : [h('h3', {}, title), ...mine.map((x) => {
       const line = h('small', {});
       const el = h('button', { class: 'pick', 'aria-pressed': 'false', onclick: () => {

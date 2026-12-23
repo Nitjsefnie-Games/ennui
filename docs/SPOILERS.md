@@ -537,7 +537,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     night best. The number beside the strips is lit only when they agree. The chances of the coming night itself are never tried.
   - *How well it foresees,* over 550 changes in 109 evenings of 55 lives: the sign of what came was right in 74 of 100, and the opposite in 8. With the last night alone it was 41 and 16.
     For three in ten it says that it does not know. Six nights foresee no better than four.
-  - *Whatever was luck is neither good nor bad.* It is not counted, does not stand out, and is not among those that are offered to be laid to rest.
+  - *Whatever was luck is neither good nor bad.* It is not counted, does not stand out, and is not among those that are offered to be laid to rest. What nobody can say is told apart from what makes no difference.
 - **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says
   of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread
   down the side marks those that do good and those that do harm on most nights, and the worst few are named at the top. Of one that has been rewritten
@@ -550,7 +550,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - *Several changes.* What had been promised of all of them together and what they came to is said first, then the name of the one that mattered most. One press says of each what it had promised, what came of it, and whether that was luck. Of a single one the verdict itself opens, where there is more to say than that.
   - *The kept night* follows in one line: whether all that the player has now beats it. That is about every change since, and begins with “All in all”. What it says of a single change is told behind that change, in one sentence, and only where it is something else than most nights say.
   - *The old one being gone.* What a rewritten habit does by itself is told from what comes of the old one not being there any more: “By itself it does harm by 5, but the old one did more.”
-  - *Those that do harm* on most nights are told of together: what the night would have come to without all of them, and whether that was luck. Where there is one or none, it is said how many others had nothing but bad luck.
+  - *Those that do harm* on most nights are told of together: what the night would have come to without all of them, and whether that was luck. Where there is one or none, it is said how many had bad luck, and of how many nobody can say.
   - *Where it would have gone better without them* that line leads to the page where several are left out, with those marked. They are laid to rest there by the player, or not at all.
   - *The one that costs the most* on most nights is named, whether or not anything was told of it, and its name leads to its cards. It is never one that was changed just before: that has its verdict at the top.
   - *What a place has none of,* such as grain, is told once when it is new, and again when it is worse or after three days. It is so at that moment, for whoever goes and looks.
@@ -561,7 +561,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   one line, up for the good it does on most nights and down for the harm, so that one look says how many matter. Below it stand the few that somebody comes to
   look for, in this order: whoever wants an answer, the three that do most harm, whatever was changed since, those that had their first
   night like this, the most worn, and the two that do most good. All others are folded up in one line for each place, which counts them and says what they
-  did: “Hamlet: 9 more, and none of them makes a difference.” In there those that wait for
+  did: “Hamlet: 9 more, and none of them made a difference to speak of.” In there those that wait for
   the same thing stand together under its name, in the order in which they are asked. Each line says how often it has acted and when that last went well, and one thing about what it was worth, and the rest is told by whoever is opened. Before anybody has
   been away nothing is known of any of them, and the place that the player comes from is laid out. Where a rule of the life has each nudge the one
   below it, all of a place stay together in their order, and those that stand out are only named.
