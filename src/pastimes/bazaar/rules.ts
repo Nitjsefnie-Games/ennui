@@ -1251,7 +1251,7 @@ export const bazaar: Pastime<Bazaar> = {
     idle: { say: 'the other card has nothing to do' },
     wakeful: { say: 'someone cannot sleep', quiet: true },
     mumbles: { say: 'someone talks in their sleep', quiet: true },
-    sale: { say: 'there are three stools', once: true, quiet: true },
+    sale: { say: 'there are three stools', once: true, quiet: true, shows: ['sale-won', 'sale-lost'] },
   },
 
   senses: {
