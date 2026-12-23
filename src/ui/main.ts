@@ -2,7 +2,7 @@ import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
-import { isOver } from '../core/lives.ts';
+import { isDone, isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
@@ -18,6 +18,7 @@ import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { family } from './family.ts';
 import { choosing } from './forget.ts';
+import { wondersAt } from './left.ts';
 import { keepIt, keptNight } from './kept.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
@@ -144,6 +145,23 @@ function show(id: string) {
   drawn = '';
 }
 
+/** Whoever presses the name of the page they are on wants to know what is still open there. */
+function askName(id: string) {
+  const text = pages[id]!.left?.(session.life);
+  if (!text) return;
+  session.saying('names');
+  voice.replaceChildren();
+  aloud(text, 1200 + text.length * 35);
+}
+/** That the name answers is said once, when nothing else is being said. */
+function tellNames() {
+  const tab = tabs.querySelector('.answers');
+  if (!tab || session.said.names || sheet.open || session.away > 0 || waiting.length > 0 || performance.now() < quiet || !wondersAt(session.life, shown)) return;
+  session.saying('names');
+  const text = `“${game.pastimes.get(shown)!.name}”, up there, is a name that answers. Whoever presses it while they are here hears what is still open.`;
+  aloud(text, 5000 + text.length * 35);
+}
+
 function doDeed(p: string, key: string, args: Record<string, string>) {
   session.catchUp();
   const { ennui } = session.life;
@@ -202,6 +220,7 @@ function refresh() {
   }
   if (!mine.isOpen(shown)) show(latest);
   speak();
+  tellNames();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
   const doable = pages[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
@@ -230,12 +249,16 @@ function refresh() {
   habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
   if (tabs.dataset.open !== doors.join(' ')) {
     tabs.dataset.open = doors.join(' ');
-    tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else { show(id); refresh(); } } }, game.pastimes.get(id)!.name)) : []));
+    tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else if (id === shown) askName(id); else { show(id); refresh(); } } }, game.pastimes.get(id)!.name, h('span', { class: 'unseen' }))) : []));
   }
   for (const tab of tabs.querySelectorAll<HTMLElement>('button')) {
     if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
     tab.classList.toggle('leans', mine.leans(tab.dataset.p!));
+    const answers = tab.dataset.p === shown && !!pages[shown]!.left;
+    tab.classList.toggle('answers', answers);
+    tab.classList.toggle('unfinished', answers && !isDone(life, shown));
+    tab.querySelector('.unseen')!.textContent = answers ? ', press it to hear what is still open here' : '';
   }
   const now = new Set(rows.map((r) => `${shown}.${r.key}`));
   for (const [id, { el }] of deeds) if (!now.has(id)) {

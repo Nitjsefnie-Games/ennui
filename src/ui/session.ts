@@ -34,6 +34,8 @@ export class Session {
   /** Whether that was a long one that made no ennui, for as long as nobody has been told that it does not. */
   unbored = false;
   #told = false;
+  /** How often the player has been told of something that is said only once or twice, in whichever life. */
+  said: Readonly<Record<string, number>> = {};
   /** The page that is on the screen. */
   page = '';
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
@@ -72,6 +74,7 @@ export class Session {
     this.laid = save.laid ?? [];
     this.ended = save.ended;
     this.#told = save.unbored === true;
+    this.said = save.said ?? {};
     this.wall = save.wall || Date.now();
     this.catchUp();
   }
@@ -171,6 +174,11 @@ export class Session {
     [this.unbored, this.#told] = [false, true];
   }
 
+  /** The player has been told of this once more. */
+  saying(what: string): void {
+    this.said = { ...this.said, [what]: (this.said[what] ?? 0) + 1 };
+  }
+
   /** The last absence, for as long as the life it began with is kept. */
   night(): Story | undefined {
     return this.left && this.life.past.find((s) => s.from === this.left!.now && s.to > s.from);
@@ -199,6 +207,7 @@ export class Session {
     if (this.laid.length > 0) save.laid = this.laid;
     if (this.ended) save.ended = this.ended;
     if (this.#told) save.unbored = true;
+    if (Object.keys(this.said).length > 0) save.said = this.said;
     return write(save);
   }
 
@@ -220,6 +229,7 @@ export class Session {
     this.laid = [];
     this.ended = undefined;
     this.#told = false;
+    this.said = {};
     this.wall = Date.now();
     this.keep();
   }

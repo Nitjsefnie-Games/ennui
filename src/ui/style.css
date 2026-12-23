@@ -38,6 +38,8 @@ header .ear[aria-pressed='true'] .struck, header .ear[aria-pressed='false'] .hea
 header .fresh { position: relative; color: var(--light); }
 header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--light); }
 .tabs { margin-right: auto; display: flex; }
+/* Dotted, as whatever else tells more when it is pressed: something is still open on the page they are on. */
+#game .tabs .unfinished { text-decoration: underline dotted 1.5px; text-underline-offset: 0.3em; }
 @media (max-width: 40rem) {
   header { gap: 0; padding: 4px 6px; }
   header button, .mood { font-size: 0.8rem; padding-inline: 0.36em; white-space: nowrap; }

@@ -20,5 +20,10 @@ export interface View {
   ownControls?: boolean;
   /** One plain sentence for people who cannot see the picture. */
   describe(life: Life): string;
+  /**
+   * One sentence for whoever asks what is still open here: that something is, in the voice of the place, and never how it is done. It names
+   * only what this player has met. Once the place is finished it says that nothing waits there. Without it the name of the page does not answer.
+   */
+  left?(life: Life): string;
   mount(stage: HTMLElement, host: Host): Instance;
 }
