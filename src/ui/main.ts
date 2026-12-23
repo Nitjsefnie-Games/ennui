@@ -479,7 +479,7 @@ function showHurdle(x: Habit) {
       h('button', { onclick: () => sheet.close() }, 'Leave it as it is'))));
 }
 
-/** One that did harm: what it did, how the night would have been without it, and what can be done about that. */
+/** One that something is to be done about: what that is, its cards, what was asked of it in the last night, and the keys for it. */
 function showVerdict(x: Habit, back: () => void) {
   const { life } = session;
   const v = verdictOf(game, session, x);
@@ -771,9 +771,9 @@ function showThanks() {
   inFrames(judgeAll(game, session, tell, shown), () => [...lines.values()].some((x) => x.isConnected));
 }
 
-function showTogether(back: () => void = showHabits, harm = false) {
+function showTogether(back: () => void = showHabits) {
   session.knows('several');
-  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }, harm));
+  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }));
 }
 
 /**

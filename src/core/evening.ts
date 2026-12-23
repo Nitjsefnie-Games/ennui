@@ -120,12 +120,6 @@ const absences = ({ past }: Pick<Life, 'past'>): Story[] => past.filter((_, i) =
 const isNight = (seconds: number, last: readonly Story[]): boolean =>
   seconds >= Math.max(SHORT, Math.min(LONG, Math.max(0, ...last.slice(-FEW).map((x) => x.to - x.from)) / 4));
 export const isNightNow = (life: Pick<Life, 'past'>, seconds: number): boolean => isNight(seconds, absences(life));
-/** Whether that is what the last absence was. */
-export function wasNight(life: Pick<Life, 'past'>): boolean {
-  const all = absences(life);
-  const last = all.at(-1);
-  return !!last && isNight(last.to - last.from, all.slice(0, -1));
-}
 /** The last absence that was one, whatever short breaks came after it. */
 export function lastNight(life: Pick<Life, 'past'>): Story | undefined {
   const all = absences(life);

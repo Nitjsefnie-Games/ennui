@@ -99,7 +99,7 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   whole(tryCures(game, session, [{ draft, tell: (odds, what) => heard.push(sayCure('“X”', odds, what)), other: () => {} }]));
   expect(heard).toHaveLength(1);
   expect(sayCure('“X”', { better: 1, by: 40 })).toBe('“X”: most nights go better for it, by about 4.');
-  expect(sayCure('“X”', { better: -1, by: -40 })).toMatch(/^“X” comes to mind, and does harm on most nights, by about 4\./);
+  expect(sayCure('“X”', { better: -1, by: -40 })).toBe('“X” comes to mind, and does no good. You think of something else.');
   expect(sayCure('“X”', { better: 0, by: 0 })).toBe('“X”: it changes little.');
   expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('“X”: nights go either way for it.');
   expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('“X”: it changes little else. Births: 4 a night, and not 2.');

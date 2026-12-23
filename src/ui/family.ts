@@ -55,7 +55,7 @@ export function telling(session: Session, book: Book): Rival[] {
 }
 
 /** What most nights are its way, which is all that there is to decide by. */
-export function sayWay(game: Game, { better, by, torn, changes }: Odds, own?: string): string {
+export function sayItsWay(game: Game, { better, by, torn, changes }: Odds, own?: string): string {
   if (torn) return 'Its way is better on some nights and worse on others.';
   if (better === 0) return 'Its way most nights come to the same.';
   const [why] = sayFor(game, changes, better, own);
@@ -92,7 +92,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
       : way ? `“${mine}” did as you had written. Its child lay awake beside it, and went through all of it its own way.`
         : `It has a child, “${theirs}”, that would do it another way. ${tried ? 'The last time you were gone it would have come to the same.' : wasThere(session, r.h) && session.night() ? 'It lay awake while you were gone, and is still at it.' : 'It is not allowed to touch anything, and gets to try the next time you are gone.'}`),
     way ? twoStrips(way.worth, ways, card) : card,
-    way && h('p', {}, sayWay(game, way.worth.odds!, placeOf(r.h))),
+    way && h('p', {}, sayItsWay(game, way.worth.odds!, placeOf(r.h))),
     h('div', { class: 'row' }, ...(r.parent
       ? [h('button', { class: lit(1), disabled: !offered('home'), onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
       : [h('button', { class: lit(1), disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),

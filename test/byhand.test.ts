@@ -12,7 +12,7 @@ import { twists } from '../src/twists/index.ts';
 import type { Odds } from '../src/core/odds.ts';
 import { sayMostly, sayThatNight } from '../src/ui/byhand.ts';
 import { Session } from '../src/ui/session.ts';
-import { goThrough, type Book, type Worth } from '../src/ui/worth.ts';
+import { goThrough, type Book, type OtherNight } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -147,7 +147,7 @@ test('an evening is remembered by the save, by hand and by place, and a night en
 
 test('what came of it is said as most nights have it, and the last one has no number beside that', () => {
   const changes = [{ p: 'skirmish', key: 'held', by: 190, gone: false }];
-  const one = (odds: Odds, better: -1 | 0 | 1 = -1, over = false) => ({ p: 'skirmish', worth: { better, odds } as Worth, over });
+  const one = (odds: Odds, better: -1 | 0 | 1 = -1, over = false) => ({ p: 'skirmish', worth: { better, odds } as OtherNight, over });
   const most = one({ better: 1, by: 190, changes });
   expect(sayMostly(most)).toBe('For that most nights are better by 19.');
   expect(sayMostly(most, 'Skirmish')).toBe('Skirmish: most nights are better by 19.');

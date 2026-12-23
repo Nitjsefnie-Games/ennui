@@ -57,14 +57,14 @@ test('on a first evening a number is said only of what stands out', () => {
 });
 
 test('a word is held against the one that somebody had, by what most nights say of the two', () => {
-  const odds = (by: number, torn = false) => ({ better: Math.sign(by) as 1, by, changes: [], ...(torn && { torn: true as const }) });
-  expect(sayBefore(odds(50), odds(30), odds(20))).toBe('That is better than you had it (+3).');
-  expect(sayBefore(odds(50), odds(-70), odds(120))).toBe('That is better than you had it (−7).');
-  expect(sayBefore(odds(10), odds(30), odds(-20))).toBe('That is worse than you had it (+3).');
+  const change = (by: number, torn = false) => ({ better: Math.sign(by) as 1, by, changes: [], ...(torn && { torn: true as const }) });
+  expect(sayBefore(change(20), '+3')).toBe('That is better than you had it (+3).');
+  expect(sayBefore(change(-20), '+3')).toBe('That is worse than you had it (+3).');
   // A little more is no reason to change a word.
-  expect(sayBefore(odds(40), odds(30), odds(0))).toBe('That comes to the same as you had it (+3).');
-  expect(sayBefore(odds(40), odds(30), odds(0, true))).toBe('Some nights are better than as you had it (+3), and some worse.');
-  expect(sayBefore(odds(0), odds(0), odds(0))).toBe('');
+  expect(sayBefore(change(0), '+3')).toBe('That comes to the same as you had it (+3).');
+  expect(sayBefore(change(0, true), '+3')).toBe('Some nights are better than as you had it (+3), and some worse.');
+  // One that has no number in the list has none here.
+  expect(sayBefore(change(120), '')).toBe('That is better than you had it.');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {

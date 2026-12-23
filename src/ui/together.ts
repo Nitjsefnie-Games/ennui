@@ -49,9 +49,9 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
 
 /**
  * The page of habits while several of them are left out of the nights to come: a press marks one, another press unmarks it, and what comes of leaving out
- * all of them stays in sight below. With `harm` it begins with all that are better left to rest, whatever was marked before.
+ * all of them stays in sight below. It begins with all that are better left to rest, where nothing has been marked before.
  */
-export function together(game: Game, session: Session, own: string, back: () => void, harm = false): HTMLElement {
+export function together(game: Game, session: Session, own: string, back: () => void): HTMLElement {
   const { life } = session;
   const all = spared(session);
   const rows = new Map<number, { el: HTMLButtonElement; line: HTMLElement; much: HTMLElement }>();
@@ -73,7 +73,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const chosen = marked.get(session) ?? new Set<number>();
   marked.set(session, chosen);
   /** Whether what is marked is still what somebody finds here, and not what they have marked. */
-  let asFound = harm || chosen.size === 0;
+  let asFound = chosen.size === 0;
   const ids = () => all.filter((x) => chosen.has(x.id)).map((x) => x.id);
 
   const those = h('button', { onclick: () => choose(resting()) });

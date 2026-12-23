@@ -7,7 +7,7 @@ import { points } from './again.ts';
 import { h } from './dom.ts';
 import { lateDoor, lateFold, lateLine } from './late.ts';
 import type { Session } from './session.ts';
-import { allJudged, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { allJudged, numberOf, sayVerdict, toDo, verdictOf } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 import type { Book } from './worth.ts';
 
@@ -123,7 +123,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       const mine = names.flatMap(({ id }) => life.habits.filter((x) => x.id === id && x.on)).sort((a, b) => Number(b.id === last) - Number(a.id === last));
       each.replaceChildren(...mine.map((x) => verdict(x, edit)));
       door?.opens(mine.length > 0);
-      const all = life.habits.filter((x) => { const word = verdictOf(game, session, x)?.word; return word === 'rest' || word === 'change'; });
+      const all = toDo(life.habits, (x) => verdictOf(game, session, x));
       const [first] = all;
       if (!first) return line.tell('All of your habits can stay as they are.', false);
       rest.replaceChildren(...all.map((x) => verdict(x, see)));
