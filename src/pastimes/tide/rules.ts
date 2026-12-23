@@ -1025,6 +1025,13 @@ function leans(s: Tide, ctx: Ctx) {
 
 function moment(s: Tide, ctx: Ctx) {
   settle(s, 2);
+  // A habit that has just been written hears of what was so before it was there.
+  if (ctx.written >= Math.max(0, ctx.now - 1)) {
+    if (s.glint !== '') ctx.signal('glint', `c${s.lies}`);
+    if (s.choked) ctx.signal('choked', `c${bar(s)}`);
+    if (s.drawn) ctx.signal('sign', `c${11 * W + 1 + 2 * s.signs}`);
+    if (s.march && !s.march.walks && s.march.at >= 0) ctx.signal('ready', `c${s.march.at}`);
+  }
   const phase = s.t % TIDE;
   if (s.t % 4 === 0) {
     carve(s);

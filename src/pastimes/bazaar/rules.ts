@@ -933,6 +933,14 @@ export const bazaar: Pastime<Bazaar> = {
     if (away && ++s.alone === CARAVAN && s.caravan.length === 0 && done(s, 'cow')) caravan(s, ctx);
     leaving(s, ctx);
     mischief(s, ctx);
+    // A habit that has just been written hears of those who were there before it.
+    if (ctx.written >= Math.max(0, ctx.now - (ctx.folded ? FOLDED : BEAT))) {
+      s.asked = '';
+      for (const x of s.sitters) {
+        x.ready = false;
+        ctx.signal('sits', `s${x.id}`);
+      }
+    }
     if (done(s, 'orders')) {
       const deaths = ctx.world('deaths', 0);
       if (deaths > s.deaths && s.n % 40 === 0 && s.fads === 0) {
