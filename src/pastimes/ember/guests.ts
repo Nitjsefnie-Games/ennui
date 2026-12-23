@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
-import { disturbed, flame, longest, startle } from './kinds.ts';
+import { disturbed, flame, longest, startle, WAYS as BURNING } from './kinds.ts';
 import type { Ember } from './rules.ts';
 import { byThis, notes, tell } from './tongue.ts';
 import { from, has, hears, is, type Telling, when } from '../tongue.ts';
@@ -56,8 +56,9 @@ const FLARE = 20;
 const LEFT = 80;
 /** What it takes with it in a beat when nobody does anything about it. */
 export const STEALS = 25;
-/** Where a wick ends that has lost its burnt end. */
-const NEAT = 450;
+/** From this length on a wick burns better without its burnt end, and where it ends then. */
+const BURNT = 800;
+const NEAT = 500;
 /** So tall a flame makes a large dog. The so-manieth running is seen through. */
 export const TALL = 600;
 export const SEEN_THROUGH = 6;
@@ -100,7 +101,7 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
     g.next = ctx.looked ? 4 : PAUSE;
     return undefined;
   }
-  // That somebody has come is news for whoever is there. What came of it is counted in any case.
+  // That somebody has come is news for whoever is there, and nothing to be counted in the morning.
   if (hears(ctx)) tell(s, ctx, who, 5, undefined, { ...around(s), last: g.ends[who] ?? '' });
   g.who = who;
   g.left = STAYS;
@@ -140,11 +141,11 @@ function done(s: Ember, ctx: Ctx, how: string) {
 /** Nobody has done anything about it. */
 function unanswered(s: Ember, ctx: Ctx): string | undefined {
   const { who } = s.guests;
-  const so = notes(ctx) ? around(s) : undefined;
+  const so = notes(s, ctx) ? around(s) : undefined;
   done(s, ctx, 'let');
   if (who === 'moth') {
-    // In an empty room it does no harm: nobody could have seen it coming.
-    if (hears(ctx) && flame(s) < SMALL) return 'singed';
+    // With nobody looking it does no harm: they could not have seen it coming.
+    if (ctx.looked && flame(s) < SMALL) return 'singed';
     s.wick = Math.min(1000, s.wick + 150);
     if (so) tell(s, ctx, 'soot', 3, 'moth', so);
   } else if (who === 'thief') { if (so) tell(s, ctx, 'stolen', 3, 'thief', so); }
@@ -168,11 +169,12 @@ type Way = { value: string; say: string; act(s: Ember, ctx: Ctx, out: (how: stri
 const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
   moth: [
     { value: 'catch', say: 'catch', act(s, ctx, out) {
-      const so = notes(ctx) ? around(s) : undefined;
+      const so = notes(s, ctx) ? around(s) : undefined;
       [s.shield, s.stale, s.guests.busy] = [0, 0, AWAY];
       // Whoever opens the door to a draught lets it in.
       if (s.coming > 0) {
         s.coming = 0;
+        s.guests.ends.moth = 'doorway';
         return out('doorway'), false;
       }
       s.guests.held = CRACK;
@@ -180,7 +182,7 @@ const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
       return true;
     } },
     { value: 'wave', say: 'wave away', act(s, ctx) {
-      const so = notes(ctx) ? around(s) : undefined;
+      const so = notes(s, ctx) ? around(s) : undefined;
       s.shield = ROUND;
       // It goes with whatever was on its way.
       s.coming = 0;
@@ -191,15 +193,16 @@ const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
   ],
   thief: [
     { value: 'pick', say: 'pick out', act(s, ctx) {
-      const so = { ...(notes(ctx) && around(s)), ...(longest(s) > NEAT && { cut: 1 }) };
-      disturbed(s);
       // A thick wick that is shorter than what has melted goes under.
-      if (s.pool < NEAT - 50) for (const x of s.two ? [s, s.two] : [s]) x.wick = Math.min(x.wick, NEAT);
+      const cut = longest(s) >= Math.max(BURNT, BURNING[s.kind].long) && s.pool < NEAT - 50;
+      const so = notes(s, ctx) ? { ...around(s), ...(cut && { cut: 1 }) } : undefined;
+      disturbed(s);
+      if (cut) for (const x of s.two ? [s, s.two] : [s]) x.wick = Math.min(x.wick, NEAT);
       tell(s, ctx, 'picked', 6, undefined, so);
       return true;
     } },
     { value: 'join', say: 'make room at the wick for', act(s, ctx, out) {
-      const so = notes(ctx) ? around(s) : undefined;
+      const so = notes(s, ctx) ? around(s) : undefined;
       disturbed(s);
       const poor = s.wax < ENOUGH;
       const low = s.wax >= 300;
@@ -217,7 +220,7 @@ const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
       const g = s.guests;
       const small = flame(s) < TALL;
       g.dogs += 1;
-      const so = notes(ctx) ? { ...around(s), dogs: g.dogs } : undefined;
+      const so = notes(s, ctx) ? { ...around(s), dogs: g.dogs } : undefined;
       if (small || g.dogs >= SEEN_THROUGH) {
         g.ajar = true;
         if (small) g.ends.fox = 'small';
@@ -229,8 +232,8 @@ const WAYS: Readonly<Record<Guest, readonly Way[]>> = {
       return true;
     } },
     { value: 'dark', say: 'the dark', act(s, ctx) {
-      const so = notes(ctx) ? around(s) : undefined;
-      Object.assign(s.guests, { held: Math.max(s.guests.held, SHUT), dim: NIGHT, dogs: 0 });
+      const so = notes(s, ctx) ? around(s) : undefined;
+      Object.assign(s.guests, { held: Math.max(s.guests.held, SHUT), dim: NIGHT, windows: 0, dogs: 0 });
       tell(s, ctx, 'dusk', 7, undefined, so);
       return true;
     } },
@@ -255,8 +258,8 @@ export const guestDeeds = (out: (s: Ember, ctx: Ctx, how: string) => void): Read
     tires: 2,
     slots: [{ name: 'how', options: (s, forHabit) => (forHabit || s.guests.who === who ? options : []) }],
     called: ({ how }) => { const way = ways.find((x) => x.value === how); return way ? name(way) : ''; },
-    can: (s, { how }) => s.guests.who === who && ways.some((x) => x.value === how),
-    because: () => gone,
+    can: (s, { how }) => s.lit && s.guests.who === who && ways.some((x) => x.value === how),
+    because: (s) => (s.lit ? gone : 'the candle was out'),
     act(s, { how }, ctx) {
       byThis(s, ctx);
       const way = ways.find((x) => x.value === how)!;
@@ -277,6 +280,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'Something soft has flown against your cheek, said nothing, and gone on to the candle.',
     last('let', () => 'Another moth. It has heard about the light from the last one, who had left out how it ended.'),
     last('catch', () => 'This moth has looked at the door first, and at who is sitting in it. Then it has come to the candle all the same.'),
+    last('doorway', () => 'It is the moth from the door. It has come to see whether you have learnt anything.'),
     last('wave', () => 'It is the moth that you have waved away, or one who has been told about you.'),
     has('winter', () => 'A moth, in the middle of winter. Somebody must have kept it in a drawer.'),
     has('two', () => 'The moth flies from the one flame to the other, and cannot make up its mind which of them is the real one.'),
