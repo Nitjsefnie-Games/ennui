@@ -110,7 +110,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   the place, three at the School. Whoever was the last to know several things takes them along in one sentence. This is the reason to automate: somebody is always the last who knows how to make
   candles. Whoever reads the stones on the Hill for eight days works out something that was lost.
   - There is a stone for each thing that is forgotten. Whoever is in hand is said to be going to read a certain one, and the Hill shows all of them: a press chooses another, for them or for whoever is put there next. A card says it as well:
-    *put the youngest at the Hill, to read when winter comes*, which does nothing while nobody has forgotten that.
+    *put the youngest at the Hill, to read when winter comes*, which does nothing while nobody has forgotten that. The list of places has only what is on a stone just then.
   - Where nobody has chosen it is what is most missed: what has stopped the last who went to look for the other light, then what a village needs first, and never what somebody else there is reading. What was said when they were put there holds,
     whatever is forgotten meanwhile.
   - Whoever was told which one reads that and nothing else. The others learn first from whoever beside them has anything to explain. Another stone is begun from the beginning.
