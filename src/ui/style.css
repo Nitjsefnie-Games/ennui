@@ -115,7 +115,7 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 .owned article { border-top: 1px solid var(--edge); padding: 8px 0; }
 .owned label { display: block; margin: 0 0 8px; }
 .owned label span { display: block; color: var(--dim); font-size: 0.9rem; }
-.owned .whole { display: grid; }
+.owned label .whole, .owned label .whole > span { display: grid; color: var(--paper); font-size: 1rem; }
 .owned .whole > span { background: #0f0a06; border-color: var(--edge); border-radius: 8px; padding-left: 0.6em; }
 .owned input, .owned select { width: 100%; min-height: 44px; background: #0f0a06; border: 1px solid var(--edge); border-radius: 8px; padding: 0.4em 0.6em; }
 @media (prefers-reduced-motion: no-preference) {
