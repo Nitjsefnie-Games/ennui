@@ -56,7 +56,7 @@ const PROUD = 3;
 const LATELY = 4;
 /** Days between two petitions, and until nobody's answer is an answer. */
 const PEN = 4;
-const SILENCE = 3;
+export const SILENCE = 3;
 const DIM = 200;
 /** Days between two nights on which that matters: it is a joke for once. */
 const LANTERN = 45;
@@ -78,6 +78,8 @@ export interface Petition {
   seen?: boolean;
   /** A hand has had it back from a habit, so that no habit answers it. */
   yours?: true;
+  /** Somebody has it before them: no habit answers it until they are gone from there. */
+  open?: true;
 }
 /** A petition that a habit has answered before anybody had read it. */
 export interface Answered { petition: Petition; what: string; how: 'granted' | 'refused'; day: number; habit: number }
@@ -555,7 +557,11 @@ function dawn(s: Statute, ctx: Ctx) {
     ctx.tell('remembered', 13);
     scrawl(s, ctx);
   } else if (s.alone === SCRAWL) scrawl(s, ctx);
-  if (s.petition && s.day - s.petition.day >= SILENCE && !theirs(s)) {
+  // Whoever has turned away leaves it to their habits, who hear of it once this day has been told.
+  if (s.petition?.open && !ctx.looked) {
+    const { open: _, ...rest } = s.petition;
+    s.petition = rest;
+  } else if (s.petition && s.day - s.petition.day >= SILENCE && !theirs(s)) {
     const { by, edit } = s.petition;
     if (valid(s, edit)) {
       const what = sayEdit(s, edit);
@@ -1009,6 +1015,8 @@ function may(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add'): boolean {
 /** Somebody may still say what is to stay of a day on its head. */
 export const undecided = (s: Statute): boolean => !!s.last.fest && !s.last.chosen && done(s).length > 0;
 const TAKEN = 'you had taken that into your own hands';
+/** Whether a petition is a hand's to answer: it is being read, or has been had back. */
+const minded = (s: Statute): boolean => !!(s.petition?.open || s.petition?.yours);
 /** A habit answers what nobody has read: that can be read for some days, and had back. */
 function unheard(s: Statute, ctx: Ctx, how: Answered['how']) {
   s.answered = ctx.habit !== 0 && !s.petition!.seen && here(ctx) ? { petition: s.petition!, what: sayEdit(s, s.petition!.edit), how, day: s.day, habit: ctx.habit } : null;
@@ -1161,7 +1169,7 @@ export const statute: Pastime<Statute> = {
   id: 'statute',
   no: 6,
   name: 'Statute',
-  v: 5,
+  v: 6,
   migrations: {
     // A habit keeps the name that it was given, and what one of the words was called meant nothing a week later.
     1: (old, life) => {
@@ -1171,6 +1179,8 @@ export const statute: Pastime<Statute> = {
     2: (old) => ({ ...(old as Statute), keep: noKeep(), how: '', rota: [], off: 0 }),
     3: (old) => ({ ...(old as Statute), ...unspoken() }),
     4: (old) => ({ ...(old as Statute), head: noHead(), customs: [], answered: null }),
+    // Whoever has read it and gone to bed over it has it before them still.
+    5: (old) => { const { petition } = old as Statute; return { ...(old as Statute), petition: petition?.seen && !petition.yours ? { ...petition, open: true } : petition }; },
   },
   later: true,
 
@@ -1377,8 +1387,8 @@ export const statute: Pastime<Statute> = {
     grant: {
       say: 'grant it', answers: 'petition', about: ['effect'], tires: 3,
       // A hand answers what it has read. A habit has a card for that.
-      can: (s, _, ctx) => s.petition !== null && !theirs(s) && valid(s, s.petition.edit) && (ctx.habit !== 0 ? !s.petition.yours : !!s.petition.seen),
-      because: (s) => (s.petition?.yours ? TAKEN : !s.petition ? 'nobody was asking for anything' : theirs(s) ? 'they had stopped asking you' : 'the board had changed, and what they asked for could not be done any more'),
+      can: (s, _, ctx) => s.petition !== null && !theirs(s) && valid(s, s.petition.edit) && (ctx.habit !== 0 ? !minded(s) : !!s.petition.seen),
+      because: (s) => (minded(s) ? TAKEN : !s.petition ? 'nobody was asking for anything' : theirs(s) ? 'they had stopped asking you' : 'the board had changed, and what they asked for could not be done any more'),
       touches: (s) => (s.petition ? written(s, s.petition.edit) : []),
       act(s, _, ctx) {
         const { by, edit } = s.petition!;
@@ -1396,8 +1406,8 @@ export const statute: Pastime<Statute> = {
     },
     refuse: {
       say: 'refuse it', answers: 'petition', about: ['effect'], tires: 3,
-      can: (s, _, ctx) => s.petition !== null && (ctx.habit !== 0 ? !s.petition.yours : !!s.petition.seen),
-      because: (s) => (s.petition?.yours ? TAKEN : 'nobody was asking for anything'),
+      can: (s, _, ctx) => s.petition !== null && (ctx.habit !== 0 ? !minded(s) : !!s.petition.seen),
+      because: (s) => (minded(s) ? TAKEN : 'nobody was asking for anything'),
       act(s, _, ctx) {
         const { by, edit } = s.petition!;
         const { better, worse } = valid(s, edit) ? effect(s, edit) : { better: [], worse: [] };
@@ -1479,7 +1489,7 @@ export const statute: Pastime<Statute> = {
       say: 'read the petition', handOnly: true, light: true,
       can: (s) => waits(s) === 'petition',
       act(s, _, ctx) {
-        s.petition = { ...s.petition!, seen: true, day: s.day };
+        s.petition = { ...s.petition!, seen: true, open: true, day: s.day };
         [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE)];
         return true;
       },
@@ -1526,12 +1536,12 @@ export const statute: Pastime<Statute> = {
       // While nobody looks, a working part of something else keeps its own hours, whatever a habit says.
       // Only a hand ends the day without a law, once it has looked.
       can: (s, _, ctx) => s.day > 0 && s.told === 0 && s.end !== 6 && here(ctx) && (s.last.still ? ctx.habit === 0 && s.end === LOOKED : asleep(ctx) || !waits(s)) && !(ctx.habit !== 0 && undecided(s))
-        && (ctx.habit === 0 || (!asleep(ctx) && ctx.now - s.hand >= BUSY)),
+        && (ctx.habit === 0 || (!asleep(ctx) && ctx.now - s.hand >= BUSY && !s.petition?.open)),
       because(s, _, ctx) {
         const wait = waits(s);
         if (undecided(s)) return 'a line stood on its head, and you had not said what of that was to stay';
         return asleep(ctx) ? 'they kept their own hours by then' : !here(ctx) ? 'you were not there, and it came by itself' : s.last.still || wait === 'still' ? 'a day without a law did not end until you had seen it' : wait ? { petition: 'there was a petition that you had not read', reader: 'somebody at the door was waiting for an answer', line: 'there was a line on the board that you had not read' }[wait]
-          : s.told > 0 ? 'the day was still being told' : s.day === 0 || s.end === 6 ? 'there was no day to end yet' : 'your hand was still at the board';
+          : s.petition?.open ? 'you had not made up your mind about a petition' : s.told > 0 ? 'the day was still being told' : s.day === 0 || s.end === 6 ? 'there was no day to end yet' : 'your hand was still at the board';
       },
       act(s, _, ctx) {
         if (s.last.still) s.end = DONE_WITH;

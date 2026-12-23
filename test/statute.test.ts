@@ -388,6 +388,31 @@ test('a petition that a habit has answered unread can be read, and had back, and
   expect(of(deed(back, 'grant')).laws[0]!.when).toBe('when:night');
 });
 
+test('a petition that somebody has opened is theirs for as long as they look at it, and their habits’ again once they have turned away', () => {
+  const life = pass(tidy(), 1);
+  const petition = { by: 'Oda', edit: { do: 'word', law: 1, kind: 'when', to: 'when:night' }, day: of(life).day } as const;
+  of(life).petition = petition;
+  of(life).can.when = true;
+  const minded = (on: string) => {
+    let now = game.step(deed(life, 'hear'), { do: 'write', habit: { name: 'no', when: { p: 'statute', key: 'petition' }, ifs: [], dos: [{ p: 'statute', key: 'refuse', args: {} }] } });
+    now = game.step(now, { do: 'write', habit: { name: 'on', when: { p: 'statute', key: 'over' }, ifs: [], dos: [{ p: 'statute', key: 'morning', args: {} }] } });
+    let seconds = 0;
+    for (; of(now).petition && seconds < 600; seconds++) now = game.step(now, { do: 'pass', to: now.now + 1, here: true, at: on });
+    return { seconds, how: of(now).asked.at(-1)!.how };
+  };
+  const [stays, goes] = [minded('statute'), minded('')];
+  expect(stays.seconds).toBeGreaterThan(120);
+  expect(stays.how).toBe('granted');
+  expect(goes.seconds).toBeLessThan(stays.seconds);
+  expect(goes.how).toBe('refused');
+});
+
+test('a petition that had been read in an older save is still before whoever read it', () => {
+  const save = JSON.parse(readFileSync(new URL('./saves/v1-pastime-6.json', import.meta.url), 'utf8')) as { life: Life };
+  of(save.life).petition!.seen = true;
+  expect(of(read(JSON.stringify(save), createGame(pastimes, twists, rooms).pastimes).life).petition).toMatchObject({ by: 'Tamsin', seen: true, open: true });
+});
+
 test('a board from before any line stood on its head goes on as it was', () => {
   const whole = createGame(pastimes, twists, rooms);
   const text = readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8');
