@@ -9,7 +9,7 @@ import { duel, rivalOf, rivals } from './family.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
-import { wantsThanks } from '../twists/thanks.ts';
+import { grievance, waiting } from '../twists/thanks.ts';
 import { asleep, spared } from './together.ts';
 import { lostCards, sayIdle } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
@@ -176,6 +176,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       i === 0 && h('button', { onclick: act('past', 'away') }, callers(life).length > 1 ? 'Send them both away' : 'Send it away'),
       cardsHeld(life) + roomFor(life, c.draft) > mind(life) && h('span', { class: 'note' }, 'There is no room for it.'))));
   const old = crowd(life);
+  const sad = waiting(life);
   const astray = life.habits.filter((x) => x.on && athome(life, x) && lostCards(game, life, x).length > 0);
   /** What is known of a habit by now, where it is told. */
   const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; kin: HTMLElement }>();
@@ -267,8 +268,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
       more,
       h('p', { class: 'note' }, habit.on ? `${tell(habit)} ${sayTurn(game, life, habit)}` : 'Resting.'),
-      wantsThanks(life, habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, 'Say thank you'),
-        h('span', { class: 'note' }, 'Until somebody does, it lets two of three things pass.')),
+      sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
+        h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
       before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
         h('span', { class: 'note' }, 'That is how you had written it.')),
       kin,

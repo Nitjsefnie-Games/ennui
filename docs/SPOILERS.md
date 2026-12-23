@@ -461,7 +461,14 @@ own, so that a habit can be written about it.
   habit of, without asking.
 - **Manners.** A habit that has done ten things without being thanked lets two of three calls pass. A hand's thanks last three times
   as long as a habit's. Whoever writes a habit that says thank you finds that nobody thanks it, and that two which thank each other
-  do nothing else; and thanks that always come from the same one are no longer believed. Whoever a hand has thanked three times never asks again.
+  do nothing else; and thanks that always come from the same one are no longer believed.
+  - All who wait are thanked with one press, and what there is to decide is whom to leave out. Thanks to everybody are taken like weather. With one
+    left out the others know that they were meant, and whoever has been thanked like that three times by a hand, or alone when nobody else was
+    waiting, never asks again.
+  - The one left out makes an effort: it does everything for ten more things. Left out again before anybody has thanked it, it is offended,
+    does one thing in five and forgets every kind word. So it has to be another one each time, and to thank one alone is to leave out all the others.
+  - A habit can do the same: *when a habit has not been thanked, if at least 3 wait, thank everybody but whoever was left out longest ago.*
+    Those thanks go on being believed. While it waits for the third, two of them sulk.
 - **The family.** A habit that has been called often enough has a child, which is like it but for one card. The child touches
   nothing. It lies awake during an absence and goes through the whole of it its own way, and what the player has written does the
   work. The story of the absence puts the two ways under each other as strips of light, with the card that makes the difference
