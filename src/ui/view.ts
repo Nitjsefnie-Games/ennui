@@ -1,4 +1,4 @@
-import type { Args, Beside, Life } from '../core/types.ts';
+import type { Args, Beside, HabitDraft, Life } from '../core/types.ts';
 
 /** What a pastime's view may ask of the page around it. */
 export interface Host {
@@ -13,6 +13,8 @@ export interface Host {
   habits(what: string, name: string): HTMLElement | undefined;
   /** Lives beside this one, for a pastime that `asks`. */
   beside(): Beside | undefined;
+  /** Opens the editor with a habit that the pastime has found, for the player to write down or not. */
+  write?(draft: HabitDraft): void;
 }
 
 export interface Instance {

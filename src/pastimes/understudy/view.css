@@ -1,51 +1,83 @@
-/* A rough page. */
+/* The wall next door: striped paper with a small candle on it, index cards on pins, and paler patches where cards used to hang. */
 [data-pastime='understudy'] {
-  --paper: #22252b; --dim: #5d6470; --light: #b3391f; --edge: #b9bdc4; --ground: #e9e7e1;
-  display: flex; flex-direction: column; background: var(--ground); color: var(--paper); font-family: Georgia, 'Times New Roman', serif;
+  --ink: #2a1c36; --cream: #fffaf0; --red: #a92a25; --theirs: #1f4a6b; --stripe: #b9c7ae; --bare: #dbe3cf;
+  --paper: var(--ink); --dim: #4c4a55; --light: var(--red); --edge: rgb(42 28 54 / 0.35);
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='72'%3E%3Cg fill='none' stroke='%238fa386' stroke-width='1.4'%3E%3Cpath d='M14 34v-13h6v13zM17 21v-3M17 17c-3-3 0-6 0-8 0 2 3 5 0 8z'/%3E%3Cpath d='M42 70v-13h6v13zM45 57v-3M45 53c-3-3 0-6 0-8 0 2 3 5 0 8z'/%3E%3C/g%3E%3C/svg%3E");
+  display: flex; flex-direction: column; color: var(--ink); font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  background: var(--motif), repeating-linear-gradient(90deg, #c6d2bb 0 28px, var(--stripe) 28px 56px);
 }
-[data-pastime='understudy'] > header, [data-pastime='understudy'] > .voice, [data-pastime='understudy'] > .bar, [data-pastime='understudy'] > .stage { position: static; }
-[data-pastime='understudy'] > header { order: 0; }
-[data-pastime='understudy'] > .voice { order: 1; flex: none; height: 2.7rem; overflow: hidden; display: flex; flex-direction: column; justify-content: center; text-shadow: none; font-size: 0.86rem; line-height: 1.25; width: min(44rem, 95%); }
+[data-pastime='understudy'] > header, [data-pastime='understudy'] > .voice, [data-pastime='understudy'] > .bar, [data-pastime='understudy'] > .offers, [data-pastime='understudy'] > .stage { position: static; }
+/* A dado rail between the page around it and the wall. */
+[data-pastime='understudy'] > header { order: 0; background: var(--ink); --dim: #c9bfd2; --paper: var(--cream); --light: #ffc46b; border-bottom: 3px solid #d9a441; }
+[data-pastime='understudy'] > header .mood { color: #e6d3a8; }
+[data-pastime='understudy'] > header [aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
+[data-pastime='understudy'] > .voice { order: 1; flex: none; height: 2.9rem; margin: 5px auto 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; text-shadow: none; font-size: 0.9rem; line-height: 1.22; font-style: italic; width: min(44rem, 94%); }
+[data-pastime='understudy'] > .voice.long { font-size: 0.78rem; line-height: 1.18; }
 [data-pastime='understudy'] > .voice p { margin: 0; }
 [data-pastime='understudy'] > .voice p:not(:last-child) { display: none; }
-[data-pastime='understudy'] > .stage { order: 2; flex: 1; min-height: 0; height: auto; width: 100%; max-width: 46rem; margin: 0 auto; padding: 0 8px; }
-[data-pastime='understudy'] > .bar { order: 3; flex: none; padding: 0 8px 4px; min-height: 0; }
-[data-pastime='understudy'] button { background: #f6f4ef; color: var(--paper); border-color: var(--edge); border-radius: 4px; }
-[data-pastime='understudy'] > header button { background: none; border-color: transparent; }
-[data-pastime='understudy'] > header [aria-current] { text-decoration: underline; }
+[data-pastime='understudy'] > .stage { order: 2; flex: 1; min-height: 0; height: auto; width: 100%; max-width: 46rem; margin: 0 auto; padding: 5px 8px 0; }
+[data-pastime='understudy'] > .bar { order: 5; flex: none; padding: 0 8px 4px; min-height: 0; }
+[data-pastime='understudy'] > .offers button, [data-pastime='understudy'] > .bar button { background: var(--cream); color: var(--ink); border-color: var(--edge); border-radius: 3px; }
+/* Whoever is writing a card needs the room, and nothing moves under their hands. */
+[data-pastime='understudy']:has(.nextdoor[data-is='writing'], .nextdoor[data-is='home']) > :is(.voice, .offers, .bar) { display: none; }
 
-.nextdoor { height: 100%; display: flex; flex-direction: column; gap: 5px; padding-bottom: 4px; }
+.nextdoor { height: 100%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.nextdoor p { margin: 0; }
+.nextdoor button { font: inherit; color: var(--ink); background: var(--cream); border: 1px solid var(--edge); border-radius: 3px; }
+.nextdoor button:disabled { opacity: 1; color: rgb(42 28 54 / 0.45); background: rgb(255 250 240 / 0.45); border-style: dashed; }
+.nextdoor button:focus-visible, .nextdoor canvas:focus-visible { outline: 3px solid var(--red); outline-offset: 1px; }
+.nextdoor button[hidden] { display: none; }
+/* What is wanted is a note that has been pushed under the door. */
+.nextdoor .wish { flex: none; align-self: center; max-width: 100%; padding: 4px 10px; background: var(--cream); font-size: 0.86rem; line-height: 1.22; font-weight: 700; text-align: center; text-wrap: balance; box-shadow: 0 1px 3px rgb(42 28 54 / 0.4); transform: rotate(-0.4deg); }
+
 .nextdoor .eves { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
-.nextdoor .eve { flex: 1 1 0; min-height: 0; max-height: 78px; display: flex; flex-direction: column; position: relative; }
-.nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; line-height: 1.25; color: var(--light); }
-.nextdoor .eve b { color: var(--paper); }
-.nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; border: 1px solid var(--edge); background: #fff; }
-.nextdoor .eves.two { flex: none; }
-.nextdoor .eves.two .eve { flex: none; height: 88px; max-height: none; }
-/* Whoever writes a card needs both lists in sight. */
-.nextdoor.editing .count { display: none; }
-.nextdoor.editing .wall { flex: 0 0 auto; display: grid; grid-template-columns: 2fr 1fr; }
-.nextdoor.editing .wall .back { grid-column: 1 / 3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-[data-pastime='understudy']:has(.nextdoor.editing) > .voice, [data-pastime='understudy']:has(.nextdoor.home) > .voice { display: none; }
-.nextdoor .reads { flex: none; font-size: 0.78rem; line-height: 1.25; min-height: 2.5em; text-align: center; margin: 0; }
-.nextdoor .wall { flex: none; display: flex; flex-direction: column; gap: 4px; }
-.nextdoor .wall button { flex: none; min-height: 38px; font-size: 0.82rem; line-height: 1.15; padding: 3px 8px; text-align: left; }
-.nextdoor .wall em { color: var(--light); }
-.nextdoor .wall select { flex: none; min-height: 44px; width: 100%; font: inherit; font-size: 0.92rem; background: #fff; color: var(--paper); border: 1px solid var(--edge); border-radius: 4px; padding: 0 8px; }
-.nextdoor .after { flex: 0 1 auto; min-height: 0; overflow: hidden auto; font-size: 0.9rem; line-height: 1.3; }
-.nextdoor .after p { margin: 0 0 4px; }
-.nextdoor .act { flex: none; min-height: 46px; font-size: 0.95rem; margin-top: auto; }
-.nextdoor .act:not(:disabled) { background: var(--light); color: #fff; }
-.nextdoor .count { flex: none; font-size: 0.75rem; color: var(--dim); text-align: center; }
-.nextdoor .wall small { display: block; font-size: 0.7rem; color: var(--dim); }
-.nextdoor .wall:empty { display: none; }
-.nextdoor .wall [aria-pressed='true'] { border-color: var(--light); }
-.nextdoor .arms { margin: 0; font-size: 0.8rem; }
-.nextdoor .acts { flex: none; display: flex; gap: 6px; margin-top: auto; }
-.nextdoor .acts .act { flex: 1; margin: 0; }
-.nextdoor .leave { font-size: 0.85rem; min-height: 46px; }
-.nextdoor .leave[hidden] { display: none; }
-.nextdoor .cross { position: absolute; right: 0; top: -2px; min-height: 0; height: 100%; min-width: 44px; padding: 0 4px; font-size: 0.72rem; }
-.nextdoor .cross[aria-pressed='true'] { background: var(--light); color: #fff; }
-.nextdoor.home .eves .eve canvas { width: calc(100% - 50px); }
+.nextdoor .eve { flex: 1 1 0; min-height: 0; max-height: 104px; display: flex; flex-direction: column; position: relative; }
+.nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.76rem; line-height: 1.2; color: #8d1f1b; }
+.nextdoor .eve b { color: var(--ink); }
+.nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--ink); }
+.nextdoor .eve.tonight canvas, .nextdoor .eve.mine canvas { box-shadow: 0 0 0 2px var(--ink); }
+.nextdoor[data-is='over'] .eves, .nextdoor[data-is='empty'] .eves { flex: 0 1 220px; }
+/* It gets dark while one looks on. */
+.nextdoor[data-is='over'] .eve.mine canvas, .nextdoor[data-is='empty'] .eve canvas { animation: goes 1.4s linear; }
+@keyframes goes { from { clip-path: inset(-3px 100% -3px -3px); } to { clip-path: inset(-3px); } }
+.nextdoor .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.nextdoor .reads { flex: none; font-size: 0.82rem; line-height: 1.22; min-height: 2.44em; text-align: center; text-wrap: balance; }
 .nextdoor .reads:empty { min-height: 0; }
+
+.nextdoor .papered { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nextdoor .pinned { position: relative; min-height: 46px; padding: 8px 8px 3px; font-size: 0.78rem; line-height: 1.14; text-align: left; background: var(--cream); border: 0; border-radius: 1px; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45); transition: transform 0.15s; }
+.nextdoor .pinned::before { content: ''; position: absolute; top: 2px; left: 50%; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3c96b, #a8701c 70%); box-shadow: 0 1px 1px rgb(42 28 54 / 0.5); }
+.nextdoor .pinned:nth-child(3n + 1) { transform: rotate(-0.6deg); }
+.nextdoor .pinned:nth-child(3n + 2) { transform: rotate(0.5deg); }
+.nextdoor .pinned em { font-style: normal; color: var(--red); }
+/* Theirs hang where the player's did, and are written with another pen. */
+.nextdoor .pinned.theirs { font-style: italic; color: var(--theirs); background: #f3f6ef; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45), 0 0 0 5px var(--bare); }
+.nextdoor .pinned.new { outline: 2px dashed var(--theirs); outline-offset: 3px; }
+.nextdoor .pinned small { font-size: 0.68rem; font-style: normal; color: var(--dim); }
+.nextdoor .pinned.open { font-size: 0.92rem; line-height: 1.22; transform: none; min-height: 0; padding: 9px 10px 6px; }
+.nextdoor .pinned.open mark { background: linear-gradient(transparent 55%, #ffd98a 55%); color: var(--red); }
+.nextdoor .none { min-height: 46px; font-size: 0.86rem; }
+.nextdoor .patch { min-height: 48px; background: var(--motif), var(--bare); box-shadow: inset 0 0 6px rgb(255 255 255 / 0.8); }
+
+.nextdoor .askers, .nextdoor .answers { display: flex; gap: 4px; min-height: 44px; }
+.nextdoor .askers button, .nextdoor .answers button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 0.86rem; }
+.nextdoor .answers.whens button { font-size: 0.75rem; line-height: 1.05; }
+.nextdoor .answers .step { flex: 0 0 48px; font-size: 1.3rem; }
+.nextdoor .answers output { flex: 0 0 5.4em; align-self: center; text-align: center; font-size: 0.88rem; font-weight: 700; }
+.nextdoor [aria-pressed='true'] { background: var(--ink); color: var(--cream); }
+
+.nextdoor .after { flex: 1 1 auto; min-height: 0; overflow: hidden auto; font-size: 0.94rem; line-height: 1.3; }
+.nextdoor[data-is='before'] .after, .nextdoor[data-is='writing'] .after, .nextdoor[data-is='waiting'] .after, .nextdoor .after:empty { display: none; }
+.nextdoor .after p { margin: 0 0 5px; }
+.nextdoor[data-is='before'] .acts, .nextdoor[data-is='waiting'] .acts { display: none; }
+.nextdoor .acts { flex: none; display: flex; gap: 6px; margin-top: auto; }
+.nextdoor .acts button { flex: 1; min-height: 46px; font-size: 0.96rem; }
+.nextdoor .acts .go:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--cream); font-weight: 700; }
+.nextdoor .cross { position: absolute; right: 0; top: 0; height: 100%; width: 52px; min-height: 0; padding: 0; font-size: 0.8rem; }
+.nextdoor[data-is='home'] .eves .eve:not(.tonight, .mine) canvas { width: calc(100% - 58px); }
+@media (min-width: 40.01rem) {
+  .nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered { grid-template-columns: repeat(3, 1fr); }
+  .nextdoor .pinned { font-size: 0.92rem; }
+}
+@media (prefers-reduced-motion: reduce) { .nextdoor canvas { animation: none !important; } }

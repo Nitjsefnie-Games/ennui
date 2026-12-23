@@ -5,13 +5,27 @@ import type { Beside, Habit, HabitDraft, Lived, Plan, Tick, Value } from '../../
 export const SPAN = 1200;
 export const STEP = 10;
 
-/** An evening: which one it is, how long they have looked after the candle until then, and who came. */
+/**
+ * What is wanted of an evening. `dark`: darkness, whenever. `seen`: it goes out while somebody passes, from `at` until `to`. `stay`: it is
+ * dark for as long as somebody sits there. `two`: it is dark for whoever passes at `at`, and burns for whoever passes at `to`.
+ */
+export interface Goal {
+  kind: 'dark' | 'seen' | 'stay' | 'two';
+  at: Tick;
+  to: Tick;
+}
+export const ANY_TIME: Goal = { kind: 'dark', at: 0, to: 0 };
+/** How long it takes somebody to go by. */
+export const PASSING = 60;
+
+/** An evening: which one it is, how long they have looked after the candle until then, who came, and what was wanted of it. */
 export interface Evening {
   /** Counted from the first. */
   n: number;
   seed: number;
   age: Tick;
   sent: Sent[];
+  goal: Goal;
 }
 
 /** A finger on the wall: a habit, and one of its ifs from 1 on, or 0 for what is left of it without them. `-1.0` is the empty nail. */
@@ -43,19 +57,21 @@ const darkness = (night: Lived): number => isDark(night).filter(Boolean).length;
 /** What went out through no fault of a card: whatever was sent put it out, and that is what it came for. */
 const BLAMELESS = ['visited', 'drowned'];
 const OUT = [...BLAMELESS, 'blown', 'snipped', 'smothered', 'starved'];
-const faults = (night: Lived) => night.wrongs.filter((t) => !BLAMELESS.includes(t.kind));
+const goesOut = (night: Lived) => night.wrongs.filter((t) => OUT.includes(t.kind));
+/** When it went out, for however short a time. */
+export const outs = (night: Lived): Tick[] => goesOut(night).map((t) => t.at - night.from);
 
-/** So many looks of darkness more than there would have been are a card's doing. */
-const LONG = 4;
+/** So many looks of darkness more than there would have been are a card's doing: half a minute. */
+const LONG = 3;
 
-/** Whether the second of two hours is no worse than the first, as far as a card can help it. */
+/** Whether nobody would complain about the second of two evenings: it goes out no more often than the first, and is not dark for half a minute longer. */
 export const holds = (without: Lived, night: Lived): boolean =>
-  darkness(night) - darkness(without) < LONG && faults(night).length <= faults(without).length;
+  goesOut(night).length <= goesOut(without).length && darkness(night) - darkness(without) < LONG;
 
 export interface Blame {
   finger: Finger;
   /** Which sentence says it. */
-  why: 'refused' | 'early' | 'full' | 'air' | 'empty' | 'lent' | 'late' | 'nobody' | 'out';
+  why: 'refused' | 'early' | 'full' | 'air' | 'empty' | 'lent' | 'late' | 'nobody' | 'out' | 'drown';
   /** Seconds into the hour. */
   at: Tick;
   /** What the card that refused saw. */
@@ -65,8 +81,8 @@ export interface Blame {
 }
 
 /** Which cards gave way, whatever came first of it first: those behind the longest darkness, or behind its going out at all. */
-export function blame(without: Lived, night: Lived, habits: readonly Card[]): Blame[] {
-  if (holds(without, night)) return [];
+export function blame(without: Lived, night: Lived, habits: readonly Card[], goal = ANY_TIME): Blame[] {
+  if (goal.kind !== 'seen' && holds(without, night)) return [];
   const found: Blame[] = [];
   const add = (b: Blame) => { if (!found.some((x) => x.finger === b.finger)) found.push(b); };
   const habit = (id: number) => habits.find((x) => x.id === id);
@@ -95,10 +111,13 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[]): Bl
     if (n > run.n) run = { from: i, n };
     i += n;
   }
-  if (run.n < LONG) {
-    const fault = faults(night).find((t) => !without.wrongs.some((x) => x.at === t.at && x.kind === t.kind));
+  const more = goesOut(night).filter((t) => !without.wrongs.some((x) => x.at === t.at && OUT.includes(x.kind)));
+  const passed = goal.kind === 'seen' ? more.find((t) => t.at - night.from >= goal.at && t.at - night.from < goal.to) : undefined;
+  if (passed || run.n < LONG) {
+    const fault = passed ?? more[0];
     if (fault) {
       out(fault);
+      if (fault.kind === 'drowned') add({ finger: finger(fault.h, -2), why: 'drown', at: fault.at - night.from });
       add({ finger: finger(fault.h, -1), why: 'out', at: fault.at - night.from });
     }
     return found;
@@ -110,7 +129,8 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[]): Bl
     if (isIf(c.h, c.card)) add(refused(c.h, c.card, c.at));
     else if (c.card > 0 && night.heard!.find((x) => x.key === 'dark' && x.at === c.at)?.saw.lent === 'lent') {
       const why = night.wrongs.findLast((t) => t.at <= c.at);
-      if (why) out(why);
+      if (why?.kind === 'drowned') add({ finger: finger(why.h, -2), why: 'drown', at: why.at - night.from });
+      else if (why) out(why);
       add({ finger: finger(c.h, 0), why: 'lent', at: c.at - night.from });
     } else if (c.card > 0) {
       const low = night.calls.findLast((x) => x.at <= c.at && habit(x.h)?.when.key === 'low');
@@ -122,20 +142,50 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[]): Bl
   return found;
 }
 
-/** When it went out, for however short a time. */
-export const outs = (night: Lived): Tick[] => night.wrongs.filter((t) => OUT.includes(t.kind)).map((t) => t.at - night.from);
-
-/** How many looks longer than otherwise it stayed dark at a stretch. */
-export function darkFor(without: Lived, night: Lived): number {
-  const before = isDark(without);
+/** How many looks it is dark for at a stretch. */
+export function darkest(night: Lived): number {
   let [best, n] = [0, 0];
-  isDark(night).forEach((dark, i) => { best = Math.max(best, (n = dark && !before[i] ? n + 1 : 0)); });
+  for (const dark of isDark(night)) best = Math.max(best, (n = dark ? n + 1 : 0));
   return best;
 }
 /** How much darker the second of two hours is, in seconds. */
 export const darker = (without: Lived, night: Lived): number => Math.max(0, darkness(night) - darkness(without)) * STEP;
-/** So many looks of darkness, and it was worth slipping a card in for. */
+/** So many looks of darkness at a stretch, and it was worth slipping a card in for. */
 export const DARK = 12;
+
+/** What a card changes about an evening: every stretch that is dark only with it, and every time it goes out only with it. */
+export interface Effect {
+  spans: [Tick, Tick][];
+  outs: Tick[];
+}
+export function effect(without: Lived, night: Lived): Effect {
+  const before = isDark(without);
+  const spans: Effect['spans'] = [];
+  isDark(night).forEach((dark, i) => {
+    if (!dark || before[i]) return;
+    const last = spans.at(-1);
+    if (last?.[1] === i * STEP) last[1] += STEP;
+    else spans.push([i * STEP, (i + 1) * STEP]);
+  });
+  const known = outs(without);
+  return { spans, outs: outs(night).filter((t) => !known.includes(t)) };
+}
+export const longest = ({ spans }: Effect): number => Math.max(0, ...spans.map(([a, b]) => (b - a) / STEP));
+
+/** Whether nothing goes out in a stretch of an evening, and nothing is dark. */
+export const burns = (night: Lived, from: Tick, to: Tick): boolean =>
+  !outs(night).some((t) => t >= from && t < to) && !isDark(night).some((dark, i) => dark && i * STEP >= from - STEP && i * STEP < to);
+/** Whether a card does what is wanted. Without it the evening burns wherever somebody passes: it is dealt like that. */
+export function does({ kind, at, to }: Goal, { spans, outs: gone }: Effect): boolean {
+  const meets = (from: Tick, until: Tick) => gone.some((t) => t >= from && t < until) || spans.some(([a, b]) => a < until && b > from);
+  const covers = (from: Tick, until: Tick) => spans.some(([a, b]) => a <= from && b >= until);
+  switch (kind) {
+    case 'dark': return spans.some(([a, b]) => b - a >= DARK * STEP);
+    case 'seen': return meets(at, to);
+    case 'stay': return covers(at, to);
+    case 'two': return covers(at, at + PASSING) && !meets(to, to + PASSING);
+  }
+}
 
 export const live = (beside: Beside, e: Evening, wall: readonly Card[], habits = wall): Lived => beside.live(planOf(e, wall, habits))!;
 /** The same for a search, which draws nothing. */
