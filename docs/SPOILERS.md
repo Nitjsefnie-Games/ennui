@@ -555,10 +555,12 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   words in which it was told (“You struck a match over an empty dish”), or by what was in its way (“because the goat stood at the Wood
   already”), and which other choice would have done just then. A card that has only ever given one answer says so, and so does one that goes
   on about something that is gone, such as a law that was struck out.
+- **Called in vain.** A habit that has been called two dozen times and has never done anything says so on the page it is meant for, with the card in its way and what that
+  saw the last time. It is among those that stand out on the page of habits.
 - **Before it is paid for,** a habit on offer names what it would do and shows its cards, and one that could do nothing as things stand
   says so.
 - **What makes ennui** is seen where it is made: the word on the key that was pressed once more (“yes, again”) goes up to where ennui is
-  counted, with how much it was. Being away makes none, and the first return after a long absence that made none says so, once.
+  counted, with how much it was. Touching the number says what the player is tired of, and what the next time comes to. Being away makes none, and the first return after a long absence that made none says so, once.
 - **Whoever looked away** for a few minutes with the page open is told the one thing that mattered most meanwhile as soon as they stir.
 - **The lists on a card** begin with what goes with the other cards, then have the rest of the place, what is new elsewhere, and the other places as they stand at the top of the
   page. Within each they go by the alphabet, without “the”.
