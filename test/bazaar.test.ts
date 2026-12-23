@@ -420,3 +420,10 @@ test('a swap that a habit could not make says what was wanted, or that it has go
   // They would not have taken it before, either.
   expect(why(old('loud'), 'button')).toBe('Oda wanted something loud, and not a button');
 });
+
+test('a habit begins with whoever stands there already', () => {
+  const life = pass(table(['egg'], stands('hen', 'food')), 4);
+  const minded = game.step({ ...life, ennui: 100 }, { do: 'write', habit: { name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'egg', who: '@it' } }] } });
+  expect(lies(minded)).toContain('egg');
+  expect(lies(pass(minded, 4))).toContain('hen');
+});

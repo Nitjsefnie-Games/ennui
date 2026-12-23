@@ -13,9 +13,9 @@ const CHOOSING = 8;
 /** Days the story goes on with nobody there. Enough for something to come of it, and not for the end to. */
 const UNSEEN = 12;
 const YEAR = 24;
-/** Years of being told the same thing by the same card before there is a song about it, and before they see it coming: more than a night. */
+/** Years of being told the same thing by the same card before there is a song about it, and before they see it coming. A night is sixteen years. */
 const SUNG = 9;
-const WISE = 15;
+const WISE = 24;
 /** What they do then, of every ten things they did before. Whoever a hand has put somewhere is not bored. */
 const SLACK = 5;
 const GROWN = 4;
@@ -316,8 +316,7 @@ export function itch(s: Hamlet, p: Person): { craft: Craft; there: boolean } | u
 }
 const today = (s: Hamlet) => (s.just.day === s.day ? s.just : (s.just = { day: s.day, moved: [], died: [] }));
 
-/** Whether nobody has been here for so long that days are long. */
-const deserted = (ctx: Ctx) => ctx.now - ctx.here > HOUR;
+const deserted = (ctx: Ctx) => ctx.now - ctx.here > ALONE;
 /** Whoever is the last to know something waits with dying until somebody is back, or has learnt it. */
 const needed = (s: Hamlet, ctx: Ctx, p: Person) => p.knows !== 0 && deserted(ctx) && s.people.reduce((n, x) => (x === p ? n : n & ~x.knows), p.knows) !== 0;
 
@@ -1468,7 +1467,7 @@ export const hamlet: Pastime<Hamlet> = {
     if (s.waits !== '' && (ctx.folded || ctx.now - s.hand <= LOOKING)) reveal(s, ctx, s.waits, find(s, s.holder));
     if (s.waits === '' && (watched(s, ctx) || s.story - s.seen < UNSEEN)) s.story += ctx.again > 0 ? HURRY : 1;
     if (watched(s, ctx)) s.seen = s.story;
-    if (ctx.now - ctx.here <= ALONE) s.were = s.people.length;
+    if (!deserted(ctx)) s.were = s.people.length;
     if (s.choice !== '' && s.day >= s.until) choose(s, ctx, CHOICES[s.choice]![0]);
     // Backwards, since the dead leave the list.
     for (let i = s.people.length - 1; i >= 0; i--) {

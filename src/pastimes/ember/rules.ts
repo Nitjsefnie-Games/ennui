@@ -193,6 +193,15 @@ function wall(s: Ember, ctx: Ctx) {
   }
 }
 
+/** A habit that has just been written hears of what was so before it was there. */
+function waiting(s: Ember, ctx: Ctx) {
+  if (!s.lit) return ctx.signal('dark');
+  if (s.coming > 0) ctx.signal('draught');
+  if (s.wax < LOW) ctx.signal('low');
+  if (s.wax >= BRIM) ctx.signal('brim');
+  if (s.wick >= LONG) ctx.signal('smoke');
+}
+
 const tenths = (v: Value): string => { const n = Math.round(Number(v) / 100); return `${n} tenth${n === 1 ? '' : 's'}`; };
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
@@ -214,6 +223,8 @@ export const ember: Pastime<Ember> = {
   }),
 
   beat(s, ctx) {
+    const pace = ctx.folded ? 10 : 2;
+    if (ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
     season(s, ctx);
     wind(s, ctx);
     if (s.lit) burn(s, ctx);
@@ -224,7 +235,7 @@ export const ember: Pastime<Ember> = {
       if (s.steady % 20 === 0 || (ctx.again > 0 && ctx.now < 8 && s.steady === 2)) ctx.signal('dark');
     }
     wall(s, ctx);
-    return ctx.folded ? 10 : 2;
+    return pace;
   },
 
   visits: {

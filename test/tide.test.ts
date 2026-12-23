@@ -375,3 +375,9 @@ describe('whoever crosses the shore in a later life', () => {
     expect(column(life).no).toBe(0);
   });
 });
+
+test('a habit begins with what shows in the mud already', () => {
+  const life = given(pass(game.begin(3), TIDE + 10), (s) => Object.assign(s, { glint: 'shoe', lies: 9 * W + 3, waits: '' }));
+  const dug = pass(minded(life, habit('glint', ['dig', '@it'])), 2);
+  expect(dug.habits[0]!.done).toBeGreaterThan(0);
+});

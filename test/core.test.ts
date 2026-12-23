@@ -56,6 +56,14 @@ test('a pastime can tell when a habit was last written', () => {
   expect(written()).toBe(60);
 });
 
+test('a habit begins with the dark that is there already', () => {
+  let life = game.step(game.begin(1), { do: 'pass', to: 13 });
+  while (life.pastimes.ember && (life.pastimes.ember.s as { lit: boolean }).lit) life = game.step(life, { do: 'pass', to: life.now + 1 });
+  life = game.step({ ...life, ennui: 100 }, { do: 'pass', to: life.now + 3 });
+  life = game.step(life, { do: 'write', habit: { name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] } });
+  expect(game.step(life, { do: 'pass', to: life.now + 2 }).habits[0]!.done).toBe(1);
+});
+
 // A life holds five of them. What only later lives are dealt is measured in one that has as much of it as can be.
 const later = pastimes.filter((p) => p.later);
 const dealt = [pastimes.filter((p) => !p.later), ...(later.length > 0 ? [[...pastimes.slice(0, 2), ...later, ...pastimes.slice(2)].slice(0, 5)] : [])];

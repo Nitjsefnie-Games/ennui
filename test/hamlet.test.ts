@@ -162,10 +162,10 @@ test('they see through a card that has said the same for years, and one other wo
   const years = (n: number) => n * 24 * 120;
   expect(wise(village(pass(told, years(5))))).toBe(false);
   // The song is heard some time before it makes a difference, and longer before than a night.
-  const sung = pass(told, years(11));
+  const sung = pass(told, years(20));
   expect(sung.story.counts['hamlet.seen']).toBe(1);
   expect(wise(village(sung))).toBe(false);
-  const bored = pass(told, years(20));
+  const bored = pass(told, years(30));
   expect(wise(village(bored))).toBe(true);
   expect(bored.story.counts['hamlet.seen']).toBe(1);
   const habit = bored.habits[0]!;
@@ -210,4 +210,70 @@ test('whoever wants to be somewhere that nobody has found yet is not said to be 
   expect(why({ who: '@it', to: 'field' })).toBe(`${p.name} stood at the Field already`);
   p.hurt = s.day + 2;
   expect(why({ who: '@it', to: 'wood' })).toBe(`${p.name} was hurt`);
+});
+
+/** The people of a settled village, grown, well and with nothing against each other, all of them in the Field and with nothing in their heads. */
+function plain(life: Life) {
+  const s = village(life);
+  Object.assign(s, { grain: 800, fuel: 800, lost: [], thing: false, choice: '', way: 0, open: ['field', 'wood', 'chandlery', 'watch', 'hill', 'edge'], customs: [], written: '' });
+  s.people = s.people.filter((p) => p.trait !== 'goat' && p.name !== s.soul);
+  for (const p of s.people) Object.assign(p, { at: 'field', since: s.day - 9, born: s.day - 8, till: s.day + 40, trait: 'stubborn', moved: 0, love: 0, hate: 0, knows: 0, hurt: 0, ill: 0, asked: 0, sulks: false, kept: false });
+  return s;
+}
+
+test('a habit begins with those who are waiting already', () => {
+  const life = { ...settled(), habits: [], ennui: 100 };
+  const s = plain(life);
+  s.people[0]!.at = '';
+  const write = game.step(life, { do: 'write', habit: { name: 'x', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'wood' } }] } });
+  const after = village(watch(write, 20));
+  expect(after.people.find((p) => p.id === s.people[0]!.id)!.at).toBe('wood');
+  expect(after.just.moved).toContainEqual({ who: s.people[0]!.name, to: 'wood' });
+});
+
+test('whoever goes to look for the other light gets past what stopped the last one only with what it takes, and is home again after that', () => {
+  const life = settled();
+  const s = plain(life);
+  const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+  const send = (from: Life, id: number) => {
+    let l = game.step(from, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${id}`, to: 'edge' } });
+    for (let i = 0; i < 6; i++) l = game.step(watch(l, 20), { do: 'deed', p: 'hamlet', key: 'see' });
+    return l;
+  };
+  const dark = send(life, a.id);
+  expect(village(dark).way).toBe(1);
+  expect(village(dark).people.find((p) => p.id === a.id)!.at).toBe('field');
+  expect(village(send(dark, b.id)).way).toBe(1);
+  village(dark).people.find((p) => p.id === b.id)!.knows = 1;
+  expect(village(send(dark, b.id)).way).toBe(2);
+});
+
+test('no more go to the Edge than the others can do without', () => {
+  const life = settled();
+  const s = plain(life);
+  const out = s.people.reduce((l, p) => game.step(l, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: 'edge' } }), life);
+  expect(village(out).people.filter((p) => p.at === 'edge').length).toBeLessThanOrEqual(1 + s.people.length / 4);
+});
+
+test('what they knew when somebody left they still know when somebody comes back, and there is time to hand it on', () => {
+  const life = { ...settled(), habits: [] };
+  const s = plain(life);
+  s.people.slice(0, 3).forEach((p, i) => Object.assign(p, { knows: 1 << i, till: s.day + 5 }));
+  life.here = life.now;
+  const back = village(pass(life, 8 * 3600));
+  for (const bit of [1, 2, 4]) {
+    const all = back.people.filter((p) => p.knows & bit);
+    expect(all.length).toBeGreaterThan(0);
+    expect(Math.max(...all.map((p) => p.till - back.day))).toBeGreaterThan(0);
+  }
+});
+
+test('those whom the next thing needs come, whoever else stands in the wrong place', () => {
+  const life = settled();
+  const s = plain(life);
+  Object.assign(s, { story: 30, news: 30, lastFind: 30, found: { candles: 7 }, day: s.day - (s.day % 8) + 1 });
+  for (const p of s.people) Object.assign(p, { born: s.day - 8, till: s.day + 40, since: s.day });
+  Object.assign(s.people[0]!, { trait: 'afraid', at: 'chandlery' });
+  Object.assign(s.people[1]!, { trait: 'thrifty', at: 'field' });
+  expect(village(watch(life, 200)).people.some((p) => p.trait === 'counts')).toBe(true);
 });
