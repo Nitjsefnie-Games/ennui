@@ -275,6 +275,24 @@ the daylight is still the candle.
     what the next one to sit down will come for. By then it is settled, and whoever has been spoken of comes before anybody else who would sit down.
   - From then on a card can ask whether what somebody brings is just the thing for the next one, a habit can give away what the next one will not need, and it can wait for somebody to talk in their sleep.
   - Whoever wants to hear about the other can wake them. They have then been awake for forty nights again. A habit can do both, and then does all of it in one go: *when the fashion changes, wake whoever sleeps under the table*.
+- **The three stools.** Every eight minutes or so of company, from minute fifteen on, three stools stand beside the table, and before them an odd thing that goes to whoever gets up last. Two others are sitting there already.
+  - A round takes 1 ennui, then 2, 3, 4, 6, 8, 11, 15, 20 and so on by a third more each. What has been sat through is gone, whoever gets the thing. So a win costs 10 to 24 to begin with, and each win makes the next two a round more patient, each time without one a round less.
+    They have heard how bored somebody is as well: one round more from 120 ennui on, and one for each time that doubles. Of all these rounds two in three are left out at the beginning, where they are cheap, so it never gets long. Whoever has 900 pays 20 to 50 for the first, a twentieth of it and not half, and 100 to 250 for the fifth in a row.
+  - *When they get up can be told from how they sit.* People from the hills get restless as it goes on, and sit on the edge of the stool at the end. Those from the town complain for as long as they mean to stay, and fall silent two rounds before they go. Those from the sea show nothing but one opened eye, two rounds before. Of the village whoever counts
+    says how many it will be, and is right, the restless are so from the start, and the stubborn look at the player. Who sat there last comes back with a cushion.
+  - *What is won hangs on the one nail over the table* for three quarters of an hour of company, or until something else is hung there, and changes a rule. The last three are for whoever has kept a table in a life before, and come first there:
+    - *a ladder with every second rung*: whoever is given something comes back one step further on, with a ring for an egg;
+    - *a clock that goes backwards*: they come back with what it had come of;
+    - *a glass cover*: nothing on the table turns, eats or lays;
+    - *a wheelbarrow*: everybody new brings two things and wants one thing by name;
+    - *a parrot*: whoever comes next wants what was given away last, and pays with two;
+    - *a list of what is missing*: every second stranger brings what whoever sits there lacks;
+    - *a hat that looks like somebody else*: the road works out no rule, and tires of no call.
+  - A habit sits there up to a sum on its card (*when there are three stools, if what there is for sitting is a parrot, sit until it has cost 25 ennui*), never with what is put by, and is asked after three quarters of a minute if somebody looks. Nobody sets the stools out with nobody there, and nothing comes of leaving it to the others.
+- **A hand on things.** Once habits have made four deals before somebody's eyes it occurs to them that a hand can be laid on what lies there. No habit touches that, on the table or under it, until the hand is taken off. It is among what there is to do with whatever is pressed.
+- **One deal at a time.** While somebody looks at the table, habits make a deal every eight seconds at most, and nobody's patience runs out over that. Over eight hours, each looked at from an old save with a hundred habits, the road spoke of the table as well as it did without that (360 of a thousand, and 300), half as many of those who sat got up without anything,
+  and about half as many errands were seen through.
+- **What does not fit** is said before a swap, which then wants a second press. What lies under a full table says why it stays there.
 - **What bores you there** is giving away a thing of which it is known already what comes of it. The first times cost nothing and give nothing, and the thing itself says that nobody knows yet.
 - **Dust on the road.** Whatever is new waits until a hand looks up. The roads open one after another: hills, sea, town.
 - **Wants have causes.** A dark candle makes everyone want a candle, a death flowers. What lies long is talked about, and the
@@ -538,6 +556,14 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   better. They can ask which word it was, how often it has been got past with that, how much it means already, and whether there is room.
 - **Drift:** after forty changes made by habit, or days with nobody there, everybody knows what will be on the board in the evening. They think two words ahead, and forget in three days what nobody
   needed, until some habit is written anew.
+- **A line on its head.** Under one large law all is well day after day, and half of them have turnips. The page says how many. Once all has been well for three days, or after thirty days in any case, one of them asks what it would be like the other way round.
+  - For one day everybody *has to* do what a line forbids, each something else, in the senses that its words have come to mean: *Hesper wins Kit's hen at cards. The goat straightens Zeb's candle, outwards.* So the swollen law of a clerk makes the best such day, and it is the player's own nonsense that is carried out.
+  - It takes 8 ennui, and one for every six ways of doing what the line forbids: 8 to 13 for a line that says what it says, about 80 for one that means 28 things done to 17. Half as much is added each time, which wears off in twenty minutes of company each, and a day of turnips takes one off, up to a third.
+  - What was done that day cannot well be forbidden on the next, so the words of the line lose it. What people think of from then on are ways round again, and the clerk has something to do. That is the disturbance, and it is over as soon as somebody has said again what counts.
+  - *One thing that was done may stay as a custom:* nobody minds it, whatever it is done to, no line speaks of it, and nobody is the worse for it. Borrowing helps nearly everybody, putting a hat on it only whoever cannot sleep. To have borrowing on the day it has to mean what the line forbids, so whoever wants it says so beforehand. There is room for two, the older
+    gives way, and what nobody has done for forty minutes of company is minded again.
+  - A habit can do both: *when nothing has happened for days, if the ennui is at least 80, stand the line that means most on its head*, and *when a line has stood on its head, let nobody mind what would help most of them*. No habit ends the day before something has been said to stay, while somebody is there.
+- **What a habit has answered** before anybody had read it stands among the people for three days, with whose habit it was. What was refused can be had back, and then no habit touches it.
 - **After an absence** somebody has written on the board themselves, whatever stops most people, and everybody has kept to it since. Somebody
   else has said a word in their sleep: one that is going to get past a law.
 - **When three things go wrong** on a day, nobody turns to anything that no line speaks of.
@@ -562,7 +588,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   - The board is turned to the wall, and everybody goes along, from before breakfast until the light is out. In each of six hours there is something to do, of two that there could be: a goose has followed you home, there is a pie on a
     windowsill, a light falls on your pillow. There are three ways of doing it, in the words that laws are made of. One only just passes, one is only forbidden by what a word has come to mean, and the board may have nothing to say about it at all.
     Whatever habits have put on it counts too. Two hours can be done without, and one in which there is no way is not counted.
-  - Whoever breaks a line has it read out to them: “Nobody borrows a goose. Winning is borrowing. A hen is a goose.” In the evening that line is wiped out: if you cannot keep it, nobody has to.
+  - Whoever breaks a line has it read out to them: “Nobody borrows a goose. Winning is borrowing. A hen is a goose.” If they had something to say for themselves, they hear why it did not count: “Coughing is not asking, and that is the only excuse there is.” In the evening that line is wiped out: if you cannot keep it, nobody has to.
   - Then it is asked how the board is to be read, and that holds for the life:
     - *By what you meant.* One word that is nearly right is right, and a claim is no reason. Harmless people are stopped for nearly doing it, and what has to be said is what something is not (*no longer count*). Whoever means no good now goes two words round.
     - *With a day off.* Every line has one, in turn, on as many days of four as there are lines, and there is room for one line more. Whoever is waiting for it thinks no further. A hand or a habit says whose turn it is: *when the day is over, give the line that is in fewest

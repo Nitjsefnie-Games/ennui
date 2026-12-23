@@ -430,7 +430,7 @@ export const statuteView: View = {
       const adding = chosen.at === 'word' && !chosen.other && !barred(s, 'add');
       const note = (s.end === 2 && chosen.at !== 'word') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
       panel.replaceChildren(...(note ? [note] : []), ...body);
-      slate.classList.toggle('invites', chosen.at === 'day' && !s.last.still);
+      slate.classList.toggle('invites', (chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       slate.classList.toggle('words', ((chosen.at === 'word' && !!law) || chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       overPanel.look();
     }
