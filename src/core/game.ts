@@ -30,8 +30,8 @@ export interface Witness {
   /** `did` are the deeds that could be done, whether or not they did any good. One that was held back by another is heard of as well. */
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
   tale(t: Tale): void;
-  /** Something was signalled, whether or not any habit waits for it. */
-  signal?(at: Tick, p: string, key: string): void;
+  /** Something was signalled, whether or not any habit waits for it. Nothing has been done about it yet. */
+  signal?(at: Tick, p: string, key: string, s: unknown, ctx: Ctx): void;
   /** A card of a habit could not be done, or did no good when it was (`tried`). The state is as it is at that moment, and only to be read. */
   stuck?(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void;
   /** What a hand did cannot be done this time, and what is in the way, where the pastime has a word for it. Only heard of by `along`. */
@@ -613,7 +613,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         touch(what.home);
         if (!what.met) first('signal', name);
         what.met = true;
-        witness?.signal?.(life.now, p, key);
+        witness?.signal?.(life.now, p, key, life.pastimes[p]!.s, ctxOf(p));
         sound(name, about);
         if (++answered > KNOT) {
           first('failure', 'mind.knot');
