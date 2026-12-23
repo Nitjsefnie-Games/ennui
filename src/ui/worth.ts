@@ -1,8 +1,8 @@
 import { again, gain, judge, onAverage, parting, type Night } from '../core/again.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { isLeave, placeOf, written } from '../core/habits.ts';
-import type { Habit, Life } from '../core/types.ts';
-import { BUDGET, points, strips, wrongs, type Lived } from './again.ts';
+import type { Habit, Life, Pastime } from '../core/types.ts';
+import { BUDGET, points, sayMorning, strips, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
@@ -168,10 +168,10 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
 const RATHER = ['It would rather you had not looked.', 'It had hoped this would not come up.', 'It says that it meant well.', 'It has gone rather quiet.'];
 const rather = (h: Pick<Habit, 'id'>) => RATHER[h.id % RATHER.length]!;
 /** What the last absence would have been without a habit, in a sentence or two. */
-export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, by, p, more }: Worth): string {
+export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, by, p, more, was, without }: Worth): string {
   if (better === 0) return 'Your last absence would have gone the same without it.';
   const how = better < 0 ? 'worse' : 'better';
-  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}, going by ${game.pastimes.get(p)!.fares!.by}.${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
+  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}, going by ${game.pastimes.get(p)!.fares!.by}.${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`} ${sayMorning(was, without, p, better)}`.trimEnd()
     : `Without it, your last absence goes ${how} by a hair: ${wrongs(more)}.`;
   return better < 0 ? said : `${said} ${rather(h)}`;
 }
@@ -226,6 +226,12 @@ export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, he
   return (did === n || !why ? `${does} ${times(did)}.` : `${does} ${did} of ${n} times: ${why}.`) + idle + more;
 }
 
+/** How a stretch of time went, and how it stood at the end of it where that is something else: that is what there is to see. */
+export function sayFared({ say }: Pick<NonNullable<Pastime['fares']>, 'say'>, fared: readonly number[]): string {
+  const [all, last] = [say(onAverage(fared)), say(fared.at(-1) ?? 0)];
+  return last === all ? all : `${all} By the morning, ${last[0]!.toLowerCase()}${last.slice(1)}`;
+}
+
 /** How each pastime went while nobody was there, and how much of that was the habits’ doing. */
 export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): { p: string; el: HTMLElement }[] {
   if (!was) return [];
@@ -236,6 +242,6 @@ export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): {
     const sum = mine.reduce((n, x) => n + asked.get(x.id)!.did, 0);
     if (!fared || !spec.fares) return [];
     const did = mine.length === 0 ? '' : ` ${mine.length === 1 ? 'One habit of yours' : `${mine.length} of your habits`} saw to it, ${times(sum)}.`;
-    return [{ p: id, el: h('p', { class: 'note' }, h('i', {}, `${spec.name}. `), spec.fares.say(onAverage(fared)), did) }];
+    return [{ p: id, el: h('p', { class: 'note' }, h('i', {}, `${spec.name}. `), sayFared(spec.fares, fared), did) }];
   });
 }

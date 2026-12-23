@@ -3,7 +3,7 @@ import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Kept } from '../core/save.ts';
 import type { Habit } from '../core/types.ts';
-import { nightsOf, points, sayDifference, strips, wrongs } from './again.ts';
+import { nightsOf, points, sayDifference, sayMorning, strips, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { nameIn, sayTime } from './words.ts';
@@ -98,6 +98,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
     el.classList.toggle('beaten', better > 0);
     said.textContent = better > 0 ? `You have beaten it ${by(game, was, now)}. ${BEATEN[kept.to % BEATEN.length]}`
       : better < 0 ? `As you are now it goes worse ${by(game, was, now)}.` : 'As you are now it comes to the same.';
+    if (p) said.append(` ${sayMorning(was, now, p, better)}`.trimEnd());
     parted.textContent = sayDifference(game, life, was, now, new Map(life.habits.map((x) => [x.id, nameIn(game, life, x)])), ['Then', 'Now']);
     draw();
   };

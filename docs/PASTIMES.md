@@ -87,8 +87,10 @@ smallest complete example.
   up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
 - **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
-  that a night called worse says why. It has to count what goes on being wrong, which the tales do not: going dark once
-  and staying dark is worse than going dark ten times.
+  that a night called worse says why. It goes by what somebody sees who looks at the place at that moment, and by nothing that is
+  the same whatever the habits do, and nothing that is bad for the place makes it more. It has to count what goes on being wrong, which
+  the tales do not: going dark once and staying dark is worse than going dark ten times. What cannot go on for long, an empty barn, counts as
+  well. A night is told by its average and, where its last moment gets another sentence, by that one too, so each has to read well after “By the morning, …”.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
   at once. `ctx.again` counts the lives that have finished this pastime before: whoever has does not want its first hour

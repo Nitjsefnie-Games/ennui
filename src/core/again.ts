@@ -207,6 +207,14 @@ export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean;
   return { better, mixed: fewer === -better, p: gains(a, b).reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
 }
 
+/** How far, of 1000, a place has to be better or worse in the morning for somebody who goes and looks to see it. */
+const SEEN = 50;
+/** How the second of two nights ended in this pastime, where that speaks against how it went: with a better morning (1), or a worse one (-1). */
+export function morning(a: Pick<Night, 'fared'>, b: Pick<Night, 'fared'>, p: string, better: number): -1 | 0 | 1 {
+  const by = (b.fared[p]?.at(-1) ?? 0) - (a.fared[p]?.at(-1) ?? 0);
+  return by * better < 0 && Math.abs(by) >= SEEN ? (by > 0 ? 1 : -1) : 0;
+}
+
 /** What is odd about an absence without several habits, held against what it would have been without each of them alone. */
 export type Find = 'amends' | 'spare' | 'gang' | 'nothing' | 'less' | 'missed';
 /**
