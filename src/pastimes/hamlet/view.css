@@ -59,7 +59,7 @@
 @container (max-width: 25px) {
   [data-pastime='hamlet'] .evening .one:not(.chosen) span { visibility: hidden; }
   /* In a row every other name is a line lower, and has the room of two. */
-  [data-pastime='hamlet'] .band .one span { width: calc(200cqw - 2px); max-width: none; padding: 0; font-size: 0.56rem; line-height: 9px; text-align: center; }
+  [data-pastime='hamlet'] .band .one span { max-width: none; overflow: visible; padding: 0; font-size: 0.56rem; line-height: 9px; }
   [data-pastime='hamlet'] .band .one:nth-child(even) span { padding-top: 9px; }
 }
 @container (max-width: 13px) { [data-pastime='hamlet'] .band .one:not(.chosen) span { visibility: hidden; } }
