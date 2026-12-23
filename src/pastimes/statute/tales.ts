@@ -200,6 +200,24 @@ const all: Record<string, TaleSpec<Statute>> = {
   petitioned: { many: 'petitions', say: [(d) => `${d.who} has brought a petition. “${d.what}.”`] },
   turned: { say: [(d) => `${d.who} has been wondering what it would be like the other way round. It would only take one word. The rest of the line would be quite used to it.`] },
   question: { many: 'petitions', say: [(d) => `${d.who} would like it settled, once and for all, and gives no reason: “${d.what}.”`] },
+  off: { many: 'days off', say: [
+    (d) => `“${d.law}.” It has the day off. Nobody has said anything about that. They have only all got up earlier.`,
+    (d) => `“${d.law}.” Not today.`,
+    (d) => `It is the day off of “${d.law}”. There was somebody at the door before it was light.`,
+  ] },
+  'on-day-off': { bad: true, many: 'things done on a day off', say: [
+    (d) => `${d.what}. It is the day off. ${d.who} had it in the calendar.`,
+    (d) => `${d.what}. ${d.who} has been waiting for this day, and thinking of nothing else, which is what it was for.`,
+    (d) => `${d.what}, and says good morning to you. It is allowed today.`,
+  ] },
+  unnamed: { bad: true, many: 'things that only others may not do', say: [
+    (d) => (d.names ? `${d.what}. There is a line about that, and it is about ${d.names}.` : `${d.what}. There is a line about that, and it is about nobody.`),
+    (d) => `${d.what}. ${d.who} has looked through all the names, twice, and is a little hurt.`,
+  ] },
+  named: { many: 'names written on the board', say: [
+    (d) => `“${d.law}.” It is about ${d.who} now. ${d.who} came by to look at it, and has had it read out to the family.`,
+    (d) => `${d.who} stands on the board. ${d.who} says that it is spelt right, at least.`,
+  ] },
   granted: { many: 'petitions granted', say: [(d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'} ${d.who} reads it on the board three times, moving both lips.`] },
   refused: { many: 'petitions refused', say: [(d) => `${d.habit ? 'One of your habits has said no. ' : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`] },
   silence: { many: 'petitions nobody answered', say: [(d) => `Nobody said no, so ${d.who} took it for a yes. “${d.what}.” It is on the board now, in ${d.who}’s writing.`] },

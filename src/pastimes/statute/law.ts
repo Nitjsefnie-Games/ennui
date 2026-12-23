@@ -17,7 +17,11 @@ export interface Law {
   made: number;
   /** The day it last kept anybody from anything. */
   used: number;
+  /** Whom it is about, where laws are read by name. */
+  names?: string[];
 }
+/** How a board is read once somebody has said so: `letter` as it always was, by what was `meant`, with a day off for each line in `turns`, or by the `names` beside it. */
+export type How = '' | 'letter' | 'meant' | 'turns' | 'names';
 /** Something counts as something else, or no longer does. */
 export interface Amend {
   word: string;
@@ -29,6 +33,7 @@ export interface Amend {
 export interface Board {
   laws: Law[];
   amends: Amend[];
+  how?: How;
 }
 export interface Person {
   name: string;
@@ -51,6 +56,8 @@ export interface Day {
   keen: boolean;
   /** There is no law at all, and so nobody does anything. */
   still: boolean;
+  /** The line that had its day off. */
+  off?: number;
 }
 /** Something somebody can do. */
 export interface Way {
@@ -178,12 +185,16 @@ const excuses = (law: Law, way: Way, means: Meanings): boolean => !law.must && l
 interface Read {
   law: Law;
   fits: Uint8Array;
+  /** Read by what was meant: how far each word is from the one that stands there. One step is near enough. */
+  far?: Uint8Array;
 }
-const reads = new WeakMap<readonly Law[], { amends: readonly Amend[]; all: Read[] }>();
+/** Too far for it to have been meant. */
+const FAR = 9;
+const reads = new WeakMap<readonly Law[], { amends: readonly Amend[]; how: How | undefined; all: Read[] }>();
 const NONE = Uint8Array.from(KIND, (k) => Number(k === 'why'));
-function readAll({ laws, amends }: Board): Read[] {
+function readAll({ laws, amends, how }: Board): Read[] {
   const known = reads.get(laws);
-  if (known?.amends === amends) return known.all;
+  if (known?.amends === amends && known.how === how) return known.all;
   const all = laws.filter((l) => !l.must).map((law) => {
     const fits = NONE.slice();
     for (const kind of KINDS) {
@@ -194,15 +205,27 @@ function readAll({ laws, amends }: Board): Read[] {
         if (yes) KIND.forEach((k, i) => { if (k === kind) fits[i] = 1; });
         continue;
       }
-      for (const atom of [word, ...(PASSES[word] ?? [])]) fits[PLACE.get(atom)!] = yes;
+      // Whoever goes by what was meant takes no excuse for a reason.
+      for (const atom of [word, ...(how === 'meant' ? [] : PASSES[word] ?? [])]) fits[PLACE.get(atom)!] = yes;
       for (const a of amends) if (a.word === word) fits[PLACE.get(a.atom)!] = a.on ? yes : 1 - yes;
     }
-    return { law, fits };
+    if (how !== 'meant') return { law, fits };
+    const far = fits.map((x, i) => (x === 1 ? 0 : KIND[i] === 'why' ? FAR : 1));
+    for (const a of amends) if (!a.on && kindOf(a.word) !== 'why' && law[kindOf(a.word)] === a.word) far[PLACE.get(a.atom)!] = FAR;
+    return { law, fits, far };
   });
-  reads.set(laws, { amends, all });
+  reads.set(laws, { amends, how, all });
   return all;
 }
-const forbids = ({ fits }: Read, { at }: Way): boolean => (fits[at![0]!]! & fits[at![1]!]! & fits[at![2]!]! & fits[at![3]!]! & fits[at![4]!]!) === 1;
+const forbids = ({ fits, far }: Read, { at }: Way): boolean => (far ? far[at![0]!]! + far[at![1]!]! + far[at![2]!]! + far[at![3]!]! + far[at![4]!]! <= 1
+  : (fits[at![0]!]! & fits[at![1]!]! & fits[at![2]!]! & fits[at![3]!]! & fits[at![4]!]!) === 1);
+/** Whether a line is anything to somebody on that day. */
+const holds = ({ how }: Board, law: Law, day: Day, name: string): boolean => (how === 'turns' ? law.id !== day.off : how !== 'names' || (law.names ?? []).includes(name));
+/** What keeps a grown person from doing something, if anything does, on a day like any other. */
+export const forbidder = (board: Board, way: Way): Law | undefined => readAll(board).find((l) => forbids(l, way))?.law;
+/** Something somebody can do, from its words. */
+export const wayOf = (atoms: string): Way => { const [who, act, thing, when, why] = atoms.split(' ') as [string, string, string, string, string]; return placed({ who, act, thing, when, why, cost: 0 }); };
+export const atomsOf = (w: Way): string => KINDS.map((k) => w[k]).join(' ');
 
 /** What a law makes everybody do that they have nothing against, or what stands against it. */
 function duty(law: Law, laws: readonly Read[], day: Day, means: Meanings, words: readonly string[], had?: Way): { way: Way; against?: number } {
@@ -238,7 +261,8 @@ const ASKED = PLACE.get('why:asked')!;
 
 /** What becomes of somebody on a day, by the board as it stands. `mark` hears of every law that kept them from something. */
 export function outcome(board: Board, day: Day, person: Person, words: readonly string[], means = meanings(board), mark?: (law: Law, way: Way) => void): Outcome {
-  const laws = readAll(board);
+  let laws = readAll(board);
+  if (board.how === 'turns' || board.how === 'names') laws = laws.filter((l) => holds(board, l.law, day, person.name));
   const spec = WANTS[person.want]!;
   const met = metOf(words);
   const wit = person.wit + (day.keen && !spec.nice ? KEEN : 0);
@@ -266,11 +290,11 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
     own = { end: spec.nice || honest ? 'without' : 'turnips', way: stop.way, law: stop.law, misses: [] };
   } else if (!harms(done)) own = { end: 'fine', way: done, misses: [] };
   else {
-    const near = nearest(board.laws, done, means);
+    const near = nearest(board, done, means);
     own = { end: 'wrong', way: done, misses: near?.misses ?? [], ...(near && { law: near.law.id }) };
   }
   for (const law of board.laws) {
-    if (!law.must || !means(law.who, 'who:grown')) continue;
+    if (!law.must || !means(law.who, 'who:grown') || !holds(board, law, day, person.name)) continue;
     const has = own.end === 'wrong' ? own.way : undefined;
     const must = duty(law, laws, day, means, words, has);
     if (must.against !== undefined) return { end: 'stuck', way: must.way, law: law.id, against: must.against, misses: [] };
@@ -283,13 +307,13 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
 }
 
 /** The law that comes nearest to speaking of something, and the words of it that do not fit. */
-export function nearest(laws: readonly Law[], way: Way, means: Meanings): { law: Law; misses: Kind[] } | undefined {
+export function nearest({ laws, how }: Pick<Board, 'laws' | 'how'>, way: Way, means: Meanings): { law: Law; misses: Kind[] } | undefined {
   let best: { law: Law; misses: Kind[] } | undefined;
   for (const law of laws) {
     if (law.must) continue;
     const m = misses(law, way, means);
-    // A law about something else altogether is no law about this.
-    if (m.includes('act') && m.includes('thing')) continue;
+    // A law about something else altogether is no law about this, unless it goes by what was meant: then that is two words round it.
+    if (m.includes('act') && m.includes('thing') && (how !== 'meant' || m.length > 2)) continue;
     if (!best || m.length < best.misses.length) best = { law, misses: m };
   }
   return best;
@@ -302,14 +326,15 @@ export const tell = (board: Board, day: Day, words: readonly string[]): Outcome[
 };
 export const bad = (o: Outcome): boolean => o.end === 'wrong' || o.end === 'without' || o.end === 'stuck';
 
-export const boardOf = ({ laws, amends }: Board): Board => ({ laws, amends });
+export const boardOf = ({ laws, amends, how }: Board): Board => ({ laws, amends, ...(how && { how }) });
 /** The board with one thing changed. */
 export function edited(board: Board, edit: Edit, id: number, day: number, by: Law['by'] = 'you'): Board {
   switch (edit.do) {
     case 'count': {
       const { atom, word, on } = edit;
       const rest = board.amends.filter((a) => a.word !== word || a.atom !== atom);
-      const plain = meanings({ amends: rest })(word, atom) === on;
+      // Where what is nearly the same is the same, it has to be said that something is not.
+      const plain = meanings({ amends: rest })(word, atom) === on && (on || board.how !== 'meant' || kindOf(word) === 'why');
       return { ...board, amends: plain ? rest : [...rest, { word, atom, on, at: day }] };
     }
     case 'word': return { ...board, laws: board.laws.map((l) => (l.id === edit.law ? { ...l, ...(edit.kind === 'who' && edit.to.startsWith('all:') ? { must: true, who: edit.to.slice(4) } : { ...(edit.kind === 'who' && { must: false }), [edit.kind]: edit.to }), used: day } : l)) };
@@ -329,18 +354,18 @@ const REASON: Readonly<Record<string, (of: string, thing: string) => string>> = 
   sleep: (of) => `, having asked ${of}, who was asleep`, ill: () => ', because somebody is ill', cough: () => ', coughing',
 };
 /** What somebody does, in a sentence without its end. */
-export function sayWay({ name, of, want }: Pick<Person, 'name' | 'of' | 'want'>, w: Way): string {
+export function sayWay({ name, of, want }: Pick<Person, 'name' | 'of' | 'want'>, w: Way, you = false): string {
   const thing = THINGS[keyOf(w.thing)]!.a.replace(/^an? /, '');
   const act = ACTS[keyOf(w.act)]!;
   const who = keyOf(w.who);
   const self = WANTS[want]?.self ?? 'grown';
-  const does = who === self || who === 'asleep' ? `${name}${who === 'asleep' ? ', fast asleep,' : ''} ${sayAct(w.act, w.thing)}`
-    : who === 'two' ? `${name} and a friend together ${sayAct(w.act, w.thing, 'base')}` : `${name} has ${who === 'child' ? 'a child' : 'a goat'} ${sayAct(w.act, w.thing, 'base')}`;
+  const does = who === self || who === 'asleep' ? `${name}${who === 'asleep' ? ', fast asleep,' : ''} ${sayAct(w.act, w.thing, you ? 'base' : 's')}`
+    : who === 'two' ? `${name} and a friend together ${sayAct(w.act, w.thing, 'base')}` : `${name} ${you ? 'have' : 'has'} ${who === 'child' ? 'a child' : 'a goat'} ${sayAct(w.act, w.thing, 'base')}`;
   const what = w.why === 'why:own' ? `a ${thing} of their own` : COMMON.has(keyOf(w.thing)) || w.act === 'act:atone' || keyOf(w.thing) === 'bell' ? THINGS[keyOf(w.thing)]!.a : `${of}’s ${thing}`;
   const tail = HONEST.has(w.why) ? '' : act.tail ?? '';
   const when = w.when === 'when:day' ? '' : ` ${WHEN[keyOf(w.when)]}`;
   // What is only remarked comes after the hour, what belongs to the deed before it.
-  return midway(`${does} ${what}${act.after ?? ''}${tail.startsWith(',') ? when + tail : tail + when}${REASON[keyOf(w.why)]!(of, thing)}`);
+  return midway(`${does} ${what}${act.after ?? ''}${tail.startsWith(',') ? when + tail : tail + when}${you && w.why === 'why:claim' ? ', and say it is yours' : REASON[keyOf(w.why)]!(of, thing)}`);
 }
 /** Letters that fit under a picture where there are many. */
 const BRIEF = 15;
