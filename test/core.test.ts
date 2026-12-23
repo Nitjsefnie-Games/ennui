@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
-import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, titleOf } from '../src/core/habits.ts';
+import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, tedium, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
@@ -100,6 +100,12 @@ test('what is told again is told in other words, and once all of them have been 
   expect(heardOf(9, { many: 'things', say: say.slice(0, 1) })).toBe(8);
   expect(heardOf(9, { say })).toBe(8);
   expect(heardOf(12, { many: 'things', say })).toBe(11);
+});
+
+test('doing one thing over and over is worth less and less after a while, until a habit is made of it', () => {
+  const each = Array.from({ length: 20 }, (_, i) => tedium(i + 1));
+  expect(each.slice(0, 7)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  expect(each.slice(7)).toEqual([5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
 });
 
 test('a habit begins with the dark that is there already', () => {

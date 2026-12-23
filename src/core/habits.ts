@@ -119,8 +119,10 @@ export const weary = (life: Life, deed: string): number => {
   return n > 0 && known(life, deed) ? n + 3 : n;
 };
 
+/** How often a deed is more tiresome each time. After that a hand goes numb, until a habit is made of it: nobody lives on moving one thing to and fro. */
+const NUMB = 7;
 /** Ennui gained by doing a deed for the nth time. */
-export const tedium = (n: number): number => Math.min(6, n - 1);
+export const tedium = (n: number): number => (n <= NUMB ? n - 1 : Math.max(1, 2 * NUMB - 1 - n));
 
 export const OPS: Record<Op, string> = { atLeast: 'is at least', under: 'is under', is: 'is', isNot: 'is not' };
 

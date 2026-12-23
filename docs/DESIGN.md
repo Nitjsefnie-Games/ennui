@@ -22,7 +22,7 @@ So Ennui makes two promises:
 
 1. **Pick up a pastime.** A pastime is a small, complete game with one verb of its own.
 2. **Do it by hand.** The first time something happens it gives Wonder. Each repetition gives less Wonder and more
-   Ennui.
+   Ennui, until the hand goes numb and there is next to nothing in it.
 3. **Form a habit.** Ennui is spent to turn exactly what you have been repeating into a Habit: a short stack of
    *when / if / do* cards, prefilled from what you actually did. The more tired of it you are, the cheaper it is.
 4. **Leave.** Habits run while you are away, by the same rules as when you watch.
