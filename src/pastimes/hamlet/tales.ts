@@ -844,7 +844,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     () => 'Something has come as far as the edge of the light, and has wiped its feet.',
     () => 'Something has arrived, and would like to be noticed. They have told it that with you this can take a while.',
   ] },
-  overdue: { stays: (s) => s.holder !== 0, say: [
+  overdue: { stays: (s) => s.holder !== 0 || s.people.some((p) => p.name === s.soul && p.till <= s.day), say: [
     (d) => `${d.who} ought to be dead by now, and has put it off. There is something they want you to see first.`,
     has('hill', (d) => `They have measured ${d.who} for the Hill, and ${d.who} has asked them to come back later. There is something that you are to see first.`),
   ] },

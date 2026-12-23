@@ -155,7 +155,7 @@ export class Session {
     // An absence is looked into only if somebody asks.
     const alone = input.do === 'pass' && !input.here && input.to - this.life.now >= ABSENCE;
     this.called = [];
-    if (input.do === 'deed') this.worked.hand(input.p, this.#touches(input), this.life.now);
+    if (input.do === 'deed') this.worked.hand(input.p, this.touches(input), this.life.now);
     const told: Tale[] = [];
     /** Habits that have had the last word in what a hand was working with, and when. */
     const last: { h: number; at: Tick }[] = [];
@@ -182,14 +182,14 @@ export class Session {
     if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
-    const earned = told.filter((t) => t.w >= EARNED && this.#game.pastimes.get(t.p)!.no > 0 && (t.w >= LARGE || t.h > 0 ? last.some((x) => x.h === t.h && x.at === t.at) : input.do === 'deed' && t.p === input.p));
+    const earned = told.filter((t) => t.w >= EARNED && this.#game.pastimes.get(t.p)!.no > 0 && (t.w >= LARGE || (t.h > 0 ? last.some((x) => x.h === t.h && x.at === t.at) : input.do === 'deed' && t.p === input.p)));
     if (earned.length > 0) this.earned = [...this.earned, ...earned].slice(-REMEMBERED);
     if (changed && input.do === 'deed') this.#settle(input.p);
     return changed;
   }
 
   /** What a hand is about to do something to. */
-  #touches({ p, key, args = {} }: Extract<Input, { do: 'deed' }>): readonly Touch[] {
+  touches({ p, key, args = {} }: Extract<Input, { do: 'deed' }>): readonly Touch[] {
     const [deed, place] = [this.#game.pastimes.get(p)?.deeds[key], this.life.pastimes[p]];
     const ctx = deed?.touches && place && this.#game.look(this.life, p);
     return ctx && deed.can(place.s, args, ctx) ? deed.touches!(place.s, args, ctx) : [];

@@ -726,9 +726,11 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   ctx.first('sense', 'rarest');
   const pupil = pupils.filter(({ lesson }) => all.includes(lesson!.what)).sort((a, b) => b.x.lesson - a.x.lesson)[0]?.x;
   const what = listed(all.length > NAMED ? [...all.slice(0, NAMED - 1).map((c) => CRAFT_SAY[c]), `${NUMBER[all.length - NAMED + 1]} other things`] : all.map((c) => CRAFT_SAY[c]));
+  // The first time nobody knows what that means.
+  const first = Object.keys(s.gone).length === 0;
   for (const c of all) s.gone[c] = (s.gone[c] ?? 0) + 1;
   // Whatever goes with them goes in one sentence, however much it is.
-  tell(s, ctx, `lost${pupil ? 'near' : ''}${all.length > 1 ? '-many' : ''}`, all.length >= NAMED ? LARGE : 12,
+  tell(s, ctx, `lost${pupil ? 'near' : ''}${all.length > 1 ? '-many' : ''}`, all.length >= NAMED || first ? LARGE : 12,
     { who: p.name, what, ...(all.length === 1 && { craft: all[0]!, times: s.gone[all[0]!]! }), ...(s.open.includes('hill') && { hill: 1 }), ...((how === 'strayed' || how === 'taken' || elsewhere(s, p)) && { away: 1 }), ...(pupil && { pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }) }, 'last');
   for (const craft of all) {
     s.lost.unshift(craft);
