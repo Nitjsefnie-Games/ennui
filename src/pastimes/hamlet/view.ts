@@ -617,12 +617,18 @@ export const hamletView: View = {
       refused = '';
       update(host.life());
     };
+    /** Rolls the place that is asked about into sight: the answers may have taken the room of the very place that they are about. */
+    const show = () => {
+      const row = asked !== undefined && bands.get(asked)?.row;
+      if (row) places.scrollTop = Math.max(Math.min(places.scrollTop, row.offsetTop), row.offsetTop + row.offsetHeight - places.clientHeight);
+    };
     /** What a place is for can be read also with somebody in hand. */
     const ask = (at: Place | '') => {
       asked = asked === at ? undefined : at;
       naming = false;
       refused = '';
       update(host.life());
+      show();
     };
     const send = (to: Place | '') => {
       naming = false;
@@ -743,6 +749,7 @@ export const hamletView: View = {
         write(b.note, said[i]![x.note] ?? '');
         cellOf.set(at, x);
       });
+      show();
       picture.look();
       return true;
     }
@@ -797,7 +804,6 @@ export const hamletView: View = {
       thing.hidden = late || heard || !s.thing || asked === 'edge';
       drawAnswers(s);
       stage.classList.toggle('asks', list.length > 0);
-      stage.classList.toggle('reads', asked === 'hill' && s.lost.length > 0);
       const asker = askerOf(s);
       write(sitUp, `Sit up with ${(me && listens(s, me) ? me : asker)?.name ?? 'somebody'}`);
       sitUp.classList.toggle('called', !!asker && !me);
@@ -849,7 +855,8 @@ export const hamletView: View = {
       const [first, rest] = pail && asked === undefined ? [`Your bucket, ${s.bucket.at === '' ? 'by the doors' : `at ${PLACE_SAY[s.bucket.at]}`}.`, s.bucket.at === '' ? 'There is nothing in it. It does something else at each place.' : STANDS[s.bucket.at] ?? ''] : me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, ruled, signed(life, me)) : naming ? ['Who is to go without? Touch them.', risks(s, ...sky())] : asked !== undefined && refused ? [refused, ''] : asked !== undefined ? shortAt(s, asked, ...sky()) ?? [purpose(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       // Only somebody who can read, and who is there or could go there.
       const reader = me && me.trait !== 'goat' && s.lost.length > 0 && (me.at === 'hill' ? !learning(s, me) : welcome(s, me, 'hill')) ? me : undefined;
-      const graves = asked === 'hill' && s.lost.length > 0 && (!me || reader);
+      const graves = asked === 'hill' && s.lost.length > 0 && (!me || !!reader);
+      stage.classList.toggle('reads', graves);
       const would = asked === undefined && !refused && reader && reader.at !== 'hill' ? (stone ?? stoneOf(s, me)) : undefined;
       const hands = pail && asked === undefined ? host.habits('bucket', 'the bucket') : asked && !naming ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
@@ -874,7 +881,7 @@ export const hamletView: View = {
       }
       if (!late && !heard) {
         // The text may have been given more room, or less.
-        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, !!graves)) told = true;
+        if (arrange(s, rows.filter((at) => !band(at).row.hidden), crowd, graves)) told = true;
         for (const [at, x] of cellOf) if (!band(at).row.hidden) writeAll(band(at), x);
       }
       if (told) fitWho();

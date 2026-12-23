@@ -308,4 +308,16 @@ test('with a sign on them somebody says what it is when they are pressed', () =>
     expect(sign!.mark).not.toBe('');
     expect(sign!.says).toMatch(says);
   }
+  // Whoever has got what they wanted, or is no longer the last to know something, has no sign for it any more.
+  for (const p of s.people) p.knows = 0;
+  const heard = (news: string, more: Partial<Person>) => signOf(s, Object.assign(a, more), news);
+  expect(heard('wish', { wish: 'wood' })).toEqual({ mark: '?', says: 'Would like the Wood.' });
+  expect(heard('wish', { wish: 'field' })).toBeUndefined();
+  expect(heard('ending', { till: s.day + 6 })).toEqual({ mark: '…', says: 'Has 6 days left.' });
+  expect(heard('last', { knows: 1 })!.says).toMatch(/nobody else knows/);
+  b.knows = 1;
+  expect(heard('last', {})).toBeUndefined();
+  s.dead = [{ id: 9999, name: 'Oda', at: 'field', trait: 'looks', days: 20, love: 0, hate: 0 }] as Hamlet['dead'];
+  Object.assign(s.asks, { who: a.id, of: 9999 });
+  expect(heard('asked', {})!.says).toBe('Has asked what Oda was like.');
 });
