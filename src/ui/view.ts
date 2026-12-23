@@ -17,6 +17,8 @@ export interface Host {
    * that can lack something puts it where the eye is, into room that is there in any case: nothing may move for it.
    */
   harm: HTMLElement;
+  /** What is in the way of this press, in a sentence, where the view knows it and the rules are not asked. It is said where the page shows nothing new for the press. */
+  hinder(why: string): void;
   /** Lives beside this one, for a pastime that `asks`. */
   beside(): Beside | undefined;
   /** Opens the editor with a habit that the pastime has found, for the player to write down or not. */
@@ -42,6 +44,8 @@ export interface View {
   left?(life: Life): string;
   /** What it says of a press that came to nothing, where nothing better is known: a few sentences that are true of any of them, in the voice of the place. */
   nothing?: readonly string[];
+  /** What it says of a press on what is chosen already and stays so. It stands after its name: “Osk: Already in hand.” */
+  held?: string;
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
   kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd'>[];
   /**
