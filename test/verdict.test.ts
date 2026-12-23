@@ -387,17 +387,21 @@ test('one whose child knows better is told to let it have its way, and of any ot
   expect(worse.say).not.toMatch(/child/);
 });
 
-test('a habit that its own place has complained of is not said to be able to stay, until it is written anew', () => {
-  const session = page(game, { ...does('wastes', 'nothing', 'feed') });
+test('a habit that has done the same too often for its own place is not said to be able to stay, until it is written anew', () => {
+  const session = page(game, does('shows', 'nothing', 'feed'));
   const { life } = session;
   const at = life.now - 5;
-  const x = named(session, 'wastes');
-  const with_ = (...cards: number[]): Habit => ({ ...x, made: at - 100, heard: cards.length, done: cards.length, calls: cards.map((card, i) => ({ at: at - (cards.length - 1 - i) * 10, card })) });
-  const tale = { at, p: 'ember', kind: 'drowned', d: {}, w: 9, h: x.id, card: 1 };
-  const say = (h: Habit, lately = [...life.lately, tale]) => { session.life = { ...life, lately, habits: life.habits.map((y) => (y.id === x.id ? h : y)) }; session.life = { ...session.life, habits: session.life.habits.concat(session.life.habits.some((y) => y.id === x.id) ? [] : [h]) }; judge(session); return [sayVerdict(game, session.life, h, verdictOf(game, session, h)!), sayAll(game, session)] as const; };
-  const [one, all] = say(with_(0, 1));
+  const x = named(session, 'shows');
+  const called = (...cards: number[]): Habit => ({ ...x, made: at - 100, heard: cards.length, done: cards.length, calls: cards.map((card, i) => ({ at: at - (cards.length - 1 - i) * 10, card })) });
+  const tale = (kind: string) => ({ at, p: 'ember', kind, d: {}, w: 7, h: x.id, card: 1 });
+  const say = (h: Habit, kind = 'known') => {
+    session.life = { ...life, lately: [...life.lately, tale(kind)], habits: life.habits.map((y) => (y.id === x.id ? h : y)) };
+    judge(session);
+    return [sayVerdict(game, session.life, h, verdictOf(game, session, h)!), sayAll(game, session)] as const;
+  };
+  const [one, all] = say(called(0, 1));
   expect(one).toMatch(/^Rewrite it, or let it rest\. The Ember has complained of it: “.+”$/);
   expect(all).toMatch(/rewrite one of them, or let it rest\. The others can stay as they are\.$/i);
-  // Where it did good the last time, or nobody has said anything, there is no complaint, nor of what it did before it was written as it is.
-  for (const [h, lately] of [[with_(1, 0)], [with_(0, 1), life.lately], [{ ...with_(0, 1), made: at + 1 }]] as [Habit, typeof life.lately?][]) expect(say(h, lately)[0]).not.toMatch(/complained/);
+  // Where it went well after that, where something else went wrong beside it, or where it was written since, there is no complaint.
+  for (const [h, kind] of [[called(1, 0), 'known'], [called(0, 1), 'drowned'], [{ ...called(0, 1), made: at + 1 }, 'known']] as [Habit, string][]) expect(say(h, kind)[0]).not.toMatch(/complained/);
 });

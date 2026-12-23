@@ -290,34 +290,25 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
 /** One of which nothing is left has no number and makes no difference: whatever nights are better or worse by with it is not its doing. */
 export const settled = (v: Verdict): Verdict => (v.undone && v.undone.times === v.undone.n ? { ...v, odds: LUCK, minded: [], ...(v.purpose && { purpose: { ...v.purpose, was: v.purpose.now, differs: false } }) } : v);
 
-/** What a place says of something that was done there is worth so much at least, where it is a complaint. */
-const COMPLAINS = 5;
 const complaints = new WeakMap<Life, ReadonlyMap<number, Tale>>();
-/**
- * What a place has said against something that a habit did as it is written now, since the last evening: it was told in the very moment in which the habit did it for nothing, and that is so of the last time that it did anything, and of at least half of the last few.
- * Of several of which the same is said it is the one of which it was said last.
- */
-export function complaintOf(game: Game, session: Session, { id }: Pick<Habit, 'id'>): Tale | undefined {
+/** What a place has said since the last evening against a habit that has done the same too often (`stale`), for as long as it is written as it was then. It is over where that came to nothing and the last time it did anything went well again. Of several of which the same is said it is the one of which it was said last. */
+export function complaintOf(game: Game, session: Pick<Session, 'life'>, { id }: Pick<Habit, 'id'>): Tale | undefined {
   const { life } = session;
   let all = complaints.get(life);
   if (!all) {
-    const since = lastNight(life)?.from ?? 0;
-    const tales = [...life.lately, ...[life.story, lastNight(life)].flatMap((story) => (story ? happenedIn(game.pastimes, life, story).flat().map(({ t }) => t) : []))];
-    const kinds = new Map<string, { id: number; t: Tale }>();
-    for (const x of life.habits) {
-      const did = x.calls.filter((c) => c.by === undefined && !c.asked && (c.card === 0 || c.card > x.ifs.length));
-      const vain = did.filter((c) => c.card > 0 && c.at >= Math.max(since, x.made));
-      if (!x.on || vain.at(-1) !== did.at(-1) || vain.length * 2 < did.length) continue;
-      const t = tales.findLast((y) => y.h === x.id && vain.some((c) => c.at === y.at && c.card === y.card) && y.w >= 1 && !!game.pastimes.get(y.p)?.tales[y.kind]?.bad && weighs(tales, y) >= COMPLAINS);
-      const kind = t && `${t.p}.${t.kind}`;
-      if (kind && !(kinds.get(kind)?.t.at! > t.at)) kinds.set(kind, { id: x.id, t });
-    }
-    complaints.set(life, (all = new Map([...kinds.values()].map((y) => [y.id, y.t]))));
+    const night = lastNight(life);
+    const tales = [...[night, life.story].flatMap((story) => (story ? happenedIn(game.pastimes, life, story).flat().map(({ t }) => t) : [])), ...life.lately]
+      .filter((t) => t.h > 0 && t.at >= (night?.from ?? 0) && game.pastimes.get(t.p)?.tales[t.kind]?.stale).sort((a, b) => a.at - b.at);
+    const holds = (t: Tale): boolean => {
+      const x = life.habits.find((y) => y.id === t.h);
+      const last = x?.calls.findLast((c) => c.by === undefined && !c.asked && (c.card === 0 || c.card > x.ifs.length));
+      return !!x?.on && t.at >= x.made && !(t.card > x.ifs.length && last?.card === 0);
+    };
+    all = new Map([...new Map(tales.filter(holds).map((t) => [`${t.p}.${t.kind}`, t])).values()].map((t) => [t.h, t]));
+    complaints.set(life, all);
   }
   return all.get(id);
 }
-/** What its kind weighs when it is told for the first time: each of its like weighs less. */
-const weighs = (tales: readonly Tale[], t: Tale): number => Math.max(...tales.filter((y) => y.p === t.p && y.kind === t.kind).map((y) => y.w));
 /** What of a habit is not there any more, by the life in which it was looked for: that is asked of all of them each time that one more is known. */
 const gone = new WeakMap<Life, Map<Habit, string>>();
 /** Why there is something to do about a habit that does no harm: it goes on about something that is gone, or has been called again and again and never did anything. */
