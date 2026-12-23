@@ -245,7 +245,9 @@ export interface Pastime<S = unknown> {
   /** What of it can be kept when a life ends, beside habits and words, which are not its to offer. */
   memories?: {
     offer(s: S): readonly Memory[];
-    /** Takes in what was kept, right after `begin` in the next life. */
+    /** What goes along by itself, and takes none of the places there are for that. It brings its pastime with it, or nobody would find it. */
+    along?(s: S): readonly Memory[];
+    /** Takes in what was kept or went along, right after `begin` in the next life. */
     take(s: S, memory: Memory, ctx: Ctx): void;
   };
 }
@@ -429,6 +431,8 @@ export interface Ctx {
   readonly again: number;
   /** The habits of the life before, as they were when it ended. None in a first life. */
   readonly before: readonly Habit[];
+  /** The player's habits as they are at this moment. Read them, never change them. */
+  readonly habits: readonly Habit[];
   /** Only for what rewrites the rules of a life, never for a pastime. */
   readonly mind?: Mind;
   /** Only for a pastime that `asks`. */
