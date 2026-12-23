@@ -1,6 +1,6 @@
 import type { Args, Ctx, DeedSpec, Memory as Keepsake, Option, Pastime, Value } from '../../core/types.ts';
 
-/** A day is twenty seconds, and six times that once folded or when nobody has been here for an hour. */
+/** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
 export const SLOW = 6;
 const HOUR = 3600;
@@ -453,7 +453,8 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   }
 }
 
-function work(s: Hamlet, ctx: Ctx) {
+/** `counts`: whether anything of this day leaves the village. */
+function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const winter = season(s.day) === 3;
   const goat = goatAt(s);
   const light = ctx.world('light', 700);
@@ -482,7 +483,7 @@ function work(s: Hamlet, ctx: Ctx) {
   if (goat === 'field') s.grain = Math.max(0, s.grain - 15);
   s.fuel = Math.min(FULL, s.fuel + Math.floor(cutters * 3));
   s.grain += Math.floor(cutters / 3);
-  if (chandlers > 0 && goat !== 'chandlery') ctx.send('tallow', chandlers * 50);
+  if (counts && chandlers > 0 && goat !== 'chandlery') ctx.send('tallow', chandlers * 50);
 
   s.grain -= s.people.length * 10;
   const starving = s.grain < 0;
@@ -1493,12 +1494,14 @@ export const hamlet: Pastime<Hamlet> = {
     return s;
   },
 
+  beats: { looked: DAY, folded: DAY * SLOW },
   beat(s, ctx) {
     // Beats stay short while days are long, so that the first touch after an absence is felt at once.
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
     if (ctx.now - ctx.here < HOUR && ctx.written >= s.dawn) waiting(s, ctx);
     s.dawn = ctx.now;
+    const counts = ctx.counts(DAY * SLOW);
     s.day += 1;
     const settler = ctx.world('settler', 0);
     for (const p of s.people) {
@@ -1532,7 +1535,7 @@ export const hamlet: Pastime<Hamlet> = {
       ctx.signal('snow');
     } else if (s.day % YEAR === 0) ctx.signal('thaw');
     else if (s.day % YEAR === 13 && alive(s, 'calendar')) ctx.signal('frost');
-    if (s.people.length > 0) work(s, ctx);
+    if (s.people.length > 0) work(s, ctx, counts);
     arrivals(s, ctx);
     scripture(s, ctx);
     for (let turn = 0; turn <= s.people.length >> 3; turn++) company(s, ctx, turn);
@@ -1551,7 +1554,7 @@ export const hamlet: Pastime<Hamlet> = {
     noticing(s, ctx);
     returns(s, ctx);
     if (s.lost.length > 0 && s.day % 8 === 0) ctx.signal('lost');
-    return ctx.folded ? DAY * SLOW : DAY;
+    return ctx.folded && !ctx.looked ? DAY * SLOW : DAY;
   },
 
   signals: {

@@ -123,7 +123,7 @@ test('a page that nobody has touched for ten minutes is looked at by nobody', ()
 });
 
 /** Seconds of a round nobody looks at, and how much of one kind a round can send. */
-const FINISHED: Record<string, { round: number; most: number }> = { bazaar: { round: 180, most: 1 }, skirmish: { round: 14_400, most: 1 }, statute: { round: 14_400, most: 8 }, cipher: { round: 3600, most: 3 } };
+const FINISHED: Record<string, { round: number; most: number }> = { hamlet: { round: 120, most: 1 }, bazaar: { round: 180, most: 1 }, skirmish: { round: 14_400, most: 1 }, statute: { round: 14_400, most: 8 }, cipher: { round: 3600, most: 3 } };
 describe.each(Object.entries(FINISHED))('%s, once it is finished,', (id, { round, most }) => {
   const sent: string[] = [];
   const heard: number[] = [];
