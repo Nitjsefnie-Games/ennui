@@ -85,8 +85,8 @@ export function* again(
     },
     signal: (_, p, key) => { const name = `${p}.${key}`; signals[name] = (signals[name] ?? 0) + 1; },
     late: (at, card, because) => { night.late.push({ at, card, because }); },
-    tale: (t: Tale) => {
-      also?.tale(t);
+    tale: (t: Tale, worth: number) => {
+      also?.tale(t, worth);
       night.told[`${t.p}.${t.kind}`] ??= t;
       if (!game.pastimes.get(t.p)?.tales[t.kind]?.bad) return;
       night.wrongs.push(t);

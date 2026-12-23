@@ -45,6 +45,7 @@ import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { crossed, inFrames, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -125,7 +126,7 @@ function sitDown() {
 }
 /** Of all that was told since then, the one thing that mattered most is said now, however long ago it was. */
 function tellMissed(since: number) {
-  const [news] = session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0).flatMap((t) => tellers.hear(t, GRAVE)).sort((a, b) => b.w - a.w);
+  const news = mostOf(session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0).flatMap(hear), (t) => earned.has(t));
   if (news) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
 }
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, though the page was there all the while. */
@@ -156,16 +157,18 @@ function getUp() {
   (tabs.querySelector<HTMLElement>(`[data-p="${still.id}"]`) ?? tabs.querySelector<HTMLElement>('[aria-current]'))?.focus({ preventScroll: true });
 }
 
-function show(id: string) {
+/** `about` is what they have come to see about, by its name on that page. */
+function show(id: string, about?: string) {
   instance?.destroy();
   stage.replaceChildren();
   // What a pastime has called the stage means something else to the next one.
   stage.className = 'stage';
   shown = id;
   session.page = id;
+  troubles = troubles.filter((t) => t.p !== id);
   root.dataset.pastime = id;
   whose();
-  instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
+  instance = pages[id]!.mount(stage, { ...(about && { about }), life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
     habits: (what, name) => handKey({ p: id, what, name }), harm, hinder: (why) => { hindered = why; },
     beside: () => game.look(session.life, id).beside, write: (draft) => edit({ ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close()) });
@@ -265,8 +268,8 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
   // What a hand does is answered at once, but only an answer cuts another line short.
-  if (since(before).some((t) => t.p === p && tellers.hear(t, GRAVE).length > 0)) {
-    waiting.splice(0, waiting.length, ...waiting.filter((t) => t.w >= GRAVE));
+  if (since(before).some((t) => t.p === p && hear(t).length > 0)) {
+    waiting.splice(0, waiting.length, ...waiting.filter(isDue));
     quiet = 0;
     spoken = before ?? spoken;
   }
@@ -303,9 +306,35 @@ const deeds = new Map<string, { el: HTMLElement; button: HTMLButtonElement; tire
 /** A page that is opened again says the last thing over, and not all that was said before it. */
 let spoken = session.life.lately.findLast((t, _, all) => t.at < all.at(-1)!.at);
 let newest = '';
+/** What there is to say aloud of something that has been told. Whoever has worked for it hears it, also in words that they have heard, or where it had been written beforehand. */
+function hear(t: Tale): Tale[] {
+  const mine = session.earnedAs(t);
+  const { quiet: _, ...said } = mine ?? t;
+  const all = tellers.hear(mine ? said : t, GRAVE);
+  if (mine) for (const x of all) earned.add(x);
+  return all;
+}
+/** Whether it is said in any case, however long that takes. */
+const isDue = (t: Tale): boolean => t.w >= GRAVE || earned.has(t);
+/** Where on its page something can still be done about it, for what is told as trouble. What only goes on, and is told again in passing, is none. */
+const helpOf = (t: Tale) => (t.w >= GRAVE ? game.pastimes.get(t.p)!.tales[t.kind]?.help : undefined);
+const helpAt = (t: Tale): string | undefined => helpOf(t)?.(session.life.pastimes[t.p]?.s, t.d);
+/** The same of whatever was last told of another page. */
+const helpIn = (p: string): string | undefined => troubles.flatMap((t) => (t.p === p ? helpAt(t) ?? [] : [])).at(-1);
+/** To another page, and to where something can be done there, if that is why. */
+function goTo(p: string, about = helpIn(p)) {
+  show(p, about);
+  refresh();
+}
 /** What is still to be said, and until when the last thing said needs the silence. */
 const waiting: Tale[] = [];
 let quiet = 0;
+/** Those of them that came of something that a hand had worked for. */
+const earned = new WeakSet<Tale>();
+/** The last of those that was said. */
+const unread = new Unread<{ text: string; long: number; of: HTMLElement | false; ask: (() => void) | undefined; until: number }>();
+/** What was told of other pages that something can still be done about, until somebody has been there. */
+let troubles: Tale[] = [];
 /** What a line has to be worth to be left standing for a while. */
 const GRAVE = 12;
 /** Milliseconds for which the page on screen has to have been silent before another one says what is not grave, and between two such lines. */
@@ -347,7 +376,7 @@ function refresh() {
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
-  const print = JSON.stringify([knowsNames(session.said), fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
+  const print = JSON.stringify([knowsNames(session.said), fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return fold.tell();
   drawn = print;
   picture.textContent = look;
@@ -358,15 +387,17 @@ function refresh() {
   habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
   if (tabs.dataset.open !== doors.join(' ')) {
     tabs.dataset.open = doors.join(' ');
-    tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else if (id === shown) askName(id); else { show(id); refresh(); } } }, game.pastimes.get(id)!.name, h('span', { class: 'unseen' }))) : []));
+    tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else if (id === shown) askName(id); else goTo(id); } }, game.pastimes.get(id)!.name, h('span', { class: 'unseen' }))) : []));
   }
   for (const tab of tabs.querySelectorAll<HTMLElement>('button')) {
     if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
     tab.classList.toggle('leans', mine.leans(tab.dataset.p!));
+    const calls = helpIn(tab.dataset.p!) !== undefined;
+    tab.classList.toggle('calls', calls);
     const answers = tab.dataset.p === shown && !!pages[shown]!.left && knowsNames(session.said);
     tab.classList.toggle('unfinished', answers && !isDone(life, shown));
-    tab.querySelector('.unseen')!.textContent = answers ? ', press it to hear what is still open here' : '';
+    tab.querySelector('.unseen')!.textContent = answers ? ', press it to hear what is still open here' : calls ? ', where something can still be done' : '';
   }
   const now = new Set(rows.map((r) => `${shown}.${r.key}`));
   for (const [id, { el }] of deeds) if (!now.has(id)) {
@@ -569,30 +600,43 @@ function saidTo(nobody: boolean, { p, kind, way = 0 }: Tale): boolean {
   return false;
 }
 function speak() {
-  waiting.push(...since(spoken).flatMap((t) => tellers.hear(t, GRAVE)));
+  const news = since(spoken);
+  if (news.length > 0) troubles = [...troubles, ...news.filter((t) => t.p !== shown)].filter((t) => helpAt(t) !== undefined);
+  waiting.push(...news.flatMap(hear));
   spoken = session.life.lately.at(-1) ?? spoken;
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
-  const old = waiting.findIndex((t) => t.w < GRAVE && session.life.now - t.at > STALE);
-  if (old >= 0) waiting.splice(old, 1);
+  // What nobody can do anything about any more is no news on another page.
+  const isOld = (t: Tale) => (!isDue(t) && session.life.now - t.at > STALE) || (!here(t) && !!helpOf(t) && helpAt(t) === undefined);
+  waiting.splice(0, waiting.length, ...waiting.filter((t) => !isOld(t)));
   // With too much to say, it leaves out what matters least, and what is not on screen first.
-  const worth = (t: Tale) => t.w + (here(t) ? GRAVE : 0);
+  const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0);
   while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || pressing || performance.now() < quiet) return;
-  // What is on screen is spoken of first. The rest is spoken of when it is grave, or when there has been nothing else for a while.
-  const mine = waiting.findIndex(here);
-  const next = mine >= 0 || resting() ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);
+  // What is on screen is spoken of first, but for what somebody has worked for and what they can still help. The rest is spoken of when it is grave, or when there has been nothing else for a while.
+  const turn = (t: Tale) => (resting() && !here(t) ? Infinity : turnOf({ earned: earned.has(t), help: !here(t) && !!helpOf(t), here: here(t), grave: t.w >= GRAVE, silent: performance.now() - lastSaid >= SILENT }));
+  const next = waiting.reduce((a, t, i) => (turn(t) < (a < 0 ? Infinity : turn(waiting[a]!)) ? i : a), -1);
   if (next < 0) return;
   const [tale] = waiting.splice(next, 1);
   const text = tale ? tellers.aloud(tale, sayHere(tale)) : '';
-  if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text) || saidTo(session.life.now - session.life.here > 60, tale)) return;
+  if (!tale || !text || [...voice.children].some((x) => (x as HTMLElement).dataset.text === text) || saidTo(session.life.now - session.life.here > 60, tale)) return;
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
-  const long = (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
-  aloud(text, long, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), matterFor(session, tale) && (() => askAbout(tale)));
+  const [mine, leads] = [earned.has(tale), !here(tale) && helpOf(tale)];
+  const [long, of] = [readingTime(text.length, mine, tale.w >= GRAVE), no > 0 && h('small', { 'data-of': tale.p }, `${name}: `)];
+  const ask = leads ? () => goTo(tale.p, helpAt(tale)) : matterFor(session, tale) && (() => askAbout(tale));
+  aloud(text, long, of, ask || undefined, mine);
+  // It takes the place of the next thing that would have been said of another page, or there would be more to read.
+  if (leads) lastSaid += SILENT;
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
+}
+/** What somebody has worked for is said once more, for whoever has looked up too late. */
+function sayAgain(was: NonNullable<ReturnType<typeof unread.beside>>) {
+  unread.back(was);
+  voice.replaceChildren();
+  aloud(was.text, was.long, was.of, was.ask);
 }
 
 /** Whoever presses a line that says what has just gone wrong wants to know what would have stopped it. */
@@ -605,20 +649,24 @@ function askAbout(tale: Tale) {
   edit(habit, habit.made > tale.at ? -1 : tale.card, () => sheet.close(), undefined, matter);
 }
 
-/** Puts a line on the page, and lets it have the silence for as long as it takes to read. */
-function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void): HTMLElement {
-  const line = h('p', { style: `--said: ${Math.max(STANDS, long + 1000)}ms` }, of, ask ? h('button', { class: 'ask', onclick: ask }, text) : text);
+/** Puts a line on the page, and lets it have the silence for as long as it takes to read. One that somebody has worked for (`mine`) can be had back after that. */
+function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void, mine = false): HTMLElement {
+  const line = h('p', { style: `--said: ${Math.max(STANDS, long + 1000)}ms`, 'data-text': text }, ...(ask ? [h('button', { class: 'ask', onclick: ask }, of, text)] : [of, text]));
+  voice.querySelector('.before-that')?.remove();
+  const was = unread.beside(performance.now(), mine);
+  if (was) line.append(' ', h('button', { class: 'before-that', 'aria-label': 'Hear again what was said before that', onclick: () => sayAgain(was) }, 'And before that?'));
   voice.append(line);
   fitVoice();
   whose();
   quiet = performance.now() + long;
   lastSaid = quiet;
+  if (mine) unread.said({ text, long, of, ask, until: quiet });
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
   return line;
 }
 /** A long line is read alone. */
 function fitVoice() {
-  const { length } = voice.lastElementChild?.lastChild?.textContent ?? '';
+  const { length } = voice.lastElementChild?.textContent ?? '';
   voice.classList.toggle('long', length > 130);
   voice.classList.toggle('longest', length > 200);
 }
@@ -721,6 +769,10 @@ function showHabits(at = 0) {
 
 /** From a thing on the page to the habits that have a hand in it. */
 function handKey(thing: Thing): HTMLElement | undefined {
+  // Where a habit has changed what a hand had chosen it is named at once.
+  const undone = session.worked.undone(session.life, thing.p, thing.what);
+  const by = undone && session.life.habits.find((x) => x.id === undone.by);
+  if (by) return h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); if (hasMany(session)) showHands(thing); else edit(by, -1, () => sheet.close()); } }, `“${nameIn(game, session.life, by)}” ${undone.say}.`);
   if (!hasMany(session)) return undefined;
   // A page that was closed since has forgotten who did what in the last absence, and goes through it again as soon as somebody wants to know.
   if (!isKnown(session) && !bookOf(session)) goThrough(game, session, () => !isKnown(session), () => {});
@@ -1137,12 +1189,13 @@ function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
   }).slice(0, JUST_NOW);
 }
 
-/** What came of those whom somebody has done something with themselves: the narrator goes on to the next thing, and here it can be read again. */
+/** What came of what somebody has worked for, and of those whom they have done something with: the narrator goes on to the next thing, and here it can be read again. */
 function tellKept(): HTMLElement | false {
   const { life } = session;
-  const all = opened(life).flatMap((id) => pages[id]?.kept?.(life) ?? []).sort((a, b) => b.at - a.at);
-  return all.length > 0 && h('details', { class: 'kept-told', open: true }, h('summary', {}, 'What became of those you had put somewhere'),
-    h('ul', {}, ...all.map((t) => h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - t.at)} ago. `), sayTale({ ...t, w: 0, h: 0, card: 0 }, game.pastimes)))));
+  const told = opened(life).flatMap((id) => pages[id]?.kept?.(life) ?? []);
+  const all = [...told, ...session.earned.filter((t) => !told.some((x) => isSame(x, t)))].sort((a, b) => b.at - a.at);
+  return all.length > 0 && h('details', { class: 'kept-told', open: true }, h('summary', {}, 'What came of what you did yourself'),
+    h('ul', {}, ...all.map((t) => h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - t.at)} ago. `), t.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(t.p)!.name}: `), sayTale({ w: 0, h: 0, card: 0, ...t }, game.pastimes)))));
 }
 
 function showStory() {
@@ -1198,6 +1251,8 @@ function renew() {
   sheet.close();
   voice.replaceChildren();
   waiting.length = 0;
+  unread.forget();
+  troubles = [];
   quiet = 0;
   newest = '';
   spoken = session.ended ? undefined : session.life.lately.at(-1);

@@ -149,7 +149,8 @@ export interface TaleSpec<S = unknown> {
   stays?(s: S): boolean;
   /**
    * Where on its page something can still be done about what it tells of: a name as in `touches`, or '' for the page itself. Nothing once it is too late, or has been seen to.
-   * Said on another page the line leads there, and for as long as nobody has been there the name of the page is marked.
+   * Said on another page the line leads there, and for as long as nobody has been there the name of the page is marked. That is so of what is
+   * told with 12 or more: trouble that goes on, and is told again with less, is not announced again.
    */
   help?(s: S, d: TaleData): string | undefined;
 }

@@ -1,0 +1,83 @@
+import type { Life, Tale, Tick, Touch, Touched } from '../core/types.ts';
+
+/** For so many seconds a thing is taken to be what a hand is working with. */
+const BUSY = 600;
+/** So many things are remembered. */
+const THINGS = 64;
+/** What is worth less than this is the answer to a press, and nothing that anybody has worked for. */
+export const EARNED = 4;
+/** So much of what came of it can be read again. */
+export const REMEMBERED = 12;
+
+/**
+ * What a hand has done something to with somebody there. What comes of that is theirs also when a habit has the last word in it: whoever has brought together three things wants to know what became of them,
+ * whoever handed them over.
+ */
+export class Worked {
+  /** When a hand last did something to each, and whether no habit has since. */
+  readonly #things = new Map<string, { at: Tick; mine: boolean }>();
+
+  hand(p: string, all: readonly Touch[], at: Tick): void {
+    for (const { what } of all) {
+      const key = `${p} ${what}`;
+      this.#things.delete(key);
+      this.#things.set(key, { at, mine: true });
+    }
+    for (const key of this.#things.keys()) {
+      if (this.#things.size <= THINGS) break;
+      this.#things.delete(key);
+    }
+  }
+  /** A habit has done something. Whether that was to anything a hand was still working with, which it is not any more. */
+  habit(p: string, all: readonly Touch[], at: Tick): boolean {
+    let any = false;
+    for (const { what } of all) {
+      const thing = this.#things.get(`${p} ${what}`);
+      if (!thing?.mine || at < thing.at) continue;
+      if (at - thing.at <= BUSY) any = true;
+      thing.mine = false;
+    }
+    return any;
+  }
+  /** What a habit has done last to a thing after a hand had, if one has. */
+  undone({ hands }: Pick<Life, 'hands'>, p: string, what: string): Touched | undefined {
+    const thing = this.#things.get(`${p} ${what}`);
+    return thing && !thing.mine ? hands.all.findLast((x) => x.p === p && x.what === what && x.at >= thing.at) : undefined;
+  }
+}
+
+/** Whether these are one and the same. */
+export const isSame = (a: Pick<Tale, 'at' | 'p' | 'kind'>, b: Pick<Tale, 'at' | 'p' | 'kind'>): boolean => a.at === b.at && a.kind === b.kind && a.p === b.p;
+
+/** Milliseconds for which a line is left standing. What somebody has worked for they read to its end, and have to look up first. */
+export const readingTime = (letters: number, earned: boolean, grave: boolean): number => (earned ? 5000 + letters * 60 : (grave ? 5000 : 1200) + letters * 35);
+
+/** What is said next, by how much it matters to whoever is there: 0 is first, and what is not said yet has none. */
+export function turnOf({ earned, help, here, grave, silent }: Record<'earned' | 'help' | 'here' | 'grave' | 'silent', boolean>): number {
+  return earned ? 0 : help ? 1 : here ? 2 : grave ? 3 : silent ? 4 : Infinity;
+}
+
+/** The one thing that is said to somebody who has not looked for a while: what they had worked for before anything else, and of that what matters most. */
+export const mostOf = (all: readonly Tale[], earned: (t: Tale) => boolean): Tale | undefined => [...all].sort((a, b) => Number(earned(b)) - Number(earned(a)) || b.w - a.w)[0];
+
+/** Milliseconds after its time for which a line can be had back with one press. */
+const BACK = 12_000;
+/** The last line that somebody had worked for, for whoever looks up too late. `until` is when it had stood for as long as it takes to read. */
+export class Unread<T extends { readonly until: number }> {
+  #last: T | undefined;
+  /** What can be had back beside a line that is said now. Whoever has read the one and goes on to the next that they have `earned` is not asked about it. */
+  beside(now: number, earned: boolean): T | undefined {
+    const last = this.#last;
+    return last && now < last.until + (earned ? 0 : BACK) ? last : undefined;
+  }
+  said(line: T): void {
+    this.#last = line;
+  }
+  /** It has been had back. Another one that had cut it short can be still. */
+  back(line: T): void {
+    if (this.#last === line) this.#last = undefined;
+  }
+  forget(): void {
+    this.#last = undefined;
+  }
+}
