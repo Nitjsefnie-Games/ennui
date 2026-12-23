@@ -11,6 +11,7 @@ import { emberView } from '../src/pastimes/ember/view.ts';
 import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { wallHere } from '../src/pastimes/understudy/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -213,4 +214,8 @@ test('a night from before it was poured is gone through with the candle there is
   expect(ember.settled!(s, { ...s })).toBe(undefined);
   expect(ember.settled!(s, { ...s, kind: 'two' })).toMatchObject({ kind: 'two', wax: s.wax, wick: s.wick, two: { lit: true } });
   expect((ember as unknown as Pastime<Ember>).begin(alone.look(life, 'ember')).kind).toBe('');
+  // Nor does a card hang there that waits for a second wick.
+  const later = saved('v7-pastime-8-new');
+  later.habits = [...habits(...FOUR, ['half', 'kindle'])].map((h) => ({ ...h, done: 99 }));
+  expect(wallHere(game.look(later, 'understudy').beside!).map((h) => h.when.key)).toEqual(['draught', 'smoke', 'low', 'dark']);
 });
