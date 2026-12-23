@@ -618,9 +618,9 @@ export interface Outlook {
   winter: boolean;
   /** Days until the season changes in which that can be otherwise: until the snow goes, or until it comes. */
   till: number;
-  /** What they bring in on a day on which they can, in hundredths of what goes in a day: 100 is enough. */
+  /** What those who are at it bring in on a day on which they can, in hundredths of what they would have to: 100 is enough. */
   share: number;
-  /** Days until there is something over again, or until there is nothing left. Nothing where that is further off than a year. */
+  /** Days until somebody goes without, and until there is something over again once it has run out. Nothing where that is further off than a year. */
   over?: number;
   out?: number;
   /** Whether it will have run out again by the end of the next winter. */
@@ -632,22 +632,26 @@ export function outlook(s: Hamlet, of: 'grain' | 'fuel', light = 700, bleak = 0)
   const day = s.day % YEAR;
   const enough = n * (of === 'grain' ? 10 : 7);
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
-  let [made, days, over, out, again]: [number, number, number | undefined, number | undefined, boolean] = [0, 0, undefined, undefined, false];
+  let [made, needed, days, empty]: [number, number, number, boolean] = [0, 0, 0, s[of] < enough];
+  let [over, out, again]: [number | undefined, number | undefined, boolean] = [undefined, undefined, false];
   for (let i = 1; i <= YEAR; i++) {
     const at = hands(s, s.day + i);
     const next = aDay(s, store, s.day + i, at, light, bleak);
     // Six days of the season in which something can be done about it: one of them may be holy.
     if (days < 6 && (of === 'fuel' || season(s.day + i) !== 3)) {
-      const none = aDay(s, store, s.day + i, { farmers: 0, cutters: 0 }, light, bleak);
-      made += next[of] - none[of];
+      const none = aDay(s, store, s.day + i, { ...at, [of === 'grain' ? 'farmers' : 'cutters']: 0 }, light, bleak)[of];
+      made += next[of] - none;
+      // Wood is only burnt in winter, and it is a day in winter that it has to be enough for.
+      needed += of === 'grain' ? store.grain - none : n * (7 + Math.floor(bleak / 3));
       days += 1;
     }
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
-    if (over === undefined && store[of] >= enough) over = i;
+    if (store[of] < enough) empty = true;
+    else if (empty) over ??= i;
     if (out === undefined && next[of] < 0) out = i;
     else if (over !== undefined && next[of] < 0) again = true;
   }
-  return { winter, till: winter ? YEAR - day : 18 - day, share: Math.round((100 * made) / Math.max(1, days) / (n * (of === 'grain' ? 10 : 7 + Math.floor(bleak / 3)))), ...(over !== undefined && { over }), ...(out !== undefined && { out }), again };
+  return { winter, till: winter ? YEAR - day : 18 - day, share: Math.round((100 * made) / Math.max(1, needed)), ...(over !== undefined && { over }), ...(out !== undefined && { out }), again };
 }
 /** Who goes without when there is no grain. Nobody asked them to. */
 export const eldest = (s: Hamlet): Person | undefined => s.people.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
@@ -886,13 +890,15 @@ function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
   if (!again && f.craft === 'feasts') s.grain = Math.max(s.grain, 500);
   s.found[f.craft] = s.day;
   s.lost = s.lost.filter((c) => c !== f.craft);
+  // Whoever finds the road may have been sent to look for it, and is home a moment later.
+  const out = f.craft === 'road' ? s.people.filter((p) => p.at === 'edge').map((p) => ({ ...p })) : [];
   if (f.craft === 'road') setPost(s, ctx);
   if (f.opens && !s.open.includes(f.opens)) {
     s.open.push(f.opens);
     ctx.first('place', f.opens);
   }
   ctx.first('rule', f.craft);
-  ctx.tell(again ? 'again' : `found-${f.craft}`, again ? 6 : 14, { who: who.name, what: CRAFT_SAY[f.craft] });
+  tellErrand(s, ctx, out, again ? 'again' : `found-${f.craft}`, again ? 6 : 14, { who: who.name, what: CRAFT_SAY[f.craft] });
 }
 
 function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
@@ -1209,7 +1215,10 @@ function tellErrand(s: Hamlet, ctx: Ctx, out: readonly Person[], kind: string, w
   const sent = out.some((p) => p.sent);
   // Whoever has waited for it hears it to the end.
   ctx.tell(kind, sent ? Math.max(w, 12) : w, d);
-  if (sent) keepTold(s, { at: ctx.now, kind, d, errand: true });
+  const last = s.yours.at(-1);
+  // It may have been about somebody whom a hand had put somewhere before that.
+  if (sent && last?.at === ctx.now && last.kind === kind) last.errand = true;
+  else if (sent) keepTold(s, { at: ctx.now, kind, d, errand: true });
 }
 
 /** Those who went to the Edge are back where they were. */
