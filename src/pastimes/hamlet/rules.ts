@@ -688,6 +688,8 @@ function aDay(s: Hamlet, was: Store, day: number, { farmers, cutters }: Hands, l
   };
 }
 
+/** Days’ worth of grain below which they begin to ask who is to go without. */
+export const LOW = 3;
 /** Of a store that has run out, or soon will have: what those who are at it now make of it, as long as nobody comes or goes. */
 export interface Outlook {
   /** Whether it is winter now. */
@@ -701,6 +703,9 @@ export interface Outlook {
   out?: number;
   /** Whether it will have run out again by the end of the next winter. */
   again: boolean;
+  /** On which of the days to come somebody goes without, and on which there is so much again that nobody is held to it any more. */
+  bare: number[];
+  fed?: number;
 }
 export function outlook(s: Hamlet, of: 'grain' | 'fuel', light = 700, bleak = 0): Outlook {
   const n = Math.max(1, s.people.length);
@@ -710,6 +715,8 @@ export function outlook(s: Hamlet, of: 'grain' | 'fuel', light = 700, bleak = 0)
   let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
   let [made, needed, days, empty]: [number, number, number, boolean] = [0, 0, 0, s[of] < enough];
   let [over, out, again]: [number | undefined, number | undefined, boolean] = [undefined, undefined, false];
+  const bare: number[] = [];
+  let fed: number | undefined;
   for (let i = 1; i <= YEAR; i++) {
     const at = hands(s, s.day + i);
     const next = aDay(s, store, s.day + i, at, light, bleak);
@@ -722,12 +729,14 @@ export function outlook(s: Hamlet, of: 'grain' | 'fuel', light = 700, bleak = 0)
       days += 1;
     }
     store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
+    if (fed === undefined && next[of] < 0) bare.push(i);
+    if (store[of] >= enough * LOW) fed ??= i;
     if (store[of] < enough) empty = true;
     else if (empty) over ??= i;
     if (out === undefined && next[of] < 0) out = i;
     else if (over !== undefined && next[of] < 0) again = true;
   }
-  return { winter, till: winter ? YEAR - day : 18 - day, share: Math.round((100 * made) / Math.max(1, needed)), ...(over !== undefined && { over }), ...(out !== undefined && { out }), again };
+  return { winter, till: winter ? YEAR - day : 18 - day, share: Math.round((100 * made) / Math.max(1, needed)), ...(over !== undefined && { over }), ...(out !== undefined && { out }), again, bare, ...(fed !== undefined && { fed }) };
 }
 /** Who goes without when there is no grain. Nobody asked them to. */
 export const eldest = (s: Hamlet): Person | undefined => s.people.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
@@ -737,8 +746,6 @@ function hunger(s: Hamlet, ctx: Ctx) {
   if (s.grain < s.people.length * 10 && s.without.who === '' && ctx.now - ctx.here <= ALONE && ctx.first('rule', 'hunger')) tell(s, ctx, 'hunger', 14, eldest(s)!.trait === 'goat' ? { goat: 1 } : {});
 }
 
-/** Days’ worth of grain below which they begin to ask who is to go without. */
-export const LOW = 3;
 const runsLow = (s: Hamlet): boolean => s.grain < s.people.length * 10 * LOW;
 /** Whether somebody can be told to go without: nobody tells a goat, a child, or the one who comes back. */
 export const fasts = (s: Hamlet, p: Person): boolean => grown(s, p) && p.trait !== 'goat' && p.name !== s.soul && p.at !== 'edge' && !elsewhere(s, p);
@@ -752,8 +759,18 @@ export const HUNGERED = 3;
 const fastedBy = (s: Hamlet) => (s.without.hand ? 'fasted' : 'fasted-habit');
 /** Days that a day without anything takes off a life, beside itself. */
 const TOLL = 4;
-/** Whether going without for so many days would be the end of them. */
-export const spent = (s: Hamlet, p: Person, days: number): boolean => p.till - s.day <= days * (TOLL + 1) && !stays(s, p) && !needed(s, p);
+/** In how many days somebody would die of it who goes without from now on, by the same rules as they would. Nothing where they would live, or die of something else. */
+export function spent(s: Hamlet, p: Person, { bare, fed = YEAR }: Outlook): number | undefined {
+  if (stays(s, p) || needed(s, p)) return undefined;
+  let [till, gone] = [p.till, false];
+  for (let i = 1; i <= fed; i++) {
+    if (s.day + i >= till) return gone ? i : undefined;
+    if (!bare.includes(i)) continue;
+    [till, gone] = [till - TOLL, true];
+    if (till <= s.day + i && s.people.length > 3) return i;
+  }
+  return undefined;
+}
 /** A day on which there was not enough for everybody. */
 function goWithout(s: Hamlet, ctx: Ctx) {
   if (s.without.who === 'all') {

@@ -141,27 +141,58 @@ test('whoever is told to go without does so in the place of the oldest, is hungr
   for (const p of village(life).people) expect(one(shared, p.id)!.till).toBe(p.till - 1);
 });
 
+/** Whether somebody who is told to go without dies of that, before there is grain again or somebody else has to be asked. */
+function diesOfIt(life: Life, p: Person): boolean {
+  let now = does(life, 'without', { who: `p${p.id}` });
+  for (let i = 0; i < 24 && village(now).without.who !== '' && one(now, p.id); i++) now = watch(now, 1);
+  return now.lately.some((t) => t.kind === 'fasted' && t.d.who === p.name);
+}
+
 test('before anybody is chosen to go without it is said whom that would cost most: whoever is the last to know something, and whoever would not get through it', () => {
-  const { life, s, old, young } = snowed();
-  const [, other] = s.people as [Person, Person];
-  expect(risks(s, 700, 0)).toBe('');
-  young.knows = 1;
-  old.till = s.day + 4;
-  expect(risks(s, 700, 0)).toBe(`Nobody else knows what ${young.name} knows. ${old.name} would hardly get through it.`);
-  // What two of them know is lost with neither.
-  other.knows = 1;
-  expect(risks(s, 700, 0)).toBe(`${old.name} would hardly get through it.`);
-  // The shorter of the two lists is the one that is read out.
-  const weak = structuredClone(s);
-  for (const p of weak.people) if (p.id !== young.id) p.till = s.day + 4;
-  expect(risks(weak, 700, 0)).toBe(`Only ${young.name} would be likely to get through it.`);
-  weak.people.at(-1)!.till = s.day + 4;
-  expect(risks(weak, 700, 0)).toBe('Nobody is likely to get through it.');
-  // It is so: whoever is named dies of it, and whoever is not lives.
-  for (const [p, lives] of [[old, false], [young, true]] as const) {
-    const then = watch(does(life, 'without', { who: `p${p.id}` }), HUNGERED);
-    expect(!!one(then, p.id), p.name).toBe(lives);
+  /** A village on this day of the year, with so many in the Field and nobody anywhere else, and with somebody who has only so many days left. */
+  const villageOf = (day: number, field: number, weak: number) => {
+    const now = snowed();
+    now.s.day += day - 18;
+    now.s.people.forEach((p, i) => Object.assign(p, { at: i < field ? 'field' : 'hill', born: now.s.day - 10, till: now.s.day + 30 - i }));
+    now.old.till = now.s.day + weak;
+    return now;
+  };
+  const n = snowed().s.people.length;
+  // The last days of the winter, all of it, and a summer with too few in the Field, which has no end.
+  for (const [day, field, says] of [[22, n, 'would hardly get through it'], [18, n, 'would get through all of it, and'], [2, 1, 'Nobody would get through all of it']] as const) {
+    const { life, s } = villageOf(day, field, 6);
+    const said = risks(s, 700, 0);
+    expect(said, `day ${day}`).toContain(says);
+    // It is so, for each of them.
+    const dead = s.people.filter((p) => diesOfIt(life, p));
+    const named = s.people.filter((p) => said.includes(p.name));
+    expect(named.length, said).toBeGreaterThan(0);
+    for (const p of named) expect(dead, `day ${day}: ${said}`).toContain(p);
+    expect(dead.length * 2 > s.people.length, said).toBe(!said.includes('hardly'));
+    expect(dead.length === s.people.length, said).toBe(said.includes('Nobody'));
   }
+  // Where the Field feeds them on the same day nobody has anything to get through.
+  const fed = villageOf(8, n, 6);
+  expect(risks(fed.s, 700, 0)).toBe('');
+  expect(diesOfIt(fed.life, fed.old)).toBe(false);
+  // What two of them know is lost with neither.
+  const [a, b] = fed.s.people as [Person, Person];
+  a.knows = 1;
+  expect(risks(fed.s, 700, 0)).toBe(`Nobody else knows what ${a.name} knows.`);
+  b.knows = 1;
+  expect(risks(fed.s, 700, 0)).toBe('');
+});
+
+test.each(['v11-pastime-2', 'v2-pastime-2', 'v4-finished', 'v5-pastime-2'])('whoever is said to be the first who would not get through it does not, in an old village without grain (%s)', (name) => {
+  const life = { ...read(text(name), game.pastimes).life, ennui: 0 };
+  const s = village(life);
+  expect(s.grain).toBeLessThan(s.people.length * 10);
+  const said = risks(s, game.look(life, 'hamlet').world('light', 700), 0);
+  const [, first = ''] = /and ([^.]*) least of all/.exec(said) ?? [];
+  for (const p of s.people) if (first.includes(p.name)) expect(diesOfIt(life, p), said).toBe(true);
+  // Where nobody is about to go hungry nobody is warned of it.
+  if (name === 'v5-pastime-2') expect(said).not.toMatch(/through/);
+  else expect(first).not.toBe('');
 });
 
 test('whoever dies of what was said about going without is told of before what was lost with them, also when it takes a day longer', () => {

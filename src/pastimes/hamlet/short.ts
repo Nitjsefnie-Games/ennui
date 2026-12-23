@@ -44,11 +44,15 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
   return `${some(all)} ${one ? 'brings' : 'bring'} in ${more}. ${!none ? `It is getting better${o.out === undefined ? '' : ', and will not last through the winter'}.`
     : soon ? `T${soon.slice(1)}${o.again ? ', but not enough for the winter' : ''}.` : 'There will be nothing over before the snow comes, all the same.'}`;
 }
+/** Days within which it counts as so already. */
+const SOON = 2;
+/** So many are not named as the first of all. */
+const FEW = 4;
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
   const told = faster(s);
-  if (o.out === undefined || o.out > 2) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
+  if (o.out === undefined || o.out > SOON) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
   if (s.without.who === 'all') return 'They all go without, a little, and every evening each of them is two days older and not one. Nobody has a child.';
   const p = told ?? eldest(s)!;
   // Who it is stands on the answers under it as well.
@@ -124,13 +128,16 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
 export function risks(s: Hamlet, light: number, bleak: number): string {
   const all = s.people.filter((p) => fasts(s, p));
   const last = all.filter((p) => crafts(p.knows).some((c) => s.people.every((x) => x === p || !crafts(x.knows).includes(c))));
-  // Nobody can tell how long it goes on where there is no end to be seen.
-  const days = Math.max(1, Math.min(HUNGERED, outlook(s, 'grain', light, bleak).over ?? HUNGERED));
-  const weak = s.people.length > 3 ? all.filter((p) => spent(s, p, days)) : [];
-  const others = all.filter((p) => !weak.includes(p));
   const names = (who: readonly Person[]) => listed(who.map((p) => p.name));
-  return [last.length > 0 && `Nobody else knows what ${names(last)} ${last.length === 1 ? 'knows' : 'know'}.`, weak.length > 0 && (others.length === 0 ? 'Nobody is likely to get through it.'
-    : others.length < weak.length ? `Only ${names(others)} would be likely to get through it.` : `${names(weak)} would hardly get through it.`)].filter(Boolean).join(' ');
+  const o = outlook(s, 'grain', light, bleak);
+  // Where nobody goes without yet there is nothing to get through.
+  const ends = o.bare[0] === undefined || o.bare[0] > SOON ? [] : all.map((p) => ({ p, in: spent(s, p, o) }));
+  const weak = ends.filter((x) => x.in !== undefined);
+  const first = weak.filter((x) => x.in === Math.min(...weak.map((y) => y.in!))).map((x) => x.p);
+  // Nobody is promised that they would: whoever is born or comes along meanwhile eats as well.
+  const through = weak.length === 0 ? '' : weak.length * 2 <= ends.length ? `${names(weak.map((x) => x.p))} would hardly get through it.`
+    : `${weak.length === ends.length ? 'Nobody' : 'Hardly anybody'} would get through all of it${first.length < FEW ? `, and ${names(first)} least of all` : ''}.`;
+  return [last.length > 0 && `Nobody else knows what ${names(last)} ${last.length === 1 ? 'knows' : 'know'}.`, through].filter(Boolean).join(' ');
 }
 /** What is to be guessed about whoever is told to go without. */
 export const FASTING = `After ${NUMBER[HUNGERED]} days of it nobody is ever quite full again.`;
