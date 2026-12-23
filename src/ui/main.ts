@@ -184,9 +184,14 @@ let because: string | undefined;
 let hindered: string | undefined;
 /** The line that says that nothing came of a press. It is gone with the next one, or it would be read as the answer to that. */
 let answer: HTMLElement | undefined;
+/** Milliseconds that the line before it would have needed still, when it came. */
+let cut = 0;
+/** For as long as it is not known whether a press gets an answer nothing else is said, or that would be covered at once. */
+let pressing = false;
 function unsay() {
   if (!answer) return;
-  if (answer.isConnected) quiet = 0;
+  // What has been said since has its own time.
+  if (answer === voice.lastElementChild) quiet = performance.now() + cut;
   answer.remove();
   answer = undefined;
   fitVoice();
@@ -214,6 +219,7 @@ root.addEventListener('click', (e) => {
   const ms = performance.now();
   const own = nothing.press(ms);
   if (own) unsay();
+  pressing = own;
   session.catchUp();
   refresh();
   [did, because, hindered] = [false, undefined, undefined];
@@ -221,6 +227,7 @@ root.addEventListener('click', (e) => {
   const [name, held] = [nameOn(on), on.matches(ON)];
   const [page, before] = [shown, seenAt(ms)];
   setTimeout(() => {
+    pressing = false;
     if (!own || sheet.open || shown !== page || did) return;
     // What could not be done is said in any case, whatever moves on the page because it is not on offer any more.
     if (because === undefined && seenAt(ms) !== before) return;
@@ -228,7 +235,9 @@ root.addEventListener('click', (e) => {
     const why = because ?? hindered;
     const text = why === undefined && held ? nothing.again(words, still, name) : nothing.say(words, why, name);
     const long = 1200 + (name.length + text.length) * 35;
-    const line = aloud(text, long, h('small', {}, `${name}: `));
+    cut = Math.max(0, quiet - performance.now());
+    // What begins with the name needs it no second time.
+    const line = aloud(text, long, !text.startsWith(name) && h('small', {}, `${name}: `));
     answer = line;
     setTimeout(() => { if (answer === line) unsay(); }, Math.max(STANDS, long));
   });
@@ -239,6 +248,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   const { ennui } = session.life;
   const before = session.life.lately.at(-1);
   did = session.send({ do: 'deed', p, key, args });
+  if (did) pressing = false;
   if (did) speaker.did(p, key);
   else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
@@ -517,7 +527,7 @@ function speak() {
   const worth = (t: Tale) => t.w + (here(t) ? GRAVE : 0);
   while (waiting.length > 3) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
   // One thing at a time, each for as long as it takes to read.
-  if (sheet.open || performance.now() < quiet) return;
+  if (sheet.open || pressing || performance.now() < quiet) return;
   // What is on screen is spoken of first. The rest is spoken of when it is grave, or when there has been nothing else for a while.
   const mine = waiting.findIndex(here);
   const next = mine >= 0 || resting() ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);

@@ -6,5 +6,5 @@ export function whole(list: HTMLSelectElement): HTMLElement {
   const tell = () => { said.textContent = list.selectedOptions[0]?.textContent ?? ''; };
   list.addEventListener('change', tell);
   tell();
-  return h('span', { class: 'whole' }, said, list);
+  return h('span', { class: 'in-full' }, said, list);
 }

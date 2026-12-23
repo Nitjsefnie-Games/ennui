@@ -5,7 +5,7 @@ import { fresh, type Game } from '../core/game.ts';
 import { inTurn, isLeave, leaves, livedWith, placeOf, waitsLike, written } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { BUDGET, foreseen, goingBy, nightsOf, points, saidOf, sayChanges, sayChangesShort, sayFared, sayMorning, strips, whole, wrongs, type Lived } from './again.ts';
+import { BUDGET, drawnAs, foreseen, goingBy, nightsOf, points, saidOf, sayChanges, sayChangesShort, sayFared, sayMorning, strips, whole, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import { keptApart } from './kept.ts';
 import { holds, knownOdds, oddsBetween, saidOfOdds, sayLasts, tonight } from './odds.ts';
@@ -199,7 +199,7 @@ export const replaces = ({ how }: Pick<Deed, 'how'>): boolean => how === 'rewrit
 function weigh(was: Night, night: Night, about: Habit | string): Worth {
   const { better, p } = judge(was, night);
   const parted = parting(was, night);
-  const of = p ?? (typeof about === 'string' ? about : placeOf(about));
+  const of = p ?? drawnAs([was, night], typeof about === 'string' ? about : placeOf(about));
   return {
     better, p, by: gain(was, night), changes: changesOf(was, night), more: night.wrongs.length - was.wrongs.length, of, was: only(was, of), without: only(night, of),
     parts: parted && { share: (parted.at - was.from) / (was.to - was.from), after: parted.at - was.from },
