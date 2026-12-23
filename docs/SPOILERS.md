@@ -432,7 +432,8 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   each time it goes out is drawn, however short. Tonight goes into their book, whatever came of it.
 - **An evening is a strip of light,** twenty minutes long: the tallow stands in it, the wick is a line across it, draughts arrive from above, the hand is
   below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by. A ring that is
-  pressed says all four numbers at that minute, each beside the least and the most that this card saw on their evenings. A filled ring is a no.
+  pressed says all four numbers at that minute, each beside the least and the most that this card saw on their evenings. A filled red ring is a no,
+  and nothing else there is red: whoever comes has a green shape of their own, and the upper edge is hatched for as long as the matches are away.
   What tonight would look like is shown before the card is slipped in, and when nothing comes of a no, what kept it from it: the flame was strong
   enough for a gust, or the card was asked again in time. What becomes of their evenings has to be thought.
 - **What is wanted** changes. First it is two minutes of darkness, whenever. From the seventh evening on somebody may pass, and it has to go out
