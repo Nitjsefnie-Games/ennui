@@ -143,7 +143,8 @@ life outside.
   done and the cards that were changed, never a `Night` or a list of habits that `ctx.before` holds anyway.
 - **In a house** (`house: { seed, deal }`) everything dealt is open, folded and finished before, chance comes from that seed, and
   only the `habits` of the plan look after it. Take the deal from `beside.deal`. Every house begins in the dark at the same time
-  of the year, so give it an `age`: that long the same habits have looked after it before the night begins.
+  of the year, so give it an `age`: that long the same habits have looked after it before the night begins. With `until` it was somebody
+  else's until then, and the habits of the plan begin with the night: hold many walls against each other in such a house, since it grows old once for all of them.
 - **Here,** without a house, it is this life from this moment on, with the player's habits unless the plan has others. Two nights
   here can only be held against each other when both are asked for in the same beat, and each is lived anew every time it is
   asked for.
@@ -155,6 +156,7 @@ life outside.
   itself, so that the same is signalled and told, and `can` says whether it could at this moment. In the player's own life nobody can
   send one, by hand or by habit.
 - **To draw a night** ask for it `closely`: it then has what every sense said at each look (`seen`) and every signal (`heard`).
+  What was heard says as well what every sense of that pastime `saw` just then, before anybody had answered.
   Ask that of the night that is drawn and not in a search: in a house of five it more than doubles what an hour costs.
 - **`variants(plan, habit)` are the ways to change one card,** and `card` in each says which: 0 is the *when*, and -1 one that was added.
   With the better habit found, that names what gave way. `parting` between the two nights says when it mattered, and gives an
