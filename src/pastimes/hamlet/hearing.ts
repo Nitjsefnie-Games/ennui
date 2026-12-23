@@ -2,7 +2,7 @@ import type { Life } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
 import { matters, MOST, PARTS, rest, share, TELLING, whole, type Side } from './bucket.ts';
-import { PLACE_SAY, TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
+import { PLACE_SAY, promised, putBy, TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
 
 /** In a box 44 by 60, like everybody. */
 export const PAIL = 'M11 35h22l-4 25H15zM10 36c0-19 24-19 24 0h-2.500c0-15-19-15-19 0z';
@@ -57,7 +57,7 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
       const enough = ennui >= whole(s);
       return ['They have all evening. They have had all evening for years.', [
         `It is told from the beginning, by ${a.name}’s people and by ${b.name}’s people, and it takes as much ennui as there is of it: ${whole(s)} as things stand, one more with every quarrel, and never more than ${MOST}. In the end they want to be told whose bucket it is. That is said once, and stands for as long as this life does.`,
-        m.put ? 'You have said that you will hear it. No habit spends what is put by for that, and it does not run out.' : 'If you say that you will hear it, no habit spends what is put by for it. Nothing comes of saying nothing.',
+        enough && ennui - whole(s) < putBy(s) ? `It leaves you ${ennui - whole(s) || 'no'} ennui, and it takes ${putBy(s)} to keep your word to ${promised(s)!.name}.` : m.put ? 'You have said that you will hear it. No habit spends what is put by for that, and it does not run out.' : 'If you say that you will hear it, no habit spends what is put by for it. Nothing comes of saying nothing.',
       ], [
         ...(enough || m.put ? [h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => (enough ? on() : host.hinder(`It takes ${whole(s)} ennui to hear all of it, and there is less than that.`)) }, enough ? `Hear it from the beginning (${whole(s)} ennui)` : `You are not bored enough (${whole(s)} ennui)`)] : []),
         ...(m.put ? [h('button', { onclick: () => host.deed('defer', { what: 'bucket' }) }, 'It will have to wait')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'bucket' }) }, 'Say that you will hear it')]),
