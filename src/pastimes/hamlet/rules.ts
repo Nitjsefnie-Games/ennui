@@ -2059,7 +2059,12 @@ export const hamlet: Pastime<Hamlet> = {
         const foe = s.people.find((x) => x.id === p.hate && x.id > p.id);
         if (foe) quarrelled(s, p, foe, p.at === '' ? '' : PLACE_SAY[p.at]);
       }
-      if (s.asks.ever) s.bucket.n = Math.max(s.bucket.n, 2);
+      if (!s.asks.ever) return s;
+      s.bucket.n = Math.max(s.bucket.n, 2);
+      // Of whoever began it there is a name left, on a stone.
+      const [a, ...more] = tellable(s);
+      const b = more.find((d) => d.trait !== a!.trait);
+      if (s.bucket.sides.length === 0 && b) s.bucket.sides = [a!, b].map(({ name, trait }) => ({ name, trait: trait! }));
       return s;
     },
   },
