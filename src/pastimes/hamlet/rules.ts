@@ -2131,6 +2131,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     promise: {
       say: 'give them your word', answers: 'word', light: true,
+      costs: (s) => { const p = find(s, s.word.who); return `${p ? `about ${Math.max(age(s, p), p.till - p.born)} ennui` : 'one ennui for each day that they had'}, later`; },
       can: (s) => !s.word.given && find(s, s.word.who) !== undefined,
       because: (s) => (promised(s) ? `${midway(promised(s)!)} had it already` : 'nobody had asked for your word'),
       touches: (s) => [{ what: `p${s.word.who}`, say: 'gave them your word' }],

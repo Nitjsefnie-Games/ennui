@@ -382,6 +382,7 @@ function showWhy(x: Habit) {
   const { life } = session;
   const said = why(game, life, x, (at) => session.why.at(x.id, at));
   said.open = true;
+  said.querySelector('summary')!.textContent = 'The last times it was called';
   open(`“${nameIn(game, life, x)}”`, h('div', {}, cards(game, life, x, x.calls.at(-1)?.card || -1), said,
     h('div', { class: 'row' },
       h('button', { class: 'main', onclick: () => edit(x, x.calls.at(-1)?.card || -1, () => sheet.close()) }, 'Rewrite it'),

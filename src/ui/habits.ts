@@ -1,5 +1,5 @@
 import { withDraft, type Night } from '../core/again.ts';
-import { quoted } from '../core/chronicle.ts';
+import { quoted, sayTale } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
@@ -85,6 +85,12 @@ export function oddly(game: Game, life: Life, x: Habit): string | undefined {
   if (life.lately.some((t) => t.h === x.id && life.now - t.at <= WONDERS && game.pastimes.get(t.p)?.tales[t.kind]?.bad)) return 'something went wrong just now';
   return last.card > x.ifs.length && !last.asked && last.by === undefined ? 'nothing came of it just now' : undefined;
 }
+/** What went wrong after a habit had done as it was told, before it was called again. It names whoever it happened to, which the habit itself does not know. */
+export function cameOf(game: Game, life: Life, x: Pick<Habit, 'id' | 'calls'>, { at }: Call): string | undefined {
+  const next = x.calls.find((c) => c.at > at)?.at ?? Infinity;
+  const tale = life.lately.find((t) => t.h === x.id && t.at >= at && t.at < next && game.pastimes.get(t.p)?.tales[t.kind]?.bad);
+  return tale && sayTale(tale, game.pastimes);
+}
 /** Seconds for which somebody wonders. */
 const WONDERS = 90;
 
@@ -93,6 +99,8 @@ export function why(game: Game, life: Life, habit: Habit, reason: (at: number) =
   const because = (call: Call) => (call.asked ? `It was asked out of turn. ${became(call)}` : became(call));
   const became = (call: Call) => {
     const { at, card, saw } = call;
+    const wrong = card === 0 && call.by === undefined && cameOf(game, life, habit, call);
+    if (wrong) return `It did as it was told, and this came of it: ${quoted(`“${wrong}”`)}`;
     if (call.by !== undefined) return `${capital(sayBy(game, life, habit, call))}.`;
     if (card === 0) return 'It did as it was told.';
     const check = habit.ifs[card - 1];
