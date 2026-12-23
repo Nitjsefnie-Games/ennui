@@ -586,7 +586,7 @@ export const hallTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'evening-dark': { many: 'evenings on the wall that the dark cut short', say: [
     () => 'Your habits had their hands up when the light went out. Nobody can say how it would have ended, and several have tried.',
   ] },
-  'evening-yawned': { bad: true, many: 'evenings on the wall that bored them', say: [
+  'evening-yawned': { stale: true, bad: true, many: 'evenings on the wall that bored them', say: [
     () => 'Your habits have shown them what they always show them. They have sat through it, and have looked at each other’s shoes.',
     has('what', ({ what }) => `At the end there was ${what} again. Somebody has asked to be woken when it is something else.`),
     has('what', ({ what }) => `They know ${what} by now, and all that comes before it. One of them has brought some peas to shell.`),

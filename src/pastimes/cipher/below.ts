@@ -410,11 +410,11 @@ export const belowTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
     (d) => `“${d.line}.” Nobody has ever asked for that. It is being cut as it is, word for word, before anything else.`,
     (d) => `“${d.line}?” somebody asks, down there, and then one hears the first blow.`,
   ] },
-  'ask-thrice': { bad: true, many: 'times that you asked for the same once too often', say: [
+  'ask-thrice': { stale: true, bad: true, many: 'times that you asked for the same once too often', say: [
     () => 'That was the same for the third time. Down there somebody puts away what they were at, and begins on something else. It is short, and about you.',
     () => 'The same again. One can hear by the blows that they have heard.',
   ] },
-  'ask-worn': { bad: true, many: 'times that the chisel was put down', say: [
+  'ask-worn': { stale: true, bad: true, many: 'times that the chisel was put down', say: [
     () => 'The chisel is put down, a long way below. They will do that one, and then nobody is to ask them for anything for a while.',
     () => 'Down there somebody says that they have only got two hands, and that one of them is asleep.',
   ] },

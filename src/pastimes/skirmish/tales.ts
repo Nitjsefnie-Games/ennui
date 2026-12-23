@@ -165,7 +165,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     is('thing', 'goat', () => 'The goat has come back to your side. It will not say what it was like over there. It has put on weight.'),
     from(4, (d) => `There was a short silence at the edge of the light, and then ${d.things} changed hands. By now both sides take care not to scratch anything.`),
   ] },
-  wise: { many: 'bands who knew what was coming', say: [
+  wise: { stale: true, many: 'bands who knew what was coming', say: [
     (d) => `The ones with ${d.banner} do not wonder any more how you will stand. You have always chosen in the same way, and they have worked out what comes next.`,
     (d) => `Under ${d.banner} they had already practised for tonight. Whoever chooses for you has become easy to read.`,
     (d) => `Under ${d.banner} somebody has said out loud how you would stand, a moment before you did. The others have stopped laughing at that.`,
@@ -174,8 +174,8 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     from(5, (d) => `Whoever chooses for you could have stayed at home. The ones with ${d.banner} would have known what it was going to say.`),
     from(8, (d) => `Under ${d.banner} that card of yours is known by heart. It could do with saying something else.`),
   ] },
-  named: { bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. A card need not name a night. It can say: as these have not seen for longest.`] },
-  seen: { bad: true, many: 'nights they had been waiting for', say: [
+  named: { stale: true, bad: true, say: [(d) => `A card of yours names ${d.night}, and the ones with ${d.banner} have thought of nothing else since. A card need not name a night. It can say: as these have not seen for longest.`] },
+  seen: { stale: true, bad: true, many: 'nights they had been waiting for', say: [
     (d) => `Everybody stood as on ${d.night}. The ones with ${d.banner} remembered it as well, and had thought of something.`,
     (d) => `Everybody had gone back to ${d.night}, except for the ones with ${d.banner}, who had used the time.`,
     (d) => `The ones with ${d.banner} went through ${d.night} as one goes through one’s own kitchen, without needing the light.`,

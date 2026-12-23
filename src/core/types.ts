@@ -142,6 +142,8 @@ export interface TaleSpec<S = unknown> {
   bad?: boolean;
   /** Of what is no harm in itself, but shows how it went with a signal: which there had better be of it. What is `bad`, or `dear` to whoever looks after the place, says so already. */
   better?: 'more' | 'fewer';
+  /** It says that somebody has seen the habit behind it do the same too often: until its cards say something else that does less good, or none. */
+  stale?: true;
   /** Several tellings; which one is used depends on the moment, never on chance. */
   say: readonly ((d: TaleData) => string)[];
   /** What a lot of these are called: "strangers" in "137 strangers". A telling that needs no data can do without. */

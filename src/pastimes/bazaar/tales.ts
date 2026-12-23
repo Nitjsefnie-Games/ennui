@@ -576,12 +576,12 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `That was the last of them who had heard you say “${d.what}”. Something else is being called out, and it is not you who does it.`,
   ] },
   cried: { many: 'shouts', say: [() => 'You shout. It carries.'] },
-  worn: { many: 'rules of yours that the road worked out', bad: true, say: [
+  worn: { stale: true, many: 'rules of yours that the road worked out', bad: true, say: [
     (d) => `The road has worked you out. They know by now that they will be given ${d.what}, whatever they put down. They have begun to put down what they were going to throw away.`,
     (d) => `Somebody has told somebody how it is done: you stop at the table, and you are given ${d.what}. It is not even a secret. They bring rubbish for it.`,
   ] },
   unworn: { many: 'times you surprised them', say: [() => 'Somebody put a broken jar on the table and waited, and did not get what they always get. Word has gone round. They are bringing better things.'] },
-  emptied: { many: 'times the road ran out of something', bad: true, say: [
+  emptied: { stale: true, many: 'times the road ran out of something', bad: true, say: [
     (d) => `You have called out “${d.what}” until there is nobody left to hear it. All of them have been. It will be a while before anyone new has thought of it.`,
     (d) => `Everyone on the road who had anything to do with ${d.what} has been, and has gone home, and has shut the door.`,
     (d) => `Nobody answers to “${d.what}” any more. Further up the road they do the voice, to make each other laugh.`,
