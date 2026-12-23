@@ -77,8 +77,9 @@ export interface Trial {
   was?: Night | undefined;
   /** `why` is what kept its habits from doing any good, or, where the panel is brief, those of them that have been changed. */
   then?: (night: Night, why: Reasons | undefined, was: Night) => void;
-  /** What is said in the place of the number and of all that belongs to it, once it is known what most nights say. Until then nobody is told either. */
+  /** Hears what most nights say, and may have something to say in the place of the number and of all that belongs to it. Where it may, as `waits` tells, nobody is told of the last night before that. */
   instead?: ((odds: Odds) => string | undefined) | undefined;
+  waits?: boolean;
   /** Hears what comes of it on most nights, once that is known and everything has been said. Nothing where there is nothing to be tried on them. */
   last?: (odds: Odds | undefined) => void;
 }
@@ -228,7 +229,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   let seen = '';
   let [begun, over] = [0, 0];
 
-  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then, instead, last: heard }: Trial) {
+  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then, instead, waits: held, last: heard }: Trial) {
     const mine = (begun = ++turn);
     const [left, to] = stretch ? [stretch.left, stretch.to] : [session.left, session.night()?.to];
     if (!left || to === undefined) return;
@@ -280,7 +281,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       if (why) reasons.set(known.get(latest)!, why);
       forget(known, shown.map((x) => x.key));
       el.classList.remove('living');
-      sum.classList.remove('living');
+      // What was said before stays there, and dim, until it is known which of the two is to be said.
+      const waits = asks && !!held;
+      if (!waits) sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
       // Two of them are drawn as the pastime went that decided between them, which may be another than the habit is for.
       const of = (brief && judge(nights.at(-2)!, nights.at(-1)!).p) || p;
@@ -307,11 +310,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined, reasons.get(known.get(latest)!)));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !e ? '' : differs;
-      const waits = asks && !!instead;
-      if (waits) two.weigh({ better: 0, by: 0 });
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
-      line.textContent = waits ? 'You go through it once more.' : said;
+      if (!waits) line.textContent = said;
       over = mine;
       then?.(b, reasons.get(known.get(latest) ?? b), a);
       // The last absence has been answered. Now a few other nights are asked the same, and then the one that was kept.
@@ -322,9 +323,13 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           const life = tonight(game, session);
           odds = yield* oddsBetween(game, to - left.now, { life, habits: had }, { life, habits: has });
           const other = instead?.(odds);
-          if (waits) line.textContent = quoted(other ?? said);
-          if (other) return void (most.textContent = '');
-          if (waits) two.weigh(came);
+          sum.classList.remove('living');
+          line.textContent = other ? quoted(other) : said;
+          if (other) {
+            two.weigh({ better: 0, by: 0 });
+            most.textContent = '';
+            return;
+          }
           two.trust(holds(came, odds));
           most.textContent = quoted(sayExpected(game, came, odds, p));
         }
