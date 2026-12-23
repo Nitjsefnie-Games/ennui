@@ -4,7 +4,7 @@ import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
-import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
+import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
 
 export { fresh } from './habits.ts';
 
@@ -241,7 +241,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         },
         ...(no < 0 && { mind: mindOf(id) }),
         ...(asks && { beside: beside(life, id) }),
-        tell: (kind: string, w: number, d: TaleData = NOTHING, about?: string | number) => {
+        tell: (kind: string, w: number, d: TaleData = NOTHING, about?: string | number, how?: How) => {
           let name = told.get(kind);
           if (name === undefined) {
             told.set(kind, (name = `${id}.${kind}`));
@@ -269,11 +269,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           const { story } = life;
           const like = tales[kind];
           // One telling after the other, so that nobody hears the same one again while there is another, and not from the same one each time.
-          const tale: Tale = { at: life.now, p: id, kind, d, way: (story.counts[name] ?? 0) + (story.from + kind.length) % 7, w, h, card };
+          const tale: Tale = { at: life.now, p: id, kind, d, way: how?.way ?? (story.counts[name] ?? 0) + (story.from + kind.length) % 7, ...(how?.quiet && { quiet: true as const }), w, h, card };
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
           witness?.tale(tale);
           if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
-          untold.push(record(life, tale, like?.bad, name, !witness, like?.many ? like.say.length : 1));
+          untold.push(record(life, tale, like?.bad, name, !witness, how ? 0 : like?.many ? like.say.length : 1));
         },
         first: meet,
         spend: (n: number, what: string) => {

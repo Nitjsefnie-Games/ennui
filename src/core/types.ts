@@ -141,6 +141,12 @@ export interface TaleSpec<S = unknown> {
 
 export type TaleData = Readonly<Record<string, string | number>>;
 
+/** Which of its tellings a tale is told in, and whether that has been heard only just now: then nobody says it aloud, and a morning only counts it. */
+export interface How {
+  way: number;
+  quiet?: true;
+}
+
 /**
  * A pastime touches the game only through this contract. Its state is plain JSON, its rules are integer arithmetic,
  * and its only chance is `ctx.roll`.
@@ -421,9 +427,9 @@ export interface Ctx {
   signal(key: string, subject?: string): void;
   /**
    * Puts something in the Chronicle. `about` names the signal whose handling led to it, so the Chronicle can point at
-   * the habit and card behind it. A rule of a life can name the habit itself, by its number.
+   * the habit and card behind it. A rule of a life can name the habit itself, by its number. `how` is for a pastime that remembers what it has said.
    */
-  tell(kind: string, weight: number, data?: TaleData, about?: string | number): void;
+  tell(kind: string, weight: number, data?: TaleData, about?: string | number, how?: How): void;
   /** Meets something new. True the first time. */
   first(kind: FirstKind, key: string): boolean;
   /** What another pastime gives under this name, or `otherwise` while none does. Read it, never change it. */
@@ -537,6 +543,8 @@ export interface Tale {
   d: TaleData;
   /** Which of its tellings it is told in. Without it that goes by the moment. */
   way?: number;
+  /** It was heard in these words only just now: see `How`. */
+  quiet?: true;
   /** What it was worth when it happened: less for each like it before in the same story. */
   w: number;
   /** Behind it: a habit and a card of that habit, 0 for the when. */
