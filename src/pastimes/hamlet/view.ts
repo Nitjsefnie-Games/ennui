@@ -7,7 +7,7 @@ import { writeNames } from './names.ts';
 import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -154,7 +154,7 @@ function about(life: Life, at: Place | ''): string {
     case 'wood': return 'Wood for the winter. Without it they burn the chairs, and then get old quickly.';
     case 'chandlery': return 'Tallow for your candle. It is possible to send too much.';
     case 'watch': return 'While somebody stands here, nobody walks off when the sky goes out.';
-    case 'hill': return `${names(s)} ${'rule:hamlet.recalled' in life.firsts && s.lost.length === 0 ? 'Whoever reads the stones for a week works out something that was forgotten.' : ''}`.trim();
+    case 'hill': return `${names(s)} ${'rule:hamlet.recalled' in life.firsts && s.lost.length === 0 ? 'Whoever reads the stones for eight days works out something that was forgotten.' : ''}`.trim();
     case 'school': return 'What one person here knows, the others learn, twice as fast as anywhere else. Children may come early.';
     case 'shrine': return 'They decide here what is holy. Now and then two people make up.';
     case 'edge': return s.way < POST ? tried(s) : s.customs.includes('post') ? 'Whoever you put here goes out to ask, and is back in a few days with somebody.' : `A post. This is where the light stops.${life.pastimes.hamlet!.folded ? '' : ' The other one is still out there.'}${s.people.length < HANDFUL ? ' There are so few of them that whoever goes out there comes back with somebody.' : ''}`;
@@ -172,11 +172,21 @@ function soil(s: Hamlet): string {
   return `${is}, and getting better. ${day > 0 ? 'The hands in it take less out by day than comes back overnight.' : 'It is the day on which it is too holy to dig that does it.'}`;
 }
 
+/** How long it takes to read a stone, and how far whoever is at it has got. */
+function reading(s: Hamlet): string {
+  const best = s.people.filter((p) => reads(s, p)).sort((a, b) => b.lesson - a.lesson)[0];
+  const left = best ? READING - best.lesson : 0;
+  return `It takes ${NUMBER[READING]} days to read one${best ? `, and ${best.name} has ${left <= 1 ? 'one' : NUMBER[left]} to go` : ', for whoever has nothing else to learn from those who stand there'}.`;
+}
+/** Whether somebody is reading a stone: nobody does while there is anybody beside them to explain something. */
+const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
+const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+
 /** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */
 function knowers(s: Hamlet, at: Place | ''): string {
   if (at === 'field') return soil(s);
   if (at === 'edge') return goes(s);
-  if (at === 'hill' && s.lost.length > 0) return `What they took along is on the stones as well, for whoever reads them for a week: ${some(s.lost.map((x) => CRAFT_SAY[x]))}.`;
+  if (at === 'hill' && s.lost.length > 0) return `What they took along is on the stones as well: ${some(s.lost.map((x) => CRAFT_SAY[x]))}. ${reading(s)}`;
   const craft = FINDINGS.find((f) => f.opens === at)?.craft;
   const all = craft ? whoKnows(s, craft).map((p) => p.name) : [];
   return craft && all.length > 0 ? `${some(all)} ${all.length === 1 ? 'knows' : 'know'} ${CRAFT_SAY[craft]}.` : '';
@@ -271,6 +281,7 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
+  if (reads(s, p)) more.push(`${p.lesson < 4 ? 'Has begun to read a stone' : p.lesson < 6 ? 'Is halfway down a stone' : 'Has nearly made out what is on a stone'}.`);
   if (love) more.push(`Goes home with ${love}.`);
   if (hate) more.push(`Cannot stand ${hate}.`);
   const idea = itch(s, p);
@@ -294,6 +305,7 @@ export const hamletView: View = {
     return [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
+  kept: (life) => state(life).yours.map(({ at, kind, d }) => ({ at, p: 'hamlet', kind, d })),
   left(life) {
     const s = state(life);
     if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';

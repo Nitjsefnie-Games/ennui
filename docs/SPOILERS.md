@@ -77,7 +77,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   nobody has the temper for is the next to come, so one thing left undone does not hold up the others.
 - **What is known is carried by people** and dies with them unless someone stands beside them long enough: twelve days at
   the place, three at the School. This is the reason to automate: somebody is always the last who knows how to make
-  candles. Whoever reads the stones on the Hill for eight days works out something that was lost.
+  candles. Whoever reads the stones on the Hill for eight days works out something that was lost, as long as nobody beside them has anything else to explain: the Hill says so, and how far whoever reads there has got.
 - **The way back up.** The Hill says how many things its stones remember, and which. In a village of fewer than nine whoever is put at the
   Edge comes back with somebody, and with a sack. Both are signalled for as long as they last (*when something is forgotten*, *when there are
   hardly any of them left*), so a habit can do it.
@@ -108,6 +108,8 @@ two minutes, so that a night away is a dozen generations and not fifty.
       nobody is there.
     - Once in a life somebody has it without asking: the first who has been told by hand about three of the dead while nobody else has it.
   - The one who comes back is never told about: it is not over with them. Nor is the goat, whom nobody has understood.
+- **What was told of those whom a hand has put somewhere** can be read again in the Chronicle: the last dozen things, and among them what came of the last four errands to the Edge on which a hand had sent somebody. Talk about wishes,
+  love and grudges is not kept.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
 - **Odd days** come when it has been quiet for a week, each once in a life, and all but one ask for a decision: bees, a river,
   a stone with writing on it, a shadow play about you, twins, singing at night, somebody everyone is in love with, a very large straw hand.
