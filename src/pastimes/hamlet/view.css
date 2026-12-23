@@ -43,33 +43,28 @@
 
 [data-pastime='hamlet'] .places { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; justify-content: safe center; padding: 14px 8px 12px; mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
 [data-pastime='hamlet'] .band {
-  position: relative; flex: 1 1 0; min-height: 47px; max-height: 118px; display: flex; align-items: stretch; border-radius: 10px;
+  --under: 18px; position: relative; flex: 1 1 0; min-height: 47px; max-height: 118px; display: flex; align-items: stretch; border-radius: 10px;
   /* The ground everybody stands on. */
-  background: linear-gradient(var(--figure), var(--figure)) 0 calc(100% - 18px) / 100% 2px no-repeat;
+  background: linear-gradient(var(--figure), var(--figure)) 0 calc(100% - var(--under)) / 100% 2px no-repeat;
 }
 [data-pastime='hamlet'] .band.open { cursor: pointer; background-color: rgb(255 246 220 / 0.38); }
 [data-pastime='hamlet'].dark .band.open { background-color: rgb(140 120 100 / 0.16); }
 [data-pastime='hamlet'] .band button { background: none; border: 0; padding: 0; min-height: 0; border-radius: 6px; color: inherit; display: flex; flex-direction: column; align-items: center; }
 [data-pastime='hamlet'] .band svg { flex: 1; min-height: 0; width: 100%; overflow: visible; fill: var(--figure); transition: fill 0.4s; }
-[data-pastime='hamlet'] .band span { flex: none; height: 18px; font-size: 0.74rem; line-height: 19px; white-space: nowrap; }
-
-/* In a crowd everybody has as much room for a name as for themselves. */
-[data-pastime='hamlet'] .one span { max-width: 100%; overflow: hidden; padding-inline: 1px; font-size: clamp(0.5rem, 25cqw, 0.74rem); }
+/* Where each name goes, and how large it is, is worked out for the whole row: see names.ts. */
+[data-pastime='hamlet'] .band .one span { flex: none; height: var(--under); font-size: var(--name, 12px); line-height: var(--line, 19px); white-space: nowrap; transform: translate(var(--shift, 0), var(--drop, 0)); }
 /* A piece of a name is no name. Whoever is touched says who they are. */
-@container (max-width: 25px) {
-  [data-pastime='hamlet'] .evening .one:not(.chosen) span { visibility: hidden; }
-  /* In a row every other name is a line lower, and has the room of two. */
-  [data-pastime='hamlet'] .band .one span { max-width: none; overflow: visible; padding: 0; font-size: 0.56rem; line-height: 9px; }
-  [data-pastime='hamlet'] .band .one:nth-child(even) span { padding-top: 9px; }
-}
-@container (max-width: 13px) { [data-pastime='hamlet'] .band .one:not(.chosen) span { visibility: hidden; } }
+[data-pastime='hamlet'] .band .one[data-line='-1']:not(.chosen) span { visibility: hidden; }
+[data-pastime='hamlet'] .one span { max-width: 100%; overflow: hidden; padding-inline: 1px; }
+[data-pastime='hamlet'] .band .one span { max-width: none; overflow: visible; padding: 0; }
+@container (max-width: 25px) { [data-pastime='hamlet'] .evening .one:not(.chosen) span { visibility: hidden; } }
 [data-pastime='hamlet'] .one.chosen span { overflow: visible; }
 
 [data-pastime='hamlet'] .site { flex: 0 0 82px; display: flex; flex-direction: column; }
 [data-pastime='hamlet'] .band .place { flex: 1; min-height: 0; width: 100%; }
 [data-pastime='hamlet'] .place svg { opacity: 0.78; }
 /* Dotted, as whatever else tells more when it is pressed. It can be pressed a little above and below as well. */
-[data-pastime='hamlet'] .band .about { position: relative; flex: none; height: 18px; font-size: 0.74rem; line-height: 19px; white-space: nowrap; font-style: italic; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+[data-pastime='hamlet'] .band .about { position: relative; flex: none; height: var(--under); font-size: 0.74rem; line-height: 19px; white-space: nowrap; font-style: italic; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 [data-pastime='hamlet'] .about::after { content: ''; position: absolute; inset: -5px -6px -3px; }
 /* One line, at the end of the row, so that it is written neither over anybody’s hat nor on the ground. */
 [data-pastime='hamlet'] .band > small { flex: none; padding: 1px 2px 0 5px; pointer-events: none; white-space: nowrap; font-size: 0.72rem; line-height: 12px; color: var(--dim); font-style: italic; text-align: right; }
@@ -98,16 +93,16 @@
 [data-pastime='hamlet'] .one::before {
   content: attr(data-mark); position: absolute; left: 50%;
   /* Just over the head, however small the figure is drawn. */
-  bottom: calc(20px + min(100% - 37px, 136cqw * var(--size, 1))); translate: -50%; font-size: 1.05rem; line-height: 1; font-weight: bold; color: var(--light);
+  bottom: calc(var(--under, 18px) + 2px + min(100% - var(--under, 18px) - 19px, 136cqw * var(--size, 1))); translate: -50%; font-size: 1.05rem; line-height: 1; font-weight: bold; color: var(--light);
   text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo);
 }
 [data-pastime='hamlet'] .one.loved::before { content: '♥'; }
 [data-pastime='hamlet'] .one.hated::before { content: '×'; color: #2f4a5c; }
 /* Whoever a hand has put there stands on firm ground, and there is less of it every day. */
-[data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - 15px) / calc(88% * var(--stays)) 4px no-repeat; }
+[data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--under) + 3px) / calc(88% * var(--stays)) 4px no-repeat; }
 /* The small lights they keep themselves. */
 [data-pastime='hamlet'] .night.lanterns .one:not(.small, .gone .one)::after {
-  content: ''; position: absolute; left: 50%; bottom: 34px; width: 7px; height: 7px; border-radius: 50%;
+  content: ''; position: absolute; left: 50%; bottom: calc(var(--under, 18px) + 16px); width: 7px; height: 7px; border-radius: 50%;
   background: #ffcf7a; box-shadow: 0 0 14px 7px rgb(255 180 80 / 0.45);
 }
 [data-pastime='hamlet'] .one.shows::before { animation: call 1.1s ease-in-out infinite alternate; }
@@ -115,7 +110,7 @@
 @keyframes call { to { transform: translateY(-5px); } }
 
 /* Where the light stops, and what is out there. */
-[data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent 40%, rgb(18 11 7 / 0.82) 68%); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - 18px), 0 0; }
+[data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent 40%, rgb(18 11 7 / 0.82) 68%); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - var(--under)), 0 0; }
 [data-pastime='hamlet'] .band[data-at='edge'] > small { color: #cdb28b; padding-right: 8px; text-shadow: 0 0 3px #120b07, 0 0 5px #120b07; }
 [data-pastime='hamlet'] .beyond::after {
   content: ''; position: absolute; right: max(31%, 9.6rem); top: 20%; width: 4px; height: 4px; border-radius: 50%; pointer-events: none;
@@ -195,9 +190,10 @@
 /* With two rows of buttons under it as well, everything gives a little, so that the dark stays in sight. */
 @media (max-width: 47.99rem) and (max-height: 46rem) {
   [data-pastime='hamlet']:has(.places.many) > .voice { height: 4.7rem; }
-  [data-pastime='hamlet']:has(.places.many) > .voice.long { height: auto; min-height: 4.7rem; }
-  [data-pastime='hamlet'] .places.many { grid-auto-rows: minmax(37px, 1fr); padding-top: 3px; }
-  [data-pastime='hamlet'] .many .band { min-height: 37px; }
+  /* A long line is written smaller, or the last of the rows would have to go for it. */
+  [data-pastime='hamlet']:has(.places.many) > .voice.long { height: auto; min-height: 4.7rem; font-size: 0.9rem; line-height: 1.22; }
+  [data-pastime='hamlet'] .places.many { grid-auto-rows: minmax(34px, 1fr); padding-top: 3px; }
+  [data-pastime='hamlet'] .many .band { min-height: 34px; }
   [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 11px; }
   /* As easy to press as elsewhere, and a good deal lower. */
   [data-pastime='hamlet'] .situp { position: relative; min-height: 30px; margin: 0; font-size: 0.84rem; }
