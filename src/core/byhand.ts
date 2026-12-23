@@ -10,7 +10,8 @@ type Known = ReadonlyMap<string, Pastime>;
 
 /**
  * Adds what a deed of a hand has arranged, if it is one that arranges anything. What is as it was before the first of them is nothing. Where something else has changed it
- * between two of them, it begins anew: what that did is not the hand's. Where a habit answers the deed within the same moment, `after` is what the hand alone would have left.
+ * between two of them, it begins anew: what that did is not the hand's.
+ * shortcut: a habit that answers the deed within the same moment is taken for the hand; tell the two apart by `touches` once one of these deeds signals something.
  */
 export function arrange(all: Arranged, pastimes: Known, { p, key }: { p: string; key: string }, before: Life, after: Life): Arranged {
   const stands = pastimes.get(p)?.stands;
