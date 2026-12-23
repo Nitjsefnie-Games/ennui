@@ -1403,6 +1403,8 @@ export function whyNot(s: Hamlet, p: Person, to: Place): string {
 const midway = (p: { name: string }): string => p.name.replace(/^The /, 'the ');
 
 const subject = (s: Hamlet, ctx: Ctx) => find(s, said(ctx.subject));
+/** The word for the soil, in those of the cards. */
+export const soilSay = (soil: number): string => (soil >= 900 ? 'black' : soil >= 800 ? 'good' : soil >= 700 ? 'fair' : soil >= 600 ? 'thin' : 'grey');
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800];
 
 const GIFTS: readonly Option[] = [{ value: 'grain', say: 'grain' }, { value: 'wood', say: 'wood' }, { value: 'goat', say: 'the goat' }];
@@ -1578,7 +1580,7 @@ export const hamlet: Pastime<Hamlet> = {
   senses: {
     grain: { say: 'the grain', read: (s) => s.grain, steps: TENTHS, show: (v) => `${Number(v) / 10} sacks` },
     fuel: { say: 'the wood pile', read: (s) => s.fuel, steps: TENTHS, show: (v) => `${Number(v) / 10} armfuls` },
-    soil: { say: 'the soil', read: (s) => s.soil, steps: [500, 600, 700, 800, 900], show: (v) => ({ 500: 'grey', 600: 'thin', 700: 'fair', 800: 'good', 900: 'black' })[Number(v)] ?? String(v) },
+    soil: { say: 'the soil', read: (s) => s.soil, steps: [500, 600, 700, 800, 900], show: (v) => (Number(v) % 100 === 0 && Number(v) >= 500 && Number(v) <= 900 ? soilSay(Number(v)) : String(v)) },
     light: { say: 'their sky', read: (_, ctx) => ctx.world('light', 700), steps: [150, 400, 600, 800], show: (v) => ({ 150: 'dusk', 400: 'grey', 600: 'fair', 800: 'bright' })[Number(v)] ?? String(v) },
     wish: {
       say: 'the mood of the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p && p.at !== p.wish ? 'unhappy' : 'content'; },
@@ -1660,7 +1662,8 @@ export const hamlet: Pastime<Hamlet> = {
           ctx.tell('refused', 5, { who: p.name, at: PLACE_SAY[to] });
           return false;
         }
-        if (p.name === s.soul && !(s.memory.asking && to === p.wish)) {
+        // What they ask for is what was done with the last of them, whatever is done with this one meanwhile.
+        if (p.name === s.soul && !s.memory.asking) {
           s.memory.from = p.at;
           s.memory.to = to;
           s.memory.snow = season(s.day) === 3;
@@ -1867,7 +1870,7 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `One more: ${d.who}. ${d.b} says it has ${d.a}’s ears. ${d.a} says nothing.`,
       (d) => `${d.a} went home with a stomach ache and came back with ${d.who}.`,
       (d) => `${d.who} was there in the morning. ${d.b} is telling everybody how it was. ${d.a} knows how it was.`,
-      (d) => `There is a ${d.who} now. ${d.a} has slept since, and ${d.b} has not.`,
+      (d) => `There is ${/^[AEIOU]/.test(String(d.who)) ? 'an' : 'a'} ${d.who} now. ${d.a} has slept since, and ${d.b} has not.`,
     ] },
     love: { many: 'couples', say: [
       (d) => `${d.a} and ${d.b} have started walking back from ${d.at} the long way.`,
@@ -1931,6 +1934,8 @@ export const hamlet: Pastime<Hamlet> = {
     starved: { many: 'people who said they had already eaten', bad: true, say: [
       (d) => `${d.who} said they had already eaten. They had not.`,
       (d) => `There was no grain, and ${d.who} was the oldest. They have a rule about that.`,
+      (d) => `${d.who} gave their bread to a child, and said it was the crust they minded.`,
+      (d) => `${d.who} was not hungry any more, and then was not there any more.`,
     ] },
     strayed: { many: 'people gone to look for the sky', bad: true, say: [
       (d) => `The sky was out, and ${d.who} walked off to find it.`,
@@ -2007,7 +2012,7 @@ export const hamlet: Pastime<Hamlet> = {
     'left-2': { say: [() => 'The button is gone from the post. There is an onion there now. It is felt that this was a good button.'] },
     'left-3': { say: [() => 'They left a candle where the onion was. This morning there is a goose, tied by one leg, and very angry.'] },
     'left-4': { say: [() => 'The goose has been left out again, with a ribbon on. In the morning: a jar of muddy water. Nobody will say whose idea the ribbon was.'] },
-    'odd-elder': { say: [(d) => `${d.who} walked in out of the dark, very old, and knows ${d.what}. ${d.who} says there is about a week left in them, and asks who is listening.`] },
+    'odd-elder': { say: [(d) => `${d.who} walked in out of the dark, very old, and knows ${d.what}. ${d.who} says there are not two weeks left in them, and asks who is listening.`] },
     'odd-bees': { say: [(d) => `Bees have come to ${d.at}, and there is already honey. Everybody there is standing extremely still.`] },
     'bees-take': { say: [(d) => `They fetched the honey out of ${d.at}. They are all lying down now, with a wet cloth. It is very good honey.`] },
     'bees-keep': { say: [() => 'Nobody has touched the bees. They have moved in, and everything that grows is a little beside itself.'] },

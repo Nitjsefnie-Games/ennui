@@ -175,8 +175,9 @@ function wall(s: Ember, ctx: Ctx) {
   if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady === STEADY && ctx.first('rule', 'moved')) ctx.tell('moved', 8);
   // Whoever does not look, although the light is good for it, hears of it.
   if (s.met.shadow && s.seen < WATCHED && !s.looking && s.lit && s.steady === (s.seen === 0 ? UNSEEN : 30)) {
-    const kind = s.seen === 0 ? 'knocking' : 'knockagain';
-    if (ctx.first('rule', kind)) ctx.tell(kind, 8);
+    // Nobody knocks again who has not knocked.
+    if (ctx.again === 0 && ctx.first('rule', 'knocking')) ctx.tell('knocking', 8);
+    else if (s.seen > 0 && ctx.first('rule', 'knockagain')) ctx.tell('knockagain', 8);
   }
   if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady % UNLOOKED === 0 && ctx.now - ctx.here <= UNLOOKED) {
     const kind = [ctx.again > 0 ? 'sat-again' : 'sat', 'lies'].find((x) => ctx.first('rule', x));

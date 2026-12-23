@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, mayStand, passes, PLACE_SAY, POST, season, SLOW, spared, stop, TRAIT_SAY, whyNot, wise, type Craft, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, mayStand, passes, PLACE_SAY, POST, season, SLOW, soilSay, spared, stop, TRAIT_SAY, whyNot, wise, type Craft, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -120,7 +120,7 @@ function lately(s: Hamlet, folded: boolean): string {
 /** `brief` where two places share a row. */
 function caption(s: Hamlet, at: Place, brief = false): string {
   const n = Math.max(1, s.people.length);
-  if (at === 'field') return enough(s.grain, 'sacks', s.grain / (n * 10));
+  if (at === 'field') return `${enough(s.grain, 'sacks', s.grain / (n * 10))}; ${soilSay(s.soil)} soil`;
   if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7), brief);
   if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? (spared(s) ? 'gone to look' : 'nobody else can be spared') : BEYOND[s.way]!;
   if (at === 'hill' && s.lost.length > 0) return `remembers ${s.lost.length === 1 ? 'one thing' : `${s.lost.length} things`}`;
