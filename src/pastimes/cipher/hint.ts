@@ -1,8 +1,9 @@
 import type { Ctx } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
+import { chiselled, DEAREST, office } from './chisel.ts';
 import { reading, type Cipher, type Entry } from './rules.ts';
 import { clause, isThing, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
-import { lit, twin, apply, well } from './yard.ts';
+import { lit, twin, apply, up, well, YARD } from './yard.ts';
 
 /**
  * For the boredom test and the tests: somebody who works out what every sign means, and who is named first, from nothing
@@ -69,6 +70,18 @@ function speak(s: Cipher, all: readonly Clause[], ctx: Ctx): Move {
   return undefined;
 }
 
+/** A line of their own: that the fire is not to sleep, or that it is to come back each time, with whoever is awake just then to see to it. */
+function carves(s: Cipher, ctx: Ctx): Move {
+  if (!s.cut.smooth) return ctx.ennui >= DEAREST ? { key: 'smooth', args: { what: 'line' } } : undefined;
+  if (!lit(s.yard)) return undefined;
+  const n = s.cut.row.length;
+  const words: Word[] = s.cut.open % 2 === 0 ? wordsOf(clause('fire', 'sleep', '', { not: true }), s.tongue) : [...wordsOf(clause('fire', 'sleep'), s.tongue), 'then', ...wordsOf(clause('fire', 'come'), s.tongue)];
+  const word = n === 0 ? YARD.find((w) => w !== 'fire' && w !== 'wind' && up(s.yard, w)) : words[n - 1];
+  if (!word) return n > 1 ? { key: 'down', args: { what: 'line' } } : undefined;
+  const sign = s.signs.find((x) => s.gloss[x] === word);
+  return sign ? { key: 'cut', args: { sign } } : undefined;
+}
+
 export const hint: Hint<Cipher> = {
   play(s, ctx, call) {
     const can = workOut(s.book);
@@ -77,17 +90,22 @@ export const hint: Hint<Cipher> = {
     const first = whoIsFirst(s.book, can);
     if (first && s.first !== first) return { key: 'gloss', args: { sign: 'order', word: first } };
     if (!lit(s.yard)) return speak(s, ANSWER.dark!, ctx);
+    if (call?.key === 'grand') return speak(s, [clause(call.subject as Thing, 'shrink')], ctx);
     if (call && call.key !== 'stone') {
       if (call.key === 'odd') return s.odd === '' ? undefined : speak(s, ANSWER[s.odd]!, ctx);
       if (call.key in ANSWER) return speak(s, ANSWER[call.key]!, ctx);
       if (isThing(call.subject as Word)) return speak(s, call.key === 'gone' ? [clause(call.subject as Thing, 'come')] : [clause(call.subject as Thing), clause(call.subject as Thing, 'come')], ctx);
       return undefined;
     }
+    const line = chiselled(s) && !call ? carves(s, ctx) : undefined;
+    if (line) return line;
     if (s.door && !ctx.folded) return { key: 'out' };
     if (s.read && !s.door) return { key: 'obey' };
     if (s.odd !== '' && ctx.roll(2, 5) === 0) return speak(s, ANSWER[s.odd]!, ctx);
     // The wall by moonlight.
     if (s.lines.length === s.wall.length - 1 && !s.moonlit && ctx.roll(4, 3) === 0 && s.nails.length > 0) return { key: 'off', args: { nail: String(s.nails[0]!.id) } };
+    // Whoever keeps the fire awake has to sleep first.
+    if (s.lines.length === s.wall.length - 1 && !s.moonlit && s.own && office(s, true, ctx.now) === 'on' && ctx.roll(5, 2) === 0) return speak(s, [clause(s.own.keeper, 'sleep')], ctx);
     if (s.lines.length === s.wall.length - 1 && !s.moonlit && ctx.roll(4, 3) === 0)
       return speak(s, [s.yard.moon.n > 0 && s.yard.moon.awake ? (s.yard.moon.up ? clause('fire', 'sleep') : clause('moon', 'rise')) : clause('moon', 'come')], ctx);
     if (s.bed) {

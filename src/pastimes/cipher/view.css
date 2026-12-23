@@ -148,6 +148,24 @@
 [data-pastime='cipher'] .slab .line .read { text-align: center; }
 [data-pastime='cipher'] .slab .line.given { background: rgb(215 154 43 / 0.16); }
 
+/* The place below the last line: what is cut is dark, what is only drawn is chalk. */
+[data-pastime='cipher'] .slab .room { width: 100%; min-height: 46px; margin: 2px 0 6px; border: 1px dashed var(--light); border-radius: 3px; color: var(--light); }
+[data-pastime='cipher'] .slab .cut-page { max-width: 30rem; width: 100%; margin: 0 auto; box-sizing: border-box; }
+[data-pastime='cipher'].carving > :is(.bar, .offers) { display: none; }
+[data-pastime='cipher'] .slab .cutting { display: flex; justify-content: center; gap: 3px; padding: 7px 4px; border: 1px solid var(--cut); border-radius: 3px; background: linear-gradient(var(--lit), transparent); }
+[data-pastime='cipher'] .slab .cut { width: 42px; height: 46px; display: grid; place-items: center; }
+[data-pastime='cipher'] .slab .cut .glyph { width: 38px; height: 38px; }
+[data-pastime='cipher'] .slab .cut .mark path { stroke: #2d2113; stroke-width: 2.8; }
+[data-pastime='cipher'].night .slab .cut .mark path { stroke: #e9dcc2; }
+[data-pastime='cipher'] .slab .at-head { margin-right: 7px; padding-right: 7px; border-right: 1px solid var(--edge); }
+[data-pastime='cipher'] .slab .chalk { outline: 1px dashed var(--edge); outline-offset: -3px; }
+[data-pastime='cipher'] .slab .chalk .mark path { stroke: #fffdf4; stroke-width: 2.4; filter: drop-shadow(0 0 1px var(--cut)); }
+[data-pastime='cipher'] .slab .cut-page .laid { flex-wrap: wrap; min-height: 54px; }
+[data-pastime='cipher'] .slab .cut-page .laid .main { flex: 1 1 8rem; min-height: 46px; background: rgb(255 250 235 / 0.5); }
+[data-pastime='cipher'].night .slab .cut-page .laid .main { background: rgb(60 50 36 / 0.7); }
+[data-pastime='cipher'] .slab .cut-page .main[aria-disabled='true'] { border-color: var(--edge); color: var(--dim); }
+[data-pastime='cipher'] .slab .own { border-left: 4px solid var(--light); }
+
 /* A phone with the bars of its browser: the stone and that line are both in sight above two rows of buttons. */
 @media (max-width: 59.99rem) and (max-height: 46rem) {
   [data-pastime='cipher'] > .voice { height: 4.7rem; }
