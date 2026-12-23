@@ -7,13 +7,17 @@ import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
-import { bookOf, sayThen, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
+import { bookOf, isOpen, lasting, lastingBy, sayOthersToo, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
 
 /** So many at most stand out for the harm they did, for having had their first night, and for the good they did. */
 const [HARM, FIRST, GOOD] = [3, 3, 2];
 
-/** Whether the last absence has been lived without each of them. */
-export const allWeighed = (book: Book | undefined): book is Book => !!book && book.worth.size > 0 && book.worth.size === book.habits.filter((x) => x.on).length;
+/** Whether the last absence has been lived without each of them, and whatever that said has been tried on a few other nights. */
+export const allWeighed = (book: Book | undefined): book is Book => !!book && book.worth.size > 0 && book.worth.size === book.habits.filter((x) => x.on).length && ![...book.worth.values()].some(isOpen);
+/** The same of those that did harm alone, which is all that a morning speaks of. */
+export const harmKnown = (book: Book): boolean => book.worth.size === book.habits.filter((x) => x.on).length && ![...book.worth.values()].some((w) => w.better > 0 && isOpen(w));
+/** How many of them that is so of by now. */
+export const weighedSoFar = ({ worth }: Book): number => [...worth.values()].filter((w) => !isOpen(w)).length;
 
 const worst = (x: Habit) => Math.max(0, ...x.wear.map((_, i) => fray(x, i)));
 
@@ -23,20 +27,19 @@ export function theFew(session: Session, book: Book | undefined, asks: (x: Habit
   const night = session.night();
   const awake = life.habits.filter((x) => x.on);
   const since = night ? life.habits.filter((x) => x.made >= night.to) : [];
-  const known = allWeighed(book) ? awake.flatMap((x) => { const w = book.worth.get(x.id); return w?.p && !since.includes(x) ? [{ x, w }] : []; }) : [];
-  known.sort((a, b) => Math.abs(b.w.by) - Math.abs(a.w.by));
+  const known = allWeighed(book) ? awake.flatMap((x) => { const w = book.worth.get(x.id); return w && lasting(w) !== 0 && !since.includes(x) ? [{ x, w }] : []; }) : [];
+  known.sort((a, b) => lastingBy(b.w) - lastingBy(a.w));
   const those = (of: (k: { x: Habit; w: Worth }) => boolean, most: number) => known.filter(of).slice(0, most).map((k) => k.x);
   // The evening before the absence. On the very first one everything was new.
   const evening = night && life.past[life.past.indexOf(night) - 1];
   const worn = awake.reduce<Habit | undefined>((a, b) => (worst(b) > (a ? worst(a) : 0) ? b : a), undefined);
   return [...new Set([
     ...awake.filter(asks),
-    // Of one that did good the night before nobody knows yet.
-    ...those(({ w }) => w.better > 0 && w.then !== -1, HARM),
+    ...those(({ w }) => lasting(w) > 0, HARM),
     ...since,
     ...(evening && evening.from > 0 ? those(({ x }) => x.made >= evening.from, FIRST) : []),
     ...(worn ? [worn] : []),
-    ...those(({ w }) => w.better < 0, GOOD),
+    ...those(({ w }) => lasting(w) < 0, GOOD),
   ])];
 }
 
@@ -46,7 +49,7 @@ export const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better ===
 export const sayMain = (game: Game, x: Habit, w: Worth): string => sayMuch(game, x, { ...w, changes: w.changes.filter((c) => c.by * w.better > 0) });
 /** What there is to know of one among many. The rest is told when it is opened. */
 export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked, since = false): string =>
-  `${sayWithout(since)} ${w ? `${sayMuch(game, x, w)}.${sayThen(w)}` : '….'}${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
+  `${sayWithout(since)} ${w ? `${sayMuch(game, x, w)}.${sayOthersToo(w)}` : '….'}${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
 /** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and what it is asked then, and `there` says that it was there. */
 export const sayAnew = (game: Game, x: Habit, now: { worth: Worth; asked: Asked } | undefined, there: boolean): string =>
   (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}` : 'New. It has not seen a night yet.');
@@ -55,11 +58,11 @@ export const sayAnew = (game: Game, x: Habit, now: { worth: Worth; asked: Asked 
 export function sayOthers(name: string, all: readonly Habit[], book: Book | undefined, whole = false): string {
   const said = `${name}: ${all.length}${whole ? '' : ' more'}`;
   if (!allWeighed(book)) return `${said}.`;
-  const count = (better: number) => all.filter((x) => x.on && book.worth.get(x.id)?.better === better).length;
+  const count = (better: number) => all.filter((x) => { const w = x.on && book.worth.get(x.id); return w && lasting(w) === better; }).length;
   const [good, harm, same, rest] = [count(-1), count(1), count(0), all.filter((x) => !x.on).length];
-  if (same === all.length) return `${said}, and ${same === 1 ? 'it made no' : 'none of them made a'} difference.`;
+  if (same === all.length) return `${said}, and ${same === 1 ? 'it makes no' : 'none of them makes a'} difference.`;
   const some = (n: number, did: string) => (n > 0 ? [`${n} ${did}`] : []);
-  const parts = [...some(good, 'did some good'), ...some(harm, 'did some harm'), ...some(same, 'made no difference'), ...some(rest, rest === 1 ? 'is resting' : 'are resting')];
+  const parts = [...some(good, good === 1 ? 'does some good' : 'do some good'), ...some(harm, harm === 1 ? 'does some harm' : 'do some harm'), ...some(same, same === 1 ? 'makes no difference' : 'make no difference'), ...some(rest, rest === 1 ? 'is resting' : 'are resting')];
   return `${said}.${parts.length > 0 ? ` ${parts.join(', ')}.` : ''}`;
 }
 
@@ -170,13 +173,17 @@ export function skyline(places: readonly { all: readonly Habit[] }[]): { el: HTM
   return {
     el: h('div', { class: 'skyline', 'aria-hidden': 'true' }, ...places.map(({ all }) => h('div', { style: `flex-grow:${all.length};max-width:${all.length * 14}px` }, ...all.map((x) => marks.get(x.id))))),
     tell(book) {
-      const top = Math.max(1, ...[...book.worth.values()].map((w) => Math.abs(w.by)));
+      const top = Math.max(1, ...[...book.worth.values()].map(lastingBy));
       for (const [id, el] of marks) {
         const w = book.worth.get(id);
         if (!w) continue;
-        el.classList.add(w.better < 0 ? 'good' : w.better > 0 ? 'harm' : 'same');
+        const so = lasting(w);
+        // What was luck shrinks again once that is known.
+        el.classList.remove('good', 'harm', 'same');
+        el.classList.add(so < 0 ? 'good' : so > 0 ? 'harm' : 'same');
+        el.classList.toggle('one-night', isOpen(w));
         // Most of them are small beside the best, and are to be seen all the same.
-        el.style.setProperty('--much', String(Math.sqrt(Math.abs(w.by) / top)));
+        el.style.setProperty('--much', String(Math.sqrt(lastingBy(w) / top)));
       }
     },
   };

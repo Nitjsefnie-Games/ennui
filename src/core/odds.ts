@@ -1,0 +1,55 @@
+import { changes, gain, judge, MOVED, onAverage, type Change, type Fare, type Night } from './again.ts';
+import { mix } from './rand.ts';
+import type { Life } from './types.ts';
+
+/** On so many other nights something is tried at most, and so many of them have to say the same. */
+export const OTHERS = 4;
+export const MOST = 3;
+
+/** What something comes to on most nights, whatever came of it on one. */
+export interface Odds {
+  /** Whether most nights go better (1) or worse (-1) for it, and by how much, of 1000. Nothing where most of them come to the same. */
+  better: -1 | 0 | 1;
+  by: number;
+  /** They do not agree, and nobody can say what comes of it. */
+  torn?: true;
+  /** What those nights are better and worse in. */
+  changes: readonly Change[];
+}
+
+/** The same life with other chances: the `i`th of them. Never with its own, which are those of the night to come. */
+export function withChances(life: Life, i: number): Life {
+  const seed = mix(life.seed, i, 0x0dd5);
+  return { ...life, seed: seed === life.seed ? seed ^ 1 : seed };
+}
+
+/** All that is kept of another night. */
+export const inBrief = ({ fared, parts, wrongs }: Night): Fare => {
+  const means = (of: Readonly<Record<string, readonly number[]>>) => Object.fromEntries(Object.entries(of).map(([key, all]) => [key, [all.reduce((sum, v) => sum + v, 0) / Math.max(1, all.length)]]));
+  return {
+    fared: Object.fromEntries(Object.entries(fared).map(([p, all]) => [p, [onAverage(all)]])),
+    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length },
+  };
+};
+
+/** Several nights as if they were one: each of them is one look at it. */
+function asOne(nights: readonly Fare[]): Fare {
+  const all = (of: (x: Fare) => Readonly<Record<string, readonly number[]>> | undefined) =>
+    Object.fromEntries([...new Set(nights.flatMap((x) => Object.keys(of(x) ?? {})))].map((key) => [key, nights.map((x) => of(x)?.[key]?.[0] ?? 0)]));
+  const fared = all((x) => x.fared);
+  return { fared, parts: Object.fromEntries(Object.keys(fared).map((p) => [p, all((x) => x.parts[p])])), wrongs: { length: nights.reduce((sum, x) => sum + x.wrongs.length, 0) } };
+}
+
+/** What those nights say that have been lived so far, each as it was and with the change. Nothing for as long as more of them could still settle it. */
+export function oddsOf(nights: readonly (readonly [was: Fare, now: Fare])[]): Odds | undefined {
+  const says = nights.map(([was, now]) => { const by = gain(was, now); return Math.abs(by) < MOVED ? 0 : Math.sign(by); });
+  for (const better of [1, -1, 0] as const) {
+    if (says.filter((x) => x === better).length < MOST) continue;
+    if (better === 0) return { better, by: 0, changes: [] };
+    const [was, now] = [0, 1].map((k) => asOne(nights.filter((_, i) => says[i] === better).map((x) => x[k]!))) as [Fare, Fare];
+    // The morning after most nights is no one morning.
+    return { better, by: gain(was, now), changes: changes(was, now, judge(was, now).p).map((x) => ({ ...x, gone: false })) };
+  }
+  const most = Math.max(...[1, -1, 0].map((better) => says.filter((x) => x === better).length));
+  return most + OTHERS - nights.length >= MOST ? undefined : { better: 0, by: 0, torn: true, changes: [] };
+}

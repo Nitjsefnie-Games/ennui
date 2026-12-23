@@ -3,7 +3,6 @@ import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, tedium, titleOf } from '../core/habits.ts';
 import { isDone, isOver } from '../core/lives.ts';
-import { wasNight } from '../core/evening.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
@@ -25,7 +24,7 @@ import { knowsNames, wondersAt } from './left.ts';
 import { Nothing } from './nothing.ts';
 import { Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
-import { allWeighed, handsIn, isKnown, type Thing } from './many.ts';
+import { handsIn, isKnown, type Thing } from './many.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
@@ -43,7 +42,7 @@ import { bookOf, foresee, sayEach, sayHow, weighAll, type Book } from './worth.t
 
 const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
-session.foresee = (before, after) => foresee(session, before, after);
+session.foresee = (before, after) => foresee(game, session, before, after);
 const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
 
@@ -69,14 +68,9 @@ sheet.addEventListener('close', () => {
   session.read = looked ?? session.read;
   looked = undefined;
   refresh();
-  weighOn();
   // Whoever goes by keys is not left without a place when the offer they took is gone.
   if (byKeys && (document.activeElement === document.body || sheet.contains(document.activeElement))) elsewhere();
 });
-/** What each habit was worth is worked out to its end with the sheet closed as well, or the next morning would have nothing to hold against it. Less of each frame goes into it then. */
-const weighOn = () => {
-  if (session.night() && wasNight(session.life) && bookOf(session)?.was && !allWeighed(bookOf(session))) weighAll(game, session, () => !sheet.open, () => {}, { budget: 4 });
-};
 /** Whether what opened the sheet was reached with keys. */
 let byKeys = false;
 /** Where the focus goes when what had it is gone: to what stays there, if it is there yet. */

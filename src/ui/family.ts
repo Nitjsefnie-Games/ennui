@@ -7,8 +7,9 @@ import { points, sayChanges, sayDifference, sayMorning, sayVerdict, wrongs } fro
 import { h } from './dom.ts';
 import { kindOf, sayCard } from './habits.ts';
 import { lateFold } from './late.ts';
+import { sayHolds } from './odds.ts';
 import type { Session } from './session.ts';
-import { keyOf, twoStrips, type Book, type Way } from './worth.ts';
+import { isOpen, keyOf, lasting, lastingBy, twoStrips, type Book, type Way } from './worth.ts';
 
 /** A habit, and somebody of its family who would have done the last absence another way. */
 export interface Rival extends Way {
@@ -51,11 +52,11 @@ export function telling(session: Session, book: Book): Rival[] {
     const way = of(r);
     // Who did nothing at all, or came to the same by the morning, has nothing to say, and a parent speaks up only for something better.
     return way && way.night.calls.some((c) => c.h === r.h.id && c.did.length > 0)
-      && (r.parent ? way.worth.better > 0 : way.worth.better !== 0 || sides(book.was!, way.night).torn > 0);
+      && (r.parent ? lasting(way.worth) > 0 : lasting(way.worth) !== 0 || ((!way.worth.odds || way.worth.odds.torn) && sides(book.was!, way.night).torn > 0));
   }).map((r) => {
     const { night, worth } = of(r);
     const { torn } = sides(book.was!, night);
-    return { r, by: [Number(!!r.parent), Number(!r.again), torn, Number(worth.better > 0), Math.abs(worth.by)] };
+    return { r, by: [Number(!!r.parent), Number(!r.again), torn, Number(lasting(worth) > 0), lastingBy(worth)] };
   }).sort((a, b) => b.by.map((x, i) => x - a.by[i]!).find((x) => x !== 0) ?? 0).map((x) => x.r);
 }
 
@@ -91,7 +92,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
   const card = differing(game, session, r);
   const both = way && sides(was!, way.night);
   /** Nothing is held out to be pressed where there is something to be said for either. */
-  const lit = (better: number) => both?.torn === 0 && way!.worth.better === better && 'main';
+  const lit = (better: number) => both?.torn === 0 && lasting(way!.worth) === better && 'main';
   const send = (key: 'let' | 'back' | 'home', said: string) => () => {
     if (session.send({ do: 'deed', p: 'children', key, args: { which: `h${r.h.id}` } })) done(said);
   };
@@ -103,7 +104,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
       : way ? `“${mine}” did as you had written. Its child lay awake beside it, and went through all of it its own way.`
         : `It has a child, “${theirs}”, that would do it another way. ${tried ? 'The last time you were gone it would have come to the same.' : wasThere(session, r.h) && session.night() ? 'It lay awake while you were gone, and is still at it.' : 'It is not allowed to touch anything, and gets to try the next time you are gone.'}`),
     way ? twoStrips(way.worth, ways, card) : card,
-    way && h('p', {}, both!.torn > 0 ? sayBoth(game, was!, way.night, placeOf(r.h)) : sayVerdict(game, was!, way.night, { own: placeOf(r.h) })),
+    way && h('p', {}, both!.torn > 0 ? sayBoth(game, was!, way.night, placeOf(r.h)) : sayVerdict(game, was!, way.night, { own: placeOf(r.h) }), way.worth.odds && ` ${sayHolds(way.worth, way.worth.odds)}`),
     h('div', { class: 'row' }, ...(r.parent
       ? [h('button', { class: lit(1), disabled: !offered('home'), onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
       : [h('button', { class: lit(1), disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),
@@ -137,14 +138,14 @@ export function family(game: Game, session: Session) {
     el, ways: all,
     /** Everything is said at once: what has been read does not change under a finger. */
     tell(book: Book) {
-      if (told || !all.every((r) => book.ways.has(keyOf(r)))) return;
+      if (told || !all.every((r) => { const way = book.ways.get(keyOf(r)); return way && !isOpen(way.worth); })) return;
       told = true;
       const first = firstOf(book);
       if (!first) return say('Somebody lay awake, and it came to the same.', false);
       // Two nights are drawn on a page that can be seen.
       el.addEventListener('toggle', () => { if (el.open && box.childElementCount === 0) show(book); });
-      const { better } = book.ways.get(keyOf(first))!.worth;
-      say(`${first.parent ? 'A parent' : 'A child'} ${sides(book.was!, book.ways.get(keyOf(first))!.night).torn > 0 ? 'went another way' : `did ${better > 0 ? 'better' : 'worse'}`} than “${titleOf(game.pastimes, first.h, session.life)}”.`);
+      const { night, worth } = book.ways.get(keyOf(first))!;
+      say(`${first.parent ? 'A parent' : 'A child'} ${sides(book.was!, night).torn > 0 || lasting(worth) === 0 ? 'went another way' : `does ${lasting(worth) > 0 ? 'better' : 'worse'}`} than “${titleOf(game.pastimes, first.h, session.life)}”.`);
     },
   };
 }

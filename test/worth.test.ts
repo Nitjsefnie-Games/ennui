@@ -77,7 +77,8 @@ test('what was worked out of an absence is kept for as long as it is the last, a
   run();
   expect(book.going).toBeUndefined();
   expect(heard.filter((h) => h === undefined).length).toBe(1);
-  expect(new Set(heard).size).toBe(heard.length);
+  // Of each it is said once what the night was without it, and once more what others say to that.
+  for (const h of new Set(heard)) expect(heard.filter((x) => x === h).length).toBe(h && book.worth.get(h.id)!.p ? 2 : 1);
 });
 
 test('a card that held a habit back is told from one that found nobody', () => {

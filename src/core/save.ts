@@ -31,10 +31,6 @@ export interface Save {
 export interface Went {
   to: Tick;
   said: Readonly<Record<string, string>>;
-  /** What each habit was worth in it, as far as that was worked out: below 0 where it went better without, by so much of 1000, and 1 for a hair. */
-  worth?: Readonly<Record<string, number>>;
-  /** That was worked out of all of them. */
-  all?: true;
   /** Signals that the player has taken a habit away from: that nobody answers them is no news to them. */
   cured?: readonly string[];
 }
@@ -112,6 +108,9 @@ function whole(kept: Old, life: Old): Old {
   return { ...kept, known, before, firsts: Object.fromEntries(Object.entries(firsts).filter(([, at]) => at <= Number(kept.now))), watched: {}, past: [], lately: [] };
 }
 
+/** What a habit was worth used to be kept as well, to hold the next night against it. It is held against several nights now. */
+const wentOf = ({ to, said, cured }: Went): Went => ({ to, said, ...(cured && { cured }) });
+
 interface Raw {
   went?: unknown;
   lacked?: unknown;
@@ -137,7 +136,7 @@ export function read(text: string, pastimes: Known): Save {
     const since = isRecord(evening) ? evening : lastEvening(now, last);
     return {
       life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isRecord(lacked) && { lacked }),
-      ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null) as Went[] }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
+      ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null).map(wentOf) }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
   };

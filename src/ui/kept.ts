@@ -1,6 +1,7 @@
 import { changes, gain, judge, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
+import type { Odds } from '../core/odds.ts';
 import type { Kept } from '../core/save.ts';
 import type { Habit } from '../core/types.ts';
 import { goingBy, nightsOf, points, sayChanges, sayChangesShort, sayDifference, sayMorning, strips, whole, wrongs } from './again.ts';
@@ -29,23 +30,20 @@ function by(game: Game, a: Night, b: Night, plain = false, own?: string): string
   return `by ${points(gain(a, b))}${ends}${plain ? goingBy(game, what, better, p) : sayChangesShort(game, whole(what, ends !== ''), better, p, own, 2)}`;
 }
 
-const HOW = { [-1]: 'worse', 0: 'the same', 1: 'better' };
+/** What the kept night has to say to a change, where most others say something else: it is one night, and the player's own. `most` is what those come to. */
+export function sayOtherwise({ better, by: much, p }: Pick<ReturnType<typeof judge>, 'better' | 'p'> & { by: number }, most: Pick<Odds, 'better' | 'torn'> | undefined): string {
+  return !p || !most || most.torn || better === most.better ? '' : `The night you kept says otherwise: ${better > 0 ? 'better' : 'worse'} by ${points(much)}.`;
+}
 /**
- * What a change comes to in both nights. `said` is what there is to say of the last one, which goes `better` or not, and the three are the
- * kept one: as it was, before the change, and with it. `own` is the pastime it is about, `shut` the same if that had not opened then, and `short` what the last one goes so for, in brackets.
+ * What there is to say of the kept night when something is changed. The three are that night as it was, before the change, and with it. `shut` is the
+ * place that it is about, if that had not opened then, and `most` what the change comes to on most other nights.
  */
-export function sayWithKept(game: Game, said: string, better: -1 | 0 | 1, [first, had, has]: readonly [Night, Night, Night], own?: string, shut?: string, short = ''): string {
-  const { better: now, p } = judge(had, has);
-  const what = p ? sayChangesShort(game, changes(had, has), now, p, own) : now === 0 ? '' : ' by a hair';
+export function sayWithKept(game: Game, [first, had, has]: readonly [Night, Night, Night], most: Odds | undefined, own?: string, shut?: string): string {
   const [beaten, beats] = [judge(first, had).better > 0, judge(first, has).better > 0];
-  const beat = beats && !beaten ? `That beats the night you kept ${by(game, first, has, false, own)}.` : '';
-  const lost = beaten && !beats ? 'The night you kept is not beaten any more.' : '';
-  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it${short}, and the night you kept ${HOW[now]}${what}. ${beat || lost}`.trim();
-  // Where it is held against itself as it was, what it goes better by is what it is beaten by.
-  if (beat && gain(first, has) === gain(had, has)) return `${said} ${beat}`;
-  const goes = now === 0 ? lost : `The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}${what}${lost && ', and is not beaten any more'}.`;
-  if (goes || beat) return [said, goes, beat].filter(Boolean).join(' ');
-  return shut && game.pastimes.has(shut) ? `${said} In the night you kept, the ${game.pastimes.get(shut)!.name} had not opened.` : better === 0 ? said : `${said} The night you kept goes the same.`;
+  const news = beats && !beaten ? `That beats the night you kept ${by(game, first, has, false, own)}.` : beaten && !beats ? 'The night you kept is not beaten any more.' : '';
+  // One sentence is enough for one night.
+  if (news) return news;
+  return sayOtherwise({ ...judge(had, has), by: gain(had, has) }, most) || (shut && game.pastimes.has(shut) ? `In the night you kept, the ${game.pastimes.get(shut)!.name} had not opened.` : '');
 }
 
 /** Whoever goes by keys finds the key again after the page has been laid out anew. */
