@@ -179,7 +179,7 @@ const AGAIN: readonly Act[] = [ACTS[6]!, ACTS[7]!, ACTS[8]!, ACTS[11]!, ACTS[12]
 /** What they overlook on purpose is not hard to see. */
 const HOLE: Act = { goal: 'dark', want: 'look', who: [['blow'], ['tallow'], ['blow', 'tallow']] };
 /** Once both of them know, it goes on without an end. */
-const AFTER: readonly Act[] = [ACTS[8]!, ACTS[7]!, ACTS[10]!, ACTS[9]!];
+const AFTER: readonly Act[] = [ACTS[8]!, ACTS[7]!];
 
 const actsOf = (ctx: Ctx) => (ctx.again > 0 ? AGAIN : ACTS);
 const actOf = (s: Understudy, ctx: Ctx, n: number): Act => (s.end >= 4 ? AFTER[n % AFTER.length]! : actsOf(ctx)[n] ?? HOLE);

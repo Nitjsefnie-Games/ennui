@@ -52,6 +52,8 @@ export const understudyView: View = {
   },
   mount(stage, host) {
     /** The strip and the moment under the finger, the card that is open, what is asked of it, and what is changed about it. */
+    /** The mark was moved by a key, which is exact where a finger is not. */
+    let keyed = false;
     let [page, at, open, tab, way] = ['', 0, 0, '' as Sense | 'when' | '', ''];
     let kept = -1;
     /** The card that was open last, and what was chosen on each of them tonight: nobody has to set it twice who has only looked at something else. */
@@ -131,6 +133,7 @@ export const understudyView: View = {
           const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': `${x.name}. Arrow keys read it.` });
           const point = (ev: PointerEvent) => {
             const box = canvas.getBoundingClientRect();
+            keyed = false;
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, Math.round((((ev.clientX - box.left) / box.width) * SPAN) / STEP) * STEP))];
             again();
           };
@@ -140,6 +143,7 @@ export const understudyView: View = {
             const by = { ArrowLeft: -STEP, ArrowRight: STEP, PageUp: -60, PageDown: 60 }[ev.key];
             if (!by) return;
             ev.preventDefault();
+            keyed = true;
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, (page === x.id ? at : 0) + by))];
             again();
           });
@@ -155,7 +159,7 @@ export const understudyView: View = {
         let cursor: number | undefined;
         if (page === x.id && at > 0) {
           const near = rings.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
-          const snap = near && Math.abs(near.at - at) <= 60 ? near : undefined;
+          const snap = near && Math.abs(near.at - at) <= (keyed ? STEP / 2 : 60) ? near : undefined;
           cursor = snap?.at ?? at;
           pressed = snap && { ...snap.saw, where: `${x.name}, ${clock(cursor)}` };
           // Whoever comes finds things as they were just before.
@@ -189,9 +193,12 @@ export const understudyView: View = {
       const [was, night] = [live(beside, tonight, s.wall), habits && live(beside, tonight, s.wall, habits)];
 const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d) => !asks.every((c) => passes(c, d[c.key as Sense]))).map((d) => d.at) : [];
       const wrong = night ? preview(tonight, was, night, noes) : '';
-      now.textContent = (pressed && chosen ? `${pressed.where}. Under each number: the least and the most there was on their evenings.` : told) || (night ? wrong || 'That does it tonight. How it goes on their evenings you have to see for yourself.'
-        : tab === 'when' ? 'It would wait for one of these, and no more for what it waits for now.' : chosen ? 'A ring for each time this card is asked. Press one, or choose what else the card should ask.'
+      const line = night ? wrong || 'That does it tonight. How it goes on their evenings you have to see for yourself.'
+        : pressed && chosen ? `${pressed.where}. Under each number: the least and the most this card saw on their evenings.`
+        : told || (tab === 'when' ? 'It would wait for one of these, and no more for what it waits for now.' : chosen ? 'A ring for each time this card is asked. Press one, or choose what else the card should ask.'
         : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : s.fresh > 0 ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : s.evenings < 3 ? RULE : '');
+      // The numbers stand on the tabs, for whoever sees them.
+      now.replaceChildren(line, ...(told && told !== line ? [h('span', { class: 'unseen' }, ` ${told}`)] : []));
       said.replaceChildren();
       const sayKind = (kind: string) => { const [, key, op] = kind.split(/[.>-]/) as [string, string, 'under' | undefined]; return kind.includes('>') ? 'another “when”' : op ? `${SENSE[key]} ${PEN[op]}` : `without ${SENSE[key]}`; };
       if (!chosen) {
@@ -205,9 +212,9 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         // One ring says what four presses would: each number, and between what there was on their evenings.
         const theirs = pressed ? s.book.flatMap((e) => asked(live(beside, e, s.wall), chosen)) : [];
         const reads = (k: Sense) => {
-          if (!pressed || theirs.length === 0) return [];
+          if (!pressed) return [];
           const all = theirs.map((x) => x[k]);
-          return [h('small', {}, short(k, pressed[k])), h('small', {}, `${short(k, Math.min(...all))}–${short(k, Math.max(...all))}`)];
+          return [h('small', {}, short(k, pressed[k])), h('small', {}, all.length > 0 ? `${short(k, Math.min(...all))}–${short(k, Math.max(...all))}` : 'never')];
         };
         const turnTo = (to: Sense | 'when') => { if (to !== 'when') reading = to; [tab, way] = [to, chosenBefore.get(`${s.evenings} ${open} ${to}`) ?? '']; };
         const own = chosen.ifs.findIndex((c) => c.key === tab);
