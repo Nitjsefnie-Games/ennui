@@ -178,7 +178,7 @@ function wall(s: Ember, ctx: Ctx) {
     const kind = s.seen === 0 ? 'knocking' : 'knockagain';
     if (ctx.first('rule', kind)) ctx.tell(kind, 8);
   }
-  if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady % UNLOOKED === 0) {
+  if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady % UNLOOKED === 0 && ctx.now - ctx.here <= UNLOOKED) {
     const kind = [ctx.again > 0 ? 'sat-again' : 'sat', 'lies'].find((x) => ctx.first('rule', x));
     if (kind) ctx.tell(kind, 8);
   }
