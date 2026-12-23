@@ -10,7 +10,7 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { sayPurposeLast, subjectsOf } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, numberOf, sayBeside, sayVerdict, toDo, verdictOf } from './verdict.ts';
+import { allJudged, judgeOne, numberOf, sayBeside, sayVerdict, toDo, verdictOf, type Verdict } from './verdict.ts';
 import { nameIn } from './words.ts';
 import { times, type Book } from './worth.ts';
 
@@ -24,6 +24,11 @@ export function sayName(game: Game, life: Life, x: Habit): string {
 }
 
 /** What was done, to one habit and to several. */
+/** One habit that somebody changed before they left, by its `name`, and what it did in the night: that is known at once. Nothing is said of what it did where nobody has written that down. */
+export const sayRule = (name: string, how: How, called?: number, did = 0): string =>
+  `You ${DID[how][0](name)}.${called === undefined ? '' : did > 0 ? ` It did something ${times(did)}` : called > 0 ? ` It was called ${times(called)} and did nothing` : ' Nothing called it'}`;
+/** What is said of its worth after that. */
+export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>): string => (idle ? '' : odds.better === 0 ? odds.torn ? ', good on some nights and harm on others' : ', and it comes to much the same' : `, and ${odds.better > 0 ? 'good' : 'harm'} by about ${points(odds.by)}`);
 const DID: Record<How, [one: (name: string) => string, many: (n: string) => string]> = {
   new: [(x) => `wrote ${x}`, (n) => `wrote ${n}`], rewritten: [(x) => `rewrote ${x}`, (n) => `rewrote ${n}`], instead: [(x) => `put ${x} in the place of another`, (n) => `had ${n} take the place of others`],
   rest: [(x) => `laid ${x} to rest`, (n) => `laid ${n} to rest`], woken: [(x) => `woke ${x}`, (n) => `woke ${n}`], forgotten: [(x) => `forgot ${x}`, (n) => `forgot ${n}`], moved: [(x) => `gave ${x} another turn`, (n) => `gave ${n} another turn`],
@@ -37,12 +42,12 @@ export function sayDeeds(deeds: readonly { how: How; name: string }[]): string {
 }
 
 /** What had been promised of a change: what could be expected, or, where only one night had been asked, what that said, in the words in which it was said then. */
-export function sayPromised(game: Game, said: Said | null | undefined): string {
+export function sayPromised(game: Game, said: Said | null | undefined, brief = false): string {
   // Nothing is said where nobody could have known.
   if (!said) return said === null ? ' Nobody had said what would come of it.' : '';
   if (said.on === 'torn') return ' Nobody could have said what would come of it.';
-  const words = said.p && said.key ? game.pastimes.get(said.p)?.fares?.words[said.key]?.[said.by > 0 ? 0 : 1] : undefined;
-  if (said.on) return Math.abs(said.by) < MOVED ? ' No difference was to be expected.' : ` It was to be ${said.by > 0 ? 'better' : 'worse'} by about ${points(said.by)}${words ? ` (${words})` : ''}.`;
+  const words = !brief && said.p && said.key ? game.pastimes.get(said.p)?.fares?.words[said.key]?.[said.by > 0 ? 0 : 1] : undefined;
+  if (said.on) return Math.abs(said.by) < MOVED ? ' No difference was to be expected.' : ` It was to be ${said.by > 0 ? 'better' : 'worse'} by ${brief ? '' : 'about '}${points(said.by)}${words ? ` (${words})` : ''}.`;
   return ` Tried on the night before, it ${Math.abs(said.by) < MOVED ? 'made no difference' : `was ${said.by > 0 ? 'better' : 'worse'} by ${points(said.by)}${words ? ` (${words})` : ''}`}.`;
 }
 /** So little is hardly to be seen. */
@@ -56,10 +61,10 @@ export function sayCame(came: -1 | 0 | 1, said?: Pick<Said, 'by' | 'on'> | null,
   const how = `${Math.abs(by) < LITTLE ? 'a little ' : ''}${came > 0 ? 'better' : 'worse'} for it`;
   if (was === 0) return came === 0 ? 'It made no difference to the night.' : `All in all the night went ${how}.`;
   const kept = of === undefined ? came : Math.abs(of) < MOVED ? 0 : Math.sign(of);
-  if (kept === was) return came === was ? 'And so it was.' : came === 0 ? 'So it was, and all in all the night came to the same.' : `So it was, and yet the night went ${how}.`;
+  if (kept === was) return came === was ? 'And so it was.' : came === 0 ? 'So it was, and all in all the night came to the same.' : `So it was, and yet the night went ${how.replace(' for it', '')}.`;
   if (came === was) return `The night went ${how}, but not in that.`;
-  if (kept === 0) return came === 0 ? 'This once nothing came of it.' : of === undefined ? `This once the night went ${how}.` : `Nothing came of that last night, and the night went ${how}.`;
-  return of === undefined ? `This once the night went ${how}.` : `Last night it was the other way round${came === 0 ? '' : `, and the night went ${how}`}.`;
+  // One night has one answer, and the whole of it is the one that counts.
+  return came !== 0 ? `This once the night went ${how.replace(' for it', '')}.` : kept === 0 ? 'This once nothing came of it.' : 'Last night it was the other way round.';
 }
 /** By how much a night had more of what had been promised of a change than without it, or less. Undefined where nobody had said what it would be better in. */
 export function keptIn(said: Said | null | undefined, { undone, was }: Pick<Book, 'undone' | 'was'>): number | undefined {
@@ -100,81 +105,91 @@ export function spending(game: Game, session: Session, edit: (x: Habit) => void)
 /** What the numbers of a sheet are numbers of. It is said once on each, and on the first few only. */
 export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A place at its best is a hundred. All places add up.');
 
-/** So many letters are one line of a phone. */
-const SHORT = 42;
-/** What a morning says of the habits: whether the night kept to what had been said of what the player had changed (`deeds`), which of them does the most good (`finest`), and what is to be done now (`count`). What is known late has a line that is there from the beginning. `edit` leads to the cards of one, and `see` to what there is to do about it. */
-export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void): { deeds: HTMLElement | false; finest: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void } {
+/** What is shorter than this has room for its worth in two lines of a phone. */
+const SHORT = 58;
+/**
+ * What a morning says of the habits: first the last one that somebody has changed, what it did and what is said of it, and then whether the night kept to what had been said of all of them together (`deeds`), which does the most good (`finest`), and what is to be done now (`count`). `but` is the one that the morning has spoken of already.
+ * What is known late has a line that is there from the beginning. `edit` leads to the cards of one, and `see` to what there is to do about it.
+ */
+export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void, but?: number): { deeds: HTMLElement | false; finest: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void; judge(): Generator<void, void>; answered(): void } {
   const [left, night] = [session.left!, session.night()!];
   const tried = session.tried ? changed(left.habits, session.tried) : [];
   const { life } = session;
   // One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest.
   const old = (id: number): Habit => left.habits.find((x) => x.id === id && x.on) ?? { ...left.habits[0]!, ...session.tried![id]!.was!, id };
   const names = tried.map(({ id, how }) => ({ id, how, name: sayName(game, life, old(id)) }));
-  /** The name of a habit in a line is the way to its cards. */
-  const linked = (text: string, x: Habit): (string | HTMLElement)[] => {
-    const name = sayName(game, life, x);
-    const [at, now] = [text.indexOf(name), life.habits.find((y) => y.id === x.id)];
-    return at < 0 || !now ? [text] : [text.slice(0, at), wayIn(name, () => edit(now)), text.slice(at + name.length)];
-  };
+  const now = (id: number) => life.habits.find((y) => y.id === id && y.on);
   const asked = askedIn(life, night);
-  /** What came of a habit that was changed, for whoever paid for it. */
-  const deed = ({ id }: Pick<Habit, 'id'>): string => { const [n, did] = [asked?.called[id] ?? 0, asked?.did[id] ?? 0]; return !asked ? '' : n === 0 ? ' Nothing called it last night.' : did === 0 ? ` It was called ${times(n)} last night and did nothing.` : ` It did something ${times(did)} last night.`; };
+  /** The one whose doing somebody went to bed over. */
+  const awake = names.filter(({ id }) => left.habits.some((x) => x.id === id && x.on));
+  const last = latest(left.habits, session.tried ?? {}, awake.map((x) => x.id).filter((id) => id !== but));
+  const top = awake.find((x) => x.id === last);
   /** A habit, and what is said of it wherever it is spoken of. */
   const verdict = (x: Habit, go: (x: Habit) => void, more = '') => {
     const v = verdictOf(game, session, x);
     return h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `.${more} ${v ? sayVerdict(game, life, x, v) : ''}`.trimEnd());
   };
-  const one = names.length === 1 ? names[0]! : undefined;
+  /** What came of a habit that was changed, for whoever paid for it. */
+  const deed = ({ id }: Pick<Habit, 'id'>): string => { const [n, did] = [asked?.called[id] ?? 0, asked?.did[id] ?? 0]; return !asked ? '' : n === 0 ? ' Nothing called it last night.' : did === 0 ? ` It was called ${times(n)} last night and did nothing.` : ` It did something ${times(did)} last night.`; };
   /** What had been promised is known at once. */
-  const promised = session.promised ?? (one ? session.tried![one.id]!.said ?? session.promised : session.promised);
-  const [full, each] = [h('p', { hidden: true }), h('ul', {})];
-  const came = names.length > 0 ? lateFold('You go through the night once more.', 'came-to two', h('div', {}, full, each)) : undefined;
-  const last = latest(left.habits, session.tried ?? {}, names.map((x) => x.id));
+  const promised = session.promised ?? (names.length === 1 ? session.tried![names[0]!.id]!.said ?? session.promised : session.promised);
+  const said = (brief: boolean) => { const it = sayPromised(game, promised, brief).trim(); return names.length === 1 ? it : it.startsWith('It was') ? it.replace('It was', `All ${names.length} together were`) : `All ${names.length} together: ${it.replace(/^./, (x) => x.toLowerCase())}`.trim(); };
+  const [full, each] = [h('p', {}), h('ul', {})];
+  const came = names.length > 0 ? lateFold(said(true) || 'You go through the night once more.', 'came-to two', h('div', {}, full, each)) : undefined;
+  const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
+  const behind = h('ul', {});
+  const own = rule === undefined ? undefined : lateFold(rule.endsWith('.') ? rule : `${rule}.`, `rule two${rule.length > SHORT ? ' three' : ''}`, behind);
   const habits = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;
   const rest = h('ul', {});
   const line = lateFold('You go through nights like this one, each time without one of your habits.', 'harms two', rest);
-  const top = lateFold('You look for the one that does the most good.', 'finest two');
+  const most = lateFold('You look for the one that does the most good.', 'finest two');
   /** Each is said once: nobody loses the place that they have come to. */
-  let told = false;
-  let result = '';
+  let [told, result, answered] = [false, '', false];
   let through: Book | undefined;
+  /** That one, unless somebody has written it anew over the morning: what it did is not what that one is worth. */
+  const lasts = top && life.habits.find((y) => y.id === top.id && y.on && y.made < night.to);
+  /** What it is for is said by its name, also where there was none of it, beside what most nights have of it, and else by how much it is good or harm. */
+  const tellRule = () => {
+    const [x, v] = [lasts, lasts && verdictOf(game, session, lasts)];
+    if (!x || !v || !top) return;
+    const [of] = subjectsOf(game, x);
+    const aim = v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose) : '';
+    own!.tell(aim ? `You ${DID[top.how][0](top.name)}. ${aim}` : asked ? `${rule}${sayWorth(v)}.` : rule!);
+    behind.replaceChildren(verdict(x, edit, deed(x)));
+  };
   return {
-    deeds: !!came && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised)), came.el),
-    finest: habits && h('section', { class: 'morning' }, top.el),
+    deeds: !!came && h('section', { class: 'morning' }, own ? own.el : h('p', {}, sayDeeds(names)), came.el),
+    finest: habits && h('section', { class: 'morning' }, most.el),
     count: habits && h('section', { class: 'morning' }, line.el),
-    tell(now) {
+    /** The one that somebody went to bed over does not wait for all the others. */
+    *judge() {
+      if (!lasts) return;
+      yield* judgeOne(game, session, life.habits, lasts);
+      tellRule();
+    },
+    /** Something has been found to do about the one that has been spoken of. */
+    answered() { answered = true; },
+    tell(book) {
       // What is known of the habits comes later than that, and by itself.
-      const book = (through = now ?? through);
-      if (came && book?.came !== undefined && !result) {
-        result = sayCame(book.came, promised, keptIn(promised, book), gain(book.undone!, book.was!));
-        // What is short leaves room for how many of them had anything to do with it.
-        const awake = names.filter(({ id }) => left.habits.some((x) => x.id === id && x.on));
-        const some = awake.filter(({ id }) => (asked?.did[id] ?? 0) > 0).length;
-        if (asked && awake.length > 1 && result.length < SHORT) result += ` ${some === awake.length ? 'All' : some === 0 ? 'None' : some === 1 ? 'One' : some} of ${awake.length === names.length ? 'them' : `the ${awake.length} that were awake`} did something last night.`;
-        came.tell(result, false);
+      through = book ?? through;
+      if (came && through?.came !== undefined && !result) {
+        result = sayCame(through.came, promised, keptIn(promised, through), gain(through.undone!, through.was!));
+        full.textContent = quoted(`${said(false)} ${result}`);
+        came.tell(`${said(true)} ${result}`.trim(), true);
       }
       if (told || !allJudged(game, session)) return;
       told = true;
-      if (came) {
-        // What the last of them is for is said by its name, also where there was none of it, beside what most nights have of it. Of the only one it is the first thing to be read.
-        const x = life.habits.find((y) => y.id === last && y.on);
-        const [of, worth] = [x && subjectsOf(game, x)[0], x && verdictOf(game, session, x)?.purpose];
-        const aim = x && of && book?.was ? sayPurposeLast(game, life, of, book.was, one ? 'it' : `“${nameIn(game, life, x)}”`, worth) : '';
-        const all = (one ? [aim, result] : [result, aim]).filter(Boolean).join(' ');
-        full.hidden = !aim;
-        full.textContent = quoted(all);
-        // Whoever went to bed over the last change looks for that one first, and before the others for those that are new: they were paid for.
-        const isNew = (id: number) => names.some((y) => y.id === id && y.how === 'new');
-        const mine = names.flatMap(({ id }) => life.habits.filter((y) => y.id === id && y.on)).sort((a, b) => Number(b.id === last) - Number(a.id === last) || Number(isNew(b.id)) - Number(isNew(a.id)));
-        each.replaceChildren(...mine.map((y) => verdict(y, edit, deed(y))));
-        if (all) came.tell(one ? all : result, mine.length > 0 || !!aim);
-      }
-      const best = life.habits.flatMap((x) => { const v = x.on ? verdictOf(game, session, x) : undefined; return v && v.odds.better > 0 ? [{ x, v }] : []; }).sort((a, b) => b.v.odds.by - a.v.odds.by)[0];
-      top.tell(best ? `“${nameIn(game, life, best.x)}” does the most good of all your habits, by about ${points(best.v.odds.by)} most nights. ${sayBeside(game, best.x, best.v, 1)}`.trim() : 'None of your habits does much good by itself.', false);
-      const all = toDo(life.habits, (x) => verdictOf(game, session, x));
+      tellRule();
+      // The others stand behind the line, first those that are new: they were paid for.
+      const isNew = (id: number) => names.some((y) => y.id === id && y.how === 'new');
+      each.replaceChildren(...names.flatMap(({ id }) => (id === lasts?.id ? [] : now(id) ?? [])).sort((a, b) => Number(isNew(b.id)) - Number(isNew(a.id))).map((y) => verdict(y, edit, deed(y))));
+      const best = life.habits.flatMap((y) => { const w = y.on ? verdictOf(game, session, y) : undefined; return w && w.odds.better > 0 ? [{ x: y, v: w }] : []; }).sort((a, b) => b.v.odds.by - a.v.odds.by)[0];
+      most.tell(best ? `“${nameIn(game, life, best.x)}” does the most good of all your habits, by about ${points(best.v.odds.by)} most nights. ${sayBeside(game, best.x, best.v, 1)}`.trim() : 'None of your habits does much good by itself.', false);
+      const found = toDo(life.habits, (y) => verdictOf(game, session, y));
+      const all = found.filter((y) => y.id !== but);
       const [first] = all;
-      if (!first) return line.tell('All of your habits can stay as they are.', false);
-      rest.replaceChildren(...all.map((x) => verdict(x, see)));
+      if (!first) return line.tell(answered || found.length > 0 ? 'All the others can stay as they are.' : 'All of your habits can stay as they are.', false);
+      rest.replaceChildren(...all.map((y) => verdict(y, see)));
       line.tell(`“${nameIn(game, life, first)}”: ${sayVerdict(game, life, first, verdictOf(game, session, first)!)}${all.length > 1 ? ` And ${all.length - 1} more.` : ''}`, true);
     },
   };

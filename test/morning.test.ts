@@ -12,7 +12,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { points } from '../src/ui/again.ts';
-import { sayCame, sayDeeds, sayName, sayPaid, sayPromised, tidings } from '../src/ui/morning.ts';
+import { sayCame, sayDeeds, sayName, sayPaid, sayPromised, sayRule, sayWorth, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
@@ -262,12 +262,12 @@ test('a break of a quarter of an hour ends no evening after a night of eight hou
 test('one night has kept to what was promised or not, and that is said without a second number', () => {
   const said = (by: number, on: 'most' | 'torn' = 'most') => ({ by, on });
   expect([sayCame(1, said(60)), sayCame(-1, said(-60))]).toEqual(['And so it was.', 'And so it was.']);
-  expect([sayCame(-1, said(60)), sayCame(1, said(-60)), sayCame(0, said(60))]).toEqual(['This once the night went worse for it.', 'This once the night went better for it.', 'This once nothing came of it.']);
+  expect([sayCame(-1, said(60)), sayCame(1, said(-60)), sayCame(0, said(60))]).toEqual(['This once the night went worse.', 'This once the night went better.', 'This once nothing came of it.']);
   // What it had been promised for comes first, and then the whole of it.
   const more = (came: -1 | 0 | 1, of: number, by?: number) => sayCame(came, said(60), of, by);
-  expect([more(1, 40), more(-1, 40), more(0, 40)]).toEqual(['And so it was.', 'So it was, and yet the night went worse for it.', 'So it was, and all in all the night came to the same.']);
-  expect([more(-1, 0, -9), more(1, 0), more(0, 0)]).toEqual(['Nothing came of that last night, and the night went a little worse for it.', 'The night went better for it, but not in that.', 'This once nothing came of it.']);
-  expect([more(-1, -40), more(0, -40)]).toEqual(['Last night it was the other way round, and the night went worse for it.', 'Last night it was the other way round.']);
+  expect([more(1, 40), more(-1, 40), more(0, 40)]).toEqual(['And so it was.', 'So it was, and yet the night went worse.', 'So it was, and all in all the night came to the same.']);
+  expect([more(-1, 0, -9), more(1, 0), more(0, 0)]).toEqual(['This once the night went a little worse.', 'The night went better for it, but not in that.', 'This once nothing came of it.']);
+  expect([more(-1, -40), more(0, -40)]).toEqual(['This once the night went worse.', 'Last night it was the other way round.']);
   // Where nothing was promised there is nothing that it could have kept to.
   for (const was of [undefined, null, said(0), said(0, 'torn')]) expect([sayCame(1, was), sayCame(0, was)]).toEqual(['All in all the night went better for it.', 'It made no difference to the night.']);
   for (const came of [-1, 0, 1] as const) for (const was of [undefined, said(60), said(-60)]) expect(sayCame(came, was).length).toBeLessThanOrEqual(43);
@@ -296,6 +296,39 @@ test('the closed line of an evening says what comes of it before anything else, 
   expect(sayPromiseShort(1, odds(40), [], -1)).toBe('Your change: better by 4, at a price.');
   expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [lost])).toBe('Your change: it goes either way.');
   for (const by of [-1230, 0, 1230]) for (const all of [[], [won], [lost], [won, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(43);
+});
+
+test('a rule of the evening is named with what it did and what it is worth, good or bad', () => {
+  const worth = (better: -1 | 0 | 1, by: number, more = {}) => ({ odds: { better, by, changes: [], ...more }, idle: false });
+  expect(sayRule('“X”', 'new', 95, 90) + sayWorth(worth(-1, -80))).toBe('You wrote “X”. It did something 90 times, and harm by about 8');
+  expect(sayRule('“X”', 'rewritten', 9, 1) + sayWorth(worth(1, 31))).toBe('You rewrote “X”. It did something once, and good by about 3');
+  expect(sayRule('“X”', 'woken', 9) + sayWorth({ ...worth(0, 0), idle: true })).toBe('You woke “X”. It was called 9 times and did nothing');
+  expect(sayRule('“X”', 'new', 0)).toBe('You wrote “X”. Nothing called it');
+  expect(sayWorth(worth(0, 0))).toBe(', and it comes to much the same');
+  expect(sayRule('“X”', 'new')).toBe('You wrote “X”.');
+});
+
+test('what was changed in a life before it was brought here, or by a clock that is hours ahead, is nothing that was changed on this evening', () => {
+  const session = page();
+  const [a, b] = session.life.habits.filter((x) => x.on) as [Habit, Habit];
+  session.send({ do: 'rest', id: a.id, on: false });
+  session.promises({ by: 40, to: 5, on: 'most' });
+  const text = session.text();
+  const other = page();
+  other.bring(text);
+  expect(other.evening).toEqual({});
+  other.send({ do: 'rest', id: b.id, on: false });
+  sleep(other);
+  expect(changed(other.left!.habits, other.tried!)).toEqual([{ id: b.id, how: 'rest' }]);
+  expect(other.promised).toBeNull();
+  // Whoever goes on by the same clock is on the same evening, also where that has been put right by a few minutes.
+  const goesOn = (behind: number) => {
+    page(text);
+    vi.setSystemTime(Date.now() - behind * 1000);
+    return Object.keys(new Session(game).evening);
+  };
+  expect(goesOn(300)).toEqual([String(a.id)]);
+  expect(goesOn(5 * HOUR)).toEqual([]);
 });
 
 test('what had been promised is said as it was said then, and where nobody had said anything that is said', () => {

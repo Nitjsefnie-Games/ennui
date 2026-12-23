@@ -1,6 +1,6 @@
 import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
-import { actedBy, isForetold, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
+import { actedBy, isForetold, LONG, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { LARGE } from './large.ts';
@@ -131,6 +131,10 @@ export class Session {
     this.#listen();
   }
 
+  /** An evening begins, and nothing has been done in it. */
+  #anew() {
+    [this.#evening, this.#promise, this.#arranged, this.#stayed, this.#acted] = [{}, undefined, {}, {}, actedBy(this.life)];
+  }
   /** What there is to know of an evening beside its habits. */
   #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised, acted, earned = [] }: Known) {
     [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised, this.#acted, this.earned] = [arranged, stood, stayed, stayedAt, promise, promised, acted, earned];
@@ -293,6 +297,8 @@ export class Session {
     if (passed <= 0) {
       // A clock set back costs nothing: time starts again from here.
       if (passed < -5) this.wall = Date.now();
+      // By a clock that is hours behind it nobody knows how long they were gone, and what was changed before is not of this evening.
+      if (passed <= -LONG) this.#anew();
       return;
     }
     const still = Math.floor((Date.now() - this.#stirred) / 1000);
@@ -314,7 +320,7 @@ export class Session {
       const [most] = Object.entries(this.#stayed).sort((a, b) => b[1] - a[1]);
       this.stayedAt = night ? most?.[0] : undefined;
       this.promised = night ? this.#promise : undefined;
-      if (night) [this.#evening, this.#promise, this.#arranged, this.#stayed, this.#acted] = [{}, undefined, {}, {}, actedBy(this.life)];
+      if (night) this.#anew();
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;
@@ -425,7 +431,10 @@ export class Session {
 
   /** Replaces this life with one from exported text. Throws when it cannot be read, and then changes nothing. */
   bring(text: string): void {
-    this.#take(read(text, this.#game.pastimes));
+    const save = read(text, this.#game.pastimes);
+    // What was done in it this evening somebody else may have done, or the same one elsewhere: here nobody has changed anything yet.
+    for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'stood'] as const) delete save[key];
+    this.#take({ ...save, evening: {} });
     this.keep();
   }
 

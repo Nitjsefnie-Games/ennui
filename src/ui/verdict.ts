@@ -187,6 +187,8 @@ interface Court {
   /** What is to be done, by habit, and who undoes whose work, and with which habits that was tried. */
   words: Map<string, { word: Word; way?: OtherWay | undefined } & Clash>;
   tried: string;
+  /** Those that somebody looks into for another reason than the harm they do: see `looksInto`. */
+  wanted: Set<string>;
 }
 const courts = new WeakMap<Life, Court>();
 /** Those of a session that have been found out while its page is open: any other it has from the save. */
@@ -199,7 +201,7 @@ function courtOf(game: Game, session: Session): Court {
   const { judged } = session;
   // One that says nothing of what they were written for is from before anybody asked, and one that goes by how often something came up from when that was still counted.
   const old = judged && !mine.has(judged) && isEvening(session.life, judged.at) && (judged.worth as [string, Worth][]).every(([, x]) => x.purpose && (isCounted(x.purpose) || !x.purpose.differs)) ? judged : undefined;
-  const court: Court = { worth: new Map(old?.worth as [string, Worth][]), words: new Map(old?.words as [string, { word: Word }][]), tried: old?.tried ?? '' };
+  const court: Court = { worth: new Map(old?.worth as [string, Worth][]), words: new Map(old?.words as [string, { word: Word }][]), tried: old?.tried ?? '', wanted: new Set() };
   // It is of the same evening for as long as it would have been with the page open.
   if (old) {
     began.set(court, old.at);
@@ -216,14 +218,17 @@ function keep(session: Session, evening: Life, court: Court): void {
 }
 export const keyOf = ({ id, when, ifs, dos }: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>): string => JSON.stringify([id, when, ifs, dos]);
 const allOf = (habits: readonly Habit[]): string => habits.filter((x) => x.on).map(keyOf).join();
+/** Has it found out what is to be done about this one, whether or not it does harm: the morning has asked, and nobody is to be told anything else of it. */
+export const looksInto = (game: Game, session: Session, x: Habit): void => { courtOf(game, session).wanted.add(keyOf(x)); };
 const worn = (x: Habit): number => Math.max(0, ...x.wear.map((_, i) => fray(x, i)));
 
 /** Those of which it takes more nights to say what is to be done: the worst, and the one that is worn the most. */
-function suspects({ worth }: Court, habits: readonly Habit[]): Habit[] {
+function suspects({ worth, wanted }: Court, habits: readonly Habit[]): Habit[] {
   const awake = habits.filter((x) => x.on && !x.nature && worth.has(keyOf(x)));
-  const harm = awake.filter((x) => doesHarm(worth.get(keyOf(x))!)).sort((a, b) => worth.get(keyOf(a))!.odds.by - worth.get(keyOf(b))!.odds.by).slice(0, FEW);
-  const old = awake.filter((x) => worn(x) > 0 && !harm.includes(x)).sort((a, b) => worn(b) - worn(a)).slice(0, 1);
-  return [...harm, ...old];
+  const asked = awake.filter((x) => wanted.has(keyOf(x)));
+  const harm = awake.filter((x) => !asked.includes(x) && doesHarm(worth.get(keyOf(x))!)).sort((a, b) => worth.get(keyOf(a))!.odds.by - worth.get(keyOf(b))!.odds.by).slice(0, FEW);
+  const old = awake.filter((x) => worn(x) > 0 && !harm.includes(x) && !asked.includes(x)).sort((a, b) => worn(b) - worn(a)).slice(0, 1);
+  return [...asked, ...harm, ...old];
 }
 
 /** What is known by now of a habit as it is written. */

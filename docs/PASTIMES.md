@@ -13,7 +13,7 @@ A pastime is one folder, `src/pastimes/<id>/`:
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing. Its `left` answers whoever presses the
   name of the page they are on: one sentence, in the voice of the place, on what is still open there. It says that something is, and never how it is done, and names
   only what this player has met. Of a finished place it says that nothing waits there. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.
-  Its `became` says in one sentence what came overnight of something that a hand had paid for or promised in the evening before, wherever the evening was spent: it stands on the first screen, after what went most wrong and what went best.
+  Its `became` says in one sentence what came overnight of something that a hand had paid for or promised in the evening before, wherever the evening was spent: it stands after what went most wrong, and what was changed.
   Its `nothing` is a few sentences that are true of any press that came to nothing, in the voice of the place. The page says one of them wherever a press has neither done nor said
   anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. The name of what was pressed stands before it, and the next press takes it away, or it would be read as the answer to that one.
   Its `held` is what it says instead of a press on what is chosen already. What the view itself knows was in the way it hands on with `host.hinder`. Whatever can be pressed and is no button is marked `data-press`, with its name.
@@ -140,7 +140,7 @@ smallest complete example.
   gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen. Of
   two nights it is said when the worse one has the better morning, but not in the short lists of habits, nor where they come to the same number, or where one
   sentence tells of two pairs of them.
-  `counted` names those parts of which anybody can say how many there are (people), with what each one adds to the part, so that a habit can be told by their number.
+  `counted` names those parts of which anybody can say how many there are (people), with what each one adds to the part, so that a habit can be told by their number. The morning begins with how many there were, the most in between and how many there are, so they have to be as many as the page says.
 - **`lacks` says what there is none of** although it is needed, such as grain, where `fares` can be content all the same. Whoever comes back is told of it once in a while, and goes
   and looks, so it is there only when the page shows the same at that moment. `what` is where on the page it is lacking, by the name that `touches` has for that. A
   deed that leaves a thing with less says in its touch which it was that it took (`less`), by a name of the pastime's own, and `still` tells by that name whether it is missing

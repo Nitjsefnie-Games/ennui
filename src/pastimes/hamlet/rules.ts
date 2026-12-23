@@ -428,8 +428,9 @@ function parts(s: Hamlet): Part[] {
   const low = s.grain < n * 30 || s.fuel < n * 21;
   const limit = (low ? FULL_VILLAGE - 1 : 1000) - (n * HEAD + up * 10 + grain + wood + places * 20 + knows);
   return [
-    { key: 'people', n: n * HEAD }, { key: 'up', n: up * 10 }, { key: 'grain', n: grain }, { key: 'wood', n: wood }, { key: 'places', n: places * 20 }, { key: 'known', n: knows },
-    { n: Math.min(0, limit) },
+    { key: 'people', n: folk(s) * HEAD }, { key: 'up', n: up * 10 }, { key: 'grain', n: grain }, { key: 'wood', n: wood }, { key: 'places', n: places * 20 }, { key: 'known', n: knows },
+    // The goat counts, and is nobody.
+    { n: Math.min(0, limit) + (n - folk(s)) * HEAD },
   ];
 }
 /** Days for which what was taken out of a store is still felt. */
