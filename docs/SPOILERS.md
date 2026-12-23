@@ -42,7 +42,7 @@ that everybody writes alike, and is what everything else sees by.
   outgrows the roofs behind planks and more ladders. Close to the end something thin sticks out of the top, the ladders go, and they stand round it. Once somebody has thought of how a candle ends they sit there on chairs, turned to
   the player. When the next one is poured theirs is lit as well, and burns for the rest of the life: it was a candle.
   - Four lines speak of it, each once and some minutes after it could be seen, and none says what it is. Pressing the name of the page says that they are putting something up. Only the fox seems to know.
-  - In a later life they have begun already. A thing that has to wait for something else that takes a great deal stands there finished for as long.
+  - In a later life they have begun already, and as the player knows what it is by then, those lines are others, and so are those for who comes to the light. A thing that has to wait for something else that takes a great deal stands there finished for as long.
 - **Who comes to the light.** From minute ten on, first a moth, then a thief in the candle, then a fox on the wall, the first time only for somebody who is looking. While somebody looks one of them comes about every fifty seconds, stays for eighteen, and is
   answered on the left or on the right of the candle. Doing nothing about them costs next to nothing. A habit can do either, and has the words for asking first.
 
