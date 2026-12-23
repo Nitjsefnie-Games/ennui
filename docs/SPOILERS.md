@@ -153,6 +153,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   home with the dead one listens at the door, and so does the one who could not stand them.
   - The page of an evening shows those who are there round the light, and behind it those there is something to tell of. Whoever is chosen of either is said to be
     what they are, what would be lost with it, and who will be listening, before anything is paid.
+  - Nobody hears all of the same one twice, by hand or by habit, and nobody asks for it. A habit that has nobody left to tell says so.
   - No temper is best. Of two who have the same, neither can stand the other, and whoever was the last to count takes that along. In eight simulated villages, each lived on
     for a year in ten futures, the right telling left the village better off by up to a sixth and the wrong one worse off by as much, and what did best in one came to nothing
     in the next. It is also a matter of who hears it: about somebody who was afraid of the dark, the right one or the wrong one in the same village.
@@ -166,6 +167,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     save for while telling is dear.
     - Until when it is to be kept, that no day counts on which nobody is there, and that nobody asks again for two years if it is broken stands beside the question, on whoever has it, and with the dead for as long as it is owed.
     - One at a time has it. No habit spends on anybody else what is put by for it. It can be taken back, which nobody holds against you for long, or forgotten, and then nobody asks for two years.
+      It is taken back on the evening itself, beside whoever has it, and first it is said what would be lost with that. Under the finger that has asked lies *Keep it*.
     - Whoever is there is asked in spring, summer or autumn, and whoever has been away when nothing else has waited for them that has to be decided. They wait to die until they have heard, and no word runs out while
       nobody is there.
     - Once in a life somebody has it without asking: the first who has been told by hand about three of the dead while nobody else has it.
@@ -217,7 +219,9 @@ two minutes, so that a night away is a dozen generations and not fifty.
   same rules by which the days go, for as long as nobody comes or goes, and without a number. “There is no grain” stands where the weather does, and leads there, and there is always something that can be done about it from there, at a price:
   - *Somebody goes to where there is still something to eat*, one press for each: in winter from the Field to the Wood, where three who look find enough for one, and in the other seasons to the Field, from where most of them are. Whoever is not sent back in spring is missed there.
   - *It is said who goes without.* If nobody says anything it is the oldest, who is often the last to know something, and that is said beforehand. *Everybody, a little* kills nobody at once and is a day off each of them for every day of it, which is more in all. *Somebody by name* pays what the oldest would have,
-    and after three days is always hungry, whatever they were like before: their temper, and what they could have come up with, are gone. It holds until there is something over again. Before anybody is touched it is said by name who is the last to know something, and who would hardly get through it, and whoever dies of it is told of before what was lost with them. A habit can say it (*when the grain runs low, let someone who throws nothing away go without*).
+    and after three days is always hungry, whatever they were like before: their temper, and what they could have come up with, are gone. It holds until there is something over again, and what was said in winter only until the snow goes. Before anybody is touched it is said by name who is the last to know something, and who would hardly get through it, and whoever dies of it is told of before what was lost with them. A habit can say it (*when the grain runs low, let someone who throws nothing away go without*).
+  - *That it has to be said* is asked on the page itself, under the picture, as soon as somebody does go without, and stands there until somebody has said it, also that it is to be the oldest. Nobody is asked where the oldest is the goat, and nothing is asked over whoever is in hand or beside another question. In spring it is
+    asked again. Over 90 minutes each in four saves that nobody tended that was none, two, three and fourteen times.
   - In twelve simulated villages of two winters each no way did best in all: each saved a craft or some people in one, and cost a few in another. A bad winter stays one.
   - In forty saved and simulated villages, each watched for an hour, there was no grain on a quarter to two thirds of all days, mostly for five to fifteen of them at a time, in winter and in spring most of all.
     It seldom kills: of every fifty who died two or three had gone hungry. Each hungry day takes four from the oldest. On about three of four such days the oldest is the goat, which lives for four hundred days, and then

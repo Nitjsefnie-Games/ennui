@@ -205,6 +205,9 @@
 [data-pastime='hamlet'] .choice { flex: none; width: 100%; max-width: 30rem; display: flex; gap: 8px; margin: 2px 0 6px; }
 [data-pastime='hamlet'] .choice button { min-height: 46px; padding: 0 0.7em; background: #e6c692; line-height: 1.1; }
 [data-pastime='hamlet'].dark .choice button { background: #1f1b19; }
+[data-pastime='hamlet'] .choice.word { flex-wrap: wrap; }
+[data-pastime='hamlet'] .choice.word .telling { flex: 1 1 100%; }
+[data-pastime='hamlet'] .choice.word .bed { flex: 1; }
 [data-pastime='hamlet'] .telling[aria-disabled='true'] { opacity: 0.55; cursor: default; }
 [data-pastime='hamlet'] .telling { flex: 1; color: var(--light); border-color: var(--light); }
 

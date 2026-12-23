@@ -1,7 +1,7 @@
 import type { Args } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
 import { matters, PARTS, whole } from './bucket.ts';
-import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, passes, POST, price, ripe, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
+import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, news, passes, POST, price, ripe, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -57,7 +57,7 @@ export const hint: Hint<Hamlet> = {
         return { key: 'promise' };
       case 'asked': {
         // Whoever they ask about, or rather somebody nobody down there is like any more.
-        const all = tellable(s).filter((d) => it && listens(s, it) && d.trait !== it.trait && ctx.ennui >= price(s, d) + SPARE);
+        const all = tellable(s).filter((d) => it && listens(s, it) && news(it, d) && ctx.ennui >= price(s, d) + SPARE);
         const of = all.find((d) => !s.people.some((p) => p.trait === d.trait)) ?? all.find((d) => d.id === s.asks.of);
         return it && of && s.people.filter((p) => p.trait === it.trait).length > 1 ? { key: 'tell', args: { who: `p${it.id}`, of: `p${of.id}` } } : undefined;
       }
@@ -69,7 +69,7 @@ export const hint: Hint<Hamlet> = {
         if (s.word.who !== 0 && !s.word.given) return { key: 'promise' };
         const owed = s.word.given && s.dead.find((d) => d.id === s.word.who);
         if (owed && ctx.ennui >= price(s, owed)) {
-          const heir = s.people.find((p) => listens(s, p) && p.trait !== owed.trait && p.knows === 0) ?? s.people.find((p) => listens(s, p) && p.trait !== owed.trait);
+          const heir = s.people.find((p) => listens(s, p) && news(p, owed) && p.knows === 0) ?? s.people.find((p) => listens(s, p) && news(p, owed));
           if (heir) return { key: 'tell', args: { who: `p${heir.id}`, of: `p${owed.id}` } };
         }
         if (matters(s)) {
