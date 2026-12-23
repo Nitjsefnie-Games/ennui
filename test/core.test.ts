@@ -10,7 +10,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { newWords, oddly } from '../src/ui/habits.ts';
+import { cameOf, newWords, oddly } from '../src/ui/habits.ts';
 import { hurdle, inVain, sayHurdle } from '../src/ui/invain.ts';
 import { playsWell } from './player.ts';
 import { took } from './speed.ts';
@@ -463,4 +463,11 @@ test('what can become second nature is the habit that has acted most, of those t
   const habits = [h(1, NATURAL), h(2, NATURAL + 5), h(3, 200, { on: false }), h(4, 200, { nature: true as const })];
   expect(natural({ ...life, habits })?.id).toBe(2);
   expect(natural({ ...life, habits: [h(1, NATURAL - 1)] })).toBeUndefined();
+});
+
+test('a habit that did as it was told says what went wrong after it, until it was called again', () => {
+  const life: Life = { ...game.begin(1), now: 500, lately: [{ at: 140, p: 'ember', kind: 'drowned', d: {}, way: 0, w: 5, h: 1, card: 1 }] };
+  const calls = [{ at: 100, card: 0 }, { at: 130, card: 0 }, { at: 200, card: 0 }];
+  expect(calls.map((c) => cameOf(game, life, { id: 1, calls }, c))).toEqual([undefined, 'Too much tallow. The flame drowned in its supper.', undefined]);
+  expect(cameOf(game, life, { id: 2, calls }, calls[1]!)).toBeUndefined();
 });

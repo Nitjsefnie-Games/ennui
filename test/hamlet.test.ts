@@ -742,6 +742,8 @@ const buried = (life: Life, id: number) => { one(life, id).till = village(life).
 
 test('whoever had your word is to be told about whole, whatever the season, and passes on what they knew', () => {
   const { life, a, b } = asked();
+  // What it will come to is said before it is given.
+  expect(hamlet.deeds.promise!.costs!(village(life), {}, game.look(life, 'hamlet'))).toBe(`about ${a.till - a.born} ennui, later`);
   const given = does(life, 'promise');
   expect(given.ennui).toBe(life.ennui);
   let now = buried(given, a.id);
