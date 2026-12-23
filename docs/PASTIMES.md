@@ -267,8 +267,12 @@ explains a rule, never congratulates. No exclamation marks, no jokes about games
 One or two sentences. If a line would work in another game, cut it. Kinds told often need several tellings:
 they are used one after the other, and once each of them has been heard twice in one sitting, what is worth less than 12 is only counted. A kind with
 a single telling, or without a `many` to be counted by, goes on being told, less and less.
-A pastime that is watched for hours can remember by itself what it has said, and hands `tell` with each tale `how` it is told: `way` is the telling, which it has chosen for being true and long
-unheard, and `quiet` says that each of them has been heard only just now. Such a tale is counted and never said aloud. Of the others each is said, however often its like has happened.
+A pastime that is watched for hours remembers what it has said, by `src/pastimes/tongue.ts`: its state keeps a `Voice`, it counts the company there has been with `attend`, and it
+tells through the `tell` of its own `tongue(…)`, which has `told` of all its tales. No telling then comes back within an hour of somebody being there, and once all of them have been heard the thing is only counted.
+A telling can be so on some occasions only (`when`, `is`, `has`, `from`), a joke for one time in a life (`once`), or one part of a story in instalments (`serial`). What is true of this moment alone comes first,
+so most of them should be of that kind, and each kind of tale has at least one that is always true, for a night and for older saves. What else is so is worked out in the last argument of `tell`, which is
+asked for only when somebody is there to hear it. Tellings that open alike sound like the same one: let the first words differ as well.
+To the core it hands `how` with each tale: `way` is the telling, and `quiet` says that it is counted and never said aloud. Of the others each is said, however often its like has happened.
 The pastime on screen is heard first. Another one is heard when its line is grave (12 or more), or when it has been quiet for a while.
 
 ## The boredom test
