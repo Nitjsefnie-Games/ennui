@@ -481,7 +481,7 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
     gone through again, or until somebody has sat there for an hour at one go. It stands in the Chronicle, under “Just now”, with up to three things and
     the card behind each, and in the editor of the habit that did it, where one press turns from that night to this moment and back. What came up and was answered
     neither by a habit nor by a hand is there as well, and is asked of the habit that is being written for it.
-  - The line that says it on the page can itself be pressed, for as long as it stands there, and asks the same. On a phone it cannot be where it lies over the names of the places.
+  - The line that says it on the page can itself be pressed, for as long as it stands there, and asks the same.
   - The strips are those minutes, with a mark where it happened, and the number is the same number, of that place alone: everything hangs together, and what five minutes do elsewhere is chance. The sentence is about the thing: it does not happen, or all the same, or
     two minutes later, or it does not and something else does. What a hand did is done again at its moment, and where it cannot do it any more, since a changed habit was there first, it is said why.
   - *A reason to try one thing and not another:* while the player reads, every other word on the cards of that habit is tried. A card on which one would have stopped it says so, and what
