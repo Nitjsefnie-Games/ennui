@@ -31,7 +31,7 @@ export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefi
 export function sayFolded(all: readonly Habit[], known: boolean): string {
   const [n, rest] = [all.length, all.filter((x) => !x.on).length];
   const them = n - rest === 1 ? 'it' : 'them';
-  return `${n} ${n === 1 ? 'other' : 'others'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
+  return `${n} other ${n === 1 ? 'habit' : 'habits'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
 }
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */

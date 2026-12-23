@@ -51,37 +51,43 @@ export function purposeOf(game: Pick<Game, 'pastimes'>, habit: Pick<Habit, 'when
 export const nameSubject = (game: Pick<Game, 'pastimes'>, life: Life | undefined, { of, shows }: Subject): string =>
   (shows ? capital(game.pastimes.get(of.p)!.tales[shows[0]!]!.many!) : `“${capital(sayWord(game, 'signals', of, life) ?? 'something')}”`);
 /** Tales are counted, and what only comes up does so a number of times. */
-const often = ({ shows }: Subject, n: number, a = ' a night'): string => {
-  if (n === 0) return `${shows ? 'none' : 'never'}${a === ' a night' ? '' : a}`;
-  return `${shows ? n : n === 1 ? 'once' : `${n} times`}${a}`;
+const often = ({ shows }: Subject, n: number): string => (shows ? (n === 0 ? 'none' : String(n)) : n === 0 ? 'never' : n === 1 ? 'once' : `${n} times`);
+/** Several of these numbers in a row, each with what it is of. The first that is one says that it is of a night. */
+const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]): string => {
+  const first = all.findIndex(([n]) => n > 0);
+  return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(x, n)}${i === first ? ' a night' : ''} ${of}`).join(', ');
 };
 /** By such a share two ways to write a habit differ in what it is for. */
 const CLEAR = 0.25;
-/** “Coughs passed on: 2 a night, and 29 without it.” `had` is how often it is so as the player has the habit now, where that is another way than the one it is about. */
+/** “Coughs passed on: 2 a night with it, and 29 without it.” `had` is how often it is so as the player has the habit now, where that is another way than the one it is about. */
 export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
   const [name, { was, now, differs, never, shows }] = [nameSubject(game, life, x), x];
-  if (never) return shows ? `${name}: none, with it or without it.` : `${name} came up on none of these nights.`;
   const about = Math.round((was + now) / 2);
   // A few more or less than they had is what nights are like.
   const mine = had && had.of.p === x.of.p && had.of.key === x.of.key && Math.abs(had.now - now) >= Math.max(1, Math.max(had.now, now) * CLEAR) ? had.now : undefined;
-  if (differs) return `${name}: ${often(x, now)}, ${mine === undefined ? '' : `${often(x, mine, '')} as you had it, `}and ${often(x, was, '')} without it.`;
+  if (differs) return `${name}: ${listOf(x, mine === undefined ? [[now, 'with it'], [was, 'without it']] : [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']])}.`;
   // Somewhat more on one night and less on the next is no difference.
-  const much = about === 0 ? 'hardly any' : `${was === now ? '' : 'about '}${about}`;
-  return shows ? `${name}: ${about === 0 ? much : `${much} a night`}, with it or without it${mine === undefined ? '' : `, and ${often(x, mine, '')} as you had it`}.` : `${name}${about === 0 ? ' hardly ever comes up' : ` comes up ${about === 1 ? 'once' : `${much} times`} a night`}, with it or without it. No more is counted of that.`;
+  if (mine !== undefined) return `${name}: ${listOf(x, [[mine, 'as you had it'], [about, 'like this']])}, which is no other than without it.`;
+  if (never) return shows ? `${name}: none, with it or without it.` : `${name} came up on none of these nights.`;
+  const much = about === 0 ? 'hardly any' : `${was === now ? '' : 'about '}${about} a night`;
+  if (shows) return `${name}: ${much}, with it or without it.`;
+  return `${name}, ${about === 0 ? 'hardly ever' : about === 1 ? 'once a night' : `${was === now ? '' : 'about '}${about} times a night`}: what comes of that is not counted.`;
 }
 /** Whether there is less with the habit of something that goes wrong. Of what only comes up nobody can say whether less of it is any better. */
 export const eases = (game: Pick<Game, 'pastimes'>, { of, shows, was, now, differs }: Purpose): boolean => differs && now < was && !!shows?.every((key) => game.pastimes.get(of.p)!.tales[key]!.bad);
 /** The same of one night: how often it was so on the second of two, and on the first, each with what that night is called. */
-export function sayPurposeOnce(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, was: Counted, now: Counted, [then, otherwise]: readonly [string, string]): string {
-  return `${nameSubject(game, life, x)}: ${sayTimes(x, was, now, ` ${then}`, otherwise)}`;
-}
-function sayTimes(x: Subject, was: Counted, now: Counted, then: string, otherwise: string): string {
+export const sayPurposeOnce = (game: Pick<Game, 'pastimes'>, life: Life, x: Subject, was: Counted, now: Counted, called: readonly [string, string]): string => `${nameSubject(game, life, x)}: ${sayTimes(x, was, now, called)}`;
+function sayTimes(x: Subject, was: Counted, now: Counted, [then, otherwise]: readonly [string, string]): string {
   const [a, b] = [timesOf(x, was), timesOf(x, now)];
-  return `${often(x, b, then)}, and ${a === b && b > 0 ? `as ${x.shows ? 'many' : 'often'}` : often(x, a, '')} ${otherwise}.`;
+  return a === b ? `${often(x, b)}, ${then} and ${otherwise}.` : `${often(x, b)} ${then}, and ${often(x, a)} ${otherwise}.`;
 }
 /** What the last night is held against in the morning. */
-const UNDONE = 'if you had changed nothing';
+const LAST = ['last night', 'if you had changed nothing'] as const;
 /** What became of it last night, for whoever had changed something in the evening before, and with `short` where it has been named already. */
 export function sayPurposeLast(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, undone: Counted, was: Counted, short = false): string {
-  return short ? `Last night: ${sayTimes(x, undone, was, '', UNDONE)}` : sayPurposeOnce(game, life, x, undone, was, ['last night', UNDONE]);
+  const [a, b] = [timesOf(x, undone), timesOf(x, was)];
+  // A few more or less of what only comes up say nothing.
+  if (short && !x.shows && Math.abs(a - b) <= Math.max(a, b) * CLEAR) return '';
+  const said = a === b ? `${often(x, b)} ${LAST[0]}, as ${LAST[1]}.` : sayTimes(x, undone, was, LAST);
+  return short ? `It was ${said}` : `${nameSubject(game, life, x)}: ${said}`;
 }

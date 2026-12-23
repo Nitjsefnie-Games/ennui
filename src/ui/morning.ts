@@ -97,8 +97,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const verdict = (x: Habit, go: (x: Habit) => void, book?: Book) => {
     const v = verdictOf(game, session, x);
     // Of one that was changed it is known what became of it last night as well.
-    const last = v?.purpose && book?.undone && book.was ? ` ${sayPurposeLast(game, life, v.purpose, book.undone, book.was, !v.idle && v.word !== 'change')}` : '';
-    return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''}${last}`);
+    const last = v?.purpose && book?.undone && book.was ? sayPurposeLast(game, life, v.purpose, book.undone, book.was, !v.idle && v.word !== 'change') : '';
+    return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''} ${last}`.trimEnd());
   };
   const one = names.length === 1 ? names[0]! : undefined;
   /** What had been promised is known at once. */
@@ -119,10 +119,13 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const line = lateFold('You go through nights like this one, each time without one of your habits.', 'harms two', rest);
   /** Each is said once: nobody loses the place that they have come to. */
   let [held, told] = [false, false];
+  let through: Book | undefined;
   return {
     deeds: !!door && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised)), door.el, main && last !== undefined && main.el),
     count: count && h('section', { class: 'morning' }, line.el),
-    tell(book) {
+    tell(now) {
+      // What is known of the habits comes later than that, and by itself.
+      const book = (through = now ?? through);
       if (came && book?.came !== undefined && !held) {
         held = true;
         came.tell(sayCame(book.came, promised));
