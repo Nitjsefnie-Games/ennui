@@ -494,6 +494,7 @@ export const bazaarView: View = {
         // What is said of somebody has its one button beside it, and what offers many choices comes up over the table.
         mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || chosen?.what === 'nail' || (chosen?.what === 'over' && choice(s).length === 0));
         mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || chosen?.what === 'nap' || chosen?.what === 'sale' || chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
+        say.toggleAttribute('data-asks', say.classList.contains('over'));
         if (at >= 0 && !open) say.querySelectorAll('button')[at]?.focus();
       }
       fit();

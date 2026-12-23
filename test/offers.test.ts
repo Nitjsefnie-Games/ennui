@@ -19,6 +19,13 @@ test('what is offered last is the newest, wherever it stands among the others', 
   expect(met.sort([digging, heaping, thanks], 'tide', 1000)).toEqual([heaping, thanks, digging]);
 });
 
+test('what nobody has been told of stays new until somebody is', () => {
+  const met = new Met();
+  met.untold(met.sort([digging], 'tide', 0));
+  const all = met.sort([digging, thanks], 'tide', 1000);
+  expect([met.fresh(all), met.fresh(all), met.untold(all), met.fresh(all)]).toEqual([[thanks], [thanks], [thanks], []]);
+});
+
 test('an offer is heard of once, and again only after it has been gone for a while', () => {
   const met = new Met();
   const heard = (all: typeof thanks[], shown: string, now: number) => met.untold(met.sort(all, shown, now));

@@ -423,7 +423,7 @@ export const hamletView: View = {
       return h('span', { class: `one${grown(state(host.life()), p) ? '' : ' small'}`, title: p.name }, pic as unknown as Node);
     }, () => hear(false));
     /** What there is to say to whatever they are asking. */
-    const replies = h('div', { class: 'answers', role: 'group', 'aria-label': 'What you can say to that' });
+    const replies = h('div', { class: 'answers', 'data-asks': true, role: 'group', 'aria-label': 'What you can say to that' });
     /** Something out there wants something for something, and where that is said it can be answered. */
     const thing = h('button', { class: 'situp', 'aria-label': 'What is on the post', onclick: () => { if (asked !== 'edge') ask('edge'); } }, 'The post');
     const nights = h('div', { class: 'nights' }, sitUp, hears, thing);
@@ -431,13 +431,16 @@ export const hamletView: View = {
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
     const fit = () => {
-      [w, hgt] = [canvas.clientWidth, canvas.clientHeight];
-      [canvas.width, canvas.height] = [w, hgt];
+      // A canvas that is given its size again is empty until the next frame.
+      if (w !== canvas.clientWidth || hgt !== canvas.clientHeight) {
+        [w, hgt] = [canvas.clientWidth, canvas.clientHeight];
+        [canvas.width, canvas.height] = [w, hgt];
+      }
       if (last) update(last);
       if (!about.el.hidden) fitWho();
     };
     const watcher = new ResizeObserver(fit);
-    for (const x of [canvas, replies, nights]) watcher.observe(x);
+    for (const x of [canvas, stage, replies, nights]) watcher.observe(x);
 
     let chosen = 0;
     /** The place that was asked about. */

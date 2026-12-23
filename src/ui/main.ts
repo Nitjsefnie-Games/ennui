@@ -18,6 +18,7 @@ import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { family } from './family.ts';
+import { Fold } from './fold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
@@ -94,6 +95,7 @@ const mine = new Mine({
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.el);
+const fold = new Fold(root, stage, offers.el, bar, () => { const { all, fresh } = offers.rest; return { all: all + (mine.el.hidden ? 0 : mine.el.childElementCount), fresh }; });
 
 let shown = '';
 let instance: Instance | undefined;
@@ -338,14 +340,13 @@ function refresh() {
       small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayTired(felt(life, `${shown}.${key}`))].filter(Boolean).join(', '),
     };
   });
-  // The story of an absence is told before anything that is on offer.
-  offers.show(resting() ? [] : offered(rows), shown, !sheet.open && session.away === 0);
+  offers.show(resting() ? [] : offered(rows), shown);
   const look = pages[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
   const print = JSON.stringify([knowsNames(session.said), fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
-  if (print === drawn) return;
+  if (print === drawn) return fold.tell();
   drawn = print;
   picture.textContent = look;
   mood.firstChild!.textContent = `Ennui ${life.ennui}`;
@@ -392,6 +393,7 @@ function refresh() {
   });
   bar.dataset.n = String(rows.length);
   bar.dataset.rows = rows.length <= 3 ? '1' : '2';
+  fold.tell();
 }
 
 /** With less room than this for cards there is none for a habit that asks anything before it does something. */
@@ -1275,6 +1277,9 @@ function tick() {
 }
 function frame(ms: number) {
   instance?.draw(session.life, ms);
+  fold.look();
+  // The story of an absence is told before anything that is on offer, and what is folded up is told of when it is back.
+  if (!sheet.open && session.away === 0 && !fold.is) offers.tell();
   requestAnimationFrame(frame);
 }
 if (session.trouble) open('Something is wrong with your past', h('p', {}, `${session.trouble} It has been set aside untouched, and this is a new life.`));

@@ -248,7 +248,9 @@ life outside.
    which says how much more there is. Small text has a contrast of 4.5 to 1 in every light its page can stand in, and
    `test/contrast.test.ts` works that out from the colours: a new page, or a new ground on an old one, gets its line
    there. Where ink and paper change with the light, they change at the same moment.
-8. **A question says that it is one,** and what comes of saying nothing, on the page and for as long as it can be answered.
+8. **A question says that it is one,** and what comes of saying nothing, on the page and for as long as it can be answered. Whatever is open on the page and waits for the player, a question or the words
+   to choose from, is marked `data-asks` on the element that holds the answers, for as long as that is not `hidden`. On a phone the page around it then folds what is on offer and what else there is to do into one line (`src/ui/fold.ts`).
+   Leave the mark out where the answers stand in the shared row of buttons, and where they open into room that is there in any case.
 
 ## The sounds
 

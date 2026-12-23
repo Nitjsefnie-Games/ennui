@@ -1007,7 +1007,7 @@ function may(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add'): boolean {
   return ctx.habit === 0 && s.end === 5 ? true : !barred(s, act, ctx.habit === 0 ? s.chalk : 'who:habit');
 }
 /** Somebody may still say what is to stay of a day on its head. */
-const undecided = (s: Statute): boolean => !!s.last.fest && !s.last.chosen && done(s).length > 0;
+export const undecided = (s: Statute): boolean => !!s.last.fest && !s.last.chosen && done(s).length > 0;
 const TAKEN = 'you had taken that into your own hands';
 /** A habit answers what nobody has read: that can be read for some days, and had back. */
 function unheard(s: Statute, ctx: Ctx, how: Answered['how']) {
