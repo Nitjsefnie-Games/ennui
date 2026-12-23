@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, SignalSpec } from '../../core/types.ts';
 import type { Tide } from './rules.ts';
+import { tell } from './tongue.ts';
 import { base, lay, SEA, TIDE, W } from './water.ts';
 
 /**
@@ -126,7 +127,7 @@ function comes(s: Tide, ctx: Ctx, m: March, mouth: number) {
   // The boat lies far enough from the hills that nobody comes past it by following the edge of the sea.
   // Nobody needs to be helped to where they would get by themselves.
   m.to = all.find((to) => { m.to = to; return m.turns === 0 || ahead(s).end !== 'home'; }) ?? all[0]!;
-  if (later) ctx.tell(`column-${m.cast}`, 5);
+  if (later) tell(s, ctx, `column-${m.cast}`, 5, {}, undefined, () => ({ ...(m.last !== 0 && { last: m.last > 0 ? 'well' : 'badly' }), turns: TURNS[m.turns]! }));
   else {
     ctx.first('rule', `${m.cast}-${m.no + 1}`);
     ctx.tell(`${m.cast}-${m.no + 1}`, 14);
@@ -142,7 +143,7 @@ function leaves(s: Tide, m: March, last: number) {
 function back(s: Tide, ctx: Ctx, m: March) {
   m.tries += 1;
   if (m.tries >= TRIES) {
-    ctx.tell(`gave-in-${m.cast}`, 9);
+    tell(s, ctx, `gave-in-${m.cast}`, 9);
     return leaves(s, m, -1);
   }
   m.last = -1;
@@ -152,12 +153,13 @@ function back(s: Tide, ctx: Ctx, m: March) {
 
 function step(s: Tide, ctx: Ctx, m: March) {
   if (near(m.at, m.to)) {
-    ctx.tell(m.no < STORY ? `home-${m.cast}-${m.no + 1}` : `home-${m.cast}`, m.no < STORY ? 14 : 5, { n: COUNT[m.n]! });
+    if (m.no < STORY) ctx.tell(`home-${m.cast}-${m.no + 1}`, 14, { n: COUNT[m.n]! });
+    else tell(s, ctx, `home-${m.cast}`, 5, { n: COUNT[m.n]!, ...(m.lost && { lost: 1 }), ...(m.laps > 0 && { round: 1 }) });
     return leaves(s, m, 1);
   }
   if (m.cast === 'boots' && s.water[m.at]! >= DROWNS) {
     ctx.first('failure', 'washed');
-    ctx.tell('washed', 9);
+    tell(s, ctx, 'washed', 9);
     return back(s, ctx, m);
   }
   if (++m.steps > (m.turns === 0 ? 45 : 150)) return back(s, ctx, m);
@@ -184,7 +186,7 @@ function step(s: Tide, ctx: Ctx, m: March) {
     if (ctx.first('rule', `turn-${m.cast}`)) ctx.tell(`turn-${m.cast}`, 9);
     if (m.spun < 4) return;
     ctx.first('failure', `stuck-${m.cast}`);
-    ctx.tell(`stuck-${m.cast}`, 9);
+    tell(s, ctx, `stuck-${m.cast}`, 9);
     return back(s, ctx, m);
   }
   m.at = to;
@@ -211,7 +213,7 @@ function step(s: Tide, ctx: Ctx, m: March) {
   m.laps += 1;
   if (m.laps > 1) return back(s, ctx, m);
   ctx.first('failure', `round-${m.cast}`);
-  ctx.tell(`round-${m.cast}`, 8);
+  tell(s, ctx, `round-${m.cast}`, 8);
   ctx.signal('round', `c${front(m)}`);
 }
 const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
