@@ -75,7 +75,8 @@ export function sayCame(game: Game, life: Life, { tried, worth, asked, why }: Pi
   const promised = sayPromised(game, top.said) || (top.worth.better < 0 ? ' It has had one night like this.' : '');
   const more = `${promised}${own ? ` ${own}` : sayWhy(game, life, top, { asked, why })}`;
   if (rest.length === 0) return top.worth.better === 0 ? `That made no difference.${more}` : `That did ${did(top.worth.better)}: it goes ${sayMain(game, top.h, top.worth)}.${more}`;
-  if (each.every((x) => x.worth.better === 0)) return all.better === 0 ? 'None of that made a difference.' : `One by one that made no difference. Together it goes ${sayMain(game, top.h, all)}.`;
+  // What mattered most comes first, so that nothing did where that one did not.
+  if (!top.worth.p) return all.p ? `One by one that made hardly any difference. Together it goes ${sayMain(game, top.h, all)}.` : `None of that made ${each.some((x) => x.worth.better !== 0) ? 'much of a' : 'a'} difference.`;
   const sum = all.better === 0 ? 'Together that made no difference.' : `Together that did ${did(all.better)}: it goes ${all.better > 0 ? 'better' : 'worse'} by ${all.p ? points(all.by) : 'a hair'}.`;
   return `${sum} It mattered most that you ${DID[top.how][0](sayName(game, life, top.h))}: ${sayMain(game, top.h, top.worth)}.${more}`;
 }
