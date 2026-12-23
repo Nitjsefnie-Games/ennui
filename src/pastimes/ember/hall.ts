@@ -575,6 +575,11 @@ export const hallTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     has('what', ({ what }) => `They have been shown ${what}, among other things. One can hear them doing the voices.`),
     () => 'Your arms hurt a little, and down there somebody is telling it to those who had to stay at home.',
   ] },
+  'lent-tallow': { many: 'times that those on the wall fed it', say: [
+    () => 'The dish was nearly empty, and your hands were up. Somebody on one of the chairs has got up and seen to it. Nobody knows how, from there, and nobody has asked.',
+    () => 'There is tallow in the dish again. It was not you, and it was no habit of yours. Down there somebody is getting back to their chair, and saying sorry to a whole row.',
+    has('what', ({ what }) => `Somebody has fed the candle so that it goes on. They have used their own, and have not taken their eyes off ${what}.`),
+  ] },
   evening: { better: 'more', many: 'evenings on the wall that ended well', say: [
     () => 'With nobody there to see it, your habits have held up their hands before the candle, and there are lamps in the windows.',
     () => 'Your habits have shown them something while you were away, and they have stayed to the end. Nobody has asked where you were.',

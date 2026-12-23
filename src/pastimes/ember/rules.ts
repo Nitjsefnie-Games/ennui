@@ -1,7 +1,7 @@
 import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
 import { attend, hears } from '../tongue.ts';
 import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, unusual, watching } from './end.ts';
-import { company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
+import { CALLED, company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 import { everyday, occasion } from './tales.ts';
@@ -156,6 +156,8 @@ function pour(s: Ember, n: number, ctx: Ctx) {
   const before = s.wax;
   s.wax += n;
   sets(s, n);
+  // While somebody holds up their hands before it nobody lets it run over.
+  if (s.hall.play?.hand) s.wax = Math.min(FULL, s.wax);
   if (before < BRIM && s.wax >= BRIM) {
     tell(s, ctx, 'brim', 5);
     ctx.signal('brim');
@@ -180,6 +182,17 @@ function season(s: Ember, ctx: Ctx) {
   }
 }
 
+/** By so little tallow the flame begins to shrink. */
+const DIM = 150;
+/** Whoever holds up their hands cannot feed it, and what habits do about it stands on their cards. So once they have been called, those who look on see to it: nothing ends over a dish. */
+function lentTallow(s: Ember, ctx: Ctx) {
+  const { play } = s.hall;
+  if (!play?.hand) return;
+  s.wax += TALLOW;
+  sets(s, TALLOW);
+  tell(s, ctx, 'lent-tallow', 4, undefined, play.what === '' ? {} : { what: CALLED[play.what] });
+}
+
 function burn(s: Ember, ctx: Ctx) {
   const { wax, wick } = s;
   const [way, long] = [WAYS[s.kind], smokes(s)];
@@ -188,6 +201,7 @@ function burn(s: Ember, ctx: Ctx) {
   if (s.guests.who === 'thief' && s.wax > 100) s.wax -= STEALS;
   s.wick = Math.min(1000, s.wick + way.grows);
   s.steady += 1;
+  if (s.wax < DIM) lentTallow(s, ctx);
   if (s.wax <= 0) {
     s.wax = 0;
     out(s, ctx, 'starved', 'low');

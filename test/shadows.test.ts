@@ -316,3 +316,20 @@ test('it takes no ennui and makes none', () => {
   const moods: Mood[] = hall(life).over!.row.flatMap((x) => (x.got === 'yawn' || x.got === 'murmur' ? [] : [x.got]));
   expect(new Set(moods).size).toBeGreaterThan(1);
 });
+
+test('a play before somebody’s hands does not end over a dish that is empty, or too full', () => {
+  const low = (life: Life) => { Object.assign(candle(life), { wax: 180, coming: 0, lull: 999 }); return life; };
+  // With no hands up it burns down as ever.
+  expect(candle(watch(low(open()), 40)).lit).toBe(false);
+  const life = watch(low(row(up(['dog', 'hen', 'fox', 'goat']), 'dog', 'hen')), 20);
+  expect(hall(life).play).not.toBeNull();
+  expect(candle(life)).toMatchObject({ lit: true });
+  expect(candle(life).wax).toBeGreaterThan(150);
+  expect(life.lately.filter((t) => t.kind === 'lent-tallow')).toHaveLength(1);
+  // Nor does what the village sends run over meanwhile.
+  const full = structuredClone(life);
+  candle(full).wax = 1000;
+  const { ember } = Object.fromEntries(pastimes.map((p) => [p.id, p]));
+  ember!.takes!.tallow!(candle(full), 400, game.look(full, 'ember'));
+  expect([candle(full).lit, hall(full).play !== null]).toEqual([true, true]);
+});
