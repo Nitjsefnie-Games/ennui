@@ -6,6 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
 import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
+import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { shortAt } from '../src/pastimes/hamlet/short.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -809,7 +810,11 @@ test('the morning says what became of a word overnight, and who has what they kn
 test('what a word takes, until when, and what comes of it is said before it is given and for as long as it is not kept', () => {
   const { life, a } = asked();
   const terms = [/24 days (of|after) their death/, /not counting those when you are away/, /If you break it, nobody asks again for two years/];
-  for (const term of terms) expect(hamletView.describe(life)).toMatch(term);
+  // It stands with the answer, and what comes of saying nothing with the question.
+  const [answer] = questions(village(life), undefined, 700, 0);
+  expect(answer!.key).toBe('promise');
+  for (const term of terms) expect(answer!.guess).toMatch(term);
+  expect(hamletView.describe(life)).toMatch(/If you say nothing, they stop asking in 8 days/);
   const given = does(life, 'promise');
   village(given).just.moved = [];
   for (const term of terms) expect(hamletView.describe(given)).toMatch(term);
