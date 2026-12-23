@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, Option, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { disturbed, flame, longest, startle, WAYS as BURNING } from './kinds.ts';
 import type { Ember } from './rules.ts';
 import { byThis, notes, tell } from './tongue.ts';
@@ -250,6 +250,8 @@ const DEED: Readonly<Record<Guest, Pick<DeedSpec<Ember>, 'say' | 'chore' | 'abou
 const COMES: Readonly<Record<Guest, string>> = { moth: 'a moth comes to the light', thief: 'there is a thief in the candle', fox: 'a fox is on the wall' };
 /** Nothing is wrong when nobody does anything about them, and there is no card for one that has not been here in this life. */
 export const guestSignals: Readonly<Record<string, SignalSpec<Ember>>> = Object.fromEntries(ALL.map((who) => [who, { say: COMES[who], quiet: true as const, now: (s: Ember) => (who in s.guests.ends ? COMES[who] : undefined) }]));
+/** Mostly nobody is there, and that is asked after everything that happens. */
+const NONE: readonly Option[] = [];
 /** `out` puts the candle out in this way. */
 export const guestDeeds = (out: (s: Ember, ctx: Ctx, how: string) => void): Readonly<Record<string, DeedSpec<Ember>>> => Object.fromEntries(ALL.map((who): [string, DeedSpec<Ember>] => {
   const { say, chore, about, gone, name } = DEED[who];
@@ -259,7 +261,7 @@ export const guestDeeds = (out: (s: Ember, ctx: Ctx, how: string) => void): Read
     say, chore: chore!, about: about!, answers: who,
     // They come now and then, and not every few seconds.
     tires: 2,
-    slots: [{ name: 'how', options: (s, forHabit) => (forHabit || s.guests.who === who ? options : []) }],
+    slots: [{ name: 'how', options: (s, forHabit) => (forHabit || s.guests.who === who ? options : NONE) }],
     called: ({ how }) => { const way = ways.find((x) => x.value === how); return way ? name(way) : ''; },
     can: (s, { how }) => s.lit && s.guests.who === who && ways.some((x) => x.value === how),
     because: (s) => (s.lit ? gone : 'the candle was out'),
