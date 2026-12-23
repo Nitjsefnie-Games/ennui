@@ -499,6 +499,9 @@ function idles(s: Skirmish, idle: boolean) {
   else delete s.idle;
 }
 
+/** What the end of a night is worth that somebody has asked for: they want to know each time, and a tale is worth less each time its like is told. */
+const ASKED = 30;
+
 function arrive(s: Skirmish, ctx: Ctx) {
   const watched = here(ctx) && !ctx.folded;
   s.look = false;
@@ -507,7 +510,11 @@ function arrive(s: Skirmish, ctx: Ctx) {
   const rushed = s.rush.length > 0;
   // The story comes first: a habit may ask for all of them every night.
   let clan = s.clans.length === 0 ? add(s, ctx, 'onion') : watched ? goOn(s, ctx) : undefined;
-  if (clan?.banner === 'light') [s.rush, s.kept] = [[], -1];
+  if (clan?.banner === 'light') {
+    // Whoever asked them all hears what became of that, also when it came to nothing.
+    if (rushed) ctx.tell('rush-left', ASKED, { kept: COUNT[s.kept]!, came: COUNT[s.asked - s.rush.length]! });
+    [s.rush, s.kept] = [[], -1];
+  }
   if (!clan && rushed) clan = clanOf(s, s.rush.shift()!);
   // Once there is another light, nobody who is there can look at anything else.
   if (!clan && watched) clan = clanOf(s, 'light');
@@ -595,8 +602,7 @@ function after(s: Skirmish, ctx: Ctx) {
     s.kept += Number(result.held);
     if (s.rush.length === 0) {
       const got = s.clans.filter((c) => c.past && !c.past.far && !c.past.result.held).map((c) => BANNER_SAY[c.banner]);
-      ctx.tell(s.kept === s.asked ? 'rush-all' : s.kept > 1 ? 'rush-some' : 'rush-none', 14, { kept: COUNT[s.kept]!, of: COUNT[s.asked]!, who: got.join(' and with ') });
-      if (s.kept === s.asked) ctx.first('rule', 'rush-all');
+      ctx.tell(s.kept < s.asked ? (s.kept > 1 ? 'rush-some' : 'rush-none') : ctx.first('rule', 'rush-all') ? 'rush-all' : 'rush-again', ASKED, { kept: COUNT[s.kept]!, of: COUNT[s.asked]!, who: got.join(' and with ') });
       s.kept = -1;
     }
   }

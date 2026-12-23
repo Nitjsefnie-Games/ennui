@@ -314,7 +314,7 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   now). And the candle of the first pastime goes out. With no light, only their eyes can be seen.
 - **The story** goes on every two and a half minutes of company and never in an empty room: after an absence it goes on at once.
   Somebody joins or a new band comes in turn; then the second *if*, the large one, the goat, an evening when they have only come to
-  look and can be offered soup, the night they would all come if they were asked, somebody who would like to stand in another's place,
+  look and can be offered soup, the night they would all come if they were asked (how many were kept out is told each time), somebody who would like to stand in another's place,
   and one of theirs who has not
   gone home: given a hat, it sits by the wall and reads the others' cards out.
 - **Drift:** what worked is answered, a card that has answered them fifty times is seen through until another takes its place, and with nobody there one of the people goes home about once a day, and somebody with another temper

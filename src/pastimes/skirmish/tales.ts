@@ -52,8 +52,21 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   soup: { say: [(d) => `They had soup, and said nothing, and washed up. One of them showed you something on the way out: you can ask whether ${d.word}.`] },
   'soup-only': { say: [() => 'They had soup, and said nothing, and washed up. It was the nicest evening in weeks.'] },
   'rush-all': { say: [() => 'All of them came, and all of them went home. You did not lift a finger. It was a little boring.'] },
-  'rush-some': { say: [(d) => `All of them came, and you kept out ${d.kept} of the ${d.of}. The ones with ${d.who} got in. What you had told people to do was right, for somebody else.`] },
-  'rush-none': { say: [(d) => `All of them came, and you kept out ${d.kept} of the ${d.of}. After the first few it was mostly holding the door for them.`] },
+  'rush-again': { say: [
+    () => 'All of them came again, and all of them went home again. They nodded to each other on the way, like people who take the same train.',
+    () => 'All of them, one behind the next, and not one got in. You had been thinking about something else.',
+  ] },
+  'rush-some': { say: [
+    (d) => `All of them came, and you kept out ${d.kept} of the ${d.of}. The ones with ${d.who} got in. What you had told people to do was right, for somebody else.`,
+    (d) => `That was all of them: ${d.of} came, and you kept out ${d.kept}. The ones with ${d.who} went home later, past the candle.`,
+    (d) => `You had asked for all ${d.of}, and kept out ${d.kept}. The ones with ${d.who} say thank you for having them.`,
+  ] },
+  'rush-none': { say: [
+    (d) => `All of them came, and you kept out ${d.kept} of the ${d.of}. After the first few it was mostly holding the door for them.`,
+    (d) => `That was all ${d.of} of them, and you kept out ${d.kept}. The others wiped their feet, one behind the next.`,
+    (d) => `They came one behind the next, ${d.of} of them, and you kept out ${d.kept}. Somebody has asked whether it is like this every night.`,
+  ] },
+  'rush-left': { say: [(d) => `Of all those you had asked, ${d.came} came, and you kept out ${d.kept}. The rest have turned round on the way. There is something to look at over there.`] },
   fewer: { say: [() => 'One of those round the other light has gone to bed. It was getting late for them as well.'] },
   dim: { say: [() => 'Somebody is at the edge of the light. There is hardly any light, so the edge is quite close.'] },
   sound: { say: [() => 'As they stand now, nobody who has ever been here would have got through. That leaves everybody who has not.'] },
