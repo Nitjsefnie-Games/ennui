@@ -1,5 +1,5 @@
 import { isLeave, leaves, placeOf, titleOf, waitsLike } from '../core/habits.ts';
-import type { Ctx, Habit, Life, Option, Tick, Twist, WhenCard } from '../core/types.ts';
+import type { Ctx, DoCard, Habit, Life, Option, Pastime, Tick, Twist, WhenCard } from '../core/types.ts';
 
 /** A habit that has done something nudges the next one of its pastime, and that one looks at its cards, whatever it waits for. */
 export interface Nudge {
@@ -45,6 +45,18 @@ const ONE_IN = 16;
 const meOf = (id: number, about: string): string => (about === '' ? (plain[id] ??= `${id} `) : `${id} ${about}`);
 const plain: string[] = [];
 
+/** Written out, as below, for the two or three there are. */
+function has<T>(list: readonly T[], x: T): boolean {
+  for (let i = 0; i < list.length; i++) if (list[i] === x) return true;
+  return false;
+}
+function onlyLeaves(cards: readonly DoCard[]): boolean {
+  for (const c of cards) if (!isLeave(c)) return false;
+  return true;
+}
+/** The list with this one after the others. Written out for the few there mostly are, since a list that grows makes room for sixteen more. */
+const withOne = <T>(list: readonly T[], x: T): T[] => (list.length === 0 ? [x] : list.length === 1 ? [list[0]!, x] : list.length === 2 ? [list[0]!, list[1]!, x] : [...list, x]);
+
 const called = (h: Readonly<Habit>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
 /** What the one with this number is called, or this one when it has gone. */
 const nameOf = (id: number, h: Readonly<Habit>, ctx: Ctx) => called(ctx.mind!.life.habits.find((x) => x.id === id) ?? h, ctx);
@@ -52,7 +64,10 @@ const didAlready = (s: Nudge, life: Life, when: WhenCard, about: string) => life
 /** Whether a habit stands in the row of a place: it is awake, and at home. */
 const stands = (life: Life, x: Readonly<Habit>, p: string) => x.on && placeOf(x) === p && !!life.pastimes[p] && !!life.pastimes[x.when.p];
 /** Whether a card of it says that it nudges nobody. */
-export const keeps = (h: Pick<Habit, 'dos'>): boolean => h.dos.some((c) => c.p === 'nudge' && c.key === 'stay');
+export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
+  for (const c of dos) if (c.key === 'stay' && c.p === 'nudge') return true;
+  return false;
+}
 /** Whom a habit nudges when it has done something. Whoever leaves something be has settled it, and has nothing to pass on. */
 export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
   if (keeps(h) || leaves(h)) return undefined;
@@ -88,7 +103,7 @@ export const nudge: Twist<Nudge> = {
     if (s.at !== ctx.now) return true;
     // It has done it already, a moment ago, because it was nudged.
     const me = meOf(h.id, ctx.subject);
-    if (s.fell.includes(me)) return false;
+    if (has(s.fell, me)) return false;
     if ((s.times[me] ?? 0) < ROUNDS) return true;
     if (sits(s, placeOf(h), ctx)) return false;
     s.sit[placeOf(h)] = ctx.now + SITS;
@@ -98,29 +113,30 @@ export const nudge: Twist<Nudge> = {
   },
 
   did(s, { h, cards, good }, ctx) {
-    if (!h || cards.every(isLeave)) return;
+    if (!h || onlyLeaves(cards)) return;
     const { life } = ctx.mind!;
     today(s, ctx);
-    const by = s.row.at(-1);
+    const by = s.row[s.row.length - 1];
+    const p = placeOf(h);
     if (by !== undefined) {
-      s.fell = [...s.fell, meOf(h.id, ctx.subject)];
+      s.fell = withOne(s.fell, meOf(h.id, ctx.subject));
       ctx.first('deed', 'stay');
       if (ctx.first('rule', 'nudged')) ctx.tell('first', 12, { who: nameOf(by, h, ctx), next: called(h, ctx) });
-      else if (!good && cards.length === h.dos.length && ctx.mind!.pastimes.get(placeOf(h))!.no > 0 && ((life.story.counts['nudge.pushed'] ?? 0) < TOLD || ctx.roll(h.id, ONE_IN) === 0)) {
+      else if (!good && cards.length === h.dos.length && ctx.mind!.pastimes.get(p)!.no > 0 && ((life.story.counts['nudge.pushed'] ?? 0) < TOLD || ctx.roll(h.id, ONE_IN) === 0)) {
         s.sore = true;
         ctx.first('failure', 'pushed');
         ctx.tell('pushed', 5, { who: called(h, ctx), by: nameOf(by, h, ctx) }, h.id);
       }
     }
     if (by === undefined) s.end = 0;
-    s.row = [...s.row, h.id];
+    s.row = withOne(s.row, h.id);
     const next = nextTo(life, h);
-    if (next && !s.row.includes(next.id) && !sits(s, placeOf(h), ctx)) push(s, next, ctx.subject, ctx);
+    if (next && !has(s.row, next.id) && !sits(s, p, ctx)) push(s, next, ctx.subject, ctx);
     if (by !== undefined) return;
     const n = s.row.length;
     // Only who sets somebody off can be set off by what came of it.
     if (n > 1 && !s.pushed) counted(s, meOf(h.id, ctx.subject));
-    s.went[placeOf(h)] = { row: s.row, end: s.end };
+    s.went[p] = { row: s.row, end: s.end };
     s.row = [];
     if (n > s.best) {
       s.best = n;
@@ -219,9 +235,12 @@ const sits = (s: Nudge, p: string, ctx: Ctx) => ctx.now < (s.sit[p] ?? 0);
 function today(s: Nudge, ctx: Ctx) {
   if (s.at === ctx.now) return;
   s.at = ctx.now;
-  s.fell = [];
+  if (s.fell.length > 0) s.fell = [];
   s.times = {};
-  s.walls = {};
+  for (const _ in s.walls) {
+    s.walls = {};
+    break;
+  }
 }
 
 /** Counts once more, and says how often it has been at this moment. */
@@ -230,9 +249,10 @@ const counted = (s: Nudge, me: string): number => (s.times[me] = (s.times[me] ??
 function openPlaces(s: Nudge, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
   // They open one after the other, so that the next one says whether any is missing.
-  if (s.places.length > 0 && !life.pastimes[life.deal[s.places.length] ?? '']) return;
-  s.places = life.deal.filter((id) => life.pastimes[id]).map((id) => ({ value: `@${id}`, say: `the first of the ${pastimes.get(id)!.name}` }));
+  if (s.places.length === 0 || life.pastimes[life.deal[s.places.length] ?? '']) s.places = placesIn(life, pastimes);
 }
+const placesIn = (life: Life, pastimes: ReadonlyMap<string, Pastime>): Option[] =>
+  life.deal.filter((id) => life.pastimes[id]).map((id) => ({ value: `@${id}`, say: `the first of the ${pastimes.get(id)!.name}` }));
 
 /** Whoever does nothing about it stops whatever is going on there. */
 function push(s: Nudge, h: Habit, about: string, ctx: Ctx): boolean {

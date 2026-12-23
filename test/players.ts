@@ -5,7 +5,7 @@ import { cardsHeld, guess, habitCost, mind, refusal, roomFor } from '../src/core
 import { isDone, isOver } from '../src/core/lives.ts';
 import { mix } from '../src/core/rand.ts';
 import type { Args, DeedSpec, Habit, HabitDraft, Input, Keepsake, Life, Option, Story, Tick } from '../src/core/types.ts';
-import { variants, type Variant } from '../src/core/vary.ts';
+import { variants, wordsIn, type Variant } from '../src/core/vary.ts';
 import { athome } from '../src/twists/past.ts';
 import type { Hint } from '../src/pastimes/hint.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -126,10 +126,10 @@ const met = (life: Life, kind: string) => Object.keys(life.firsts).flatMap((k) =
 /** Every way to change one card of one habit that the editor would allow, of the habits of one pastime or of all. */
 export function edits(game: Game, life: Life, only?: string): Variant[] {
   const held = cardsHeld(life);
+  const words = wordsIn(game.pastimes, life);
   return life.habits
     .filter((h) => h.on && athome(life, h) && (only === undefined || h.when.p === only || h.dos.some((d) => d.p === only)))
-    .flatMap((h) => variants(game.pastimes, life, draftOf(h)).map((v) => ({ ...v, say: `“${h.name}”: ${v.say}` })))
-    .filter((v) => !refusal(life, game.pastimes, v.draft, held));
+    .flatMap((h) => variants(game.pastimes, life, draftOf(h), words).filter((v) => !refusal(life, game.pastimes, v.draft, held)).map((v) => ({ ...v, say: `“${h.name}”: ${v.say}` })));
 }
 
 /**
@@ -214,7 +214,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   let lastVisit = last;
   const left = new Set<string>();
 
-  /** What is on offer is worked out once for each moment: it takes longer than living it. */
+  /** What is on offer is worked out once for each moment, and only when somebody wants to know: it takes longer than living it. */
   let asked: { of: Life; all: ReturnType<Game['offers']> } | undefined;
   const offered = () => (asked?.of === life ? asked : (asked = { of: life, all: game.offers(life) })).all;
 
@@ -294,7 +294,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     }
     const deeds = game.pastimes.get(c.p)!.deeds;
     const about = (args: Args) => c.subject !== '' && Object.values(args).includes(c.subject);
-    let fit = game.offers(life).filter((o) => o.p === c.p && !deeds[o.key]!.handOnly && (deeds[o.key]!.answers === c.key || about(o.args)));
+    let fit = offered().filter((o) => o.p === c.p && !deeds[o.key]!.handOnly && (deeds[o.key]!.answers === c.key || about(o.args)));
     if (fit.some((o) => about(o.args))) fit = fit.filter((o) => about(o.args));
     if (fit.length === 0) return false;
     // Without a hint it tries everything in turn.
@@ -308,12 +308,11 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
 
   /** One thing done by hand, if anything is worth doing. */
   function act(): boolean {
-    const offers = offered();
     // Whoever comes back looks at what has been waiting, however little else they mean to do.
     const lately = run.returns.at(-1);
-    const waiting = lately && run.attention - lately.at <= SETTLING && offers.find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
+    const waiting = lately && run.attention - lately.at <= SETTLING && offered().find((o) => shows(game.pastimes.get(o.p)!.deeds[o.key]!));
     if (waiting) return hand(waiting, ', on coming back');
-    const ways = offers.filter((o) => game.pastimes.get(o.p)!.deeds[o.key]!.handOnly);
+    const waysOut = () => offered().filter((o) => game.pastimes.get(o.p)!.deeds[o.key]!.handOnly);
     for (const c of calls.values()) {
       if (c.over || life.now - c.at < manner.patience) continue;
       c.over = true;
@@ -325,7 +324,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
       }
       if (answer(c)) return true;
       // It cannot be answered from here.
-      const back = ways.find((o) => o.p === c.p && wayBack.has(name(o)));
+      const back = wayBack.size > 0 && waysOut().find((o) => o.p === c.p && wayBack.has(name(o)));
       if (back) {
         turned = run.attention;
         wayBack = new Set();
@@ -338,15 +337,16 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
       const d = hints.get(id)?.play(life.pastimes[id]!.s, game.look(life, id));
       if (d && hand({ p: id, ...d }, '')) return true;
     }
+    const ways = waysOut();
     const way = ways.find((o) => !wayBack.has(name(o)));
     if (way && run.attention - turned > 20) {
       const was = new Set(ways.map(name));
       if (hand(way, ', curious')) {
-        wayBack = new Set(game.offers(life).filter((o) => game.pastimes.get(o.p)!.deeds[o.key]!.handOnly).map(name).filter((n) => !was.has(n)));
+        wayBack = new Set(waysOut().map(name).filter((n) => !was.has(n)));
         return true;
       }
     }
-    const untried = offers.find((o) => !done.has(name(o)) && !wayBack.has(name(o))
+    const untried = offered().find((o) => !done.has(name(o)) && !wayBack.has(name(o))
       && !game.pastimes.get(o.p)!.deeds[o.key]!.handOnly && run.attention - (run.firsts.find((f) => f.key === `deed:${name(o)}`)?.at ?? 0) > 60);
     return !!untried && hand(untried, ', never tried');
   }

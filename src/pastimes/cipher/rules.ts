@@ -213,6 +213,8 @@ function meaning(s: Cipher): { w: string; d: string; o: string } {
 
 /** Signs that a slip can hang under: those that were on a stone, and those that can be seen on the wall. */
 export const writable = (s: Cipher): Sign[] => [...new Set([...s.signs, ...s.wall.filter((_, i) => lineSeen(s, i)).flatMap((l) => l.row)])];
+/** Whether this is one of them. */
+const isWritable = (s: Cipher, sign: Sign): boolean => s.signs.includes(sign) || s.wall.some((l, i) => l.row.includes(sign) && lineSeen(s, i));
 const signFor = (s: Cipher, word: string): Sign | undefined => s.signs.find((x) => s.gloss[x] === word);
 
 // ---- What is said happens.
@@ -473,7 +475,11 @@ function note(s: Cipher, e: Entry) {
 
 // ---- Whoever is behind the wall.
 
-const signsOf = (s: Cipher, all: readonly Clause[]): Sign[] => all.flatMap((c) => wordsOf(c, s.tongue)).map((w) => s.tongue.signs[w]);
+function signsOf({ tongue }: Cipher, all: readonly Clause[]): Sign[] {
+  const row: Sign[] = [];
+  for (const c of all) for (const w of wordsOf(c, tongue)) row.push(tongue.signs[w]);
+  return row;
+}
 
 function carve(s: Cipher, row: Sign[], hand: Hand): Stone {
   const mind = row.join(' ');
@@ -1194,7 +1200,7 @@ export const cipher: Pastime<Cipher> = {
       ],
       can(s, { sign = '', word = '' }, ctx) {
         if (sign === 'order') return ctx.habit === 0 && (word === 'doer' || word === 'done') && s.first !== word;
-        if (!writable(s).includes(sign)) return false;
+        if (!isWritable(s, sign)) return false;
         if (word === '') return sign in s.gloss;
         // A habit takes no slip away that is hanging somewhere.
         return (s.seen as string[]).includes(word) && s.gloss[sign] !== word && (ctx.habit === 0 || (!(sign in s.gloss) && !Object.values(s.gloss).includes(word as Word)));

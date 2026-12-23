@@ -318,6 +318,12 @@ function staffed(s: Hamlet, at: Place): boolean {
   return false;
 }
 const BIT = Object.fromEntries(FINDINGS.map((f) => [f.craft, f.bit])) as Record<Craft, number>;
+/** How many crafts that is. */
+function many(knows: number): number {
+  let n = 0;
+  for (let rest = knows; rest !== 0; rest &= rest - 1) n += 1;
+  return n;
+}
 export const crafts = (knows: number): Craft[] => FINDINGS.filter((f) => knows & f.bit).map((f) => f.craft);
 function known(s: Hamlet): number {
   let all = 0;
@@ -338,18 +344,20 @@ const inUse = (s: Hamlet, at: Place, all: number): boolean =>
 function well(s: Hamlet): number {
   const all = known(s);
   const n = s.people.length;
-  const up = s.people.filter((p) => p.at !== '' && able(s, p)).length;
+  let up = 0;
+  for (const p of s.people) if (p.at !== '' && able(s, p)) up += 1;
   const stores = Math.min(n * 16, Math.floor((s.grain * 16) / (WINTER * 10))) + Math.min(n * 10, Math.floor((s.fuel * 10) / (WINTER * 7)));
-  const places = s.open.filter((at) => at !== 'edge' && inUse(s, at, all)).length;
+  let places = 0;
+  for (const at of s.open) if (at !== 'edge' && inUse(s, at, all)) places += 1;
   const low = s.grain < n * 30 || s.fuel < n * 21;
-  return Math.min(low ? FULL_VILLAGE - 1 : 1000, n * 8 + up * 10 + stores + places * 20 + FINDINGS.filter((f) => all & f.bit).length * 10);
+  return Math.min(low ? FULL_VILLAGE - 1 : 1000, n * 8 + up * 10 + stores + places * 20 + many(all) * 10);
 }
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
 const custom = (s: Hamlet, key: Custom) => s.customs.includes(key);
 
 const post = (s: Hamlet) => s.way >= POST;
 /** What stopped the last who went to look at the other light. */
-export const stop = (s: Hamlet) => STOPS[s.way - 1];
+export const stop = (s: Hamlet) => (s.way > 0 ? STOPS[s.way - 1] : undefined);
 export const passes = (s: Hamlet, x: (typeof STOPS)[number], p: Person): boolean => (p.knows & BIT[x.craft]) !== 0 || p.trait === x.trait || (x.custom !== undefined && custom(s, x.custom));
 /** How far these would get. Whatever somebody has got past once is no trouble to those after them. */
 function reach(s: Hamlet, party: readonly Person[]): number {
@@ -516,12 +524,13 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const holy = s.holy !== '' && s.day % 6 === 0 && staffed(s, 'shrine') ? s.holy : '';
   const dull = wise(s);
   let [farmers, cutters, chandlers] = [0, 0, 0];
+  const candles = alive(s, 'candles');
   for (const p of s.people) {
     if (p.at === '' || !able(s, p) || p.at === holy) continue;
     const effort = Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
     if (p.at === 'field') farmers += effort;
     else if (p.at === 'wood') cutters += effort;
-    else if (p.at === 'chandlery' && alive(s, 'candles')) chandlers += 1;
+    else if (p.at === 'chandlery' && candles) chandlers += 1;
   }
   if (!winter) {
     const crop = Math.floor((farmers * 40 * s.soil) / 10_000);
@@ -1128,18 +1137,23 @@ function lessons(s: Hamlet, ctx: Ctx) {
   const lettered = (known(s) & BIT.letters) !== 0;
   const dull = wise(s);
   const goat = goatAt(s);
+  /** What is known in each place, by any of those who stand there. In most there is nothing that anybody could still learn. */
+  const there: Partial<Record<Place | '', number>> = {};
+  const tell = (p: Person) => { there[p.at] = (there[p.at] ?? 0) | p.knows; };
+  s.people.forEach(tell);
   for (const p of s.people) {
     if (p.at === '' || p.hurt > s.day || p.ill > s.day || p.trait === 'goat' || (dull && !p.kept && s.day % 2 === 0)) continue;
     const school = p.at === 'school' && lettered;
     if (school && goat === 'school') continue;
     let teacher: Person | undefined;
-    for (const t of s.people) {
+    if (there[p.at]! & ~p.knows) for (const t of s.people) {
       if (t.at !== p.at || (t.knows & ~p.knows) === 0) continue;
       teacher = t;
       break;
     }
     if (!teacher) {
       if (p.at === 'hill' && s.lost.length > 0 && ++p.lesson >= 8) recall(s, ctx, p);
+      tell(p);
       continue;
     }
     const lesson = lessonOf(teacher, p);
@@ -1148,10 +1162,12 @@ function lessons(s: Hamlet, ctx: Ctx) {
     if (p.lesson < 12) continue;
     p.lesson = 0;
     p.knows |= lesson.bit;
+    tell(p);
     ctx.tell('learnt', 3, { who: p.name, from: teacher.name, what: CRAFT_SAY[lesson.craft] });
     const twin = s.pair.includes(p.id) && s.people.find((x) => x !== p && s.pair.includes(x.id));
     if (!twin || twin.knows & lesson.bit) continue;
     twin.knows |= lesson.bit;
+    tell(twin);
     ctx.tell('twin', 5, { who: p.name, with: twin.name, what: CRAFT_SAY[lesson.craft] });
   }
   if (s.day % 5 !== 0) return;
@@ -1431,11 +1447,6 @@ function pickOf(s: Hamlet, fit: (p: Person) => boolean, order: (a: Person, b: Pe
     if (fit(p) && able(s, p) && (!best || (p.kept === best.kept ? order(p, best) < 0 : best.kept))) best = p;
   return best;
 }
-const count = (s: Hamlet, at: Place): number => {
-  let n = 0;
-  for (const p of s.people) if (p.at === at) n += 1;
-  return n;
-};
 
 /** Who a habit means. */
 const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Person | undefined }> = {
@@ -1449,7 +1460,12 @@ const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Person | und
   },
   '@knows': {
     say: 'whoever knows most',
-    pick: (s) => s.people.filter((p) => able(s, p) && p.knows !== 0 && p.at !== 'edge').sort((a, b) => crafts(b.knows).length - crafts(a.knows).length || b.born - a.born)[0],
+    pick(s) {
+      let best: Person | undefined;
+      for (const p of s.people)
+        if (p.knows !== 0 && p.at !== 'edge' && able(s, p) && (!best || (many(best.knows) - many(p.knows) || best.born - p.born) < 0)) best = p;
+      return best;
+    },
   },
   '@pupil': {
     say: 'the youngest who knows nothing',
@@ -1471,7 +1487,11 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
   },
   '@bare': {
     say: 'at the emptiest place',
-    pick: (s) => s.open.filter((x) => x !== 'edge').reduce((a, b) => (count(s, b) < count(s, a) ? b : a)),
+    pick(s) {
+      const n: Partial<Record<Place | '', number>> = {};
+      for (const p of s.people) n[p.at] = (n[p.at] ?? 0) + 1;
+      return s.open.filter((x) => x !== 'edge').reduce((a, b) => ((n[b] ?? 0) < (n[a] ?? 0) ? b : a));
+    },
   },
 };
 /** The signals that are about somebody who can still be told where to stand. */
@@ -1513,6 +1533,8 @@ function untold(s: Hamlet, args: Args, ctx: Ctx): string {
 }
 
 function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
+  const one = WHO[arg];
+  if (one) return one.pick(s, ctx);
   if (arg.startsWith('@from-')) return from(s, arg.slice(6));
   // The goat never works, and can be put anywhere all the same.
   if (arg === '@is-goat') return s.people.find((p) => p.trait === 'goat' && p.hurt <= s.day);
@@ -1520,7 +1542,7 @@ function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
     const trait = arg.slice(4);
     return pickOf(s, (p) => p.trait === trait, (a, b) => a.id - b.id);
   }
-  return WHO[arg]?.pick(s, ctx) ?? find(s, said(arg));
+  return find(s, said(arg));
 }
 function where(s: Hamlet, arg: string, ctx: Ctx, person: Person): Place | '' {
   return WHERE[arg]?.pick(s, ctx, person) ?? (s.open.includes(arg as Place) ? (arg as Place) : '');

@@ -17,5 +17,10 @@ export function mix(a: number, b: number, c?: number, d?: number): number {
   return h >>> 0;
 }
 
-/** Chance from 0 to n - 1. By itself, since half of all mixes are too large to be handed on without being wrapped up. */
-export const below = (n: number, a: number, b: number, c: number, d: number): number => (stir(stir(stir(stir(0x9e3779b9, a), b), c), d) >>> 0) % n;
+/** A mix from 0 to n - 1. By itself, since half of all mixes are too large to be handed on without being wrapped up. */
+export function below(n: number, a: number, b: number, c?: number, d?: number): number {
+  let h = stir(stir(0x9e3779b9, a), b);
+  if (c !== undefined) h = stir(h, c);
+  if (d !== undefined) h = stir(h, d);
+  return (h >>> 0) % n;
+}

@@ -82,6 +82,8 @@ export function athome(life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean {
   return true;
 }
 
+const wasKept = (life: Life, h: Readonly<Habit>): boolean => life.kept.some((k) => k.kind === 'habit' && k.data === h.id);
+
 /** A habit that has nowhere to go yet, and has not taken on anything else than this. */
 function homeless(s: Past, life: Life, p: string, key: string): Habit | undefined {
   for (const h of life.habits) if (h.on && !athome(life, h) && (s.lent[h.id] ?? `${p}.${key}`) === `${p}.${key}`) return h;
@@ -140,7 +142,7 @@ export const past: Twist<Past> = {
   did(s, { h, cards }, ctx) {
     const { life, pastimes } = ctx.mind!;
     // The first time that something kept does what it was kept for.
-    if (h && h.done === 1 && life.kept.some((k) => k.kind === 'habit' && k.data === h.id) && athome(life, h)) {
+    if (h && h.done === 1 && wasKept(life, h) && athome(life, h)) {
       ctx.first('rule', 'still');
       ctx.tell('still', 9, { who: called(h, ctx) });
     }

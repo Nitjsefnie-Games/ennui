@@ -167,6 +167,8 @@ function burn(s: Ember, ctx: Ctx) {
 }
 
 function wall(s: Ember, ctx: Ctx) {
+  // Whoever has seen it all, or sits in the dark without looking, has nothing to see.
+  if (!s.looking && (!s.lit || (s.met.shadow && s.seen >= WATCHED))) return;
   if (!s.met.shadow && s.lit && s.steady >= STEADY && s.met.draught && s.met.smoke) {
     s.met.shadow = true;
     ctx.tell('shadow', 9);

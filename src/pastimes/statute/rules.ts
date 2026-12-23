@@ -869,8 +869,9 @@ function striking(s: Statute, args: Args, ctx: Ctx): Want {
 function may(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add'): boolean {
   if (s.end === 6 || s.last.still) return false;
   if (want === DONE) return true;
-  if (!want || !valid(s, want)) return false;
-  if (want.do === 'count' && (!s.counts || !used(s).includes(want.word))) return false;
+  // Before anything can count as anything else, nobody has to look at every pair of words there is.
+  if (!want || (want.do === 'count' && !s.counts) || !valid(s, want)) return false;
+  if (want.do === 'count' && !used(s).includes(want.word)) return false;
   if (want.do === 'strike' && ctx.habit !== 0 && theirs(s) && lawOf(s, want.law)?.by === 'them') return false;
   // Whoever asks may ask for anything.
   return ctx.habit === 0 && s.end === 5 ? true : !barred(s, act, ctx.habit === 0 ? s.chalk : 'who:habit');
@@ -966,9 +967,10 @@ function vote(s: Statute, ctx: Ctx, edit: Edit): boolean {
 }
 
 const WHAT_SAY: Readonly<Record<string, string>> = { '@it': 'what they did' };
-const atomOptions = (s: Statute, forHabit: boolean): Option[] => [
+/** Before anything can count as anything else there is nothing to choose for a hand, which is asked at every turn whether it could. */
+const atomOptions = (s: Statute, forHabit: boolean): Option[] => (!forHabit && !s.counts ? [] : [
   ...(forHabit ? [{ value: '@it', say: WHAT_SAY['@it']! }] : []), ...s.words.filter((a) => speaks(s) || !YOURS.has(a)).map((value) => ({ value, say: sayAtom(value) })),
-];
+]);
 const wordOptions = (s: Statute, forHabit: boolean): Option[] => [
   ...(forHabit ? [{ value: '@word', say: 'the word they got past' }] : []),
   ...(forHabit ? [...new Set([...used(s), ...s.words.filter((a) => kindOf(a) !== 'when')])].filter((a) => speaks(s) || !YOURS.has(a)) : used(s)).map((value) => ({ value, say: `“${sayWord(value)}”` })),
