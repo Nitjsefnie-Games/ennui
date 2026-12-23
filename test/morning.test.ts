@@ -6,7 +6,7 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
 import type { Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
-import type { Habit, HabitDraft } from '../src/core/types.ts';
+import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
@@ -235,6 +235,41 @@ test('the number that stands under the habits in the evening is the number of th
     sleep(session);
     expect(sayPromised(game, session.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
   }
+});
+
+test('on a first evening the same is promised once somebody has come upon the nights to come, and a small number is none', () => {
+  const first = JSON.parse(old) as { life: Life; left?: Life; evening?: Evening };
+  first.life.past = [];
+  delete first.left;
+  first.evening = {};
+  const begun = () => page(JSON.stringify(first));
+  const rest = (session: Session) => {
+    for (const key of ['light', 'feed']) session.send({ do: 'rest', id: session.life.habits.find((x) => x.on && x.dos[0]!.key === key)!.id, on: false });
+  };
+  const session = begun();
+  rest(session);
+  // Nobody has said anything, and nobody could.
+  expect(session.night()).toBeUndefined();
+  sleep(session);
+  expect(session.promised).toBeUndefined();
+  const later = begun();
+  later.send({ do: 'lookBack', ahead: true });
+  rest(later);
+  const unread = page(later.text());
+  sleep(unread);
+  expect(unread.promised).toBeNull();
+  const odds = reads(later);
+  expect(sayPromiseShort(2, odds)).toBe(`All that you changed: worse by about ${points(odds.by)}.`);
+  sleep(later);
+  expect(changed(later.left!.habits, later.tried!)).toHaveLength(2);
+  expect(sayPromised(game, later.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
+  // Of what comes to less than can be counted on it is said that there is no difference.
+  const idle = begun();
+  idle.send({ do: 'lookBack', ahead: true });
+  const x = idle.life.habits.find((y) => y.on && y.done === 0) ?? idle.life.habits.find((y) => y.on && y.dos[0]!.key === 'put')!;
+  idle.send({ do: 'rest', id: x.id, on: false });
+  const small = reads(idle);
+  expect(small.torn || small.by === 0 || Math.abs(small.by) >= 50).toBe(true);
 });
 
 test('what somebody writes over the morning had no part in the night', () => {

@@ -1,6 +1,6 @@
 import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
-import { isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
+import { isForetold, isNightNow, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
@@ -155,8 +155,8 @@ export class Session {
       const old = this.#evening;
       this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
         this.foresee(this.life.habits, next.habits));
-      // What had been said was said of something else. Where there has been no night there was nothing to try it on.
-      if (JSON.stringify(old) !== JSON.stringify(this.#evening)) this.#promise = lastNight(next) ? null : undefined;
+      // What had been said was said of something else.
+      if (JSON.stringify(old) !== JSON.stringify(this.#evening)) this.#promise = isForetold(next) ? null : undefined;
     }
     if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
