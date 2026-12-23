@@ -165,7 +165,7 @@ function soil(s: Hamlet): string {
   if (best) return `${is}, and could not be better. It is given all the rest that it needs.`;
   if (six === 0) return `${is}, and stays that way. What comes back overnight is what they take out by day.`;
   if (!dug) return `${is}, and getting better. Nobody is digging there, and it is making the most of that.`;
-  return `${is}, and getting better. ${day > 0 ? 'So few hands take less out of it by day than comes back overnight.' : 'It is the day on which it is too holy to dig that does it.'}`;
+  return `${is}, and getting better. ${day > 0 ? 'The hands in it take less out by day than comes back overnight.' : 'It is the day on which it is too holy to dig that does it.'}`;
 }
 
 /** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */
