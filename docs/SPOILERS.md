@@ -1056,6 +1056,11 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **Before it is paid for,** a habit on offer names what it would do and shows its cards, and one that could do nothing as things stand
   says so. Other words can be tried on it, and on a blank one, for nothing and for as long as anybody likes. What can be learnt by that is free, and what works is not: only the button that keeps it takes ennui, and says how much. Whoever leaves it as it was
   has all of their ennui and the same offer. What cannot be paid for yet is on offer as well, from the first habit on, after all that can, with how much there is.
+- **What it could be for** is the first thing on the sheet behind the word Ennui, for whoever has any to spare (`src/pastimes/wants.ts`). It says in which places something waits for it and what that takes, and each line leads there. What it is, is said only once somebody has said that they want it: “Hamlet: there is something. 45 ennui, and you have 35.” Of what nobody has
+  asked for yet it says where that is, from 30 ennui on, and that it is going to take between 40 and 65. Where there is not enough for all of it, it says so. What there is again and again, one of the dead or a stool, comes after that, and then the end of the life. The number has a dot for as long as something could be had that
+  nobody has looked at since the page was opened.
+- **When a little is missing** a habit can give its work back to the hand: it goes, for good, and leaves 12 ennui behind, the next one 6, and the one after that 3, until the hand has rested for an hour. Only one that has acted thirty times has anything to give. So the last ten for the bucket are a question of which habit one can do without, and
+  not of moving people to and fro. It is offered only while there is too little for something.
 - **What makes ennui** is seen where it is made: the word on the key that was pressed once more (“yes, again”) goes up to where ennui is
   counted, with how much it was. What a habit takes of it is seen to go in the same place: “−28 to tell Rook about Corrie”. Touching the number says what the player is tired of, what the next time comes to, and on whom
   and what the last of it went, by which habit. A card that takes some says how much before anybody has paid.
@@ -1097,7 +1102,7 @@ A life is finished when its last pastime has folded. It goes on for as long as t
 and until something has been done in the next one the end can be taken back.
 
 - **The choice.** Everything the player wrote is laid out, by pastime, what did most first: its cards, how often it did what it
-  does, and what most nights are for it. Three things are kept.
+  does, and what most nights are for it. Three things are kept, and up to five by whoever has learnt this life by heart.
   - *A habit* is there from the first moment, as second nature, and takes no room. When its pastime has not opened yet it makes itself
     useful with whatever nobody answers (“Dig under the bell” has decided to trim the wick), and goes home when it can.
   - *Somebody* of the Hamlet, the goat included, walks in on the first day with all they know, and the places for it are open.
@@ -1105,6 +1110,12 @@ and until something has been done in the next one the end can be taken back.
   - *The rest*: a custom of the Hamlet, a thing from the table or out of the mud, or a rule of this life, which is then a rule of the
     next one on top of its own two. The pastime it belongs to is dealt third, and until then the thing lies by the candle, facing the
     door: whoever has it may leave what is known by heart after half as much.
+- **By heart.** A fourth thing takes 200 ennui, and a fifth 400 more. It is paid in eight goes each, of 25 and of 50: somebody goes through their life from the beginning, over and over, until there is nothing left in it, and each go has a
+  sentence of its own. It can be begun from the first moment of a later life, and in a first one as soon as that can be looked back on: before that nobody knows that anything is kept. What has been gone through is paid for, and nothing of it comes back.
+  - It is the long want. In simulated lives somebody who does the least they can makes about 280 ennui in an hour, and between 1100 and 1700 in a whole later life, and somebody greedy twice that. So both places take a third to a half of what a life has, beside all that is
+    asked for in the places themselves, and 240 are one of the two and nothing else.
+  - *It does not go unnoticed.* For each thing beyond the third the next life has one more rule, so somebody who comes with five has four rules and not two. What makes it easier at the start is what makes it another life, and whether to take a fourth thing along stays a question when it has long been paid for.
+  - The places that something was kept of are dealt by what was chosen first: two of them for certain, and the page says of any other that it is “perhaps”.
 - **What is left behind** says something as it goes, the one that did most first.
 - **The deal.** Pastimes 1 and 2, then three others by the seed: up to two that something was kept of, then whatever was never
   played, never the same three twice running, and in another order while there are only three.
