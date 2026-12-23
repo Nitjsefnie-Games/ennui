@@ -3,12 +3,47 @@ import { bad, effect, free, holders, lawOf, looseOf, offers, passFor, rested, re
 import { done, heads, price } from './head.ts';
 import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
 import { edited, forbidder, wayOf, type Board } from './law.ts';
+import { between, brink, goal, settling, STEPS, type Which } from './sides.ts';
+import { steers } from './steer.ts';
 import { WANTS } from './wants.ts';
 import { kindOf } from './words.ts';
 
 /** For the boredom test alone: somebody who mends the word that let something happen, and lets it be morning when there is none. */
 
 type Move = NonNullable<ReturnType<Hint<Statute>['play']>>;
+
+/** Whether a board would forbid what somebody waits for whose side has been taken. */
+function spoils(s: Statute, board: Board): boolean {
+  const mine = s.sides.open?.mine;
+  const way = mine ? goal(s, mine) : undefined;
+  return !!way && !!forbidder(board, way) && !forbidder(s, way);
+}
+/** Two who want something of each other: whoever is asked first is helped, and the other one as well once there is enough to see to both. */
+function sided(s: Statute, ennui: number): Move | undefined {
+  const q = s.sides.open;
+  if (!q || (s.end > 0 && s.end < 7) || s.last.fest) return undefined;
+  const n = settling(s);
+  if (brink(s)) {
+    if (ennui >= n) return { key: 'settle' };
+    if (ennui >= n - 8 && !q.put) return { key: 'promise', args: { when: 'soon' } };
+    if (q.put) return undefined;
+  }
+  const far: Which = q.a.step < q.b.step ? 'a' : 'b';
+  const mine = q.mine && q[q.mine].step === STEPS - 1 && !brink(s) && ennui >= n - 8 ? far : q.mine || 'a';
+  if (q.mine !== mine) return { key: 'side', args: { who: mine } };
+  const all = retold(s);
+  const it = between(s, mine, all);
+  if (!it || (it.why !== 'law' && it.why !== 'nearer')) return undefined;
+  if (it.why === 'nearer' && s.customs.some((c) => c.act === it.way.act)) return { key: 'object', args: { what: it.way.act } };
+  const edit = steers(s, mine);
+  switch (edit?.do) {
+    case 'count': return valid(s, edit) ? { key: edit.on ? 'count' : 'uncount', args: { what: edit.atom, as: edit.word } } : undefined;
+    case 'word': return { key: 'change', args: { at: `L${edit.law}:${edit.kind}`, to: edit.to } };
+    case 'strike': return { key: 'strike', args: { law: `L${edit.law}` } };
+    case 'law': return { key: 'forbid', args: { what: `p${s.last.cast.indexOf(it.p)}`, over: 'room' } };
+    default: return undefined;
+  }
+}
 
 export const hint: Hint<Statute> = {
   play(s, ctx, call) {
@@ -32,7 +67,9 @@ export const hint: Hint<Statute> = {
       return { key: better.length > worse.length ? 'grant' : 'refuse' };
     }
     if (s.told > 0) return undefined;
-    if (s.last.fest && !s.last.chosen && done(s).length > 0 && !call) return { key: 'custom', args: { what: done(s)[0]! } };
+    if (done(s).length > 0 && !call) return { key: 'custom', args: { what: done(s)[0]! } };
+    const took = call && call.key !== 'over' && call.key !== 'sides' && call.key !== 'astray' && call.key !== 'brink' ? undefined : sided(s, ctx.ennui);
+    if (took) return took;
     const line = call ? undefined : heads(s).find((l) => price(s, l) * 2 <= ctx.ennui);
     if (line && s.head.calm > 2) return { key: 'upend', args: { line: `L${line.id}` } };
     const all = retold(s);
@@ -47,19 +84,19 @@ export const hint: Hint<Statute> = {
     }
     const mend = (): Move | undefined => {
       if (!o || !bad(o)) return undefined;
-      const helps = (edit: Edit, least = 1) => { const { better, worse } = effect(s, edit); return better.length - worse.length >= least; };
+      const helps = (edit: Edit, least = 1) => { if (spoils(s, edited(s, edit, 0, s.day))) return false; const { better, worse } = effect(s, edit); return better.length - worse.length >= least; };
       const slip = slipOf(s, o);
       if (slip && !s.counts) return { key: 'change', args: { at: `L${slip.law.id}:${slip.kind}`, to: slip.atom } };
       if (slip && helps({ do: 'count', atom: slip.atom, word: slip.word, on: slip.kind !== 'why' }, 0)) return { key: slip.kind === 'why' ? 'uncount' : 'count', args: { what: slip.atom, as: slip.word } };
       if (slip) return undefined;
       if (o.end === 'wrong' && !o.made) {
-        if (free(s) > 0 && s.room > 1) return { key: 'forbid', args: { what: `p${i}`, over: 'room' } };
+        if (free(s) > 0 && s.room > 1 && !spoils(s, edited(s, { do: 'law', law: { must: false, who: o.way.who, act: o.way.act, thing: o.way.thing, when: '', why: '' } }, 0, s.day))) return { key: 'forbid', args: { what: `p${i}`, over: 'room' } };
         // With no line left it has to go under one there is.
         for (const law of s.laws) {
           const edits = under(s, law, o.way);
           const board = edits.reduce<Board>((b, e) => edited(b, e, 0, s.day), { laws: s.laws, amends: s.amends, how: s.how });
           const [first] = edits;
-          if (law.must || law.by === 'them' || first?.do !== 'count' || retold(s, board).filter(bad).length >= all.filter(bad).length) continue;
+          if (law.must || law.by === 'them' || spoils(s, board) || first?.do !== 'count' || retold(s, board).filter(bad).length >= all.filter(bad).length) continue;
           return { key: first.on ? 'count' : 'uncount', args: { what: first.atom, as: first.word } };
         }
         return undefined;

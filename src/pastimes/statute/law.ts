@@ -1,5 +1,6 @@
 import { ACTS, cap, keyOf, kindOf, KINDS, midway, PASSES, sayAct, THINGS, WHEN, WHO, WHY, type Kind } from './words.ts';
 import { onItsHead } from './head.ts';
+import { fits as wished, streetOf, thinkable } from './street.ts';
 import { WANTS } from './wants.ts';
 
 /** How laws are read. Everybody does what gets them nearest to what they want that no law forbids by its letter. */
@@ -37,6 +38,10 @@ export interface Board {
   how?: How;
   /** What nobody minds: no line speaks of it, and nobody is the worse for it. */
   customs?: readonly { act: string }[];
+  /** What has stayed of quarrels: see `street.ts`. */
+  street?: readonly string[];
+  /** What the one waits for whose side you have taken: nobody is the worse for that. */
+  wish?: readonly string[];
 }
 export interface Person {
   name: string;
@@ -47,6 +52,8 @@ export interface Person {
   since: number;
   /** Whose it is that they are after. */
   of: string;
+  /** Which of two people, who want something of each other, waits for something that only they would do. */
+  for?: 'a' | 'b';
 }
 export interface Day {
   n: number;
@@ -129,6 +136,8 @@ const BENT: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   stubborn: { 'why:asked': 30, 'who:asleep': -8 },
   looks: { 'who:asleep': -16, 'act:glance': -5, 'act:hold': -8 },
 };
+/** How far asking is out of anybody’s way once it has become the custom. */
+const NEAR = 12;
 /** How much further somebody thinks who knows what is coming. */
 const KEEN = 30;
 /** Nobody thinks further than this. */
@@ -142,15 +151,15 @@ const placed = (w: Omit<Way, 'at' | 'harm'>): Way => ({ ...w, at: KINDS.map((k) 
 
 const ways = new Map<string, readonly Way[]>();
 /** Everything somebody of this temper could do about a want, the nearest first. */
-export function waysOf(want: string, trait: string): readonly Way[] {
-  const id = `${want} ${trait}`;
+export function waysOf(want: string, trait: string, asks = false): readonly Way[] {
+  const id = `${want} ${trait} ${asks}`;
   const known = ways.get(id);
   if (known) return known;
   const spec = WANTS[want]!;
   const bent = spec.nice ? {} : (BENT[trait] ?? {});
   const options = KINDS.map((kind) => Object.entries(spec[kind]).map(([key, cost]) => {
     const atom = `${kind}:${key}`;
-    return { atom, cost: cost === 0 ? 0 : Math.max(2, cost + (bent[atom] ?? 0)) };
+    return { atom, cost: cost === 0 ? 0 : Math.max(2, (asks && atom === 'why:asked' ? NEAR : cost) + (bent[atom] ?? 0)) };
   }));
   const all: Way[] = [];
   for (const who of options[0]!) for (const act of options[1]!) for (const thing of options[2]!) for (const when of options[3]!) for (const why of options[4]!) {
@@ -187,6 +196,8 @@ export function misses(law: Law, way: Way, means: Meanings): Kind[] {
 }
 /** Whether a law would forbid something, but for its exception. */
 const excuses = (law: Law, way: Way, means: Meanings): boolean => !law.must && law.why !== '' && means(law.why, way.why) && misses(law, way, means).join() === 'why';
+/** The lines of yours that would forbid something, but for their exception. */
+export const excusing = (board: Board, way: Way): Law[] => { const means = meanings(board); return board.laws.filter((l) => l.by === 'you' && excuses(l, way, means)); };
 /** A law with everything its words mean: 1 for each word that fits it, and for each reason that does not excuse. */
 interface Read {
   law: Law;
@@ -273,7 +284,8 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   let laws = readAll(board);
   const { customs = [] } = board;
   // What is a custom does nobody any harm.
-  const hurts = (w: Way): boolean => harms(w) && !customs.some((c) => c.act === w.act);
+  const street = streetOf(board.street);
+  const hurts = (w: Way): boolean => harms(w) && !customs.some((c) => c.act === w.act) && !street.kind.has(w.thing) && !street.kind.has(w.why) && !(board.wish && wished(board.wish, w));
   if (board.how === 'turns' || board.how === 'names') laws = laws.filter((l) => holds(board, l.law, day, person.name));
   const spec = WANTS[person.want]!;
   const met = metOf(words);
@@ -281,8 +293,9 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   let done: Way | undefined;
   let first: { way: Way; law: number } | undefined;
   let honest: { way: Way; law: number } | undefined;
-  for (const way of waysOf(person.want, person.trait)) {
+  for (const way of waysOf(person.want, person.trait, street.asks && !person.for)) {
     if (way.cost > wit) break;
+    if (!spec.nice && !thinkable(street, way)) continue;
     // Nobody thinks of asking before somebody has.
     if (way.why === 'why:asked' && !met[ASKED]) continue;
     if (day.shy && way.cost > 0 && !way.at!.every((n) => met[n])) continue;
@@ -298,8 +311,9 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
   if (done && mark && !hurts(done)) for (const { law } of laws) if (excuses(law, done, means)) mark(law, done);
   let own: Outcome;
   if (!done) {
-    const stop = honest ?? first!;
-    own = { end: spec.nice || honest ? 'without' : 'turnips', way: stop.way, law: stop.law, misses: [] };
+    // Where nothing comes to mind that one still does here, no line has stopped them.
+    const stop = honest ?? first ?? { way: waysOf(person.want, person.trait)[0]!, law: undefined };
+    own = { end: spec.nice || honest ? 'without' : 'turnips', way: stop.way, ...(stop.law !== undefined && { law: stop.law }), misses: [] };
   } else if (!hurts(done)) own = { end: 'fine', way: done, misses: [] };
   else {
     const near = nearest(board, done, means);
@@ -338,7 +352,7 @@ export const tell = (board: Board, day: Day, words: readonly string[]): Outcome[
 };
 export const bad = (o: Outcome): boolean => o.end === 'wrong' || o.end === 'without' || o.end === 'stuck';
 
-export const boardOf = ({ laws, amends, how, customs }: Board): Board => ({ laws, amends, ...(how && { how }), ...(customs?.length && { customs }) });
+export const boardOf = ({ laws, amends, how, customs, street, wish }: Board): Board => ({ laws, amends, ...(how && { how }), ...(customs?.length && { customs }), ...(street?.length && { street }), ...(wish?.length && { wish }) });
 /** The board with one thing changed. */
 export function edited(board: Board, edit: Edit, id: number, day: number, by: Law['by'] = 'you'): Board {
   switch (edit.do) {

@@ -172,7 +172,7 @@
   .slate.words > .goes-on { height: 18.6rem; }
   /* With more than two to choose from, each is as low as a finger allows, and nothing is said twice. */
   .slate .acts:has(> :nth-child(3)) button { min-height: 40px; font-size: 0.86rem; }
-  .slate .panel:has(.acts > :nth-child(3)) .quip, .slate .panel:has(.acts > :nth-child(3)) .dim { display: none; }
+  .slate .panel:not(:has(.did b)):has(.acts > :nth-child(3)) :is(.quip, .dim) { display: none; }
 }
 @media (max-width: 59.99rem) and (max-height: 46rem) {
   .slate .folk { height: 7.3rem; }
@@ -205,4 +205,56 @@
   .slate .lines li { font-size: 2rem; }
   .slate .board:is([data-n='2'], [data-n='3']) li { font-size: 1.5rem; padding-left: 0.6em; }
   .slate .board:is([data-n='4'], [data-n='5'], [data-n='6']) li { font-size: 1.24rem; padding-left: 0.6em; }
+}
+
+.slate .between { flex: none; display: flex; align-items: center; gap: 6px; border-top: 1px solid rgb(238 240 228 / 0.2); }
+.slate .between .when { flex: 1; border: 0; }
+.slate.quarrel .when { text-align: center; padding: 2px 0; font-size: 0.74rem; line-height: 1.15; }
+.slate .side:empty { display: none; }
+.slate .side button { min-height: 40px; min-width: 64px; padding: 2px 8px; display: flex; flex-direction: column; align-items: center; background: none; border: 2px solid transparent; border-radius: 6px; line-height: 1.05; }
+.slate .side b { font-weight: normal; font-size: 0.9rem; }
+.slate .side .mine b { text-decoration: underline 2px; text-underline-offset: 3px; }
+.slate .side .chosen { border-color: currentColor; }
+.slate .dots { display: flex; gap: 5px; margin-top: 5px; }
+.slate .dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
+.slate .dots .got { background: currentColor; }
+.slate .who-a { color: var(--blue); }
+.slate .who-b { color: var(--pink); }
+.slate .did b { font-weight: normal; }
+.slate .side-a b { color: var(--blue); }
+.slate .side-b b { color: var(--pink); }
+.slate .costly { flex-direction: column; }
+.slate .acts button > small { display: block; font-size: 0.78rem; color: var(--dim); }
+
+/* On a phone the whole board stands there, a line to a row, and the people stand in one. */
+@media (max-width: 59.99rem) and (max-height: 46rem) {
+  .slate .left { flex: none; }
+  .slate .left > .goes-on, .slate.many .left > .goes-on { flex: none; min-height: 0; height: auto; }
+  .slate .board { padding: 3px 6px; max-height: 15rem; }
+  .slate .board:is([data-n='2'], [data-n='3'], [data-n='4'], [data-n='5'], [data-n='6']) li { font-size: 0.79rem; line-height: 1.5rem; }
+  .slate .lines .blank { font-size: 0.76rem; line-height: 1.4rem; }
+  .slate .word { padding-inline: 0; border-bottom-width: 1px; }
+  .slate .word::after, .slate .more::after { inset: -2px -1px; }
+  .slate .more { min-width: 18px; min-height: 22px; padding: 0; }
+  .slate .passing { min-height: 24px; }
+  .slate > .goes-on, .slate.words > .goes-on { flex: 1 1 0; height: auto; min-height: 4rem; }
+  /* Each stands beside their name, four to a row. */
+  .slate .folk[data-n] { height: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 2.3rem; gap: 0; padding: 0 1px 2px; }
+  .slate .folk[data-n='1'] { grid-template-columns: minmax(0, 9rem); }
+  .slate .folk:is([data-n='2'], [data-n='3'], [data-n='4']) { grid-template-columns: repeat(auto-fit, minmax(0, 7rem)); }
+  .slate .one { flex-direction: row; justify-content: center; gap: 2px; padding: 0; }
+  .slate .one .pic { flex: none; height: 100%; min-height: 0; align-items: center; }
+  .slate .pic svg, .slate.many .pic svg { max-height: 28px; }
+  .slate .pic .thing { max-height: 16px; margin-left: -3px; }
+  .slate .one b { font-size: 0.7rem; white-space: nowrap; }
+  .slate .one:not(.note) small { display: none; }
+  .slate .one.note { flex-wrap: wrap; align-content: center; column-gap: 3px; row-gap: 0; }
+  .slate .one.note .pic { display: none; }
+  .slate .one.note small { max-height: none; flex: 1 0 100%; font-size: 0.64rem; }
+  /* While a word is open their names are enough, in one row. */
+  .slate.words .folk[data-n] { height: 1.6rem; display: flex; justify-content: space-between; }
+  .slate.words .folk .note { display: none; }
+  .slate.words .folk .one { padding: 0 2px; }
+  /* What is under everything is to be seen once there is room for it. */
+  .slate .board:not([data-n='0'], [data-n='1'], [data-n='2'], [data-n='3']) .old { display: none; }
 }
