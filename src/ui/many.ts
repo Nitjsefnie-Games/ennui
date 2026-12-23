@@ -84,11 +84,11 @@ export interface Hand {
 /** What each habit did to a thing with somebody there, by its number, as far as the life itself remembers: also from before the page was opened. */
 function remembered({ hands }: Life, { p, what }: Pick<Thing, 'p' | 'what'>): Map<number, Did> {
   const all = new Map<number, Did>();
-  hands.forEach((x, i) => { if (x.p === p && x.what === what) all.set(x.by, { n: (all.get(x.by)?.n ?? 0) + 1, at: x.at, say: x.say, no: i - hands.length }); });
+  hands.all.forEach((x, i) => { if (x.p === p && x.what === what) all.set(x.by, { n: 1, at: x.at, say: x.say, no: i - hands.all.length }); });
   return all;
 }
 /** Since when it is known what habits did. */
-const knownSince = ({ life, listens }: Session): Tick => Math.min(listens, life.hands[0]?.at ?? listens);
+const knownSince = ({ life, listens }: Session): Tick => Math.min(listens, life.hands.since);
 /** The habits that have a hand in a thing, in the order in which they are asked. */
 export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, 'p' | 'what'>): Hand[] {
   const { life } = session;
@@ -137,7 +137,7 @@ export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | und
   const night = session.night();
   if (!did) {
     const long = knownFor(session);
-    // That nothing is known at all has been said above them.
+    // Where it is known from now on only, that has been said above them.
     return !isKnown(session) ? '…' : night ? 'It did nothing here while you were gone.' : long === undefined ? 'It has done nothing here yet.' : long && `It did nothing here in the last ${long}.`;
   }
   const often = night && did.at < night.to && did.n > 1 ? `, the last of ${did.n} times it had a hand in this` : '';

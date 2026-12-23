@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, judge, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
+import { witnessed } from '../src/core/harm.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, Life, Twist } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -295,6 +296,7 @@ test('what habits did is known for as long as somebody has listened, and what is
   session.listens = session.night()!.to;
   expect(sayLatest(session, latest)).toMatch(/^The last to do anything, /);
   session.listens = session.night()!.to + 600;
+  session.life = { ...session.life, hands: { since: session.listens, all: [] } };
   expect(sayLatest(session, latest)).toMatch(/^As far as anybody remembers, the last to do anything, /);
   // One that says something else on its cards now, and had the last word, does not have it any more.
   const id = latest.x.id;
@@ -308,7 +310,7 @@ test('what habits did while somebody looked is known also after the page has bee
   let session = open();
   const ask = (what: string) => sayLatest(session, latestOf(handsIn(game, session, { p: 'hamlet', what })));
   // A save from before it was kept says nothing of what was done, and not that nothing was.
-  expect(session.life.hands).toEqual([]);
+  expect(session.life.hands).toEqual({ since: session.life.now, all: [] });
   expect(ask('field')).toBe('What any of them did here before now was not written down.');
   expect(sayHand(session, session.life.habits[0]!, undefined)).toBe('');
   session.page = 'hamlet';
@@ -320,11 +322,33 @@ test('what habits did while somebody looked is known also after the page has bee
   session.keep();
   session = open();
   expect(session.why.did('hamlet', 'field')).toBeUndefined();
-  const { by, what, say } = session.life.hands.findLast((x) => x.p === 'hamlet' && /^[a-z]+$/.test(x.what))!;
+  const { by, what, say } = session.life.hands.all.findLast((x) => x.p === 'hamlet' && /^[a-z]+$/.test(x.what))!;
   const all = handsIn(game, session, { p: 'hamlet', what });
   expect(latestOf(all)).toMatchObject({ x: { id: by }, did: { say } });
   expect(sayLatest(session, latestOf(all))).toMatch(/^The last to do anything, /);
   expect(ask('nowhere')).toMatch(/^None of them did anything here in the last \d+ minutes?\. What any of them did here before that was not written down\.$/);
+
+  // With nobody at it nothing is kept, and so nothing is said to be known of that time, nor of the time before.
+  for (let i = 0; i < 180; i++) {
+    vi.advanceTimersByTime(20_000);
+    session.catchUp();
+  }
+  session.keep();
+  session = open();
+  expect(session.life.hands.all).toEqual([]);
+  expect(session.life.now - session.life.hands.since).toBeLessThan(600);
+  expect(ask('field')).toMatch(/What any of them did here before (now|that) was not written down\.$/);
+});
+
+test('of what habits did to a thing the last of each is remembered, and once there is no room it is known from when on', () => {
+  const hands: Life['hands'] = { since: 0, all: [] };
+  const did = (what: string, by: number, at: number) => witnessed(hands, { p: 'hamlet', what, say: `at ${at}`, by, at });
+  for (let i = 0; i < 100; i++) did('field', i % 2, i);
+  expect(hands).toEqual({ since: 0, all: [98, 99].map((at) => ({ p: 'hamlet', what: 'field', say: `at ${at}`, by: at % 2, at })) });
+  for (let i = 0; i < 47; i++) did(`p${i}`, 7, 100 + i);
+  expect(hands.all).toHaveLength(48);
+  expect(hands.since).toBe(98);
+  expect(hands.all[0]!.at).toBe(99);
 });
 
 test('a page that lies open with nobody at it goes on listening', () => {

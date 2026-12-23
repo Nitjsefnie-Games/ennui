@@ -1,5 +1,5 @@
 import { keepLast } from './chronicle.ts';
-import type { Habit, Lack, Life, Taken } from './types.ts';
+import type { Habit, Lack, Life, Taken, Touched } from './types.ts';
 
 /** So much of what was taken is remembered. A village has twenty people, and each can have been sent away from more than one place. */
 const TAKEN = 64;
@@ -9,6 +9,19 @@ export function remember(taken: Taken[], x: Taken): void {
   const old = taken.findIndex((y) => y.less === x.less && y.what === x.what && y.p === x.p);
   if (old >= 0) taken.splice(old, 1);
   keepLast(taken, x, TAKEN);
+}
+
+/** So much of what habits did to things is remembered for whoever was there. */
+const HANDS = 48;
+
+/** Remembers what a habit did to a thing with somebody there, in the place of what the same one did to it before. */
+export function witnessed(hands: Life['hands'], x: Touched): void {
+  const { all } = hands;
+  const old = all.findIndex((y) => y.by === x.by && y.what === x.what && y.p === x.p);
+  if (old >= 0) all.splice(old, 1);
+  // From before that not everything is known any more.
+  else if (all.length === HANDS) hands.since = all[0]!.at;
+  keepLast(all, x, HANDS);
 }
 
 /** A habit that had a hand in a lack: how much of what is missing it has taken, and the last of that. */

@@ -582,8 +582,11 @@ export interface Life {
   quiet: Hush[];
   /** What habits took from something, where its pastime says what it lacks: of each thing taken the last time, the oldest first. */
   taken: Taken[];
-  /** The last few things that habits did to anything with somebody there, the oldest first: whoever has seen it happen may ask whose doing it was. */
-  hands: Touched[];
+  /**
+   * What habits did with somebody there, who may ask whose doing it was: the last of each habit to each thing, the oldest first. Whatever was done from `since` on and is not
+   * replaced by something later is among them. It begins anew after a time with nobody there.
+   */
+  hands: { since: Tick; all: Touched[] };
   firsts: Record<string, Tick>;
   wonder: number;
   ennui: number;
