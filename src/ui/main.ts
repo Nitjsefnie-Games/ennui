@@ -1132,7 +1132,7 @@ function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
     return [{ tale, el: h('article', {}, h('p', {}, !!tale && tale.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), tale ? sayHere(tale) : sayMatter(game, life, matter)),
       tale ? tellBehind(tale, life.story, showStory, undefined, matter)
         : habit ? behind(habit, last!, `“${nameIn(game, life, habit)}” ${last! <= habit.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, showStory, undefined, undefined, matter)
-          : rests ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, rests)}” is resting.`), waking(rests, showStory))
+          : rests ? h('div', {}, foretoldAlone(game, session, rests, ASLEEP), h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, rests)}” is resting.`), waking(rests, showStory)))
             : seeTo(draft as HabitDraft, showStory, undefined, matter)) }];
   }).slice(0, JUST_NOW);
 }

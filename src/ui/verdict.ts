@@ -33,8 +33,8 @@ export interface Worth {
   purpose?: Purpose | undefined;
   /** It does nothing on any of them. */
   idle: boolean;
-  /** Of one that does nothing: how often it is called in a night all the same, and when that was found out. */
-  asked?: number;
+  /** Of one that does nothing: whether it is called all the same, and when that was found out. */
+  asked?: boolean;
   at?: Tick;
 }
 /** What to do about it. Each of them has been tried: one that says `rest` has been left out of all that there is now, and one that says `change` has another way in which it did more good. */
@@ -82,7 +82,7 @@ export function* worthOf(game: Game, session: Session, habits: readonly Habit[],
   yield* liveUndone(game, seconds, { life: eve, habits });
   // What somebody has done since the evening began may be just what it waits for.
   const idle = !(yield* does(eve)) && (eve.now === life.now || !(yield* does((eve = justNow(game, session)))));
-  const asked = idle ? { asked: Math.ceil(askedOn(seconds, { life: eve, habits }, id)!.asked / OTHERS), at: life.now } : {};
+  const asked = idle ? { asked: askedOn(seconds, { life: eve, habits }, id)!.asked > 0, at: life.now } : {};
   const [was, now]: [Eve, Eve] = [{ life: eve, habits: without(habits, id) }, { life: eve, habits }];
   const purpose = (from: Eve, n?: number) => purposeSoFar(game, seconds, from, now, habits.find((x) => x.id === id)!, n);
   // One that never does anything changes nothing, unless the rules of this life count how often a habit is called.
@@ -296,7 +296,7 @@ export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | 
 /** How often one that has nothing to do on nights like this one has done something since the last evening, or, where nobody knows that, ever. */
 const doneBy = ({ done }: Pick<Habit, 'done'>, { since }: Pick<Verdict, 'since'>): number => since ?? done;
 /** Those that do nothing on nights like this one, and that nothing is to be done about: they take up room, and that is all. Whoever has done something since the last evening is none of them, nor is one that is only called with somebody there. */
-export const idleOnes = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.filter((x) => { const v = x.nature ? undefined : verdict(x); return v?.word === 'leave' && v.idle && doneBy(x, v) === 0 && (v.asked !== 0 || x.done === 0); });
+export const idleOnes = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.filter((x) => { const v = x.nature ? undefined : verdict(x); return v?.word === 'leave' && v.idle && doneBy(x, v) === 0 && (v.asked !== false || x.done === 0); });
 
 /** The number of a habit: what it does good by, or harm where that is worth doing something about. Of any other harm nobody is told. */
 export const numberOf = ({ odds, word }: Pick<Verdict, 'odds' | 'word'>): string => (odds.better > 0 ? `+${points(odds.by)}` : odds.better < 0 && (word === 'rest' || word === 'change') ? `−${points(odds.by)}` : '');
@@ -351,8 +351,8 @@ export const REDO = 'Rewrite it, or let it rest.';
 function sayIdly(life: Life, x: Habit, v: Verdict): string {
   const [did, never] = [doneBy(x, v), x.done === 0];
   if (did > 0) return `It can stay. It has done something ${times(did)}${did < x.done && lastNight(life) ? ' since last evening' : ''}, and nothing on nights like this one.`;
-  if (v.asked === 0) return `${never ? 'Nothing hangs on it' : 'It can stay'}. Nothing calls it on nights like this one${!never ? `, but it has done something ${times(x.done)}` : x.heard === 0 ? ', and nothing ever has' : ', and it has never done anything'}.`;
-  return `Nothing hangs on it. On nights like this one it ${v.asked ? `is called ${times(v.asked)} and ` : ''}${never ? 'never does anything' : 'does nothing'}, and only takes up room.`;
+  if (v.asked === false) return `${never ? 'Nothing hangs on it' : 'It can stay'}. Nothing calls it on nights like this one${!never ? `, but it has done something ${times(x.done)}` : x.heard === 0 ? ', and nothing ever has' : ', and it has never done anything'}.`;
+  return `Nothing hangs on it. On nights like this one it ${v.asked ? 'is called and ' : ''}${never ? 'never does anything' : 'does nothing'}, and only takes up room.`;
 }
 /** What is to be done about a habit, what became of what it is for, and what else there is to it: `most` of that, and where what it is for is the same without it, one thing at least. `had` is what that comes to as the player has it now. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {

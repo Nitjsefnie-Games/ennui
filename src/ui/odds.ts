@@ -170,7 +170,9 @@ export function tonight(game: Game, session: Session): Life {
 
 const here = new WeakMap<Life, Life>();
 /** The same as it is at this very moment. An evening stays the same one for a while, and what somebody has said or promised since is not in it: whoever seems to have nothing to do is asked once more here. */
-export function justNow(game: Game, { life }: Pick<Session, 'life'>): Life {
+export function justNow(game: Game, session: Session): Life {
+  const [eve, { life }] = [tonight(game, session), session];
+  if (eve.now === life.now) return eve;
   const now = here.get(life) ?? game.step(life, { do: 'leave' });
   here.set(life, now);
   return now;
@@ -222,6 +224,7 @@ export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean
 /** Why none of the other nights has anything to say of a habit, where none of them has: it never does anything, or nothing calls it with nobody there. Then the last few minutes are asked, which are known as they were. */
 export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes'>, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): Generator<void, string> {
   const { life } = session;
+  yield* liveOthers(game, seconds, [now]);
   const on = askedOn(seconds, now, id);
   if (!on || on.did > 0) return '';
   if (on.asked === 0) {
@@ -322,9 +325,13 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
     cure.other(found);
   }
 }
-/** What came of trying to wake one that rests. */
-export const sayWaking = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
-  `${better < 0 ? `Let it rest on: awake, it would make most nights worse, by about ${points(by)}.` : better > 0 ? `Awake, it would make most nights better, by about ${points(by)}.` : torn ? 'Awake, it would make some nights better, and some worse.' : 'Awake, it would change little.'}${what && ` ${what}`}`;
+/** What came of trying to wake one that rests, or several of them together. */
+export function sayWaking({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', it: 'it' | 'them' = 'it'): string {
+  const would = `${it === 'it' ? it : 'they'} would`;
+  const said = better < 0 ? `Let ${it} rest on: awake, ${would} make most nights worse, by about ${points(by)}.`
+    : `Awake, ${would} ${better > 0 ? `make most nights better, by about ${points(by)}` : torn ? 'make some nights better, and some worse' : 'change little'}.`;
+  return `${said}${what && ` ${what}`}`;
+}
 /** What came of trying something that is offered, by its `name`, in a line or two. `what` is what happens more often for it. */
 export const sayCure = (name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
   better < 0 ? `${name} comes to mind, and does no good. You think of something else.`
