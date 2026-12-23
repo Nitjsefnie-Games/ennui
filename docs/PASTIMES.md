@@ -251,7 +251,7 @@ life outside.
 3. **It surprises on a schedule.** Something new, as `DESIGN.md` defines it, at least every four minutes of attention, by hand or by habit.
    Write the list of firsts before the code, with the minute each should arrive.
 4. **It goes stale honestly.** Something in the world drifts, over hours, so that yesterday's habit is good, not best,
-   and one sensible edit repairs it. Never to ruin.
+   and one sensible edit repairs it. Never to ruin. The tale that says that a habit has done the same too often is marked `stale`: for as long as its cards say what they said the page of habits does not call it one that can stay.
 5. **Failing is a line worth reading** and teaches the thing that failed.
 6. **It finishes.** The crack shows itself, is followed by playing well, and the pastime then becomes something the next
    ones feel: it gives or sends an amount they can read, and it can still go wrong.

@@ -719,12 +719,12 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     is('what', 'one glove', () => 'There was one glove on the post this morning, holding a stick. Nobody has liked to take the stick.'),
     is('what', 'an empty sack', () => 'One of their own sacks was on the post this morning, washed and folded. It is taken as a remark.'),
   ] },
-  'leave-same': { many: 'things left twice running, and taken without a word', bad: true, say: [
+  'leave-same': { stale: true, many: 'things left twice running, and taken without a word', bad: true, say: [
     () => 'They left the same as last time. It has been taken, and there is nothing there now but a feeling of having been a disappointment.',
     when((d) => !!d.twice, () => 'They left the same thing yet again. Out there somebody has taken it, and has taken a look at them as well.'),
     () => 'What they left was what they had left the last time. It is gone, and the post has been turned round.',
   ] },
-  taken: { many: 'people taken along with the rest', bad: true, say: [
+  taken: { stale: true, many: 'people taken along with the rest', bad: true, say: [
     (d) => `They left the same again. It has been taken, and so has ${d.who}, who was only standing next to it.`,
     (d) => `It was the same thing once too often. It is gone, and so is ${d.who}, who had only gone to see whether it was gone.`,
   ] },
@@ -746,12 +746,12 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     () => 'The goat was fetched back from the post, fed, and humming. Nobody had known that it could.',
     from(3, () => 'The goat has been out at the post again. They think that somebody out there has given it a name.'),
   ] },
-  seen: { say: [
+  seen: { stale: true, say: [
     (d) => `They have worked you out. You put ${d.who} ${d.to}. There is a children’s song about it.`,
     (d) => `Somebody has chalked on a door what you are going to say next. It says: ${d.who}, ${d.to}. It has been right for years.`,
     (d) => `The children have a game. One of them is you. The others stand about, and then you put ${d.who} ${d.to}. It is not a long game.`,
   ] },
-  wise: { many: 'people who knew what you were going to say', bad: true, say: [
+  wise: { stale: true, many: 'people who knew what you were going to say', bad: true, say: [
     (d) => `${d.who} was at ${d.at} before being told, with folded arms, and that is all ${d.who} is doing there.`,
     (d) => `${d.who} said it along with you, and went to ${d.at}, and stands there.`,
     (d) => `Nobody is surprised to find ${d.who} at ${d.at}, least of all ${d.who}. Very little is getting done.`,

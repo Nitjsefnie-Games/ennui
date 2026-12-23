@@ -155,6 +155,11 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     }
   });
 
+  test('somebody there says so when a habit has done the same too often', () => {
+    // Next door that is what a deed says when it finds nothing any more.
+    if (spec.id !== 'understudy') expect(Object.values(spec.tales).some(({ stale }) => stale)).toBe(true);
+  });
+
   test('everything that happens has words', () => {
     const { life } = fidget(4, 600);
     const later = game.step(life, { do: 'pass', to: life.now + DAY });

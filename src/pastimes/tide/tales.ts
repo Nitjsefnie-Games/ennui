@@ -135,7 +135,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     (d) => `The shore has got used to you. You dig ${d.at}. It now puts the sand back there before you come, to save time.`,
     (d) => `It has been noticed that you always dig ${d.at}. The river has begun to arrange itself around the appointment.`,
   ] },
-  'back-again': { many: 'spadefuls that were back before the spade was', bad: true, say: [
+  'back-again': { stale: true, many: 'spadefuls that were back before the spade was', bad: true, say: [
     () => 'Your habit dug where it always digs. The sand was waiting for it, and went round behind it, and lay down again.',
     () => 'The hole was dug. The hole was not there. The habit has signed for it.',
     has('hut', (d) => `Your habit digs, and the sand comes back. ${d.hut} has brought a chair out, to watch.`),

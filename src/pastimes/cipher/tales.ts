@@ -328,7 +328,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     is('who', 'moon', () => 'The moon has nodded off. It does that about once a month.'),
     when((d) => d.who === 'moon' && !!d.up, () => 'The moon had been waiting for somebody to say something, and has pulled a cloud over itself.'),
   ] },
-  worn: { bad: true, many: 'times nobody listened any more', say: [
+  worn: { stale: true, bad: true, many: 'times nobody listened any more', say: [
     (d) => `“${d.row}.” Nobody even turns round. They have heard it so often that it has stopped being a word.`,
     (d) => `“${d.row}.” It has been said too often. They wait to see whether you know any others.`,
     (d) => `“${d.row}.” It is like the sound of the chisel by now. One would only notice if it stopped.`,

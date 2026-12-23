@@ -406,7 +406,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'A very small dog. The fox has let it sniff at its paw. There is a hen missing, and nobody has shut the door.',
     () => 'You hold up your hand, and the flame is too low to make much of it. The hens have put more hope in you than that.',
   ] },
-  known: { bad: true, many: 'dogs that the fox has seen through', say: [
+  known: { stale: true, bad: true, many: 'dogs that the fox has seen through', say: [
     () => 'The fox has sat down before your dog, and has waited for it to blink. It has seen that dog too often. There is a hen missing, and a door is open.',
     () => 'The fox has walked through your dog. It might be as well to think of something else for once.',
     () => 'It is the same dog as always, with the same ear. The fox has nodded to it, and has gone on to the hens.',

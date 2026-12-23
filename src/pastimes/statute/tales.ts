@@ -199,7 +199,7 @@ const all: Record<string, TaleSpec<Statute>> = {
     from(4, (d) => `${d.of} has so much jam by now that ${d.who} was given a pot of it back, for the ${d.thing}.`),
   ] },
   fetched: { say: [(d) => `Everybody has to make up for ${d.gave}. ${d.who} had never done anything to one, and had to go and see to that first.`] },
-  wise: { bad: true, many: 'evenings on which everybody knew what you would write', say: [
+  wise: { stale: true, bad: true, many: 'evenings on which everybody knew what you would write', say: [
     () => 'They have noticed that the board changes every evening, and always in the same way. They have begun to think two words ahead.',
     () => 'Nobody reads the board any more. They know what is going to be on it, and have begun to forget what it said.',
     ...serial(
