@@ -22,6 +22,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     ]),
   },
   dark: {
+    many: 'dark evenings next door',
     say: inTurn([
       'It is dark next door. They had tried it. It was fine on every evening they had.',
       'Next door somebody says, in the dark, that it had always worked.',
@@ -36,6 +37,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     ]),
   },
   seen: {
+    many: 'evenings on which somebody passed and saw it',
     say: inTurn([
       'It went out just as somebody passed. They stopped, looked up at the window, and wrote something down.',
       'It went out as somebody passed. Next door they are explaining it through the window, with their hands.',
@@ -44,13 +46,14 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
       'It went out just then. Next door they draw the curtain, a little late.',
     ]),
   },
-  right: { say: inTurn([
+  right: { many: 'evenings on which you were right to leave them alone', say: inTurn([
     'You leave them alone tonight. They sleep very well, and so do you, which is new.',
     'Nothing for tonight. You both sit up for a while, in case.',
   ]) },
-  wrong: { say: [() => 'You leave them alone tonight. It would have been a good night for it.', () => 'You let it be. Next door it burns as if it knew.'] },
-  over: { say: [() => 'That was the second one tonight. You go to bed, and next door it burns until morning.', () => 'Both cards are back. They have used a paper clip.'] },
+  wrong: { many: 'evenings on which you left them alone', say: [() => 'You leave them alone tonight. It would have been a good night for it.', () => 'You let it be. Next door it burns as if it knew.'] },
+  over: { many: 'evenings with two cards given back', say: [() => 'That was the second one tonight. You go to bed, and next door it burns until morning.', () => 'Both cards are back. They have used a paper clip.'] },
   wrote: {
+    many: 'cards of their own',
     say: inTurn([
       'They have been writing half the night. In the morning there is a card on their wall that is not yours.',
       'They have written another one. Everything next door goes a little better with it, and they have you to thank.',
@@ -62,10 +65,10 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   sitter: { say: [() => 'Somebody is going to sit down across the yard tonight, and look at their window for a while.'] },
   pair: { say: [() => 'Two are going to pass tonight. The second one has been told by the first, and will not believe it.'] },
   borrowed: { say: [() => 'Somebody is going to borrow their matches tonight. They lend them gladly. So would you.'] },
-  loose: { say: [() => 'A page has come out of their book. It is lying in the yard, and says that it was a quiet evening.', () => 'One evening is missing from their book. They have not missed it yet.'] },
-  called: { say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
-  waited: { say: [() => 'Next door they have sat up for you. It has burnt all this time, and nobody has enjoyed it.', () => 'Nothing has gone out next door while you were away. They mention it.', () => 'You have been missed next door. They would not put it like that.'] },
-  reading: { say: [() => 'The book next door has lain open all this time at the evening you left. They have read it twice, and turned down the corner.', () => 'Next door they have gone through that evening again without you, with a finger on the page.'] },
+  loose: { many: 'pages out of their book', say: [() => 'A page has come out of their book. It is lying in the yard, and says that it was a quiet evening.', () => 'One evening is missing from their book. They have not missed it yet.'] },
+  called: { many: 'visits while you were out', say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
+  waited: { many: 'nights on which they sat up for you', say: [() => 'Next door they have sat up for you. It has burnt all this time, and nobody has enjoyed it.', () => 'Nothing has gone out next door while you were away. They mention it.', () => 'You have been missed next door. They would not put it like that.'] },
+  reading: { many: 'nights on which they read it all again', say: [() => 'The book next door has lain open all this time at the evening you left. They have read it twice, and turned down the corner.', () => 'Next door they have gone through that evening again without you, with a finger on the page.'] },
   here: { say: [() => 'There have been questions about your own wall. Somebody next door wants to know how you put your cards.'] },
   'here-past': {
     bad: true,
@@ -77,6 +80,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     ]),
   },
   'here-held': {
+    many: 'cards found on your own wall',
     say: inTurn([
       'You find it before the evening does, and slip it back under their door.',
       'You hand it back over the wall without a word. “Nearly,” you write on it.',

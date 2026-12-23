@@ -1,5 +1,6 @@
 import './view.css';
 import { passes } from '../../core/habits.ts';
+import { isDone } from '../../core/lives.ts';
 import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
@@ -42,6 +43,12 @@ export const understudyView: View = {
     const s = state(life);
     return s.home ? 'Your own wall, what they have asked about it, and the evenings you could keep.' : s.end === 3 ? 'The empty wall next door, and one card.'
       : s.slipped ? 'What came of it.' : s.tonight ? 'The evening that is coming next door, the evenings in their book, and the cards on their wall.' : 'It is still light next door.';
+  },
+  left(life) {
+    const s = state(life);
+    if (isDone(life, 'understudy')) return 'Nothing next door is waiting for you, except whoever lives there.';
+    if (s.end > 0) return 'Something next door is done on purpose, and nobody has asked them about it.';
+    return s.written > 0 ? 'They are writing cards of their own next door, and have not come to an end with it.' : 'They have your cards next door, and somebody ought to see how long that goes well.';
   },
   mount(stage, host) {
     /** The strip and the moment under the finger, the card that is open, what is asked of it, and what is changed about it. */
