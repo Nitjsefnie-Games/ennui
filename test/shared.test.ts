@@ -44,7 +44,11 @@ function lived(life: Life): Life {
   send({ do: 'pass', to: life.now + 86_400 });
   for (const night of game.along(evening, [evening.now + 3600, life.now], undefined, [{ after: 60, input: { do: 'pass', to: evening.now + 120, here: true } }])) expect(night.now).toBeLessThanOrEqual(life.now);
   expect(tried.size).toBeGreaterThan(3);
-  return send({ do: 'return' });
+  send({ do: 'return' });
+  // One that is over ends as well, and the next one keeps what it can of it.
+  const next = game.step(life, { do: 'end', keep: game.keepable(life).slice(0, 2) });
+  if (next !== life) game.step(next, { do: 'pass', to: 600, here: true });
+  return life;
 }
 
 test.each(readdirSync(new URL('./saves/', import.meta.url)))('no life that goes on from %s changes the one before it', (name) => {
