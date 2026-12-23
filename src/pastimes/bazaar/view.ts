@@ -3,11 +3,12 @@ import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { icon, person } from './art.ts';
-import { GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
+import { icon, lot, person } from './art.ts';
+import { comesOf, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
-import { complete, debtors, doubted, fits, PLACES, sayWish, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
+import { complete, debtors, doubted, fits, PLACES, sayWish, spills, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
+import { costs, lotOf, LOTS, sayRival, sayYou, type Sale } from './sale.ts';
 import { tales } from './tales.ts';
 
 const state = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
@@ -18,7 +19,7 @@ const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all
 const brings = (g: Guest) => (g.has === '' ? 'nothing' : list([GOODS[g.has].say, ...(g.more ? [GOODS[g.more].say] : [])]));
 /** What it is, and what is known to come of it. */
 function about(s: Bazaar, kind: Kind): string {
-  const { is, then } = GOODS[kind];
+  const [{ is }, then] = [GOODS[kind], comesOf(kind, lotOf(s))];
   const out = kind === s.dud ? ' Out of fashion.' : kind === s.rage ? ' All the fashion.' : '';
   const back = then && s.known.includes(kind) ? ` Whoever gets it comes back with ${GOODS[then[0]].say}, wanting ${sayWant(then[1])}.` : then ? ' Nobody knows yet what comes of giving it away, so that would not be tiresome.' : '';
   return `${is.length > 0 ? capital(list(is.map((q) => QUALITY_IS[q]))) : 'Of no use to anybody'}.${out}${back}`;
@@ -44,7 +45,7 @@ function put(el: Element, key: string, value: string) {
 }
 
 const LEFT = ['none left', 'one left', 'two left', 'three left'];
-type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind } | { what: 'cry' | 'turn' | 'known' | 'book' | 'over' | 'nap' } | undefined;
+type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind; give?: Kind } | { what: 'cry' | 'turn' | 'known' | 'book' | 'over' | 'nap' | 'sale' | 'nail' } | undefined;
 /** How long a deal made by a rule is told, in milliseconds. */
 const TOLD = 18_000;
 const sayDeal = (d: Deal): string => `${capital(list(d.gave.map((k) => GOODS[k].say)))} to ${d.who}, for ${d.got.length > 0 ? list(d.got.map((k) => GOODS[k].say)) : 'nothing'}.`;
@@ -59,6 +60,8 @@ export const bazaarView: View = {
       ...s.sitters.map((x) => `${x.name} sits and waits for ${list(x.wants.map(sayWant))}.`),
       s.nap && (s.nap.over === '' ? `${s.nap.name} sits at the end of the table, has not slept for ${s.nap.nights} nights and wants to be bored.` : `${s.nap.name} sleeps under the table and says: ${mumble(s)}`),
       s.over && s.over.told !== 'gone' && (s.over.asks ? 'The table across the road has no card up.' : `Across the road stands another table. Its card says: ${sayCard(s.over.card)}. It has ${LEFT[s.over.left]}.`),
+      s.sale && `Beside the table ${list(s.sale.rivals.filter((r) => r.last > s.sale!.round).map((r) => r.name))} sit for ${LOTS[s.sale.lot].say}, which goes to whoever gets up last.`,
+      s.nail && `Over the table hangs ${LOTS[s.nail.lot].say}. ${LOTS[s.nail.lot].then}`,
       s.caravan.length > 0 && `The caravan has left ${list(s.caravan.map((k) => GOODS[k].say))}, and you may keep one.`,
       s.waits !== '' && 'There is dust on the road.',
     ].filter(Boolean).join(' ');
@@ -96,10 +99,11 @@ export const bazaarView: View = {
     const cloth = h('div', { class: 'cloth' });
     const below = h('div', { class: 'below' });
     const asleep = h('button', { class: 'asleep', hidden: true, onclick: () => choose({ what: 'nap' }) });
+    const stools = h('button', { class: 'stools', hidden: true, onclick: () => choose({ what: 'sale' }) });
     const say = h('div', { class: 'say' });
     const deals = h('div', { class: 'deals', role: 'log', 'aria-label': 'What your rules traded' });
     const book = h('div', { class: 'known-all', hidden: true });
-    stage.append(far, over, gifts, seats, queue, cloth, below, asleep, deals, say, book);
+    stage.append(far, over, gifts, seats, queue, cloth, below, stools, asleep, deals, say, book);
     let how: 'want' | 'bring' = 'bring';
     let chosen: Chosen;
     let last: Life | undefined;
@@ -118,18 +122,21 @@ export const bazaarView: View = {
     };
     const suits = (s: Bazaar, kind: string, g: Guest) => fits(s, kind as Kind, g.want);
     const give = (kind: string, id: number) => act('swap', { give: kind, who: `g${id}` });
+    /** Whoever puts down more than there is room for is asked about it first. */
+    const offer = (kind: Kind, g: Guest) => { if (spills(now(), g)) choose({ what: 'guest', id: g.id, give: kind }); else give(kind, g.id); };
     const onThing = (kind: Kind) => {
       const g = chosen?.what === 'guest' ? now().guests.find((x) => x.id === (chosen as { id: number }).id) : undefined;
-      if (g && suits(now(), kind, g)) give(kind, g.id);
+      if (g && suits(now(), kind, g)) offer(kind, g);
       else choose({ what: 'thing', id: kind });
     };
     const onGuest = (g: Guest) => {
-      if (chosen?.what === 'thing' && suits(now(), chosen.id, g)) give(chosen.id, g.id);
+      if (chosen?.what === 'thing' && suits(now(), chosen.id, g)) offer(chosen.id as Kind, g);
       else choose({ what: 'guest', id: g.id, ...(chosen?.what === 'thing' && { not: chosen.id as Kind }) });
     };
     const onBelow = () => {
       if (chosen?.what === 'thing') act('stow', { what: chosen.id });
       else if (now().under && now().table.includes(null)) act('stow', { what: '@up' });
+      else host.hinder(now().under ? `There is no room on the table for ${GOODS[now().under!.kind].say}. Press something that lies there first, and the two change places.` : 'There is nothing under the table. Press something on the table first, and it can go there.');
     };
     const drop = (e: KeyboardEvent) => { if (e.key === 'Escape' && chosen) choose(undefined); };
     stage.addEventListener('keydown', drop);
@@ -158,7 +165,7 @@ export const bazaarView: View = {
         const under = m.type === 'pointerup' ? document.elementsFromPoint(m.clientX, m.clientY) : [];
         const at = under.map((u) => u.closest<HTMLElement>('.guest, .below, .opposite')).find((u) => u);
         const g = now().guests.find((q) => at?.dataset.id === String(q.id));
-        if (g && suits(now(), kind, g)) give(kind, g.id);
+        if (g && suits(now(), kind, g)) offer(kind, g);
         else if (at === over && now().over?.asks === false) act('across', { what: kind });
         else if (at?.classList.contains('below') && now().past.home !== undefined) onBelow();
         else choose(undefined);
@@ -216,7 +223,9 @@ export const bazaarView: View = {
       mark(el, 'yours', !!g.yours);
       const going = g.till - s.n <= 4;
       mark(el, 'going', going);
-      put(el, 'aria-label', `${g.name}, from ${ROAD_SAY[g.road]}, brings ${brings(g)}, wants ${sayWish(g)}${g.yours ? ', and will deal with nobody but you' : ''}${open ? ', and would take this' : ''}${going ? ', about to go' : ''}`);
+      const over = spills(s, g);
+      mark(el, 'spills', over !== undefined);
+      put(el, 'aria-label', `${g.name}, from ${ROAD_SAY[g.road]}, brings ${brings(g)}, wants ${sayWish(g)}${g.yours ? ', and will deal with nobody but you' : ''}${over ? `. There is no room for ${GOODS[over].say}` : ''}${open ? ', and would take this' : ''}${going ? ', about to go' : ''}`);
       put(el, 'aria-pressed', String(chosen?.what === 'guest' && chosen.id === g.id));
       return el;
     }
@@ -285,9 +294,31 @@ export const bazaarView: View = {
       mark(el, 'open', !!g && suits(s, t.kind, g));
       mark(el, 'chosen', me);
       mark(el, 'dud', t.kind === s.dud);
+      mark(el, 'mine', !!t.mine);
       put(el, 'aria-pressed', String(me));
-      put(el, 'aria-label', `${capital(GOODS[t.kind].say)}. ${about(s, t.kind)}${g && suits(s, t.kind, g) ? ` ${g.name} would take it.` : ''}`);
+      put(el, 'aria-label', `${capital(GOODS[t.kind].say)}. ${t.mine ? 'Your habits keep off it. ' : ''}${about(s, t.kind)}${g && suits(s, t.kind, g) ? ` ${g.name} would take it.` : ''}`);
       return el;
+    }
+
+    /** For how long the nail will hold, as far as one can tell. */
+    const hangs = (s: Bazaar) => { const left = s.nail!.till - s.voice.company; return left > 1500 ? 'The nail looks as if it would hold for a good while.' : left > 480 ? 'The nail has begun to bend.' : 'The nail will not hold for much longer.'; };
+    /** Those who sit beside the table, and what the next round would take. */
+    function sitting(s: Bazaar, sale: Sale, ennui: number): (Node | string)[] {
+      const n = costs(sale);
+      const row = h('div', { class: 'rivals' }, ...sale.rivals.map((r) => {
+        const up = r.last <= sale.round;
+        const el = html(h('div', { class: `rival${up ? ' up' : ''}` }), person(r.id, r.road, true));
+        el.append(h('span', {}, h('b', {}, `${r.name} `), up ? 'has got up, and has gone.' : sayRival(sale, r)));
+        return el;
+      }));
+      const lies = html(h('span', { class: 'lot' }), lot(sale.lot));
+      return [
+        h('div', { class: 'ware' }, lies, h('p', {}, h('b', {}, `${capital(LOTS[sale.lot].say)}. `), LOTS[sale.lot].then, sale.round === 0 && s.nail ? ` There is one nail over the table, and ${LOTS[s.nail.lot].say} on it.` : '')), row,
+        h('p', { class: 'dim' }, sale.round === 0 ? 'It goes to whoever gets up last. What has been sat through is gone, whoever that is.' : `${sayYou(s, sale)} That was ${sale.paid} ennui so far.`),
+        h('div', { class: 'chips' },
+          h('button', { class: 'chip on', 'aria-disabled': String(ennui < n), onclick: () => { if (ennui < n) return host.hinder(`To go on sitting there takes ${n} ennui, and there is less than that.`); host.deed('stay', { long: 'round' }); if (!now().sale) chosen = undefined; update(host.life()); } }, ennui < n ? `You are not bored enough (${n} ennui)` : `${sale.round === 0 ? 'Sit down' : 'Sit on'} (${n} ennui)`),
+          sale.round === 0 ? chip('Leave it to them', false, () => choose(undefined)) : chip('Get up', false, () => act('stay', { long: 'up' }))),
+      ];
     }
 
     const chip = (text: string, on: boolean, go: () => void, off = false) => h('button', { class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), disabled: off, onclick: go }, text);
@@ -296,12 +327,15 @@ export const bazaarView: View = {
       const c = chosen;
       if (c?.what === 'thing') return [h('p', {}, h('b', {}, `${capital(GOODS[c.id as Kind].say)}. `), about(s, c.id as Kind), ' ', host.habits(c.id as Kind, GOODS[c.id as Kind].say) ?? ''),
         // Whoever only wants it out of their hand finds that first.
-        h('div', { class: 'ways' }, chip('Put it back', false, () => choose(undefined)), ...(s.past.drop !== undefined ? [chip('Leave it on the road', false, () => act('drop', { what: c.id }))] : []))];
+        h('div', { class: 'ways' }, chip('Put it back', false, () => choose(undefined)), ...(s.past.hold !== undefined ? [s.table.some((t) => t?.kind === c.id && t.mine) ? chip('Let your habits have it', false, () => act('loose', { what: c.id })) : chip('Keep it from your habits', false, () => act('hold', { what: c.id }))] : []), ...(s.past.drop !== undefined ? [chip('Leave it on the road', false, () => act('drop', { what: c.id }))] : []))];
       if (c?.what === 'guest') {
         const g = s.guests.find((x) => x.id === c.id)!;
+        const over = spills(s, g);
+        const room = over ? ` There is room for ${GOODS[g.has as Kind].say}, and none for ${GOODS[over].say}: that would fall off the end of the table.` : '';
+        if (c.give && over) return [h('p', {}, h('b', {}, `${g.name} `), `puts down two things for ${GOODS[c.give].say}.${room}`), h('div', { class: 'ways' }, chip('Make room first', false, () => choose(undefined)), chip('Give it all the same', true, () => give(c.give!, g.id)))];
         const from = c.not ? ` They look at ${GOODS[c.not].say} and shake their head.${c.not === s.dud ? ' Not this season.' : ''}`
           : g.yours ? ' Anything on the table will do for that. What comes of it is another matter.' : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
-        return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWish(g)}${g.want in GOODS ? ' and nothing else' : ''}.${from}`),
+        return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWish(g)}${g.want in GOODS ? ' and nothing else' : ''}.${from}${room}`),
           (s.past.waved !== undefined || s.guests.length === 3) && chip('Wave them on', false, () => act('wave', { who: `g${g.id}` }))].filter((x) => x !== false);
       }
       if (c?.what === 'sitter') {
@@ -312,6 +346,8 @@ export const bazaarView: View = {
         return [h('p', {}, tales[kind]!.say[way]!({ ...d, who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
           complete(s, x) ? h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, 'Give them all of it') : ''];
       }
+      if (c?.what === 'sale' && s.sale) return sitting(s, s.sale, host.life().ennui);
+      if (c?.what === 'nail' && s.nail) return [h('p', {}, h('b', {}, `${capital(LOTS[s.nail.lot].say)}. `), `${LOTS[s.nail.lot].then} ${hangs(s)}`), chip('Leave it there', false, () => choose(undefined))];
       if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);
       if (c?.what === 'over' && s.over) return [h('p', {}, h('b', {}, 'Across the road. '), `The card says: ${sayCard(s.over.card)}. They have ${LEFT[s.over.left]}.${choice(s).length > 0 ? ' Another card begins with none.' : ''}`),
         ...(choice(s).length > 0 ? [h('div', { class: 'chips' }, ...choice(s).map((x) => chip(capital(sayCard(x)), false, () => act('pin', { card: cardKey(x) }))), chip('Leave it up', false, () => choose(undefined)))] : [])];
@@ -329,6 +365,7 @@ export const bazaarView: View = {
           h('div', { class: 'chips' }, ...all.map((d) => chip(`${d.name}, for ${GOODS[d.owes as Kind].say}`, false, () => act('remind', { who: `d${d.id}` }))), chip('Put it away', false, () => choose(undefined)))];
       }
       return [h('div', { class: 'chips' },
+        s.nail !== null && chip(`Over the table: ${LOTS[s.nail.lot].say.replace(/^an? /, '')}`, false, () => choose({ what: 'nail' })),
         s.past.book !== undefined && chip(`The book: ${debtors(s).length || 'nobody'}`, false, () => choose({ what: 'book' })),
         s.past.voice !== undefined && chip(s.cries > 0 ? `${s.how === 'bring' ? 'Asking for' : 'Offering'}: ${QUALITY_IS[s.cry as Quality]}` : 'Call out', false, () => choose({ what: 'cry' })),
         s.past.post !== undefined && chip(s.post === '' ? 'The post' : `Post: ${ROAD_SAY[s.post]}`, false, () => choose({ what: 'turn' })),
@@ -348,6 +385,7 @@ export const bazaarView: View = {
       const s = state(life);
       if (chosen?.what === 'thing' && !s.table.some((t) => t?.kind === (chosen as { id: string }).id)) chosen = undefined;
       if (chosen?.what === 'guest' && !s.guests.some((g) => g.id === (chosen as { id: number }).id)) chosen = undefined;
+      if ((chosen?.what === 'sale' && !s.sale) || (chosen?.what === 'nail' && !s.nail)) chosen = undefined;
       if (chosen?.what === 'sitter' && !s.sitters.some((g) => g.id === (chosen as { id: number }).id)) chosen = undefined;
       const light = host.world('light', 700);
       const game = stage.closest<HTMLElement>('#game')!;
@@ -373,14 +411,21 @@ export const bazaarView: View = {
       fill(cloth, Array.from({ length: PLACES }, (_, i) => thing(s, i)));
       // What happened while nobody looked is the Chronicle's to tell.
       if (life.now - life.here < 60) fresh.forEach((d, i) => show(d, ...at[i]!));
-      const crowd = `${Math.floor(s.word / 90)}|${s.waits !== ''}`;
+      stools.hidden = !s.sale;
+      const seats3 = s.sale ? JSON.stringify([s.sale.lot, s.sale.round, s.sale.rivals.map((r) => r.id)]) : '';
+      if (stools.dataset.is !== seats3) {
+        stools.dataset.is = seats3;
+        stools.innerHTML = s.sale ? lot(s.sale.lot) : '';
+        if (s.sale) stools.append(h('span', {}, s.sale.round > 0 ? `You are sitting there for ${LOTS[s.sale.lot].say}` : `Three stools. ${capital(LOTS[s.sale.lot].say)}, for whoever gets up last`));
+      }
+      const crowd = `${Math.floor(s.word / 90)}|${s.waits !== ''}|${s.nail?.lot}`;
       if (far.dataset.is !== crowd) {
         far.dataset.is = crowd;
         far.replaceChildren(...Array.from({ length: Math.floor(s.word / 90) }, (_, i) => {
           const dot = h('i');
           dot.style.left = `${8 + ((i * 37) % 84)}%`;
           return dot;
-        }), ...(s.waits !== '' ? [h('b')] : []));
+        }), ...(s.waits !== '' ? [h('b')] : []), ...(s.nail ? [html(h('span', { class: 'nail' }), lot(s.nail.lot))] : []));
       }
       const o = s.over && s.over.told !== 'gone' ? s.over : undefined;
       over.hidden = !o;
@@ -417,7 +462,7 @@ export const bazaarView: View = {
       if (below.dataset.is !== down) {
         const had = below.contains(focus);
         below.dataset.is = down;
-        const b = h('button', { onclick: onBelow, disabled: chosen?.what !== 'thing' && !(s.under && s.table.includes(null)) });
+        const b = h('button', { onclick: onBelow, 'aria-disabled': String(chosen?.what !== 'thing' && !(s.under && s.table.includes(null))) });
         b.innerHTML = s.under ? icon(s.under.kind) : '';
         b.append(h('span', {}, chosen?.what === 'thing' ? (s.under ? 'swap with what is under the table' : 'put it under the table') : s.under ? `under the table: ${GOODS[s.under.kind].say}` : 'nothing under the table'));
         below.replaceChildren(b);
@@ -425,14 +470,14 @@ export const bazaarView: View = {
       }
       for (const [key, el] of kept) if (!el.isConnected) kept.delete(key);
       const open = chosen?.what === 'known';
-      const print = open ? `${s.known}` : '';
+      const print = open ? `${s.known}|${s.nail?.lot}` : '';
       if (book.dataset.is !== print || book.hidden === open) {
         book.dataset.is = print;
         book.hidden = !open;
         const had = book.contains(focus);
         book.replaceChildren(...(open ? [h('div', { class: 'top' }, h('h2', {}, 'What comes of what'), chip('Put it away', false, () => { choose(undefined); say.querySelector('button')?.focus(); })),
           h('ul', { class: 'known' }, ...s.known.map((k) => {
-            const [back, want] = GOODS[k].then!;
+            const [back, want] = comesOf(k, lotOf(s))!;
             const li = h('li', { 'aria-label': `Whoever is given ${GOODS[k].say} comes back with ${GOODS[back].say}, and wants ${sayWant(want as Want)}` });
             li.innerHTML = `${icon(k)}<i>→</i>${icon(back)}`;
             li.append(h('small', {}, `and wants ${want === 'holds' ? sayWant(want) : short(want as Want)}`));
@@ -440,15 +485,15 @@ export const bazaarView: View = {
           }))] : []));
         if (open && (had || say.contains(focus))) book.querySelector('button')?.focus();
       }
-      const what = JSON.stringify([chosen, s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
+      const what = JSON.stringify([chosen, s.sale && [s.sale.round, s.sale.lot, life.ennui < costs(s.sale)], s.nail && hangs(s), s.nail?.lot, s.past.hold, chosen?.what === 'thing' && s.table.map((t) => t?.mine), chosen?.what === 'guest' && s.guests.some((g) => g.id === (chosen as { id: number }).id && spills(s, g)), s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
         chosen?.what === 'sitter' && complete(s, s.sitters.find((x) => x.id === (chosen as { id: number }).id)!)]);
       if (what !== said) {
         said = what;
         const at = [...say.querySelectorAll('button')].indexOf(focus as HTMLButtonElement);
         say.replaceChildren(...saying(s));
         // What is said of somebody has its one button beside it, and what offers many choices comes up over the table.
-        mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || (chosen?.what === 'over' && choice(s).length === 0));
-        mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || chosen?.what === 'nap' || chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
+        mark(say, 'beside', chosen?.what === 'thing' || chosen?.what === 'guest' || chosen?.what === 'sitter' || chosen?.what === 'nail' || (chosen?.what === 'over' && choice(s).length === 0));
+        mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || chosen?.what === 'nap' || chosen?.what === 'sale' || chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
         if (at >= 0 && !open) say.querySelectorAll('button')[at]?.focus();
       }
       fit();

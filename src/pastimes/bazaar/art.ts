@@ -1,4 +1,5 @@
 import type { Kind, Road } from './goods.ts';
+import type { Lot } from './sale.ts';
 
 /** Cut paper in eight colours. Everything on the table stands in a box 48 by 48. */
 const C = {
@@ -46,6 +47,18 @@ export const ICON: Record<Kind, readonly Shape[]> = {
   mud: [['sky', 'M14 12h20c6 6 5 10 5 20 0 8-3 11-8 11H17c-5 0-8-3-8-11 0-10-1-14 5-20z'], ['brown', 'M9 26c8 3 12-2 18 0s8 2 12 0v6c0 8-3 11-8 11H17c-5 0-8-3-8-11zM14 5h20v7H14z'], ['~ink', 'M13 37c5-3 7 2 11-1s6-3 11 1']],
   smell: [['olive', 'M6 38c8-7 24-7 32-1l6-5v12l-6-4c-8 5-24 5-32-2z'], ['~olive', 'M14 28c-5-5 5-8 0-14M24 26c-5-6 5-10 0-17M34 28c-5-5 5-8 0-14'], ['ink', 'M12 36l3 3M15 36l-3 3']],
 };
+
+/** What hangs over the table, on its nail. */
+export const LOT: Record<Lot, readonly Shape[]> = {
+  ladder: [['brown', 'M13 4h5v40h-5zM30 4h5v40h-5z'], ['gold', 'M13 9h22v4H13zM13 24h22v4H13zM13 38h22v4H13z']],
+  clock: [['brown', disc(24, 24, 19)], ['cream', disc(24, 24, 15)], ['~ink', 'M24 24V13M24 24l-8 4'], ['~red', 'M14 14a14 14 0 0 1 10-4M14 14l5-1M14 14l1-5']],
+  cover: [['sky', 'M8 38V24C8 2 40 2 40 24v14z'], ['cream', 'M14 32V22c0-7 4-10 8-11-3 5-4 9-4 21z'], ['brown', 'M5 38h38v5H5zM21 3h6v5h-6z']],
+  barrow: [['red', 'M6 14h32l-6 18H16z'], ['~brown', 'M30 30l15-6M20 32l-4 9M32 32l4 9'], ['ink', disc(12, 37, 7)], ['cream', disc(12, 37, 2.5)]],
+  parrot: [['teal', 'M18 8c12-6 20 4 17 16-2 9-7 13-11 20-6-9-10-24-6-36z'], ['red', 'M18 8c4-4 11-4 14 1 1 5-4 8-10 7z'], ['gold', 'M18 9c-6 0-8 5-6 10 3-2 6-4 8-5zM27 22c6 2 6 10 0 14z'], ['ink', disc(24, 10, 1.7)]],
+  list: [['cream', 'M11 4h26v40H11z'], ['~ink', 'M16 12h16M16 19h16M16 26h9M16 33h16'], ['red', 'M28 23h5v5h-5z']],
+  hat: [['ink', 'M14 10h20l3 22H11z'], ['ink', 'M3 31h42v6H3z'], ['rose', 'M12 25h24l1 6H11z'], ['cream', disc(20, 17, 2) + disc(29, 17, 2)]],
+};
+export const lot = (what: Lot): string => `<svg viewBox="0 0 48 48" aria-hidden="true">${draw(LOT[what])}</svg>`;
 
 /** Somebody stands in a box 100 by 120. Which hat says which road. */
 export const HAT: Record<Road, readonly Shape[]> = {

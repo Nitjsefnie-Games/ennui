@@ -73,7 +73,7 @@ export const turned = (s: Bazaar, out: Kind | '', into: Kind | ''): TaleData => 
 });
 /** Whoever had come for the player has gone. */
 export const unheard = (s: Bazaar, g: Guest): TaleData => {
-  const by = s.table.find((t) => t && s.known.includes(t.kind) && leads(t.kind, g.yours!));
+  const by = s.table.find((t) => t && s.known.includes(t.kind) && leads(t.kind, g.yours!, s.nail?.lot));
   return { ...around(s), ...yes({ by: by && GOODS[by.kind].say, has: g.has !== '' && GOODS[g.has].say }) };
 };
 /** They are back with what they were given something for. `sitter` has been waiting for the present. */

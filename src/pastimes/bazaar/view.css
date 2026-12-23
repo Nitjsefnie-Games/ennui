@@ -76,6 +76,22 @@
 [data-pastime='bazaar'] .gifts button { width: 52px; height: 46px; min-height: 44px; padding: 2px; background: #a8301f; border: 2px dashed #fff4da; border-radius: 4px; }
 [data-pastime='bazaar'] .gifts svg { width: 38px; height: 38px; }
 
+/* Three stools, and what stands before them. What was won hangs over the table. */
+[data-pastime='bazaar'] .stage button.stools { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 14px 0; min-height: 44px; padding: 2px 10px; background: #fff4da; color: #2c1b3d; border: 2px solid #2c1b3d; border-radius: 4px; font-size: 0.88rem; line-height: 1.2; }
+[data-pastime='bazaar'] .stage button.stools[hidden] { display: none; }
+[data-pastime='bazaar'] .stools svg { flex: none; width: 30px; height: 30px; }
+[data-pastime='bazaar'] .far .nail { position: absolute; left: 50%; top: 0; width: 40px; height: 100%; max-height: 48px; translate: -50% 0; transform-origin: 50% 0; animation: hang 3.4s ease-in-out infinite alternate; }
+[data-pastime='bazaar'] .nail svg { width: 100%; height: 100%; }
+@keyframes hang { from { rotate: -4deg; } to { rotate: 4deg; } }
+[data-pastime='bazaar'] .ware { display: flex; align-items: center; gap: 10px; max-width: 40rem; margin: 0 auto 6px; }
+[data-pastime='bazaar'] .say .ware p { margin: 0; text-align: left; }
+[data-pastime='bazaar'] .ware .lot { flex: none; width: 56px; height: 56px; }
+[data-pastime='bazaar'] .rivals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 40rem; margin: 0 auto 8px; }
+[data-pastime='bazaar'] .rival { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 8.4rem; }
+[data-pastime='bazaar'] .rival svg { width: 70px; height: 78px; border-bottom: 5px solid #8a5230; transition: translate 0.6s, opacity 0.6s; }
+[data-pastime='bazaar'] .rival.up svg { translate: 26px -6px; opacity: 0.25; }
+[data-pastime='bazaar'] .rival.up span { opacity: 0.8; }
+
 /* The other side of the road: smaller, because it is further, and otherwise the same. */
 [data-pastime='bazaar'] .opposite { flex: none; display: flex; justify-content: center; gap: 6px; padding: 3px 8px 2px; }
 [data-pastime='bazaar'] .opposite .card { position: relative; min-width: 128px; min-height: 46px; height: 46px; padding: 0 10px 5px; display: flex; align-items: center; justify-content: center; gap: 3px; color: #2c1b3d; background: linear-gradient(#cfe8dc, #cfe8dc) 50% 2px / calc(100% - 14px) 34px no-repeat, linear-gradient(#a8301f, #c93f2e); border: 0; border-bottom: 4px dashed #f2ab27; border-radius: 2px 2px 0 0; }
@@ -105,6 +121,8 @@
 /* What they carry stands beside them, never before their face nor behind what they say. */
 [data-pastime='bazaar'] .has { align-self: end; width: 100%; max-height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
 [data-pastime='bazaar'] .has svg { flex: 0 1 46px; min-height: 0; width: min(46px, 100%); filter: drop-shadow(0 0 1px #fff4da) drop-shadow(0 0 1px #fff4da) drop-shadow(0 1px 1px rgb(44 27 61 / 0.5)); }
+/* There would be no room for the second thing. */
+[data-pastime='bazaar'] .spills .has svg:last-child { opacity: 0.55; rotate: 24deg; translate: 0 5px; }
 [data-pastime='bazaar'] .name { grid-column: 1 / -1; font-size: 0.76rem; line-height: 18px; height: 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-pastime='bazaar'] .again .name::before { content: '↩ '; }
 [data-pastime='bazaar'] .guest.yours { outline: 2px solid var(--paper); outline-offset: 1px; background: rgb(255 250 240 / 0.28); }
@@ -133,6 +151,8 @@
 [data-pastime='bazaar'] .thing span { font-size: 0.78rem; line-height: 17px; white-space: nowrap; }
 [data-pastime='bazaar'] .thing.chosen { background: #f2ab27; color: #2c1b3d; }
 [data-pastime='bazaar'] .thing.open { border-color: #ffd36b; background: rgb(255 211 107 / 0.3); }
+[data-pastime='bazaar'] .thing.mine { position: relative; }
+[data-pastime='bazaar'] .thing.mine::after { content: 'yours'; position: absolute; z-index: 4; top: 1px; left: 50%; translate: -50% 0; padding: 0 6px; background: #fff4da; color: #2c1b3d; border: 1.500px solid #2c1b3d; border-radius: 3px; font-size: 0.74rem; line-height: 1.15; }
 [data-pastime='bazaar'] .thing.dud svg { filter: grayscale(0.85) opacity(0.75); }
 
 [data-pastime='bazaar'] .below { flex: none; margin: 0 14px; background: linear-gradient(#5c2b22, #44202a); color: #f6dcc0; border-radius: 0 0 4px 4px; }

@@ -21,6 +21,21 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   begin: { say: [() => 'Past the post there is a road, and beside the road a table with a button on it. The table has been here longer than the road. It seems to be yours.'] },
 
   // What comes of things.
+  'came-by-ladder': { many: 'people who left out a step', say: [
+    (d) => `You gave ${d.who} ${d.gave}. They have left something out in between, and are back with ${d.has}.`,
+    (d) => `${d.who} is back with ${d.has} already. What usually comes between ${d.gave} and that they have stepped over.`,
+    (d) => `It ought to have taken ${d.who} two journeys to get from ${d.gave} to ${d.has}. They say that they had not looked down.`,
+    (d) => `${cap(d.gave)} has become ${d.has}, for ${d.who}, and nobody can say when. The ladder over the table creaks a little.`,
+    (d) => `${d.who} has ${d.has}. “From ${d.gave}?” somebody asks. “More or less,” says ${d.who}. “Less.”`,
+  ] },
+  'came-by-clock': { many: 'people who came back the wrong way round', say: [
+    (d) => `${d.who} was given ${d.gave}, and has come back with ${d.has}, and with the feeling of having forgotten something.`,
+    (d) => `${cap(d.gave)} has gone back to being ${d.has}. ${d.who} says that it did so quite willingly.`,
+    (d) => `${d.who} is back before they had properly left. Where ${d.gave} was there is ${d.has}.`,
+    (d) => `“This was ${d.gave},” says ${d.who}, and holds up ${d.has}, “or it is going to be.”`,
+    (d) => `${d.who} has undone ${d.gave}. What is left when one does that is ${d.has}.`,
+  ] },
+  hold: { say: [() => 'Your habits take whatever they can reach, and wave it about a little, so that you can see. It occurs to you that you could simply put a hand on something. They have never gone near your hands.'] },
   'came-button': { many: 'buttons that led to thread', say: [(d) => `${d.who} is back. The button is on. There was thread left over, and nobody to be warm for.`] },
   'came-button-again': { say: [(d) => `The button went on another coat. ${d.who} has the rest of the thread, and is getting to be known for it.`] },
   'came-thread': { many: 'people with nothing left to mend', say: [(d) => `${d.who} has mended everything they own, and then some things they do not. The needle is going spare.`] },
@@ -330,7 +345,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `${d.who} has come all the way back to show you ${d.back}. Your habits have looked at it as well, politely. You are to have ${d.gift}.`,
     (d) => `${d.who} has ${d.back}, and it is better than they had thought, and they had thought about it the whole way. They put ${d.gift} down in front of you and were gone before you could say anything.`,
     (d) => `“Look,” says ${d.who}. It is ${d.back}. Everybody looks. And now you have ${d.gift}, and nobody saw them put it there.`,
-    has('sitter', (d) => `${d.who} is back with ${d.back}, and has left ${d.gift} here for it. ${d.sitter} has suddenly sat up very straight.`),
+    has('sitter', (d) => `${d.who} is back to show you ${d.back}, and is taking ${it(d.back)} home. What they have left on the table is ${d.gift}. ${d.sitter} has suddenly sat up very straight.`),
     has('alive', (d) => `${d.who} is back, and has ${d.back} with them, which would like to stay. They would not. They have left you ${d.gift}, and are leading it home.`),
     ...serial(
       (d) => `${d.who} has shown ${d.back} to everyone as far as the bend, and has said that it was you. You have ${d.gift} for that, and a reputation.`,
