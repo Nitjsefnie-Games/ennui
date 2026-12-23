@@ -7,6 +7,7 @@ import { possible, variants } from '../core/vary.ts';
 import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
+import { inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
@@ -379,7 +380,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         else if (many && !thing && allWeighed(book)) arrange(book);
       },
     },
-    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) && h('small', { class: 'lost' }, sayLost(game, life, habit)), line)),
+    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
+      : inVain(life, habit) && h('small', { class: 'lost' }, `It has been called ${habit.heard} times and has never done anything. ${sayHurdle(game, session, habit)}`), line)),
     athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
     more,
     h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
@@ -453,7 +455,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     return hands;
   }
   const [standOut, folds] = [h('section', { class: 'standing-out', 'aria-label': 'What stands out' }), h('div', { class: 'folded-up' })];
-  const asks = (x: Habit) => astray.includes(x) || sad.includes(x) || !!childOf(life, x);
+  const asks = (x: Habit) => astray.includes(x) || inVain(life, x) || sad.includes(x) || !!childOf(life, x);
   const doors = new Map(places.map(({ p }) => {
     const say = h('span', {});
     // While nothing is known of any of them, those of the page that somebody comes from are what they are looking for.
@@ -470,7 +472,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     names.set(x.id, { el, say });
     return el;
   };
-  const wants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
+  const wants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : inVain(life, x) ? `It has been called ${x.heard} times and has never done anything. ` : sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
   /** Puts the few where they are seen at once, and folds up the others by place. Nothing moves while somebody reads one of them. */
   function arrange(now?: Book) {
     const next = theFew(session, now, asks);

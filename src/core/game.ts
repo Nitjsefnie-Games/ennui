@@ -261,11 +261,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
               if (by) [h, card] = [by.id, by.ifs.length + by.dos.findIndex(isLeave) + 1];
             }
           }
-          const tale = { at: life.now, p: id, kind, d, w, h, card };
+          const { story } = life;
+          const like = tales[kind];
+          // One telling after the other, so that nobody hears the same one again while there is another, and not from the same one each time.
+          const tale: Tale = { at: life.now, p: id, kind, d, way: (story.counts[name] ?? 0) + (story.from + kind.length) % 7, w, h, card };
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
           witness?.tale(tale);
           if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
-          untold.push(record(life, tale, tales[kind]?.bad, name, !witness));
+          untold.push(record(life, tale, like?.bad, name, !witness, like?.many ? like.say.length : Infinity));
         },
         first: meet,
         spend: (n: number) => { life.ennui = Math.max(0, life.ennui - n); },

@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
+import { cardsHeld, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, tedium, titleOf, weary } from '../core/habits.ts';
 import { isDone, isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -18,6 +18,7 @@ import { h } from './dom.ts';
 import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { family } from './family.ts';
 import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts';
+import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
@@ -45,7 +46,7 @@ const picture = h('p', { class: 'unseen', id: 'picture' });
 const voice = h('div', { class: 'voice', role: 'log', 'aria-live': 'polite', 'aria-label': 'What happens' });
 const bar = h('div', { class: 'bar', role: 'group', 'aria-label': 'What you can do' });
 const tabs = h('nav', { class: 'tabs', 'aria-label': 'Pastimes' });
-const mood = h('span', { class: 'mood' }, '', h('small', { class: 'gain', hidden: true }));
+const mood = h('button', { class: 'mood', 'aria-haspopup': 'dialog', onclick: () => showEnnui() }, '', h('small', { class: 'gain', hidden: true }));
 const habitsButton = h('button', { onclick: () => { foldUp(); showHabits(); } }, 'Habits');
 const top = h('header', {}, tabs, mood,
   habitsButton,
@@ -248,7 +249,8 @@ function refresh() {
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
-  mood.firstChild!.textContent = life.ennui > 0 || life.habits.length > 0 ? `Ennui ${life.ennui}` : '';
+  mood.firstChild!.textContent = `Ennui ${life.ennui}`;
+  mood.hidden = life.ennui === 0 && life.habits.length === 0;
   habitsButton.hidden = life.habits.length === 0;
   habitsButton.classList.toggle('fresh', fresh);
   habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
@@ -324,8 +326,43 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   });
   if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay', () => showHabits());
   if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${titleOf(game.pastimes, c.draft, life)}”`).join(', '), () => showHabits());
+  // One that has only ever been called says so where it is meant to work, until somebody has asked it why.
+  for (const x of life.habits) if (placeOf(x) === shown && inVain(life, x) && !heardOut.has(`${x.id} ${x.made}`))
+    all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: `called ${x.heard} times, and it has never done anything`, go: () => showHurdle(x) });
   if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
+}
+
+/** Habits that have said, as they are written now, that they do nothing. */
+const heardOut = new Set<string>();
+function showHurdle(x: Habit) {
+  heardOut.add(`${x.id} ${x.made}`);
+  const { life } = session;
+  open('Called in vain', h('div', {},
+    h('p', {}, `“${nameIn(game, life, x)}” has been called ${x.heard} times, came every time, and has never done anything.`),
+    cards(game, life, x, hurdle(x) || -1),
+    h('p', {}, sayHurdle(game, session, x)),
+    h('div', { class: 'row' },
+      h('button', { class: 'main', onclick: () => edit(x, hurdle(x) || -1, () => sheet.close()) }, 'Rewrite it'),
+      h('button', { onclick: () => { session.send({ do: 'rest', id: x.id, on: false }); sheet.close(); } }, 'Let it rest'),
+      h('button', { onclick: () => sheet.close() }, 'Leave it as it is'))));
+}
+
+/** Where ennui comes from and where it goes, for whoever touches the number. */
+function showEnnui() {
+  session.catchUp();
+  const { life } = session;
+  const often = Object.entries(life.tired).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id]) => {
+    const [p = '', key = ''] = id.split('.');
+    const deed = game.pastimes.get(p)?.deeds[key];
+    const n = weary(life, id);
+    return deed ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time.`)] : [];
+  });
+  open('Ennui', h('div', {},
+    h('p', {}, 'It comes of doing something by hand that you have done before. The first time there is none in it, and the oftener, the more.'),
+    h('p', {}, 'What a habit does bores nobody. Nor does being away.'),
+    often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
+    h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it.')));
 }
 
 /** When a hand last did it. */
