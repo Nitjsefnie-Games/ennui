@@ -514,7 +514,9 @@ const sayHere = (tale: Tale, met?: Set<string>): string =>
 /** What has been told after this. */
 function since(tale: Tale | undefined): Tale[] {
   const { lately } = session.life;
-  return lately.slice(tale ? lately.findIndex((t) => t.at === tale.at && t.kind === tale.kind) + 1 : 0);
+  // Of two of a kind in one moment it is the very one that was said.
+  const at = tale ? lately.lastIndexOf(tale) : -1;
+  return lately.slice(at >= 0 || !tale ? at + 1 : lately.findIndex((t) => t.at === tale.at && t.kind === tale.kind) + 1);
 }
 
 function speak() {
