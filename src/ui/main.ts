@@ -19,7 +19,7 @@ import { h } from './dom.ts';
 import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, why } from './habits.ts';
 import { family } from './family.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
-import { hurdle, inVain, sayHurdle } from './invain.ts';
+import { hurdle, inVain, sayHurdle, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { called, Nothing } from './nothing.ts';
@@ -895,14 +895,19 @@ let explained: Life | undefined;
 const numbers = () => ((session.said.scale ?? 0) < TAUGHT || (!!explained && explained === session.left)) && scale();
 /** Some words that lead to a place. */
 const wayTo = (p: string, say: string) => h('button', { class: 'who-did', onclick: () => { sheet.close(); show(p); refresh(); } }, say);
+/** The place of which it is said how it stands there: where the evening was spent, unless the morning begins with that place already. */
+function toldOf(night: Story): string | undefined {
+  const { news, became } = whatLeads(night);
+  return [...news, ...became].some((x) => x.p === session.stayedAt) ? undefined : session.stayedAt;
+}
 /** What of these sentences about a place has not been said already with how it stands there. */
 function notSaid(p: string, say: string): string {
-  const now = (p === session.stayedAt && pages[p]?.now?.(session.life)) || '';
+  const now = (p === toldOf(session.night()!) && pages[p]?.now?.(session.life)) || '';
   return say.split(/(?<=\.) /).filter((x) => !now.includes(x)).join(' ');
 }
 /** How it stands now in the place where somebody spent the evening before this night, and whether they were told the same the morning before. */
 function howItStands(night: Story): { el: HTMLElement; again: boolean } | undefined {
-  const { life, stayedAt: p = '' } = session;
+  const [{ life }, p] = [session, toldOf(night) ?? ''];
   const say = life.pastimes[p] && pages[p]?.now?.(life);
   return say ? { el: h('p', { class: 'stands' }, placed(p), say), again: session.stands(night.to, say, before(life, night)?.to) } : undefined;
 }
@@ -915,21 +920,22 @@ function whatBecame(night: Story): { p: string; say: string }[] {
   const since = before(life, night)?.to ?? 0;
   return left ? opened(life).flatMap((p) => { const say = left.pastimes[p] && pages[p]?.became?.(left, life, since); return say ? [{ p, say }] : []; }) : [];
 }
+/** What the morning after a night begins with. */
+const whatLeads = (night: Story) => ({ news: forGood(game.pastimes, session.life, night, FEW), became: whatBecame(night).slice(0, FEW) });
 /** The name of a place before what is said of it, and the way there. */
 const placed = (p: string) => h('small', { class: 'of' }, wayTo(p, game.pastimes.get(p)!.name), ': ');
 
 /** `but` has been told already, and `more` is told with it. */
 function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], more: readonly (HTMLElement | false)[] = []): HTMLElement {
   const night = session.night();
-  // Time stands still while somebody reads this, so what they write over it is as old as the end of the night.
-  const held = (x: Habit) => (x.made < story.to ? x.calls.findLast((c) => c.card > 0 && c.at <= story.to)?.card : undefined);
+  const held = (x: Habit) => stoppedIn(x, story);
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
   const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true));
   const hands = mine ? ownHands(game, session) : undefined;
   /** What is there for the first time and stays comes before everything else, and then what came of something that a hand had paid for or promised. */
-  const [news, became] = story === night ? [forGood(game.pastimes, session.life, story, FEW), whatBecame(story).slice(0, FEW)] : [[], []];
+  const { news, became } = story === night ? whatLeads(story) : { news: [], became: [] };
   const isNews = ({ t }: { t: Tale }) => news.some((x) => x.p === t.p && x.kind === t.kind);
   /** And then what the player did before they left. */
   const did = !!hands || !!(mine && mine.deeds);
@@ -948,8 +954,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   }).slice(0, 4);
   // How every place went, also one of which there is no tale. It takes a moment to find out.
   const each = h('div', { class: 'each' });
-  // Where the morning has begun with a place already, it is not said once more how it stands there.
-  const stands = story === night && ![...news, ...became].some((x) => x.p === session.stayedAt) && howItStands(story);
+  const stands = story === night && howItStands(story);
   // Of the newest it is told in any case where there is no word of another, and first when nothing else is and nothing is new.
   const [silent, lead] = [!stands && ![...best, ...news, ...became].some((x) => x.p === newest) && !lines.some((x) => x.lead), lateFold('How it went here is not known yet.', 'lead')];
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = [];
@@ -979,7 +984,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   const page = h('div', {},
     // What belongs together is read in one go.
-    ...news.map((t, i) => (i > 0 && news[i - 1]!.p === t.p ? '' : h('article', { class: 'for-good' }, h('p', {}, placed(t.p), news.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' ')), t.h > 0 && told(t)))),
+    ...news.map((t, i) => (i > 0 && news[i - 1]!.p === t.p ? '' : h('article', { class: 'for-good' }, h('p', {}, placed(t.p), news.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' ')), ...news.slice(i).filter((x) => x.p === t.p && x.h > 0).map(told)))),
     ...became.map((x) => h('p', { class: 'became' }, placed(x.p), x.say)),
     mine && mine.deeds,
     hands?.el,

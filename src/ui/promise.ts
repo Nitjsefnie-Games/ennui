@@ -1,4 +1,4 @@
-import { changed, undoAll } from '../core/evening.ts';
+import { changed, lastNight, undoAll } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import type { Odds } from '../core/odds.ts';
 import { points, sayChangesShort } from './again.ts';
@@ -21,22 +21,28 @@ export function sayPromise(game: Game, n: number, { better, by, torn, changes }:
   return `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
 }
 
-/** The same, at the foot of the page of habits, in sight wherever somebody is on it. It is what the morning says that it was to be, so it is kept once it has been read here, and not before. Nothing where nothing was changed, or no night has been. */
+/** Tries all of it on a few nights as long as the last one, whatever short breaks came after that, and keeps what they say as the promise of the evening. */
+export function* tryAll(game: Game, session: Session): Generator<void, Odds> {
+  const [night, { habits }, eve] = [lastNight(session.life)!, session.life, tonight(game, session)];
+  const odds = yield* oddsBetween(game, night.to - night.from, { life: eve, habits: undoAll(habits, session.evening) }, { life: eve, habits });
+  session.promises(saidOfOdds(night.to, odds));
+  return odds;
+}
+
+/** The same, at the foot of the page of habits, in sight wherever somebody is on it. It is what the morning says that it was to be, so nothing is kept before it is read here. Nothing where nothing was changed, or no night has been. */
 export function ofTonight(game: Game, session: Session): HTMLElement | false {
-  const [night, { habits }, { evening }] = [session.night(), session.life, session];
-  const n = changed(habits, evening).length;
-  if (!night || n === 0) return false;
-  const eve = tonight(game, session);
+  const { evening } = session;
+  const n = changed(session.life.habits, evening).length;
+  if (!lastNight(session.life) || n === 0) return false;
   const all = h('p', {});
   const line = lateFold('You try what you have changed on a few nights.', 'promise', all);
-  const nights = oddsBetween(game, night.to - session.left!.now, { life: eve, habits: undoAll(habits, evening) }, { life: eve, habits });
+  const nights = tryAll(game, session);
   const frame = () => {
     if (!line.el.isConnected || session.evening !== evening) return;
     const until = performance.now() + BUDGET;
     while (performance.now() < until) {
       const next = nights.next();
       if (!next.done) continue;
-      session.promises(saidOfOdds(night.to, next.value));
       all.textContent = sayPromise(game, n, next.value);
       return line.tell(sayPromiseShort(n, next.value));
     }

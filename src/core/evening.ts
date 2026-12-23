@@ -9,7 +9,7 @@ export interface Touched {
   next?: number;
   /** The habit whose place it took, with one and the same press. */
   for?: number;
-  /** What the last absence had promised of it, tried on that before it was done. None where nobody had, or not of all that was done to it. */
+  /** What had been said to come of it before it was done. None where nobody had, or where it was changed more than once: of all of that together nobody has said anything. */
   said?: Said | null;
   /** Which change of that evening it was that was done to it last, counted from 1. Unknown in a save from before anybody counted. */
   no?: number;
@@ -26,13 +26,6 @@ export interface Said {
 }
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;
-
-/** One change after the other adds up, as long as each was tried, and in the same way. It is for the one thing only where both were for that. */
-export function sum(a: Said | null | undefined, b: Said | null | undefined): Said | null {
-  if (!a || !b || a.to !== b.to || !a.on !== !b.on) return null;
-  const on = a.on === 'torn' || b.on === 'torn' ? 'torn' : b.on;
-  return { by: a.by + b.by, to: b.to, ...(on && { on }), ...(a.p === b.p && b.p !== undefined && { p: b.p }), ...(a.p === b.p && a.key === b.key && b.key !== undefined && { key: b.key }) };
-}
 
 const isSame = (x: Habit, y: Habit) => x.when === y.when && x.ifs === y.ifs && x.dos === y.dos && x.on === y.on;
 
@@ -61,7 +54,7 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
   if (mover && both(before, now) !== both(after, old)) all[mover.id] = { next: nextOf(mover.id), ...(all[mover.id] ?? had(mover)) };
   if (come.length === 1 && gone.length === 1) all[come[0]!] = { ...all[come[0]!], for: gone[0]! };
   const no = 1 + Math.max(0, ...Object.values(evening).map((x) => x.no ?? 0));
-  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) all[id] = { ...x, no, said: evening[id] ? sum(evening[id].said, said) : said ?? null };
+  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) all[id] = { ...x, no, said: evening[id] ? null : said ?? null };
   return all;
 }
 
@@ -133,13 +126,17 @@ export function wasNight(life: Pick<Life, 'past'>): boolean {
   const last = all.at(-1);
   return !!last && isNight(last.to - last.from, all.slice(0, -1));
 }
+/** The last absence that was one, whatever short breaks came after it. */
+export function lastNight(life: Pick<Life, 'past'>): Story | undefined {
+  const all = absences(life);
+  return all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
+}
 /**
  * What is still known of an evening of which nobody took any note, by when habits were written: which are new, or not as they were at the last departure. None
  * where there has been no night: nobody knows any more which of them are of today.
  */
 export function lastEvening(life: Life, left: Life | undefined): Evening | undefined {
-  const all = absences(life);
-  const night = all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
+  const night = lastNight(life);
   return night && Object.fromEntries(life.habits.filter((x) => x.made >= night.to).map((x): [number, Touched] => {
     const old = left?.habits.find((y) => y.id === x.id && y.made < night.to);
     return [x.id, old ? { was: { name: old.name, on: old.on, when: old.when, ifs: old.ifs, dos: old.dos } } : {}];

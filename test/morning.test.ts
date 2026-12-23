@@ -4,15 +4,18 @@ import { again, gain, withDraft, type Night } from '../src/core/again.ts';
 import { changed, latest, touch, undo, undoAll, type Evening, type Said } from '../src/core/evening.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
+import type { Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { nightsOf } from '../src/ui/again.ts';
+import { nightsOf, points } from '../src/ui/again.ts';
 import { sayBriefly, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
 import { sayHolds } from '../src/ui/odds.ts';
+import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
+import { stoppedIn } from '../src/ui/invain.ts';
 import { Session } from '../src/ui/session.ts';
 import { costliest, costOf, foresee, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -190,12 +193,6 @@ test('what a night had promised of a change in the editor stands beside what cam
   const first = tries(session, { ...draftOf(h), ifs: [] });
   const evening = () => (JSON.parse(session.text()) as { evening: Evening }).evening[h.id]!;
   expect(evening().said).toMatchObject({ by: first, to: session.night()!.to });
-  // The next one adds to it, and says what it is for only where both are for the same.
-  const again = session.life.habits.find((x) => x.id === h.id)!;
-  const second = tries(session, { ...draftOf(again), ifs: h.ifs, dos: [...h.dos] });
-  expect(first + second).toBe(0);
-  expect(evening().said!.by).toBe(0);
-  tries(session, { ...draftOf(again), ifs: [] });
   // What is tried on two minutes is tried on no night.
   sleep(session, 120);
   const other = session.life.habits.find((x) => x.on && x.id !== h.id && x.ifs.length > 0)!;
@@ -207,16 +204,45 @@ test('what a night had promised of a change in the editor stands beside what cam
   expect(book.tried!.each.find((x) => x.id === h.id)!.said!.by).toBe(first);
 });
 
-test('a promise adds up over several changes, and is nothing once one of them was not tried, or on another night', () => {
+test('of a habit that is changed twice in an evening nobody has said what comes of both changes together', () => {
   const [a] = read(old, game.pastimes).life.habits as [Habit];
-  const had = { was: { name: '', on: true, when: a.when, ifs: a.ifs, dos: a.dos }, said: { by: 30, p: 'ember', key: 'light', to: 5 } };
-  const next = (said?: Said) => touch({ [a.id]: had }, [a], [{ ...a, on: false }], undefined, said)[a.id]!.said;
-  expect(next({ by: -10, p: 'ember', key: 'light', to: 5 })).toEqual({ by: 20, p: 'ember', key: 'light', to: 5 });
-  expect(next({ by: -10, p: 'hamlet', key: 'grain', to: 5 })).toEqual({ by: 20, to: 5 });
-  expect(next({ by: -10, to: 6 })).toBeNull();
-  expect(next()).toBeNull();
+  const said: Said = { by: 30, p: 'ember', key: 'light', to: 5, on: 'most' };
+  const once = touch({}, [a], [{ ...a, on: false }], undefined, said);
+  expect(once[a.id]!.said).toEqual(said);
+  expect(touch(once, [{ ...a, on: false }], [a], undefined, { ...said, by: -10 })[a.id]!.said).toBeNull();
   expect(sayPromised(game, { by: 84, p: 'ember', key: 'light', to: 5 })).toBe(' Tried on the night before, it was better by 8 (more light).');
   expect(sayPromised(game, { by: 2, to: 5 })).toBe(' Tried on the night before, it made no difference.');
+});
+
+/** What the page of habits does while somebody is on it. */
+function reads(session: Session): Odds {
+  const nights = tryAll(game, session);
+  for (;;) {
+    const { done, value } = nights.next();
+    if (done) return value;
+  }
+}
+test('the number that stands under the habits in the evening is the number of the morning, also when it is read after a short break', () => {
+  for (const pause of [0, 120]) {
+    const session = page();
+    const light = session.life.habits.find((x) => x.on && x.dos[0]!.key === 'light')!;
+    session.send({ do: 'rest', id: light.id, on: false });
+    if (pause > 0) sleep(session, pause);
+    const odds = reads(session);
+    // Without a match a night of hours is far worse, and two minutes would not say so.
+    expect(points(odds.by)).toBeGreaterThan(10);
+    expect(sayPromiseShort(1, odds)).toBe(`What you changed: worse by about ${points(odds.by)}.`);
+    sleep(session);
+    expect(sayPromised(game, session.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
+  }
+});
+
+test('what somebody writes over the morning had no part in the night', () => {
+  const calls = [{ at: 90, card: 1 }, { at: 130, card: 2 }];
+  expect(stoppedIn({ made: 10, calls }, { to: 100 })).toBe(1);
+  // Time stands still while the sheet is open.
+  expect(stoppedIn({ made: 100, calls }, { to: 100 })).toBeUndefined();
+  expect(stoppedIn({ made: 10, calls: [{ at: 130, card: 2 }] }, { to: 100 })).toBeUndefined();
 });
 
 test('a break of a quarter of an hour ends no evening after a night of eight hours, and it does for whoever is never gone for longer', () => {

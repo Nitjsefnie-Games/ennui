@@ -1659,25 +1659,30 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
 
 /** How it is written down what somebody was told, and by that it is known again. */
 const sayTold = (p: { name: string }, d: { name: string }) => `to tell ${p.name} about ${d.name}`;
-/** What came, while nobody was there, of your word and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. */
+const KEPT = 'to keep your word, and tell ';
+const sayKept = (p: { name: string }, d: { name: string }) => `${KEPT}${p.name} about ${d.name}`;
+/** What came, while nobody was there, of your word and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
 export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
   const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
   if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it, and ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days are` : 'one day is'} left.`;
-  const all = spent.flatMap(({ what, by }) => was.people.flatMap((p) => was.dead.filter((d) => what === sayTold(p, d)).map((d) => ({ p, d, by })))).reverse();
   // A word is the player's own, whoever has kept it for them.
-  const word = all.find(({ d }) => d.knows !== undefined);
-  const { p, d } = word ?? all.find(({ by }) => by === 0) ?? {};
-  if (!p || !d) return undefined;
-  const there = find(s, p.id);
+  const word = spent.findLast(({ what }) => what.startsWith(KEPT))?.what;
+  // Whoever was told may have died in the evening already, and is known by name alone.
+  const [, who = '', of = ''] = /tell (\S+) about (\S+)$/.exec(word ?? spent.findLast(({ by }) => by === 0)?.what ?? '') ?? [];
+  const [p, d] = [[...was.people, ...s.people].find((x) => x.name === who), [...s.dead, ...was.dead].find((x) => x.name === of)];
+  const there = p && find(s, p.id);
   if (word) {
-    const kept = `You kept your word to ${d.name}.`;
-    const [knew, mine] = [crafts(d.knows!), d.knows!];
-    if (knew.length === 0) return `${kept} ${p.name} ${there ? 'has not forgotten any of it' : 'heard all of it, and has died since'}.`;
-    const lost = knew.filter((c) => !alive(s, c));
-    if (lost.length > 0) return `${kept} ${there ? '' : `${p.name} has died since, and `}${there ? 'Nobody' : 'nobody'} knows ${CRAFT_SAY[lost[0]!]} any more.`;
+    const kept = `You kept your word to ${of}.`;
+    const mine = d?.knows ?? 0;
+    const knew = crafts(mine);
+    if (knew.length === 0) return `${kept} ${who} ${there ? 'has not forgotten any of it' : 'heard all of it, and has died since'}.`;
+    const since = (say: string) => `${kept} ${there ? say.replace(/^./, (x) => x.toUpperCase()) : `${who} has died since, and ${say}`}.`;
+    const lost = knew.find((c) => !alive(s, c));
+    if (lost) return since(`nobody knows ${CRAFT_SAY[lost]} any more`);
     const has = [...(there ? [there] : []), ...s.people].find((x) => (x.knows & mine) === mine);
-    return `${kept} ${there ? '' : `${p.name} has died since, and `}${has ? `${has.name} knows everything that ${d.name} knew` : `${there ? 'Everything' : 'everything'} that ${d.name} knew is known to somebody`}.`;
+    return since(has ? `${has.name} knows everything that ${of} knew` : `nothing that ${of} knew is lost`);
   }
+  if (!p || !d) return undefined;
   if (there) return there.trait === d.trait ? `${p.name} has not forgotten what you said about ${d.name}, and ${TRAIT_SAY[there.trait]}.` : undefined;
   const child = s.people.find((x) => x.parents.includes(p.id) && x.trait === d.trait);
   return `${p.name} has died, who knew from you what ${d.name} was like. ${child ? `${child.name} is their child, and ${TRAIT_SAY[child.trait]}` : 'Now it is only you again'}.`;
@@ -2303,7 +2308,7 @@ export const hamlet: Pastime<Hamlet> = {
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
         const d = ofWhom(s, args.of ?? '', ctx, p)!;
-        ctx.spend(price(s, d), sayTold(p, d));
+        ctx.spend(price(s, d), (d.id === s.word.who && s.word.given ? sayKept : sayTold)(p, d));
         if (ctx.habit === 0) s.hand = ctx.now;
         tellAbout(s, ctx, p, d);
         // What a habit has spent is noticed when the next thing is to be paid for.
