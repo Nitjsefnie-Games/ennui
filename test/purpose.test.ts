@@ -61,6 +61,13 @@ test('where nothing tells how it went, it is said how often it came up, and that
 test('a difference is one that every night has', () => {
   const nights = [[4, 9], [9, 4], [5, 9], [9, 5]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
   expect(purposeOf(game, put('cough', 'edge'), nights)).toMatchObject({ differs: false });
+  // Nobody is told that it is the same where there are two numbers, and what they are worth is said.
+  const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, village, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }, { 'hamlet.grown': a }), night({ 'hamlet.spread': b }, { 'hamlet.grown': b })] as const))!);
+  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night with it, and 197 without it, which is no great difference.');
+  expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: none with it, and 1 a night without it, but not on every night.');
+  expect(say('cough', [[1, 1], [0, 0], [0, 0], [0, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
+  expect(say('grown', [[45, 84], [90, 84], [40, 84], [45, 84]])).toBe('“Someone is ready to work”: 84 times a night with it, and 55 times without it, but not on every night. What comes of that is not counted.');
+  expect(say('grown', [[100, 89], [101, 89], [99, 89], [100, 89]])).toBe('“Someone is ready to work”, 89 times a night: what comes of that is not counted.');
   expect(purposeOf(game, put('cough', 'edge'), [])).toBeUndefined();
 });
 
@@ -78,15 +85,15 @@ test('of one night the same is said, by what that night is called', () => {
   expect(sayPurposeOnce(game, village, of!, was, now, ['like this', 'as you had it'])).toBe('Coughs passed on: none like this, and 8 as you had it.');
   expect(sayPurposeLast(game, village, of!, was, now)).toBe('Coughs passed on: none last night, and 8 if you had changed nothing.');
   expect(sayPurposeOnce(game, village, of!, now, now, ['like this', 'as you had it'])).toBe('Coughs passed on: none, like this and as you had it.');
-  expect(sayPurposeLast(game, village, of!, was, was, true)).toBe('It was 8 last night, as if you had changed nothing.');
+  expect(sayPurposeLast(game, village, of!, was, was, true)).toBe('Coughs passed on: 8 last night, as if you had changed nothing.');
   const [came] = subjectsOf(game, put('grown', 'field'));
   expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 98 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('');
-  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 30 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('It was 102 times last night, and 30 times if you had changed nothing.');
+  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 30 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('“Someone is ready to work”: 102 times last night, and 30 times if you had changed nothing.');
 });
 
 test('one night never speaks against most of them without saying which nights are meant', () => {
   const odds = (better: -1 | 0 | 1) => ({ better, by: 20 * better });
-  expect(sayMost(odds(1), 1)).toBe('So do most nights that begin like this evening, and that is what counts.');
+  expect(sayMost(odds(1), 1)).toBe('Most nights that begin like this evening go better for it as well, and that is what counts.');
   expect(sayMost(odds(1), -1)).toBe('That was one night. Most nights that begin like this evening go better for it, by about 2, and that is what counts.');
   expect(sayMost(odds(0), -1)).toBe('That was one night. Most nights that begin like this evening come to the same, and that is what counts.');
   expect(sayMost({ better: 0, by: 0, torn: true }, 1)).toMatch(/^That was one night\. .*some go better for it, and some worse\.$/);
@@ -121,6 +128,9 @@ test('of several that are left out it is said what becomes of what they are for,
 test('an evening in which one habit was changed promises first what that is for', () => {
   const first = { say: 'Coughs passed on', was: 29, now: 2 };
   expect(sayPromiseShort(1, { better: 1, by: 30 }, [], undefined, first)).toBe('Your change: coughs passed on, 2 and not 29, and +3.');
+  // What is lost by it is not kept for whoever opens the line.
+  expect(sayPromiseShort(1, { better: 1, by: 30 }, [{ say: 'fewer places in use', good: false }], undefined, first)).toBe('Your change: coughs passed on, 2 and not 29, but fewer places in use.');
+  expect(sayPromiseShort(1, { better: 1, by: 30 }, [{ say: 'births, 1 a night and 8 without it', good: false, often: { say: 'births', was: 8, now: 1 } }], undefined, first)).toBe('Your change: coughs passed on, 2 and not 29, but births, 1 and not 8.');
   expect(sayPromise(game, 1, { better: 0, by: 0, changes: [] }, [], undefined, true, first)).toBe('Coughs passed on: 2 a night, and not 29. What you have changed since the last night: most nights come to the same, all in all.');
 });
 

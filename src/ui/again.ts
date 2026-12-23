@@ -455,7 +455,7 @@ export function sayVain(game: Game, life: Life, was: Night, now: Night, id: numb
 export function sayMost({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, one: number): string {
   const most = 'most nights that begin like this evening';
   if (torn) return 'That was one night. Of those that begin like this evening some go better for it, and some worse.';
-  if (better === one) return better === 0 ? `So do ${most}.` : `So do ${most}, and that is what counts.`;
+  if (better === one) return `${capital(most)} ${better === 0 ? 'come to the same as well' : `go ${better > 0 ? 'better' : 'worse'} for it as well`}, and that is what counts.`;
   return `That was one night. ${capital(most)} ${better === 0 ? 'come to the same' : `go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}`}, and that is what counts.`;
 }
 

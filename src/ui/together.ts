@@ -55,7 +55,7 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
 }
 
 /** Whether there is anything to say of a habit that somebody would go by: any other can stand with those of which there is not. */
-export const saysSomething = (game: Game, v: Verdict | undefined): boolean => !!v && (v.word !== 'leave' || isGood(game, v));
+export const saysSomething = (game: Game, v: Verdict | undefined): boolean => !!v && (v.word !== 'leave' || !!v.purpose?.differs || isGood(game, v));
 
 /**
  * The page of habits while several of them are left out of the nights to come: a press marks one, another press unmarks it, and what comes of leaving out
@@ -166,7 +166,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
       inside.append(h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...those.map((x) => rows.get(x.id)!.el));
       if (those.length === mine.length) first.querySelector(`[data-of="${p}"]`)!.remove();
     }
-    count.textContent = `${quiet.length} others, of which none makes much difference by itself.`;
+    count.textContent = `${quiet.length} ${quiet.length < all.length ? 'others' : 'habits'}, of which none makes much difference by itself.`;
     others.hidden = false;
   }
   first.append(...places.flatMap(({ p, mine }) => [h('h3', { 'data-of': p }, game.pastimes.get(p)?.name ?? ''), ...mine.map((x) => {

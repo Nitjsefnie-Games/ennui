@@ -97,7 +97,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const verdict = (x: Habit, go: (x: Habit) => void, book?: Book) => {
     const v = verdictOf(game, session, x);
     // Of one that was changed it is known what became of it last night as well.
-    const last = v?.purpose && book?.undone && book.was ? sayPurposeLast(game, life, v.purpose, book.undone, book.was, !v.idle && v.word !== 'change') : '';
+    const last = v?.purpose && book?.undone && book.was ? sayPurposeLast(game, life, v.purpose, book.undone, book.was, true) : '';
     return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''} ${last}`.trimEnd());
   };
   const one = names.length === 1 ? names[0]! : undefined;

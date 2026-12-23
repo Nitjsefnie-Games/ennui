@@ -209,6 +209,7 @@ test('of many habits those stand out that want an answer, that something is to b
   expect(sayFolded([d, e, i], true)).toBe('3 other habits. You need do nothing about them. 1 is resting.');
   expect(sayFolded([d], true)).toBe('1 other habit. You need do nothing about it.');
   expect(sayFolded([d, e], false)).toBe('2 other habits.');
+  expect(sayFolded([d, e], true, true)).toBe('2 habits. You need do nothing about them.');
   expect(sayFolded([i], true)).toBe('1 other habit. It is resting.');
   expect(sayOthers('Hamlet', [d, e, i])).toBe('Hamlet: 3 more. 1 is resting.');
   expect(sayOthers('Hamlet', [d, e], true)).toBe('Hamlet: 2.');

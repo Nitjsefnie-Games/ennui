@@ -512,7 +512,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     }
     const others = chained ? life.habits : life.habits.filter((x) => !stand!.includes(x));
     rest.hidden = others.length === 0;
-    count.textContent = chained ? `All ${others.length} of them, in their order.` : sayFolded(others, judges && allJudged(game, session));
+    count.textContent = chained ? `All ${others.length} of them, in their order.` : sayFolded(others, judges && allJudged(game, session), stand!.length === 0);
     // Whoever has come to stand out, or does no longer, says more or less for it.
     if (moves) for (const x of life.habits) judged(x);
     for (const x of stand!) {
