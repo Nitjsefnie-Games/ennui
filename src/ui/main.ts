@@ -352,15 +352,14 @@ function showHurdle(x: Habit) {
 function showEnnui() {
   session.catchUp();
   const { life } = session;
-  const often = Object.entries(life.tired).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id]) => {
+  const often = Object.keys(life.tired).map((id) => [id, weary(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
     const [p = '', key = ''] = id.split('.');
     const deed = game.pastimes.get(p)?.deeds[key];
-    const n = weary(life, id);
     return deed ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time.`)] : [];
   });
   open('Ennui', h('div', {},
-    h('p', {}, 'It comes of doing something by hand that you have done before. The first time there is none in it, and the oftener, the more.'),
-    h('p', {}, 'What a habit does bores nobody. Nor does being away.'),
+    h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is.'),
+    h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
     often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
     h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it.')));
 }

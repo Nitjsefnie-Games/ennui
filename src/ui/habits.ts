@@ -7,7 +7,7 @@ import { possible, variants } from '../core/vary.ts';
 import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
-import { inVain, sayHurdle } from './invain.ts';
+import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
@@ -382,7 +382,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     },
     h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
       : inVain(life, habit) && h('small', { class: 'lost' }, `It has been called ${habit.heard} times and has never done anything. ${sayHurdle(game, session, habit)}`), line)),
-    athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
+    athome(life, habit) ? cards(game, life, habit, (inVain(life, habit) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),
     more,
     h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
     habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),

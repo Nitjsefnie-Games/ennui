@@ -268,7 +268,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
           witness?.tale(tale);
           if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
-          untold.push(record(life, tale, like?.bad, name, !witness, like?.many ? like.say.length : Infinity));
+          untold.push(record(life, tale, like?.bad, name, !witness, like?.many ? like.say.length : 1));
         },
         first: meet,
         spend: (n: number) => { life.ennui = Math.max(0, life.ennui - n); },

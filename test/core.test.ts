@@ -4,7 +4,7 @@ import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
 import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Args, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
+import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -88,6 +88,18 @@ test('what is told again is told in other words, and once all of them have been 
   expect(new Set(heard.slice(0, 3)).size).toBe(3);
   for (const x of says) expect(heard.filter((y) => y === x)).toHaveLength(2);
   expect(life.story.counts['dull.same']).toBe(20);
+  // How the story of it is told does not hang on who had heard it already.
+  expect(life.story.best[0]!.w).toBe(0);
+  const heardOf = (w: number, tale: Pastime['tales'][string]) => {
+    const other = createGame([{ ...dull, beat: (_: object, ctx: Ctx) => { ctx.tell('same', w); return 10; }, tales: { same: tale } } as Pastime]);
+    return other.step(other.begin(5), { do: 'pass', to: 200 }).lately.filter((t) => t.w >= ALOUD).length;
+  };
+  const say = says.slice(0, 2).map((x) => () => x);
+  expect(heardOf(9, { many: 'things', say })).toBe(4);
+  // What there are no other words for may have something new in it each time, what cannot be counted would be lost, and what is grave is said.
+  expect(heardOf(9, { many: 'things', say: say.slice(0, 1) })).toBe(8);
+  expect(heardOf(9, { say })).toBe(8);
+  expect(heardOf(12, { many: 'things', say })).toBe(11);
 });
 
 test('a habit begins with the dark that is there already', () => {
@@ -342,4 +354,10 @@ test('a habit that is called again and again and never does anything knows which
   expect(inVain(life, x!)).toBe(true);
   expect(hurdle(x!)).toBe(1);
   expect(sayHurdle(one, { life, why: { at: () => undefined } as never }, x!)).toBe('It only does it if the number of sheep is at least 5. The last time it was 3.');
+  // One that is only ever stopped by what it is to do says so as well.
+  const deeds = { count: { ...odd.deeds.count!, can: () => false } };
+  const two = createGame([{ ...odd, deeds } as Pastime]);
+  const stuck = two.step(two.step({ ...two.begin(1), ennui: 100, firsts: met }, { do: 'write', habit: { ...habit, ifs: [] } }), { do: 'pass', to: 300 });
+  expect(inVain(stuck, stuck.habits[0]!)).toBe(true);
+  expect(sayHurdle(two, { life: stuck, why: { at: () => undefined } as never }, stuck.habits[0]!)).toBe('The last time it could not count them.');
 });

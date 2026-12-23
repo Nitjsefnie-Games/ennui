@@ -30,9 +30,9 @@ export function keepLast<T>(list: T[], x: T, most: number): void {
  * A moment matters less each time its like has already happened. `bad` says that it was one that went wrong, and `key` is
  * the full name of its kind, for whoever has it at hand. Returns the tale as it is
  * to be remembered `lately`: a copy, unless the caller has no more use for this one and says so with `own`. `ways` are its
- * tellings: once each has been heard twice, there is no more to be heard, and it only goes into the story.
+ * tellings, if it has several: once each has been heard twice, there is no more to be heard, and it only goes into the story.
  */
-export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = Infinity): Tale {
+export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = 1): Tale {
   const n = (story.counts[key] = (story.counts[key] ?? 0) + 1);
   const worth = Math.floor((tale.w * 2) / (n + 1));
   // What goes wrong all night fades like the rest, and is the very thing to be told: the worse and the oftener, the likelier.
@@ -41,7 +41,7 @@ export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, 
     story.fault = below(sum, tale.at, sum) < tale.w ? { sum, tale: { ...tale } } : { sum, tale: story.fault!.tale };
   }
   const last = own ? tale : { ...tale };
-  last.w = n > TWICE * ways && tale.w < GRAVE ? Math.min(worth, ALOUD - 1) : worth;
+  last.w = ways > 1 && n > TWICE * ways && tale.w < GRAVE ? Math.min(worth, ALOUD - 1) : worth;
   // One of each kind is kept, any of them as likely as another, so that a long absence is not told by its first hour.
   for (let i = 0; i < story.best.length; i++) {
     const mine = story.best[i]!;
