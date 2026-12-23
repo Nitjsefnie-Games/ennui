@@ -7,7 +7,6 @@ import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
-import { takes } from './verdict.ts';
 import { capital, sayTime, sayWord } from './words.ts';
 import { times } from './worth.ts';
 
@@ -152,6 +151,15 @@ export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: 
   const more = moreSoFar(game, life, seconds, was, now);
   return more ? sayOften(more) : '';
 }
+/** What a habit takes of ennui, where that is known in a number, and whether it takes any. */
+export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean; n: number } {
+  const all = dos.flatMap(({ p, key, args }) => {
+    const s = life.pastimes[p]?.s;
+    const costs = s === undefined ? undefined : game.pastimes.get(p)?.deeds[key]?.costs?.(s, args, game.look(life, p));
+    return costs?.includes('ennui') ? [Number(/^(?:about )?(\d+)(?: to \d+)? ennui/.exec(costs)?.[1] ?? 0)] : [];
+  });
+  return { any: all.length > 0, n: Math.max(0, ...all) };
+}
 /** Why none of the other nights has anything to say of a habit, where none of them has: it never does anything, or nothing calls it with nobody there. Then the last few minutes are asked, which are known as they were. */
 export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes'>, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): Generator<void, string> {
   const { life } = session;
@@ -239,5 +247,5 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
 }
 /** What came of trying something that is offered, by its `name`, in a line or two. `what` is what happens more often for it. */
 export const sayCure = (name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
-  better < 0 ? `${name} comes to mind, and does harm on most nights, by about ${points(by)}. You think of something else.`
+  better < 0 ? `${name} comes to mind, and does no good. You think of something else.`
     : `${name}: ${better > 0 ? `most nights go better for it, by about ${points(by)}.` : torn ? `nights go either way for it.${what && ` ${what}`}` : what ? `it changes little else. ${what}` : 'it changes little.'}`;

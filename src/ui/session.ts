@@ -75,8 +75,6 @@ export class Session {
   called: { h: Habit; did: readonly DoCard[] }[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
   why: Reasons;
-  /** How often a hand has done something in a place. */
-  handed = 0;
   /** Since when anybody has listened: what habits did before that is known only of the last absence, which can be lived again. */
   listens: Tick = 0;
   /** What has just been lived, for as long as the page is open and somebody is there. */
@@ -138,7 +136,6 @@ export class Session {
   /** What is known of habits is of this life, and begins now. */
   #listen() {
     [this.why, this.listens] = [new Reasons(this.#game), this.life.now];
-    this.handed += 1;
   }
 
   send(input: Input): boolean {
@@ -165,8 +162,6 @@ export class Session {
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
     if (changed && input.do === 'deed') this.#settle(input.p);
-    // From here on it is another evening than the one that was asked about.
-    if (changed && input.do === 'deed') this.handed += 1;
     return changed;
   }
 

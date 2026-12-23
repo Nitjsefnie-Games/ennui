@@ -8,9 +8,10 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { gainsOf, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
-import { ACT, allJudged, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, SURE, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+import { ACT, allJudged, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, SURE, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -53,12 +54,16 @@ test('a habit has one number: over its cards before it is kept, in the list afte
   const { habits } = session.life;
   session.life = { ...session.life, ennui: 100 };
   const now = withDraft(session.life, drowns);
-  const before = whole(judgeOne(game, session, now, now.at(-1)!));
+  const mine = now.at(-1)!;
+  const worth = whole(judgeOne(game, session, now, mine));
+  const before: Verdict = { ...worth, ...whole(wordFor(game, session, now, mine, worth)) };
   expect(session.send({ do: 'write', habit: drowns })).toBe(true);
   judge(session);
   const after = verdictOf(game, session, session.life.habits.at(-1)!)!;
+  // What it says, and whether it has a number at all, is the same as well.
+  const say = (v: Verdict) => [numberOf(v), sayVerdict(game, session.life, mine, v, 2)];
   expect(after.odds).toEqual(before.odds);
-  expect(numberOf({ ...after, word: 'rest' })).toMatch(/^−\d+$/);
+  expect(say(after)).toEqual(say(before));
   expect(whole(tryAll(game, session))).toEqual(after.odds);
   // It is what most nights come to with it and without it, and nothing else.
   const by = gain(session, habits, session.life.habits);
@@ -78,6 +83,26 @@ test('the number stays while somebody does something else, and other habits are 
   expect(allJudged(game, session)).toBe(false);
   judge(session);
   expect(all.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was);
+  // Nor does it change for somebody who opens one of them.
+  for (const x of all) whole(judgeOne(game, session, session.life.habits, x));
+  expect(all.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was);
+});
+
+test('whichever does the most harm is the first that something is to be done about, in the morning and in the list', () => {
+  const { habits } = page().life;
+  const say = [['rest', -30], ['leave', -90], ['change', -60]] as const;
+  const of = (x: Habit) => { const y = say[habits.indexOf(x)]; return y && ({ word: y[0], odds: { better: -1, by: y[1], changes: [] } }) as unknown as Verdict; };
+  expect(toDo(habits, of)).toEqual([habits[2], habits[0]]);
+});
+
+test('at the end of a life nobody is told that a habit made no difference where the nights do not agree on it', () => {
+  const [x] = page().life.habits as [Habit];
+  const worth = (by: number, more: object = {}) => ({ odds: { better: Math.sign(by), by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] }, gains: [], minded: [], idle: false, ...more }) as unknown as Verdict;
+  expect(sayKept(game, x, worth(52))).toBe('+5: more light.');
+  expect(sayKept(game, x, worth(-52))).toBe('It is good for some nights and not for others.');
+  expect(sayKept(game, x, worth(0, { odds: { better: 0, by: 0, torn: true, changes: [] } }))).toBe('It is good for some nights and not for others.');
+  expect(sayKept(game, x, worth(0))).toBe('It changes little.');
+  expect(sayKept(game, x, worth(-52, { minded: [{ say: 'births, 8 a night and 1 without it', good: true }] }))).toBe('Births, 8 a night and 1 without it.');
 });
 
 test('somebody who opens the page again in the same evening reads the same of every habit, and nobody does after a night', () => {

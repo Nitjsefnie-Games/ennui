@@ -3,12 +3,12 @@ import { quoted } from '../core/chronicle.ts';
 import { lastNight } from '../core/evening.ts';
 import { fray, SPENT as REMEMBERED, type Game } from '../core/game.ts';
 import { placeOf } from '../core/habits.ts';
-import type { Odds } from '../core/odds.ts';
+import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Judged } from '../core/save.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
-import { acts, asTold, gainsOf, isEvening, liveOthers, mayMind, mindedOf, moreSoFar, nightAhead, oddsBetween, othersLike, tonight, type Eve, type Minded, type Often, type OtherWay } from './odds.ts';
+import { acts, asTold, gainsOf, isEvening, liveOthers, mayMind, mindedOf, moreSoFar, nightAhead, oddsBetween, othersLike, takes, tonight, type Eve, type Minded, type Often, type OtherWay } from './odds.ts';
 import type { Session } from './session.ts';
 
 /**
@@ -80,19 +80,16 @@ function* isSure(game: Game, session: Session, was: readonly Habit[], now: reado
   const good = gainsOf(seconds, ...both, SURE).filter((by) => by >= MOVED).length;
   return good >= SURE - 1 && odds.by >= ACT && !mindedOf(game, life, seconds, ...both, SURE).some((x) => !x.good) ? odds : undefined;
 }
-const doesHarm = ({ odds }: Pick<Worth, 'odds'>): boolean => odds.better < 0 && odds.by <= -ACT;
-/** Whether a habit is better left to rest, by itself. */
-export function* isBetterWithout(game: Game, session: Session, habits: readonly Habit[], id: number, worth: Worth): Generator<void, boolean> {
-  return doesHarm(worth) && !!(yield* isSure(game, session, habits, without(habits, id)));
-}
+/** Whether it does so much harm that something may be done about it. */
+export const doesHarm = ({ odds }: Pick<Worth, 'odds'>): boolean => odds.better < 0 && odds.by <= -ACT;
 /** The one of a few other ways to write a habit that does the most good on those nights, where one does. */
-function* betterWay(game: Game, session: Session, x: Habit): Generator<void, { way: OtherWay; by: number } | undefined> {
+function* betterWay(game: Game, session: Session, habits: readonly Habit[], x: Habit): Generator<void, { way: OtherWay; by: number } | undefined> {
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const good: { way: OtherWay; now: readonly Habit[]; by: number }[] = [];
   for (const way of othersLike(game, life, { id: x.id, name: x.name, when: x.when, ifs: x.ifs, dos: x.dos })) {
-    const now = withDraft(life, way.draft);
-    const both: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits: now }];
+    const now = withDraft({ ...life, habits: [...habits] }, way.draft);
+    const both: [Eve, Eve] = [{ life: eve, habits }, { life: eve, habits: now }];
     yield* liveOthers(game, seconds, both, SAME);
     // Three of four have to be better.
     if (gainsOf(seconds, ...both, SAME).every((by) => by < MOVED)) continue;
@@ -101,10 +98,18 @@ function* betterWay(game: Game, session: Session, x: Habit): Generator<void, { w
   }
   // The best of many is the luckiest as well, so it is asked of more nights, and the next one after it.
   for (const { way, now } of good.sort((a, b) => b.by - a.by).slice(0, 2)) {
-    const odds = yield* isSure(game, session, life.habits, now);
+    const odds = yield* isSure(game, session, habits, now);
     if (odds) return { way, by: odds.by };
   }
   return undefined;
+}
+
+/** What is to be done about a habit that does harm, or is worn, among these `habits`. `left` are those that it is left out of: those of them that are not to rest themselves. */
+export function* wordFor(game: Game, session: Session, habits: readonly Habit[], x: Habit, worth: Worth, left = habits): Generator<void, { word: Word; way?: OtherWay | undefined }> {
+  const rests = doesHarm(worth) ? yield* isSure(game, session, left, without(left, x.id)) : undefined;
+  const better = yield* betterWay(game, session, habits, x);
+  if (better && better.by > (rests?.by ?? 0)) return { word: 'change', way: better.way };
+  return { word: rests ? 'rest' : 'leave' };
 }
 
 /** What is known of the habits of an evening. A habit keeps its worth while others are changed, so that nobody finds another number each time that they look. */
@@ -126,7 +131,10 @@ function courtOf(game: Game, session: Session): Court {
   const old = judged && !mine.has(judged) && isEvening(session.life, judged.at) ? judged : undefined;
   const court: Court = { worth: new Map(old?.worth as [string, Worth][]), words: new Map(old?.words as [string, { word: Word }][]), tried: old?.tried ?? '' };
   // It is of the same evening for as long as it would have been with the page open.
-  if (old) began.set(court, old.at);
+  if (old) {
+    began.set(court, old.at);
+    mine.add(old);
+  }
   courts.set(evening, court);
   return court;
 }
@@ -179,22 +187,20 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   // Several that do harm one by one may be making up for each other: each is left out of what is left without those before it.
   let left: readonly Habit[] = habits;
   for (const x of suspects(court, habits)) {
-    const worth = court.worth.get(keyOf(x))!;
-    const rests = doesHarm(worth) ? yield* isSure(game, session, left, without(left, x.id)) : undefined;
-    const better = yield* betterWay(game, session, x);
-    if (better && better.by > (rests?.by ?? 0)) words.set(keyOf(x), { word: 'change', way: better.way });
-    else if (rests) {
-      words.set(keyOf(x), { word: 'rest' });
-      left = without(left, x.id);
-    }
+    const found = yield* wordFor(game, session, habits, x, court.worth.get(keyOf(x))!, left);
+    words.set(keyOf(x), found);
+    if (found.word === 'rest') left = without(left, x.id);
   }
   [court.words, court.tried] = [words, allOf(habits)];
   keep(session, evening, court);
   tell();
 }
-/** What a habit is worth as somebody has just written it, which is kept: once it is theirs the list says the same. */
+/** What a habit is worth as it is written, for whoever looks at it alone. What is known of it already stays, whatever was changed beside it since, and what is found out is kept: once it is theirs the list says the same. */
 export function* judgeOne(game: Game, session: Session, habits: readonly Habit[], x: Habit): Generator<void, Worth> {
   const court = courtOf(game, session);
+  const known = court.worth.get(keyOf(x));
+  // What was found out for the list alone may be of fewer nights than there are to be seen.
+  if (known && (known.idle || known.gains.length === OTHERS)) return known;
   const worth = yield* worthOf(game, session, habits, x.id);
   court.worth.set(keyOf(x), worth);
   keep(session, tonight(game, session), court);
@@ -211,6 +217,10 @@ export function inFrames(work: Generator<void, void>, alive: () => boolean, budg
   requestAnimationFrame(frame);
 }
 
+/** Those that something is to be done about, whichever does the most harm first. */
+export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.flatMap((x) => { const v = verdict(x); return v?.word === 'rest' || v?.word === 'change' ? [{ x, by: v.odds.by }] : []; })
+  .sort((a, b) => a.by - b.by).map(({ x }) => x);
+
 /** The number of a habit: what it does good by, or harm where that is worth doing something about. Of any other harm nobody is told. */
 export const numberOf = ({ odds, word }: Pick<Verdict, 'odds' | 'word'>): string => (odds.better > 0 ? `+${points(odds.by)}` : odds.better < 0 && word && word !== 'leave' ? `−${points(odds.by)}` : '');
 
@@ -225,6 +235,8 @@ function sayWay(game: Game, life: Life, x: Habit, { at, draft }: OtherWay): stri
   const [old, now] = [at < 0 ? '' : sayCard(game, life, x, at), sayCard(game, life, draft, at < 0 ? draft.ifs.length : at)];
   return quoted(at < 0 ? `Add “${now}”` : draft.ifs.length < x.ifs.length ? `Throw away “${old}”` : `Change “${old}” to “${now}”`);
 }
+/** Of one that there is nothing to be said for. What does harm on some nights and is not worth resting is nothing that anybody could act on. */
+export const sayLittle = ({ odds }: Pick<Worth, 'odds'>): string => (odds.better === 0 && !odds.torn ? 'It changes little.' : 'It is good for some nights and not for others.');
 /** What is to be done about a habit, and why, in one line or two. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 1): string {
   const why = (way: 1 | -1) => { const all = reasons(game, v, way, placeOf(x), most); return all.length > 0 ? `: ${all.join(', ')}` : ''; };
@@ -232,9 +244,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
   if (v.word === 'rest') return `Let it rest${why(-1)}.`;
   if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.`;
   if (v.odds.better > 0 || v.minded.some((y) => y.good)) return `Leave it${why(1)}.`;
-  if (v.idle) return 'Leave it. On nights like this one it does nothing.';
-  // What does harm on some nights and is not worth resting is nothing that anybody could act on.
-  return v.odds.better === 0 && !v.odds.torn ? 'Leave it. It changes little.' : 'Leave it. It is good for some nights and not for others.';
+  return `Leave it. ${v.idle ? 'On nights like this one it does nothing.' : sayLittle(v)}`;
 }
 
 /** What a hand would find to do about all of them, in one line. */
@@ -248,16 +258,7 @@ export function sayAll(game: Game, session: Session): string {
   return `${do_[0]!.toUpperCase()}${do_.slice(1)}.${rest + change < all.length ? ' The others can stay as they are.' : ''}`;
 }
 
-/** What a habit takes of ennui, where that is known in a number, and whether it takes any. */
-export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean; n: number } {
-  const all = dos.flatMap(({ p, key, args }) => {
-    const s = life.pastimes[p]?.s;
-    const costs = s === undefined ? undefined : game.pastimes.get(p)?.deeds[key]?.costs?.(s, args, game.look(life, p));
-    return costs?.includes('ennui') ? [Number(/^(?:about )?(\d+)(?: to \d+)? ennui/.exec(costs)?.[1] ?? 0)] : [];
-  });
-  return { any: all.length > 0, n: Math.max(0, ...all) };
-}
-/** The same for the list: what it took in the last night, where all of that is still remembered, or else what it takes. */
+/** What a habit takes of ennui, for the list: what it took in the last night, where all of that is still remembered, or else what it takes. */
 export function sayTakes(game: Game, life: Life, { id, dos }: Pick<Habit, 'id' | 'dos'>): string {
   const [night, { any, n }] = [lastNight(life), takes(game, life, dos)];
   const all = night && (life.spent.length < REMEMBERED || life.spent[0]!.at <= night.from) ? life.spent.filter((x) => x.by === id && x.at > night.from && x.at <= night.to).reduce((sum, x) => sum + x.n, 0) : 0;

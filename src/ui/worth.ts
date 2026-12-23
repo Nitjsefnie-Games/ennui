@@ -15,7 +15,7 @@ import { Reasons } from './why.ts';
 import { capital, nameIn, sayTime } from './words.ts';
 
 /** The last absence, and how it would have gone otherwise. It is a story: what a habit is worth is asked of most nights (`verdict.ts`). */
-export interface Worth {
+export interface OtherNight {
   /** Whether it is better (1) or worse (-1) the other way, by how much, and what decided that. */
   better: -1 | 0 | 1;
   by: number;
@@ -31,12 +31,12 @@ export interface Worth {
   odds?: Odds | undefined;
 }
 /** Which way it counts: as most nights have it. */
-export const lasting = ({ odds }: Pick<Worth, 'odds'>): -1 | 0 | 1 => odds?.better ?? 0;
+export const lasting = ({ odds }: Pick<OtherNight, 'odds'>): -1 | 0 | 1 => odds?.better ?? 0;
 /** What a hand had arranged in one place, and what the absence would have been without it. */
 export interface Arrangement {
   p: string;
   /** Its `odds` are what most nights are for it. */
-  worth: Worth;
+  worth: OtherNight;
   /** Nothing of it is there any more, whatever has changed it. */
   over: boolean;
 }
@@ -69,7 +69,7 @@ export interface Book {
   why: Reasons;
   asked: Map<number, Asked>;
   /** The absence as it would have gone another way, by `keyOf`. */
-  ways: Map<string, { h: Habit; habits: readonly Habit[]; night: Night; worth: Worth }>;
+  ways: Map<string, { h: Habit; habits: readonly Habit[]; night: Night; worth: OtherNight }>;
   /** Whether it went better (1) or worse (-1) for all that the player had changed before it. */
   came?: -1 | 0 | 1;
   /** What the player's own hands had arranged, whatever matters most first. */
@@ -109,7 +109,7 @@ function ask(was: Night, habit: Habit): Asked {
 }
 
 /** `about` is the habit that makes the difference, or the place in which something does. */
-function held(was: Night, night: Night, about: Habit | string): Worth {
+function held(was: Night, night: Night, about: Habit | string): OtherNight {
   const { better, p } = judge(was, night);
   const parted = parting(was, night);
   const of = p ?? drawnAs([was, night], typeof about === 'string' ? about : placeOf(about));
@@ -182,7 +182,7 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
 }
 
 /** The two absences under each other, with a word for each and for where they part. The number beside them is what most nights say. It is drawn as soon as it is on the page. */
-export function twoStrips(worth: Worth, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
+export function twoStrips(worth: OtherNight, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {
   const { was, without, parts, of } = worth;
   const two = strips(between);
   two.name(...names);

@@ -83,8 +83,6 @@ export interface Panel {
   say(text: string): void;
   /** Whether it is at it still. */
   busy(): boolean;
-  /** Nobody wants to know any more. */
-  stop(): void;
 }
 
 /**
@@ -323,7 +321,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     };
     requestAnimationFrame(frame);
   }
-  return { el, sum, live, say: (text) => { line.textContent = quoted(text); }, busy: () => begun > over, stop: () => { turn += 1; } };
+  return { el, sum, live, say: (text) => { line.textContent = quoted(text); }, busy: () => begun > over };
 }
 
 function brush(canvas: HTMLCanvasElement) {

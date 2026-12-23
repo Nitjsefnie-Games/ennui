@@ -5,7 +5,7 @@ import type { Ctx, Habit, Life, Tick } from '../core/types.ts';
 import { MANY } from './kept.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
-import type { Verdict } from './verdict.ts';
+import { toDo, type Verdict } from './verdict.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
 import { bookOf } from './worth.ts';
@@ -20,7 +20,7 @@ export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefi
   const known = awake.flatMap((x) => { const v = verdict(x); return v ? [{ x, v }] : []; });
   return [...new Set([
     ...awake.filter(asks),
-    ...known.filter(({ v }) => v.word === 'rest' || v.word === 'change').sort((a, b) => a.v.odds.by - b.v.odds.by).map(({ x }) => x),
+    ...toDo(awake, verdict),
     ...(night ? session.life.habits.filter((x) => x.made >= night.to) : []),
     // Which are the best is known once all of them are.
     ...(known.length === awake.length ? known.filter(({ v }) => v.odds.better > 0).sort((a, b) => b.v.odds.by - a.v.odds.by).slice(0, GOOD).map(({ x }) => x) : []),
@@ -85,7 +85,7 @@ export const latestOf = (all: readonly Hand[]): Hand | undefined => all.reduce<H
 const HANDS = 4;
 /**
  * Of many, those with the most to answer for, in the order in which they are asked: whoever did something to it last, whoever has the last word of those who
- * wait for the same, and then by turns whoever did the most to it and without whom the last absence would have been the most different.
+ * wait for the same, and then by turns whoever did the most to it and whoever makes the most difference to most nights.
  */
 export function theHands(all: readonly Hand[], much: (x: Habit) => number): readonly Hand[] {
   if (all.length < MANY) return all;

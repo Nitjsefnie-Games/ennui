@@ -2,12 +2,12 @@ import type { Game } from '../core/game.ts';
 import { MIND, OWN, placeOf } from '../core/habits.ts';
 import { MEMORIES } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
-import type { Keepsake } from '../core/types.ts';
+import type { Habit, Keepsake } from '../core/types.ts';
 import { buttonsOf, ownOf } from '../twists/own.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
-import { inFrames, judgeOne, numberOf, reasons } from './verdict.ts';
+import { inFrames, judgeOne, numberOf, reasons, sayLittle, type Worth } from './verdict.ts';
 import { sayTime } from './words.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
@@ -23,6 +23,12 @@ const ABOUT: Record<string, string> = {
 const PARTINGS = 5;
 
 const same = (a: Keepsake, b: Keepsake) => a.kind === b.kind && a.p === b.p && a.key === b.key;
+
+/** What a habit was good for, for whoever may take it along. */
+export function sayKept(game: Game, x: Habit, worth: Worth): string {
+  const [number, [why]] = [numberOf(worth), reasons(game, worth, 1, placeOf(x))];
+  return why ? `${number && `${number}: `}${number ? why : why.charAt(0).toUpperCase() + why.slice(1)}.` : sayLittle(worth);
+}
 
 /** The end of a life: everything there is to keep, three places to put it, and what the rest has to say. */
 export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) => void, close: () => void): HTMLElement {
@@ -139,9 +145,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
   box.append(list, foot);
   inFrames((function* (): Generator<void, void> {
     for (const x of life.habits) if (x.on) {
-      const worth = yield* judgeOne(game, session, life.habits, x);
-      const [number, [why]] = [numberOf(worth), reasons(game, worth, 1, placeOf(x))];
-      known.set(String(x.id), number ? `${number}${why ? `: ${why}` : ''}, on most nights.` : 'Most nights come to the same without it.');
+      known.set(String(x.id), sayKept(game, x, yield* judgeOne(game, session, life.habits, x)));
       tell(String(x.id));
     }
   })(), () => box.isConnected);

@@ -683,7 +683,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Why the last night has nothing to say of it: there was no such place yet. */
   const tooNew = () => notThen(game, session, draft);
   /** What it is worth on nights to come stands over its cards, once anybody can know. */
-  const eve = from.on !== false && (canAsk || canLookAhead(session)) ? ahead(game, session) : undefined;
+  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session) : undefined;
   /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
   const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => { if (once && once.open) tell(); } }, h('summary', {}, `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}, once more`)) : undefined;
   const tell = () => { const { life } = session; if (!asking && once?.open) night!.live({ habits: withDraft(life, structuredClone(draft)), before: life.habits, p: placeOf(draft) }); };

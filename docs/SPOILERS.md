@@ -587,6 +587,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     left out of what is left without those before it, so all that are said to rest can rest together, and harm that comes only of one alone, while together with others it does good, is none.
   - *Nobody is told of harm that is not worth acting on.* Such a habit “is good for some nights and not for others”, and has no number. Of 90 habits that did harm on three nights of four, 50 were better left out in the night that came, and
     28 were not: hardly more than chance. Of 31 that do so on seven of eight it was 23 and 4, and over the nine nights after it 25 and 2.
+    Of 27 words that were changed as the verdict said, 23 made the next night better and 4 worse, and over nine nights it was 25 and 1, by 9 on average.
   - *People before points.* A place says what is minded there more than any number (`dear`): births, who is there, who walks off into the dark, what they know, places that stand empty. What is clearly less without a habit is named first, “Leave it: births, 3 a night
     and none without it”, and such a habit is never told to rest, whatever its number. Nearly every habit moves births a little on some night, so it has to be so on each of them, and by half.
   - *One press* leads from a verdict to the cards with the other word on them, where its number stands before anybody has kept it: “That is better than you had it (−4).”
@@ -601,7 +602,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   and says what came of it. In the place of one that did harm up to ten others are tried, once everything else on the sheet is known: the first that helped is offered, or it is said that none did, and then there is only a blank one. No more than ten,
   since of two hundred some help on four nights by chance alone.
 - **Over the cards** stand those four nights as marks, up for the better and down for the worse, the number, and a line. While nothing is changed it is what the list says. With another word on a card it is what the habit is worth like that,
-  and whether that is better than somebody had it: “Wood for more of them. That is better than you had it (+3).” Where nights do not agree on it, that is said, and a little more is no reason to change anything.
+  what is to be done about it where it does harm, tried as it is for the list, and whether that is better than somebody had it: “Wood for more of them. That is better than you had it (+3).” Where nights do not agree on it, that is said, and a little more is no reason to change anything.
   - *Where there is no number* it is said what happens more often for it, or less: “Births: 40 a night, and 22 without it.”
   - *What no night can say* is said to be that. Of one that is called and never does anything, how often, and what it takes where there is too little ennui.
     What did not come up on any of them, with nobody there, is tried on the last few minutes, and it is said how often it would have done something in them.
