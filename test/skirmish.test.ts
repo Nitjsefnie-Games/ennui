@@ -370,6 +370,13 @@ test('habits are named after what they tell people, and nights are told apart at
   expect(name('tell', { who: '@fell', what: 'do:shove' })).toBe('Tell whoever fell first to shove');
   expect(name('tell', { who: '@fell', what: 'else:hold' })).toBe('Tell whoever fell first to hold on otherwise');
   expect(name('place', { who: '@fell', to: '@candle' })).toBe('Put whoever fell first right before the candle');
+  // Somebody the player knows by name goes by it, and whoever takes that place after them by theirs.
+  const there = raid(game.begin(21));
+  const who = of(there).people[0]!.name;
+  const says = (l?: Life) => nameOf(game.pastimes, { when: { p: 'skirmish', key: 'lost' }, dos: [{ p: 'skirmish', key: 'tell', args: { who: 's0', what: 'do:shove' } }] }, l);
+  expect(says(there)).toBe(`Tell ${who} to shove`);
+  expect(says(but(there, (s) => { s.people[0]!.name = 'Oda'; }))).toBe('Tell Oda to shove');
+  expect(says()).toBe('Tell the first of yours to shove');
   // The same visit keeps somebody awake again and again.
   let life = but(raid(game.begin(21)), (s) => {
     s.clans.push({ ...structuredClone(s.clans[0]!), banner: 'boot', past: null });

@@ -895,8 +895,8 @@ const WHOM: Record<string, { say: string; pick(s: Skirmish): number }> = {
 };
 const seatOf = (s: Skirmish, who: string) => (who.startsWith('s') ? Number(who.slice(1)) : (WHOM[who]?.pick(s) ?? -1));
 const SEATS = ['first', 'second', 'third', 'fourth', 'fifth', 'last'];
-/** Whom a card means, also when nobody has that seat any more. */
-const sayWho = (who = ''): string => WHOM[who]?.say ?? `the ${SEATS[Number(who.slice(1))] ?? 'last'} of yours`;
+/** Whom a card means: by name where somebody has that seat, and by the seat where nobody does or nobody has been asked. */
+const sayWho = (who = '', s?: Skirmish): string => WHOM[who]?.say ?? s?.people[Number(who.slice(1))]?.name ?? `the ${SEATS[Number(who.slice(1))] ?? 'last'} of yours`;
 /** Where a habit means. */
 const WHERE: Record<string, { say: string; pick(s: Skirmish): [number, number] }> = {
   '@candle': { say: 'right before the candle', pick: () => [MIDDLE, DEEP - 2] },
@@ -1035,7 +1035,7 @@ export const skirmish: Pastime<Skirmish> = {
 
   deeds: {
     tell: {
-      say: 'tell {who} {what}', called: ({ who, what }) => (what ? `tell ${sayWho(who)} ${sayWord(what)}` : ''), chore: 'telling people what to do', answers: 'lost', light: true,
+      say: 'tell {who} {what}', called: ({ who, what }, s) => (what ? `tell ${sayWho(who, s)} ${sayWord(what)}` : ''), chore: 'telling people what to do', answers: 'lost', light: true,
       slots: [
         { name: 'who', options: whoOptions },
         {
@@ -1062,7 +1062,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     same: {
-      say: 'tell {who} the same as {as}', called: ({ who, as }) => `tell ${sayWho(who)} the same as ${sayWho(as)}`, chore: 'telling people the same thing', light: true,
+      say: 'tell {who} the same as {as}', called: ({ who, as }, s) => `tell ${sayWho(who, s)} the same as ${sayWho(as, s)}`, chore: 'telling people the same thing', light: true,
       slots: [{ name: 'who', options: whoOptions }, { name: 'as', options: whoOptions }],
       can(s, args, ctx) {
         if (busy(s, ctx)) return false;
@@ -1078,7 +1078,7 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     place: {
-      say: 'put {who} {to}', called: ({ who, to = '' }) => `put ${sayWho(who)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', light: true,
+      say: 'put {who} {to}', called: ({ who, to = '' }, s) => `put ${sayWho(who, s)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', light: true,
       slots: [
         { name: 'who', options: whoOptions },
         {
