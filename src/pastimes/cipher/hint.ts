@@ -1,9 +1,10 @@
 import type { Ctx } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
+import { inTheWay, isWornOut, PLACES } from './below.ts';
 import { chiselled, DEAREST, office } from './chisel.ts';
 import { reading, type Cipher, type Entry } from './rules.ts';
 import { clause, isThing, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
-import { lit, twin, apply, up, well, YARD } from './yard.ts';
+import { isBody, lit, twin, apply, up, well, YARD } from './yard.ts';
 
 /**
  * For the boredom test and the tests: somebody who works out what every sign means, and who is named first, from nothing
@@ -82,6 +83,28 @@ function carves(s: Cipher, ctx: Ctx): Move {
   return sign ? { key: 'cut', args: { sign } } : undefined;
 }
 
+/** Down through the floor, by what the page says is in the way: something large from high up, then something that gives light, then themselves, and smaller if they do not fit. Down there they have six of their habits cut. */
+function falls(s: Cipher, ctx: Ctx): Move {
+  const { below, yard, nails } = s;
+  if (below.down) {
+    const next = below.lines.length < PLACES ? below.pile.find((id) => !below.lines.some((x) => x.id === id) && ctx.habits.some((h) => h.id === id)) : undefined;
+    return next === undefined ? { key: 'climb' } : { key: 'carve', args: { habit: `h${next}` } };
+  }
+  if (below.been > 0) return undefined;
+  // Whatever hangs on a nail may forbid any of it.
+  if (nails.length > 0) return { key: 'off', args: { nail: String(nails[0]!.id) } };
+  const { moon, fire } = yard;
+  const way = below.ear ? inTheWay(s, ctx.now) : '';
+  if (way === 'whole') return speak(s, [moon.n === 0 ? clause('moon', 'come') : moon.big < 2 ? clause('moon', 'grow') : moon.up ? clause('moon', 'fall') : clause('moon', 'rise')], ctx);
+  if (way === 'dark') return speak(s, [fire.n === 0 ? clause('fire', 'come') : fire.awake ? clause('fire', 'fall') : clause('fire')], ctx);
+  return speak(s, [way === 'narrow' ? clause('me', 'shrink') : clause('me', 'fall')], ctx);
+}
+/** Stones about somebody else than the last time, for as long as whoever carves does not mind. */
+function asks(s: Cipher, ctx: Ctx): Move {
+  const sign = s.signs.filter((x) => isBody(s.gloss[x] ?? '') && s.gloss[x] !== 'wind' && s.below.last !== x)[ctx.roll(6, 5)];
+  return s.below.been > 0 && !s.below.wish && !isWornOut(s, ctx.now) && sign ? { key: 'ask', args: { who: `=${sign}`, does: 'name', whom: 'none' } } : undefined;
+}
+
 export const hint: Hint<Cipher> = {
   play(s, ctx, call) {
     const can = workOut(s.book);
@@ -89,9 +112,11 @@ export const hint: Hint<Cipher> = {
       if (words.length === 1 && s.gloss[sign] !== words[0]) return { key: 'gloss', args: { sign, word: words[0]! } };
     const first = whoIsFirst(s.book, can);
     if (first && s.first !== first) return { key: 'gloss', args: { sign: 'order', word: first } };
+    if (s.below.down) return falls(s, ctx);
     if (!lit(s.yard)) return speak(s, ANSWER.dark!, ctx);
     if (call?.key === 'grand') return speak(s, [clause(call.subject as Thing, 'shrink')], ctx);
     if (call && call.key !== 'stone') {
+      if (call.key === 'cutout') return asks(s, ctx);
       if (call.key === 'odd') return s.odd === '' ? undefined : speak(s, ANSWER[s.odd]!, ctx);
       if (call.key in ANSWER) return speak(s, ANSWER[call.key]!, ctx);
       if (isThing(call.subject as Word)) return speak(s, call.key === 'gone' ? [clause(call.subject as Thing, 'come')] : [clause(call.subject as Thing), clause(call.subject as Thing, 'come')], ctx);
@@ -99,6 +124,8 @@ export const hint: Hint<Cipher> = {
     }
     const line = chiselled(s) && !call ? carves(s, ctx) : undefined;
     if (line) return line;
+    const way = s.read && !call ? falls(s, ctx) ?? (s.below.last === '' ? asks(s, ctx) : undefined) : undefined;
+    if (way) return way;
     if (s.door && !ctx.folded) return { key: 'out' };
     if (s.read && !s.door) return { key: 'obey' };
     if (s.odd !== '' && ctx.roll(2, 5) === 0) return speak(s, ANSWER[s.odd]!, ctx);
