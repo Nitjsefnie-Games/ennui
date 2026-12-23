@@ -125,12 +125,45 @@ test('what somebody waits for is no matter for the law once you are on their sid
   expect(between(s, 'a')!.why).toBe('done');
 });
 
+test('on the evening on which somebody has got what they waited for nobody is the worse for it, and no habit forbids it', () => {
+  let life = far(0, 0, 'a', (s) => open(s, 'a'));
+  const wish = wishOf(of(life).sides.open!, 'a');
+  life = game.step({ ...life, ennui: 900, wonder: 2000 }, { do: 'write', habit: { name: 'x', when: { p: 'statute', key: 'round' }, ifs: [], dos: [{ p: 'statute', key: 'count', args: { what: '@it', as: '@word' } }] } });
+  life = pass(deed(life, 'morning'), 25);
+  expect(of(life).sides.open!.a.step).toBe(1);
+  const did = retold(of(life)).find((o) => fits(wish, o.way));
+  expect(did).toMatchObject({ end: 'fine' });
+  // Once it is over they wait for the next thing, and for nothing else.
+  expect(of(pass(deed(life, 'morning'), 8)).wish).toHaveLength(1);
+});
+
+test('nobody is after what nobody is after any more, but for whoever somebody waits for', () => {
+  const life = structuredClone(begun);
+  const s = of(life);
+  Object.assign(s, { petition: null, unread: false, reader: '', told: 0, hand: -99, due: 9999 });
+  s.sides = { open: null, ends: { table: { how: 'both', a: 'Oda', b: 'Bram', n: 1 } }, over: { table: 0 }, next: 9999 };
+  minds(s);
+  const after = of(pass(deed(life, 'morning'), 8));
+  expect(after.cast.map((p) => p.want).filter((w) => ['bird', 'pie', 'fence', 'seat'].includes(w))).toEqual([]);
+});
+
 test('with nobody there neither of them gets the last of it', () => {
   const life = far(2, 1, 'a', (s) => open(s, 'a'));
-  const away = pass(life, 12 * 3600, false);
-  expect(of(away).day).toBeGreaterThan(of(life).day + 5);
-  expect(of(away).sides.open?.a.step ?? 2).toBe(2);
-  expect(of(away).sides.ends).toEqual({});
+  // However long nobody is there, nobody lets it rest either.
+  for (const hours of [12, 40]) {
+    const away = pass(life, hours * 3600, false);
+    expect(of(away).day).toBeGreaterThan(of(life).day + 5);
+    expect(of(away).sides.open!.a.step).toBe(2);
+    expect(of(away).sides.ends).toEqual({});
+  }
+});
+
+test('two whom nobody gets any nearer let it rest, with somebody there', () => {
+  let life = far(1, 1, '', (s) => { s.sides.open!.since = s.day - 40; s.laws = [law('take', 'goose')]; s.cast.forEach((p) => { p.wit = 0; }); });
+  const { key } = of(life).sides.open!;
+  for (let i = 0; i < 6 && of(life).sides.open?.key === key; i++) life = pass(deed({ ...life, pastimes: { statute: { ...life.pastimes.statute!, s: { ...of(life), petition: null, unread: false, reader: '', told: 0, hand: -99 } } } }, 'morning'), 8);
+  expect(of(life).sides.open?.key).not.toBe(key);
+  expect(of(life).sides.ends).toEqual({});
 });
 
 test('whoever sits between them pays for it once, and both have what they wanted for good', () => {
@@ -151,6 +184,20 @@ test('two who have been told that you will sit between them wait for it, and no 
   expect(gives(life)).toBe(0);
   life = deed(life, 'promise', { when: 'soon' });
   expect(gives(life)).toBe(settling(of(life)));
+  // Whatever else a habit would like to spend it on.
+  const upends: Input = { do: 'write', habit: { name: 'x', when: { p: 'statute', key: 'over' }, ifs: [], dos: [{ p: 'statute', key: 'upend', args: { line: '@wide' } }] } };
+  const spent = (put: boolean): number => {
+    const from = structuredClone(life);
+    const s = of(from);
+    Object.assign(s.head, { open: true, calm: 4 });
+    Object.assign(s, { amends: [], laws: [law('take', 'goose', { used: 9999 })] });
+    s.sides.open!.put = put;
+    from.firsts = { ...from.firsts, 'deed:statute.upend': from.now };
+    const ready = game.step({ ...from, ennui: 900, wonder: 2000 }, upends);
+    return settling(s) + 5 - pass(deed({ ...ready, ennui: settling(s) + 5 }, 'morning'), 20).ennui;
+  };
+  expect(spent(false)).toBeGreaterThan(0);
+  expect(spent(true)).toBeLessThanOrEqual(0);
   life = pass(deed(life, 'morning'), 8);
   expect(of(life).sides.open).toMatchObject({ a: { step: 2 }, put: true });
 });
@@ -169,6 +216,9 @@ test('what has stayed is so for everybody', () => {
   const asks = { laws: [law('take', 'goose', { why: 'why:asked' })] };
   expect(does({ ...asks, amends: board.amends, street: ['asking.a'] }, someone('bird', 15))).toMatchObject({ end: 'fine', way: { why: 'why:asked' } });
   for (const who of ['child', 'goat', 'two', 'asleep']) for (const w of waysOf('bird', '')) if (w.who === `who:${who}`) expect(thinkable(streetOf(['sending.a', 'sending.b']), w)).toBe(false);
+  // Whoever is a child or a goat goes on by themselves, and whoever used to send one goes themselves, that very day.
+  for (const want of ['kid', 'goat']) expect(does({ street: ['sending.a', 'sending.b'] }, someone(want)).way.who).toBe(`who:${want === 'kid' ? 'child' : 'goat'}`);
+  for (const want of ['bath', 'granny']) expect(does({ street: ['sending.a'] }, someone(want))).toMatchObject({ end: 'fine', way: { who: 'who:grown' } });
   const s = structuredClone(of(begun));
   const room = free(s);
   s.street = ['board.a'];

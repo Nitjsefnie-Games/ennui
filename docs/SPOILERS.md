@@ -617,7 +617,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
     | to be asked for once, or never to have to ask again | whoever wants something thinks of asking first | what somebody says is theirs is theirs |
     | not to be sent any more, or people to do things by themselves | nobody sends a child or a goat | nobody does anything in twos, or asleep |
     | it written down, or forgotten | no word loses its meaning by itself | whoever goes without thinks no further |
-    | a larger board, or people to be let be | room for one line more | room for one thing more that nobody minds |
+    | a larger board, or people to be left in peace | room for one line more | room for one thing more that nobody minds |
     | everybody at supper, or something to themselves | nobody is after anybody else’s supper | nobody is after anybody else’s fence or chair |
 
   - *Sitting between them.* When both are one thing short of it, the player can sit there until it is light, and then both have what they wanted, for good. It takes 40 ennui, and 20 more each time, so 540 for all six. That has to be brought about, by holding back the one who is ahead. Whoever has not enough can say that they will: then it is put by, no habit spends
