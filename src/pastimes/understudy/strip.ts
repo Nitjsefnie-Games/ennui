@@ -24,7 +24,7 @@ export function draughts(night: Lived) {
   });
 }
 
-const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', guest: '#b0302a', paper: '#fffaf0' };
+const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', guest: '#b0302a', passer: '#4b3a9c', paper: '#fffaf0' };
 
 /** Somebody who walks by, eight wide and fourteen high, with their feet at y. */
 function figure(g: CanvasRenderingContext2D, x: number, y: number, sits = false) {
@@ -100,7 +100,7 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   const pass = (from: number, until: number, sits = false) => {
     const lit = burns(n, from, until);
     g.globalAlpha = own ? 1 : 0.45;
-    g.strokeStyle = g.fillStyle = dark(n, (from + until) / 2) ? INK.paper : INK.guest;
+    g.strokeStyle = g.fillStyle = dark(n, (from + until) / 2) ? INK.paper : INK.passer;
     g.lineWidth = 1.5;
     g.setLineDash(lit ? [3, 2] : []);
     g.strokeRect(x(from), 1, x(until - from), tall - 2);

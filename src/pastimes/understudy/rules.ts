@@ -583,8 +583,8 @@ export const understudy: Pastime<Understudy> = {
       s.gone = true;
       visit(s, ctx);
     }
-    // Whoever has gone away without deciding has perhaps left somebody who can.
-    if (away && undecided(s) && !s.slipped && s.asked <= ctx.here) {
+    // Whoever has gone away without deciding has perhaps left somebody who can, and a habit that has just been written has not heard of tonight.
+    if (undecided(s) && !s.slipped && (away ? s.asked <= ctx.here : s.asked < ctx.written)) {
       s.asked = ctx.now;
       ctx.signal('evening');
     }
@@ -617,7 +617,7 @@ export const understudy: Pastime<Understudy> = {
       ],
       called: ({ way }) => `slip in ${LOOKS_FOR[way?.slice(1) as Thought] ?? 'a card'}`,
       fits: (s, { habit, way }) => [
-        ...(s.open.find((a) => !s.none && a.id === Number(habit) && a.key === way)?.tags ?? []).filter((t) => LOOKS_FOR[t]).map((t) => `way=@${t}`), 'way=@number',
+        ...(s.open.find((a) => !s.none && a.id === Number(habit) && a.key === way)?.tags ?? ['number' as const]).filter((t) => LOOKS_FOR[t]).map((t) => `way=@${t}`),
         ...namesOf(s.wall).filter((x) => x.id === Number(habit)).map((x) => `habit=${x.value}`),
       ],
       can: (s, args, ctx) => lives(ctx) && undecided(s) && (args.way?.startsWith('@') ? !!pick(s, args) : !s.slipped && !!args.habit && !!args.way),

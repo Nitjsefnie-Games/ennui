@@ -123,7 +123,9 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[], goa
     return found;
   }
   const [from, to] = [night.from + run.from * STEP, night.from + (run.from + run.n) * STEP];
-  const asked = night.calls.filter((c) => c.at >= from && c.at <= to && habit(c.h)?.when.key === 'dark');
+  /** Others may wait for the same, and it is not their match. */
+  const sees = (h: number, key: string, does: string) => habit(h)?.when.key === key && !!habit(h)?.dos.some((d) => d.key === does);
+  const asked = night.calls.filter((c) => c.at >= from && c.at <= to && sees(c.h, 'dark', 'light'));
   if (asked.length === 0) add({ finger: NAIL, why: 'nobody', at: from - night.from, key: 'dark' });
   for (const c of asked) {
     if (isIf(c.h, c.card)) add(refused(c.h, c.card, c.at));
@@ -133,7 +135,7 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[], goa
       else if (why) out(why);
       add({ finger: finger(c.h, 0), why: 'lent', at: c.at - night.from });
     } else if (c.card > 0) {
-      const low = night.calls.findLast((x) => x.at <= c.at && habit(x.h)?.when.key === 'low');
+      const low = night.calls.findLast((x) => x.at <= c.at && sees(x.h, 'low', 'feed'));
       if (!low) add({ finger: NAIL, why: 'nobody', at: c.at - night.from, key: 'low' });
       else if (isIf(low.h, low.card)) add(refused(low.h, low.card, low.at));
       add({ finger: finger(c.h, 0), why: 'empty', at: c.at - night.from });

@@ -166,11 +166,14 @@ test('what is said of a card that did not do is what really happened: what it sa
         const [without, night] = [live(beside(life), e, wall), live(beside(life), e, wall, next)];
         const why = blame(without, night, next);
         expect(why.length > 0).toBe(!holds(without, night));
+        expect(new Set(why.map((b) => `${b.why} ${b.at}`)).size).toBe(why.length);
         for (const b of why) {
           said.add(b.why);
           const [id, card] = b.finger.split('.').map(Number) as [number, number];
           if (b.why === 'refused') expect(passes(next.find((x) => x.id === id)!.ifs[card - 1]!, b.saw!)).toBe(false);
           if (b.why === 'out') expect(outs(night)).toContain(b.at);
+          // It is their match that was struck, over a dish that was empty.
+          if (b.why === 'empty') expect(night.heard!.find((x) => x.key === 'dark' && x.at - night.from === b.at)!.saw.wax).toBeLessThan(60);
         }
         // Whoever is told no darkness is told when it went out.
         if (why.length > 0 && longest(effect(without, night)) < 3) expect(why.at(-1)!.why).toBe('out');
