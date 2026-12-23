@@ -7,8 +7,8 @@ export interface Written {
 /** Pixels between two names on one line, and those by which a name may stick out of the row at either end. */
 const GAP = 3;
 const OUT = 4;
-/** What is tried, the best to read first. Whoever stands in a crowd is thinner than their name, so names go on more lines before they get smaller than can be read. */
-const WAYS: readonly (readonly [size: number, lines: number])[] = [[12, 1], [11, 1], [11, 2], [10, 2], [10.5, 3], [10, 3], [9.5, 3], [9.5, 4]];
+/** What is tried, the best to read first. Everybody has as much room as a finger wants, so there is hardly ever a second line, and never letters that are smaller than can be read. */
+const WAYS: readonly (readonly [size: number, lines: number])[] = [[12, 1], [11.5, 1], [11, 1], [11, 2]];
 
 /**
  * The names of those who stand side by side, each so many pixels wide, in a row of this width, so that every one is whole and none is over another. `widths` are those of

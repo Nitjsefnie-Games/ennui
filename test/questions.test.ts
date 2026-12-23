@@ -5,7 +5,8 @@ import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { risks } from '../src/pastimes/hamlet/short.ts';
-import { FINGER, lay } from '../src/pastimes/hamlet/rows.ts';
+import { FINGER, lay, LEAST, PAD } from '../src/pastimes/hamlet/rows.ts';
+import { signOf } from '../src/pastimes/hamlet/signs.ts';
 import { age, grown, hamlet, HUNGERED, lived, mayStand, PLACES, price, tooSmall, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -261,20 +262,50 @@ test('who is too small to be put anywhere is known before anybody has tried', ()
 
 test('on a phone everybody has room for a finger, wherever they stand, and no place is over another', () => {
   const WIDTH = 374;
+  // What the page of a phone with the bars of its browser leaves for the picture.
+  const HEIGHT = 343;
+  const SITES = [60, 58, 56, 78, 62, 56, 62, 64, 56];
+  const NOTES = [[], [165, 110], [120, 78], [], [], [80, 74], [], [70], [125]];
+  const village = (n: readonly number[]) => SITES.map((site, at) => ({ site, n: n[at]!, notes: NOTES[at]!, ...(at === 8 && { alone: true as const }) }));
   let seed = 7;
-  const roll = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
-  for (let i = 0; i < 400; i++) {
-    const n = Array.from({ length: 9 }, () => 0);
-    for (let p = 0; p < 20; p++) { const at = i % 4 === 0 ? roll(2) * 3 : roll(9); n[at] = n[at]! + 1; }
-    const { cells, rows } = lay(n.map((k, at) => ({ need: 66 + k * FINGER, whole: at === 8 })), WIDTH);
-    expect(rows).toBeLessThanOrEqual(8);
+  const roll = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 7) % n; };
+  let rolled = 0;
+  for (let i = 0; i < 1000; i++) {
+    const n = SITES.map(() => 0);
+    const open = 1 + (i % 9);
+    for (let p = 0; p < 21; p++) { const at = roll(open); n[at] = n[at]! + 1; }
+    const { cells, tall, height } = lay(village(n), WIDTH, HEIGHT, 118);
+    expect(tall).toBeGreaterThanOrEqual(LEAST);
+    rolled = Math.max(rolled, height - HEIGHT);
     cells.forEach((c, at) => {
-      const room = ((c.to - c.from) * WIDTH) / 100 - 62 - 4;
-      expect(room / Math.max(1, c.tall ? Math.ceil(n[at]! / 2) : n[at]!), `${n[at]} of them`).toBeGreaterThanOrEqual(FINGER - 1);
-      const next = cells[at + 1];
-      if (next) expect(next.row > c.row ? next.row >= c.row + (c.tall ? 2 : 1) : next.from >= c.to, `${at} and the next`).toBe(true);
+      expect(c.each, `${n}`).toBeGreaterThanOrEqual(FINGER);
+      expect(c.per * c.ranks).toBeGreaterThanOrEqual(n[at]!);
+      const folk = SITES[at]! + (n[at] ? PAD + c.per * c.each : 0);
+      const note = c.note < 0 ? 0 : NOTES[at]![c.note]!;
+      expect(c.above ? Math.max(folk, note) : folk + note, `${n}`).toBeLessThanOrEqual(c.width + 0.01);
+      expect(c.left + c.width).toBeLessThanOrEqual(WIDTH + 0.01);
+      for (const x of cells.slice(at + 1)) expect(x.top >= c.top + c.height || (x.top === c.top && x.left >= c.left + c.width), `${n}`).toBe(true);
     });
   }
-  // With few of them everywhere both have half, so that nothing moves when somebody comes or goes.
-  expect(lay([{ need: 66 }, { need: 138 }], WIDTH)).toEqual(lay([{ need: 114 }, { need: 66 }], WIDTH));
+  // One row at most has to be rolled into sight, and never because of what is written below.
+  expect(rolled).toBeLessThanOrEqual(LEAST);
+  // Where all that is said of two places has room in halves they have halves, so that nothing moves when somebody comes or goes.
+  const lefts = (n: readonly number[]) => lay(village(n), WIDTH, HEIGHT, 118).cells.map((x) => [x.left, x.top]);
+  expect(lefts([1, 1, 0, 1, 1, 0, 1, 0, 0])).toEqual(lefts([1, 1, 0, 2, 2, 0, 2, 0, 1]));
+});
+
+test('with a sign on them somebody says what it is when they are pressed', () => {
+  const { s } = snowed();
+  const [a, b] = [s.people[0]!, s.people[1]!];
+  Object.assign(a, { at: 'field', trait: 'why', ill: 0, sulks: false, hate: b.id });
+  s.word.who = 0;
+  s.holder = 0;
+  expect(signOf(s, a)).toBeUndefined();
+  expect(signOf(s, a, 'grown')).toBeUndefined();
+  expect(signOf(s, a, 'quarrel')!.says).toBe(`Cannot stand ${b.name}.`);
+  for (const [change, says] of [[{ ill: s.day + 3 }, /cough/], [{ sulks: true }, /not work/], [{ at: '', born: s.day - 90 }, /Waits/]] as const) {
+    const sign = signOf(s, { ...a, ...change });
+    expect(sign!.mark).not.toBe('');
+    expect(sign!.says).toMatch(says);
+  }
 });
