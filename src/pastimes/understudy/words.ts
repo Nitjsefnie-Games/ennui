@@ -14,7 +14,7 @@ const WENT: Readonly<Record<string, string>> = {
   restless: 'Most of it was seen to from the door, and the wick in passing.',
   why: 'The hand went round the smoke, to see what it would do.',
 };
-export const wentBy = (temper: string, who: string): string => (temper === 'you' ? 'It takes you longer than it should to see whose evenings these are. You have had a book about them for weeks. They have had one about you.' : `It was ${who}. ${WENT[temper] ?? ''}`);
+export const wentBy = (temper: string, who: string, plain = false): string => (temper === 'you' ? plain ? 'There is nothing odd about these, and that is what is odd. They are yours. You have had a book about them for weeks, and they have had one about you.' : 'It takes you longer than it should to see whose evenings these are. You have had a book about them for weeks. They have had one about you.' : `It was ${who}. ${WENT[temper] ?? ''}`);
 
 /** What is said next door, in the order in which it is said. The last line stays. */
 const inTurn = (lines: readonly string[]) => [(d: Readonly<Record<string, string | number>>) => lines[Math.min(lines.length, Number(d.n ?? 1)) - 1]!];
@@ -112,8 +112,8 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
   'sat-next': { many: 'pages in somebody else’s hand', say: [() => 'More pages in a hand that is not theirs, and it is another hand.', () => 'They have found some more pages, behind the clock. Somebody else has sat there.', () => 'Pages have been under the leg of their table. It wobbles now, and one can read by what somebody went.'] },
   glued: { stays: (s) => s.folk.sat?.who === 'you' && s.folk.sat.open === 0, say: [() => 'The last pages of their book are glued together. They look the other way when you ask about it.'] },
   'page-good': { many: 'pages that went by your cards', say: [() => 'The next page goes by your cards. It was not written for that.', () => 'Another page, and nothing on it that you had not said.'] },
-  'page-bad': { bad: true, many: 'pages that did not go by your cards', say: [() => 'The next page does not go by your cards. Somebody has sat there and thought something else.', () => 'It went by all of them but this one. There is always a page like that.'] },
-  found: { say: [(d) => wentBy(String(d.temper), String(d.who))] },
+  'page-bad': { many: 'pages that did not go by your cards', say: [() => 'The next page does not go by your cards. Somebody has sat there and thought something else.', () => 'It went by all of them but this one. There is always a page like that.'] },
+  found: { say: [(d) => wentBy(String(d.temper), String(d.who), 'plain' in d)] },
   asked: { many: 'evenings for somebody else', say: [({ who }) => `Next door it is ${who} who sits with the candle now. Nobody has warned them about you.`, ({ who }) => `Next door they have asked ${who} over, and have gone to bed. It is the first time in years that they do it before you.`] },
   'asked-you': { many: 'evenings by your own cards', say: [() => 'Tonight your own cards hang next door, and you may slip something in. They watch how you do it, with a pencil.'] },
   back: { many: 'evenings with nobody over', say: [() => 'They have their candle back, and straighten it.'] },

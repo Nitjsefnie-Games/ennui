@@ -24,7 +24,7 @@ export interface Sat {
   paid: number;
   /** They all go by the player's cards, and that waits for somebody to say it to. */
   done?: true;
-  /** When habits were last asked about them. */
+  /** When habits were last asked about them, or -1 where something has changed since and they are to be asked again. */
   asked: number;
 }
 export type Sitter = Pick<Sat, 'who' | 'name' | 'wall' | 'pages'>;
@@ -32,9 +32,16 @@ const STRANGERS: Readonly<Record<string, string>> = {
   stubborn: 'somebody who will not be told', tells: 'somebody who tells everybody everything', hungry: 'somebody hungry', gentle: 'somebody gentle', thrifty: 'somebody who throws nothing away',
   afraid: 'somebody afraid of the dark', sings: 'somebody who sings', counts: 'somebody who counts', restless: 'somebody restless', why: 'somebody who asks why', you: 'you',
 };
+const SHORT: Readonly<Record<string, string>> = {
+  stubborn: 'Will not', tells: 'Tells', hungry: 'Hungry', gentle: 'Gentle', thrifty: 'Thrifty', afraid: 'Afraid', sings: 'Sings', counts: 'Counts', restless: 'Restless', why: 'Why', you: 'You',
+};
 /** Whoever lives there, where somebody is to be chosen. */
 export const THEM = 'them';
 export const THEY = 'whoever lives there';
+/** What stands on their sheet, where there is little room. */
+export const shortOf = ({ who, name }: Pick<Sitter, 'who' | 'name'>): string => name || SHORT[who]!;
+/** Whether somebody goes by what anybody would. */
+export const isPlain = (wall: readonly Card[]): boolean => JSON.stringify(wall) === JSON.stringify(PLAIN);
 export const nameOf = ({ who, name }: Pick<Sitter, 'who' | 'name'>): string => name || STRANGERS[who]!;
 /** What hangs next door while somebody sits there, and what is known of it. */
 export type Desk = Pick<Understudy, 'wall' | 'wrote' | 'known' | 'book'>;
@@ -60,7 +67,7 @@ export const doesOf = (h: Card): string => h.dos.find((d) => d.p === 'ember')?.k
 
 type Roll = (n: number) => number;
 /** What somebody of each temper goes by, where that is not what anybody would: a card, or the number of a nail with nothing on it. The later ones have more that is odd about them. */
-const TEMPERS: readonly Readonly<Record<string, (roll: Roll) => (Card | number)[]>>[] = [
+export const TEMPERS: readonly Readonly<Record<string, (roll: Roll) => (Card | number)[]>>[] = [
   {
     stubborn: () => [card(HAND, 'draught', 'shield', ['force', 'atLeast', 2])],
     tells: () => [card(HAND, 'draught', 'shield', ['force', 'under', 3])],
@@ -210,9 +217,9 @@ export function turnUp(s: Understudy, ctx: Ctx, mine: () => Card[]) {
   sat.paid = 0;
   if (sat.who === YOU) return ctx.tell('glued', 10);
   sat.open = 1;
+  sat.asked = -1;
   ctx.tell(folk.found.length === 0 ? 'sat' : 'sat-next', folk.found.length === 0 ? 12 : 8);
   ctx.first('rule', 'pages');
-  ctx.signal('page');
 }
 
 /** What it takes to turn a page that does not go by the player's cards, and to loosen the last ones. */
@@ -230,25 +237,24 @@ function known(s: Understudy, ctx: Ctx) {
   folk.sat = null;
   ctx.first('rule', `sat-${who}`);
   ctx.first('sense', 'sits');
-  ctx.tell('found', who === YOU ? 20 : 12, { temper: who, who: nameOf({ who, name }) });
+  ctx.tell('found', who === YOU ? 20 : 12, { temper: who, who: nameOf({ who, name }), ...(isPlain(wall) && { plain: 1 }) });
   ctx.signal('found');
 }
-/** Whoever is asked to see to the pages: once in an absence, and when a habit has been written since. */
+/** Whoever is asked to see to the pages: after each change, once more in an absence, and when a habit has been written since. */
 export function asks(s: Understudy, ctx: Ctx) {
   const { sat } = s.folk;
-  if (!sat?.open || sat.done || (ctx.now > ctx.here ? sat.asked > ctx.here : sat.asked >= ctx.written)) return;
+  if (!sat?.open || sat.done || (sat.asked >= 0 && (ctx.now > ctx.here ? sat.asked > ctx.here : sat.asked >= ctx.written))) return;
   sat.asked = ctx.now;
   ctx.signal(astray(ctx.beside!, sat) < 0 ? 'fits' : 'page');
 }
-/** All of them have been turned over and go by the player's cards, or one more can be. */
-function goesOn(s: Understudy, ctx: Ctx): boolean {
+/** Something has been written or turned. Once all of them have been turned over and go by the player's cards it is known who it was. */
+function goesOn(s: Understudy, ctx: Ctx) {
   const sat = s.folk.sat!;
-  if (astray(ctx.beside!, sat) >= 0) return false;
-  if (sat.open < PAGES_OF) ctx.signal('fits');
+  sat.asked = -1;
+  if (sat.open < PAGES_OF || astray(ctx.beside!, sat) >= 0) return;
   // With nobody there nobody hears of it.
-  else if (ctx.now > ctx.here && ctx.habit > 0) sat.done = true;
+  if (ctx.now > ctx.here && ctx.habit > 0) sat.done = true;
   else known(s, ctx);
-  return true;
 }
 
 const CARDS: Readonly<Record<string, string>> = { '@parts': 'the card over which they part', light: 'the match card', feed: 'the feeding card', shield: 'the hand card', trim: 'the trimming card' };
@@ -293,7 +299,8 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
       if (!read || read.card === undefined) return false;
       const next = read.card && { ...read.card, id: read.id };
       sat.mine = PLAIN.flatMap((c) => (c.id === read.id ? (next ? [next] : []) : sat.mine.filter((x) => x.id === c.id)));
-      return goesOn(s, ctx);
+      goesOn(s, ctx);
+      return true;
     },
   },
   turn: {
@@ -308,7 +315,7 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
       if (sat.open === 0) {
         ctx.spend(GLUE, 'to loosen the last pages of a book');
         sat.open = 1;
-        ctx.signal('page');
+        sat.asked = -1;
         return true;
       }
       const price = priceOf(sat);
@@ -324,9 +331,9 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
         ctx.spend(price, 'to turn a page that did not go by your cards');
         sat.paid += 1;
       }
-      ctx.tell('page-bad', 3, {}, 'fits');
-      ctx.signal('page');
-      return false;
+      ctx.tell('page-bad', 3);
+      goesOn(s, ctx);
+      return true;
     },
   },
   ask: {

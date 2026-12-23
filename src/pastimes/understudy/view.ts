@@ -7,7 +7,7 @@ import type { View } from '../../ui/view.ts';
 import { waysOf, type Way } from './deal.ts';
 import { asked, blame, burns, does, effect, idle, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Idle } from './hour.ts';
 import { backsOf, wallTonight, type Understudy } from './rules.ts';
-import { doesOf, doings, FOLK, GLUE, nameOf, pageOf, PAGES_OF, parts, PLAIN, priceOf, rings as ringsOf, YOU, type Sat } from './sitters.ts';
+import { doesOf, doings, FOLK, GLUE, isPlain, nameOf, pageOf, PAGES_OF, parts, PLAIN, priceOf, rings as ringsOf, shortOf, YOU, type Sat } from './sitters.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
 import { wentBy } from './words.ts';
 
@@ -458,7 +458,7 @@ export const understudyView: View = {
       const { sat } = folk;
       if (whose >= folk.found.length || (whose < 0 && !sat)) whose = sat ? -1 : folk.found.length - 1;
       const names = h('div', { class: 'guests', role: 'group', 'aria-label': 'Who has sat there' },
-        ...folk.found.map((f, i) => button(f.who === YOU ? 'You' : f.name || '…', () => { [whose, open, way, page] = [i, 0, '', '']; }, { 'data-key': `sat${i}`, 'aria-label': nameOf(f), 'aria-pressed': String(i === whose) })),
+        ...folk.found.map((f, i) => button(shortOf(f), () => { [whose, open, way, page] = [i, 0, '', '']; }, { 'data-key': `sat${i}`, 'aria-label': nameOf(f), 'aria-pressed': String(i === whose) })),
         ...(sat ? [button('?', () => { [whose, open, way, page] = [-1, 0, '', '']; }, { 'data-key': 'sat', 'aria-label': 'Nobody knows yet', 'aria-pressed': String(whose < 0) })] : []),
         ...Array.from({ length: FOLK - folk.found.length - (sat ? 1 : 0) }, () => h('span', { 'aria-hidden': 'true' }, '·')));
       const away = () => set(leave, '‹ Tonight', () => { reset(); reads = false; });
@@ -467,7 +467,7 @@ export const understudyView: View = {
         const [e] = found.pages as [Evening];
         const here = folk.by === found.who;
         const cards = here ? s.wall : found.wall;
-        wish.textContent = wentBy(found.who, nameOf(found));
+        wish.textContent = wentBy(found.who, nameOf(found), isPlain(found.wall));
         const told = lay(s, [{ id: `of${whose}`, name: 'One of the pages', e, wall: found.wall }], () => undefined, undefined, () => false);
         const home = here && found.who === YOU && cards.some((c) => s.wrote.includes(c.id));
         now.textContent = refused || told || (home ? 'They have written something for your wall. Press it to have it at home.' : here ? 'These cards hang next door at present.' : 'Whoever is asked over sits with the candle next door, by their own cards, until somebody else is asked.');
