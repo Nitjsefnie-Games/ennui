@@ -352,7 +352,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         return `${c.dos.map((d) => say(d)).join(' and ')} ${k.includes('>') ? `when ${lower(say({ p: 'ember', key })).replace(/^when /, '')}` : o ? `only if ${SENSE[key]} is ${PEN[o]} …` : `whatever ${SENSE[key]}`}`; };
       const tryOf = done && home.cards[done.card]!;
       const their = tryOf && withWay(mine, tryOf.id, waysOf(beside, tonight, mine, mine.find((c) => c.id === tryOf.id)!).find((w) => w.key === tryOf.key)!.draft);
-      wish.textContent = done ? (done.held ? 'You found it.' : 'They got one past you.') : `This is your own wall. They will try ${home.kinds.length > 1 ? 'one of these' : 'this'} on it. Which evening would show it up${home.kinds.length > 1 ? ', whichever it is' : ''}?`;
+      wish.textContent = done ? (done.held ? 'You found it.' : 'They got one past you.') : `This is your own wall. They will try ${home.kinds.length > 1 ? 'one of these' : 'this'} on it. Which evening would show it up${home.kinds.length > 1 ? ', whichever it is' : ''}? They wait until you have kept one.`;
       const name = (e: Evening) => `${ago(s, e)}${s.saved[e.n] ? ` · saved you ${s.saved[e.n] === 1 ? 'once' : `${s.saved[e.n]} times`}` : ''}`;
       const list: Strip[] = done ? [{ id: 'tried', name: `${done.held ? ago(s, home.from[done.kept]!) : 'Tonight'}, with their card`, e: done.held ? home.from[done.kept]! : tonight, wall: mine, habits: their! }]
         : [{ id: 'tonight', name: 'Tonight', e: tonight, wall: mine }, ...home.from.map((e, i): Strip => ({ id: `${i}`, name: name(e), e, wall: mine })).reverse()];

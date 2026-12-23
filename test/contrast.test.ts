@@ -47,7 +47,7 @@ interface Light {
   more?: readonly string[];
 }
 const page = (id: string) => `[data-pastime='${id}']`;
-const [hamlet, bazaar, tide, skirmish, statute, cipher, still] = [...['hamlet', 'bazaar', 'tide', 'skirmish', 'statute', 'cipher'].map((id) => css(`pastimes/${id}/view.css`)), css('still/view.css')] as [string, string, string, string, string, string, string];
+const [hamlet, bazaar, tide, skirmish, statute, cipher, understudy, still] = [...['hamlet', 'bazaar', 'tide', 'skirmish', 'statute', 'cipher', 'understudy'].map((id) => css(`pastimes/${id}/view.css`)), css('still/view.css')] as [string, string, string, string, string, string, string, string];
 const lit = (l: number) => { const { tones, cover } = paper(l); return tones.map((tone) => over(tone, cover, BLACK)); };
 const all = (...colors: string[]) => colors.map(rgb);
 
@@ -66,6 +66,9 @@ const LIGHTS: Record<string, Light> = {
   'pastime 7 by the fire': { names: inks(cipher, page('cipher')), grounds: [rgb('#d3c29f'), over(rgb('#785c34'), 0.05, rgb('#d3c29f')), over(rgb('#967c52'), 0.18, rgb('#d3c29f'))] },
   'pastime 7 by the moon': { names: inks(cipher, page('cipher'), `${page('cipher')}.moon`), grounds: [rgb('#a9b8c4'), over(rgb('#967c52'), 0.18, rgb('#a9b8c4'))] },
   'pastime 7 at night': { names: inks(cipher, page('cipher'), `${page('cipher')}.night`), grounds: [rgb('#1d1812'), over(rgb('#3c3224'), 0.7, rgb('#1d1812')), rgb('#3a3124')] },
+  // Wallpaper in two stripes, a paler one under whatever is read, and cards of two kinds.
+  'pastime 8': { names: inks(understudy, page('understudy')), grounds: [...all('#c6d2bb', '#b9c7ae', '#fffaf0', '#f3f6ef'), over(rgb('#dbe3cf'), 0.93, rgb('#b9c7ae'))] },
+  'the names of the pages over pastime 8': { names: { '--paper': '#fffaf0', '--dim': '#c9bfd2', '--light': '#ffc46b' }, grounds: all('#2a1c36'), more: ['#e6d3a8'] },
   'the sheets': { names: inks(shared, ':root'), grounds: all('#17100a', '#0f0a06', '#0a0705') },
 };
 
