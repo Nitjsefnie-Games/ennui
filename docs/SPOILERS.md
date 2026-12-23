@@ -32,16 +32,17 @@ life there is no earlier self to face, so the Understudy plays the habits they w
 
 Each is a brief, not a specification: whoever builds one changes what turns out dull.
 
-**Going back.** A pastime that is finished goes slowly: a customer every three minutes, a raid or a day of the law every four hours, a stone every
-hour. While somebody looks at its page it goes as it did before it was finished, only its story does not go on, and it falls asleep
-again when they turn away. The others notice nothing of it: the tallow, and the candle that is blown out, are as many as if nobody had looked. The
-raiders who get in while somebody looks light the candle again on their way out, and the law-breaker leaves it alone; what is
-said to the fire in the yard of the seventh does not always reach the candle. Every two minutes or so a stone there is cut for whoever is looking, and no habit touches it. What a hand has asked for counts in full, and habits may do as they like.
+**Going back.** A pastime that is finished goes slowly: a day of the village takes two minutes, a customer three, a raid or a day of the law
+comes every four hours, a stone every hour. While somebody looks at its page it goes as it did before it was finished, only its story
+does not go on, and it falls asleep again when they turn away. The others notice nothing of it: the tallow, and the candle that is blown
+out, are as much as if nobody had looked. The raiders who get in while somebody looks light the candle again on their way out, the
+law-breaker leaves it alone, and what is said to the fire in the yard of the seventh does not always reach it. Every two minutes or so
+a stone there is cut for whoever is looking, and no habit touches it. What a hand has asked for counts in full, and habits may do as they like.
 
 ### 2, Hamlet
 
 The figures on the wall, as a shadow theatre: ink on paper that is lit by the candle and goes black with it. A day lasts
-twenty seconds and a life about thirty days. When nobody has been there for an hour, or once it has folded, a day lasts
+twenty seconds and a life about thirty days. When nobody has been there for an hour, or once it has folded and nobody looks, a day lasts
 two minutes, so that a night away is a dozen generations and not fifty.
 
 - **The verb** is *put this person there*. Love, feuds, fights, children, teaching and coughs all come from who stands

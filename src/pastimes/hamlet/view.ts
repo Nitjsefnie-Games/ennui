@@ -109,6 +109,9 @@ function goes(s: Hamlet): string {
   return all.length === 0 ? `${none}.` : `${some(all)} ${all.length === 1 ? one : more}.`;
 }
 
+/** Whether the days are long: it has folded, and nobody is looking yet. */
+const long = (life: Life) => life.pastimes.hamlet!.folded && life.at !== 'hamlet';
+
 /** What befell people today, for whoever has not heard it said. */
 function lately(s: Hamlet, folded: boolean): string {
   const { day, moved, died } = s.just;
@@ -229,7 +232,7 @@ export const hamletView: View = {
   describe(life) {
     const s = state(life);
     const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
-    return [weather(s), pending(s) || lately(s, life.pastimes.hamlet!.folded), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+    return [weather(s), pending(s) || lately(s, long(life)), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
 
@@ -371,7 +374,7 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days are long here, since you left it to itself.' : ''), pending(s) || lately(s, life.pastimes.hamlet!.folded)];
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || lately(s, long(life))];
       const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
@@ -399,7 +402,7 @@ export const hamletView: View = {
         const tone = (r: number, gr: number, b: number) => `rgb(${Math.round(r * k)} ${Math.round(gr * k)} ${Math.round(b * k)})`;
         // The light goes across once a day, so that a long one can be seen to pass.
         const { next } = life.pastimes.hamlet!;
-        const day = life.pastimes.hamlet!.folded ? DAY * SLOW : DAY;
+        const day = long(life) ? DAY * SLOW : DAY;
         const x = w * (0.8 - 0.6 * Math.max(0, Math.min(1, (next - life.now) / day)));
         const paper = g.createRadialGradient(x, hgt * 0.42, 10, x, hgt * 0.42, Math.max(w, hgt) * 0.75);
         paper.addColorStop(0, tone(255, 232, 178));
