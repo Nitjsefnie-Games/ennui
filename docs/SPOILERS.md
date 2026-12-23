@@ -23,10 +23,10 @@ capable of ruining your day, at the end.
 | 5 | Skirmish | arrange | Five people, one order each in the cards of a Habit, then hands off. A lost fight can be wound back to the word that was wrong, and the enemy adapts to what beat it last time | They have a light of their own, and stand round it as you once stood | Pressure: threats that arrive at the other pastimes |
 | 6 | Statute | legislate | Write laws for mortals who read them by the letter, and say what the words in them mean. Then they start to write petitions back in the same cards | A law passes that you did not write | Order: how many of them get what they want without harm |
 | 7 | Cipher | decipher | A dead language, another in every life, in which whatever is said aloud happens. Later lives only | The wall is addressed to you, and it is a list of standing orders: the habits of your last life | Words: which sign is which, for what was always on the screen |
-| 8 | Understudy | outwit | The opponent runs the habits of your previous life, exactly as you left them. You know every weakness it has, because you wrote it | It is bored too | The choice at the end of a life |
+| 8 | Understudy | outwit | Next door somebody has the candle and the habits of your previous life. Change one card so that it goes out tonight, and would have been fine on every evening in their book. Then they write as well. Later lives only | It is bored, too | A neighbour, who goes on slipping cards in |
 
-A first life meets five of these, 1 and 2 always among them, and ends at the Understudy. In a player's very first
-life there is no earlier self to face, so the Understudy plays the habits they wrote in this one, one day old.
+A first life meets the first five. A later one begins with 1 and 2, goes on with three that the seed deals, and ends with 8: in
+a first life there is no earlier self to face.
 
 ## The pastimes in detail
 
@@ -418,6 +418,43 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   begins with the first eight words.
 - **Folds into** words: which sign means what in this life. The fire in the yard then turns out to be the candle, so a stone that puts
   the one to sleep blows out the other.
+
+### 8, Understudy
+
+The wall next door: striped paper with a small candle on it, index cards on brass pins, and paler patches where cards used to hang.
+Every later life ends with it. Somebody lives there who has the candle and the habits of the life before (`ctx.before`), and it goes well.
+
+- **The verb** is *slip a card in*. One card on their wall is changed by one *if* or one *when*. They try it on the evenings in their book, three
+  at most, and find it if on one of them the candle goes out once more than it did, or stays dark half a minute longer. That is the whole rule, and
+  each time it goes out is drawn, however short. Tonight goes into their book, whatever came of it.
+- **An evening is a strip of light,** twenty minutes long: the tallow stands in it, the wick is a line across it, draughts arrive from above, the hand is
+  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by. A filled ring is a no.
+  What tonight would look like is shown before the card is slipped in. What becomes of their evenings has to be thought.
+- **What is wanted** changes. First it is two minutes of darkness, whenever. From the seventh evening on somebody may pass, and it has to go out
+  just then: a match mends the dark, but not having been seen. Later somebody sits down opposite for two minutes, or two pass, and the second has to see
+  it burn. A blink is what brings in the hand and the trimming: under it three times as many evenings need a thought as under darkness alone.
+- **Who comes** is somebody who blows, a gale, too much tallow, somebody who borrows the matches. Nobody comes who has nothing to do with it.
+- **Thoughts.** The deal knows how each answer is found: a number or a kind of draught that stands out, two noes in a row, a hand that would have been down
+  anyway, a flame that stands a sigh or a gust, a hand without air, too much tallow, a wick that is left long, a *when* for each kind of card, something
+  they wrote themselves. Each comes twice at most, the second time in other company. Three evenings can be looked up, and after that one or two more. An
+  evening is dealt only when the no that counts can be seen on it as it stands, shortly before what comes of it.
+- **Nothing for tonight** can be said, and be right, twice: once on the twin of an evening in their book, and once on an evening of its own.
+- **A card that comes back** brings the evening, the minute and what it did there, and may be followed by a second one the same evening.
+- **They write as well,** four times. They write whatever makes everything go best, so they get better because of the player, and the better it burns, the more
+  there is to think about. What they know hangs on the card that it was about, and goes with it.
+- **Over here** they do the same: three evenings, two kinds of card that they have asked about, and one evening that would show up either. It comes three or four times,
+  only when there is something to choose, and once more to somebody who has been out.
+- **Habits** look for one kind of thought, on one card or on any: *slip in two noes in a row, on the feeding card*. The words for it are the thoughts that the
+  player has had. They also choose the evening to keep and leave the neighbour alone.
+- **Drift:** what has fooled them is known, so a habit that always looks for the same finds nothing until they write that card anew.
+- **Crack:** after sixteen evenings they hang up one of the player's cards themselves, and it goes dark while somebody passes. The next evening it is the same card
+  at the same minute. On the third nobody looks after anything: the cards are down, and one is left, *when somebody comes over, strike a match*.
+- **Pace:** an evening takes one to four minutes, the whole of it about forty.
+- **Taking home:** they have looked at the player's wall as well, and there is a card of theirs that they would put there. It opens in the editor.
+- **Whoever has been here before** finds that they know what everybody asks a card first, that they have hung up one of their own, and that people pass from the
+  first evening on. It takes half as many evenings.
+- **What is kept** of it: whoever lives there. They then come with the wall as they left it.
+- **Folds into** a neighbour: it goes on for as long as both like.
 
 ## Habits
 
