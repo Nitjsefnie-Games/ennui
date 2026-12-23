@@ -57,24 +57,44 @@ export const acts = (seconds: Tick, { life, habits }: Eve, id: number): boolean 
 /** What became on these nights of what a habit is for, with the first evening as it is without that habit and the second with it. */
 export const purposeSoFar = (game: Pick<Game, 'pastimes'>, seconds: Tick, was: Eve, now: Eve, habit: Pick<Habit, 'when' | 'dos'>, n = OTHERS): Purpose | undefined => purposeOf(game, habit, nightsSoFar(seconds, was, now, n));
 
-/** Of what a habit does in one of the other nights, which share another one takes back in the very moment: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
-export function* undoneShare(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, { life, habits }: Eve, id: number): Generator<void, number> {
-  let [n, undone, at] = [0, 0, -1];
-  /** What it has just done something to. */
-  let just = new Set<string>();
-  const nights = again(game, withChances(life, 1), habits, life.now + seconds, { tale() {}, touched(h, now, p, all) {
-    if (now !== at) [at, just] = [now, new Set()];
-    if (h.id === id) {
-      n += 1;
-      just = new Set(all.map((x) => `${p} ${x.what}`));
-    } else if (all.some((x) => x.less !== undefined && just.has(`${p} ${x.less}`))) {
-      undone += 1;
-      just.clear();
-    }
+/** How often a habit did something in a night, and how often another one took that back in the very moment, by the number of that one. */
+export interface Undone {
+  n: number;
+  by: Record<number, number>;
+}
+const undone = new WeakMap<Life, Map<string, ReadonlyMap<number, Undone>>>();
+const undoneFrom = (life: Life) => undone.get(life) ?? undone.set(life, new Map()).get(life)!;
+/** That of every habit in the first of the other nights, where it has been asked for. */
+export const undoneSoFar = (seconds: Tick, { life, habits }: Eve): ReadonlyMap<number, Undone> | undefined => undone.get(life)?.get(keyOf(1, seconds, habits));
+/** Lives that night, and knows of all of them at once who takes back what of whom. It is one of those that are lived in any case. */
+export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, { life, habits }: Eve): Generator<void, ReadonlyMap<number, Undone>> {
+  const key = keyOf(1, seconds, habits);
+  const known = undoneFrom(life).get(key);
+  if (known) return known;
+  const all = new Map<number, Undone>();
+  /** Who was the last to do something to a thing in this moment. */
+  const last = new Map<string, number>();
+  let at = -1;
+  const nights = again(game, withChances(life, 1), habits, life.now + seconds, { tale() {}, touched(h, now, p, touches) {
+    if (now !== at) last.clear();
+    at = now;
+    const mine = all.get(h.id) ?? { n: 0, by: {} };
+    all.set(h.id, mine);
+    mine.n += 1;
+    const from = touches.map((x) => (x.less === undefined ? undefined : last.get(`${p} ${x.less}`))).find((id) => id !== undefined && id !== h.id);
+    if (from !== undefined) all.get(from)!.by[h.id] = (all.get(from)!.by[h.id] ?? 0) + 1;
+    for (const { what } of touches) last.set(`${p} ${what}`, h.id);
   } });
   let next = nights.next();
   for (; !next.done; next = nights.next()) yield;
-  return n === 0 ? 0 : undone / n;
+  nightsFrom(life).set(key, inBrief(next.value));
+  undoneFrom(life).set(key, all);
+  return all;
+}
+/** Of what a habit does which share others take back at once: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
+export function* undoneShare(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, eve: Eve, id: number): Generator<void, number> {
+  const mine = (yield* liveUndone(game, seconds, eve)).get(id);
+  return mine ? Object.values(mine.by).reduce((a, b) => a + b, 0) / mine.n : 0;
 }
 
 /** Something that somebody minds more than any number, in words, and whether it is for the good. */

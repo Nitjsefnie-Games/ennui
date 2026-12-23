@@ -2,18 +2,19 @@ import { MOVED, withDraft } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import { lastNight } from '../core/evening.ts';
 import { fray, SPENT as REMEMBERED, type Game } from '../core/game.ts';
-import { placeOf } from '../core/habits.ts';
+import { placeOf, waitsLike } from '../core/habits.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Judged } from '../core/save.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
-import { acts, asTold, gainsOf, isEvening, liveOthers, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { acts, asTold, gainsOf, isEvening, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, undoneSoFar, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { eases, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { athome } from '../twists/past.ts';
 import { lostCards, sayLost } from './why.ts';
+import { nameIn } from './words.ts';
 
 /**
  * What is said of a habit, and there is nothing else, wherever it is said: over its cards, in the list, where several are left out, and in the morning. It is what most nights that begin like this
@@ -34,7 +35,14 @@ export interface Worth {
 }
 /** What to do about it. Each of them has been tried: one that says `rest` has been left out of all that there is now, and one that says `change` has another way in which it did more good. */
 export type Word = 'leave' | 'rest' | 'change' | 'redo';
-export interface Verdict extends Worth {
+/** What it and others do to the same things in the same moment, on a night like this one. */
+export interface Clash {
+  /** Most of what it does is taken back at once: how often it does something, how often that is so, and which of the others does it most often, and how often. */
+  undone?: { n: number; times: number; by: number; most: number };
+  /** Those of whom that is so for its doing, whoever loses the most by it first. */
+  undoes?: readonly { id: number; most: number }[];
+}
+export interface Verdict extends Worth, Clash {
   /** None for as long as that is not known. */
   word?: Word | undefined;
   way?: OtherWay | undefined;
@@ -51,6 +59,9 @@ const UNDONE = 0.25;
 /** So many of those that do harm are gone through at a time. The next ones have their turn once something has been done about these. */
 const FEW = 3;
 
+/** More than such a share of what a habit does is most of it, and fewer times a night are not worth a word. */
+const [MOSTLY, SOME] = [0.5, 4];
+
 const NOTHING: Odds = { better: 0, by: 0, changes: [] };
 const without = (habits: readonly Habit[], id: number): readonly Habit[] => habits.filter((x) => x.id !== id);
 
@@ -62,6 +73,7 @@ export function* worthOf(game: Game, session: Session, habits: readonly Habit[],
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const [was, now]: [Eve, Eve] = [{ life: eve, habits: without(habits, id) }, { life: eve, habits }];
   const purpose = (from: Eve, n?: number) => purposeSoFar(game, seconds, from, now, habits.find((x) => x.id === id)!, n);
+  yield* liveUndone(game, seconds, now);
   yield* liveOthers(game, seconds, [now]);
   // One that never does anything changes nothing, unless the rules of this life count how often a habit is called.
   const idle = !acts(seconds, now, id);
@@ -121,11 +133,25 @@ export function* wordFor(game: Game, session: Session, habits: readonly Habit[],
   return { word: rests ? 'rest' : 'leave' };
 }
 
+/** Whose work is taken back by whom among these `habits`, by their numbers, once a night with them has been lived. */
+export function clashes(game: Game, session: Session, habits: readonly Habit[]): ReadonlyMap<number, Clash> {
+  const all = new Map<number, Clash>();
+  for (const [id, { n, by }] of undoneSoFar(nightAhead(session), { life: tonight(game, session), habits }) ?? []) {
+    const who = Object.entries(by).map(([x, m]) => [Number(x), m] as const).sort((a, b) => b[1] - a[1]);
+    const times = who.reduce((sum, [, m]) => sum + m, 0);
+    if (times < SOME || times <= n * MOSTLY) continue;
+    const [other, most] = who[0]!;
+    all.set(id, { ...all.get(id), undone: { n, times, by: other, most } });
+    all.set(other, { ...all.get(other), undoes: [...(all.get(other)?.undoes ?? []), { id, most }].sort((a, b) => b.most - a.most) });
+  }
+  return all;
+}
+
 /** What is known of the habits of an evening. A habit keeps its worth while others are changed, so that nobody finds another number each time that they look. */
 interface Court {
   worth: Map<string, Worth>;
-  /** What is to be done, by habit, and with which habits that was tried. */
-  words: Map<string, { word: Word; way?: OtherWay | undefined }>;
+  /** What is to be done, by habit, and who undoes whose work, and with which habits that was tried. */
+  words: Map<string, { word: Word; way?: OtherWay | undefined } & Clash>;
   tried: string;
 }
 const courts = new WeakMap<Life, Court>();
@@ -213,6 +239,8 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
     words.set(keyOf(x), found);
     if (found.word === 'rest') left = without(left, x.id);
   }
+  const clash = clashes(game, session, habits);
+  for (const x of habits) if (clash.has(x.id)) words.set(keyOf(x), { word: 'leave', ...words.get(keyOf(x)), ...clash.get(x.id) });
   [court.words, court.tried] = [words, allOf(habits)];
   keep(session, evening, court);
   tell();
@@ -273,6 +301,23 @@ export function sayBeside(game: Game, x: Pick<Habit, 'when' | 'dos'>, { minded, 
   const said = less.filter((y, i) => !less.some((z, j) => j < i && y.startsWith(z))).slice(0, most - often.length);
   return [...often, said.length > 0 && `Without it: ${said.join(', ')}.`].filter(Boolean).join(' ');
 }
+/** That most of what it does is taken back, and by whom. In `full` it is said as well where that is only so because the other one is asked later: then another turn is all that it takes. */
+export function sayUndone(game: Game, life: Life, id: number, { undone }: Clash, full = false): string {
+  if (!undone) return '';
+  const { n, times, by, most } = undone;
+  const [mine, who] = [id, by].map((y) => life.habits.find((x) => x.id === y));
+  const later = full && mine && who && waitsLike(mine, who) && life.habits.indexOf(who) > life.habits.indexOf(mine);
+  return `${times === n ? 'All' : 'Most'} of what it does is taken back in the same moment, ${times === n ? '' : `${times} of `}${n} times a night${who ? `, ${most === times ? '' : 'mostly '}by “${nameIn(game, life, who)}”` : ''}.${later ? ' That one is asked after it, and has the last word.' : ''}`;
+}
+/** That it does so to others, for whoever has opened it. */
+export function sayUndoes(game: Game, life: Life, { undoes = [] }: Clash): string {
+  const [first, ...more] = undoes.flatMap(({ id }) => { const x = life.habits.find((y) => y.id === id); return x ? [`“${nameIn(game, life, x)}”`] : []; });
+  return first ? `It takes back most of what ${first} does, in the same moment${more.length > 0 ? `, and so it does with ${more.join(' and ')}` : ''}.` : '';
+}
+/** Whom somebody wants to see who has read of that, by their numbers. */
+export const crossed = ({ undone, undoes = [] }: Clash): number[] => [...new Set([...(undone ? [undone.by] : []), ...undoes.map((x) => x.id)])].slice(0, FEW);
+/** Those of which nothing comes because others undo it at once. */
+export const undoneOnes = (game: Game, habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.filter((x) => { const v = verdict(x); return v?.word === 'leave' && !!v.undone && !isGood(game, v) && !v.purpose?.differs; });
 /** What is to be done about one that never did anything. */
 export const REDO = 'Rewrite it, or let it rest.';
 /** It takes room in the mind for nothing, on nights like this one. */
@@ -281,14 +326,22 @@ const IDLE = 'On nights like this one it never does anything, and only takes up 
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {
   const mainly = v.purpose ? `${sayPurpose(game, life, v.purpose, had)} ` : '';
   const why = (way: 1 | -1) => `${mainly}${sayBeside(game, x, v, way, Math.max(most, way > 0 && v.purpose && eases(game, v.purpose) ? 0 : 1))}`.trim();
-  if (v.word === undefined) return `${mainly}You try what is to be done about it.`;
-  if (v.word === 'rest') return `Let it rest. ${why(-1)}`.trim();
-  if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${most > 0 ? ` ${mainly}` : ''}`.trim();
-  if (v.word === 'redo') return `${REDO}${v.why ? ` ${v.why}` : ''}`;
-  if (isGood(game, v)) return `Keep it. ${why(1)}`.trim();
-  // What it is for is not the same without it, and that comes to nothing by itself.
-  if (v.purpose?.differs) return `It can stay. ${mainly}${allInAll(v)}`;
-  return `Nothing hangs on it. ${v.idle ? IDLE : mainly ? `${mainly}${allInAll(v)}` : sayLittle(v)}`;
+  const undone = sayUndone(game, life, x.id, v, most > 0);
+  // Whoever has opened it reads whose work it crosses, and who crosses its own.
+  const also = most > 0 ? ` ${undone} ${sayUndoes(game, life, v)}` : '';
+  const said = (): string => {
+    if (v.word === undefined) return `${mainly}You try what is to be done about it.`;
+    if (v.word === 'rest') return `Let it rest. ${why(-1)}${also}`;
+    if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${most > 0 ? ` ${mainly}${also}` : ''}`;
+    if (v.word === 'redo') return `${REDO}${v.why ? ` ${v.why}` : ''}`;
+    if (isGood(game, v)) return `Keep it. ${why(1)}${also}`;
+    // What it is for is not the same without it, and that comes to nothing by itself.
+    if (v.purpose?.differs) return `It can stay. ${mainly}${allInAll(v)}${also}`;
+    // That nothing comes of it has a reason, and there is no need for another one.
+    if (undone) return `Nothing hangs on it. ${undone}${most > 0 ? ` ${sayUndoes(game, life, v)}` : ''}`;
+    return `Nothing hangs on it. ${v.idle ? IDLE : mainly ? `${mainly}${allInAll(v)}` : sayLittle(v)}${also}`;
+  };
+  return said().replace(/ {2,}/g, ' ').trim();
 }
 
 /** What a hand would find to do about all of them, in one line. */
