@@ -9,6 +9,14 @@ export interface Touched {
   next?: number;
   /** The habit whose place it took, with one and the same press. */
   for?: number;
+  /** What the last absence had promised of it, tried on that before it was done. None where nobody had, or not of all that was done to it. */
+  said?: Said | null;
+}
+/** How much better or worse a night goes for a change, of 1000, and for what most of all. */
+export interface Said {
+  by: number;
+  p?: string;
+  key?: string;
 }
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;
@@ -16,7 +24,7 @@ export type Evening = Readonly<Record<string, Touched>>;
 const isSame = (x: Habit, y: Habit) => x.when === y.when && x.ifs === y.ifs && x.dos === y.dos && x.on === y.on;
 
 /** Adds what one thing that the player did has changed. `moved` is the habit it was done to, if it was one. */
-export function touch(evening: Evening, before: readonly Habit[], after: readonly Habit[], moved?: number): Evening {
+export function touch(evening: Evening, before: readonly Habit[], after: readonly Habit[], moved?: number, said?: Said): Evening {
   const all: Record<string, Touched> = { ...evening };
   const now = new Map(after.map((x) => [x.id, x]));
   const [come, gone]: [number[], number[]] = [[], []];
@@ -25,7 +33,7 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
   for (const x of before) {
     const y = now.get(x.id);
     if (y && isSame(x, y)) continue;
-    all[x.id] ??= had(x);
+    all[x.id] = all[x.id] ? { ...all[x.id]! } : had(x);
     if (!y) all[x.id] = { next: nextOf(x.id), ...all[x.id] };
     if (x.on && !y?.on) gone.push(x.id);
     if (!x.on && y?.on) come.push(x.id);
@@ -39,6 +47,11 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
   const mover = before.find((x) => x.id === moved);
   if (mover && both(before, now) !== both(after, old)) all[mover.id] = { next: nextOf(mover.id), ...(all[mover.id] ?? had(mover)) };
   if (come.length === 1 && gone.length === 1) all[come[0]!] = { ...all[come[0]!], for: gone[0]! };
+  // One change after the other adds up, as long as each was tried.
+  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) {
+    const old = evening[id] ? evening[id].said : { by: 0 };
+    all[id] = { ...x, said: old && said ? { ...said, by: old.by + said.by } : null };
+  }
   return all;
 }
 
@@ -51,7 +64,17 @@ export function undo(habits: readonly Habit[], evening: Evening, id: number): re
   const all = !old ? others : is && next === undefined ? habits.map((x) => (x === is ? old : x)) : inTurn(others, old, others.find((x) => x.id === next));
   return other !== undefined && evening[other] ? undo(all, evening, other) : all;
 }
-export const undoAll = (habits: readonly Habit[], evening: Evening): readonly Habit[] => Object.keys(evening).reduce((all, id) => undo(all, evening, Number(id)), habits);
+export function undoAll(habits: readonly Habit[], evening: Evening): readonly Habit[] {
+  const ids = Object.keys(evening).map(Number);
+  let all = habits;
+  // Whose turn came after one of them may have been moved as well, and is back in its place only the next time round.
+  for (const _ of ids) {
+    const next = ids.reduce((x, id) => undo(x, evening, id), all);
+    if (livedWith(next) === livedWith(all)) break;
+    all = next;
+  }
+  return all;
+}
 
 /** What was done to a habit. `instead`: it took the place of another. */
 export type How = 'new' | 'rewritten' | 'instead' | 'rest' | 'woken' | 'forgotten' | 'moved';

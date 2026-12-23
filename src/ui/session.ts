@@ -1,5 +1,5 @@
 import type { Game, Witness } from '../core/game.ts';
-import { touch, type Evening } from '../core/evening.ts';
+import { touch, type Evening, type Said } from '../core/evening.ts';
 import { NIGHT, read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
@@ -51,6 +51,8 @@ export class Session {
   #evening: Evening | undefined;
   tried: Evening | undefined;
   #lacked: Readonly<Record<string, Lacked>> = {};
+  /** What the last absence has been seen to go by for these habits instead of those, where somebody has tried that. The page knows. */
+  foresee: (before: readonly Habit[], after: readonly Habit[]) => Said | undefined = () => undefined;
   /** The page that is on the screen. */
   page = '';
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
@@ -123,7 +125,8 @@ export class Session {
     if (changed) this.minutes.note(this.life, input, next);
     // What habits do to each other while time passes is not the player's doing.
     if (changed && this.#evening && !PASSING.includes(input.do) && input.do !== 'end') {
-      this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined);
+      this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
+        this.foresee(this.life.habits, next.habits));
     }
     this.life = next;
     return changed;

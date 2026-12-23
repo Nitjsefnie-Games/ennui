@@ -1,5 +1,6 @@
 import { again, changes, firstWrong, gain, judge, LOOKS, morning, onAverage, onlyAt, parting, type Change, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
+import type { Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Habit, Life, Pastime } from '../core/types.ts';
@@ -42,6 +43,17 @@ export function* nightsOf(game: Game, left: Life, to: number, all: readonly (rea
 /** Nobody asks for the oldest of them again, but for the first, which is the night that was. */
 function forget(known: Map<string, Night>, wanted: readonly string[]) {
   for (const key of [...known.keys()].slice(1)) if (known.size > KEPT && !wanted.includes(key)) known.delete(key);
+}
+
+/** What the last absence went by for these habits instead of those, where both have been tried on it. */
+export function foreseen(left: Life | undefined, before: readonly Habit[], after: readonly Habit[]): Said | undefined {
+  const known = left && lived.get(left);
+  const [a, b] = [known?.get(livedWith(before)), known?.get(livedWith(after))];
+  return a && b && saidOf(gain(a, b), changes(a, b));
+}
+export function saidOf(by: number, all: readonly Change[]): Said {
+  const most = all.find((x) => x.by * by > 0);
+  return { by, ...(most && { p: most.p }), ...(most?.key !== undefined && { key: most.key }) };
 }
 
 export interface Trial {
