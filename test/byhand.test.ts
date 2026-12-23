@@ -97,6 +97,21 @@ test('what something else has changed since is not the hand’s, nor is what a h
   expect(standing(again, game.pastimes, back).skirmish ?? {}).not.toHaveProperty('s0');
 });
 
+test('where something else has changed it between two deeds of a hand, only what the last ones did is the hand’s', () => {
+  const { life } = read(old, game.pastimes);
+  const { order } = cloth(life).line[0]!;
+  const [one, two] = (['wait', 'shove', 'hold'] as const).filter((x) => x !== order.do) as [string, string];
+  const does = (l: Life, all: Arranged, what: string): [Life, Arranged] => {
+    const next = game.step(l, { do: 'deed', p: 'skirmish', key: 'tell', args: { who: 's0', what: `do:${what}` } });
+    return [next, arrange(all, game.pastimes, { p: 'skirmish', key: 'tell' }, l, next)];
+  };
+  const [first, arranged] = does(life, {}, one);
+  const moved = structuredClone(first);
+  cloth(moved).line[0]!.order.else = order.else === 'hold' ? 'wait' : 'hold';
+  const [last, again] = does(moved, arranged, two);
+  expect(standing(again, game.pastimes, last).skirmish!.s0).toBe(JSON.stringify(cloth(moved).line[0]));
+});
+
 test('a night that only the hand’s line-up is known by is not known without it', () => {
   const { life } = read(old, game.pastimes);
   const next = game.step(life, { do: 'deed', p: 'skirmish', key: 'tell', args: { who: 's0', what: `do:${cloth(life).line[0]!.order.do === 'lie' ? 'wait' : 'lie'}` } });
@@ -142,5 +157,36 @@ test('what came of it is said as most nights have it, and what was luck is calle
   expect(sayMostly(game, most, 'Skirmish')).toBe('In the Skirmish: worse by about 19 without that, on most nights (the candle put out more often).');
   expect(sayThatNight(game, luck)).toContain('Luck: most nights go the same.');
   expect(sayMostly(game, one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('Without that: it goes either way.');
-  expect(sayMostly(game, one({ better: 0, by: 0, changes: [] }, { better: 0, by: 0, p: undefined, changes: [] }, true))).toBe('Without that: the same on most nights, and by the morning it was not like that any more.');
+  expect(sayMostly(game, one({ better: 0, by: 0, changes: [] }, { better: 0, by: 0, p: undefined, changes: [] }, true))).toBe('Without that: the same on most nights, and it is not like that any more.');
+});
+
+test('a life that ends takes its evening along, and has it back with the life', () => {
+  const session = page();
+  stay(session, 'skirmish', 60);
+  word(session, 0, `do:${cloth(session.life).line[0]!.order.do === 'lie' ? 'wait' : 'lie'}`);
+  sleep(session);
+  const { stood, stayedAt } = session;
+  expect(Object.keys(stood)).toEqual(['skirmish']);
+  stay(session, 'hamlet', 60);
+  session.life = { ...session.life, deal: ['ember', 'hamlet'] };
+  session.end([]);
+  expect(session.life.no).toBe(3);
+  expect([session.stood, session.stayedAt]).toEqual([{}, undefined]);
+  const later = page(session.text());
+  later.takeBack();
+  expect([later.stood, later.stayedAt]).toEqual([stood, stayedAt]);
+  sleep(later);
+  expect(later.stayedAt).toBe('hamlet');
+});
+
+test('what was said of a place on the morning before is known, also after the page has been opened anew', () => {
+  const session = page();
+  sleep(session);
+  const first = session.night()!.to;
+  expect(session.stands(first, 'It is quiet there.')).toBe(false);
+  const later = page(session.text());
+  sleep(later);
+  const second = later.night()!.to;
+  expect(later.stands(second, 'It is quiet there.', first)).toBe(true);
+  expect(later.stands(second, 'It is loud there.', first)).toBe(false);
 });

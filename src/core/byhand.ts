@@ -9,7 +9,8 @@ export type Stood = Readonly<Record<string, Readonly<Record<string, string>>>>;
 type Known = ReadonlyMap<string, Pastime>;
 
 /**
- * Adds what a deed of a hand has arranged, if it is one that arranges anything. What is as it was before the first of them is nothing.
+ * Adds what a deed of a hand has arranged, if it is one that arranges anything. What is as it was before the first of them is nothing. Where something else has changed it
+ * between two of them, it begins anew: what that did is not the hand's.
  * shortcut: a habit that answers the deed within the same moment is taken for the hand; tell the two apart by `touches` once one of these deeds signals something.
  */
 export function arrange(all: Arranged, pastimes: Known, { p, key }: { p: string; key: string }, before: Life, after: Life): Arranged {
@@ -22,7 +23,8 @@ export function arrange(all: Arranged, pastimes: Known, { p, key }: { p: string;
   for (const thing of new Set([...Object.keys(was), ...Object.keys(is)])) {
     const now = is[thing] ?? '';
     if ((was[thing] ?? '') === now) continue;
-    next[thing] = [mine[thing]?.[0] ?? was[thing] ?? '', now];
+    const old = mine[thing]?.[1] === (was[thing] ?? '') ? mine[thing] : undefined;
+    next[thing] = [old?.[0] ?? was[thing] ?? '', now];
     if (next[thing][0] === now) delete next[thing];
   }
   return Object.keys(next).length > 0 ? { ...others, [p]: next } : others;
@@ -43,4 +45,10 @@ export function without(life: Life, pastimes: Known, p: string, was: Stood[strin
   const s = copy(place.s);
   pastimes.get(p)!.stands!.back(s, was);
   return { ...life, pastimes: { ...life.pastimes, [p]: { ...place, s } } };
+}
+
+/** Whether any of these things is in the one life as it was left in the other. */
+export function isLeft(pastimes: Known, p: string, things: readonly string[], left: Life, life: Life): boolean {
+  const [was, is] = [left, life].map((x) => pastimes.get(p)!.stands!.read(x.pastimes[p]!.s) ?? {}) as [Record<string, string>, Record<string, string>];
+  return things.some((x) => (was[x] ?? '') === (is[x] ?? ''));
 }
