@@ -188,7 +188,8 @@ export interface Hamlet {
   /** When the last day began. */
   dawn: number;
   /** What befell people on one day: whom a habit has put where, and who has died. */
-  just: { day: number; moved: { who: string; to: Place }[]; died: { who: string; at: string }[] };
+  /** Of whoever a hand had put somewhere `place` is where, as long as it is still to be said whether anybody has taken it. */
+  just: { day: number; moved: { who: string; to: Place }[]; died: { who: string; at: string; place?: Place }[] };
   /** The last of what befell somebody whom a hand had put somewhere or sent, or who has your word, the oldest first. The narrator goes on to the next thing, and this can be read again. */
   yours: Heard[];
 }
@@ -441,7 +442,9 @@ function putOff(s: Hamlet, ctx: Ctx) {
   for (const p of s.people) {
     if (p.till - s.day >= TEACH || !needed(s, p)) continue;
     p.till = s.day + TEACH + 6;
-    if (age(s, p) > OLDEST && overnight(ctx)) ctx.tell('putoff', 10, { who: p.name, what: CRAFT_SAY[crafts(alone(s, p))[0]!], ...(s.people.some((x) => x !== p && x.knows & crafts(alone(s, p)).map((c) => BIT[c])[0]!) && { others: 1 }) });
+    if (age(s, p) <= OLDEST || !overnight(ctx)) continue;
+    const craft = crafts(alone(s, p))[0]!;
+    ctx.tell('putoff', 10, { who: p.name, what: CRAFT_SAY[craft], ...(s.people.some((x) => x !== p && x.knows & BIT[craft]) && { others: 1 }) });
   }
 }
 
@@ -525,6 +528,16 @@ const LONG = 26;
 const NAMED = 3;
 /** In how many ways one of those can be spoken of. */
 const YOURS = 6;
+/** The one of them that says whether anybody has taken the place. */
+const LEFT_EMPTY = 3;
+function tellPlace(s: Hamlet, ctx: Ctx) {
+  const died = s.just.day === s.day - 1 ? s.just.died.find((d) => d.place) : undefined;
+  if (!died) return;
+  const d = { who: died.who, at: PLACE_SAY[died.place!], ...(s.people.some((p) => p.at === died.place) && { others: 1 }) };
+  ctx.tell(`yours-${LEFT_EMPTY}`, 12, d);
+  // Whoever it is about is not there any more to be known by.
+  if (ctx.now - ctx.here <= ALONE) keepTold(s, { at: ctx.now, kind: `yours-${LEFT_EMPTY}`, d });
+}
 function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   s.people.splice(s.people.indexOf(p), 1);
   s.deaths += 1;
@@ -552,14 +565,16 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.due = s.story + 10;
     s.memory.asking = false;
   }
-  let yours = () => {};
   if (p.trait === 'goat') ctx.tell('goatgone', 10);
   else if (how === 'died' && p.name === s.soul && s.memory.lives > 0) ctx.tell(s.memory.lives === 1 ? 'soul-1' : 'soul-2', 12, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
-  // Whether anybody has taken their place is known once whoever sees to that has been asked. Whom a hand has put somewhere is somebody the player knows. Each time it is said in other words, and in the end it is what happens to people.
-  else if (how === 'died' && p.kept && p.at !== '' && !elsewhere(s, p) && s.missed < YOURS) yours = () => ctx.tell(`yours-${++s.missed}`, 12, { who: p.name, at: PLACE_SAY[p.at as Place], trait: WAS[p.trait], ...(s.people.some((x) => x.at === p.at) && { others: 1 }) }, about);
+  // Whom a hand has put somewhere is somebody the player knows. Each time it is said in other words, and in the end it is what happens to people.
+  else if (how === 'died' && p.kept && p.at !== '' && !elsewhere(s, p) && s.missed < YOURS) {
+    // Whether anybody has taken their place is known once whoever sees to that has been asked, and that is said the day after.
+    if (++s.missed === LEFT_EMPTY) today(s).died.at(-1)!.place = p.at;
+    else ctx.tell(`yours-${s.missed}`, 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
+  }
   else ctx.tell(how, how === 'died' ? (p.name === s.soul ? 10 : 5) : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }) }, about);
   ctx.signal('died', `p${p.id}`);
-  yours();
   const gone = p.knows & ~known(s);
   if (gone === 0) return;
   const all = crafts(gone);
@@ -1995,6 +2010,7 @@ export const hamlet: Pastime<Hamlet> = {
     s.dawn = ctx.now;
     const counts = ctx.counts(DAY * SLOW);
     s.day += 1;
+    tellPlace(s, ctx);
     const settler = ctx.world('settler', 0);
     for (const p of s.people) {
       if (p.trait === 'goat' ? ctx.world('goat', false) : p.id === settler) leaves(s, p);
@@ -2610,15 +2626,15 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     'yours-1': { say: [(d) => `${d.who} is dead, who ${d.trait}. It was you who sent ${d.who} to ${d.at}. They were still there.`] },
     'yours-2': { say: [(d) => `They found ${d.who} at ${d.at} in the morning. Nobody had ever told ${d.who} that you do not mean it for ever.`] },
-    'yours-3': { say: [(d) => `${d.who} died at ${d.at}, where you had put them. ${d.others ? 'Whoever stood next to them has not moved up' : 'Nobody has taken the place yet'}. They are leaving that to you.`] },
+    'yours-3': { say: [(d) => `${d.who} died at ${d.at}, where you had put them. ${d.others ? 'Somebody else is standing there, and has not asked whose place it was.' : 'Nobody has taken the place yet. They are leaving that to you.'}`] },
     'yours-4': { say: [(d) => `${d.who} is dead. They had asked at ${d.at}, now and then, whether you still looked. They were always told yes.`] },
     'yours-5': { say: [(d) => `${d.who} died on the way to ${d.at}, early, so as not to keep you waiting.`] },
     'yours-6': { say: [(d) => `Nobody has moved ${d.who} away from ${d.at} yet. They thought that you would want to do it.`] },
     'soul-1': { say: [(d) => `${d.who} is dead again. They lay down at ${d.at} like somebody who knows the bed.`] },
     'soul-2': { say: [(d) => `${d.who} has died once more, at ${d.at}, without any fuss. They looked up first, to see whether you were there.`] },
     putoff: { many: 'mornings on which somebody put off dying', say: [
-      (d) => `${d.who} ought to be dead, and ${d.others ? 'so ought everybody else who knows' : 'is the only one who knows'} ${d.what}. They have asked whether it can wait until you are back.`,
-      (d) => `${d.who} is holding on to the doorpost, and to ${d.what}. ${d.others ? 'Whoever else has it is as old' : 'Nobody else has it'}, and you are not there.`,
+      (d) => `${d.who} ought to be dead, and ${d.others ? `nobody who knows ${d.what} has long left` : `is the only one who knows ${d.what}`}. They have asked whether it can wait until you are back.`,
+      (d) => `${d.who} is holding on to the doorpost, and to ${d.what}. ${d.others ? 'Whoever else has it has not long left either' : 'Nobody else has it'}, and you are not there.`,
     ] },
     'way-1': { say: [(d) => `${d.who} went to look for the other light, and walked until they could not see their own feet. It is further off than the dark is. Nobody had a candle with them.`] },
     'way-2': { say: [(d) => `${d.who} had a light along, and got as far as the second night, and sat down for a moment. They woke up by the doors, facing the wrong way. It was nearer, they say. They could have done with somebody who does not sleep.`] },
