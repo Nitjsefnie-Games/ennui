@@ -477,8 +477,9 @@ and until something has been done in the next one the end can be taken back.
   lets itself in. One will not say which card it is. Two come at once, and there is room for one. One has not changed at all, and says so twice. One brings the ennui it has gathered. One that was never
   used has been practising. One asks for the place of a habit that waits for the same thing. One that was sent away comes back under another name. Whoever is let in and never called on leaves after ten minutes.
 
-**Twists** rewrite one rule for a whole life, and know no pastime by name. Two are dealt, those never met first. Each has cards of its
-own, so that a habit can be written about it.
+**Twists** rewrite one rule for a whole life, and know no pastime by name. Two are dealt, those never met first, and none that
+the life before had while there is another. Each has cards of its own, so that a habit can be written about it, and as an *if* or a *do* they
+take no room in the mind. Elbows and turns are not dealt together.
 
 - **The hand** does again whatever it did, twenty-five seconds later, to whoever a habit would have meant by it. It drowns the candle, and
   it can be used. It can be held still, and goes to sleep for a while when that happens too often. After a while it does things a third time, and what it has done again five times it makes a
@@ -513,8 +514,27 @@ own, so that a habit can be written about it.
   something makes it cross that out. A habit can wait for something bad to be written. After
   a day with nobody there to read it, it stops.
 
+- **Elbows.** A habit that has done something nudges the one below it in the same place, and that one looks at its cards and does its own
+  thing, whatever it waits for, and nudges the next. So a draught ends in the wick being trimmed and the dish filled until the flame
+  drowns. What a habit waits for no longer says that there is something to do: an *if* has to. Whoever is nudged has at once the words for that.
+  - The row ends at the first who does nothing. A strict card is a wall, and where a habit stands decides what it sets off.
+  - Written like that, a row is one thing: whatever calls any of them, the whole candle is seen to. A habit can nudge the first of any
+    place, or, *when a habit has been nudged and has not moved*, the one after it. A card can ask what has set it off. A hand can nudge as well.
+  - Habits that set each other off go round three times in one breath, and sit down for five minutes, in which nobody there nudges anybody.
+  - Whoever comes back to a night in which they nudged each other into something can tell a whole place to keep its elbows in for five
+    minutes, by hand or by a habit.
+  - A card can say *nudge nobody*, which ends the row, and whoever leaves something be nudges nobody either. The page of habits has an arrow from each to the next, and says where the last row ended.
+- **Turns.** Habits that wait for the same thing take turns: one of them is asked each time, and the next time the one after it. Each has to
+  be good enough alone, and one that only sees to a rare case spoils a turn. What cannot be said otherwise is said by their number: two that send
+  people to the Field and one to the Chandlery are two in three.
+  - *When a turn has come to nothing* is the one card for everything else, with a card that asks where.
+  - After half a dozen spoilt turns the next in the list asks whether it could have one: *let the next one have it*, and if that one has no
+    use for it, the one after. A habit can also pass on a turn of its own. From then on specialists are worth having again.
+  - The page of habits says who is next, and how many turns of each came to nothing. The order can be changed.
+
 Drafts for more: ennui can be traded and is catching; one habit only, of any length; two pastimes share a screen and one set of
-controls.
+controls. Tried and dropped: one pair of glasses for all habits, which whoever has done something keeps on for a while (everything only came
+to less, and no other card made it more), and no habit doing anything twice running (each was written twice, and that was all).
 
 ## Kept for last
 

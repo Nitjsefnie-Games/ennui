@@ -9,7 +9,9 @@ import { duel, rivalOf, rivals } from './family.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
+import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
+import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, spared } from './together.ts';
 import { lostCards, sayIdle } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
@@ -63,7 +65,8 @@ function sayBy(game: Game, life: Life, h: Pick<Habit, 'id'>, { by, at, back }: C
 
 /** The last times it was called, and what became of each. `reason` says why it did no good at a moment, if anybody was listening. */
 function why(game: Game, life: Life, habit: Habit, reason: (at: number) => string | undefined): HTMLElement {
-  const because = (call: Call) => {
+  const because = (call: Call) => (call.asked ? `It was asked out of turn. ${became(call)}` : became(call));
+  const became = (call: Call) => {
     const { at, card, saw } = call;
     if (call.by !== undefined) return `${capital(sayBy(game, life, habit, call))}.`;
     if (card === 0) return 'It did as it was told.';
@@ -117,6 +120,9 @@ const FEW = 4;
 /** So many new words are named, and the rest counted. */
 const SOME = 4;
 
+/** So many are named of those who take turns, beginning with the next. */
+const TURNS = 3;
+
 /** Which habits wait for the same thing as this one, and that each of them is asked in its turn, unless one of them leaves it be. */
 export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   // Its place is the one it will have once it is written, and one that rests keeps its own.
@@ -127,6 +133,15 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   /** It is over what it is about for as long as nobody is there. */
   const lasting = h.dos.some((d) => isLeave(d) && d.args.long === 'back') && !spec?.once;
   if (others.length === 0) return lasting ? 'With nobody there it is asked about the same thing once, and not again until somebody is back.' : leaves(h) ? 'Nothing else waits for this, so there is nobody for it to hold back.' : '';
+  const now = turnOf(life, h, order);
+  // One after the other, as they are asked, and a long list only from the next one on.
+  if (now) {
+    const all = order.filter((x) => x.on && waitsLike(x, h));
+    if (all.length < 2) return '';
+    const from = all.findIndex((x) => x.id === now.id);
+    const next = [...all.slice(from), ...all.slice(0, from)].slice(0, TURNS).map((x) => (x.id === (h.id ?? life.nextHabit) ? 'this one' : `“${nameIn(game, life, x)}”`));
+    return `${all.length} of them take turns. Next: ${next.join(', then ')}${all.length > TURNS ? ', and so on' : ''}.${lasting ? ' With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : ''}`;
+  }
   const names = (of: Habit[]) => {
     const [last, ...rest] = [...new Set(of.map((x) => `“${nameIn(game, life, x)}”`))].slice(0, 3).reverse();
     return of.length > 3 ? `${of.length} others` : rest.length > 0 ? `${rest.reverse().join(', ')} and ${last}` : last!;
@@ -144,15 +159,25 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
 /** The same in a few words, for a list: whose turn comes when, among those in force that wait for the same thing. */
 function sayPlace(life: Life, h: Habit): string {
   const all = life.habits.filter((x) => x.on && waitsLike(x, h));
+  const now = turnOf(life, h);
+  if (now) return all.length > 1 && now.id === h.id ? '. Has the next turn' : '';
   const n = all.indexOf(h) + 1;
   const nth = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
   return all.length > 1 && n > 0 ? `. ${n === all.length ? 'The last' : `${n}${nth}`} of ${all.length} to be asked` : '';
 }
 
-/** Where a habit is given another turn among those that wait for the same thing. It matters once one of them can leave things be. */
+/** How often a habit has been nudged, and whom it nudges. */
+function sayNudge(game: Game, life: Life, habit: Habit, often: number): string {
+  const next = nextTo(life, habit);
+  return [often > 0 && `It has been nudged ${often === 1 ? 'once' : `${often} times`}.`,
+    next ? `When it has done something, it nudges “${nameIn(game, life, next)}”.` : keeps(habit) || leaves(habit) ? 'It nudges nobody.' : 'There is nobody below it to nudge.',
+    next && sitting(life, habit) && 'Just now they are sitting down, and nobody here nudges anybody.'].filter(Boolean).join(' ');
+}
+
+/** Where a habit is given another turn among those that wait for the same thing. It matters once one of them can leave things be, or where only one of them is asked. */
 function turns(game: Game, life: Life, habit: Habit, move: (before: number) => void): HTMLElement | false {
   const others = life.habits.filter((x) => x !== habit && waitsLike(x, habit));
-  if (!(`deed:${MIND}.leave` in life.firsts) || habit.nature || others.length === 0) return false;
+  if (!(`deed:${MIND}.leave` in life.firsts || life.pastimes.turns) || habit.nature || others.length === 0) return false;
   const at = others.filter((x) => life.habits.indexOf(x) < life.habits.indexOf(habit)).length;
   const el = h('select', { 'aria-label': 'When it has its turn', onchange: () => move(others[Number(el.value)]?.id ?? 0) },
     ...['first', ...others.map((x) => `after “${nameIn(game, life, x)}”`)].map((say, i) => h('option', { value: String(i), selected: i === at }, say)));
@@ -185,7 +210,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => habit.dos.length > 1 || x.replace(/^when /, '').toLowerCase() !== nameIn(game, life, habit).toLowerCase());
     const worn = habit.wear.map((_, i) => ({ i, n: fray(habit, i) })).reduce((a, b) => (b.n > a.n ? b : a), { i: 0, n: 0 });
-    return capital(said.join(', ')) + sayPlace(life, habit) + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${record(habit, worn.i + 1)}` : '');
+    return capital(said.join(', ')) + sayPlace(life, habit) + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${record(habit, worn.i + 1)}` : '');
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map(placeOf)])]
     .map((p) => ({ p, all: life.habits.filter((x) => placeOf(x) === p) })).filter((x) => x.all.length > 0);
@@ -202,6 +227,16 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     session.send({ do: 'deed', p, key, args });
     redraw();
   };
+  /** Moves a habit up or down among those of its place. */
+  const move = (habit: Habit, by: 1 | -1) => () => {
+    const all = life.habits.filter((x) => placeOf(x) === placeOf(habit));
+    const at = all.indexOf(habit);
+    if (all[at + by]) session.send({ do: 'turn', id: habit.id, before: all[by < 0 ? at - 1 : at + 2]?.id ?? 0 });
+    redraw();
+  };
+  /** Where habits nudge each other, a whole place can be told to stop it for a while. */
+  const calm = (p: string) => !!life.pastimes.nudge && game.offers(life).some((o) => o.p === 'nudge' && o.key === 'calm' && o.args.where === `@${p}`)
+    && h('div', { class: 'row' }, h('button', { onclick: act('nudge', 'calm', { where: `@${p}` }) }, 'Have them keep their elbows in'));
   const visitors = callers(life).map((c, i) => h('article', { class: 'caller' },
     h('p', {}, `“${titleOf(game.pastimes, c.draft, life)}” is at the door.${c.done > 0 ? ` You had it do this ${c.done} times, in the life before.` : ''}`),
     cards(game, life, c.draft, c.silent ? -1 : c.card),
@@ -307,10 +342,11 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     (natures > life.kept.filter((k) => k.kind === 'habit').length || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
     words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
-    ...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...all.map((habit) => {
+    ...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map((habit) => {
+      const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;
       const [line, more, kin] = [h('small', { class: 'worth' }), h('div', { class: 'without' }), h('div', {})];
       const row: HTMLDetailsElement = h('details', {
-        class: `habit${habit.on ? '' : ' resting'}`, open: single || unfolded === habit.id, name: 'habit',
+        class: `habit${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
         ontoggle: () => {
           if (row.open) unfolded = habit.id;
           else if (unfolded === habit.id) unfolded = undefined;
@@ -321,10 +357,14 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       h('summary', {}, h('span', {}, nameIn(game, life, habit), h('small', {}, brief(habit)), astray.includes(habit) && h('small', { class: 'lost' }, 'It goes on about something that is not here.'), line)),
       athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
       more,
-      h('p', { class: 'note' }, habit.on ? `${tell(habit)} ${sayTurn(game, life, habit)}` : 'Resting.'),
+      h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
       habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
       sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
         h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
+      so && h('div', { class: 'row' },
+        h('span', { class: 'note' }, sayNudge(game, life, habit, so.often)),
+        h('button', { onclick: act('nudge', 'poke', { whom: `h${habit.id}` }) }, 'Nudge it'),
+        !habit.nature && h('button', { onclick: move(habit, -1) }, 'Move it up'), !habit.nature && h('button', { onclick: move(habit, 1) }, 'Move it down')),
       before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
         h('span', { class: 'note' }, 'That is how you had written it.')),
       kin,

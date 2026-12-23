@@ -172,6 +172,9 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .habit[open] > summary small { display: none; }
 /* What the last absence would have been without it: a thread down the side, for the eye to find. */
 .habit { border-left: 4px solid transparent; padding-left: 8px; margin-left: -12px; }
+/* Each nudges the one below it: brighter where the last row has gone. */
+.habit.nudges::after { content: '↓' / ''; display: block; height: 0; line-height: 0; position: relative; z-index: 1; text-align: right; color: var(--dim); }
+.habit.nudges.went::after { color: var(--light); font-weight: bold; }
 .habit.good { border-left-color: var(--light); }
 .habit.harm { border-left: 4px dashed #e8694a; }
 .habit > summary .worth { font-style: italic; }
