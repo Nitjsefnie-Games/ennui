@@ -2,9 +2,10 @@ import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts'
 import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
-import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
+import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
 import { Reasons } from './why.ts';
+import { EARNED, isSame, REMEMBERED, Worked } from './worked.ts';
 
 const KEY = 'ennui';
 /** Shorter absences than this are not worth a story. */
@@ -21,7 +22,7 @@ const DAYS = 3 * 86_400;
 /** More often than anything is said. */
 export const KNOWN = 99;
 
-type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'acted'>;
+type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'acted' | 'earned'>;
 
 /** What happens without anybody doing anything. */
 const PASSING: readonly Input['do'][] = ['pass', 'leave', 'return'];
@@ -66,6 +67,9 @@ export class Session {
   stayedAt: string | undefined;
   /** How often each habit had done something when the last evening ended, by its number: whoever has done something since is not told that it never does. */
   #acted: Readonly<Record<string, number>> | undefined;
+  /** What a hand is working with, and what came of that. */
+  worked = new Worked();
+  earned: readonly Tale[] = [];
   #lacked: Readonly<Record<string, Lacked>> = {};
   /** What the page has found out about the habits this evening. */
   judged: Judged | undefined;
@@ -127,8 +131,9 @@ export class Session {
   }
 
   /** What there is to know of an evening beside its habits. */
-  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised, acted }: Known) {
-    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised, this.#acted] = [arranged, stood, stayed, stayedAt, promise, promised, acted];
+  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised, acted, earned = [] }: Known) {
+    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised, this.#acted, this.earned] = [arranged, stood, stayed, stayedAt, promise, promised, acted, earned];
+    this.worked = new Worked();
   }
   #remembered(): Known {
     const some = (x: object) => Object.keys(x).length > 0;
@@ -136,7 +141,7 @@ export class Session {
       ...(some(this.#arranged) && { arranged: this.#arranged }), ...(some(this.stood) && { stood: this.stood }),
       ...(some(this.#stayed) && { stayed: this.#stayed }), ...(this.stayedAt !== undefined && { stayedAt: this.stayedAt }),
       ...(this.#promise !== undefined && { promise: this.#promise }), ...(this.promised !== undefined && { promised: this.promised }),
-      ...(this.#acted && { acted: this.#acted }),
+      ...(this.#acted && { acted: this.#acted }), ...(this.earned.length > 0 && { earned: this.earned }),
     };
   }
 
@@ -149,10 +154,18 @@ export class Session {
     // An absence is looked into only if somebody asks.
     const alone = input.do === 'pass' && !input.here && input.to - this.life.now >= ABSENCE;
     this.called = [];
-    const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t) => {
+    if (input.do === 'deed') this.worked.hand(input.p, this.#touches(input), this.life.now);
+    const told: Tale[] = [];
+    /** Habits that have had the last word in what a hand was working with, and when. */
+    const last: { h: number; at: Tick }[] = [];
+    const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t, w) => {
       this.why.tale(t);
+      told.push({ ...t, w });
       if (this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad) this.minutes.tell(t);
-    }, stuck: (...at) => this.why.stuck(...at), touched: (...at) => this.why.touched(...at) };
+    }, stuck: (...at) => this.why.stuck(...at), touched: (h, at, p, all) => {
+      this.why.touched(h, at, p, all);
+      if (this.worked.habit(p, all, at)) last.push({ h: h.id, at });
+    } };
     const next = this.#game.step(this.life, input, alone ? undefined : witness);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
@@ -168,8 +181,21 @@ export class Session {
     if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
+    const earned = told.filter((t) => t.w >= EARNED && this.#game.pastimes.get(t.p)!.no > 0 && (t.h > 0 ? last.some((x) => x.h === t.h && x.at === t.at) : input.do === 'deed' && t.p === input.p));
+    if (earned.length > 0) this.earned = [...this.earned, ...earned].slice(-REMEMBERED);
     if (changed && input.do === 'deed') this.#settle(input.p);
     return changed;
+  }
+
+  /** What a hand is about to do something to. */
+  #touches({ p, key, args = {} }: Extract<Input, { do: 'deed' }>): readonly Touch[] {
+    const [deed, place] = [this.#game.pastimes.get(p)?.deeds[key], this.life.pastimes[p]];
+    const ctx = deed?.touches && place && this.#game.look(this.life, p);
+    return ctx && deed.can(place.s, args, ctx) ? deed.touches!(place.s, args, ctx) : [];
+  }
+  /** The same tale, as it is remembered, where it is what came of something that a hand had worked for. */
+  earnedAs(t: Tale): Tale | undefined {
+    return this.earned.find((x) => isSame(x, t));
   }
 
   /** A night from before something was settled for good is lived again with that in it. What was told of it stays as it was. */

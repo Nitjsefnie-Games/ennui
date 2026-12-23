@@ -34,7 +34,8 @@ const SLOWER = 4;
 export interface Witness {
   /** `did` are the deeds that could be done, whether or not they did any good. One that was held back by another is heard of as well. */
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
-  tale(t: Tale): void;
+  /** `worth` is what it weighs before a rule of the life has kept it from being said aloud. */
+  tale(t: Tale, worth: number): void;
   /** Something was signalled, whether or not any habit waits for it. Nothing has been done about it yet. */
   signal?(at: Tick, p: string, key: string, s: unknown, ctx: Ctx): void;
   /** A card of a habit could not be done, or did no good when it was (`tried`). The state is as it is at that moment, and only to be read. */
@@ -338,7 +339,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           // Each written out: to spread the one that is mostly not there takes longer than all the rest of it.
           const tale: Tale = how?.quiet ? { at, p: id, kind, d, way, quiet: true, w, h, card } : { at, p: id, kind, d, way, w, h, card };
           if (no > 0 && rules.told.length > 0 && !aloud(tale)) tale.w = Math.min(w, 1);
-          witness?.tale(tale);
+          witness?.tale(tale, w);
           if (untold.length === 4 * LATELY) untold.splice(0, 3 * LATELY);
           untold.push(record(life, tale, like.bad, name, !witness, how ? 0 : like.ways, n));
         },

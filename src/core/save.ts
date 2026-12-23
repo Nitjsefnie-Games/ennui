@@ -1,7 +1,7 @@
 import type { Arranged, Stood } from './byhand.ts';
 import { actedBy, lastEvening, lastNight, type Evening, type Said } from './evening.ts';
 import { VERSION } from './game.ts';
-import type { Life, Pastime, Tick } from './types.ts';
+import type { Life, Pastime, Tale, Tick } from './types.ts';
 
 /** What is kept between visits. `wall` is the caller's clock in ms, so absence can be measured. */
 export interface Save {
@@ -37,6 +37,8 @@ export interface Save {
   stayedAt?: string;
   /** How often each habit had done something when the last evening ended, by its number. */
   acted?: Readonly<Record<string, number>>;
+  /** What came of what a hand had worked for, the oldest first: it can be read again, whatever was said after it. */
+  earned?: readonly Tale[];
   /** What each place lacked when somebody was last told of it, and when that was. */
   lacked?: Readonly<Record<string, Lacked>>;
   /** What was found out this evening about each habit, so that nobody reads something else of it for having opened the page again. */
@@ -62,7 +64,7 @@ export interface Lacked {
   at: Tick;
   keys: readonly string[];
 }
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked' | 'earned'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
 export interface Kept {
   life: Life;
@@ -137,6 +139,7 @@ const wentOf = ({ to, said, cured, now }: Went): Went => ({ to, said, ...(cured 
 
 interface Raw {
   went?: unknown;
+  earned?: unknown;
   lacked?: unknown;
   evening?: unknown;
   tried?: unknown;
@@ -159,7 +162,7 @@ export function read(text: string, pastimes: Known): Save {
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const isRecord = (x: unknown): x is Record<string, never> => typeof x === 'object' && x !== null && !Array.isArray(x);
   const isSaid = (x: unknown): x is Said | null => x === null || (isRecord(x) && typeof x.by === 'number' && typeof x.to === 'number');
-  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, acted, went, lacked }: Raw): Ended => {
+  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, acted, went, lacked, earned }: Raw): Ended => {
     // Before the life moves on to another version.
     const apart = kept?.life && whole(kept.life, life!);
     const last = left && migrate(left, pastimes);
@@ -173,6 +176,8 @@ export function read(text: string, pastimes: Known): Save {
       // A save from before anybody took note of that knows nothing of it, and has nothing to say.
       ...(isRecord(arranged) && { arranged }), ...(isRecord(stood) && { stood }), ...(isRecord(stayed) && { stayed }), ...(typeof stayedAt === 'string' && { stayedAt }), ...(did && { acted: did }),
       ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null).map(wentOf) }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
+      // Whatever nobody has words for any more is left out.
+      ...(Array.isArray(earned) && { earned: earned.filter((x: Partial<Tale> | null): x is Tale => typeof x?.at === 'number' && isRecord(x.d) && !!pastimes.get(x.p ?? '')?.tales[x.kind ?? '']) }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
   };
