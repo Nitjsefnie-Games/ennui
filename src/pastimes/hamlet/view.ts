@@ -7,7 +7,7 @@ import { writeNames } from './names.ts';
 import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, askerOf, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, askerOf, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, SORRY, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -73,6 +73,16 @@ function put(el: Element, key: string, value: string) {
 }
 function write(el: Element, text: string) {
   if (el.textContent !== text) el.textContent = text;
+}
+
+/** So many things that somebody knows are named one by one. */
+const MANY = 4;
+/** What somebody knows. Of a great deal it is said what nobody else does: that is what goes with them. */
+function knowing(s: Hamlet, p: Person): string {
+  const all = crafts(p.knows);
+  if (all.length <= MANY) return `Knows ${all.map((c) => CRAFT_SAY[c]).join(', and ')}.`;
+  const alone = all.filter((c) => whoKnows(s, c).length === 1).map((c) => CRAFT_SAY[c]);
+  return `Knows ${NUMBER[all.length]} things${alone.length === 0 ? ', and somebody else knows each of them' : alone.length === all.length ? ', and nobody else knows any of them' : `. Nobody else knows ${some(alone)}`}.`;
 }
 
 /** The amount as a habit counts it, and what it means to so many people. */
@@ -180,7 +190,6 @@ function reading(s: Hamlet): string {
 }
 /** Whether somebody is reading a stone: nobody does while there is anybody beside them to explain something. */
 const reads = (s: Hamlet, p: Person) => p.at === 'hill' && p.trait !== 'goat' && s.lost.length > 0 && p.lesson > 0 && p.hurt <= s.day && p.ill <= s.day && !learning(s, p);
-const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 
 /** Who knows what a place is for, who would get further than the last ones did, or how the soil does. */
 function knowers(s: Hamlet, at: Place | ''): string {
@@ -213,15 +222,24 @@ function asking(s: Hamlet): string {
 }
 
 const days = (n: number): string => (n > 1 ? `${n} days` : 'day');
-/** Who would like to have your word, and what becomes of it if nobody says anything. */
+/** No word runs out while nobody is there to keep it. */
+const WAITS = ', not counting those when you are away.';
+/** What comes of a word that is not kept. */
+const BROKEN = `If you break it, nobody asks again for ${NUMBER[SORRY / YEAR]} years.`;
+/** Who would like to have your word, until when it is to be kept, and what becomes of it if nobody says anything. */
 function wanted(s: Hamlet): string {
   const [p, days] = [s.people.find((x) => x.id === s.word.who), s.word.till - s.day];
-  return p && !s.word.given ? `${p.name} would like your word that somebody will be told about them. If you say nothing, they stop asking ${days > 1 ? `in ${days} days` : 'tomorrow'}.` : '';
+  return p && !s.word.given ? `${p.name} would like your word that somebody will be told about them, within ${YEAR} days of their death${WAITS} ${BROKEN} If you say nothing, they stop asking ${days > 1 ? `in ${days} days` : 'tomorrow'}.` : '';
 }
+/** What is to be done about a word while whoever has it is alive. */
+const HAS_WORD = `has your word, for the ${YEAR} days after their death${WAITS} ${BROKEN}`;
 /** What is still to be done about a word that was given. */
 function owed(s: Hamlet): string {
-  const [d, left] = [s.word.given && s.dead.find((x) => x.id === s.word.who), s.word.till - s.day];
-  return d ? `You gave ${d.name} your word, and nobody has been told yet. There ${left > 1 ? `are ${left} days` : 'is one day'} left for that.` : '';
+  if (!s.word.given) return '';
+  const [d, left] = [s.dead.find((x) => x.id === s.word.who), s.word.till - s.day];
+  if (d) return `You gave ${d.name} your word, and nobody has been told yet. There ${left > 1 ? `are ${left} days` : 'is one day'} left for that${WAITS} ${BROKEN}`;
+  const p = s.people.find((x) => x.id === s.word.who);
+  return p ? `${p.name} ${HAS_WORD}` : '';
 }
 /** Who has asked about whom, if anybody has. */
 function question(s: Hamlet): string {
@@ -235,7 +253,8 @@ function was(s: Hamlet, d: Dead, p?: Person): string {
   const { alike, craft } = wanting(s, d, p);
   const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and two of a kind seldom get on.`
     : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
-  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, also in winter, in the next ${days(s.word.till - s.day)}${d.knows ? `, and whoever hears it knows ${listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))} afterwards` : ''}.` : '';
+  const passed = d.knows ? ` Whoever has heard it knows ${crafts(d.knows).length > MANY ? `all ${NUMBER[crafts(d.knows).length]} things that ${d.name} knew` : listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))}.` : '';
+  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, also in winter, in the next ${days(s.word.till - s.day)}${WAITS}${passed} ${BROKEN}` : '';
   return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''}${word || ` ${now}`}`;
 }
 /** Whoever is told, and what is lost and gained by it. */
@@ -276,7 +295,8 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
   if (p.sulks) more.push('Will not work here any more.');
   if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
-  if (p.knows) more.push(`Knows ${crafts(p.knows).map((c) => CRAFT_SAY[c]).join(', and ')}.`);
+  if (p.id === s.word.who && s.word.given) more.push(`${capital(HAS_WORD)}`);
+  if (p.knows) more.push(knowing(s, p));
   if (p.id === s.holder) more.push('Has something to show you.');
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);

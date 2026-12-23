@@ -14,7 +14,8 @@ const LOOKING = 40;
 const CHOOSING = 8;
 /** Days the story goes on with nobody there. Enough for something to come of it, and not for the end to. */
 const UNSEEN = 12;
-const YEAR = 24;
+export const YEAR = 24;
+export const NUMBER = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 /** Years of being told the same thing by the same card before there is a song about it, and before they see it coming. A night is sixteen years. */
 const SUNG = 9;
 const WISE = 24;
@@ -1492,7 +1493,7 @@ function putBy(s: Hamlet): number {
 const answered = (what: string): boolean => what.startsWith('way-') || FINDINGS.some((f) => f.craft === what);
 /** Days for which nobody asks after somebody had their answer, and after a word that was not kept. */
 const QUIET = 12;
-const SORRY = 2 * YEAR;
+export const SORRY = 2 * YEAR;
 /** Somebody who has not many days left would like to know whether anybody will be told about them. Whoever is there is asked while telling is dear, and whoever comes back when nothing else has waited for them. */
 function words(s: Hamlet, ctx: Ctx) {
   const { word } = s;
