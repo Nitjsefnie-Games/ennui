@@ -7,7 +7,7 @@ import type { Args, Call, Ctx, DoCard, Doing, FirstKind, Habit, HabitDraft, Hous
 
 export { fresh } from './habits.ts';
 
-export const VERSION = 6;
+export const VERSION = 7;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -71,8 +71,10 @@ class Moment {
   readonly life: Life;
   readonly place: Life['pastimes'][string] | undefined;
   readonly doing: Turn;
+  readonly id: string;
   constructor(life: Life, id: string, doing: Turn) {
     this.life = life;
+    this.id = id;
     this.place = life.pastimes[id];
     this.doing = doing;
   }
@@ -80,6 +82,7 @@ class Moment {
   get here() { return this.life.here; }
   get written() { return this.life.habits.reduce((at, h) => Math.max(at, h.made), -1); }
   get folded() { return this.place!.folded; }
+  get looked() { return this.life.at === this.id; }
   get subject() { return this.doing.subject; }
   get habit() { return this.doing.actor?.id ?? (this.doing.astray ? -1 : 0); }
 }
@@ -195,6 +198,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
             taken = true;
           }
           return taken;
+        },
+        counts: (round: Tick) => {
+          const place = life.pastimes[id]!;
+          if (!place.folded) return true;
+          const [last, looked] = [place.round, life.at === id];
+          place.round = { at: life.now, looked };
+          // A round that somebody has looked at any part of comes sooner than it would by itself. Of those, one counts in each stretch of a round.
+          return !last || !(looked || last.looked) || Math.floor(life.now / round) > Math.floor(last.at / round);
         },
         crack: () => {
           const place = life.pastimes[id]!;
@@ -509,9 +520,26 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   /** A life as it is before anything in it has opened. */
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
-    now: 0, here: 0, deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], firsts: {}, wonder: 0,
+    now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], firsts: {}, wonder: 0,
     ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
+
+  /** The page is turned to this one, or to none. What is left of a beat keeps its share of it, rounded up, so that nothing comes sooner for it. */
+  function turn(life: Life, to: string) {
+    if (to === life.at) return;
+    for (const id of [life.at, to]) {
+      const place = life.pastimes[id];
+      const beats = pastimes.get(id)?.beats;
+      // However short it is, a look brings the next round nearer.
+      if (id === to && place?.round) place.round.looked = true;
+      if (!place?.folded || !beats) continue;
+      const [was, is] = id === to ? [beats.folded, beats.looked] : [beats.looked, beats.folded];
+      const left = Math.max(1, Math.ceil(((place.next - life.now) * is) / was));
+      // After an absence there can be more left than a whole one.
+      place.next = life.now + (id === to ? Math.min(left, is) : left);
+    }
+    life.at = to;
+  }
 
   /** The life after this one, which keeps so much of it. */
   function follow(old: Life, kept: Keepsake[]): Life {
@@ -552,6 +580,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           wake(life);
           life.here = Math.max(life.here, input.to);
         }
+        turn(life, (input.here && input.at) || '');
         r.pass(input.to);
         if (input.here) for (const { id, found } of rooms) if (!life.pastimes[id] && found(input.still ?? 0, life)) r.open(id);
         break;
@@ -632,6 +661,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
         break;
       case 'leave':
+        turn(life, '');
         closeStory(life);
         break;
       case 'end': {
@@ -705,7 +735,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   }
 
   const look = (life: Life, p: string) => run(life).ctxOf(p);
-  const beside = createBeside({ pastimes, always, along, offers, look, house });
+  const beside = createBeside({ pastimes, always, along, offers, look, house, turn });
 
   return {
     pastimes,

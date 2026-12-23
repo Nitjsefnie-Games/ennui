@@ -133,6 +133,7 @@ function show(id: string) {
   // What a pastime has called the stage means something else to the next one.
   stage.className = 'stage';
   shown = id;
+  session.page = id;
   root.dataset.pastime = id;
   whose();
   instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
@@ -729,8 +730,15 @@ addEventListener('wheel', () => getUp(), { passive: true });
 for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove', 'click', 'input'])
   addEventListener(sign, () => { session.stir(); stirs(); }, { passive: true });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) session.keep();
-  else tick();
+  if (document.hidden) {
+    session.catchUp();
+    // Nobody looks at a page that is not on the screen.
+    session.page = '';
+    session.keep();
+  } else {
+    tick();
+    session.page = shown;
+  }
 });
 addEventListener('pagehide', () => session.keep());
 
