@@ -257,11 +257,12 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **It comes again, and is another question each time.** That somebody goes without is counted once in eighteen days at most, and only with somebody there.
   - *The second time* somebody remembers the seed under the floor of the barn. Eaten, it is fifteen sacks now, and the Field gives half on the next six days on which anything grows. Left there, it gives half as much again.
   - *The third time* they want to know why, and the bowls can be put out before anybody answers. They live by what they are told for the rest of the life, and each answer is a different village:
-    - *There are too many of you.* Nobody has a child, and hardly any stranger is let in, unless a bowl is over. There are fewer of them, and they go without a little less often.
-    - *Too few of you dig.* On the first day of spring as many go to the Field by themselves as it takes, from wherever there are most, but for those whom a hand has only just put somewhere.
+    - *There are too many of you.* Nobody has a child, and hardly any stranger is let in, unless a bowl is over. What is in the cradle is born all the same. There are fewer of them, and they go without a little less often.
+    - *Too few of you dig.* On the first day of spring they go to the Field by themselves until every bowl is filled or half of them have gone, from wherever there are most, but for those whom a hand has only just put somewhere.
     - *It is the winter.* They spend it in bed, on half the bread and half the wood. Nobody cuts any, finds any food in the Wood or learns anything.
     - *It is the goat.* Whenever the grain runs low it is sent to the post, every twelve days at most, and brings five sacks.
   - Which is right depends on the village. Over six years with five chances each, in the save of a first evening it was the Field (8.3 of them and not 7.1), and in one of a second life the winter (10.5 and not 9.5). Whoever was wrong is asked again after three more times: “You had told them that it was the goat.” Whoever says nothing is asked the next time.
+  - A habit can answer both, *when they ask why there is never enough*, and the goat is only to blame once there is a post to send it to.
   - *It ends* with a whole year in which nobody has gone without. They take the stone out of the soup and put it on the Hill, with a date on, and begin to count anew. Whoever has understood the bowls gets there without having answered anything.
 - **What goes wrong:** hunger (the oldest go without unless somebody says otherwise, which is said once in a life, on the day before the first of them does), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A

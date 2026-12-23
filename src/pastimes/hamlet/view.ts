@@ -954,7 +954,7 @@ export const hamletView: View = {
       // What is about to be is said where nothing is lacking.
       const soon = me || pail || bowls || asked !== undefined || naming ? undefined : ending(s);
       // Whoever is in hand hides what is asked about the bread, and it does not wait.
-      const starving = me && asked === undefined && !refused && s.grain < s.people.length * 10 && eldest(s)?.trait !== 'goat' && goesShort(outlook(s, 'grain', ...sky())) ? fasting(s, ...sky()).trim() || `${eldest(s)!.name} goes without.` : '';
+      const starving = me && asked === undefined && !refused && s.grain < s.people.length * 10 ? fasting(s, ...sky()).trim() || (starves(s, ...sky()) ? `${eldest(s)!.name} goes without.` : '') : '';
       const more = typeof rest === 'string' ? [{ says: rest }] : rest!;
       const say = `${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       // Beside the sky it says how many they are, and leads to what that hangs on.

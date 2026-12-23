@@ -51,10 +51,10 @@ export const hungerTales: Readonly<Record<string, TaleSpec>> = {
     () => 'Nobody has heard anything from you about the grain. It is taken to mean that you are thinking about it.',
   ] },
   'why-mouths': { say: [
-    (d) => `“There are too many of you,” you said. They looked round, each of them, to see who was meant. From now on nobody has a child unless a bowl is over for it. ${d.young ? `${d.young} has asked whether that was about ${d.young}.` : 'The bowls have been counted, and put away.'}`,
+    (d) => `“There are too many of you,” you said. They looked round, each of them, to see who was meant. From now on nobody has a child unless a bowl is over for it, or it is in the cradle already. ${d.young ? `${d.young} has asked whether that was about ${d.young}.` : 'The bowls have been counted, and put away.'}`,
   ] },
   'why-hands': { say: [
-    () => '“Too few of you dig,” you said. They had thought that somebody else was there. Whenever the snow goes, as many as there are empty bowls are going to pick up a spade by themselves, wherever you had put them.',
+    () => '“Too few of you dig,” you said. They had thought that somebody else was there. Whenever the snow goes, as many as can be spared are going to pick up a spade by themselves, and will not ask you first.',
   ] },
   'why-winter': { say: [
     () => '“It is the winter,” you said. They have thought about that, and have gone to bed. From now on they get up again when it is over. One eats half as much, lying down.',
@@ -86,7 +86,7 @@ export const hungerTales: Readonly<Record<string, TaleSpec>> = {
     has('bowls', (d) => `There were ${d.most} of them, in ${d.year}, and there are ${d.n}. They still put out all the bowls. ${d.bowls} of them get filled.`),
   ] },
   thinly: { many: 'people sent to where there was room, and not to where there was bread to be made', say: [
-    (d) => `${d.who} was sent to ${d.at}, since that was the emptiest place. When that was first said there were two places. There are ${d.places} now, and one of them makes the bread. They miss ${d.who} in the Field.`,
+    (d) => `${d.who} was sent to ${d.at}, since that was the emptiest place. That was well said, as long as there were fewer places. There are ${d.places} now, and one of them makes the bread. They miss ${d.who} in the Field.`,
     (d) => `${d.at} was the emptiest place, so ${d.who} is there. The emptiest place of all is a bowl, says somebody, and is told to keep out of it.`,
     (d) => `${d.who} has gone to ${d.at}, where there was most room. There is most room wherever nobody needs anybody.`,
     (d) => `Each of the ${d.places} places has its turn, and it was the turn of ${d.at}, and of ${d.who}. The Field has to wait like everybody else. So have those who eat.`,
