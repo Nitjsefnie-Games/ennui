@@ -1483,7 +1483,7 @@ export const cipher: Pastime<Cipher> = {
       const slips = keys.filter((x) => x.startsWith('slip ')).map((x) => s.gloss[x.slice(5)]);
       const [hung, written] = [nails.flatMap((x) => x ?? []), slips.flatMap((x) => x ?? [])];
       return [
-        hung.length > 0 ? `hung ${hung.length === 1 ? `“${sayReading(s, hung[0]!.row)}” on a nail` : 'orders on nails'}` : nails.length > 0 && 'took an order off its nail',
+        hung.length > 0 ? (hung.length === 1 ? `said “${sayReading(s, hung[0]!.row).replace(/\.$/, '')}” aloud, and it hangs on a nail now` : 'said things aloud that hang on nails now') : nails.length > 0 && 'took an order off its nail',
         written.length > 0 ? `wrote ${written.length === 1 ? `“${sayIt(written[0]!)}” on a slip` : `${written.length} slips`}` : slips.length > 0 && 'took a slip away',
         keys.length === 1 && 'order' in was && 'said who comes first in a sentence',
       ].filter(Boolean).join(' and ');

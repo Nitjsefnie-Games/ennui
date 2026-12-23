@@ -264,3 +264,9 @@ test('of each line it is said below what it will do there', () => {
   expect(good(clause('bird', 'grow'), clause('tree', 'fall'))).toBe('none');
   expect(sayCarved({ when: clause('bird', 'grow'), then: clause('tree', 'grow'), also: clause('bird', 'shrink') })).toBe('Each time the bird grows, let the tree grow. Let the bird shrink.');
 });
+
+test('whoever has read out a stone that was an order is told in the morning that they said it, and not that they hung it up', () => {
+  const s = of(old());
+  s.nails = [{ id: 1, row: wordsOf(clause('fire', 'go', '', { not: true }), s.tongue).map((w) => signOf(s.tongue, w)), says: { all: [clause('fire', 'go', '', { not: true })], stray: [] }, n: 0 }];
+  expect(cipher.stands!.say(s, { 'nail 1': '' })).toBe('said “Let the fire not go” aloud, and it hangs on a nail now');
+});
