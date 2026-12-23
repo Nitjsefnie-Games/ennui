@@ -13,6 +13,7 @@ A pastime is one folder, `src/pastimes/<id>/`:
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing. Its `left` answers whoever presses the
   name of the page they are on: one sentence, in the voice of the place, on what is still open there. It says that something is, and never how it is done, and names
   only what this player has met. Of a finished place it says that nothing waits there. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.
+  Its `became` says in one sentence what came overnight of something that a hand had paid for or promised in the evening before, wherever the evening was spent: it stands above what came of the habits.
   Its `nothing` is a few sentences that are true of any press that came to nothing, in the voice of the place. The page says one of them wherever a press has neither done nor said
   anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. Whatever can be pressed and is no button is marked `data-press`.
   Its `kept` gives the Chronicle what was told of those whom a hand has done something with, for a pastime in which one line soon pushes another away.
@@ -106,6 +107,8 @@ smallest complete example.
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
   up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
   That name can also stand on a card of the player's, and a line can be cut down to its first sentence, so both have to say by themselves what happened.
+- **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
+  back, it is what the morning begins with, before what came of any habit, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
 - **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
   that a night called worse says why. It gives the number as its `parts`, each of them something to be seen there, and the core adds them up. `words` says
