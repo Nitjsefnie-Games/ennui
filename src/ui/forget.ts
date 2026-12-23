@@ -1,10 +1,11 @@
 import type { Game } from '../core/game.ts';
 import { MIND, OWN, placeOf } from '../core/habits.ts';
-import { goesAlong, MEMORIES } from '../core/lives.ts';
+import { CHOSEN, goesAlong, MEMORIES, placesIn } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Habit, Keepsake } from '../core/types.ts';
 import { buttonsOf, ownOf } from '../twists/own.ts';
 import { h } from './dom.ts';
+import { byHeart, NUMBERS } from './ennui.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames, judgeOne, numberOf, reasons, sayLittle, type Worth } from './verdict.ts';
@@ -30,9 +31,9 @@ export function sayKept(game: Game, x: Habit, worth: Worth): string {
   return why ? `${number && `${number}: `}${number ? why : why.charAt(0).toUpperCase() + why.slice(1)}.` : sayLittle(worth);
 }
 
-/** The end of a life: everything there is to keep, three places to put it, and what the rest has to say. */
+/** The end of a life: everything there is to keep, as many places to put it as it has room for, and what the rest has to say. */
 export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) => void, close: () => void): HTMLElement {
-  const { life } = session;
+  let { life } = session;
   const all = game.keepable(life);
   const along = goesAlong(life, game.pastimes);
   const chosen: Keepsake[] = [];
@@ -49,9 +50,9 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
   const toggle = (k: Keepsake) => {
     const at = chosen.findIndex((x) => same(x, k));
     if (at >= 0) chosen.splice(at, 1);
-    else if (chosen.length < MEMORIES) chosen.push(k);
+    else if (chosen.length < placesIn(life)) chosen.push(k);
     else {
-      status.textContent = 'You can keep three. Let go of one first.';
+      status.textContent = `You can keep ${NUMBERS[placesIn(life)]!}. Let go of one first.`;
       return;
     }
     mark();
@@ -66,17 +67,24 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
       button.setAttribute('aria-pressed', String(on));
       button.textContent = on ? 'Kept' : 'Keep it';
     }
-    places.replaceChildren(...Array.from({ length: MEMORIES }, (_, i) => {
+    places.replaceChildren(...Array.from({ length: placesIn(life) }, (_, i) => {
       const k = chosen[i];
       return k ? h('button', { class: 'holder taken-up', 'aria-label': `Let go of ${called(k)}`, onclick: () => toggle(k) }, called(k)) : h('span', { class: 'holder' }, 'nothing yet');
     }));
     // Whoever has just let go of one stays where they were.
     if (at >= 0) (places.children[at] as HTMLElement).matches('button') ? (places.children[at] as HTMLElement).focus() : go.focus();
     const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].filter((p) => life.deal.indexOf(p) > 1);
-    const from = [...new Set([...of(chosen).slice(0, 2), ...of(along)])].map((p) => game.pastimes.get(p)!.name);
-    status.textContent = from.length > 0 ? `So you will come to the ${from.join(' and the ')} again.` : '';
+    const those = (all: readonly string[]) => all.map((p) => `to the ${game.pastimes.get(p)!.name}`).join(' and ');
+    const from = [...new Set([...of(chosen).slice(0, CHOSEN), ...of(along)])];
+    // Only so many places come again for what was kept of them, in the order in which it was chosen.
+    const doubted = of(chosen).filter((p) => !from.includes(p));
+    const more = chosen.length - MEMORIES;
+    status.textContent = [
+      from.length > 0 && `So you will come ${those(from)} again${doubted.length > 0 ? `, and perhaps ${those(doubted)}` : ''}.`,
+      more > 0 && `${more === 1 ? 'One more thing' : 'Two more things'} will not be as ${more === 1 ? 'it was' : 'they were'}.`,
+    ].filter(Boolean).join(' ');
     go.classList.toggle('main', chosen.length > 0);
-    go.textContent = chosen.length === 0 ? 'Keep nothing' : chosen.length === 1 ? 'Keep only this' : `Keep these ${chosen.length === 2 ? 'two' : 'three'}`;
+    go.textContent = chosen.length === 0 ? 'Keep nothing' : chosen.length === 1 ? 'Keep only this' : `Keep these ${NUMBERS[chosen.length]!}`;
   }
 
   function tile(k: Keepsake): HTMLElement {
@@ -113,7 +121,8 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
         'data-kind': x.name,
         onclick: () => { kind = x.name; show(); list.querySelector<HTMLElement>(`[data-kind="${x.name}"]`)?.focus(); box.closest('dialog')?.scrollTo(0, 0); },
       }, `${x.name} ${x.all.length}`))),
-      h('p', {}, 'You keep three things. Everything else goes: what you wrote, everybody, and every place as it stands. Until you have done something in the next life, you can take it back.'),
+      h('p', {}, `You keep ${NUMBERS[placesIn(life)]!} things. Everything else goes: what you wrote, everybody, and every place as it stands. Until you have done something in the next life, you can take it back.`),
+      learn,
       ...(buttonsOf(ownOf(life)).length > 0 ? [h('p', {}, 'The buttons that are your own stay yours, with what is written on them.')] : []),
       ...along.map((k) => h('p', {}, k.more ?? `${k.say} goes along by itself.`)),
       h('p', { class: 'note' }, ABOUT[kind ?? ''] ?? ''),
@@ -122,6 +131,19 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
         ...(kind === 'Habits' ? of.get(p)!.toSorted((a, b) => done(b) - done(a)) : of.get(p)!).map(tile)]));
     mark();
     for (const id of known.keys()) tell(id);
+  }
+
+  /** There can be room for more, for whoever has learnt this life by heart. What has been chosen stays chosen. */
+  const learn = h('details', { class: 'more-room' });
+  function room() {
+    const heart = byHeart(game, session, () => {
+      life = session.life;
+      room();
+      show();
+      (learn.hidden ? go : learn.querySelector<HTMLElement>('[data-key="learn"]:enabled') ?? learn.querySelector('summary'))?.focus();
+    }, true);
+    learn.replaceChildren(h('summary', {}, h('span', {}, `Keep more than ${NUMBERS[placesIn(life)]!}`)), ...(heart ? [heart] : []));
+    learn.hidden = !heart || placesIn(life) >= NUMBERS.length - 1;
   }
 
   /** What is not kept goes, and some of it says something. */
@@ -152,6 +174,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
       tell(String(x.id));
     }
   })(), () => box.isConnected);
+  room();
   show();
   return box;
 }

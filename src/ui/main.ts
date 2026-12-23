@@ -1,7 +1,7 @@
 import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, tedium, titleOf, usual } from '../core/habits.ts';
+import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight } from '../core/evening.ts';
 import { isDone, isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Input, Life, Story, Tale } from '../core/types.ts';
@@ -17,6 +17,7 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
+import { affordable, ennuiSheet } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { family } from './family.ts';
 import { Fold } from './fold.ts';
@@ -411,11 +412,14 @@ function refresh() {
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
-  const print = JSON.stringify([knowsNames(session.said), fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
+  const more = affordable(life).some((x) => !wanted.includes(x));
+  const print = JSON.stringify([knowsNames(session.said), fresh, more, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return fold.tell();
   drawn = print;
   picture.textContent = look;
   mood.firstChild!.textContent = `Ennui ${life.ennui}`;
+  mood.classList.toggle('fresh', more);
+  mood.setAttribute('aria-label', `Ennui ${life.ennui}${more ? ', and something to want' : ''}`);
   mood.hidden = life.ennui === 0 && life.habits.length === 0;
   habitsButton.hidden = life.habits.length === 0;
   habitsButton.classList.toggle('fresh', fresh);
@@ -580,27 +584,12 @@ function showVerdict(x: Habit, back: () => void) {
       h('button', { onclick: back }, 'Leave it as it is'))));
 }
 
-/** Where ennui comes from and where it goes, for whoever touches the number. */
+/** What could be had the last time that somebody looked at what there is to want. */
+let wanted: readonly string[] = [];
 function showEnnui() {
   session.catchUp();
-  const { life } = session;
-  const often = Object.keys(life.tired).map((id) => [id, felt(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
-    const [p = '', key = ''] = id.split('.');
-    const deed = game.pastimes.get(p)?.deeds[key];
-    // Nobody is bored by what they pay for with it.
-    const costs = life.pastimes[p] && deed?.costs?.(life.pastimes[p].s, {}, game.look(life, p));
-    return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
-  });
-  const went = life.spent.toReversed().map(({ n, what, by, at }) => {
-    const x = life.habits.find((y) => y.id === by);
-    return h('li', {}, `${n} ${what}${by === 0 ? '' : `, by ${x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'}`}, ${sayTime(life.now - at)} ago.`);
-  });
-  open('Ennui', h('div', {},
-    h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
-    h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
-    often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
-    went.length > 0 && h('div', {}, h('h3', {}, 'Where it went, beside habits'), h('ul', {}, ...went)),
-    h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.')));
+  wanted = affordable(session.life);
+  open('Ennui', ennuiSheet(game, session, shown, (p) => { sheet.close(); if (p !== shown) goTo(p); }, refresh));
 }
 
 /** When a hand last did it. */
@@ -1387,6 +1376,7 @@ function welcomeBack() {
 function renew() {
   sheet.close();
   forgets();
+  wanted = [];
   voice.replaceChildren();
   waiting.length = 0;
   unread.forget();
