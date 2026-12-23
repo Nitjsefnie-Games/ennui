@@ -96,6 +96,9 @@ export function quoted(text: string): string {
   });
 }
 
+/** What a tale says, in the same words whichever of its tellings it was told in: two are about the same thing when this is the same. */
+export const gist = (tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string => sayTale({ ...tale, way: 0 }, pastimes);
+
 export function sayTale(tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string {
   const say = pastimes.get(tale.p)?.tales[tale.kind]?.say;
   return quoted(say?.[(tale.way ?? mix(tale.at, tale.kind.length)) % say.length]?.(tale.d) ?? '');
