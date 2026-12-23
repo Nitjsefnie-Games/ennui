@@ -482,7 +482,7 @@ function showHands(thing: Thing, at = 0) {
   open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHands(thing, back));
-  }, showTogether, thing));
+  }, () => showTogether(), thing));
   sheet.scrollTop = at;
 }
 
