@@ -72,6 +72,8 @@ test('a few other nights have other chances each, and never those of the night t
   sleep(session);
   const lived: Life[] = [];
   weighed(session, { ...game, along: (from, ...more) => { lived.push(from); return game.along(from, ...more); } });
+  const [now, habits] = [tonight(game, session), session.life.habits];
+  whole(oddsBetween({ ...game, along: (from, ...more) => { lived.push(from); return game.along(from, ...more); } }, NIGHT, { life: now, habits }, { life: now, habits: habits.slice(1) }));
   const ahead = lived.filter((x) => x.now >= session.life.now);
   expect(ahead.length).toBeGreaterThan(0);
   for (const x of ahead) expect(x.seed).not.toBe(session.life.seed);
@@ -80,13 +82,12 @@ test('a few other nights have other chances each, and never those of the night t
 test('what a habit is said to be worth is what most of those nights say without it, and one of them did harm only that once', () => {
   const session = page();
   const book = weighed(session);
-  const eve = tonight(game, session);
   const all = [...book.worth].filter(([, w]) => w.p);
   expect(all.length).toBeGreaterThan(3);
   expect(all.some(([, w]) => isOpen(w))).toBe(false);
   for (const [id, w] of all.slice(0, 3)) {
     const says = Array.from({ length: OTHERS }, (_, i) => {
-      const life = withChances(eve, i + 1);
+      const life = withChances(session.left!, i + 1);
       return Math.round(gain(inBrief(live(life, session.left!.habits)), inBrief(live(life, session.left!.habits.filter((x) => x.id !== id)))));
     });
     const way = (n: number) => says.filter((x) => (Math.abs(x) < 5 ? 0 : Math.sign(x)) === n).length;
@@ -107,8 +108,8 @@ test('a sheet costs five nights for each habit and no more, and what is known is
   const book = weighed(session, counting);
   const did = book.habits.filter((x) => x.on && book.asked.get(x.id)!.did > 0).length;
   const open = [...book.worth.values()].filter((w) => w.p).length;
-  // The night that was; without each habit that did anything, all that did harm, and each change; and the others: as they are, and for each verdict.
-  expect(nights).toBeLessThanOrEqual(1 + did + 1 + 3 + OTHERS * (1 + open + 1 + 3));
+  // The night that was; without each habit that did anything, all that did harm, and each change; and the others: as they are, and for each verdict. Who does harm may turn out otherwise once more.
+  expect(nights).toBeLessThanOrEqual(1 + did + 2 + 3 + OTHERS * (1 + open + 2 + 3));
   // With two dozen habits, nearly all of which have a verdict. On a phone each of them takes a tenth of a second or so.
   expect(nights).toBeLessThanOrEqual(130);
   const once = nights;
@@ -160,6 +161,8 @@ test('what was luck is called luck, and what nobody knows is said to be that', (
   expect(sayHolds(now(50), most(40))).toBe('So it does on most nights.');
   expect(sayHolds(now(0), most(40))).toBe('On most nights it does good, by 4.');
   expect(sayHolds(now(0), most(0))).toBe('Nor does it on most other nights.');
+  // A hair is not nothing, so nobody is told that it does nothing on other nights either.
+  expect(sayHolds({ better: 1, by: 1, p: undefined }, most(0))).toBe('Mostly it changes nothing.');
   expect(sayHolds(now(50), torn)).toBe('On other nights it goes either way.');
   // Of a habit it is said of the night without it: that this one went better was the bad luck of the habit.
   expect(sayLasts(now(240), most(0))).toBe('Bad luck: most nights go the same.');

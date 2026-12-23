@@ -77,7 +77,7 @@ const did = (better: number) => (better > 0 ? 'good' : 'harm');
 export function sayHolds(now: Came, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>): string {
   const was = now.p ? now.better : 0;
   if (torn) return 'On other nights it goes either way.';
-  if (better === was) return was === 0 ? 'Nor does it on most other nights.' : near(now.by, by) ? 'So it does on most nights.' : `On most nights it is nearer ${points(by)}.`;
+  if (better === was) return now.better === 0 ? 'Nor does it on most other nights.' : was === 0 ? 'Mostly it changes nothing.' : near(now.by, by) ? 'So it does on most nights.' : `On most nights it is nearer ${points(by)}.`;
   const luck = was > 0 ? 'That was luck. ' : was < 0 ? 'Bad luck. ' : '';
   if (better === 0) return `${luck}Mostly it changes nothing.`;
   return `${luck}${luck ? 'Mostly' : 'On most nights'} it does ${did(better)}, by ${points(by)}.`;

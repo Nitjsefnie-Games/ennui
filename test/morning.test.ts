@@ -149,7 +149,7 @@ test('what came of a change is the night held against the same night without it,
   const without = live(session, left.filter((x) => x.id !== trim.id));
   expect(book.worth.get(trim.id)!.by).toBe(gain(was, without));
   expect(mine.worth.by - -book.worth.get(trim.id)!.by).toBe(gain(live(session, undo(left, session.tried!, trim.id)), without));
-  const hair = book.tried!.each.map((x) => ({ ...x, worth: { ...x.worth, p: undefined } }));
+  const hair = book.tried!.each.map((x) => ({ ...x, worth: { ...x.worth, p: undefined, odds: { better: 0 as const, by: 0, changes: [] } } }));
   expect(sayMost(game, session.life, { all: { ...book.tried!.all, p: undefined }, each: hair })).toBe('None of it made much of a difference by itself.');
   // Of one that nothing stands out of there is nothing more to say than what it came to.
   const plain = { ...mine, how: 'rest' as const, said: undefined, worth: { ...mine.worth, better: 0 as const, by: 0, p: undefined, more: 0, changes: [] } };
@@ -288,13 +288,16 @@ test('what a change came to is a line, and whether that was luck is the next one
   expect(sayCame(by(-0.1))).toBe('That did a hair of harm.');
   expect(sayCame(by(0))).toBe('That made no difference.');
   // Where something had been promised of it, that is what it is held against.
-  expect(sayCame(by(-3), 70)).toBe('But this time it did harm, by 3.');
-  expect(sayCame(by(3), 70)).toBe('This time it did good as well, by 3.');
-  expect(sayCame(by(3), 1)).toBe('This time it did good, by 3.');
+  expect(sayCame(by(-3), { by: 70 })).toBe('But this time it did harm, by 3.');
+  expect(sayCame(by(3), { by: 70 })).toBe('This time it did good as well, by 3.');
+  expect(sayCame(by(3), { by: 1 })).toBe('This time it did good, by 3.');
+  // Where nobody could have said, nothing was promised that it could be held against, also of several of which one was like that.
+  expect(sayCame(by(0), { by: 0, on: 'torn' })).toBe('That made no difference.');
+  expect(sayCame(by(-3), { by: 70, on: 'torn' }, true)).toBe('Together that did harm, by 3.');
   const all = [-100, -12, -0.1, 0, 0.1, 12, 100].map(by);
   const most = all.map(({ better, by: n, p }) => ({ better: p ? better : 0 as const, by: p ? n : 0, changes: [] }));
   const [some, others] = [[-1, 1, 0] as const, [undefined, ...most, { ...most[3]!, torn: true as const }]];
-  const lines = all.flatMap((now) => [undefined, -99, 0, 99].flatMap((was) => [true, false].map((many) => sayCame(now, was, many))));
+  const lines = all.flatMap((now) => [undefined, -99, 0, 99].flatMap((was) => [true, false].map((many) => sayCame(now, was === undefined ? undefined : { by: was }, many))));
   const harm = [[], [1], [1, 1], [1, 1, 0], [1, 0, 0]].flatMap((x) => all.flatMap((joint) => others.map((odds) => sayHarm(x.map((better) => ({ better: 1, p: 'ember', odds: { better: some.find((y) => y === better)!, by: 50, changes: [] } })), { ...joint, odds }))));
   // Each has one line of a phone, whatever it says.
   for (const line of harm.flat()) expect(line.length, line).toBeLessThanOrEqual(46);
