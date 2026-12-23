@@ -178,8 +178,9 @@ function today(s: Turns, ctx: Ctx): Lost[] {
 /** Nobody has seen to it, and it goes among what was left unanswered after all. */
 function lose(it: Lost, ctx: Ctx) {
   it.over = true;
-  const { unanswered } = ctx.mind!.life.story;
-  unanswered[`${it.p}.${it.key}`] = (unanswered[`${it.p}.${it.key}`] ?? 0) + 1;
+  const { life } = ctx.mind!;
+  const { unanswered } = life.story;
+  life.story = { ...life.story, unanswered: { ...unanswered, [`${it.p}.${it.key}`]: (unanswered[`${it.p}.${it.key}`] ?? 0) + 1 } };
   complain(it, ctx);
 }
 
