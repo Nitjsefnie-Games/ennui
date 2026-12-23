@@ -278,7 +278,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const sky = many ? skyline(places) : undefined;
   const kept = keptNight(game, session, redraw);
   const keys = [spared(session).length > 1 && h('button', { onclick: several }, many ? 'Leave out several' : 'Leave out several at once'), keepKey(session, redraw)];
-  const gone = h('section', { class: 'weighed' }, so, joint, sky ? sky.el : named, keys.some(Boolean) && h('div', { class: 'row' }, ...keys),
+  const gone = h('section', { class: 'weighed' }, so, ...(sky ? [joint, sky.el] : [named, joint]), keys.some(Boolean) && h('div', { class: 'row' }, ...keys),
     many && !!session.kept && !kept && h('p', { class: 'note' }, 'You keep this night. When you have been away again, what you change is tried on both.'));
   const visit = (id: number) => {
     const { row } = rows.get(id)!;

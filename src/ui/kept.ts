@@ -21,27 +21,28 @@ export const heldAgainst = (kept: Kept, habits: readonly Habit[], before?: reado
   before && livedWith(before) !== livedWith(habits) ? before : kept.life.habits;
 
 /** By how much one night is the better or the worse one, in what, unless that is said elsewhere, and whether its morning says something else. */
-function by(game: Game, a: Night, b: Night, plain = false): string {
+function by(game: Game, a: Night, b: Night, plain = false, own?: string): string {
   const { better, p } = judge(a, b);
   if (!p) return `by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}`;
   const what = changes(a, b);
-  return `by ${points(gain(a, b))}${goingBy(game, what, better, p)}${sayMorning(a, b, p, better)}${plain ? '' : sayChangesShort(game, what, better)}`;
+  return `by ${points(gain(a, b))}${sayMorning(a, b, p, better)}${plain ? goingBy(game, what, better, p) : sayChangesShort(game, what, better, p, own)}`;
 }
 
 const HOW = { [-1]: 'worse', 0: 'the same', 1: 'better' };
 /**
  * What a change comes to in both nights. `said` is what there is to say of the last one, which goes `better` or not, and the three are the
- * kept one: as it was, before the change, and with it. `shut` is the pastime it is about, if that had not opened then, and `short` what the last one goes so for, in brackets.
+ * kept one: as it was, before the change, and with it. `own` is the pastime it is about, `shut` the same if that had not opened then, and `short` what the last one goes so for, in brackets.
  */
-export function sayWithKept(game: Game, said: string, better: -1 | 0 | 1, [first, had, has]: readonly [Night, Night, Night], shut?: string, short = ''): string {
-  const now = judge(had, has).better;
-  const what = sayChangesShort(game, changes(had, has), now);
+export function sayWithKept(game: Game, said: string, better: -1 | 0 | 1, [first, had, has]: readonly [Night, Night, Night], own?: string, shut?: string, short = ''): string {
+  const { better: now, p } = judge(had, has);
+  const what = sayChangesShort(game, changes(had, has), now, p, own);
   const [beaten, beats] = [judge(first, had).better > 0, judge(first, has).better > 0];
-  const crossed = (how: string) => (beats && !beaten ? `That beats the night you kept ${how}.` : beaten && !beats ? 'The night you kept is not beaten any more.' : '');
-  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it${short}, and the night you kept ${HOW[now]}${what}. ${crossed(by(game, first, has))}`.trim();
-  const more = crossed(by(game, first, has));
-  if (more) return `${said} ${more}`;
-  if (now !== 0) return `${said} The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}${what}.`;
+  const crossed = beats && !beaten ? `That beats the night you kept ${by(game, first, has, false, own)}.` : beaten && !beats ? 'The night you kept is not beaten any more.' : '';
+  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it${short}, and the night you kept ${HOW[now]}${what}. ${crossed}`.trim();
+  const goes = now === 0 ? '' : `The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}${what}.`;
+  // Where it is held against itself as it was, what it goes better by is what it is beaten by.
+  const same = beats && gain(first, has) === gain(had, has);
+  if (crossed || goes) return [said, !same && goes, crossed || goes].filter((x, k, all) => x && all.indexOf(x) === k).join(' ');
   return shut && game.pastimes.has(shut) ? `${said} In the night you kept, the ${game.pastimes.get(shut)!.name} had not opened.` : better === 0 ? said : `${said} The night you kept goes the same.`;
 }
 

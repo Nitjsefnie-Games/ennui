@@ -35,10 +35,10 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
 /** What all of them together come to that did harm one by one, where they are missed or matter to nobody. */
 export function sayJoint(game: Game, { joint }: Pick<Book, 'joint'>): string {
   if (!joint || joint.worth.better > 0) return '';
-  const { n, worth: { better, by, changes } } = joint;
+  const { n, worth: { better, by, p, changes } } = joint;
   const all = `Yet with ${n === 2 ? 'both' : `all ${n}`} that did harm left out`;
   return better === 0 ? `${all} it comes to the same.`
-    : `${all} it goes worse by ${changes.length > 0 ? points(by) : 'a hair'}${sayChangesShort(game, changes, better)}. They have been making up for each other.`;
+    : `${all} it goes worse by ${p ? points(by) : 'a hair'}${sayChangesShort(game, changes, better, p)}. They have been making up for each other.`;
 }
 
 const them = (n: number) => (n === 1 ? 'it' : 'them');

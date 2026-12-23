@@ -142,8 +142,8 @@ test('how much better or worse a night is comes to the same number wherever it i
   // Whoever goes and looks in the morning is told before that it looks otherwise.
   const night = (...well: number[]) => ({ ...book.was!, fared: { ember: well }, parts: { ember: { light: well } } });
   const [was, without] = [night(300, 900), night(800, 500)];
-  expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', of: 'ember', better: 1, by: 50, changes: [], more: 0, was: { ...was, wrong: {} }, without: { ...without, wrong: {} } })).toMatch(/^better by 5.*, but with a worse morning$/);
-  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^This is the better night by 5, but with a worse morning\. Better, though not in the morning: more light\./);
+  expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', of: 'ember', better: 1, by: 50, changes: [], more: 0, was: { ...was, wrong: {} }, without: { ...without, wrong: {} } })).toMatch(/^better by 5.*, but with a worse morning, going by the light$/);
+  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^This is the better night by 5, but with a worse morning\. Better, though not in the morning: more light in the Ember\./);
   expect(sayHow(game, book.habits[0]!, { ...w, p: undefined, better: -1, by: -3, more: 1 })).toBe('worse by a hair, 1 more thing goes wrong');
 });
 
@@ -179,6 +179,17 @@ test('a change comes to one number: the same while it is written and in the list
     expect(session.send({ do: 'write', habit: draft })).toBe(true);
     return said;
   };
+  // The only match that is struck is that of whoever was asked last then, and somebody has come after them since who would leave it dark.
+  const whole = session.life;
+  session.life = { ...whole, habits: [...whole.habits.map((x) => (x === by('light') ? { ...x, on: false } : x)),
+    { ...structuredClone(by('light')), id: whole.nextHabit, name: 'later', ifs: [], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] }], nextHabit: whole.nextHabit + 1 };
+  const last = session.life.habits.find((x) => x.name === 'too late')!;
+  const first = rewrite(last, { when: { p: 'ember', key: 'smoke' } });
+  const early = weighAll(game, session, () => true, () => {}, undefined, [], undefined, session.life.habits)!;
+  run();
+  expect(anewOf(session, early, session.life.habits.find((x) => x.id === last.id)!)!.worth.by).toBe(first);
+  expect(first).toBeLessThan(-100);
+  session.life = whole;
   rewrite(by('feed'), { ifs: [{ p: 'ember', key: 'wax', op: 'under', v: 200 }] });
   // Another signal, and it leaves be what it is called for, so that it is asked first.
   const { id } = by('light');
