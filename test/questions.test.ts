@@ -74,17 +74,19 @@ test('those who had waited in an old save, alive or dead, have lived no longer t
   expect(village(watch(life, 30)).day).toBe(s.day + 30);
 });
 
-test('under every answer stands what could be guessed about it, both answers to a question together and before everything else', () => {
+test('under every answer stands what could be guessed about it, all answers to a question together and before everything else', () => {
   const { life } = snowed();
   const s = village(life);
   const pairs = Object.keys(hamlet.deeds).filter((key) => { s.choice = key.split('-')[0]!; return key.includes('-') && !key.startsWith('leave-') && hamlet.deeds[key]!.can(s, {}, game.look(life, 'hamlet')); });
-  expect(pairs).toHaveLength(16);
+  // Of all but one question there are two, and why there is never enough has one for each thing that it could be.
+  expect(pairs).toHaveLength(21);
   s.waits = 'candles';
   for (const odd of new Set(pairs.map((key) => key.split('-')[0]!))) {
     Object.assign(s, { choice: odd, until: s.day + 5 });
     const all = asks(life);
-    expect(all.slice(0, 2).map((x) => x.key).sort()).toEqual(pairs.filter((key) => key.startsWith(`${odd}-`)).sort());
-    expect(all[0]!.guess).not.toBe(all[1]!.guess);
+    const these = pairs.filter((key) => key.startsWith(`${odd}-`));
+    expect(all.slice(0, these.length).map((x) => x.key).sort()).toEqual(these.sort());
+    expect(new Set(all.map((x) => x.guess)).size).toBe(all.length);
     for (const { key, args, guess } of all) {
       expect(guess, key).toMatch(/^[A-Z].{20,}\.$/);
       expect(game.step(life, { do: 'deed', p: 'hamlet', key, args }), key).not.toBe(life);
@@ -122,6 +124,8 @@ test('without grain there is always something that can be done about it, whoever
 
 test('who goes without is asked on the page itself, until somebody has said it, and again once the snow has gone', () => {
   const { life, old, young } = snowed();
+  // It has not come to that before: the second time they ask about something else first.
+  village(life).hunger.times = 0;
   const keys = (l: Life) => asks(l).map((x) => x.args.who ?? x.key);
   expect(keys(life)).toEqual(['@oldest', '@all', '']);
   for (const who of ['@oldest', '@all', `p${young.id}`]) {
