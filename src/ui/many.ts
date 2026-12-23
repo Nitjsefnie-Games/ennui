@@ -161,7 +161,7 @@ export function sayLatest(session: Session, latest: Hand | undefined): string {
   const { x, did } = latest;
   const from = knownSince(session);
   const gap = from > (night?.to ?? 0) && did.at < from;
-  return `${gap ? 'As far as anybody remembers, the' : 'The'} last to do anything, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
+  return `${gap ? 'As far as anybody remembers, the' : 'The'} last of them to do anything, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
 }
 
 /** Every habit as a mark, place by place: up for the good it did, and down for the harm. It is only for the eye: the words are below it. */
