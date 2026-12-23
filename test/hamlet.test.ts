@@ -130,6 +130,7 @@ test('a habit that sends everybody to the Edge fills the village and no more, an
   const life = settled();
   const s = village(life);
   s.customs = ['post'];
+  s.way = POST;
   if (!s.open.includes('edge')) s.open.push('edge');
   life.habits = [];
   const told = game.step({ ...life, ennui: 100, wonder: 1000 }, {
