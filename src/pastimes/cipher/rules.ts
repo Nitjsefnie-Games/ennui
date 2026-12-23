@@ -68,6 +68,8 @@ export interface Stone {
   hard: number;
   /** Something on it was never seen before: it waits for whoever is there. */
   news?: true;
+  /** It is no news, and has been cut for whoever has come back to a finished yard: after a while, or with nobody looking, it is a stone like any other. */
+  yours?: true;
 }
 /** Something said, and what came of it. */
 export interface Entry {
@@ -744,6 +746,11 @@ function deliver(s: Cipher, ctx: Ctx) {
   s.bed = story ?? compose(s, ctx);
   if (ctx.counts(SELDOM * FOLDED)) delete s.idle;
   else s.idle = true;
+  // Habits can see to all of them by then, and whoever goes back there has come to do something.
+  if (ctx.folded && ctx.looked && s.time - s.news >= GAP) {
+    [s.bed.news, s.bed.yours, s.news] = [true, true, s.time];
+    if (ctx.first('rule', 'yours')) ctx.tell('for-you', 9);
+  }
   s.lying = 0;
   for (const x of s.bed.row) meet(s, x);
   ctx.first('sense', 'about');
@@ -981,6 +988,11 @@ export const cipher: Pastime<Cipher> = {
       if (s.gone) s.news = Math.min(s.news, s.time - WAIT);
       if (s.gone) s.oddAt = Math.min(s.oddAt, s.time - ODDLY + 60);
       s.time += BEAT;
+    }
+    // It waits for a minute, and then somebody else sees to it.
+    if (s.bed?.yours && (asleep(ctx) || s.lying >= 2 * AGAIN - 1)) {
+      delete s.bed.news;
+      delete s.bed.yours;
     }
     // First of all: whoever has the word ready had the time since the last beat to say it.
     if (!lit(s.yard)) inTheDark(s, ctx);
