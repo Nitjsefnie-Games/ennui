@@ -309,7 +309,7 @@ test('what a change comes to is one sentence, a line for each night, and where t
   // Each has one line of a phone, whatever it says.
   const all = [-100, -12, -0.1, 0, 0.1, 12, 100].map(by);
   const lines = all.flatMap((now) => [undefined, ...all].flatMap((kept) => [undefined, -99, 0, 99].flatMap((was) => [true, false].flatMap((many) => sayCame(now, kept, was, many)))));
-  const harm = [[], [1], [1, 1]].flatMap((x) => [-1, 0, 1].flatMap((then) => all.flatMap((joint) => sayHarm(x.map((better) => ({ better: better as 1, then: then as -1 | 0 | 1 })), joint))));
+  const harm = [[], [1], [1, 1]].flatMap((x) => [undefined, -1, 0, 1].flatMap((then) => all.flatMap((joint) => sayHarm(x.map((better) => ({ better: better as 1, then: then as -1 | 0 | 1 | undefined })), joint))));
   for (const line of [...lines, ...harm]) expect(line!.length).toBeLessThanOrEqual(46);
 });
 
@@ -317,8 +317,13 @@ test('of those that did harm it is told what comes of leaving them all out, and 
   const of = (better: -1 | 0 | 1, then?: -1 | 0 | 1) => ({ better, then });
   expect(sayHarm([of(-1), of(1, -1), of(1, 1), of(0)], { better: -1, by: -280, p: 'ember' })).toEqual(['Without all that did harm: worse by 28.', '1 of them had done good the night before.']);
   expect(sayHarm([of(1, 1), of(1, 0)], { better: 0, by: 0 })).toEqual(['Without all that did harm: the same.', 'None of them had done good the night before.']);
-  expect(sayHarm([of(-1), of(1, -1)])).toEqual(['Only one of your habits did harm.', 'It had done good the night before.']);
-  expect(sayHarm([of(-1), of(0)])[0]).toBe('None of your habits did harm.');
+  expect(sayHarm([of(-1), of(1, -1)])).toEqual(['Only one of your habits did harm.', 'It did good the night before.']);
+  expect(sayHarm([of(1, 1)])[1]).toBe('It did harm the night before too.');
+  expect(sayHarm([of(-1), of(0)], undefined, { 1: 20 })).toEqual(['None of your habits did harm.', 'The night before none did either.']);
+  // Whoever did harm then may be gone, or have been rewritten, and of one that was rewritten nobody knows.
+  expect(sayHarm([of(-1)], undefined, { 7: -40 })[1]).toBe('The night before some did.');
+  expect(sayHarm([of(1)])[1]).toBe('The night before it was not as it is now.');
+  expect(sayHarm([of(1), of(1, 1)])[1]).toBe('None is known to have done good before.');
 });
 
 test('what was promised of several changes is their sum, where each was tried on the same night', () => {
