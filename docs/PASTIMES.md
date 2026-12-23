@@ -82,7 +82,8 @@ smallest complete example.
   Whoever has the last minutes lived again is told the same where their own hand could not do this time what it did then.
 - **`touches` says what on the page a deed does something to,** by the name under which the view asks for it, and what was done, seen from there:
   “put Osk there”. Where the view says what a pressed thing is, it puts `host.habits(what, name)` into that line, and a player gets from there to
-  the habits that had a hand in it. It is nothing while there are few habits, or none that had. Only a page asks: no rule may lean on it, and asking changes nothing.
+  the habits that had a hand in it. It is nothing while there are few habits, or none that had. No rule may lean on it, and asking changes nothing.
+  Where a pastime says what it `lacks` it is asked at every deed of a habit, right after `can`, so it has to be as cheap as that.
 - **A deed of no pastime.** The core has one of its own, `mind.leave`: a habit that does it leaves be what was called, and no habit after
   it is asked. It can do so just now, or until somebody is back, which means nothing to whoever is there. Until then no habit at all is asked about
   the same signal with the same subject, so give a signal the subject by which a second asking is the same thing over again. What was left be
@@ -110,7 +111,9 @@ smallest complete example.
 - **`lacks` says what there is none of** although it is needed, such as grain, where `fares` can be content all the same. Whoever comes back is told of it once in a while, and goes
   and looks, so it is there only when the page shows the same at that moment. `what` is where on the page it is lacking, by the name that `touches` has for that. A
   deed that leaves a thing with less says in its touch which it was that it took (`less`), by a name of the pastime's own, and `still` tells by that name whether it is missing
-  still: whoever was sent away from the Field is, until they are back there or dead. So the habits that brought it about together can be named, and no other.
+  still: whoever was sent away from the Field is, until they are back there or dead. So the habits that brought it about together can be named, and no other. While that is so for two
+  or more of them `host.harm` says it, and the view of a pastime that can lack something puts that where the eye is, into room that is there in any case. What one habit does by
+  itself, or what is over in the moment in which it happens, is no lack: a tale names the habit for it.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives, and `last` puts it at the end of every other one, after those that the
   seed deals, also of one that began before there was such a pastime. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt

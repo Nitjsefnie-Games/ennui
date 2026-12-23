@@ -110,7 +110,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   back and has some days to see to it, and strangers come until there are as many as there were. After twelve hours neglect counts again.
 - **Whom a hand has put somewhere** is missed by name when they die, in six ways, each told once. The last six names stand on the Hill. The page
   says who has died today and whom a habit has moved: *Agnes to the Field, out of habit*.
-- **What goes wrong:** hunger (the oldest go without), cold, people walking off into the dark, fights, feuds left to the
+- **What goes wrong:** hunger (the oldest go without, which is said once in a life, on the day before the first of them does), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
   stubborn one can be moved once, and says when touched whether that has been. After it no place lights up for them.
 - **Faith** makes a commandment out of what you did most: the busiest place is holy one day in six.
@@ -589,6 +589,15 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   on about something that is gone, such as a law that was struck out.
 - **Called in vain.** A habit that has been called two dozen times and has never done anything says so on the page it is meant for, with the card in its way and what that
   saw the last time. It is among those that stand out on the page of habits.
+- **Harm done together.** Habits that are each right can leave a village without anybody in the Field: one sends whoever is old to teach, one sends somebody to read the stones, one sends
+  somebody to learn from the last who knows something. While that is so the page says it, in the place of the weather: “There is nobody in the Field, and little grain. Three of your habits had a
+  hand in it: ‘When something is forgotten’, ‘When someone has a week left’ and ‘When the last who knows something grows old’.” Each is called by what it waits for, which is what makes it look
+  good, and opens where it can be rewritten, with whom it took from where and when.
+  - Of more than three the others are counted, those that took most of what is missing come first, and only what is missing still counts. One that is rewritten or rests is no longer named, and one
+    alone never is. It goes when it is no longer so, and comes back only after some days.
+  - It says what is so and not what to do: to change one of them, to write another one that fills the Field, or to let them go hungry.
+  - In six villages that players had left behind it was there for a tenth to a half of the time, mostly from the first snow to the first harvest, with two to five habits in it. At the table, on the
+    shore and at the board habits never brought such a thing about in the hours that were tried: there one habit does the harm, and the tale names it.
 - **Before it is paid for,** a habit on offer names what it would do and shows its cards, and one that could do nothing as things stand
   says so.
 - **What makes ennui** is seen where it is made: the word on the key that was pressed once more (“yes, again”) goes up to where ennui is
