@@ -619,7 +619,7 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   was a noise, or it was quiet.
 - **What is told** of the yard is not told again in the same words within an hour of anybody being there. What somebody says for the first time has a line of its own, once in a life, and what the yard does by itself, and what becomes of the stones, has one for each occasion.
   - *Nobody listens any more* in as many ways as there are things in the yard: “The cat had heard it the first time.”
-  - *Behind the wall* there are two of them, and one is small. What is said wrong is explained to the small one, who then laughs, and in the end bets on it and wins. What is sent back is taken in by small hands, on a stool.
+  - *Behind the wall* there are two of them, and one is small. What is said wrong is explained to the small one, who then laughs, and in the end bets on it and wins. What is sent back is read out once more, and then somebody has a stool there to take it in.
 - **The end** waits for whoever is there: a door in the wall, and nobody goes through it but the player.
 - **Pace** in simulated lives: a first at least every three minutes, the first order on a nail after minute 12, and the crack between minutes 40 and 75, or 100 for
   whoever lets every other thing go by. In

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
@@ -425,11 +425,11 @@ const ON_BOARD: readonly [says: RegExp, so: (s: Statute, d: Tale['d'], before: S
   [/is a child, and the board|how long one goes on being a child|It was a child again/, (s, d, before) => wants(s, before, d.who).some((w) => w.self === 'child')],
   [/has sent a child for|and pointed at .* with the other|was seen behind a tree/, (s, d, before) => wants(s, before, d.who).some((w) => !w.self)],
   [/, or would have\. The board|Nobody had anything against it: /, (s, d, before) => wants(s, before, d.who).some((w) => w.nice)],
-  [/^Everybody knows that|had been going to do it properly/, (s, d, before) => wants(s, before, d.who).some((w) => !w.nice)],
+  [/Everybody knows that|had been going to do it properly/, (s, d, before) => wants(s, before, d.who).some((w) => !w.nice)],
   [/was told no the last time/, (_, d, before) => before.asked.findLast((x) => x.by === d.who)?.how === 'refused'],
   [/^It worked the last time/, (_, d, before) => before.asked.findLast((x) => x.by === d.who)?.how === 'granted'],
   [/petition that you know already|is not the same petition/, (_, d, before) => before.asked.some((x) => x.what === d.what)],
-  [/no about that once more/, (_, d, before) => before.asked.some((x) => x.by === d.who || x.how === 'refused')],
+  [/no about that once more/, (_, d, before) => before.asked.some((x) => x.by === d.who && x.how === 'refused')],
   [/They have forgotten that before/, (_, d, before) => before.gone.includes(String(d.what))],
   [/Your habit has said so before/, (_, d, before) => before.said.includes(String(d.what))],
   [/are both having turnips/, (s, d) => s.last.cast.some((p, i) => p.name === d.two && s.saw[i] === 'turnips')],
@@ -440,7 +440,7 @@ const ON_BOARD: readonly [says: RegExp, so: (s: Statute, d: Tale['d'], before: S
 /** And for the yard. */
 const IN_YARD: readonly [says: RegExp, so: (s: Cipher, d: Tale['d'], before: Cipher) => boolean][] = [
   [/In that time the cat has changed places/, (s, _, before) => [s, before].some((x) => x.yard.cat.n > 0)],
-  [/The (cat had heard it|bird knows it by heart|tree is going to think|door has closed, quite softly|fire nods|wind has carried it out|moon has further)/, (s, d, before) => [s, before].some((x) => x.yard[d.there as 'cat'].n > 0)],
+  [/The (cat had heard it|bird knows it by heart|tree is going to think|door has creaked, quite softly|fire nods|wind has carried it out|moon has further)/, (s, d, before) => [s, before].some((x) => x.yard[d.there as 'cat'].n > 0 && (d.there !== 'moon' || x.yard.moon.up))],
   [/There were five of them/, (s, _, before) => before.shelf.length === 4 || s.shelf.length === 4],
   [/It used to say|has come down from its nail, to make room/, (s, _, before) => before.nails.length > 0 && !s.nails.some((n) => n.id === before.nails[0]!.id)],
 ];
@@ -461,6 +461,25 @@ test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 3], ['ciph
   });
   expect(met.size).toBeGreaterThan(least);
 }, 30_000);
+
+test.each([['bazaar', bazaar], ['statute', statute], ['cipher', cipher]] as const)('there are words for everything that is told (%s)', (id, { tales }) => {
+  const folder = new URL(`../src/pastimes/${id}/`, import.meta.url);
+  const told = readdirSync(folder).filter((x) => x.endsWith('.ts')).flatMap((x) => [...readFileSync(new URL(x, folder), 'utf8').matchAll(/\b(?:tell|speak|say|next)\((?:s, ctx, )?'([a-z][\w-]*)'/g)].map((m) => m[1]!));
+  expect(told.length).toBeGreaterThan(15);
+  expect(told.filter((kind) => !(kind in tales))).toEqual([]);
+});
+
+test('whoever changes a word for the first time hears what can be done with words, and an old trick has more to it than that it is one', () => {
+  const life = structuredClone(saved('v1-pastime-6'));
+  Object.assign(board(life), { counts: false, petition: null });
+  const [law] = board(life).laws;
+  const next = game.step(life, { do: 'deed', p: 'statute', key: 'change', args: { at: `L${law!.id}:thing`, to: law!.thing === 'thing:goose' ? 'thing:duck' : 'thing:goose' } });
+  expect(next.lately.map((t) => sayTale(t, game.pastimes)).join(' ')).toMatch(/It can also be said what a word means/);
+  // Whoever recites a secret does it again and again.
+  const told = new Set<string>();
+  new Ear('statute').watch(saved('v7-finished'), 3600, (_, t) => told.add(t.kind));
+  expect([...told]).toContain('way-act-recite');
+});
 
 test('whoever came for the same thing before is remembered, and what somebody sits there for is read again in the words in which it was told', () => {
   let life = structuredClone(saved('v4-finished'));

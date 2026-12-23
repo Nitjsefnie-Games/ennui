@@ -85,7 +85,7 @@ export const TRICKS: Readonly<Record<string, readonly Telling[]>> = {
     (d) => `${d.who} had something else to say to ${d.x}, and has said it with a great deal of breath.`,
   ),
   'act:lie': goesOn(
-    (d) => `${d.who} lay down on ${d.x}, to see whether it is still too small for that. It is.`,
+    (d) => `${d.who} has lain down on ${d.x}, only to see what everything looks like from there. It looks much the same, and warmer.`,
     (d) => `There is a pillow on ${d.x} now. ${d.who} does not know whose it is, and lies on it so that it does not get lost.`,
   ),
   'act:lean': goesOn(
@@ -93,7 +93,7 @@ export const TRICKS: Readonly<Record<string, readonly Telling[]>> = {
     (d) => `One leans much better with both feet off the ground, ${d.who} has found. ${X(d)} has been told so.`,
   ),
   'act:stand': goesOn(
-    (d) => `${d.who} has been standing on ${d.x} for most of the afternoon, with both knees bent as far as they go.`,
+    (d) => `That is standing, says ${d.who}, about ${d.x}. It is done with both knees bent, as far as they go.`,
     (d) => `They have measured how high ${d.who} stands. It is about as high as ${d.x}, and then a hat.`,
   ),
   'act:fall': goesOn(
@@ -142,7 +142,10 @@ export const TRICKS: Readonly<Record<string, readonly Telling[]>> = {
   'thing:curtain': goesOn((d) => `${d.who} kept so still behind the curtain that somebody drew it.`),
   'thing:hedge': goesOn((d) => `${d.of}’s hedge has been out again in the night. It stands one step further on, and is out of breath.`),
   'thing:gate': goesOn((d) => `${d.who} has moved the gate, and has then gone through it, to show that one still can.`),
-  'thing:letter': goesOn((d) => `It still says nothing about letters. ${d.who} has made sure of that, with ${d.x} between the teeth.`),
+  'thing:letter': [
+    sent((d) => `It still says nothing about letters. ${d.who} has made sure of that, and has gone on to the second page of ${d.x}.`),
+    self((d) => `There is no line about letters yet. ${d.who} has made sure of that, with ${d.x} between the teeth.`),
+  ],
   'thing:candle': goesOn((d) => `The board does not mention candles, and after ${d.who} had been there it was too dark to say so.`),
   'thing:duck': goesOn(
     (d) => `${d.who} had asked it whether it was a goose. It was quite clear about that, for a duck.`,
@@ -236,7 +239,7 @@ export const STOPPED: Readonly<Record<string, readonly [Say, Say]>> = {
   noise: [(d) => `${d.who} rang once, by day, very softly, to see whether that would do. It would not.`, (d) => `${d.who} has been told that there is to be no noise. ${d.who} was only going to ask what the time was.`],
   seat: [(d) => `“Do sit down,” somebody said to ${d.who}. They have both looked at the board, and are both standing.`, (d) => `${d.who} has been offered a seat, and has had to refuse it. Now nobody sits there, and they all look at it.`],
   letter: [(d) => `${d.who} got a letter, and it was for ${d.who}. By the time that this had been settled it was dark.`, (d) => `Somebody wanted to read a letter out to ${d.who}, and has read out the board instead.`],
-  well: [(d) => `${d.who} had gone all the way to the river, so as not to be a nuisance. There is a law about the river, too.`, (d) => `${d.who} stood before the water with a towel, and has gone home again with a dry towel.`],
+  well: [(d) => `${d.who} had gone somewhere else with the towel, so as not to be a nuisance. There is a law about somewhere else, too.`, (d) => `${d.who} stood before the water with a towel, and has gone home again with a dry towel.`],
   dark: [(d) => `${d.who} had knocked, and had asked whether they were still using the light. They were not. It had to stay on.`, (d) => `${d.who} has asked nicely about the light. Everybody agreed. It is still burning, and they are all sitting round it, sorry.`],
   window: [(d) => `${d.who} was asked in, to see what they were having. ${d.who} may not look. It smelt like soup.`, (d) => `They have waved to ${d.who} through the window. ${d.who} had to look the other way, and waved in that direction.`],
   fence: [(d) => `${d.who} and the neighbour had agreed about the fence, over a glass of something. They have had to disagree again, in front of witnesses.`, () => `The fence was to go half a yard to the left, and everybody was for it. It has stayed where it is, and is the only one who is pleased.`],

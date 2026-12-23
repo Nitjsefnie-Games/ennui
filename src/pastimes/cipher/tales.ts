@@ -226,7 +226,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ] },
   'night-quiet': { many: 'quiet nights', say: [
     (d) => `It was a quiet night in the yard. Stones came, were read and were done as they said. ${d.rest === '' ? 'There was nobody else there to hear them, and they did not seem to mind.' : `What there was of the light fell on ${d.rest}, and nobody asked where you were.`}`,
-    (d) => `Nothing happened in the yard that had not been written on a stone first. ${d.rest === '' ? 'It was said to nobody, and nobody did it.' : `Of those who were asked there were ${d.rest}, and they have no complaints.`}`,
+    (d) => `There is nothing to tell of the night in the yard. What came was read out. ${d.rest === '' ? 'Nobody heard it.' : `It was heard by ${d.rest}, and there are no complaints.`}`,
     from(2, (d) => `The yard has got through the night by itself, one stone after the other. ${d.rest === '' ? 'There was nobody there to be told.' : `They were read out to ${d.rest}, by nobody in particular.`}`),
   ] },
   'night-shelf': { bad: true, many: 'nights on which the shelf was too full', say: [
@@ -251,7 +251,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   stray: { many: 'signs that were left over', say: [
     () => 'One of the signs was left over. It leant on nothing, and nobody took any notice of it.',
     () => 'There was a sign too many. It has stood about at the end of the sentence for a while, and has then gone home.',
-    () => 'It has all happened, but for one word. Nobody knew where to put that, and they have stepped round it.',
+    () => 'There was one word left at the end. Nobody knew where to put it, and they have stepped round it.',
     from(3, () => 'Another sign was left over. There is a small heap of them by now, and from the side it nearly says something.'),
   ] },
   dark: { bad: true, many: 'times it was too dark to read', say: [
@@ -261,15 +261,15 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     () => 'All that was written is still there, as far as anybody can tell. That is not far.',
     from(2, () => 'You know by now where the wall is, in the dark. You know it by the forehead.'),
     ...serial(
-      () => 'There is no light. Somebody in the yard coughs, so that nobody steps on them.',
-      () => 'There is no light again, and everybody in the yard has begun to cough. It is quite crowded.',
+      () => 'There is no light. You cough, so that nobody steps on you.',
+      () => 'There is no light again. You cough, and something coughs back. It is the wall, you tell yourself.',
     ),
   ] },
   'dark-heart': { say: [() => 'It is too dark to read. It is not too dark to say something you know by heart.'] },
   light: { many: 'times the light came back', say: [
     () => 'It can be read again. It says what it said.',
     () => 'Light. The wall is where it was.',
-    () => 'There is light again, and you are standing rather closer to the wall than you had thought.',
+    when((_, { here }) => here, () => 'There is light again, and you are standing rather closer to the wall than you had thought.'),
     () => 'It is light. The signs look as though they had been up to something.',
     from(2, () => 'The light is back. Everybody blinks, and each of them is holding on to somebody else than they had supposed.'),
   ] },
@@ -324,7 +324,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     is('who', 'door', () => 'The door has fallen shut. It had been keeping itself open with some difficulty.'),
     is('who', 'door', () => 'Nobody has gone through the door for so long that it has nodded off. It creaks a little with each breath.'),
     is('who', 'moon', () => 'The moon has nodded off. It does that about once a month.'),
-    is('who', 'moon', () => 'The moon had been waiting for somebody to say something, and has pulled a cloud over itself.'),
+    when((d) => d.who === 'moon' && !!d.up, () => 'The moon had been waiting for somebody to say something, and has pulled a cloud over itself.'),
   ] },
   worn: { bad: true, many: 'times nobody listened any more', say: [
     (d) => `“${d.row}.” Nobody even turns round. They have heard it so often that it has stopped being a word.`,
@@ -338,7 +338,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     is('there', 'water', (d) => `“${d.row}.” It has run off the water like water.`),
     is('there', 'wind', (d) => `“${d.row}.” The wind has carried it out, and has brought it back, as nobody out there wanted it.`),
     is('there', 'tree', (d) => `“${d.row}.” The tree is going to think about it, once it is through with the first time.`),
-    is('there', 'door', (d) => `“${d.row}.” The door has closed, quite softly, somewhere in the middle of that.`),
+    is('there', 'door', (d) => `“${d.row}.” The door has creaked, quite softly, somewhere in the middle of that.`),
     ...serial(
       (d) => `“${d.row}.” Somebody in the yard has said it along with your habit, half a word ahead.`,
       (d) => `“${d.row}.” They have agreed to take turns, so that not all of them have to listen.`,
@@ -372,8 +372,8 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     from(6, () => 'Through the slot, and back through the slot. The edges of them are getting quite round.'),
     ...serial(
       () => 'The stone has gone back. Behind the wall it is being read out once more, to see what there could be wrong with it.',
-      () => 'Behind the wall somebody says, about the stone that has come back, that one does not return a present. Somebody small says that it was a stone.',
-      () => 'The stone has gone back through the slot, and small hands have taken it in. They have been given a stool for that.',
+      () => 'Behind the wall somebody says, about the stone that has come back, that one does not return a present. Somebody else says that it was a stone.',
+      () => 'The stone has gone back through the slot, and was taken in on the other side with both hands. There is a stool there now, for whoever does that.',
     ),
   ] },
   harder: { say: [() => 'The next stones are cut deeper. Whoever is behind the wall is leaning on the chisel.'] },
@@ -393,7 +393,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ] },
   fell: { bad: true, many: 'signs that fell off an order', say: [
     (d) => `A sign has worn off one of the orders on the nail. It now says: ${d.now} It has been said so often that nobody notices the difference, except by what happens.`,
-    from(2, (d) => `One of the orders has lost a sign. It has been done as it says there ever since, and it says there: ${d.now}`),
+    from(2, (d) => `One of the orders has lost a sign, and nobody has said so to the others on their nails. What it says now is this: ${d.now}`),
   ] },
   law: { many: 'things that are so since you have said it', say: [
     () => 'It does not happen. It goes on not happening. You hang the words on a nail, and from now on they are so.',
@@ -404,7 +404,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   order: { many: 'orders hung on a nail', say: [
     () => 'That is not something that happens. It is something that is going to, each time. You hang it on a nail, and it starts to listen.',
     (d) => (d.row ? `“${d.row}.” It hangs there until it is needed, like an umbrella.` : 'It hangs there until it is needed, like an umbrella.'),
-    () => 'There is another order on the wall. It has not got anything to do yet, and is leaning forward a little.',
+    () => 'There is an order on the wall that has not got anything to do yet. It is leaning forward a little.',
     from(4, () => 'It is up on the nail, and somewhere it says “when” on it. So now they are all waiting for that.'),
   ] },
   off: { many: 'orders taken down', say: [

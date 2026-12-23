@@ -4,7 +4,7 @@ import {
   type Clause, type Doing, type Out, type Sentence, type Sign, type Thing, type Tongue, type Word,
 } from './tongue.ts';
 import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, office, DOZE, plainly, sharpens, type Cut, type Own } from './chisel.ts';
-import { attend, newVoice, noticed, type Voice } from '../tongue.ts';
+import { attend, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { lineOf, tales } from './tales.ts';
 import { speak, worded } from './voice.ts';
 import { apply, bareYard, beside, isBody, lit, present, stands, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
@@ -174,8 +174,6 @@ export interface Cipher {
   voice: Voice;
   hand: number;
 }
-/** What else is so at a moment. A word that is not so is left out. */
-const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string)]));
 type Danger = 'flood' | 'gale' | 'blaze' | 'stalk';
 type By = Entry['by'] | 'world' | 'order';
 
@@ -477,7 +475,8 @@ function utter(s: Cipher, ctx: Ctx, row: readonly Sign[], by: By): Out[] {
     if (s.told[k] || alone(ctx)) ctx.tell('done', 1, d);
     else {
       speak(s, ctx, kind, joke ? 10 : 5, { ...d });
-      s.told[k] = true;
+      // What had to wait for something else of its kind can still be told another time.
+      if (s.voice.told[kind]!.includes(s.voice.company, 2)) s.told[k] = true;
     }
   }
   if (stray.length > 0 && by !== 'order') {
@@ -849,7 +848,7 @@ function live(s: Cipher, ctx: Ctx) {
     const it = s.yard[w];
     if (it.n === 0 || waits.includes(w)) return;
     if (it.awake) {
-      if (chance(50 + i, 260, 28) && happen(s, ctx, clause(w, 'sleep'), 'world').r === 'did' && w !== 'fire') speak(s, ctx, 'tired', 3, { who: w });
+      if (chance(50 + i, 260, 28) && happen(s, ctx, clause(w, 'sleep'), 'world').r === 'did' && w !== 'fire') speak(s, ctx, 'tired', 3, { who: w }, undefined, () => yes({ up: it.up }));
     } else if (w !== 'fire' && w !== 'door' && chance(60 + i, 200, 24) && happen(s, ctx, clause(w, 'go'), 'world').r === 'did') speak(s, ctx, 'left', 6, { who: w }, 'asleep', () => yes({ up: it.up }));
   });
   if (up(s.yard, 'fire') && s.yard.fire.big > 0 && chance(70, 120, 16)) happen(s, ctx, clause('fire', 'shrink'), 'world');
@@ -1208,7 +1207,7 @@ export const cipher: Pastime<Cipher> = {
             ctx.first('failure', 'worn');
             const said = sayReading(s, row).replace(/\.$/, '');
             const w = reading(s, row).sentence?.all[0]?.w ?? '';
-            speak(s, ctx, 'worn', 7, { row: said }, undefined, () => yes({ there: isBody(w) && up(s.yard, w) && w }));
+            speak(s, ctx, 'worn', 7, { row: said }, undefined, () => yes({ there: isBody(w) && up(s.yard, w) && (w !== 'moon' || s.yard.moon.up) && w }));
             if (alone(ctx) && ++s.tally.worn === ALL_NIGHT) byNight(s, ctx, 'night-worn', { row: said });
             // Whoever answers that with more of the same is not told again.
             if (s.deaf !== ctx.now) ctx.signal('worn', ctx.subject);

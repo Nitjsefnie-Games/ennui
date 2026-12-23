@@ -1,10 +1,11 @@
-import type { Args, Ctx, Habit, Memory, Option, Pastime, TaleData, Touch } from '../../core/types.ts';
+import type { Args, Ctx, Habit, Memory, Option, Pastime, Touch } from '../../core/types.ts';
 import {
   bad, boardOf, countsAs, edited, harms, lawWords, meanings, misses, MOST, nearest, outcome, sayLaw, sayWay, tell, versus, waysOf,
   type Amend, type Board, type Day, type Edit, type End, type How, type Law, type Outcome, type Person, type Way,
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
-import { attend, hears, HOUR, newVoice, type Voice } from '../tongue.ts';
+import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
+import { TRICKS } from './more.ts';
 import { AGAIN, FOUND, tales } from './tales.ts';
 import { speak, told as worded } from './tongue.ts';
 import { WANTS } from './wants.ts';
@@ -159,7 +160,6 @@ function keep<T>(all: T[], x: T): T[] {
 /** How often it is among the last few. What has been told twice of late in the same terms is only counted from then on: there is nothing to add to it. */
 const times = (all: readonly string[], x: string): number => all.filter((y) => y === x).length;
 const stale = (ctx: Ctx, n: number): boolean => n > 1 && hears(ctx);
-const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string)]));
 
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
 /** A working part of something else keeps its own hours, unless somebody is looking. */
@@ -549,9 +549,11 @@ function dawn(s: Statute, ctx: Ctx) {
   if (s.petition && s.day - s.petition.day >= SILENCE && !theirs(s)) {
     const { by, edit } = s.petition;
     if (valid(s, edit)) {
+      const what = sayEdit(s, edit);
       grant(s, ctx);
       ctx.first('failure', 'silence');
-      speak(s, ctx, 'silence', 7, { who: by, what: sayEdit(s, edit) }, 'petition');
+      speak(s, ctx, 'silence', 7, { who: by, what }, 'petition');
+      s.asked = keep(s.asked, { by, what, how: 'granted' });
     } else s.petition = null;
   }
 
@@ -641,7 +643,8 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
   all.forEach((o, i) => {
     const p = s.last.cast[i]!;
     const { way } = o;
-    const self = yes({ self: WANTS[p.want]!.self });
+    // Whoever is a child or a goat is that only where nobody else has been sent.
+    const self = yes({ self: way.who === `who:${WANTS[p.want]!.self}` });
     const thing = THINGS[keyOf(way.thing)]!.a.replace(/^an? /, '');
     const x = way.why === 'why:own' ? `the ${thing}` : `${p.of}’s ${thing}`;
     // What somebody harmless does in an empty room gives nobody ideas.
@@ -678,7 +681,7 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
         if (known) {
           ctx.first('rule', `way-${known.replace(':', '-')}`);
           speak(s, ctx, `way-${known.replace(':', '-')}`, news++ === 0 ? 9 : 5, { who: p.name, x, it: `the ${thing}`, of: p.of, ...self }, 'round');
-        } else if (atom && AGAIN[atom]) speak(s, ctx, `way-${atom.replace(':', '-')}`, 5, { who: p.name, x, it: `the ${thing}`, of: p.of, again: 1, ...self }, 'round');
+        } else if (atom && (AGAIN[atom] || (TRICKS[atom] && hears(ctx)))) speak(s, ctx, `way-${atom.replace(':', '-')}`, 5, { who: p.name, x, it: `the ${thing}`, of: p.of, again: 1, ...self }, 'round');
         else {
           const what = sayWay(p, way);
           if (hears(ctx) && s.did.includes(what)) ctx.tell('wrong', 1, { what }, 'round');
@@ -1338,10 +1341,11 @@ export const statute: Pastime<Statute> = {
         const { by, edit } = s.petition!;
         const { better, worse } = effect(s, edit);
         const what = sayEdit(s, edit);
+        if (ctx.habit === 0) s.hand = ctx.now;
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
         ctx.first('rule', 'granted');
-        speak(s, ctx, 'granted', 3, { who: by, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0 }) });
+        speak(s, ctx, 'granted', 3, { who: by, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0, line: edit.do !== 'strike' }) });
         s.asked = keep(s.asked, { by, what, how: 'granted' });
         return better.length >= worse.length;
       },
@@ -1354,7 +1358,7 @@ export const statute: Pastime<Statute> = {
         const { by, edit } = s.petition!;
         const { better, worse } = valid(s, edit) ? effect(s, edit) : { better: [], worse: [] };
         const what = sayEdit(s, edit);
-        const same = s.asked.some((x) => x.how === 'refused' && x.what === what);
+        const same = s.asked.some((x) => x.how === 'refused' && x.what === what && x.by === by);
         [s.petition, s.due] = [null, s.day + PEN];
         if (ctx.habit === 0) s.hand = ctx.now;
         ctx.first('rule', 'refused');

@@ -15,6 +15,8 @@ export interface Telling extends Say {
   /** What has to have been heard before it. */
   after?: Telling;
 }
+/** What is so of all these. A word that is not so is left out. */
+export const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
 export const when = (fits: NonNullable<Telling['fits']>, say: Say): Telling => Object.assign((d: TaleData) => say(d), { fits });
 export const is = (key: string, value: string, say: Say): Telling => when((d) => d[key] === value, say);
 export const has = (key: string, say: Say): Telling => when((d) => !!d[key], say);

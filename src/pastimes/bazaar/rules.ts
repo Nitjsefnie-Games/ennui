@@ -5,7 +5,7 @@ import {
 import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Card, type Over } from './over.ts';
 import { awake, comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
 import * as so from './occasion.ts';
-import { attend, hears, newVoice, noticed, type Voice } from '../tongue.ts';
+import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { tales } from './tales.ts';
 import { ASKED, tell, told } from './tongue.ts';
 
@@ -417,7 +417,7 @@ function hoarse(s: Bazaar, ctx: Ctx) {
   if (s.calls >= 3) {
     [s.doubt, s.doubted, s.calls] = [s.cry, s.n + 8 * MINUTE, 0];
     ctx.first('failure', 'emptied');
-    tell(s, ctx, 'emptied', 6, { what: sayWant(s.cry as Quality) }, 'hoarse', () => so.yes({ habit: s.by > 0 }));
+    tell(s, ctx, 'emptied', 6, { what: sayWant(s.cry as Quality) }, 'hoarse', () => yes({ habit: s.by > 0 }));
   }
   ctx.signal('hoarse');
 }
@@ -747,7 +747,7 @@ function mischief(s: Bazaar, ctx: Ctx) {
   const what = s.table[place]!.kind;
   s.table[place] = null;
   ctx.first('failure', 'goat');
-  tell(s, ctx, 'goatate', 6, { what: GOODS[what].say }, 'goat', () => so.yes({ sitter: so.missing(s, what)?.name }));
+  tell(s, ctx, 'goatate', 6, { what: GOODS[what].say }, 'goat', () => yes({ sitter: so.missing(s, what)?.name }));
 }
 
 function goatComes(s: Bazaar, ctx: Ctx) {
@@ -866,7 +866,7 @@ function drift(s: Bazaar, ctx: Ctx) {
   if (ctx.roll(23, 2) === 0 && others.length > 2) {
     s.shut = others[ctx.roll(24, others.length)]!;
     ctx.first('rule', 'shut');
-    tell(s, ctx, `shut-${s.shut}`, 7, {}, undefined, () => so.yes({ winter: ctx.world('winter', false) }));
+    tell(s, ctx, `shut-${s.shut}`, 7, {}, undefined, () => yes({ winter: ctx.world('winter', false) }));
     ctx.signal('shut');
   }
 }
