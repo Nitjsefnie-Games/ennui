@@ -7,7 +7,7 @@ import { write } from '../src/core/save.ts';
 import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
-import { points, sayFared, sayVerdict } from '../src/ui/again.ts';
+import { BUDGET, points, sayFared, sayVerdict } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
 import { keyOf, sayAskedShort, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
@@ -65,6 +65,9 @@ test('what was worked out of an absence is kept for as long as it is the last, a
   const run = frames();
   const heard: (Habit | undefined)[] = [];
   let open = true;
+  // Each frame has time for a little, however fast the machine is.
+  let ms = 0;
+  vi.stubGlobal('performance', { now: () => (ms += BUDGET / 2) });
   // The page is closed as soon as the first habit has been told of.
   const book = weighAll(game, session, () => open, (_: Book, h) => { heard.push(h); if (h) open = false; })!;
   run();
