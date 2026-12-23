@@ -519,10 +519,15 @@ export const hamletView: View = {
 
       const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || lately(s, long(life)) || question(s)];
       const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
-      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}`;
+      // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well.
+      const harm = !me && asked === undefined && !host.harm.hidden;
+      who.classList.toggle('lacks', harm);
+      for (const [at, { note }] of bands) note.classList.toggle('lacking', !host.harm.hidden && host.harm.dataset.what === at);
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
-        who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
+        if (harm) who.replaceChildren(host.harm, h('p', { class: pending(s) ? 'rest' : 'rest sky' }, pending(s) || weather(s)));
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
       }
     }
 

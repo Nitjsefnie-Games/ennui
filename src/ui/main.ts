@@ -22,6 +22,7 @@ import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts'
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
+import { Harms, sayHarm, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
 import { allWeighed, handsIn, isKnown, type Thing } from './many.ts';
 import { readyFor } from './ready.ts';
@@ -155,7 +156,7 @@ function show(id: string) {
   whose();
   instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
-    habits: (what, name) => handKey({ p: id, what, name }),
+    habits: (what, name) => handKey({ p: id, what, name }), harm,
     beside: () => game.look(session.life, id).beside, write: (draft) => edit({ ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close()) });
   drawn = '';
 }
@@ -233,6 +234,7 @@ function refresh() {
     else show(latest);
   }
   if (!mine.isOpen(shown)) show(latest);
+  tellHarm();
   speak();
   tellNames();
   speaker.hear(life, shown, sheet.open);
@@ -530,6 +532,33 @@ function showHands(thing: Thing, at = 0) {
     edit(habit, mark, () => showHands(thing, back));
   }, () => showTogether(), thing));
   sheet.scrollTop = at;
+}
+
+const harm = h('p', { class: 'harm', role: 'status', hidden: true });
+const harms = new Harms();
+/** What habits have brought about here together is said for as long as it is so. Under a finger nothing is put anew that has not changed. */
+function tellHarm() {
+  const now = harms.now(game, session.life, shown);
+  const print = now ? JSON.stringify([shown, now.say, now.all.map(({ h: x }) => x.id).sort()]) : '';
+  if (harm.dataset.said === print) return;
+  harm.dataset.said = print;
+  harm.hidden = !now;
+  harm.dataset.what = now?.what ?? '';
+  harm.replaceChildren(...(now ? sayHarm(game, session.life, now, (x) => mend(now, x.h.id), () => showHarm(now)) : []));
+}
+/** One of those that had a hand in it is opened where it can be rewritten, with what it did there. */
+function mend(of: Harm, id: number, back = () => sheet.close()) {
+  session.catchUp();
+  const x = of.all.find((y) => y.h.id === id)!;
+  const habit = session.life.habits.find((y) => y.id === id);
+  if (!habit) return back();
+  edit(habit, -1, back);
+  sheet.querySelector('.editor')!.before(h('p', {}, sayTaker(session.life, of, x)));
+}
+/** All of them, where there are more than can be named. */
+function showHarm(of: Harm) {
+  open('A hand in it', h('div', { class: 'on-offer' }, h('p', {}, of.say),
+    ...of.all.map((x) => h('button', { class: 'wide', onclick: () => mend(of, x.h.id, () => showHarm(of)) }, h('span', {}, `“${nameIn(game, session.life, x.h)}”`), h('small', {}, x.last.say)))));
 }
 
 /** Several wait to be thanked at once, and what there is to decide is whom not to thank. */

@@ -492,6 +492,17 @@ export interface Spent {
   by: number;
 }
 
+/** Something that a habit took from a thing of a pastime: see `Touch.less`. */
+export interface Taken {
+  p: string;
+  what: string;
+  less: string;
+  /** What was done, as `Touch.say` has it. */
+  say: string;
+  by: number;
+  at: Tick;
+}
+
 export interface Tale {
   at: Tick;
   p: string;
@@ -566,6 +577,8 @@ export interface Life {
   nextHabit: number;
   /** What is left be until somebody is back. */
   quiet: Hush[];
+  /** The last that habits took from something, where its pastime says what it lacks, the oldest first. */
+  taken: Taken[];
   firsts: Record<string, Tick>;
   wonder: number;
   ennui: number;

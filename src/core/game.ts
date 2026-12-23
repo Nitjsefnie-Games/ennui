@@ -7,7 +7,7 @@ import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, 
 
 export { fresh } from './habits.ts';
 
-export const VERSION = 9;
+export const VERSION = 10;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -19,6 +19,8 @@ export const NAGGING = 3;
 const CALLS = 5;
 /** How many of the last signals are remembered. */
 const HEARD = 8;
+/** How many of the last things that habits took are remembered: as many as there can be people in a village, and some of them twice. */
+const TAKEN = 32;
 /** How many things are left be at a time. Whoever is asked again about the oldest of more than that can leave it be again. */
 const HUSHED = 40;
 /** How many of the last things that ennui was used up for are remembered. */
@@ -489,9 +491,13 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     function perform(id: string, deed: DeedSpec<unknown>, place: Life['pastimes'][string], args: Args, ctx: Ctx): boolean | undefined {
       if (!deed.can(place.s, args, ctx)) return undefined;
       if (gifts.size > 0) gifts.clear();
-      const touches = doing.actor && witness?.touched && deed.touches?.(place.s, args, ctx);
+      const lacks = !ahead && pastimes.get(id)!.fares?.lacks;
+      const touches = doing.actor && (lacks || witness?.touched) && deed.touches?.(place.s, args, ctx);
       const good = deed.act(place.s, args, ctx);
-      if (touches) witness!.touched!(doing.actor!, life.now, id, touches);
+      if (touches) {
+        witness?.touched?.(doing.actor!, life.now, id, touches);
+        if (lacks) for (const { what, less, say } of touches) if (less !== undefined) keepLast(life.taken, { p: id, what, less, say, by: doing.actor!.id, at: life.now }, TAKEN);
+      }
       return good;
     }
 
@@ -700,7 +706,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   /** A life as it is before anything in it has opened. */
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
-    now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], firsts: {}, wonder: 0,
+    now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], taken: [], firsts: {}, wonder: 0,
     ennui: 0, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 
