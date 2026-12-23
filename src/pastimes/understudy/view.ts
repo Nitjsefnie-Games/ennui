@@ -119,7 +119,7 @@ export const understudyView: View = {
         list.forEach(({ e, wall: on, id, name }, i) => {
           const night = live(beside, e, on);
           const about = done ? on.find((c) => c.id === done.id) : chosen;
-          const dots = about ? asked(night, e.sent, about) : [];
+          const dots = about ? asked(night, about) : [];
           let cursor: number | undefined;
           if (page === id && at > 0) {
             const near = dots.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];

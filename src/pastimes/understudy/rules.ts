@@ -42,15 +42,15 @@ const ANYBODY = ([['draught', 'shield'], ['smoke', 'trim'], ['low', 'feed'], ['d
 
 const AGES = [300, 1500, 2700, 900];
 
-function evening(ctx: Ctx, n: number, salt: number): Evening {
+function evening(ctx: Ctx, n: number, salt: number, until: Card[]): Evening {
   const roll = (i: number, m: number) => ctx.roll(salt * 10 + i, m);
   const sent = Array.from({ length: n >= COMPANY ? 2 : 1 }, (_, i) => ({ what: THINGS[roll(i * 3 + 1, 3)]!, at: 120 + 10 * roll(i * 3 + 2, 72) }));
-  return { seed: 1 + roll(0, 100_000), age: AGES[roll(7, 4)]!, sent: sent.sort((a, b) => a.at - b.at) };
+  return { seed: 1 + roll(0, 100_000), age: AGES[roll(7, 4)]!, sent: sent.sort((a, b) => a.at - b.at), until };
 }
 
 function next(s: Pick<Understudy, 'wall' | 'book' | 'evenings'>, ctx: Ctx): Evening {
-  let e = evening(ctx, s.evenings, 1);
-  for (let i = 2; i <= TRIES && !opens(ctx.beside!, e, s.book, s.wall); i++) e = evening(ctx, s.evenings, i);
+  let e = evening(ctx, s.evenings, 1, s.wall);
+  for (let i = 2; i <= TRIES && !opens(ctx.beside!, e, s.book, s.wall); i++) e = evening(ctx, s.evenings, i, s.wall);
   return e;
 }
 
@@ -60,7 +60,7 @@ export const understudy: Pastime<Understudy> = {
     ctx.tell('begin', 9);
     const own = ctx.before.filter((h) => h.when.p === 'ember' && h.dos.every((d) => d.p === 'ember'));
     const wall = plainly(own.length < 3 ? ANYBODY : own);
-    const book = [evening(ctx, 0, 50)];
+    const book = [evening(ctx, 0, 50, wall)];
     return { wall, book, tonight: next({ wall, book, evenings: 0 }, ctx), slipped: null, evenings: 0, won: 0, caught: 0, dark: 0 };
   },
   beat: () => 60,
