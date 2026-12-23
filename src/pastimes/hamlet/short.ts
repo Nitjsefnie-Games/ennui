@@ -1,4 +1,4 @@
-import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, scant, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
@@ -81,7 +81,7 @@ const runsOut = (o: Outlook) => o.out !== undefined && o.out < o.till;
 /** What a place says of itself that has run out of what everybody needs, or soon will have: whether what is done there is enough, until when, and what the lack does to whom. */
 export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [string, string] | undefined {
   const n = Math.max(1, s.people.length);
-  if (at === 'field' && s.grain < n * 10 * LOW) {
+  if (at === 'field' && (s.grain < n * 10 * LOW || scant(s))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
     return [`${none ? 'There is no grain. ' : ''}${grain(s, o, none)}`, none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
   }
@@ -116,12 +116,14 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const winter = season(s.day) === 3;
   const most = s.open.filter((x) => x !== 'edge' && x !== 'field' && x !== 'wood').sort((a, b) => working(s, b) - working(s, a)).filter((x) => working(s, x) > 1);
   const to: Place = at === 'wood' || winter ? 'wood' : 'field';
-  const enough = at === 'field' && !winter && outlook(s, 'grain', light, bleak).share >= 115;
+  // More than is eaten can be too little for the winter all the same.
+  const early = at === 'field' && scant(s);
+  const enough = at === 'field' && !winter && !early && outlook(s, 'grain', light, bleak).share >= 115;
   const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
   const all: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
-    guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
-  if (at !== 'field') return all;
+    guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
+  if (at !== 'field' || s.grain >= s.people.length * 10 * LOW) return all;
   const old = eldest(s)!;
   const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
   return [...all,
