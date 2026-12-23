@@ -95,7 +95,7 @@ export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, '
 /** Whether it is known who did what in the last absence. It has to be lived again for that. */
 export const isKnown = (session: Session): boolean => !session.night() || !!bookOf(session)?.was;
 /** Whoever did something to it last. */
-export const latestOf = (all: readonly Hand[]): Hand | undefined => all.reduce<Hand | undefined>((a, b) => (b.did && b.did.at >= (a?.did?.at ?? 0) ? b : a), undefined);
+export const latestOf = (all: readonly Hand[]): Hand | undefined => all.reduce<Hand | undefined>((a, b) => (b.did && (!a?.did || b.did.at > a.did.at || (b.did.at === a.did.at && b.did.no > a.did.no)) ? b : a), undefined);
 /** So many of them are seen at once. */
 const HANDS = 4;
 /**

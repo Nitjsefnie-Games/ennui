@@ -11,6 +11,7 @@ import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
 import { byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayLatest, sayOthers, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
+import { Reasons } from '../src/ui/why.ts';
 import { bookOf, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -293,4 +294,25 @@ test('a page that lies open with nobody at it goes on listening', () => {
   const seen = ['field', 'wood', 'chandlery', 'watch', 'hill', 'school'].flatMap((what) => [...(session.why.did('hamlet', what)?.values() ?? [])]);
   // Nobody has stirred for half an hour.
   expect(Math.max(...seen.map((d) => d.at))).toBeGreaterThan(to + 900);
+});
+
+test.each(['v5-pastime-2', 'v6-last-night', 'v4-pastime-5'])('of several who did something in the same second the last is named, and one deed counts once: %s', (name) => {
+  const saved = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes);
+  const from = saved.left ?? saved.life;
+  const why = new Reasons(game);
+  const [last, times] = [new Map<string, number>(), new Map<string, number>()];
+  whole(again(game, from, from.habits, from.now + NIGHT, { tale() {}, touched(h, at, p, all) {
+    why.touched(h, at, p, all);
+    for (const what of new Set(all.map((t) => `${p} ${t.what}`))) {
+      last.set(what, h.id);
+      times.set(`${what} ${h.id}`, (times.get(`${what} ${h.id}`) ?? 0) + 1);
+    }
+  } }));
+  expect(last.size).toBeGreaterThan(5);
+  for (const [thing, id] of last) {
+    const [p, what] = thing.split(' ') as [string, string];
+    const all = from.habits.flatMap((x) => { const did = why.did(p, what)!.get(x.id); return did ? [{ x, did, still: true }] : []; });
+    expect(latestOf(all)!.x.id, thing).toBe(id);
+    for (const { x, did } of all) expect(did.n, thing).toBe(times.get(`${thing} ${x.id}`));
+  }
 });
