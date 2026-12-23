@@ -280,7 +280,7 @@ const IDLE = 'On nights like this one it never does anything, and only takes up 
 /** What is to be done about a habit, what became of what it is for, and what else there is to it: `most` of that, and where what it is for is the same without it, one thing at least. `had` is what that comes to as the player has it now. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {
   const mainly = v.purpose ? `${sayPurpose(game, life, v.purpose, had)} ` : '';
-  const why = (way: 1 | -1) => `${mainly}${sayBeside(game, x, v, way, Math.max(most, way > 0 && v.purpose?.differs ? 0 : 1))}`.trim();
+  const why = (way: 1 | -1) => `${mainly}${sayBeside(game, x, v, way, Math.max(most, way > 0 && v.purpose && eases(game, v.purpose) ? 0 : 1))}`.trim();
   if (v.word === undefined) return `${mainly}You try what is to be done about it.`;
   if (v.word === 'rest') return `Let it rest. ${why(-1)}`.trim();
   if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${most > 0 ? ` ${mainly}` : ''}`.trim();

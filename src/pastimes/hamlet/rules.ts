@@ -763,6 +763,23 @@ function hands(s: Hamlet, day: number): Hands {
 }
 /** What is found in the bucket in the evening, in tenths of a sack: enough for three. */
 const MUSHROOMS = 30;
+/**
+ * A day on which work was left undone, seen as it began, with everybody where they had been told to stand: nobody in the Wood, nobody in the Field although there is no snow, or somebody by the doors
+ * who could have been in either. That is what came of placing them. Over 160 habits and other ways to write them in two old villages, each tried on twelve nights, there were clearly more of these days with 15 of 30
+ * that did harm and fewer with 5 of 11 that did good, and never the other way about. Days without grain spoke against what did good as often as for it in one of the two: a village that does well has more mouths.
+ */
+function undone(s: Hamlet, ctx: Ctx, { farmers, cutters }: Hands, winter: boolean) {
+  // In its first year a village is still finding out what there is to do.
+  if (s.day < YEAR) return;
+  const holy = s.day % 6 === 0 && staffed(s, 'shrine') ? s.holy : '';
+  const at = cutters === 0 && holy !== 'wood' ? 'wood' : farmers === 0 && !winter && holy !== 'field' ? 'field' : '';
+  // Whoever has only just come, or grown up, has not been asked yet.
+  if (at === '' && !s.people.some((p) => p.at === '' && p.since < s.day && age(s, p) > GROWN && able(s, p))) return;
+  // Who stands by the doors is to be seen there, and of a night it is only counted.
+  if (at !== '' && heard(ctx)) tell(s, ctx, 'undone', 3, { place: at, ...(winter && { winter: 1 }) });
+  else ctx.tell('undone', 0, undefined, undefined, COUNTED);
+}
+const COUNTED = { way: 0, quiet: true } as const;
 /** What is in store, and how the soil is. */
 interface Store { grain: number; fuel: number; soil: number }
 /** What a day makes of that. Below 0 somebody has gone without. `light` is that of the sky, and `bleak` how much more a cold day burns. */
@@ -903,7 +920,9 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const winter = season(s.day) === 3;
   const holy = s.holy === 'chandlery' && s.day % 6 === 0 && staffed(s, 'shrine');
   const chandlers = holy || !alive(s, 'candles') ? 0 : working(s, 'chandlery');
-  const after = aDay(s, s, s.day, hands(s, s.day), ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60));
+  const all = hands(s, s.day);
+  undone(s, ctx, all, winter);
+  const after = aDay(s, s, s.day, all, ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60));
   s.soil = after.soil;
   thins(s, ctx);
   if (s.soil < 600 && !s.tired) {
@@ -2515,8 +2534,8 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   signals: {
-    grown: { say: 'someone is ready to work' },
-    died: { say: 'someone dies' },
+    grown: { say: 'someone is ready to work', shows: ['undone'] },
+    died: { say: 'someone dies', shows: ['undone'] },
     quarrel: { say: 'two people fall out', shows: ['fight'] },
     wish: { say: 'someone asks to be elsewhere', shows: ['strike'] },
     strike: { say: 'someone sits down and will not work' },
@@ -2529,12 +2548,12 @@ export const hamlet: Pastime<Hamlet> = {
     cough: { say: 'someone starts to cough', shows: ['spread'] },
     snow: { say: 'the snow comes', shows: ['froze'] },
     frost: { say: 'winter is a week away', shows: ['froze'] },
-    thaw: { say: 'the snow goes' },
+    thaw: { say: 'the snow goes', shows: ['undone'] },
     dark: { say: 'their sky goes dark', shows: ['strayed'] },
     dawn: { say: 'their sky comes back' },
     lost: { say: 'something is forgotten', shows: ['again', 'recalled'] },
     few: { say: 'there are hardly any of them left', shows: ['born'] },
-    ending: { say: 'someone has a week left' },
+    ending: { say: 'someone has a week left', shows: ['undone'] },
     shows: { say: 'someone has something to show you', once: true },
     post: { say: 'there is something on the post at the Edge', once: true },
     asked: { say: 'someone asks about the dead', quiet: true },

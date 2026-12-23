@@ -51,23 +51,23 @@ test('of a habit it is said what became of what it was written for, with it and 
 });
 
 test('where nothing tells how it went, it is said how often it came up, and that no more is counted', () => {
-  const say = (was: Counted, now: Counted) => sayPurpose(game, village, purposeOf(game, put('grown', 'field'), four(was, now))!);
-  const grown = (n: number) => night({ 'hamlet.fight': 30 - n }, { 'hamlet.grown': n });
-  expect(say(grown(20), grown(20))).toBe('“Someone is ready to work”, 20 times a night: what comes of that is not counted.');
-  expect(say(grown(20), grown(5))).toBe('“Someone is ready to work”: 5 times a night with it, and 20 times without it.');
-  expect(say(night({}), night({}))).toBe('“Someone is ready to work” came up on none of these nights.');
+  const say = (was: Counted, now: Counted) => sayPurpose(game, village, purposeOf(game, put('strike', 'field'), four(was, now))!);
+  const grown = (n: number) => night({ 'hamlet.fight': 30 - n }, { 'hamlet.strike': n });
+  expect(say(grown(20), grown(20))).toBe('“Someone sits down and will not work”, 20 times a night: what comes of that is not counted.');
+  expect(say(grown(20), grown(5))).toBe('“Someone sits down and will not work”: 5 times a night with it, and 20 times without it.');
+  expect(say(night({}), night({}))).toBe('“Someone sits down and will not work” came up on none of these nights.');
 });
 
 test('a difference is one that every night has', () => {
   const nights = [[4, 9], [9, 4], [5, 9], [9, 5]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
   expect(purposeOf(game, put('cough', 'edge'), nights)).toMatchObject({ differs: false });
   // Nobody is told that it is the same where there are two numbers, and what they are worth is said.
-  const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, village, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }, { 'hamlet.grown': a }), night({ 'hamlet.spread': b }, { 'hamlet.grown': b })] as const))!);
+  const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, village, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }, { 'hamlet.strike': a }), night({ 'hamlet.spread': b }, { 'hamlet.strike': b })] as const))!);
   expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night with it, and 197 without it, which is no great difference.');
   expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: none with it, and 1 a night without it, but not on every night.');
   expect(say('cough', [[1, 1], [0, 0], [0, 0], [0, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
-  expect(say('grown', [[45, 84], [90, 84], [40, 84], [45, 84]])).toBe('“Someone is ready to work”: 84 times a night with it, and 55 times without it, but not on every night. What comes of that is not counted.');
-  expect(say('grown', [[100, 89], [101, 89], [99, 89], [100, 89]])).toBe('“Someone is ready to work”, 89 times a night: what comes of that is not counted.');
+  expect(say('strike', [[45, 84], [90, 84], [40, 84], [45, 84]])).toBe('“Someone sits down and will not work”: 84 times a night with it, and 55 times without it, but not on every night. What comes of that is not counted.');
+  expect(say('strike', [[100, 89], [101, 89], [99, 89], [100, 89]])).toBe('“Someone sits down and will not work”, 89 times a night: what comes of that is not counted.');
   expect(purposeOf(game, put('cough', 'edge'), [])).toBeUndefined();
 });
 
@@ -86,9 +86,9 @@ test('of one night the same is said, by what that night is called', () => {
   expect(sayPurposeLast(game, village, of!, was, now)).toBe('Coughs passed on: none last night, and 8 if you had changed nothing.');
   expect(sayPurposeOnce(game, village, of!, now, now, ['like this', 'as you had it'])).toBe('Coughs passed on: none, like this and as you had it.');
   expect(sayPurposeLast(game, village, of!, was, was, true)).toBe('Coughs passed on: 8 last night, as if you had changed nothing.');
-  const [came] = subjectsOf(game, put('grown', 'field'));
-  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 98 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('');
-  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 30 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('“Someone is ready to work”: 102 times last night, and 30 times if you had changed nothing.');
+  const [came] = subjectsOf(game, put('strike', 'field'));
+  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.strike': 98 }), night({}, { 'hamlet.strike': 102 }), true)).toBe('');
+  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.strike': 30 }), night({}, { 'hamlet.strike': 102 }), true)).toBe('“Someone sits down and will not work”: 102 times last night, and 30 times if you had changed nothing.');
 });
 
 test('one night never speaks against most of them without saying which nights are meant', () => {
