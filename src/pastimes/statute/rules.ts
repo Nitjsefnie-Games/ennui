@@ -1016,9 +1016,9 @@ export const statute: Pastime<Statute> = {
     wrong: { say: 'something is done that no law speaks of' },
     without: { say: 'a law stops somebody harmless' },
     clash: { say: 'a law makes trouble by itself' },
-    petition: { say: 'there is a petition' },
+    petition: { say: 'there is a petition', once: true },
     forgot: { say: 'a word has lost its meaning' },
-    over: { say: 'the day is over' },
+    over: { say: 'the day is over', once: true },
   },
 
   senses: {

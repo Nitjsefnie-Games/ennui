@@ -1360,8 +1360,8 @@ export const hamlet: Pastime<Hamlet> = {
     lost: { say: 'something is forgotten' },
     few: { say: 'there are hardly any of them left' },
     ending: { say: 'someone has a week left' },
-    shows: { say: 'someone has something to show you' },
-    post: { say: 'there is something on the post at the Edge' },
+    shows: { say: 'someone has something to show you', once: true },
+    post: { say: 'there is something on the post at the Edge', once: true },
   },
 
   senses: {

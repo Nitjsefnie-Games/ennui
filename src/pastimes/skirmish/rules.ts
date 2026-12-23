@@ -1000,11 +1000,11 @@ export const skirmish: Pastime<Skirmish> = {
   },
 
   signals: {
-    edge: { say: 'they are at the edge of the light' },
+    edge: { say: 'they are at the edge of the light', once: true },
     held: { say: 'they have gone home' },
     lost: { say: 'they have got through' },
     quiet: { say: 'nobody comes' },
-    other: { say: 'there is a light where they come from' },
+    other: { say: 'there is a light where they come from', once: true },
     stare: { say: 'nobody has moved' },
     home: { say: 'one of yours has gone home' },
     like: { say: 'they stand the way you stood' },

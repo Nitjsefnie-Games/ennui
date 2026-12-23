@@ -210,9 +210,9 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
   const by = e.by !== undefined && `“${(e.how === 'freed' ? a : b).habits.filter((x) => x.id === e.by).map((x) => nameIn(game, life, x))[0] ?? 'a habit since forgotten'}”`;
   const does = (c: typeof e.before) => c && `“${sayDo(game, c, life.pastimes[c.p]?.s)}”`;
   if (e.how === 'freed')
-    said.push(by ? `${before}, ${by} left it be, and ${name} was not asked. ${now} it answers.` : card ? `${before}, ${card} kept ${name} from answering. ${now} it answers.` : e.none ? `${before}, there was nobody and nothing for ${name}. ${now} there is.` : e.others ? `${now} ${name} answers as well.` : `${before}, that was all. ${now} ${name} answers.`);
+    said.push(by ? `${before}, ${e.by === e.h ? 'it had left it be, and' : `${by} left it be, and`} ${name} was not asked. ${now} it answers.` : card ? `${before}, ${card} kept ${name} from answering. ${now} it answers.` : e.none ? `${before}, there was nobody and nothing for ${name}. ${now} there is.` : e.others ? `${now} ${name} answers as well.` : `${before}, that was all. ${now} ${name} answers.`);
   else if (e.how === 'held')
-    said.push(by ? `${before}, ${name} answered. ${now} ${by} leaves it be, and nobody else is asked.` : card ? `${before}, ${name} answered. ${now} ${card} keeps it from answering.` : e.none ? `${before}, ${name} answered. ${now} there is nobody and nothing for it.` : `${before}, ${name} answered. ${now} it is not asked.`);
+    said.push(by ? `${before}, ${name} answered. ${now} ${e.by === e.h ? 'it has left it be' : `${by} leaves it be`}, and nobody else is asked.` : card ? `${before}, ${name} answered. ${now} ${card} keeps it from answering.` : e.none ? `${before}, ${name} answered. ${now} there is nobody and nothing for it.` : `${before}, ${name} answered. ${now} it is not asked.`);
   else if (e.before && e.after) said.push(`${before}, it was ${does(e.before)}. ${now} it is ${does(e.after)}.`);
   else said.push(e.after ? `${now} it goes on to ${does(e.after)}.` : `${now} it leaves out ${does(e.before)}.`);
   const wrong = firstWrong(a, b);

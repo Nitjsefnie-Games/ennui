@@ -1,7 +1,7 @@
 import { withDraft } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
+import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
@@ -54,16 +54,18 @@ export function cards(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' 
   }));
 }
 
-/** Who held a habit back before its turn came. */
-function sayBy(game: Game, life: Life, id: number): string {
-  const by = life.habits.find((x) => x.id === id);
-  return `${by ? `“${nameIn(game, life, by)}”` : 'a habit since forgotten'} left it be before its turn came`;
+/** Who left be what a habit was called for, itself perhaps, and for how long. */
+function sayBy(game: Game, life: Life, h: Pick<Habit, 'id'>, { by, at, back }: Call): string {
+  const who = by === h.id ? 'it' : (([x]) => (x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'))(life.habits.filter((x) => x.id === by));
+  if (!back) return `${who} left it be before its turn came`;
+  return `${who} ${life.here > at ? 'had left it be until somebody was back' : 'has left it be until somebody is back'}`;
 }
 
 /** The last times it was called, and what became of each. `reason` says why it did no good at a moment, if anybody was listening. */
 function why(game: Game, life: Life, habit: Habit, reason: (at: number) => string | undefined): HTMLElement {
-  const because = ({ at, card, saw, by }: Call) => {
-    if (by !== undefined) return `${capital(sayBy(game, life, by))}.`;
+  const because = (call: Call) => {
+    const { at, card, saw } = call;
+    if (call.by !== undefined) return `${capital(sayBy(game, life, habit, call))}.`;
     if (card === 0) return 'It did as it was told.';
     const check = habit.ifs[card - 1];
     if (!check) return `It tried to ${sayCard(game, life, habit, card)}. ${reason(at) ?? (lostCards(game, life, habit).includes(card) ? 'What it goes on about is not here.' : 'It did no good, and by now it cannot say why.')}`;
@@ -119,6 +121,7 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   const order = withDraft(life, h);
   const at = order.findIndex((x) => x.id === (h.id ?? life.nextHabit));
   const others = order.filter((x, i) => x.on && i !== at && waitsLike(x, h));
+  const spec = game.pastimes.get(h.when.p)?.signals[h.when.key];
   if (others.length === 0) return leaves(h) ? 'Nothing else waits for this, so there is nobody for it to hold back.' : '';
   const names = (of: Habit[]) => {
     const [last, ...rest] = [...new Set(of.map((x) => `“${nameIn(game, life, x)}”`))].slice(0, 3).reverse();
@@ -130,7 +133,7 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   const spoil = before.filter(leaves);
   return [`It is asked ${turn}.`,
     spoil.length > 0 && `When ${names(spoil)} ${spoil.length > 1 ? 'leave' : 'leaves'} it be, it is not asked at all.`,
-    leaves(h) ? (after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
+    leaves(h) ? (h.dos.some((d) => isLeave(d) && d.args.long !== 'now') && !spec?.once ? 'With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
       : spoil.length === 0 && 'Each of them has its turn, and finds things as the one before has left them.'].filter(Boolean).join(' ');
 }
 
@@ -151,10 +154,10 @@ const HARM = 3;
 export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number) => void, several: () => void): HTMLElement {
   const { life } = session;
   const tell = (habit: Habit) => {
-    if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit.calls.at(-1)!.by!)}.` : 'Nothing has asked it for anything yet.';
+    if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : 'Nothing has asked it for anything yet.';
     const last = habit.calls.findLast((c) => c.by === undefined);
-    const by = habit.calls.at(-1)?.by;
-    const stopped = by !== undefined ? ` The last time, ${sayBy(game, life, by)}.` : !last || last.card === 0 ? '' : ` The last time, the marked card ${last.card <= habit.ifs.length ? 'stopped it' : 'did no good'}.`;
+    const newest = habit.calls.at(-1)!;
+    const stopped = newest.by !== undefined ? ` The last time, ${sayBy(game, life, habit, newest)}.` : !last || last.card === 0 ? '' : ` The last time, the marked card ${last.card <= habit.ifs.length ? 'stopped it' : 'did no good'}.`;
     const times = (n: number) => (n === 1 ? 'once' : n === 0 ? 'never' : `${n} times`);
     return `Called ${times(habit.heard)}, acted ${times(habit.done)}.${last ? ` Last called ${sayTime(life.now - last.at)} ago.` : ''}${stopped}`;
   };
@@ -345,7 +348,7 @@ const metOf = (life: Life, kind: string, own: string): { p: string; key: string 
 function firstDo(game: Game, life: Life, at: { p: string; key: string }, when: WhenCard): DoCard {
   const deed = game.pastimes.get(at.p)!.deeds[at.key]!;
   const args: Record<string, string> = {};
-  for (const slot of deed.slots ?? []) args[slot.name] = slot.options(life.pastimes[at.p]!.s, true)[0]?.value ?? '';
+  for (const slot of deed.slots ?? []) args[slot.name] = slot.options(life.pastimes[at.p]?.s, true)[0]?.value ?? '';
   return { ...at, args: { ...args, ...deed.starts?.(when.p === at.p ? when.key : undefined) } };
 }
 
@@ -358,7 +361,7 @@ function firstIf(game: Game, life: Life, at: { p: string; key: string }): IfCard
 const handless = (game: Game, life: Life, own: string) =>
   metOf(life, 'deed', own).filter((d) => {
     const deed = game.pastimes.get(d.p)!.deeds[d.key]!;
-    return !deed.handOnly && (deed.slots ?? []).every((x) => x.options(life.pastimes[d.p]!.s, true).length > 0);
+    return !deed.handOnly && (deed.slots ?? []).every((x) => x.options(life.pastimes[d.p]?.s, true).length > 0);
   });
 /** The senses there is something to hold against. */
 const sensible = (game: Game, life: Life, own: string) =>
@@ -505,8 +508,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         handless(game, life, own()).map((d) => [name(d), sayDeed(game, d)]),
         (v) => { draft.dos[i] = firstDo(game, life, split(v), draft.when); }, 'deed', sayDeed(game, c)),
       ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
-        slot.options(life.pastimes[c.p]!.s, true).map((o) => [o.value, o.say]),
-        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]!.s) : 'nothing to choose')),
+        slot.options(life.pastimes[c.p]?.s, true).map((o) => [o.value, o.say]),
+        (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose')),
       draft.dos.length > 1 && drop(draft.dos, i), note(c));
   }
 

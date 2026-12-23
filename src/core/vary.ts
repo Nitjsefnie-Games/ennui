@@ -1,4 +1,4 @@
-import { isLeave, nameOf, OPS, passes, titleOf } from './habits.ts';
+import { canLeave, isLeave, MIND, nameOf, OPS, passes, titleOf } from './habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
 export interface Variant {
@@ -35,7 +35,7 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
     return !!sense && !!life.pastimes[c.p] && passes(c, sense.read(life.pastimes[c.p]!.s, ctx));
   };
   if (!ifs.every(holds)) return [];
-  return dos.filter((d) => isLeave(d) || life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
+  return dos.filter((d) => isLeave(d) ? canLeave(d, life) : life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
 }
 
 /** What is different about a habit that is otherwise like this one, a phrase for each card. */
@@ -117,9 +117,9 @@ export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old
     for (const card of cards) change(-1, `if ${p}.${key} ${card.op} ${card.v}`, { ifs: [...old.ifs, card] });
   }
   old.dos.forEach((card, i) => {
-    if (!life.pastimes[card.p]) return;
+    if (!life.pastimes[card.p] && card.p !== MIND) return;
     for (const slot of pastimes.get(card.p)?.deeds[card.key]?.slots ?? [])
-      for (const { value } of slot.options(life.pastimes[card.p]!.s, true))
+      for (const { value } of slot.options(life.pastimes[card.p]?.s, true))
         if (value !== card.args[slot.name])
           change(old.ifs.length + i + 1, `${card.key} with ${slot.name}=${value}`, { dos: old.dos.with(i, { ...card, args: { ...card.args, [slot.name]: value } }) });
   });
