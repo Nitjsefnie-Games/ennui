@@ -1,5 +1,5 @@
 import { MOVED } from '../core/again.ts';
-import { changed, isForetold, lastNight, undoAll } from '../core/evening.ts';
+import { changed, isForetold, lastNight, undoAll, wasNight } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import type { Odds } from '../core/odds.ts';
 import { foreseen, points, sayChangesShort } from './again.ts';
@@ -55,7 +55,8 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
       yield* allOthers(game, nightAhead(session), [was, now]);
       more = moreSoFar(game, session.life, nightAhead(session), was, now);
     }
-    const last = foreseen(session.left, 0, was.habits, now.habits)?.by;
+    // A short break after it is not the last night.
+    const last = wasNight(session.life) ? foreseen(session.left, 0, was.habits, now.habits)?.by : undefined;
     all.textContent = sayPromise(game, n, odds, { slept: !!lastNight(session.life), more, last });
     line.tell(sayPromiseShort(n, odds, more));
   })();

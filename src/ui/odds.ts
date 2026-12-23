@@ -1,7 +1,7 @@
 import { again, gain, judge, withDraft, type Night } from '../core/again.ts';
 import { lastEvening, lastNight, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
-import { livedWith } from '../core/habits.ts';
+import { livedWith, nameOf } from '../core/habits.ts';
 import { COUNTS, counts, inBrief, moreOf, oddsOf, OTHERS, withChances, type Brief, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
@@ -145,7 +145,7 @@ export function sayExpected(game: Game, last: Came, { better, by, torn, changes 
 
 /** The same without a last night to hold it against. Where there has been none at all (`slept`) only what stands out has a number, since of less nobody can say on a first evening whether it will be so. `gains` is what each of the nights comes to. */
 export function sayAhead(game: Game, odds: Odds, gains: readonly number[], own?: string, slept = false, what = ''): string {
-  if (what) return `${what} ${sayAhead(game, odds, gains, own, slept)}`.replace(/None of these nights is .*/, ANOTHER);
+  if (what) return `${what} ${sayAhead(game, odds, gains, own, slept)}`.replace(/(None of these nights is|It makes no difference) .*/, ANOTHER);
   if (slept ? odds.better !== 0 && !odds.torn : counts(odds)) return `Most of these nights go ${odds.better > 0 ? 'better' : 'worse'} for it, by about ${points(odds.by)}${sayChangesShort(game, odds.changes, odds.better, odds.changes[0]?.p, own)}.`;
   if (gains.every((by) => by === 0)) return 'It makes no difference to any of these nights.';
   if (slept && odds.torn) return 'These nights go either way. Nobody can say what it will do.';
@@ -178,7 +178,7 @@ export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes
   const [n, did] = [0, 1].map((k) => all.reduce((sum, x) => sum + x[k]!, 0)) as [number, number];
   if (all.length === 0 || did > 0) return '';
   if (n === 0) {
-    const it = `“${capital(sayWord(game, 'signals', when, life) ?? '')}” does not come up with nobody there.`;
+    const it = `“${capital(sayWord(game, 'signals', when, life) ?? '')}” did not come up on any of these nights, with nobody there.`;
     const stretch = session.minutes.upTo(life);
     if (!stretch) return `${it} It can be tried once you have been here for some minutes.`;
     const minutes = again(game, stretch.left, now.habits, stretch.to, undefined, stretch.hands);
@@ -287,7 +287,7 @@ export interface Cure {
 export function* tryCures(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
   for (let i = 0; session.night() && i < cures.length; i++) {
     const cure = cures[i]!;
-    const odds = yield* oddsFor(game, session, cure.draft);
+    const odds = asTold(session.life, yield* oddsFor(game, session, cure.draft));
     cure.harms = odds.better < 0;
     const [life, seconds] = [tonight(game, session), nightAhead(session)];
     const [was, now]: [Eve, Eve] = [{ life, habits: session.life.habits }, { life, habits: withDraft(session.life, cure.draft) }];
@@ -305,14 +305,15 @@ function othersLike(game: Game, life: Life, draft: HabitDraft): HabitDraft[] {
   // One of each kind of card before a second one of any.
   const some = (of: typeof all, most: number) => of.filter((_, i) => i % Math.ceil(of.length / most) === 0).slice(0, most);
   const deeds = Object.entries(game.pastimes.get(draft.when.p)!.deeds).flatMap(([key, d]) => (d.answers === draft.when.key && !d.handOnly && !d.slots && `deed:${draft.when.p}.${key}` in life.firsts && key !== draft.dos[0]?.key ? [{ ...draft, dos: [{ p: draft.when.p, key, args: {} }] }] : []));
-  return [...deeds, ...some(all.filter((x) => x.card > draft.ifs.length), OTHER_DEEDS).map((x) => x.draft), ...some(asks, OTHER_CARDS).map((x) => x.draft)];
+  return [...deeds, ...some(all.filter((x) => x.card > draft.ifs.length), OTHER_DEEDS).map((x) => x.draft), ...some(asks, OTHER_CARDS).map((x) => x.draft)]
+    .slice(0, OTHER_DEEDS + OTHER_CARDS).map((x) => ({ ...x, name: nameOf(game.pastimes, x) }));
 }
 /** For each that does harm, the first other one that does good on most nights. It is the last thing to be worked out. */
 export function* findBetter(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
   for (const cure of cures) if (cure.harms) {
     let found: { draft: HabitDraft; odds: Odds } | undefined;
     for (const draft of othersLike(game, session.life, cure.draft)) {
-      const odds = yield* oddsFor(game, session, draft);
+      const odds = asTold(session.life, yield* oddsFor(game, session, draft));
       if (odds.better <= 0) continue;
       found = { draft, odds };
       break;

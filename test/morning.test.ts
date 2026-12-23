@@ -391,11 +391,12 @@ test('why a habit does harm says how often it acted, what there is less of for i
   const x = page().life.habits.find((h) => h.on && h.when.p === 'ember')!;
   const changes = [{ p: 'ember', key: 'light', by: 24, gone: false }];
   const w = { better: 1, by: 26, p: 'ember', changes, odds: { better: 1, by: 24, changes } } as unknown as Worth;
-  expect(sayWhyHarm(game, { x, w, asked: { n: 230, did: 207 } })).toBe('By about 2: last night it acted 207 times, and there was less light. Most nights go better without it.');
+  expect(sayWhyHarm(game, { x, w, asked: { n: 230, did: 207 } })).toBe('By about 2: last night it acted 207 times, with less light. Most nights go better without it.');
   expect(sayWhyHarm(game, { x, w: { ...w, wrongs: { say: 'Fights', was: 17, now: 7 } }, asked: { n: 1, did: 1 } })).toContain(' Fights: 17, and only 7 without it.');
   expect(sayWhyHarm(game, { x, w: { ...w, wrongs: { say: 'Light again.', was: 17, now: 0 } }, asked: { n: 1, did: 1 } })).toContain(' “Light again.” 17 times, and never without it.');
   // The last night may have been luck.
-  expect(sayWhyHarm(game, { x, w: { ...w, better: -1, by: -30 }, asked: { n: 9, did: 2 } })).toMatch(/Most nights go better without it\. Last night by itself did not\.$/);
+  const luck = { ...w, better: -1, by: -30, changes: [{ ...changes[0]!, by: -30 }] } as unknown as Worth;
+  expect(sayWhyHarm(game, { x, w: luck, asked: { n: 9, did: 2 } })).toBe('By about 2: last night it acted twice. Most nights go better without it. Last night by itself did not.');
 });
 
 test('whoever does the most harm in a night is named, also where the player had only just written it', () => {

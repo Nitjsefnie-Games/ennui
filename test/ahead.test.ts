@@ -11,7 +11,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { canLookBack } from '../src/ui/habits.ts';
 import { sayPromised } from '../src/ui/morning.ts';
-import { allOthers, Fishing, foreseenAhead, gainsSoFar, hasSlept, nightAhead, oddsBetween, sayAhead, sayDecides, tonight, whatDecides } from '../src/ui/odds.ts';
+import { allOthers, Fishing, foreseenAhead, gainsSoFar, hasSlept, nightAhead, oddsBetween, sayAhead, sayDecides, tonight, tryCures, whatDecides, type Cure } from '../src/ui/odds.ts';
 import { readyFor } from '../src/ui/ready.ts';
 import { Session } from '../src/ui/session.ts';
 import { foresee } from '../src/ui/worth.ts';
@@ -57,6 +57,7 @@ test('on a first evening a number is said only of what stands out, and nobody is
   // After a night there is one measure, wherever it is told: what is beside an offer stands over its cards as well.
   expect(sayAhead(game, odds(-45), [-45, -45, -45], 'ember', true)).toBe('Most of these nights go worse for it, by about 5 (less light).');
   expect(sayAhead(game, { ...odds(0), torn: true }, [30, 0, -30], 'ember', true)).toBe('These nights go either way. Nobody can say what it will do.');
+  expect(sayAhead(game, odds(0), [0, 0, 0, 0], 'ember', true, 'Births: 4 a night, and not 2.')).not.toContain('no difference');
   // What a change does is not argued away by its having no number.
   expect(sayAhead(game, odds(0), [10, -10, 20, 0], 'ember', false, 'Births: 40 a night, and not 22.')).toBe('Births: 40 a night, and not 22. All in all that makes no better night and no worse, only another one.');
 });
@@ -146,4 +147,19 @@ test('it is something new once, also in a life that began before it could be fou
   const now = game.step(life, { do: 'lookBack', ahead: true });
   expect(now.wonder).toBe(life.wonder + 1);
   expect(game.step(now, { do: 'lookBack', ahead: true }).wonder).toBe(now.wonder);
+});
+
+test('on a first evening what is beside an offer goes by the same measure as what stands over its cards: a small number is none, and nothing is taken back for it', () => {
+  const session = page();
+  away(session, 300);
+  expect([!!session.night(), hasSlept(session.life)]).toEqual([true, false]);
+  const [life, seconds] = [tonight(game, session), nightAhead(session)];
+  const drafts = session.life.habits.map((h): HabitDraft => ({ name: h.name, when: h.when, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }] }));
+  const heard: boolean[] = [];
+  whole(tryCures(game, session, drafts.map((draft): Cure => ({ draft, other: () => {}, tell: (odds) => {
+    const raw = whole(oddsBetween(game, seconds, { life, habits: session.life.habits }, { life, habits: withDraft(session.life, draft) }));
+    expect(odds).toEqual(counts(raw) || raw.torn ? raw : { better: 0, by: 0, changes: [] });
+    heard.push(true);
+  } }))));
+  expect(heard).toHaveLength(drafts.length);
 });

@@ -166,6 +166,12 @@ test('in the place of what does harm only what helped is offered, and otherwise 
   if (found) expect(found).toMatchObject({ odds: { better: 1 }, draft: { when: draft.when } });
   const [life, { habits }] = [tonight(game, session), session.life];
   expect(knownOdds(nightAhead(session), { life, habits }, { life, habits: withDraft(session.life, draft) })).toEqual(first);
+  // Of what helps it is said what it is, and it goes by what it does and not by what was to be done first.
+  const light = session.life.habits.find((x) => x.on && x.dos[0]!.key === 'light')!;
+  session.send({ do: 'rest', id: light.id, on: false });
+  const match: Cure = { ...cure, draft: { ...draft, when: { p: 'ember', key: 'dark' } }, harms: true };
+  whole(findBetter(game, session, [match]));
+  expect(found).toMatchObject({ odds: { better: 1 }, draft: { name: 'Strike a match', dos: [{ key: 'light' }] } });
   // What does no harm needs nothing in its place.
   const good: Cure = { ...cure, harms: false, other: () => { throw new Error('asked'); } };
   whole(findBetter(game, session, [good]));
@@ -197,7 +203,7 @@ test('of a place that was not there yet last night, and of what nothing calls or
     whole(allOthers(game, seconds, [now]));
     return whole(sayUntried(game, session, seconds, now, { ...draft, id: draft.id! }));
   };
-  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/does not come up with nobody there\. It can be tried once you have been here for some minutes\.$/);
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/did not come up on any of these nights, with nobody there\. It can be tried once you have been here for some minutes\.$/);
   // Whoever has been there for a while has it tried on that.
   for (let i = 0; i < 200; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: 'ember' });
   expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/Nor did it in the last 3 minutes: ask again when it has\.$/);
