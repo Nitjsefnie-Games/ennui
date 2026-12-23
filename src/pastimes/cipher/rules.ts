@@ -4,7 +4,9 @@ import {
   type Clause, type Doing, type Out, type Sentence, type Sign, type Thing, type Tongue, type Word,
 } from './tongue.ts';
 import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, office, DOZE, plainly, sharpens, type Cut, type Own } from './chisel.ts';
+import { attend, newVoice, noticed, type Voice } from '../tongue.ts';
 import { lineOf, tales } from './tales.ts';
+import { speak, worded } from './voice.ts';
 import { apply, bareYard, beside, isBody, lit, present, stands, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
 
 /** Seconds in a beat with somebody there, and once it has folded and nobody looks. */
@@ -168,7 +170,12 @@ export interface Cipher {
   /** The line that the player cuts into the wall, and what it is once it is there. */
   cut: Cut;
   own: Own | null;
+  /** What has been told, and in which words, and when a hand last did anything. */
+  voice: Voice;
+  hand: number;
 }
+/** What else is so at a moment. A word that is not so is left out. */
+const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string)]));
 type Danger = 'flood' | 'gale' | 'blaze' | 'stalk';
 type By = Entry['by'] | 'world' | 'order';
 
@@ -246,7 +253,7 @@ function notice(s: Cipher, ctx: Ctx, was: Yard, by: By) {
     ctx.signal('dark', 'fire');
   } else if (!lit(was) && lit(s.yard)) {
     // Somebody had the word for it ready.
-    ctx.tell(s.dark === 1 ? 'blink' : 'light', s.dark === 1 ? 5 : 3);
+    speak(s, ctx, s.dark === 1 ? 'blink' : 'light', s.dark === 1 ? 5 : 3, {}, undefined, () => yes({ cat: up(s.yard, 'cat') }));
     s.dark = 0;
     // What came in the dark can be read now.
     if (s.unseen) s.rang = -1;
@@ -256,7 +263,7 @@ function notice(s: Cipher, ctx: Ctx, was: Yard, by: By) {
 function inTheDark(s: Cipher, ctx: Ctx) {
   s.dark += 1;
   if (s.dark === 2) {
-    ctx.tell('dark', 7, {}, 'dark');
+    speak(s, ctx, 'dark', 7, {}, 'dark');
     if (ctx.first('failure', 'dark')) ctx.tell('dark-heart', 9);
   }
   if (s.dark >= 4) byNight(s, ctx, 'night-dark', {}, 'dark');
@@ -265,7 +272,7 @@ function inTheDark(s: Cipher, ctx: Ctx) {
 function byNight(s: Cipher, ctx: Ctx, kind: string, d: TaleData = {}, about?: string) {
   if (!alone(ctx) || ctx.folded || s.night.includes(kind)) return;
   s.night.push(kind);
-  ctx.tell(kind, 16, d, about);
+  speak(s, ctx, kind, 16, { ...d }, about);
 }
 /** What sort of night it has been in the yard so far. There is always something to be said of it. */
 function overnight(s: Cipher, ctx: Ctx) {
@@ -288,13 +295,15 @@ function wear(s: Cipher, ctx: Ctx, n: Nail) {
   n.n = 0;
   n.row.splice(ctx.roll(40 + s.nails.indexOf(n), n.row.length), 1);
   ctx.first('failure', 'fell');
-  ctx.tell('fell', 8, { now: sayReading(s, n.row) });
+  speak(s, ctx, 'fell', 8, { now: sayReading(s, n.row) });
   n.says = truth(s, n.row);
   if (n.says.when || n.says.all[0]?.not) return;
   // What is left of it is no order any more, so it is simply said.
   s.nails = s.nails.filter((x) => x !== n);
   if (n.row.length > 0) utter(s, ctx, n.row, 'order');
 }
+/** What a row says, as far as whoever is there can read all of it. */
+const heard = (s: Cipher, row: readonly Sign[]): TaleData => yes({ row: row.length > 0 && reading(s, row).unread === 0 && sayReading(s, row).replace(/\.$/, '') });
 function nail(s: Cipher, ctx: Ctx, row: readonly Sign[], kind: 'law' | 'order') {
   const key = row.join(' ');
   const old = s.nails.find((n) => n.row.join(' ') === key);
@@ -304,11 +313,11 @@ function nail(s: Cipher, ctx: Ctx, row: readonly Sign[], kind: 'law' | 'order') 
   }
   s.nails.push({ id: s.next++, row: [...row], says: truth(s, row), n: 0 });
   ctx.first('rule', kind);
-  ctx.tell(kind, s.told[kind] ? 2 : 10);
+  speak(s, ctx, kind, s.told[kind] ? 2 : 10, {}, undefined, () => heard(s, row));
   s.told[kind] = true;
   if (s.nails.length > nailsOf(s)) {
-    s.nails.shift();
-    ctx.tell('off', 4);
+    const old = s.nails.shift()!;
+    speak(s, ctx, 'off', 4, {}, undefined, () => heard(s, old.row));
   }
 }
 /** How many orders there is room for. */
@@ -397,7 +406,7 @@ function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number, yard: boolean) {
     if (!when || !covers(when, c)) continue;
     if (depth >= 5) {
       ctx.first('failure', 'knot');
-      ctx.tell('knot', 7);
+      speak(s, ctx, 'knot', 7);
       return;
     }
     for (const x of all) {
@@ -467,13 +476,13 @@ function utter(s: Cipher, ctx: Ctx, row: readonly Sign[], by: By): Out[] {
     // Each of them is told once, and to somebody. After that it is only seen.
     if (s.told[k] || alone(ctx)) ctx.tell('done', 1, d);
     else {
-      ctx.tell(kind, joke ? 10 : 5, d);
+      speak(s, ctx, kind, joke ? 10 : 5, { ...d });
       s.told[k] = true;
     }
   }
   if (stray.length > 0 && by !== 'order') {
     ctx.first('failure', 'stray');
-    ctx.tell('stray', 4);
+    speak(s, ctx, 'stray', 4);
   }
   if (by !== 'world' && by !== 'order') note(s, { id: s.next++, row: [...row], by, ...(when ? { when } : {}), out });
   return out;
@@ -711,7 +720,7 @@ function shelve(s: Cipher, ctx: Ctx, stone: Stone) {
   if (s.shelf.length <= SHELF) return;
   const old = s.shelf.shift()!;
   ctx.first('failure', 'shelf');
-  ctx.tell('shelf', 7);
+  speak(s, ctx, 'shelf', 7, {}, undefined, () => heard(s, old.row));
   sayStone(s, ctx, old);
   if (alone(ctx) && ++s.tally.falls === 3) byNight(s, ctx, 'night-shelf');
   // Nobody read it.
@@ -725,7 +734,7 @@ function sayStone(s: Cipher, ctx: Ctx, stone: Stone, about?: string): Out[] {
   const out = utter(s, ctx, stone.row, 'stone');
   if (!right) {
     ctx.first('failure', 'misread');
-    ctx.tell('misread', 6, {}, about);
+    speak(s, ctx, 'misread', 6, {}, about, () => yes({ hand: stone.row.join(' ') === stone.was && stone.hand, hard: stone.hard >= 2, meant: heard(s, stone.mind.split(' ')).row }));
   }
   return out;
 }
@@ -757,7 +766,7 @@ function deliver(s: Cipher, ctx: Ctx) {
     if (s.lying < (alone(ctx) ? SELDOM : isDue(s, ctx) ? PRESSED : LYING) && !fresh) return;
     const old = s.bed;
     clearBed(s, ctx);
-    if (!alone(ctx) && !fresh) ctx.tell('waited', 3);
+    if (!alone(ctx) && !fresh) speak(s, ctx, 'waited', 3);
     shelve(s, ctx, old);
     if (fresh) s.due = 1;
   }
@@ -832,7 +841,7 @@ function live(s: Cipher, ctx: Ctx) {
     const [c, how] = COMES[k];
     if (happen(s, ctx, c, 'world').r !== 'did') continue;
     ctx.first('failure', how);
-    ctx.tell(how, 8, {}, k);
+    speak(s, ctx, how, 8, {}, k);
     if (k === 'flood') s.yard.water.big = 1;
     if (k === 'blaze') s.yard.fire.big = 1;
   }
@@ -840,14 +849,14 @@ function live(s: Cipher, ctx: Ctx) {
     const it = s.yard[w];
     if (it.n === 0 || waits.includes(w)) return;
     if (it.awake) {
-      if (chance(50 + i, 260, 28) && happen(s, ctx, clause(w, 'sleep'), 'world').r === 'did' && w !== 'fire') ctx.tell('tired', 3, { who: w });
-    } else if (w !== 'fire' && w !== 'door' && chance(60 + i, 200, 24) && happen(s, ctx, clause(w, 'go'), 'world').r === 'did') ctx.tell('left', 6, { who: w }, 'asleep');
+      if (chance(50 + i, 260, 28) && happen(s, ctx, clause(w, 'sleep'), 'world').r === 'did' && w !== 'fire') speak(s, ctx, 'tired', 3, { who: w });
+    } else if (w !== 'fire' && w !== 'door' && chance(60 + i, 200, 24) && happen(s, ctx, clause(w, 'go'), 'world').r === 'did') speak(s, ctx, 'left', 6, { who: w }, 'asleep', () => yes({ up: it.up }));
   });
   if (up(s.yard, 'fire') && s.yard.fire.big > 0 && chance(70, 120, 16)) happen(s, ctx, clause('fire', 'shrink'), 'world');
   if (present(s.yard, 'water') && s.yard.water.big < 2 && chance(71, 150, 22)) happen(s, ctx, clause('water', 'grow'), 'world');
   if (up(s.yard, 'wind') && s.yard.wind.big < 2 && chance(72, 160, 30)) happen(s, ctx, clause('wind', 'grow'), 'world');
   if (present(s.yard, 'tree') && !present(s.yard, 'water') && chance(73, 60, 8)
-    && happen(s, ctx, clause('tree', 'shrink'), 'world').r === 'did' && !present(s.yard, 'tree')) ctx.tell('withered', 7);
+    && happen(s, ctx, clause('tree', 'shrink'), 'world').r === 'did' && !present(s.yard, 'tree')) speak(s, ctx, 'withered', 7);
 }
 
 // ---- The wall.
@@ -979,8 +988,8 @@ export const cipher: Pastime<Cipher> = {
   id: 'cipher',
   no: 7,
   name: 'Cipher',
-  v: 2,
-  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }) },
+  v: 3,
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }) },
   later: true,
 
   begin(ctx) {
@@ -990,7 +999,7 @@ export const cipher: Pastime<Cipher> = {
     const s: Cipher = {
       tongue, gloss: {}, first: 'doer', signs: [], seen: ['fire'], words: [], yard, still: 0, bed: null, lying: 0, ready: false, rang: -1, unseen: false, shelf: [], due: 1, book: [], nails: [], sayings: [],
       uses: {}, deaf: -1, wall: inscribe(tongue, ctx.before), lines: [], lineAt: 0, hinted: 0, moonlit: false, read: false, door: false, step: 0, time: 0, news: 0, odd: '', oddAt: 0, odds: [], lapse: 0, gone: false, naps: 0, dark: 0, night: [], tally: { falls: 0, worn: 0, back: 0, beats: 0 }, there: [],
-      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null,
+      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null, voice: newVoice(), hand: -99,
     };
     ctx.first('place', 'fire');
     ctx.first('sense', 'fire');
@@ -1021,6 +1030,7 @@ export const cipher: Pastime<Cipher> = {
       s.gone = true;
       return NAP;
     }
+    if (here(ctx) || s.voice.company % 2 === 0) attend(s.voice, ctx, s.time % 2 === 0 ? BEAT - 1 : BEAT + 1);
     if (here(ctx)) {
       [s.night, s.tally, s.there] = [[], { falls: 0, worn: 0, back: 0, beats: 0 }, YARD.filter((w) => present(s.yard, w))];
       if (s.gone) s.news = Math.min(s.news, s.time - WAIT);
@@ -1082,7 +1092,7 @@ export const cipher: Pastime<Cipher> = {
     office: { say: 'whoever sees to your line on the wall', read: (s, ctx) => (s.own ? office(s, here(ctx), ctx.now) : 'gone'), show: (v) => OFFICE.find((o) => o.value === v)?.say ?? 'not there', options: () => OFFICE },
   },
 
-  deeds: {
+  deeds: noticed({
     say: {
       say: 'say it aloud', answers: 'stone', tires: 5,
       can: (s, _, ctx) => readable(s) && !(ctx.habit !== 0 && s.ready) && !kept(s, ctx),
@@ -1111,10 +1121,11 @@ export const cipher: Pastime<Cipher> = {
       can: (s, _, ctx) => readable(s) && s.step > at('bird') && !kept(s, ctx) && reading(s, s.bed!.row).unread === 0,
       because: (s, _, ctx) => unread(s, ctx, s.step > at('bird') ? 'there was a word on it that you had not read' : 'nobody would take it back yet'),
       act(s, _, ctx) {
+        const { hand, hard } = s.bed!;
         clearBed(s, ctx);
         keep(s, 1);
         s.temper = Math.min(9, s.temper + 3);
-        ctx.tell('back', 3);
+        speak(s, ctx, 'back', 3, {}, undefined, () => yes({ hand, hard: hard >= 2, put: s.temper >= 9 }));
         if (alone(ctx) && ++s.tally.back === ALL_NIGHT) byNight(s, ctx, 'night-back');
         return true;
       },
@@ -1196,7 +1207,8 @@ export const cipher: Pastime<Cipher> = {
           if (n >= WORN) {
             ctx.first('failure', 'worn');
             const said = sayReading(s, row).replace(/\.$/, '');
-            ctx.tell('worn', 7, { row: said });
+            const w = reading(s, row).sentence?.all[0]?.w ?? '';
+            speak(s, ctx, 'worn', 7, { row: said }, undefined, () => yes({ there: isBody(w) && up(s.yard, w) && w }));
             if (alone(ctx) && ++s.tally.worn === ALL_NIGHT) byNight(s, ctx, 'night-worn', { row: said });
             // Whoever answers that with more of the same is not told again.
             if (s.deaf !== ctx.now) ctx.signal('worn', ctx.subject);
@@ -1274,9 +1286,9 @@ export const cipher: Pastime<Cipher> = {
         return true;
       },
     },
-  },
+  }),
 
-  tales: { ...tales, ...cutTales },
+  tales: worded({ ...tales, ...cutTales }),
 
   stands: {
     by: ['say', 'speak', 'off', 'gloss'],

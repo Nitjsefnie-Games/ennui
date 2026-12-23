@@ -3,13 +3,16 @@ import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Ctx, Life, Tale } from '../src/core/types.ts';
+import type { Ctx, Life, Pastime, Tale } from '../src/core/types.ts';
 import { GOODS } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, kept, leads, useful, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { cipher, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { FINDINGS, PLACE_SAY, TRAIT_SAY, WISH, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { clanOf, seatsOf, skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { statute, type Statute } from '../src/pastimes/statute/rules.ts';
+import { WANTS } from '../src/pastimes/statute/wants.ts';
 import { NONE, road, tide, type Kind, type Tide } from '../src/pastimes/tide/rules.ts';
 import { W } from '../src/pastimes/tide/water.ts';
 import { newVoice, serial, tongue, type Telling, type Voice } from '../src/pastimes/tongue.ts';
@@ -24,10 +27,12 @@ const saved = (name: string) => read(readFileSync(new URL(`./saves/${name}.json`
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const shore = (life: Life) => life.pastimes.tide!.s as Tide;
 const table = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
+const board = (life: Life) => life.pastimes.statute!.s as Statute;
+const yard = (life: Life) => life.pastimes.cipher!.s as Cipher;
 const cloth = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
 
 /** The sentence without the names in it: whoever hears it again of somebody else has heard it. */
-const sentence = (t: Tale) => `${t.kind} ${sayTale({ ...t, d: Object.fromEntries(Object.entries(t.d).map(([k, v]) => [k, typeof v === 'string' && !['ta', 'tb'].includes(k) ? `‹${k}›` : v])) }, game.pastimes)}`.replace(/\d+/g, '#');
+const sentence = (t: Tale) => `${t.kind} ${sayTale({ ...t, d: Object.fromEntries(Object.entries(t.d).map(([k, v]) => [k, typeof v === 'string' && !['ta', 'tb', 'w', 'd', 'o', 'k'].includes(k) ? `‹${k}›` : v])) }, game.pastimes)}`.replace(/\d+/g, '#');
 
 const SENTENCES = /(?<=[.!?”]) (?=\p{Lu}|“|‹)/u;
 const isLong = (x: string) => x.split(' ').length > 4;
@@ -44,8 +49,17 @@ class Ear {
   constructor(p = 'hamlet', step = 20) {
     [this.p, this.step] = [p, step];
   }
+  /** Nothing goes on in pastime 6 over the head of somebody who has not read what is asked of them. They say yes and no in turns. */
+  answers(life: Life): Life {
+    if (this.p !== 'statute') return life;
+    if (board(life).reader === 'offer') life = game.step(life, { do: 'deed', p: this.p, key: 'send' });
+    if (!board(life).petition || board(life).petition!.seen) return life;
+    const seen = game.step(life, { do: 'deed', p: this.p, key: 'hear' });
+    return game.step(seen, { do: 'deed', p: this.p, key: board(life).day % 2 === 0 ? 'grant' : 'refuse' });
+  }
   watch(life: Life, seconds: number, each: (life: Life, t: Tale, before: Life) => void = () => {}): Life {
     for (const to = life.now + seconds; life.now < to;) {
+      life = this.answers(life);
       const next = game.step(life, { do: 'pass', to: life.now + this.step, here: true, at: this.p });
       this.company += this.step;
       for (const tale of next.lately.filter((t) => t.at > life.now && t.p === this.p)) {
@@ -67,6 +81,7 @@ class Ear {
 test.each([
   ['hamlet', 'v5-second-life', 150], ['hamlet', 'v9-pastime-2', 150], ['hamlet', 'v10-pastime-2', 150],
   ['bazaar', 'v4-finished', 120], ['bazaar', 'v5-second-life-finished', 20], ['bazaar', 'v6-three-finished', 120],
+  ['statute', 'v7-finished', 80], ['statute', 'v1-pastime-6', 60], ['cipher', 'v7-finished', 40],
   ['tide', 'v4-finished', 120], ['tide', 'v5-second-life-finished', 90], ['tide', 'v6-three-finished', 120],
   ['skirmish', 'v5-second-life-finished', 120], ['skirmish', 'v7-finished', 30],
 ])('nobody hears a sentence twice within an hour of being there, nor in the morning what was said in the evening (%s, %s)', (p, name, least) => {
@@ -359,11 +374,12 @@ const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Ba
   [/The last one came before anything was ready/, (_, d, before) => before.before.birth?.how === 'gone' && before.before.birth.who === d.last],
 ];
 
-test('no two things that are told at the table have a sentence in common', () => {
+// What somebody is stopped in is told in the same words the first time and long after that, and what is said in the yard has a line for each.
+test.each([['bazaar', bazaar, /./], ['statute', statute, /^(?!not-)/], ['cipher', cipher, /^(night|blink|absent|told|stray|dark|light|drowned|blown|burnt|eaten|withered|left|tired|worn|shelf|waited|back|misread|fell|law|order|off|knot|kept-line|grand|dulled)/]] as const)('no two things that are told have a sentence in common (%s)', (_, spec, which) => {
   const said = new Map<string, string>();
   const all = new Proxy({ nth: 9 }, { get: (d, key) => (key === 'nth' ? d.nth : `‹${String(key)}›`) });
   const again: string[] = [];
-  for (const [kind, { say }] of Object.entries(bazaar.tales)) say.forEach((x, i) => {
+  for (const [kind, { say }] of Object.entries(spec.tales as Pastime['tales'])) if (which.test(kind)) say.forEach((x, i) => {
     for (const key of new Set(x(all).split(SENTENCES).filter(isLong))) {
       if (said.has(key)) again.push(`${said.get(key)} and ${kind} ${i}: ${key}`);
       said.set(key, `${kind} ${i}`);
@@ -372,14 +388,14 @@ test('no two things that are told at the table have a sentence in common', () =>
   expect(again).toEqual([]);
 });
 
-test('what is told at the table without a condition needs no word that a tale from an older save does not have', () => {
+test.each([['bazaar', bazaar], ['statute', statute], ['cipher', cipher]] as const)('what is told without a condition needs no word that a tale from an older save does not have (%s)', (_, spec) => {
   const used = (say: (d: Tale['d']) => string) => {
     const keys = new Set<string>();
     say(new Proxy({} as Tale['d'], { get: (_, key) => { keys.add(String(key)); return 'x'; } }));
     return [...keys].filter((x) => x !== 'nth');
   };
   // One of them is new.
-  for (const [kind, { say }] of Object.entries(bazaar.tales)) if (kind !== 'been') {
+  for (const [kind, { say }] of Object.entries(spec.tales)) if (kind !== 'been') {
     const plain = (say as readonly Telling[]).filter((x) => !x.fits);
     // What there was of it before had two tellings at the most.
     const had = plain.slice(0, 2).flatMap(used);
@@ -400,6 +416,50 @@ test.each(['v4-finished', 'v5-second-life-finished', 'v6-three-finished'])('what
     }
   });
   expect(met.size).toBeGreaterThan(name === 'v5-second-life-finished' ? 2 : 15);
+}, 30_000);
+
+/** As above, for the board. */
+const wants = (s: Statute, before: Statute, name: unknown) => [...before.cast, ...before.last.cast, ...s.last.cast].filter((p) => p.name === name || cap(p.name) === name).map((p) => WANTS[p.want]!);
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const ON_BOARD: readonly [says: RegExp, so: (s: Statute, d: Tale['d'], before: Statute) => boolean][] = [
+  [/is a child, and the board|how long one goes on being a child|It was a child again/, (s, d, before) => wants(s, before, d.who).some((w) => w.self === 'child')],
+  [/has sent a child for|and pointed at .* with the other|was seen behind a tree/, (s, d, before) => wants(s, before, d.who).some((w) => !w.self)],
+  [/, or would have\. The board|Nobody had anything against it: /, (s, d, before) => wants(s, before, d.who).some((w) => w.nice)],
+  [/^Everybody knows that|had been going to do it properly/, (s, d, before) => wants(s, before, d.who).some((w) => !w.nice)],
+  [/was told no the last time/, (_, d, before) => before.asked.findLast((x) => x.by === d.who)?.how === 'refused'],
+  [/^It worked the last time/, (_, d, before) => before.asked.findLast((x) => x.by === d.who)?.how === 'granted'],
+  [/petition that you know already|is not the same petition/, (_, d, before) => before.asked.some((x) => x.what === d.what)],
+  [/no about that once more/, (_, d, before) => before.asked.some((x) => x.by === d.who || x.how === 'refused')],
+  [/They have forgotten that before/, (_, d, before) => before.gone.includes(String(d.what))],
+  [/Your habit has said so before/, (_, d, before) => before.said.includes(String(d.what))],
+  [/are both having turnips/, (s, d) => s.last.cast.some((p, i) => p.name === d.two && s.saw[i] === 'turnips')],
+  [/has gone over the whole board, and this is not on it/, (s) => s.petition === null || s.petition.edit.do === 'law'],
+  [/against how it goes/, (s) => s.petition === null || s.petition.edit.do === 'word'],
+  [/^You have said no/, (_, __, before) => before.day % 2 === 1],
+];
+/** And for the yard. */
+const IN_YARD: readonly [says: RegExp, so: (s: Cipher, d: Tale['d'], before: Cipher) => boolean][] = [
+  [/In that time the cat has changed places/, (s, _, before) => [s, before].some((x) => x.yard.cat.n > 0)],
+  [/The (cat had heard it|bird knows it by heart|tree is going to think|door has closed, quite softly|fire nods|wind has carried it out|moon has further)/, (s, d, before) => [s, before].some((x) => x.yard[d.there as 'cat'].n > 0)],
+  [/There were five of them/, (s, _, before) => before.shelf.length === 4 || s.shelf.length === 4],
+  [/It used to say|has come down from its nail, to make room/, (s, _, before) => before.nails.length > 0 && !s.nails.some((n) => n.id === before.nails[0]!.id)],
+];
+test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 3], ['cipher', 'v7-finished', 1]] as const)('what is told of the board and of the yard is so at that moment (%s, %s)', (p, name, least) => {
+  const met = new Set<RegExp>();
+  new Ear(p, 1).watch({ ...saved(name) }, 2400, (life, t, was) => {
+    const text = sayTale(t, game.pastimes);
+    expect(text, `${t.kind} ${JSON.stringify(t.d)}`).toMatch(/^[^@]{4,}$/);
+    expect(text, t.kind).not.toMatch(/undefined|NaN/);
+    const check = <S>(all: readonly [RegExp, (s: S, d: Tale['d'], before: S) => boolean][], s: S, before: S) => {
+      for (const [says, so] of all) if (says.test(text)) {
+        met.add(says);
+        expect(so(s, t.d, before), text).toBe(true);
+      }
+    };
+    if (p === 'statute') check(ON_BOARD, board(life), board(was));
+    else check(IN_YARD, yard(life), yard(was));
+  });
+  expect(met.size).toBeGreaterThan(least);
 }, 30_000);
 
 test('whoever came for the same thing before is remembered, and what somebody sits there for is read again in the words in which it was told', () => {
@@ -450,7 +510,7 @@ test('whoever was driven off by a hand has not forgotten that when it comes back
   expect(next.lately.findLast((t) => t.kind === 'startled')!.quiet).toBeUndefined();
 });
 
-test.each([['bazaar', 'v4-finished', 3], ['tide', 'v4-finished', 2], ['skirmish', 'v5-second-life-finished', 2]] as const)('a save from before pastime %s remembered what it had said goes on, and what was told in it is as true as it was (%s)', (id, name, v) => {
+test.each([['bazaar', 'v4-finished', 3], ['statute', 'v7-finished', 1], ['cipher', 'v7-finished', 1], ['tide', 'v4-finished', 2], ['skirmish', 'v5-second-life-finished', 2]] as const)('a save from before pastime %s remembered what it had said goes on, and what was told in it is as true as it was (%s)', (id, name, v) => {
   const text = readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8');
   const old = JSON.parse(text).life;
   expect(old.pastimes[id].v).toBeLessThanOrEqual(v);
@@ -462,7 +522,7 @@ test.each([['bazaar', 'v4-finished', 3], ['tide', 'v4-finished', 2], ['skirmish'
   for (const heard of Object.values(voice.told)) expect(heard).toEqual([expect.any(Number), -99]);
   for (const { kind, d, ...t } of [...life.lately, ...life.past.flatMap((x) => x.best)] as Tale[]) if (t.p === id) expect(sayTale({ kind, d, ...t }, game.pastimes)).not.toMatch(/undefined|^$/);
   // Whatever it was told in then, it is told now in words that are always true.
-  for (const spec of [bazaar, tide, skirmish]) for (const [kind, { say }] of Object.entries(spec.tales)) for (const x of say) expect(x({}), kind).toBeTruthy();
+  for (const spec of [bazaar, tide, skirmish, statute, cipher]) for (const [kind, { say }] of Object.entries(spec.tales)) for (const x of say) expect(x({}), kind).toBeTruthy();
   const ear = new Ear(id);
   ear.watch(life, 1200);
   expect(ear.all.length).toBeGreaterThan(5);

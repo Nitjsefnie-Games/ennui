@@ -1,4 +1,4 @@
-import type { Ctx, TaleData, TaleSpec } from '../core/types.ts';
+import type { Args, Ctx, DeedSpec, TaleData, TaleSpec } from '../core/types.ts';
 
 /**
  * What a pastime has said, and in which words, for one that is watched for hours. Nobody hears a sentence twice within an hour of being there, nor in the morning what was
@@ -41,7 +41,7 @@ export interface Voice {
 export const newVoice = (): Voice => ({ company: 0, told: {} });
 
 /** Seconds of somebody being there before anything is said in the same words again: an hour, and as long as it may wait before it is said. */
-const HOUR = 3900;
+export const HOUR = 3900;
 /** And between two things of a kind: longer where there are few ways to say it, so that they are not all heard in a row. */
 const gap = (ways: number) => Math.max(100, Math.min(600, HOUR / 2 / ways));
 /** Seconds without anybody there after which nobody shows or says anything new: they keep it until there is somebody to show. */
@@ -135,6 +135,16 @@ export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
     return { d, way };
   }
   return { told, tell };
+}
+/** The same deeds, and it is known of each when a hand has done it: whatever a hand has done has an answer. */
+export function noticed<S extends { hand: number }>(deeds: Readonly<Record<string, DeedSpec<S>>>): Record<string, DeedSpec<S>> {
+  return Object.fromEntries(Object.entries(deeds).map(([key, deed]) => [key, {
+    ...deed,
+    act(s: S, args: Args, ctx: Ctx) {
+      if (ctx.habit === 0) s.hand = ctx.now;
+      return deed.act(s, args, ctx);
+    },
+  }]));
 }
 /** Whatever a hand has just done has an answer. */
 export const byHand = (s: { hand: number }, ctx: Ctx): boolean => ctx.habit === 0 && s.hand === ctx.now;
