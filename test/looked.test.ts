@@ -160,5 +160,9 @@ describe.each(Object.entries(FINISHED))('%s, once it is finished,', (id, { round
       live(48 * HOUR, at);
       for (const key of ['blow', 'tallow']) expect(sent.filter((x) => x === key).length, `${key}, looking at ${at}`).toBeLessThanOrEqual(((48 * HOUR) / round + 1) * most);
     }
+    // Looking in for a moment, over and over.
+    sent.length = 0;
+    for (let life = done, i = 0; life.now < done.now + 24 * HOUR; i++) life = lone.step(life, { do: 'pass', to: life.now + (i % 2 === 0 ? 30 : 15), here: true, at: i % 2 === 0 ? 'ear' : id });
+    for (const key of ['blow', 'tallow']) expect(sent.filter((x) => x === key).length, `${key}, looking in`).toBeLessThanOrEqual(((24 * HOUR) / round + 1) * most);
   });
 });

@@ -21,6 +21,8 @@ const LOOK = 20;
 const SETTLING = 30;
 /** A call nobody has answered for this long is forgotten. */
 const STALE = 45;
+/** Seconds after a deed for which a player goes on looking at where it was done. */
+const STAYS = 30;
 /** Seconds in one pastime after which a player leaves it to its habits, whatever they are like. */
 const TRUST = 1500;
 
@@ -205,8 +207,9 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   let rewritten = 0;
   let trial: { was: HabitDraft; wrong: number; from: Tick } | undefined;
   let arrived = 0;
-  /** When a hand was last needed. */
+  /** When a hand was last needed, and where. */
   let needed = 0;
+  let page = '';
   let last = new Set<string>();
   let lastVisit = last;
   const left = new Set<string>();
@@ -263,7 +266,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   function hand(d: { p: string; key: string; args?: Args }, why: string): boolean {
     if (!send({ do: 'deed', ...d }, `${name(d)}${why}`)) return false;
     done.add(name(d));
-    needed = run.attention;
+    [needed, page] = [run.attention, d.p];
     const deed = game.pastimes.get(d.p)!.deeds[d.key]!;
     if (!deed.light && !deed.handOnly) habit(d);
     return true;
@@ -427,7 +430,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
     const next = Math.min(...open().map((id) => life.pastimes[id]!.next));
     const to = Math.min(until.now ?? Infinity, acted ? life.now + HAND : Math.max(life.now + HAND, Math.min(next, life.now + LOOK)));
     run.attention += to - life.now;
-    send({ do: 'pass', to, here: true }, '');
+    send({ do: 'pass', to, here: true, at: run.attention - needed <= STAYS && life.pastimes[page] ? page : newest() }, '');
   }
   run.life = life;
   run.undone = met(life, 'deed').filter((d) => !done.has(name(d)) && !game.pastimes.get(d.p)!.deeds[d.key]!.handOnly).map(name);
