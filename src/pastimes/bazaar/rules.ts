@@ -1167,13 +1167,13 @@ export const bazaar: Pastime<Bazaar> = {
   },
 
   signals: {
-    comes: { say: 'someone stands at the table' },
+    comes: { say: 'someone stands at the table', shows: ['left'] },
     back: { say: 'someone comes back' },
-    going: { say: 'someone is about to give up' },
-    sits: { say: 'someone sits down', once: true },
-    ready: { say: 'someone can be given all they need', once: true },
+    going: { say: 'someone is about to give up', shows: ['left'] },
+    sits: { say: 'someone sits down', once: true, shows: ['gaveup'] },
+    ready: { say: 'someone can be given all they need', once: true, shows: ['gaveup'] },
     bare: { say: 'a place on the table stays empty' },
-    turns: { say: 'the fish begins to turn' },
+    turns: { say: 'the fish begins to turn', shows: ['smell'] },
     eaten: { say: 'something has been eaten' },
     goat: { say: 'the goat is back' },
     hoarse: { say: 'your voice gives out' },

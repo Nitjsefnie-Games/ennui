@@ -248,8 +248,10 @@ const DEED: Readonly<Record<Guest, Pick<DeedSpec<Ember>, 'say' | 'chore' | 'abou
   fox: { say: 'show the fox {how}', chore: 'showing things to the fox', about: ['flame'], gone: 'there was no fox on the wall', name: ({ say }) => `show the fox ${say}` },
 };
 const COMES: Readonly<Record<Guest, string>> = { moth: 'a moth comes to the light', thief: 'there is a thief in the candle', fox: 'a fox is on the wall' };
+/** What comes of nobody answering them. */
+const LEFT_ALONE: Readonly<Record<Guest, string>> = { moth: 'soot', thief: 'robbed', fox: 'hen' };
 /** Nothing is wrong when nobody does anything about them, and there is no card for one that has not been here in this life. */
-export const guestSignals: Readonly<Record<string, SignalSpec<Ember>>> = Object.fromEntries(ALL.map((who) => [who, { say: COMES[who], quiet: true as const, now: (s: Ember) => (who in s.guests.ends ? COMES[who] : undefined) }]));
+export const guestSignals: Readonly<Record<string, SignalSpec<Ember>>> = Object.fromEntries(ALL.map((who) => [who, { say: COMES[who], quiet: true as const, shows: [LEFT_ALONE[who]], now: (s: Ember) => (who in s.guests.ends ? COMES[who] : undefined) }]));
 /** Mostly nobody is there, and that is asked after everything that happens. */
 const NONE: readonly Option[] = [];
 /** `out` puts the candle out in this way. */
@@ -409,7 +411,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'Night, for as long as you can hold up your arm. After that the doors stay shut. Somebody in there is counting the hens.',
     has('windows', () => 'You put out all their windows with one hand. The doors shut by themselves.'),
   ] },
-  hen: { many: 'hens', say: [
+  hen: { many: 'hens that went with the fox', say: [
     () => 'The fox has gone, and so has a hen. It has left the door open, for the next time.',
     () => 'There is a hen less on the wall, and a door that nobody has shut. The draught knows that door.',
     from(4, () => 'One more hen. Where they get them from nobody down there can say, and the fox has never asked.'),

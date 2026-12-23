@@ -76,7 +76,8 @@ smallest complete example.
   new in it makes no ennui, and does not bring its habit nearer.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
-  hesitate.
+  hesitate. `shows` names the tales that tell how it went with that: “coughs passed on” for *someone starts to cough*. Whoever tries a habit
+  for it is told of those before anything else, also that there were none, so name what a player would write that habit for. Where nothing tells of it leave it out: then it is said how often it came.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
 - **A habit that did nothing says why,** and has it from the pastime without being told. When a deed did no good, that is the tale it told

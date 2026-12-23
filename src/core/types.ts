@@ -25,6 +25,11 @@ export interface SignalSpec<S = unknown> {
   now?(s: S): string | undefined;
   /** Nothing is wrong when nobody does anything about it, and the Chronicle does not bring it up. */
   quiet?: true;
+  /**
+   * The tales of this pastime that tell how it went with that, by their keys: whoever has a habit wait for it wants to know of these before anything else. They are counted together,
+   * by what a lot of the first is called (`many`), which has to be true of the others as well. Without them it goes by how often the signal came.
+   */
+  shows?: readonly string[];
 }
 
 export interface SenseSpec<S> {

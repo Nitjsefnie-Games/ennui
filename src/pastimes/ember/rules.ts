@@ -331,11 +331,11 @@ export const ember: Pastime<Ember> = {
   },
 
   signals: {
-    brim: { say: 'the dish is brimming' },
-    draught: { say: 'a draught is coming' },
-    door: { say: 'a slow draught is at the door' },
+    brim: { say: 'the dish is brimming', shows: ['drowned'] },
+    draught: { say: 'a draught is coming', shows: ['blown'] },
+    door: { say: 'a slow draught is at the door', shows: ['blown'] },
     smoke: { say: 'the wick smokes' },
-    low: { say: 'the tallow runs low' },
+    low: { say: 'the tallow runs low', shows: ['starved'] },
     dark: { say: 'it is dark' },
     half: { say: 'one of the two wicks is out' },
     ...guestSignals,
