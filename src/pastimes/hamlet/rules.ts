@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, TaleData, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -1657,6 +1657,32 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   }
 }
 
+/** How it is written down what somebody was told, and by that it is known again. */
+const sayTold = (p: { name: string }, d: { name: string }) => `to tell ${p.name} about ${d.name}`;
+/** What came, while nobody was there, of your word and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. */
+export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
+  const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
+  if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it, and ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days are` : 'one day is'} left.`;
+  const all = spent.flatMap(({ what, by }) => was.people.flatMap((p) => was.dead.filter((d) => what === sayTold(p, d)).map((d) => ({ p, d, by })))).reverse();
+  // A word is the player's own, whoever has kept it for them.
+  const word = all.find(({ d }) => d.knows !== undefined);
+  const { p, d } = word ?? all.find(({ by }) => by === 0) ?? {};
+  if (!p || !d) return undefined;
+  const there = find(s, p.id);
+  if (word) {
+    const kept = `You kept your word to ${d.name}.`;
+    const [knew, mine] = [crafts(d.knows!), d.knows!];
+    if (knew.length === 0) return `${kept} ${p.name} ${there ? 'has not forgotten any of it' : 'heard all of it, and has died since'}.`;
+    const lost = knew.filter((c) => !alive(s, c));
+    if (lost.length > 0) return `${kept} ${there ? '' : `${p.name} has died since, and `}${there ? 'Nobody' : 'nobody'} knows ${CRAFT_SAY[lost[0]!]} any more.`;
+    const has = [...(there ? [there] : []), ...s.people].find((x) => (x.knows & mine) === mine);
+    return `${kept} ${there ? '' : `${p.name} has died since, and `}${has ? `${has.name} knows everything that ${d.name} knew` : `${there ? 'Everything' : 'everything'} that ${d.name} knew is known to somebody`}.`;
+  }
+  if (there) return there.trait === d.trait ? `${p.name} has not forgotten what you said about ${d.name}, and ${TRAIT_SAY[there.trait]}.` : undefined;
+  const child = s.people.find((x) => x.parents.includes(p.id) && x.trait === d.trait);
+  return `${p.name} has died, who knew from you what ${d.name} was like. ${child ? `${child.name} is their child, and ${TRAIT_SAY[child.trait]}` : 'Now it is only you again'}.`;
+}
+
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 
 /** Whether they have been moved the one time that they let anybody move them. */
@@ -2277,7 +2303,7 @@ export const hamlet: Pastime<Hamlet> = {
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
         const d = ofWhom(s, args.of ?? '', ctx, p)!;
-        ctx.spend(price(s, d), `to tell ${p.name} about ${d.name}`);
+        ctx.spend(price(s, d), sayTold(p, d));
         if (ctx.habit === 0) s.hand = ctx.now;
         tellAbout(s, ctx, p, d);
         // What a habit has spent is noticed when the next thing is to be paid for.
@@ -2675,7 +2701,7 @@ export const hamlet: Pastime<Hamlet> = {
       () => 'The field gives less each time it is asked. It might like to be left alone.',
       () => 'The Field has gone the colour of the sky on a bad day. They keep asking it for more.',
     ] },
-    goat: { say: [() => 'There is a goat. Nobody brought it. It has looked at everyone in turn and seems to be waiting to be told what to do.'] },
+    goat: { stays: (s) => s.people.some((p) => p.trait === 'goat'), say: [() => 'There is a goat. Nobody brought it. It has looked at everyone in turn and seems to be waiting to be told what to do.'] },
     'goat-field': { say: [() => 'The goat has been put in charge of the Field, as it understands it. The Field is getting shorter.'] },
     'goat-wood': { say: [() => 'The goat walked into the Wood and climbed it. Nobody has an explanation they are happy with.'] },
     'goat-chandlery': { say: [() => 'The goat eats candles. It has eaten all of the candles. The sun will have to manage.'] },
@@ -2745,29 +2771,29 @@ export const hamlet: Pastime<Hamlet> = {
     'left-3': { say: [(d) => `They left a ${d.bare ? 'crust' : 'candle'} where the onion was. This morning there is a goose, tied by one leg, and very angry.`] },
     'left-4': { say: [() => 'The goose has been left out again, with a ribbon on. In the morning: a jar of muddy water. Nobody will say whose idea the ribbon was.'] },
     'odd-elder': { say: [(d) => `${d.who} walked in out of the dark, very old, and knows ${d.what}. ${d.who} says there are not two weeks left in them, and asks who is listening.`] },
-    'odd-bees': { say: [(d) => `Bees have come to ${d.at}, and there is already honey. Everybody there is standing extremely still.`] },
+    'odd-bees': { stays: (s) => s.choice === 'bees', say: [(d) => `Bees have come to ${d.at}, and there is already honey. Everybody there is standing extremely still.`] },
     'bees-take': { say: [(d) => `They fetched the honey out of ${d.at}. They are all lying down now, with a wet cloth. It is very good honey.`] },
     'bees-keep': { say: [() => 'Nobody has touched the bees. They have moved in, and everything that grows is a little beside itself.'] },
-    'odd-flood': { say: [() => 'There is a river at the end of the Field that was not there yesterday. It has stopped, and seems to be asking the way.'] },
+    'odd-flood': { stays: (s) => s.choice === 'flood', say: [() => 'There is a river at the end of the Field that was not there yesterday. It has stopped, and seems to be asking the way.'] },
     'flood-field': { say: [(d) => (d.bare ? 'The river went through the Field, found nothing there to take, and left the ground black. It seemed embarrassed.' : 'The river went through the Field, took half the grain and left the ground black. It did not look back.')] },
     'flood-wood': { say: [(d) => `The river went round by the Wood${d.bare ? ', where there was no pile for it to take. It' : ' and took half the pile with it. It'} left fish, which nobody had ordered.`] },
-    'odd-stone': { say: [(d) => `At ${d.at} they have dug up a stone with writing on it. It is older than writing. They are all standing round it with their hands behind their backs.`] },
+    'odd-stone': { stays: (s) => s.choice === 'stone', say: [(d) => `At ${d.at} they have dug up a stone with writing on it. It is older than writing. They are all standing round it with their hands behind their backs.`] },
     'stone-back': { say: [() => 'They have put the stone back and patted the earth flat. Everyone who touched it says they have not felt so well in years.'] },
     'stone-keep': { say: [(d) => `${d.who} sat in front of the stone until it was dark, and got up knowing ${d.what}. That is not what the stone says. ${d.who} is sure of that much.`] },
     'stone-plain': { say: [() => 'They have stood the stone up, and look at it in the evenings. It has not said anything they did not know.'] },
-    'odd-theatre': { say: [() => 'They have hung up a sheet, with a candle behind it, and are making shadows. It is about somebody very large who looks after a candle. It is nearly the end.'] },
+    'odd-theatre': { stays: (s) => s.choice === 'theatre', say: [() => 'They have hung up a sheet, with a candle behind it, and are making shadows. It is about somebody very large who looks after a candle. It is nearly the end.'] },
     'theatre-still': { say: [() => 'The large one on the sheet put the candle down. They all cried, and went home with people they had not been speaking to.'] },
     'theatre-wave': { say: [() => 'You moved, and so did the sheet. Nobody screamed. Everyone who had been sitting down is standing up, and has remembered a great deal of work.'] },
-    'odd-twins': { say: [(d) => `${d.a} and ${d.b} were found by the doors this morning, exactly alike and nearly grown. They finish each other’s bread.`] },
+    'odd-twins': { stays: (s) => s.choice === 'twins', say: [(d) => `${d.a} and ${d.b} were found by the doors this morning, exactly alike and nearly grown. They finish each other’s bread.`] },
     'twins-alike': { say: [(d) => `Nobody can tell ${d.a} from ${d.b}, so nobody tries. You tell one of them something, and the other one nods.`] },
     'twins-ribbon': { say: [(d) => `${d.who} has a ribbon now, and has become somebody else to go with it. ${d.who} ${d.trait}.`] },
-    'odd-choir': { say: [() => 'They have begun to sing at night, all of them, on one note. Your candle leans over to hear it.'] },
+    'odd-choir': { stays: (s) => s.choice === 'choir', say: [() => 'They have begun to sing at night, all of them, on one note. Your candle leans over to hear it.'] },
     'choir-hear': { say: [() => 'They sang until it was light. Nobody has slept, and there is a good deal more candle than there was. It is best not to ask how.'] },
     'choir-hush': { say: [() => 'You said hush, or the draught did. They went to bed, and have slept so well that they look younger.'] },
-    'odd-beloved': { say: [(d) => `Everybody is in love with ${d.who} this week. ${d.who} has not done anything, and would like it to stop.`] },
+    'odd-beloved': { stays: (s) => s.choice === 'beloved', say: [(d) => `Everybody is in love with ${d.who} this week. ${d.who} has not done anything, and would like it to stop.`] },
     'beloved-wait': { say: [(d) => `It passed. They could not all have ${d.who}, and are making do with each other. There will be children.`] },
     'beloved-bag': { say: [(d) => `${d.who} wears a bag now. Everyone has come to their senses and gone to chop wood, a little too hard.`] },
-    'odd-statue': { say: [() => 'They have built you, out of straw and worse. It is only the hand. It is very large, and it is upwind.'] },
+    'odd-statue': { stays: (s) => s.choice === 'statue', say: [() => 'They have built you, out of straw and worse. It is only the hand. It is very large, and it is upwind.'] },
     'statue-keep': { say: [(d) => `It is felt that you are pleased. Everyone has decided that where they stand is where they always wanted to be. It took a good deal of ${d.bare ? 'their own hair' : 'grain'} to stiffen it.`] },
     'statue-burn': { say: [() => 'They burnt the hand, in armfuls, once somebody had mentioned the snow. There was a smell. Nobody is looking up.'] },
     twin: { many: 'lessons nobody gave', say: [
@@ -2839,12 +2865,12 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     talk: { say: [(d) => `${d.who} knows ${d.a}. ${d.with} knows ${d.b}. They have been talking since breakfast, and drawing in the dirt.`] },
     mulls: { say: [(d) => `${d.who} knows ${d.a}, and now ${d.b} as well, and has stopped in the middle of a sentence.`] },
-    'custom-lantern': { say: [(d) => `${d.who} ${d.elsewhere ? 'stayed up with a candle, to see what there was to stay up for' : 'carried a candle on the Watch, to see what was being watched'}. Now everyone has one. It does not matter so much, down there, whether you are lit.`] },
-    'custom-wake': { say: [(d) => `${d.who} says the dead would want everyone to have something to eat. Funerals are now well attended. It is difficult to hate anyone with your mouth full.`] },
-    'custom-reckoning': { say: [(d) => `${d.who} compared the notches with the stones and has worked out how long everyone has. It was asked not to be read aloud. It was read aloud.`] },
-    'custom-verses': { say: [(d) => `${d.who} has put everything worth knowing into songs for children. They do not rhyme. The children know them before they know what they are about.`] },
-    'custom-procession': { say: [(d) => `${d.who} announces that on the first day of spring everyone is to change places, in your honour. You have never said a word about spring.`] },
-    'custom-post': { say: [(d) => `${d.who} has written “come here” on a piece of bark. Anybody you put at the Edge will take it out there and see who can read.`] },
+    'custom-lantern': { stays: (s) => s.customs.includes('lantern'), say: [(d) => `${d.who} ${d.elsewhere ? 'stayed up with a candle, to see what there was to stay up for' : 'carried a candle on the Watch, to see what was being watched'}. Now everyone has one. It does not matter so much, down there, whether you are lit.`] },
+    'custom-wake': { stays: (s) => s.customs.includes('wake'), say: [(d) => `${d.who} says the dead would want everyone to have something to eat. Funerals are now well attended. It is difficult to hate anyone with your mouth full.`] },
+    'custom-reckoning': { stays: (s) => s.customs.includes('reckoning'), say: [(d) => `${d.who} compared the notches with the stones and has worked out how long everyone has. It was asked not to be read aloud. It was read aloud.`] },
+    'custom-verses': { stays: (s) => s.customs.includes('verses'), say: [(d) => `${d.who} has put everything worth knowing into songs for children. They do not rhyme. The children know them before they know what they are about.`] },
+    'custom-procession': { stays: (s) => s.customs.includes('procession'), say: [(d) => `${d.who} announces that on the first day of spring everyone is to change places, in your honour. You have never said a word about spring.`] },
+    'custom-post': { stays: (s) => s.customs.includes('post'), say: [(d) => `${d.who} has written “come here” on a piece of bark. Anybody you put at the Edge will take it out there and see who can read.`] },
     procession: { many: 'processions', say: [
       (d) => `Spring. Everyone has gone round one place, singing. ${d.plain ? 'Whatever anybody was good at is now one place further on.' : 'The candles are being made by somebody who has only ever dug.'}`,
       () => 'The procession. They all changed places, and are being very patient with each other.',

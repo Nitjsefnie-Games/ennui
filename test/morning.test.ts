@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, withDraft, type Night } from '../src/core/again.ts';
-import { changed, touch, undo, undoAll, type Evening, type Said } from '../src/core/evening.ts';
+import { changed, latest, touch, undo, undoAll, type Evening, type Said } from '../src/core/evening.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
@@ -11,7 +11,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
-import { promisedOf, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
+import { sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
 import { sayHolds } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 import { costliest, costOf, foresee, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
@@ -320,20 +320,52 @@ test('of those that do harm it is told what comes of leaving them all out, and o
   expect(sayHarm([of(1, 1)])[1]).toBe('None of the others had bad luck.');
 });
 
-test('what was promised of several changes is their sum, where each was tried in the same way', () => {
-  const most = (by: number, on: 'most' | 'torn' = 'most') => ({ said: { by, to: 5, on } });
-  expect(promisedOf({ 1: most(30), 2: most(-10) }, [1, 2])).toEqual({ by: 20, to: 5, on: 'most' });
-  expect(promisedOf({ 1: most(30), 2: most(0, 'torn') }, [1, 2])).toMatchObject({ on: 'torn' });
-  expect(promisedOf({ 1: most(30), 2: { said: { by: 30, to: 5 } } }, [1, 2])).toBeUndefined();
+test('what had been promised is said as it was said then, and where nobody had said anything that is said', () => {
   expect(sayPromised(game, { by: 84, p: 'ember', key: 'light', to: 5, on: 'most' })).toBe(' It was to be better by about 8 (more light).');
   expect(sayPromised(game, { by: 0, to: 5, on: 'most' })).toBe(' No difference was to be expected.');
   expect(sayPromised(game, { by: 0, to: 5, on: 'torn' })).toBe(' Nobody could have said what would come of it.');
-  const said = (by: number, to = 5) => ({ said: { by, to } });
-  expect(promisedOf({ 1: said(30), 2: said(-10) }, [1, 2])).toEqual({ by: 20, to: 5 });
-  expect(promisedOf({ 1: said(30), 2: said(-10, 6) }, [1, 2])).toBeUndefined();
-  expect(promisedOf({ 1: said(30), 2: { said: null } }, [1, 2])).toBeUndefined();
-  expect(promisedOf({ 1: said(30), 2: { ...said(30), for: 1 }, 3: said(5) }, [2, 3])).toBeUndefined();
-  expect(promisedOf({ 1: said(30), 2: { ...said(30), for: 1 } }, [2])).toEqual({ by: 30, to: 5 });
+  expect(sayPromised(game, null)).toBe(' Nobody had said what would come of it.');
+  expect(sayPromised(game, undefined)).toBe('');
+});
+
+test('the morning promises what the evening has said of all changes together, and never adds anything up', () => {
+  const session = page(busy);
+  sleep(session);
+  const [a, b, c] = session.life.habits.filter((x) => x.on) as [Habit, Habit, Habit];
+  const said: Said = { by: 90, to: session.night()!.to, p: 'hamlet', key: 'grain', on: 'most' };
+  session.send({ do: 'rest', id: a.id, on: false });
+  session.send({ do: 'rest', id: b.id, on: false });
+  session.promises(said);
+  // It is of that evening after a short break and with the page closed in between as well.
+  sleep(session, 120);
+  const later = page(session.text());
+  sleep(later);
+  expect(later.promised).toEqual(said);
+  expect(page(later.text()).promised).toEqual(said);
+  // What was changed after that was never answered for.
+  const over = page(session.text());
+  over.send({ do: 'rest', id: c.id, on: false });
+  sleep(over);
+  expect(over.promised).toBeNull();
+  expect(latest(over.left!.habits, over.tried!, [a.id, b.id, c.id])).toBe(c.id);
+  // One evening says nothing of the next.
+  sleep(over);
+  expect(over.promised).toBeUndefined();
+});
+
+test('a save from before anybody kept a promise loads, and its morning claims none', () => {
+  const now = JSON.parse(busy) as { evening?: Evening };
+  const { evening } = read(busy, game.pastimes);
+  // As it was written then: what was promised of each, and nothing of all.
+  now.evening = Object.fromEntries(Object.entries(evening!).map(([id, x]) => [id, { ...x, said: { by: 30, to: 5, on: 'most' } }]));
+  const session = page(JSON.stringify(now));
+  sleep(session);
+  expect(session.promised).toBeUndefined();
+  expect(Object.values(session.tried!).every((x) => x.said!.by === 30)).toBe(true);
+  // What was written last is known by when that was.
+  const ids = Object.keys(session.tried!).map(Number);
+  const made = (id: number) => session.left!.habits.find((x) => x.id === id)!.made;
+  expect(made(latest(session.left!.habits, session.tried!, ids)!)).toBe(Math.max(...ids.map(made)));
 });
 
 test('a village without grain is told of once, and again only after days, when it is worse, or when it had some in between', () => {
@@ -382,10 +414,32 @@ test('the words for what somebody did, and for what of it was the old one being 
   expect(sayDeeds([{ how: 'rest', name: '“X”' }, { how: 'new', name: '“Y”' }])).toBe('Before you left you changed 2 habits.');
   const by = (n: number) => ({ better: Math.sign(n) as -1 | 0 | 1, by: n * 10, p: 'ember' });
   // `own` is the night without it, and so what it does itself is the other way round.
-  expect(sayOwn(by(8), by(0), false)).toBe('Like this it never does anything. What it did before was no good.');
-  expect(sayOwn(by(-8), by(0), false)).toBe('Like this it never does anything. What it did before is missed.');
-  expect(sayOwn(by(8), by(-8), true)).toBe('');
-  expect(sayOwn(by(8), by(-5), true)).toBe('By itself it does good by 5, and the rest is that the old one is gone.');
-  expect(sayOwn(by(3), by(5), true)).toBe('By itself it does harm by 5, but the old one did more.');
-  expect(sayOwn(by(3), by(-8), true)).toBe('By itself it does good by 8, and the old one did good as well.');
+  expect(sayOwn(by(8), by(-8))).toBe('');
+  expect(sayOwn(by(8), by(-5))).toBe('By itself it does good, by 5. The old one did harm, by 3.');
+  expect(sayOwn(by(3), by(5))).toBe('By itself it does harm, by 5. The old one did harm as well, by 8.');
+  expect(sayOwn(by(3), by(-8))).toBe('By itself it does good, by 8. The old one did good as well, by 5.');
+  expect(sayOwn(by(-3), by(0))).toBe('By itself it makes no difference. The old one did good, by 3.');
+});
+
+test('what mattered most is named whole with what came of it, and is not named twice where it was changed last', () => {
+  const session = page();
+  const [a, b] = session.life.habits.filter((x) => x.on) as [Habit, Habit];
+  session.send({ do: 'rest', id: a.id, on: false });
+  session.send({ do: 'rest', id: b.id, on: false });
+  sleep(session);
+  const worth = { better: 1, by: 30, p: 'ember', changes: [], odds: { better: -1, by: -40, changes: [] } } as unknown as Worth;
+  const book = { all: worth, each: [{ id: a.id, how: 'rest' as const, h: a, worth }, { id: b.id, how: 'rest' as const, h: b, worth }] };
+  expect(sayMost(game, session.life, book, b.id)).toBe(`Most of all: ${sayName(game, session.life, a)}. Better by 3, going by ${pastimes[0]!.fares!.by}. That was luck. Mostly it does harm, by 4.`);
+  expect(sayMost(game, session.life, book, a.id)).toBe('None of the others mattered more than that.');
+});
+
+test('what one night says of the old and the new is left out where that night was luck', () => {
+  const session = page(busy);
+  sleep(session);
+  const h = session.life.habits.find((x) => x.on)!;
+  const change = (most: number) => ({ better: 1, by: 30, p: 'hamlet', changes: [], odds: { better: Math.sign(most), by: most, changes: [] } }) as unknown as Worth;
+  const book = { worth: new Map([[h.id, { better: -1, by: -10, p: 'hamlet', changes: [] } as unknown as Worth]]), asked: new Map([[h.id, { n: 3, did: 3 }]]), why: undefined as never };
+  const say = (most: number) => sayWhatFor(game, session.life, { id: h.id, how: 'rewritten', h, worth: change(most) }, book);
+  expect(say(30)).toContain('By itself it does good, by 1.');
+  expect(say(-30)).not.toContain('By itself');
 });

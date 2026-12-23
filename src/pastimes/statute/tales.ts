@@ -1,4 +1,5 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
+import type { Statute } from './rules.ts';
 import { cap, midway } from './words.ts';
 import { WANTS } from './wants.ts';
 
@@ -115,7 +116,7 @@ export const AGAIN: Readonly<Record<string, (d: TaleData) => string>> = {
 const X = (text: string, d: TaleData) => text.replaceAll('X', String(d.who));
 const said = (text: string): TaleSpec => ({ say: [() => text] });
 
-const all: Record<string, TaleSpec> = {
+const all: Record<string, TaleSpec<Statute>> = {
   ...Object.fromEntries(Object.entries(FOUND).map(([atom, say]) => [`way-${atom.replace(':', '-')}`, { bad: true, many: 'old tricks', say: [(d: TaleData) => (d.again && AGAIN[atom] ? AGAIN[atom](d) : say(d))] }])),
   ...Object.fromEntries(Object.entries(WANTS).map(([id, w]) => [`not-${id}`, { bad: true, say: [(d: TaleData) => X(w.without, d)] }])),
   begin: { say: [(d) => `They have put up a board and asked you for laws, since you have the time. The first took all morning. It is about ${d.who}, but it would be rude to say so.`] },
@@ -204,7 +205,7 @@ const all: Record<string, TaleSpec> = {
   silence: { many: 'petitions nobody answered', say: [(d) => `Nobody said no, so ${d.who} took it for a yes. “${d.what}.” It is on the board now, in ${d.who}’s writing.`] },
   snuffed: { bad: true, many: 'times the candle was put out so that somebody could sleep', say: [(d) => `It is dark. ${d.who} put out your candle, and is asleep. The law had nothing against it.`] },
 
-  hand1: { say: [(d) => `There is one more line on the board this morning. “${d.law}.” It is quite a sensible law. It is not your writing.`] },
+  hand1: { stays: (s) => s.theirs > 0, say: [(d) => `There is one more line on the board this morning. “${d.law}.” It is quite a sensible law. It is not your writing.`] },
   returned: said('You struck it out last night. This morning it is back. Somebody gets up earlier than you do.'),
   hand2: said('Another one, in the same writing. “Nobody wipes out a word.” They have thought about whom it is for, and it would be rude to say so.'),
   'way-you': said('You have wiped out a word, and nobody may. But who counts as somebody has been written down, very carefully, and you are not on the list. They stand there for a while.'),

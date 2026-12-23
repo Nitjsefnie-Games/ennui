@@ -11,6 +11,7 @@ import { asks } from '../src/pastimes/understudy/home.ts';
 import { backsOf, PAGES, understudy, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { forGood } from '../src/twists/telling.ts';
 
 const game = createGame(pastimes, twists);
 const second = read(readFileSync(new URL('./saves/v5-second-life.json', import.meta.url), 'utf8'), game.pastimes).life;
@@ -452,3 +453,18 @@ describe('the end', () => {
     expect(at(life).tonight!.goal.kind).toBe('seen');
   });
 });
+
+test('the morning after everybody has gone from the wall next door begins with that', () => {
+  const all = createGame(pastimes, twists, rooms);
+  let { life } = read(readFileSync(new URL('./saves/v7-pastime-8-end.json', import.meta.url), 'utf8'), all.pastimes);
+  life = { ...life, ennui: 100, wonder: 2000, firsts: { ...life.firsts, 'signal:understudy.evening': 0, 'deed:understudy.leave': 0 } };
+  life = all.step(life, { do: 'write', habit: { name: 'leave', when: { p: 'understudy', key: 'evening' }, ifs: [], dos: [{ p: 'understudy', key: 'leave', args: {} }] } });
+  for (let i = 0; i < 20; i++) life = all.step(life, { do: 'pass', to: life.now + 5, here: true, at: 'understudy' });
+  life = structuredClone(all.step(life, { do: 'deed', p: 'understudy', key: 'leave' }));
+  // As a habit does it: then the evening is over by itself.
+  at(life).slipped!.by = life.habits.at(-1)!.id;
+  life = all.step(life, { do: 'pass', to: life.now + 5, here: true, at: 'understudy' });
+  life = all.step(all.step(all.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 28_800 }), { do: 'return' });
+  expect(at(life).end).toBe(3);
+  expect(forGood(all.pastimes, life, life.past.at(-1)!, 2).map((t) => t.kind)).toEqual(['empty']);
+}, 30_000);

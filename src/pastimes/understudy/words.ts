@@ -1,9 +1,10 @@
 import type { TaleSpec } from '../../core/types.ts';
+import type { Understudy } from './rules.ts';
 
 /** What is said next door, in the order in which it is said. The last line stays. */
 const inTurn = (lines: readonly string[]) => [(d: Readonly<Record<string, string | number>>) => lines[Math.min(lines.length, Number(d.n ?? 1)) - 1]!];
 
-export const tales: Readonly<Record<string, TaleSpec>> = {
+export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
   begin: { say: [() => 'Somebody has moved in next door. They have your candle, your habits and your handwriting, and it goes well. Nobody has slipped a card in yet.'] },
   'begin-again': { say: [() => 'Next door they have moved in again. This time they have heard about you: they know what everybody asks a card first, and they have hung up one that you do not know.'] },
   kept: { say: [() => 'They have moved in next door again, and brought their own cards. There is a chair by the window. It is turned towards yours.'] },
@@ -53,6 +54,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   wrong: { many: 'evenings on which you left them alone', say: [() => 'You leave them alone tonight. It would have been a good night for it.', () => 'You let it be. Next door it burns as if it knew.'] },
   over: { many: 'evenings with two cards given back', say: [() => 'That was the second one tonight. You go to bed, and next door it burns until morning.', () => 'Both cards are back. They have used a paper clip.'] },
   wrote: {
+    stays: (s) => s.wall.some((x) => s.wrote.includes(x.id)),
     many: 'cards of their own',
     say: inTurn([
       'They have been writing half the night. In the morning there is a card on their wall that is not yours.',
@@ -87,9 +89,9 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
       'It is on your wall for as long as it takes to read it. You keep a copy.',
     ]),
   },
-  hole: { say: [() => 'You have not slipped anything in, and it is going to be dark next door. The card that does it is one of yours. They have hung it up themselves.'] },
+  hole: { stays: (s) => s.end === 1 && s.slipped === null, say: [() => 'You have not slipped anything in, and it is going to be dark next door. The card that does it is one of yours. They have hung it up themselves.'] },
   'hole-again': { say: [() => 'The same card, and the same minute. Nobody overlooks the same thing twice. You should know: you have watched them for weeks.'] },
   left: { say: [() => 'It was dark at that minute, and somebody stood at the window, and looked over here.'] },
-  empty: { say: [() => 'Tonight nobody looks after anything next door. The cards are down. The wallpaper shows where each of them was. One has been left hanging.'] },
+  empty: { stays: (s) => s.end === 3, say: [() => 'Tonight nobody looks after anything next door. The cards are down. The wallpaper shows where each of them was. One has been left hanging.'] },
   met: { say: [() => 'You go over. A match is struck before you have found the chair. They are bored, too. They have been ever since it stopped going out by itself.'] },
 };

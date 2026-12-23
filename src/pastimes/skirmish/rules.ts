@@ -1434,7 +1434,7 @@ export const skirmish: Pastime<Skirmish> = {
       const [spot, as] = [s.line[i]!, was[`s${i}`]!];
       if (!spot.on) return `had ${names[0]} sit down`;
       const old = as === '' || as === 'wall' ? undefined : (JSON.parse(as) as Spot);
-      return old && old.x === spot.x && old.y === spot.y ? `told ${names[0]} something else` : `put ${names[0]} ${CELLS.find((c) => c.value === `c${spot.x}${spot.y}`)?.say.replace(', ', ' and ') ?? 'elsewhere'}`;
+      return old && old.x === spot.x && old.y === spot.y ? `told ${names[0]} something else` : `put ${names[0]} ${CELLS.find((c) => c.value === `c${spot.x}${spot.y}`)?.say.replace(/(far )?(left|right)$/, 'on the $&') ?? 'elsewhere'}`;
     },
   },
 

@@ -161,7 +161,7 @@ test('what was luck is called luck, and what nobody knows is said to be that', (
   expect(sayHolds(now(280), most(40))).toBe('On most nights it is nearer 4.');
   expect(sayHolds(now(50), most(40))).toBe('So it does on most nights.');
   expect(sayHolds(now(0), most(40))).toBe('On most nights it does good, by 4.');
-  expect(sayHolds(now(0), most(0))).toBe('Nor does it on most other nights.');
+  expect(sayHolds(now(0), most(0))).toBe('Most nights come to the same.');
   // A hair is not nothing, so nobody is told that it does nothing on other nights either.
   expect(sayHolds({ better: 1, by: 1, p: undefined }, most(0))).toBe('Mostly it changes nothing.');
   expect(sayHolds(now(50), torn)).toBe('On other nights it goes either way.');

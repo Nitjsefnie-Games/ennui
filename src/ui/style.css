@@ -297,6 +297,8 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .late-door > summary { text-decoration: none; min-height: 40px; cursor: default; }
 .late-door > summary > * { flex: 1; min-width: 0; }
 .late-door > summary > .cut { overflow: hidden; white-space: nowrap; }
+.late-door.two > summary > .cut { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; height: 2.7em; }
+.late-door.two.more > summary > .cut { height: 4.05em; }
 .late-door.opens > summary { cursor: pointer; }
 .late-door.opens > summary::after { content: '+'; flex: none; margin-left: 0.6em; color: var(--dim); }
 .late-door.opens[open] > summary::after { content: '−'; }
@@ -305,7 +307,12 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 /* It breaks like the words around it, which a button does not. */
 .cards-of { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .morning p { margin: 0 0 4px; }
-.stands { margin: 8px 0; }
+.stands, .became { margin: 8px 0; }
+/* A name and what came of it are two lines, and the next name is not a third. */
+.late-door.two { margin-bottom: 4px; }
+/* What the evening promises is in sight wherever somebody is on the page of habits. */
+.promise { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: #17100a; border-top: 1px solid var(--edge); padding: 2px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); color: var(--light); }
+.promise p { margin: 4px 0; font-size: 0.92rem; }
 .lead { color: var(--dim); font-size: 0.9rem; }
 .each p { margin: 0 0 4px; }
 .why { margin: 0.4em 0; padding-left: 1.2em; }

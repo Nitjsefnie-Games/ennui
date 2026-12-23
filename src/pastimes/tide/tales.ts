@@ -1,7 +1,8 @@
 import type { TaleSpec } from '../../core/types.ts';
+import type { Tide } from './rules.ts';
 
 /** The words for everything that happens on the shore. */
-export const tales: Readonly<Record<string, TaleSpec>> = {
+export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
   kept: { say: [(d) => `The ${d.what} has washed up here before you did. It has your marks on it.`] },
   begin: { say: [() => 'This is where the wet shoes came from. A stream comes down out of the hills, meets a bank, and has not thought of anything since.'] },
   through: { say: [() => 'It is through. It goes down to the sea without looking back, as though it had been your idea all along.'] },
@@ -71,7 +72,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   glow: { say: [() => 'With the candle out, the water shines wherever it is touched. It has been able to do this the whole time.'] },
   ice: { say: [() => 'It is winter in the village, so it is winter here. The still water has shut. The river goes on underneath, muttering.'] },
 
-  waits: { say: [
+  waits: { stays: (s) => s.waits !== '', say: [
     () => 'Something is standing about at the edge of the shore. It has not come any nearer. It wants to see who lives here first, and nobody was in.',
     () => 'Somebody has been. They have left their luggage, and gone round the corner to wait for you.',
   ] },
@@ -196,35 +197,35 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   'odd-fog': { say: [() => 'Fog. The whole shore has gone, apart from wherever you put your finger.'] },
   'odd-still': { say: [() => 'The sea has not come in. It has sent no word. Everything on the sand is standing about, not sure whether to start without it.'] },
   'odd-seed': { say: [() => 'It has rained seeds. They have come down everywhere at once, like people who have heard there is a village.'] },
-  'odd-whale': { say: [() => 'Something very large is lying on the sand, breathing. It looks at you the way one looks at a clock.'] },
+  'odd-whale': { stays: (s) => s.choice === 'whale', say: [() => 'Something very large is lying on the sand, breathing. It looks at you the way one looks at a clock.'] },
   'did-sit': { say: [() => 'You sat with it. It talked, very low, mostly about its mother. Then the water came for it. There is a hole the size of it, filling up.'] },
   'trench-begun': { say: [() => 'It has seen the spade. It has moved its tail out of the way, and closed one eye, and is trying not to breathe on you.'] },
   'did-trench': { say: [() => 'It went down your trench backwards, with dignity. The trench is still there. So, for a while, was the smell.'] },
-  'odd-boat': { say: [() => 'The sea has brought back a boat and stood it in the way. There is nobody in it. The bench is warm.'] },
+  'odd-boat': { stays: (s) => s.choice === 'boat', say: [() => 'The sea has brought back a boat and stood it in the way. There is nobody in it. The bench is warm.'] },
   'did-moor': { say: [() => 'The boat is staying. The river has started to go round it, as one does with relatives.'] },
   'did-launch': { say: [() => 'You pushed it off. It went out very straight, for something with nobody in it.'] },
-  'odd-geese': { say: [() => 'Geese. They have come down on the reeds and are discussing dinner. Dinner is the reeds.'] },
+  'odd-geese': { stays: (s) => s.choice === 'geese', say: [() => 'Geese. They have come down on the reeds and are discussing dinner. Dinner is the reeds.'] },
   'did-graze': { say: [() => 'They ate everything green and left something in exchange. It is all coming up again already, in places it had never been. You will want to wash the spade.'] },
   'did-shout': { say: [() => 'They went. So did anybody else who could go without packing. You were quite loud.'] },
-  'odd-egg': { say: [() => 'There is an egg on the sand, as big as a bucket, and warm. Nobody out there will meet your eye.'] },
+  'odd-egg': { stays: (s) => s.choice === 'egg', say: [() => 'There is an egg on the sand, as big as a bucket, and warm. Nobody out there will meet your eye.'] },
   'did-cover': { say: [() => 'You covered it up. Now it is a small hill. If you put your ear to it, it stops.'] },
   'did-carry': { say: [() => 'It hatched on the way. What came out looked at you, said one word, and ran into the reeds, which have been growing like anything ever since. You would rather not repeat the word.'] },
-  'odd-chair': { say: [() => 'There is a chair on the sand, facing out. It was not there before the tide. It is your sort of height.'] },
+  'odd-chair': { stays: (s) => s.choice === 'chair', say: [() => 'There is a chair on the sand, facing out. It was not there before the tide. It is your sort of height.'] },
   'did-leave': { say: [() => 'You left it alone. In the morning there were two dents in the sand in front of it, side by side, heels first.'] },
   'did-rest': { say: [() => 'You sat down. The sea came as far as your feet, had a look at you, and for one whole tide thought better of it.'] },
   'odd-mole': { say: [() => 'A mole has gone across the high ground in the night, in a straight line, and left hills. It has a low opinion of what is under there.'] },
   'did-hills': { say: [() => 'There is grass on them already. In the side of the last one there is a very small door.'] },
   'did-stamp': { say: [() => 'You stamped them flat. The next night it went across again, further down, where the bank was.'] },
-  'odd-jar': { say: [() => 'Somebody in wet shoes is standing by the river with a jar. They would like it filled, muddy. They will not say what for.'] },
+  'odd-jar': { stays: (s) => s.choice === 'jar', say: [() => 'Somebody in wet shoes is standing by the river with a jar. They would like it filled, muddy. They will not say what for.'] },
   'did-clear': { say: [() => 'They thanked you, and poured it out again as soon as they thought you were not looking. It has made a small pond.'] },
   'did-muddy': { say: [() => 'You stirred up the bed until it was soup. They held the jar against the light, and nodded, and put it with the others.'] },
-  'odd-light': { say: [() => 'There is a light out on the water, going up and down. Either it is looking for something or it is what somebody is looking for.'] },
+  'odd-light': { stays: (s) => s.choice === 'light', say: [() => 'There is a light out on the water, going up and down. Either it is looking for something or it is what somebody is looking for.'] },
   'did-stand': { say: [() => 'It went past quite slowly, saying a number every so often. Where it went there is a groove in the sand.'] },
   'did-wave': { say: [() => 'It came straight for you until it ran aground, and went out. There is a sandbank there now. Nobody got off.'] },
-  'odd-raft': { say: [(d) => `The otter has got hold of the ${d.it}. It is lying on it, in the deepest part, with its feet crossed, and is waiting to hear what you think.`] },
+  'odd-raft': { stays: (s) => s.choice === 'raft', say: [(d) => `The otter has got hold of the ${d.it}. It is lying on it, in the deepest part, with its feet crossed, and is waiting to hear what you think.`] },
   'did-float': { say: [(d) => `You let it have it. It goes up and down all day on the ${d.it} and has not been near a bank since. You could do with the ${d.it}. You could do with the banks.`] },
   'did-fetch': { say: [(d) => `You went in after it, in your clothes. You have the ${d.it}. The otter has gone, and so has anybody else who had come here for some quiet.`] },
-  'odd-storm': { say: [() => 'There is a storm standing out at sea with its hands in its pockets, making up its mind.'] },
+  'odd-storm': { stays: (s) => s.choice === 'storm', say: [() => 'There is a storm standing out at sea with its hands in its pockets, making up its mind.'] },
   'did-indoors': { say: [() => 'You heard it from indoors. It went over everything that stuck out, and made it more like everything that did not.'] },
   'did-wall': { say: [() => 'You built a wall right across, out of whatever there was. The storm came up to it, read it from end to end, and left. You are out of sand.'] },
 
@@ -239,7 +240,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
     () => 'Your habit has dug straight through the line on the sand, and moved on, whistling. You will have to begin that one again.',
     () => 'There was half an answer on the sand. Then something tidy came by with a spade.',
   ] },
-  'sign-1': { say: [() => 'The ebb has run off the sand and left a line in it. Water does that. It does not usually do corners. It leans towards the sea, as if it wanted something from it, and it is not quite deep enough to be sure. It could be helped. It could also be told no.'] },
+  'sign-1': { stays: (s) => s.drawn, say: [() => 'The ebb has run off the sand and left a line in it. Water does that. It does not usually do corners. It leans towards the sea, as if it wanted something from it, and it is not quite deep enough to be sure. It could be helped. It could also be told no.'] },
   'along-1': { say: [() => 'You went along it, and it got deeper, and out there the sea sat up. It will be coming in further than it has any reason to. So that is what that one means.'] },
   'across-1': { say: [() => 'You covered it up. Out there the sea stopped where it was, with one foot in the air. It will not be coming in this time. So that is what that one means.'] },
   'sign-2': { say: [() => 'There is a second one, in the space beside it. You have seen it before, scratched into the bottom of a jar. This one leans towards the hills.'] },

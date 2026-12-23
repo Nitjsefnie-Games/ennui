@@ -11,6 +11,8 @@ export interface Touched {
   for?: number;
   /** What the last absence had promised of it, tried on that before it was done. None where nobody had, or not of all that was done to it. */
   said?: Said | null;
+  /** Which change of that evening it was that was done to it last, counted from 1. Unknown in a save from before anybody counted. */
+  no?: number;
 }
 /** How much better or worse a night goes for a change, of 1000, and for what most of all. */
 export interface Said {
@@ -58,7 +60,8 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
   const mover = before.find((x) => x.id === moved);
   if (mover && both(before, now) !== both(after, old)) all[mover.id] = { next: nextOf(mover.id), ...(all[mover.id] ?? had(mover)) };
   if (come.length === 1 && gone.length === 1) all[come[0]!] = { ...all[come[0]!], for: gone[0]! };
-  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) all[id] = { ...x, said: evening[id] ? sum(evening[id].said, said) : said ?? null };
+  const no = 1 + Math.max(0, ...Object.values(evening).map((x) => x.no ?? 0));
+  for (const [id, x] of Object.entries(all)) if (x !== evening[id]) all[id] = { ...x, no, said: evening[id] ? sum(evening[id].said, said) : said ?? null };
   return all;
 }
 
@@ -104,6 +107,12 @@ export function changed(habits: readonly Habit[], evening: Evening): { id: numbe
     if (!x?.on) return [{ id, how: x ? 'rest' : 'forgotten' }];
     return [{ id, how: !was ? 'new' : !was.on ? 'woken' : livedWith([x]) === livedWith([{ ...x, ...was }]) ? 'moved' : 'rewritten' }];
   });
+}
+
+/** Which of these habits was changed last. Where nobody has counted, when they were written says it of those that were. */
+export function latest(habits: readonly Habit[], evening: Evening, ids: readonly number[]): number | undefined {
+  const at = (id: number): readonly [no: number, made: number] => [evening[id]?.no ?? 0, habits.find((x) => x.id === id)?.made ?? -1];
+  return ids.reduce<number | undefined>((a, b) => { const [x, y] = [a === undefined ? [-1, -1] as const : at(a), at(b)]; return y[0] > x[0] || (y[0] === x[0] && y[1] >= x[1]) ? b : a; }, undefined);
 }
 
 /** An absence that is as long as this can be a night, but for whoever has just slept for hours. */
