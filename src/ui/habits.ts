@@ -8,7 +8,7 @@ import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, handsIn, sayAnew, sayHand, sayWhenDid, sayInShort, sayOthers, skyline, theFew, type Thing } from './many.ts';
+import { allWeighed, byOccasion, handsIn, latestOf, sayAnew, sayHand, sayInShort, sayWhenDid, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -354,7 +354,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const hands = h('div', { class: 'by-place' });
   const book = weighAll(game, session, () => (thing ? hands : gone).isConnected, (now, x) => {
     // Who did something to it is known once the absence has been lived again.
-    if (thing && !x) tellHands(thing);
+    if (thing && (!x || allWeighed(now))) tellHands(thing);
     for (const y of x ? [x] : now.habits) weighed(now, y);
     if (x && rows.has(x.id)) akin(x.id, now);
     if (!thing) tellGone(now);
@@ -418,26 +418,31 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     akin(habit.id, book);
     return row;
   };
-  /** Whoever has a hand in a thing, by what they wait for, with whose word is the last. */
+  /** Whoever has a hand in a thing, by what they wait for, with whose word is the last. Of many a few are seen at once. */
   function tellHands(of: Thing) {
-    if ([...rows.values()].some(({ row }) => row.open)) return;
+    if ([...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement))) return;
     const all = handsIn(game, session, of);
-    const latest = all.reduce<(typeof all)[number] | undefined>((a, b) => (b.did && b.did.at >= (a?.did?.at ?? 0) ? b : a), undefined);
-    const lots = all.filter(({ x }, i) => all.findIndex((y) => waitsLike(x, y.x)) === i).map(({ x }) => all.filter((y) => waitsLike(x, y.x)));
+    const [latest, few] = [latestOf(all), theHands(all, allWeighed(book) ? book : undefined)];
+    const word = ({ x }: Hand) => {
+      const asked = life.habits.filter((y) => y.on && waitsLike(x, y));
+      if (asked.length < 2 || turnOf(life, x) || all.findLast((y) => y.x.on && waitsLike(x, y.x))?.x !== x) return '';
+      const after = asked.length - 1 - asked.indexOf(x);
+      return after === 0 ? 'It has the last word.' : `${after} more ${after === 1 ? 'is' : 'are'} asked after it, about something else.`;
+    };
+    const lots = (those: readonly Hand[]) => those.flatMap((y, i) => {
+      const row = rowOf(y.x);
+      row.classList.add('same-occasion');
+      row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), h('small', { class: 'last-word' }, word(y)));
+      return [i === 0 || !waitsLike(y.x, those[i - 1]!.x) ? h('h4', {}, sayWhen(game, y.x.when, life)) : '', row];
+    });
+    /** Those who wait for the same stand together, in the order of the first of them. */
+    const sorted = (those: readonly Hand[]) => those.flatMap((y, i) => (those.findIndex((z) => waitsLike(y.x, z.x)) === i ? those.filter((z) => waitsLike(y.x, z.x)) : []));
+    const others = all.filter((y) => !few.includes(y));
+    const rest = others.length > 0 && h('details', { class: 'by-place', open: !!hands.querySelector('details.by-place[open]') }, h('summary', {}, `${others.length} more had a hand in it`), ...lots(sorted(others)));
     hands.replaceChildren(
-      h('p', {}, ...(latest ? [`The last to do anything, ${sayWhenDid(session, latest.did!)}${latest.x.made > latest.did!.at ? ' and as it was written then' : ''}, was `, h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)] : [session.night() ? 'None of them did anything here while you were gone.' : 'None of them has done anything here yet.'])),
-      ...lots.flatMap((lot) => {
-        const asked = life.habits.filter((x) => x.on && waitsLike(x, lot[0]!.x));
-        const last = lot.findLast(({ x }) => x.on);
-        const after = last ? asked.length - 1 - asked.indexOf(last.x) : 0;
-        const word = asked.length < 2 || !last || turnOf(life, last.x) ? '' : after === 0 ? 'It has the last word.' : `${after} more ${after === 1 ? 'is' : 'are'} asked after it, about something else.`;
-        return [h('h4', {}, sayWhen(game, lot[0]!.x.when, life)), ...lot.map((y) => {
-          const row = rowOf(y.x);
-          row.classList.add('same-occasion');
-          row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), y === last && word ? h('small', { class: 'last-word' }, word) : '');
-          return row;
-        })];
-      }));
+      h('p', {}, ...(latest ? [`The last to do anything, ${sayWhenDid(session, latest.did!)}${latest.x.made > latest.did!.at ? ' and as it was written then' : ''}, was `, h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)]
+        : [session.night() ? 'None of them did anything here while you were gone.' : 'None of them has done anything here yet.'])),
+      ...lots(sorted(few)), rest || '');
     if (book) for (const { x } of all) weighed(book, x);
   }
   if (thing) {
