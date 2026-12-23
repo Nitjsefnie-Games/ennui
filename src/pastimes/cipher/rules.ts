@@ -1079,8 +1079,8 @@ function afterThat(s: Cipher): string {
   const c = sentence?.when ? undefined : sentence?.all[1];
   return !sentence ? 'unread' : !c ? 'none' : c.d === '' ? 'name' : c.not ? `!${c.d}` : c.d;
 }
-/** A line of the wall that is kept, by the name under which it can be let be. */
-const lineOff = (s: Cipher, n = ''): Line | undefined => (n[0] === 'w' && s.lines.includes(Number(n.slice(1))) && s.wall[Number(n.slice(1))]?.says ? s.wall[Number(n.slice(1))] : undefined);
+/** A line of the wall that somebody had cut and has read, by its place. */
+const keptLine = (s: Cipher, at = ''): Line | undefined => (s.lines.includes(Number(at)) && at !== '' && s.wall[Number(at)]?.says ? s.wall[Number(at)] : undefined);
 const readable = (s: Cipher) => s.bed !== null && lit(s.yard);
 /** Why nothing can be done with the stone, or `otherwise`. */
 const unread = (s: Cipher, ctx: Ctx, otherwise: string): string => (!s.bed ? 'no stone lay there' : kept(s, ctx) ? (s.bed.yours ? 'that stone had been cut for you' : 'there was something new on the stone, and it was kept for you') : !lit(s.yard) ? 'it was too dark to read' : otherwise);
@@ -1361,18 +1361,24 @@ export const cipher: Pastime<Cipher> = {
     },
     off: {
       say: 'take {nail} off its nail', light: true, chore: 'taking orders down', called: ({ nail: n }) => `Take the ${n === '@new' ? 'newest' : 'oldest'} order down`,
-      slots: [{ name: 'nail', options: (s, forHabit) => (forHabit ? [option('@old', 'the oldest order'), option('@new', 'the newest order')] : [...s.nails.map((n) => option(String(n.id), 'this order')), ...s.lines.filter((i) => s.wall[i]!.says).map((i) => option(`w${i}`, 'this line'))]) }],
-      can: (s, { nail: n }) => (n?.startsWith('@') ? s.nails.length > 0 : s.nails.some((x) => String(x.id) === n) || !!lineOff(s, n)),
+      slots: [{ name: 'nail', options: (s, forHabit) => (forHabit ? [option('@old', 'the oldest order'), option('@new', 'the newest order')] : s.nails.map((n) => option(String(n.id), 'this order'))) }],
+      can: (s, { nail: n }) => (n?.startsWith('@') ? s.nails.length > 0 : s.nails.some((x) => String(x.id) === n)),
       because: () => 'nothing hung on a nail',
       act(s, { nail: n }) {
-        const line = lineOff(s, n);
-        if (line) {
-          if (line.off) delete line.off;
-          else line.off = true;
-          return true;
-        }
         const down = n === '@old' ? s.nails[0] : n === '@new' ? s.nails.at(-1) : s.nails.find((x) => String(x.id) === n);
         s.nails = s.nails.filter((x) => x !== down);
+        return true;
+      },
+    },
+    heed: {
+      say: 'let {line} be, or have it kept again', light: true, chore: 'seeing to the lines on the wall', called: () => 'Let a line on the wall be, or have it kept',
+      slots: [{ name: 'line', options: (s) => s.lines.filter((i) => s.wall[i]!.says).map((i) => option(String(i), `“${sayReading(s, s.wall[i]!.row).replace(/\.$/, '')}”`)) }],
+      can: (s, { line }) => keptLine(s, line) !== undefined,
+      because: () => 'nobody had had such a line cut, or it had not been read yet',
+      act(s, { line }) {
+        const it = keptLine(s, line)!;
+        if (it.off) delete it.off;
+        else it.off = true;
         return true;
       },
     },

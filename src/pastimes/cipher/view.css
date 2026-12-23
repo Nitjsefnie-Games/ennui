@@ -152,6 +152,7 @@
 [data-pastime='cipher'] .slab .line .sign { width: 46px; min-height: 52px; }
 [data-pastime='cipher'] .slab .line .sign .glyph { width: 29px; height: 29px; }
 [data-pastime='cipher'] .slab .line .read { text-align: center; }
+[data-pastime='cipher'] .slab .line > .chip { display: block; margin: 2px auto; }
 [data-pastime='cipher'] .slab .line.given { background: rgb(215 154 43 / 0.16); }
 
 /* The place below the last line: what is cut is dark, what is only drawn is chalk. */

@@ -182,7 +182,8 @@ export const cipherView: View = {
         row = [];
         redraw();
       };
-      const last = s.book.find((e) => e.by === 'you');
+      // What has come of two signs that went down is somebody else’s doing, and the answer all the same.
+      const last = s.book.find((e) => e.by === 'you' || (e.by === 'stone' && e.row.some((x) => x.includes('+'))));
       const { wish, been } = s.below;
       const no = row.length === 0 ? 'Nothing is laid out yet that could be said.' : isWornOut(s, host.life().now) ? 'The chisel lies on the floor down there. Whoever carves would like not to be asked for anything, for a while.' : undefined;
       const ask = () => {
@@ -261,7 +262,7 @@ export const cipherView: View = {
       ? h('div', { class: `line${s.lines.includes(i) ? ' given' : ''}${lineRead(s, l) ? ' whole' : ''}` }, h('div', { class: 'signs' }, ...l.row.map((x, k) => signButton(s, x, `wall-${i}-${k}`,
         () => open(x), 'Write under it.'))),
       s.lines.includes(i) && h('p', { class: 'read' }, sayReading(s, l.row), l.name !== '' && h('small', {}, l.cut ? ` You called it “${l.name}”, and had it cut.${l.says ? l.off ? ' Nobody keeps it at present.' : ' It is kept.' : ''}` : ` You called it “${l.name}”.`)),
-      s.lines.includes(i) && !!l.says && h('button', { class: 'chip', 'data-at': `keep-${i}`, 'aria-pressed': String(!l.off), 'aria-label': `${l.off ? 'Have it kept' : 'Let it be'}: ${sayReading(s, l.row)}`, onclick: () => host.deed('off', { nail: `w${i}` }) }, l.off ? 'Have it kept' : 'Let it be'))
+      s.lines.includes(i) && !!l.says && h('button', { class: 'chip', 'data-at': `keep-${i}`, 'aria-pressed': String(!l.off), 'aria-label': `${l.off ? 'Have it kept' : 'Let it be'}: ${sayReading(s, l.row)}`, onclick: () => host.deed('heed', { line: String(i) }) }, l.off ? 'Have it kept' : 'Let it be'))
       : s.lines.length === i && h('p', { class: 'note' }, 'Below this the wall is smooth, by this light.'))),
     !!s.coined.line && h('div', { class: 'line given own' }, h('div', { class: 'signs' }, ...s.coined.line.row.map((x, k) => signButton(s, x, `theirs-${k}`, () => open(x), 'Look at it.'))),
       h('p', { class: 'read' }, h('small', {}, `By ${sayIt(s.coined.name as Word)}: `), sayReading(s, s.coined.line.row))),
