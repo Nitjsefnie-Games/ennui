@@ -289,14 +289,14 @@ export const understudyView: View = {
       if (full && !out) out = String(tonight.n);
       const told = lay(list, (x) => own && (x.habits ?? x.wall).find((c) => c.id === own.id), READ.find((k) => armed.split('.')[1] === k), false,
         (x) => full && x.id !== 'tried' && h('button', { class: 'cross', 'aria-pressed': String(out === x.id), 'aria-label': `Let ${x.name.toLowerCase()} go`, onclick: () => { out = x.id; again(); } }, out === x.id ? 'goes' : 'stays'));
-      now.textContent = told || (own ? 'What each evening says to a card of that kind.' : full ? `Your own book has room for ${PAGES}. One of these goes.` : 'You keep evenings, too. Whatever is on your wall has to do on each of them.');
+      now.textContent = told || (own ? 'What there is on each evening for a card of that kind to say no to.' : full ? `Your own book has room for ${PAGES}. One of these goes.` : 'You keep evenings, too. Whatever is on your wall has to do on each of them.');
       const card = t.end === 'idle' ? '' : cardSaid(t.id, t.key, mine, tonight);
-      said.replaceChildren(h('p', {}, h('b', {}, t.end === 'past' ? `They got one past you: ${card}. Dark for ${minutes(t.dark * STEP)}.` : t.end === 'held' ? `They tried ${card}. ${ago(s, t.by!)} showed it up.` : 'They had nothing for tonight.')),
+      said.replaceChildren(h('p', {}, h('b', {}, t.end === 'past' ? `They got one past you: ${card}. Dark for ${minutes(t.dark * STEP)}.` : t.end === 'held' ? `They tried ${card}. ${t.only ? `Only ${ago(s, t.by!).toLowerCase()}` : ago(s, t.by!)} showed it up.` : 'They had nothing for tonight.')),
         ...(t.end === 'past' ? [h('p', {}, t.by ? `${ago(s, t.by)} would have shown it up. You had let it go.` : 'No evening that you have seen would have shown it up, before this one.')] : []));
-      wall.replaceChildren(h('p', { class: 'arms' }, 'What they have learnt from you:'), ...s.learnt.map((k) => {
-        const c = mine.find((x) => x.when.key === k.split(/[.>-]/)[0]);
-        return button(`${c ? beside.say(c.when) : k}: ${kindSaid(k)} …`, () => { armed = armed === k ? '' : k; again(); }, { 'aria-pressed': String(armed === k) });
-      }));
+      const kinds = s.learnt.map((k) => ({ k, c: mine.find((x) => x.when.key === k.split(/[.>-]/)[0]) }));
+      wall.replaceChildren(h('select', { 'aria-label': 'What they have learnt from you', onchange: (ev: Event) => { armed = (ev.target as HTMLSelectElement).value; again(); } },
+        h('option', { value: '', selected: armed === '' }, 'What they have learnt from you …'),
+        ...kinds.map(({ k, c }) => h('option', { value: k, selected: armed === k }, `${c ? beside.say(c.dos[0]!) : k}, ${kindSaid(k)} …`))));
       leave.hidden = true;
       go.disabled = false;
       go.textContent = !full ? 'Keep this evening' : out === String(tonight.n) ? 'Let tonight go' : `Keep tonight, let ${ago(s, book.find((e) => String(e.n) === out)!).toLowerCase()} go`;

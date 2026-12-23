@@ -140,21 +140,27 @@ export interface Try {
   dark: number;
   /** The evening in the book that refused it, or one that was let go and would have. */
   by: Evening | null;
+  /** No other in the book did. */
+  only?: boolean;
 }
 
-/** They try whatever has fooled them, and the player's book has to refuse all of it. */
+/** They try whatever has fooled them, and the player's book has to refuse all of it. What came nearest to it is what is heard of. */
 export function theirs(beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[], known: readonly string[], gone: readonly Evening[]): Try {
   const was = live(beside, tonight, wall);
-  const refuses = (e: Evening, next: Card[]) => !holds(live(beside, e, wall), glance(beside, e, wall, next));
+  const before = book.map((e) => live(beside, e, wall));
   let best: Try = { end: 'idle', id: 0, key: '', dark: 0, by: null };
+  let least = Infinity;
   for (const h of wall) for (const w of waysOf(beside, tonight, wall, h)) {
     if (!known.includes(w.kind)) continue;
     const next = withWay(wall, h.id, w.draft);
     const dark = darkFor(was, glance(beside, tonight, wall, next));
-    if (dark < DARK || (best.end === 'past' && dark <= best.dark)) continue;
-    const by = book.find((e) => refuses(e, next)) ?? null;
-    if (!by) best = { end: 'past', id: h.id, key: w.key, dark, by: gone.findLast((e) => refuses(e, next)) ?? null };
-    else if (best.end !== 'past' && dark > best.dark) best = { end: 'held', id: h.id, key: w.key, dark, by };
+    if (dark < DARK) continue;
+    const by = book.filter((e, i) => !holds(before[i]!, glance(beside, e, wall, next)));
+    if (by.length > least || (by.length === least && dark <= best.dark)) continue;
+    least = by.length;
+    best = { end: by.length > 0 ? 'held' : 'past', id: h.id, key: w.key, dark, by: by[0] ?? null };
+    if (!best.by) best.by = gone.findLast((e) => !holds(live(beside, e, wall), glance(beside, e, wall, next))) ?? null;
+    best.only = by.length === 1;
   }
   return best;
 }
