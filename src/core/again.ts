@@ -36,6 +36,18 @@ export interface Night {
 }
 
 /**
+ * These habits as they would have stood when it began. One that was there as it is now has nothing behind it but what it had then, and
+ * one that has been written since is taken to have been written at that moment.
+ */
+function setBack(left: Life, habits: readonly Habit[]): Habit[] {
+  const cards = ({ when, ifs, dos }: Habit) => JSON.stringify([when, ifs, dos]);
+  return habits.map((h) => {
+    const was = left.habits.find((x) => x === h || (x.id === h.id && cards(x) === cards(h))) ?? fresh(h, h.id, left.now);
+    return { ...h, made: was.made, wear: was.wear, heard: was.heard, done: was.done, calls: was.calls };
+  });
+}
+
+/**
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
  * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
  * what is told, and why a card did no good. `doings` are done or sent on the way, in a night that is not one of the player's.
@@ -61,7 +73,9 @@ export function* again(
   };
   const stops = Array.from({ length: LOOKS }, (_, i) => left.now + Math.floor(((to - left.now) * (i + 1)) / LOOKS));
   let look = 1;
-  for (const life of game.along({ ...left, habits: [...habits] }, stops, witness, doings)) {
+  // Whoever comes into being on the way is nobody who was written since.
+  const nextHabit = habits.reduce((n, h) => Math.max(n, h.id + 1), left.nextHabit);
+  for (const life of game.along({ ...left, habits: setBack(left, habits), nextHabit }, stops, witness, doings)) {
     for (const [id, place] of Object.entries(life.pastimes)) {
       const well = game.pastimes.get(id)?.fares?.read(place.s);
       // One that opened on the way fared like nothing until then.
