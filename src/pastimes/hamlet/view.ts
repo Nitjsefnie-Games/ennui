@@ -566,13 +566,17 @@ export const hamletView: View = {
       if (refused) host.hinder(refused);
       update(host.life());
     };
+    /** Whoever goes by keys stays at the stone that they have chosen. */
+    const toStone = () => who.querySelector<HTMLElement>('.graves [aria-pressed="true"]')?.focus({ preventScroll: true });
     /** What they would read there, or do, for whoever is in hand, with a stone for each thing that is forgotten. */
     const stones = (s: Hamlet, me: Person | undefined): HTMLElement => {
       const now = me?.at === 'hill' ? stoneOf(s, me) : (stone ?? stoneOf(s, me));
       return h('div', { class: 'graves', role: 'group', 'aria-label': 'What is on the stones' }, ...FINDINGS.map((f) => f.craft).filter((c) => s.lost.includes(c)).map((c) => h('button', { 'aria-pressed': String(c === now), 'aria-label': `Read ${CRAFT_SAY[c]}`, onclick: () => {
+        if (c === now && (me?.at === 'hill' ? me.meant : stone)) return host.hinder('That is the stone that is read.');
         if (me?.at === 'hill') host.deed('put', { who: `p${me.id}`, to: `hill.${c}` });
         else stone = c;
         update(host.life());
+        toStone();
       } }, STONE[c])));
     };
     /** Whether they would go there. */
@@ -749,7 +753,7 @@ export const hamletView: View = {
         if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} ${rest}`), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
-        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => ask('hill') }, `Would read, on the Hill, ${CRAFT_SAY[would]}.`) : ''));
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `Would read, on the Hill, ${CRAFT_SAY[would]}.`) : ''));
         who.scrollTop = 0;
         fitWho();
       }

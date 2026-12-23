@@ -5,6 +5,9 @@ import { either, from, has, is, once, when } from './tongue.ts';
 /** At the beginning of a sentence. */
 const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
 
+/** “An Agnes”. */
+const an = (name: string | number | undefined): string => `${/^[AEIOU]/.test(String(name)) ? 'an' : 'a'} ${name}`;
+
 /** What the narrator makes of the village. `WAS` is what somebody was like. */
 export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, TaleSpec<Hamlet>> => ({
   boots: { say: [() => 'Boots have gone through the village, five abreast and in step, without asking the way. Everybody stood in their doors. Afterwards they swept the street, and then swept it again.'] },
@@ -70,9 +73,9 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `One more: ${d.who}. ${d.b} says it has ${d.a}’s ears. ${d.a} says nothing.`,
     (d) => `${d.a} went home with a stomach ache and came back with ${d.who}.`,
     (d) => `${d.who} was there in the morning. ${d.b} is telling everybody how it was. ${d.a} knows how it was.`,
-    (d) => `There is ${/^[AEIOU]/.test(String(d.who)) ? 'an' : 'a'} ${d.who} now. ${d.a} has slept since, and ${d.b} has not.`,
+    (d) => `There is ${an(d.who)} now. ${d.a} has slept since, and ${d.b} has not.`,
     once(has('first', (d) => `There were not this many of them last night. The new one is ${d.who}, and belongs to ${d.a} and ${d.b}, who are both pretending that they had known.`)),
-    has('stone', (d) => `${d.who} is born. There is a ${d.who} on the Hill already. They say that it will not be confusing.`),
+    has('stone', (d) => `${d.who} is born. There is ${an(d.who)} on the Hill already. They say that it will not be confusing.`),
     has('more', (d) => `${d.a} and ${d.b} have another one, ${d.who}. They have stopped saying that it is the last.`),
     has('winter', (d) => `${d.who} was born in the snow, and has been told that it is not always like this.`),
     either('counts', (x, _, d) => `${x} has counted ${d.who}’s fingers, and then everybody’s, to be sure.`),
@@ -159,7 +162,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   ] },
   'asked-kin': { many: 'children asking after their parents', say: [
     (d) => `Everyone says that ${d.who} has ${d.of}’s ears. ${d.who} would like to know about the rest.`,
-    (d) => `${d.who} wants to know what ${d.of} did all day, before there was a ${d.who}.`,
+    (d) => `${d.who} wants to know what ${d.of} did all day, before there was ${an(d.who)}.`,
     (d) => `${d.who} does something with their left hand, and everybody looked at each other. ${d.who} wants to know what ${d.of} used to do with theirs.`,
     has('child', (d) => `They have put ${d.who} into ${d.of}’s coat. It nearly fits. ${d.who} would like to know who it was that it did fit.`),
     has('older', (d) => `${d.who} is older now than ${d.of} ever got to be, and would like to know what ${d.of} would have said to that.`),
