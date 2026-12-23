@@ -2382,7 +2382,7 @@ export const hamlet: Pastime<Hamlet> = {
         const stone = parted(args.to ?? '')[1];
         if (ctx.habit === 0) s.hand = ctx.now;
         if (stone && p.at === to) {
-          Object.assign(p, { stone, meant: true, lesson: p.stone === stone ? p.lesson : 0, ...(ctx.habit === 0 && { kept: true, held: s.day + HELD }) });
+          Object.assign(p, { stone, meant: true, lesson: p.stone === stone && !learning(s, p) ? p.lesson : 0, ...(ctx.habit === 0 && { kept: true, held: s.day + HELD }) });
           return true;
         }
         if (rooted(p)) {

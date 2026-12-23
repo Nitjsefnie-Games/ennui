@@ -1207,6 +1207,10 @@ test('the goat reads nothing, whoever is told to read what they read already goe
   const { stone, lesson } = one(now, a.id);
   expect(lesson).toBeGreaterThan(1);
   expect(one(put(now, a.id, `hill.${stone}`), a.id)).toMatchObject({ stone, meant: true, lesson });
+  // What they have learnt from somebody beside them is not read off a stone.
+  const taught = structuredClone(now);
+  Object.assign(one(taught, b.id), { at: 'hill', knows: FINDINGS.find((f) => f.craft === 'graves')!.bit });
+  expect(one(put(taught, a.id, `hill.${stone}`), a.id)).toMatchObject({ stone, meant: true, lesson: 0 });
   // Somebody dies beside them who was the last to know something.
   const read = put(now, a.id, `hill.${stone}`);
   Object.assign(one(read, b.id), { at: 'hill', knows: FINDINGS.find((f) => f.craft === 'graves')!.bit, till: village(read).day + 1 });
