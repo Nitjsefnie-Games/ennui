@@ -45,6 +45,29 @@ export class Met {
   }
 }
 
+/** So many words from the beginning of it, as something that goes on. A name that is left in the middle still ends as one. */
+function begun(words: readonly string[], n: number): string {
+  const said = words.slice(0, n).join(' ').replace(/[\s,;:.“]+$/, '');
+  return `${said}…${'”'.repeat(Math.max(0, said.split('“').length - said.split('”').length))}`;
+}
+/** As many whole words of a text as fit, or nothing where not even the first one does. */
+function cut(text: string, fits: (text: string) => boolean): string {
+  if (fits(text)) return text;
+  const words = text.split(' ');
+  let [some, tooMany] = [0, words.length];
+  while (tooMany - some > 1) {
+    const n = (some + tooMany) >> 1;
+    if (fits(begun(words, n))) some = n;
+    else tooMany = n;
+  }
+  return some > 0 ? begun(words, some) : '';
+}
+/** What there is room for of an offer. What it is comes before what comes of it, and no word is ever cut through. */
+export function fitted({ say, note }: Pick<Offer, 'say' | 'note'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
+  if (fits(say, '')) return { say, note: cut(note, (some) => fits(say, some)) };
+  return { say: cut(say, (some) => fits(some, '')) || begun(say.split(' '), 1), note: '' };
+}
+
 /** One row of the same height whatever is on offer: the newest, and a way to all the others. */
 export class Offers {
   readonly #newest = h('button', { class: 'newest', onclick: () => this.#press() });
@@ -55,6 +78,7 @@ export class Offers {
   readonly #close: () => void;
   readonly #elsewhere: () => void;
   readonly #met = new Met();
+  readonly #room = new ResizeObserver(() => this.#fit());
   #all: Offer[] = [];
   #drawn = '';
   #changed = 0;
@@ -65,6 +89,13 @@ export class Offers {
     this.#open = open;
     this.#close = close;
     this.#elsewhere = elsewhere;
+    this.#room.observe(this.el);
+  }
+
+  /** Has something else in the same row, before what is offered. */
+  beside(el: HTMLElement): void {
+    this.el.prepend(el);
+    this.#room.observe(el);
   }
 
   /** `all` has what is likely to be newest last. With `heard` false nobody would hear of them now, and they are told of later. */
@@ -73,7 +104,7 @@ export class Offers {
     this.#all = this.#met.sort(all, shown, now);
     if (heard) this.#tell();
     const [first] = this.#all;
-    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd]);
+    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd, shown]);
     if (print === this.#drawn) return;
     const [was, , , n] = JSON.parse(this.#drawn || '[]') as [string?, string?, string?, number?];
     this.#drawn = print;
@@ -82,7 +113,7 @@ export class Offers {
     this.#newest.className = `newest ${first?.odd ?? ''}`.trim();
     this.#more.hidden = all.length < 2;
     this.#more.textContent = `${all.length - 1} more`;
-    if (first) this.#newest.replaceChildren(...said(first));
+    this.#fit();
     if (focus?.hidden) {
       if (first) this.#newest.focus();
       else this.#elsewhere();
@@ -91,6 +122,20 @@ export class Offers {
     if (first?.key !== was || Math.min(all.length, 2) !== Math.min(n ?? 0, 2)) this.#changed = now;
     if (first?.key === was) return;
     if (first && !reduced()) this.#newest.animate([{ opacity: 0, translate: '0 6px' }, {}], 600);
+  }
+
+  /** The button is as high as its row. In the list of all of them, and to whoever hears it, everything is said in full. */
+  #fit(): void {
+    const [first] = this.#all;
+    if (!first) return;
+    const el = this.#newest;
+    const some = fitted(first, (say, note) => {
+      el.replaceChildren(...said({ say, note }));
+      return el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth;
+    });
+    el.replaceChildren(...said(some));
+    if (some.say === first.say && some.note === first.note) el.removeAttribute('aria-label');
+    else el.setAttribute('aria-label', quoted(`${first.say}, ${first.note}`));
   }
 
   /** A finger that was on its way to something else gets to see them all, and has done nothing yet. */
@@ -119,4 +164,4 @@ export class Offers {
   }
 }
 
-const said = (o: Offer) => [h('span', {}, o.say), h('small', {}, o.note)];
+const said = ({ say, note }: Pick<Offer, 'say' | 'note'>) => [h('span', {}, say), ...(note ? [h('small', {}, note)] : [])];

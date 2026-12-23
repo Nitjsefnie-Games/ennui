@@ -1,5 +1,12 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { Met } from '../src/ui/offers.ts';
+import { read } from '../src/core/save.ts';
+import { createGame } from '../src/core/game.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { fitted, Met } from '../src/ui/offers.ts';
+import { nameIn } from '../src/ui/words.ts';
 
 const [thanks, digging, heaping, wick] = [{ key: 'thanks', p: '' }, { key: 'dig', p: 'tide' }, { key: 'heap', p: 'tide' }, { key: 'trim', p: 'ember' }];
 const MINUTE = 60_000;
@@ -24,4 +31,40 @@ test('an offer is heard of once, and again only after it has been gone for a whi
   expect(heard([digging], 'tide', 11 * MINUTE)).toEqual([]);
   expect(heard([digging], 'tide', 13 * MINUTE)).toEqual([]);
   expect(heard([digging, thanks], 'tide', 13 * MINUTE)).toEqual([thanks]);
+});
+
+/** How many lines a text takes where so many letters stand side by side. */
+const lines = (text: string, wide: number) => text.split(' ').reduce(([n, at], word) => (at + word.length > wide ? [n + 1, word.length + 1] : [n, at + word.length + 1]) as [number, number], [1, 0] as [number, number])[0];
+/** Three lines are all there is, as on a phone. */
+const room = (wide: number) => (say: string, note: string) => lines(say, wide) + (note ? lines(note, wide) : 0) <= 3;
+
+test('of an offer everything is said that there is room for, and no word is ever cut through, whatever name a habit has', () => {
+  const game = createGame(pastimes, twists, rooms);
+  const saves = new URL('./saves/', import.meta.url);
+  const names = readdirSync(saves).flatMap((f) => { const { life } = read(readFileSync(new URL(f, saves), 'utf8'), game.pastimes); return life.habits.map((x) => nameIn(game, life, x)); });
+  expect(Math.max(...names.map((x) => x.length))).toBeGreaterThan(60);
+  for (const name of names) for (const wide of [16, 34, 60]) {
+    const offers = [{ say: `See what is in the way of “${name}”`, note: 'called 40 times, and it has never done anything' }, { say: 'Leave telling people where to stand to habit', note: `for 3 ennui: “${name}”` }];
+    for (const o of offers) {
+      const some = fitted(o, room(wide));
+      expect(room(wide)(some.say, some.note)).toBe(true);
+      for (const [all, part] of [[o.say, some.say], [o.note, some.note]] as const) {
+        if (part === all || part === '') continue;
+        const [, kept] = /^(.*)…”*$/.exec(part)!;
+        expect(all.startsWith(kept!)).toBe(true);
+        expect(all.slice(kept!.length)).toMatch(/^[\s,;:.“]/);
+        expect(part.split('“').length).toBe(part.split('”').length);
+      }
+      // What comes of it is no use to whoever has not read what it is.
+      if (some.say !== o.say) expect(some.note).toBe('');
+      if (room(wide)(o.say, o.note)) expect(some).toEqual(o);
+    }
+  }
+});
+
+test('what is left out of an offer is as little as can be, and a name that is cut short still ends', () => {
+  const o = { say: 'Leave digging to habit', note: 'for 3 ennui: “Dig, when the tide is out and nobody looks”' };
+  expect(fitted(o, room(24))).toEqual({ say: o.say, note: 'for 3 ennui: “Dig, when the tide is out and…”' });
+  expect(fitted(o, (_, note) => note.length < 14)).toEqual({ say: o.say, note: 'for 3 ennui…' });
+  expect(fitted(o, (say, note) => note === '' && say.length < 16)).toEqual({ say: 'Leave digging…', note: '' });
 });

@@ -86,7 +86,7 @@ const mine = new Mine({
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
-offers.el.prepend(mine.el);
+offers.beside(mine.el);
 
 let shown = '';
 let instance: Instance | undefined;
