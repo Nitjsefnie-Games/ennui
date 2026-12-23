@@ -51,7 +51,7 @@ const lookout: Pastime<Lookout> = {
     return 1;
   },
   signals: {}, senses: {}, deeds: {}, tales: {},
-  fares: { read: () => 500, by: 'nothing', say: () => 'Nothing to say.' },
+  fares: { parts: () => [{ key: 'half', n: 500 }], words: { half: ['more', 'less'] }, by: 'nothing', say: () => 'Nothing to say.' },
 };
 
 const words = ['draught', 'smoke', 'low', 'dark'] as const;

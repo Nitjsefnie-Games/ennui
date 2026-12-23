@@ -67,16 +67,20 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     expect(inputs.reduce((l, input) => game.step(l, input), game.begin(3))).toEqual(life);
   });
 
-  test('how it fares is a whole number from 0 to 1000, and has words', () => {
+  test('how it fares is a whole number from 0 to 1000, made of parts, and has words', () => {
     if (!spec.fares) return;
+    const { fares } = spec;
     for (const seed of [5, 6]) {
       let { life } = fidget(seed, 200);
       for (let i = 0; i < 40; i++) {
         life = game.step(life, { do: 'pass', to: life.now + 900 });
-        const well = spec.fares.read(life.pastimes[spec.id]!.s);
-        expect(Number.isInteger(well) && well >= 0 && well <= 1000, String(well)).toBe(true);
-        expect(spec.fares.say(well)).toBeTruthy();
-        expect(spec.fares.by).toMatch(/^[a-z].*[a-z]$/);
+        const parts = fares.parts(life.pastimes[spec.id]!.s);
+        const well = parts.reduce((sum, { n }) => sum + n, 0);
+        expect(parts.every(({ n }) => Number.isInteger(n)) && well >= 0 && well <= 1000, JSON.stringify(parts)).toBe(true);
+        // At any moment there are the same parts, each of them once, and both sides of each can be said, but for a limit.
+        expect(parts.flatMap(({ key }) => key ?? []).sort()).toEqual(Object.keys(fares.words).sort());
+        for (const said of [fares.by, ...Object.values(fares.words).flat()]) expect(said).toMatch(/^[a-z].*[a-z]$/);
+        expect(fares.say(well)).toBeTruthy();
       }
     }
   });

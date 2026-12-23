@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Memory as Keepsake, Option, Pastime, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Memory as Keepsake, Option, Part, Pastime, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -341,16 +341,22 @@ const inUse = (s: Hamlet, at: Place, all: number): boolean =>
  * How well a village does, going by what there is to see of it: who is there, and up, and standing somewhere; for how many of them there is grain
  * and wood for a winter, so that fewer mouths never make more of it; where somebody does what the place is for; and what they know.
  */
-function well(s: Hamlet): number {
+function parts(s: Hamlet): Part[] {
   const all = known(s);
   const n = s.people.length;
   let up = 0;
   for (const p of s.people) if (p.at !== '' && able(s, p)) up += 1;
-  const stores = Math.min(n * 16, Math.floor((s.grain * 16) / (WINTER * 10))) + Math.min(n * 10, Math.floor((s.fuel * 10) / (WINTER * 7)));
   let places = 0;
   for (const at of s.open) if (at !== 'edge' && inUse(s, at, all)) places += 1;
+  const grain = Math.min(n * 16, Math.floor((s.grain * 16) / (WINTER * 10)));
+  const wood = Math.min(n * 10, Math.floor((s.fuel * 10) / (WINTER * 7)));
+  const knows = many(all) * 10;
   const low = s.grain < n * 30 || s.fuel < n * 21;
-  return Math.min(low ? FULL_VILLAGE - 1 : 1000, n * 8 + up * 10 + stores + places * 20 + many(all) * 10);
+  const limit = (low ? FULL_VILLAGE - 1 : 1000) - (n * 8 + up * 10 + grain + wood + places * 20 + knows);
+  return [
+    { key: 'people', n: n * 8 }, { key: 'up', n: up * 10 }, { key: 'grain', n: grain }, { key: 'wood', n: wood }, { key: 'places', n: places * 20 }, { key: 'known', n: knows },
+    { n: Math.min(0, limit) },
+  ];
 }
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
 const custom = (s: Hamlet, key: Custom) => s.customs.includes(key);
@@ -2114,7 +2120,12 @@ export const hamlet: Pastime<Hamlet> = {
 
   fares: {
     by: 'who was up, what was in store and what they knew',
-    read: well,
+    parts,
+    words: {
+      people: ['more people', 'fewer people'], up: ['more of them up', 'fewer of them up'],
+      grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
+      places: ['more places in use', 'fewer places in use'], known: ['more that they knew', 'less that they knew'],
+    },
     say: (mean) => (mean < 250 ? 'Not much of a village yet, or not much of one any more.' : mean < 400 ? 'Some people, making do.' : mean < 600 ? 'A village, with some idea of what it was doing.'
       : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },

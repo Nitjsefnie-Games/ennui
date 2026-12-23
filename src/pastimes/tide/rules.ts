@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Option, Pastime, Touch, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Option, Part, Pastime, Touch, Value } from '../../core/types.ts';
 import { tales } from './tales.ts';
 import { ahead, deeds as told, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
 import { base, carve, flow, lay, N, run, SEA, TIDE, W, type Land } from './water.ts';
@@ -1340,9 +1340,19 @@ export const tide: Pastime<Tide> = {
   fares: {
     by: 'who lived on the shore and how the river ran',
     // A shore does well when much lives on it and the river gets to the sea.
-    read(s) {
+    parts(s) {
       const thick = s.reeds.filter((r) => r >= 3).length;
-      return Math.max(0, Math.min(1000, KINDS.reduce((sum, kind) => sum + (s.folk[kind] ? WORTH[kind] : 0), 0) + (s.choked ? 0 : 130) - (used(s) ? 120 : 0) + (s.march?.last ?? 0) * 60 + Math.max(0, thick < 30 ? thick * 5 : 270 - thick * 4)));
+      const all: Part[] = [
+        ...KINDS.map((kind) => ({ key: kind, n: s.folk[kind] ? WORTH[kind] : 0 })), { key: 'river', n: s.choked ? 0 : 130 }, { key: 'reeds', n: Math.max(0, thick < 30 ? thick * 5 : 270 - thick * 4) },
+        { key: 'used', n: used(s) ? -120 : 0 }, { key: 'walk', n: (s.march?.last ?? 0) * 60 },
+      ];
+      const sum = all.reduce((n, x) => n + x.n, 0);
+      return [...all, { n: Math.max(0, Math.min(1000, sum)) - sum }];
+    },
+    words: {
+      ...Object.fromEntries(KINDS.map((kind) => [kind, [`more of ${CALLS[kind]}`, `less of ${CALLS[kind]}`] as const])),
+      river: ['the river open for longer', 'the river shut for longer'], reeds: ['a better stand of reeds', 'too few reeds, or too many'],
+      used: ['water that did as it was told', 'water that knew what was coming'], walk: ['a better end to the walk', 'a worse end to the walk'],
     },
     say: (mean) => (mean < 200 ? 'Mud, and nobody to mind it.' : mean < 400 ? 'A river, some reeds, and somebody passing through.'
       : mean < 650 ? 'Several of them lived there, and only some of them complained.' : 'Nearly everybody was there, and nearly everybody was content.'),

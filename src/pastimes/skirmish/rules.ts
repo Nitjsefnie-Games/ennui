@@ -1,4 +1,4 @@
-import type { Args, Ctx, Option, Pastime, Touch } from '../../core/types.ts';
+import type { Args, Ctx, Option, Part, Pastime, Touch } from '../../core/types.ts';
 import {
   CHECKS, DEEP, fight, MIDDLE, OURS, WIDE,
   type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
@@ -955,8 +955,11 @@ const change = (o: Order, word: string): Order | undefined => {
 const cellOf = (s: Skirmish, to: string): [number, number] => WHERE[to]?.pick(s) ?? [Number(to[1]), Number(to[2])];
 
 /** How well they are kept out. */
-const well = (s: Skirmish): number => (s.recent.length === 0 ? 1000
-  : Math.max(0, Math.floor((s.recent.filter(Boolean).length * 850) / s.recent.length) + 150 - Object.keys(s.taken).length * 30));
+const parts = (s: Skirmish): Part[] => {
+  const held = s.recent.length === 0 ? 850 : Math.floor((s.recent.filter(Boolean).length * 850) / s.recent.length);
+  const theirs = s.recent.length === 0 ? 150 : 150 - Object.keys(s.taken).length * 30;
+  return [{ key: 'held', n: held }, { key: 'theirs', n: theirs }, { n: Math.max(0, -held - theirs) }];
+};
 const HOW: Record<string, string> = { blown: 'somebody walking in', knocked: 'one of your own, pushed', rolled: 'one of your own, lying down', shot: 'a shoe' };
 const yesNo = (yes: string, no: string): (() => readonly Option[]) => () => [{ value: 'yes', say: yes }, { value: 'no', say: no }];
 
@@ -1385,10 +1388,11 @@ export const skirmish: Pastime<Skirmish> = {
     },
   },
 
-  gives: { pressure: (s) => 1000 - well(s) },
+  gives: { pressure: (s) => 1000 - parts(s).reduce((sum, { n }) => sum + n, 0) },
 
   fares: {
-    read: well,
+    parts,
+    words: { held: ['the candle lit more often', 'the candle put out more often'], theirs: ['less of yours taken', 'more of yours taken'] },
     by: 'how often the candle stayed lit, and what they took',
     say: (mean) => (mean < 250 ? 'They came and went as they pleased.' : mean < 500 ? 'More often than not, they got through.'
       : mean < 750 ? 'They were kept out, mostly.' : 'They might as well have stayed at home.'),

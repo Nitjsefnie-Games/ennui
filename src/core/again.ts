@@ -1,6 +1,9 @@
 import type { Game, Witness } from './game.ts';
 import { fresh, isLeave, written } from './habits.ts';
-import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
+import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Life, Pastime, Tale, Tick, WhenCard, IfCard } from './types.ts';
+
+/** How well it goes in a pastime at this moment, 0 … 1000. */
+export const fareOf = ({ parts }: Pick<NonNullable<Pastime['fares']>, 'parts'>, s: unknown): number => parts(s).reduce((sum, { n }) => sum + n, 0);
 
 /** How many looks are taken at an absence while it is lived. */
 export const LOOKS = 120;
@@ -86,9 +89,9 @@ export function* again(
   const nextHabit = habits.reduce((n, h) => Math.max(n, h.id + 1), left.nextHabit);
   for (const life of game.along({ ...left, habits: setBack(left, habits), nextHabit }, stops, witness, doings)) {
     for (const [id, place] of Object.entries(life.pastimes)) {
-      const well = game.pastimes.get(id)?.fares?.read(place.s);
+      const fares = game.pastimes.get(id)?.fares;
       // One that opened on the way fared like nothing until then.
-      if (well !== undefined) (night.fared[id] ??= Array<number>(look - 1).fill(0)).push(well);
+      if (fares) (night.fared[id] ??= Array<number>(look - 1).fill(0)).push(fareOf(fares, place.s));
     }
     const { counts, unanswered } = life.story;
     // Where somebody was there it is part of a story that had begun before, and only what was added counts, which is told at the end.

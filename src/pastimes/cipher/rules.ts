@@ -1,10 +1,10 @@
-import type { Args, Ctx, Habit, Option, Pastime, SenseSpec, TaleData } from '../../core/types.ts';
+import type { Args, Ctx, Habit, Option, Part, Pastime, SenseSpec, TaleData } from '../../core/types.ts';
 import {
   clause, isDoing, isThing, makeTongue, parse, saySentence, shapeOf, takesTwo, the, WORD_SAY, wordOf, wordsOf,
   type Clause, type Doing, type Out, type Sentence, type Sign, type Thing, type Tongue, type Word,
 } from './tongue.ts';
 import { lineOf, tales } from './tales.ts';
-import { apply, bareYard, beside, isBody, lit, present, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
+import { apply, bareYard, beside, isBody, lit, present, stands, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
 
 /** Seconds in a beat with somebody there, and once it has folded and nobody looks. */
 const BEAT = 3;
@@ -1244,7 +1244,11 @@ export const cipher: Pastime<Cipher> = {
   gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }) },
 
   fares: {
-    read: (s) => score(s),
+    parts,
+    words: {
+      fire: ['more of the fire', 'less of the fire'], there: ['more of the yard left', 'less of the yard left'], awake: ['more of it awake', 'less of it awake'],
+      wild: ['less running wild', 'more running wild'], said: ['more done of what was said', 'less done of what was said'],
+    },
     by: 'the yard and what was said to it',
     say: (mean) => (mean < 300 ? 'There was not much left to talk to.' : mean < 550 ? 'Half of it was understood, and the other half happened anyway.' : mean < 750 ? 'Most of what was said was also meant.' : 'Everybody was there, awake and well spoken to.'),
   },
@@ -1282,7 +1286,12 @@ export const cipher: Pastime<Cipher> = {
   },
 };
 
-function score(s: Cipher): number {
+function parts(s: Cipher): Part[] {
   const kept = s.kept.length === 0 ? 500 : Math.floor((s.kept.reduce((a, b) => a + b, 0) * 500) / s.kept.length);
-  return Math.floor((well(s.yard, s.words) * 8 + kept * 2) / 10);
+  const said = Math.floor(kept / 5);
+  const yard = Math.floor((well(s.yard, s.words) * 8 + kept * 2) / 10) - said;
+  // Each counts for what it does once all of the yard has been heard of. Until then it is worth more, and that is no news of the yard.
+  const { fire, there, awake, wild } = stands(s.yard, s.words);
+  const all = Object.entries({ fire, there, awake, wild: -wild }).map(([key, n]) => ({ key, n: n * 8 }));
+  return [...all, { key: 'said', n: said }, { n: yard - all.reduce((sum, x) => sum + x.n, 0) }];
 }

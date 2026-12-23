@@ -1323,7 +1323,8 @@ export const statute: Pastime<Statute> = {
   gives: { order: well },
 
   fares: {
-    read: well,
+    parts: (s) => [{ key: 'order', n: well(s) }],
+    words: { order: ['fewer of them the worse for it', 'more of them the worse for it'] },
     by: 'how many got what they wanted without anybody being the worse for it',
     say: (mean) => (mean < 300 ? 'There were laws, and there was what happened.' : mean < 550 ? 'About as orderly as without a board.' : mean < 800 ? 'Orderly, by and large.' : 'So orderly that it was hard to tell there was a law.'),
   },
