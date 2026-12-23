@@ -82,6 +82,8 @@ export interface Book {
   tried?: { all: Worth; each: readonly Deed[] };
   /** What all of it came to, which is known before that, and to what in the night that was `kept`, where one was. */
   together?: { now: Worth; kept?: Worth | undefined };
+  /** The life of the night that was kept when that was worked out. Once another one is kept, or none, all of it is worked out anew. */
+  on?: Life | undefined;
   /** Of the one that cost the most, what the night that was `kept` is without it. */
   cost?: { id: number; life: Life; worth: Worth };
   todo: Habit[];
@@ -208,6 +210,12 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     habits: left.habits, why, asked: new Map(), worth: new Map(), ways: new Map(), anew: new Map(), wanted: [], todo: left.habits.filter((x) => x.on), going: { nights: again(game, left, left.habits, night.to, why) },
   } as Book;
   books.set(left, book);
+  const on = keptApart(session)?.life;
+  if (tried && book.on !== on) {
+    delete book.together;
+    delete book.tried;
+    book.on = on;
+  }
   // What is on the page comes first.
   if (own) book.todo.sort((a, b) => Number(placeOf(b) === own) - Number(placeOf(a) === own));
 
