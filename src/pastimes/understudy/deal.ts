@@ -33,6 +33,19 @@ export const wayOf = (beside: Beside, e: Evening, wall: readonly Card[], id: num
   const h = wall.find((x) => x.id === id);
   return h && waysOf(beside, e, wall, h).find((w) => w.key === key);
 };
+/** A card with several of these changes on it at once, each of them to another part of it. */
+export const together = (h: Card, ways: readonly Way[]): Card => ({
+  ...h, when: ways.find((w) => w.card === 0)?.draft.when ?? h.when,
+  ifs: [...h.ifs.flatMap((c, i) => { const w = ways.find((x) => x.card === i + 1); return !w ? [c] : w.draft.ifs.length < h.ifs.length ? [] : [w.draft.ifs[i]!]; }), ...ways.flatMap((w) => (w.card < 0 ? [w.draft.ifs.at(-1)!] : []))],
+});
+/** The same by their keys, with spaces between. Nothing where one of them is no way to change it. */
+export function cardBy(beside: Beside, e: Evening, wall: readonly Card[], id: number, keys: string): Card | undefined {
+  const h = wall.find((x) => x.id === id);
+  if (!h) return undefined;
+  const all = waysOf(beside, e, wall, h);
+  const ways = keys.split(' ').map((key) => all.find((w) => w.key === key));
+  return ways.every((w) => w !== undefined) ? together(h, ways) : undefined;
+}
 /** Which of its ifs a changed habit says no with. */
 const cardOf = (w: Way) => (w.card < 0 ? w.draft.ifs.length : w.card);
 

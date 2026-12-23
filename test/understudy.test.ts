@@ -5,7 +5,7 @@ import { passes } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
+import { cardBy, FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
 import { ANY_TIME, asked, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { glance, grown } from '../src/pastimes/understudy/hour.ts';
 import { asks } from '../src/pastimes/understudy/home.ts';
@@ -664,4 +664,24 @@ test('the numbers on an evening are never written over each other, however close
   }
   // One that has room stays where its ring is, and of two that are close the later one is a line higher.
   expect(written([{ mid: 50, half: 8 }, { mid: 55, half: 8 }, { mid: 90, half: 8 }], 374, 3)).toEqual([{ mid: 50, up: 0 }, { mid: 55, up: 1 }, { mid: 90, up: 0 }]);
+});
+
+test('several things can be changed on one card before it is written down, each of them on its own', () => {
+  let life = games[0]!.at(-1)!;
+  life = dusk(on(deed(life, 'over')));
+  for (let i = 0; i < 400 && !(at(life).folk.sat?.open); i++) life = pass(life, 1);
+  const sat = at(life).folk.sat!;
+  const [e, card] = [sat.pages[0]!, sat.mine[0]!];
+  const all = waysOf(beside(life), e, sat.mine, card);
+  const [when, wick, wax] = [all.find((w) => w.card === 0)!, all.find((w) => /wick\.under/.test(w.key))!, all.find((w) => /wax\.atLeast/.test(w.key))!];
+  const keys = [wax, when, wick].map((w) => w.key).join(' ');
+  const both = { ...card, when: when.draft.when, ifs: [...card.ifs, wax.draft.ifs.at(-1), wick.draft.ifs.at(-1)] };
+  expect(cardBy(beside(life), e, sat.mine, card.id, keys)).toEqual(both);
+  expect(cardBy(beside(life), e, sat.mine, card.id, `${keys} nothing`)).toBeUndefined();
+  const written = deed(life, 'guess', { card: String(card.id), way: keys });
+  expect(at(written).folk.sat!.mine.find((c) => c.id === card.id)).toEqual(both);
+  // What was written can be left out again, and the rest of it stays.
+  const now = at(written).folk.sat!.mine;
+  const out = waysOf(beside(written), e, now, both as typeof card).find((w) => w.key === '-1')!;
+  expect(cardBy(beside(written), e, now, card.id, out.key)!.ifs).toEqual([wick.draft.ifs.at(-1)]);
 });

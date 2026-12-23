@@ -1,7 +1,7 @@
 import { passes } from '../../core/habits.ts';
 import type { Args, Beside, Ctx, DeedSpec, IfCard, Lived, Value } from '../../core/types.ts';
 import { putByElsewhere, type Gifts } from '../gifts.ts';
-import { wayOf } from './deal.ts';
+import { cardBy } from './deal.ts';
 import { ANY_TIME, live, READ, SPAN, STEP, withWay, type Card, type Evening } from './hour.ts';
 import type { Understudy } from './rules.ts';
 
@@ -287,7 +287,7 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
     fits(s, { card, way }, ctx) {
       const nail = PLAIN.find((c) => String(c.id) === card);
       if (!nail || way === 'none' || way === 'plain') return [];
-      const like = JSON.stringify(wayOf(ctx.beside!, s.folk.sat!.pages[0]!, s.folk.sat!.mine, nail.id, way!)?.draft.ifs);
+      const like = JSON.stringify(cardBy(ctx.beside!, s.folk.sat!.pages[0]!, s.folk.sat!.mine, nail.id, way!)?.ifs);
       const over = nailOf(ctx.beside!, s.folk.sat!, '@parts') === nail;
       return [...(over ? ['card=@parts'] : []), `card=${doesOf(nail)}`, ...Object.keys(PICKS).filter((x) => JSON.stringify(written(s, { card: doesOf(nail), way: x }, ctx)?.card?.ifs) === like).map((x) => `way=${x}`)];
     },
@@ -296,7 +296,7 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
     act(s, args, ctx) {
       const sat = s.folk.sat!;
       const id = args.card! in CARDS ? 0 : Number(args.card);
-      const read = id === 0 ? written(s, args, ctx) : { id, card: args.way === 'none' ? null : args.way === 'plain' ? PLAIN.find((c) => c.id === id)! : wayOf(ctx.beside!, sat.pages[0]!, sat.mine, id, args.way!)?.draft };
+      const read = id === 0 ? written(s, args, ctx) : { id, card: args.way === 'none' ? null : args.way === 'plain' ? PLAIN.find((c) => c.id === id)! : cardBy(ctx.beside!, sat.pages[0]!, sat.mine, id, args.way!) };
       if (!read || read.card === undefined) return false;
       const next = read.card && { ...read.card, id: read.id };
       sat.mine = PLAIN.flatMap((c) => (c.id === read.id ? (next ? [next] : []) : sat.mine.filter((x) => x.id === c.id)));
