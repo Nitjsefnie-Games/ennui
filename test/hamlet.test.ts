@@ -1064,7 +1064,7 @@ test('what is said of a shortage is so: who is there and who can work, what is l
 /** What must be so in the village where a tale says this of it. */
 const SO: readonly [says: RegExp, so: (s: Hamlet, d: Readonly<Record<string, string | number>>) => boolean][] = [
   [/Nobody has taken the place yet/, (s, d) => !s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
-  [/Whoever stood next to them/, (s, d) => s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
+  [/Somebody else is standing there/, (s, d) => s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
   [/to everyone’s surprise/, (s) => !s.people.some((p) => crafts(p.knows).includes('calendar'))],
   [/on which it was going to/, (s) => s.people.some((p) => crafts(p.knows).includes('calendar'))],
   [/That is a long life/, (_, d) => Number(d.days) >= 26],
@@ -1089,7 +1089,27 @@ test('what is told of the village is so at the moment at which it is told', () =
       for (const p of s.people) if (p.at === '') life = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: day % 3 === 0 ? 'wood' : 'field' } });
     }
   }
-  expect([...met].map(String)).toEqual(expect.arrayContaining(['/Whoever stood next to them/', '/to everyone’s surprise/', '/on which it was going to/', '/That is a long life/', '/standing very close/']));
+  expect([...met].map(String)).toEqual(expect.arrayContaining(['/Somebody else is standing there/', '/to everyone’s surprise/', '/on which it was going to/', '/That is a long life/', '/standing very close/']));
+});
+
+test('a place is called empty once those who wait for a death have been asked, and not when one of them has filled it', () => {
+  const told = (habits: Life['habits']) => {
+    const { life, those } = placed((s) => { s.missed = 2; }, ['wood', 'wood', 'watch']);
+    const p = those(life).find((x) => x.at === 'watch')!;
+    p.till = village(life).day + 1;
+    // Nobody else stands there, and somebody is idle.
+    for (const x of village(life).people) if (x !== p && x.at !== 'wood') x.at = '';
+    let now: Life = { ...life, habits };
+    for (let i = 0; i < 3; i++) now = watch(now, 20);
+    const tale = now.lately.find((t) => t.kind === 'yours-3')!;
+    expect(tale.d.who).toBe(p.name);
+    expect(village(now).yours.filter((x) => x.kind === 'yours-3')).toHaveLength(1);
+    return hamlet.tales['yours-3']!.say[0]!(tale.d);
+  };
+  expect(told([])).toMatch(/Nobody has taken the place yet/);
+  const when = { p: 'hamlet', key: 'died' };
+  const fills = { id: 1, name: 'fill it', on: true, made: 0, when, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@idle', to: '@there' } }], wear: [{ n: 0, base: 0, now: 0 }], heard: 0, done: 0, calls: [] };
+  expect(told([fills])).toMatch(/Somebody else is standing there/);
 });
 
 test('a place that somebody has left empty is still theirs to fill, and where others stand it is not called empty', () => {
