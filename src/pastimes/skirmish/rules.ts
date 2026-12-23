@@ -542,7 +542,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
       clan.wins = 0;
       // They have no use for what they took, either.
       const left = giveBack(s, clan.banner);
-      if (left.things === '') tell(s, ctx, 'careless', 5, { banner: BANNER_SAY[clan.banner], ...(clan.line.length < were && { fewer: 1 }) });
+      if (left.things === '') tell(s, ctx, 'careless', 5, { banner: BANNER_SAY[clan.banner], ...(clan.line.length === were - 1 && { fewer: 1 }) });
       else tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
     } else learn(s, ctx, clan);
   }

@@ -1,6 +1,6 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
-import { afloat, close, fresh, high, HIGH, river, sea, STEADY, tideNo, WHERE, type Dweller, type Kind, type Tide } from './rules.ts';
-import { TIDE } from './water.ts';
+import { afloat, close, FEW, fresh, high, HIGH, river, road, sea, STEADY, tideNo, WHERE, type Dweller, type Kind, type Tide } from './rules.ts';
+import { SEA, TIDE, W } from './water.ts';
 
 /** What else is so at the moment at which something is told, for whoever is there to hear it. A word that is not so is left out. */
 
@@ -15,11 +15,14 @@ export interface Past {
   at: number;
   high: number;
   id: number;
-  /** How often it has gone for each reason. */
+  /** How often it was a habit that drove it off, and how often it has gone for each reason. */
+  drills: number;
   n: Partial<Record<Why, number>>;
 }
 
 const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
+/** Whether there is a young one on the nest, and no egg any more. */
+export const hatched = (s: Tide, swan: Dweller): boolean => tideNo(s) - swan.since >= 6;
 const thick = (s: Tide) => s.reeds.filter((r) => r >= 3).length;
 
 /** Who is there. Somebody without a name cannot be spoken of in the middle of a sentence. */
@@ -28,21 +31,21 @@ export const others = (s: Tide): TaleData => yes({ ...Object.fromEntries((['crab
 export const weather = (s: Tide, ctx: Ctx): TaleData => ({
   ...others(s),
   ...yes({
-    choked: s.choked, thin: !high(s) && river(s) < STEADY - 3, broad: !high(s) && river(s) > STEADY + 3, empty: s.bucket === '', winter: ctx.world('winter', false), drawn: s.drawn, door: s.door >= 0, glint: s.glint !== '',
+    egg: s.folk.swan && !hatched(s, s.folk.swan), choked: road(s).some((i) => i >= W && i < SEA && s.water[i] === 0), thin: !high(s) && river(s) < STEADY - 3, broad: !high(s) && river(s) > STEADY + 3, empty: s.bucket === '', winter: ctx.world('winter', false), drawn: s.drawn, door: s.door >= 0, glint: s.glint !== '',
   }),
 });
 
 /** The river has moved over: `beds` are where it came in before, the last one first. */
 export const moved = (s: Tide): TaleData => ({
   ...others(s),
-  ...yes({ back: s.beds[1] === s.spring, edge: s.spring <= 3 || s.spring >= 8, first: s.first.length >= 3 && s.first[0]! % 12 === s.spring, habit: Object.keys(s.uses).some((card) => card.endsWith('|@bar')) }),
+  ...yes({ back: s.beds[1] === s.spring, edge: s.spring <= 3 || s.spring >= 8, first: s.first.length >= 3 && s.first[0]! % W === s.spring, habit: Object.keys(s.uses).some((card) => card.endsWith('|@bar')) }),
 });
 
 /** A bank has gone that was so old. */
 export const broke = (s: Tide, at: number, since: number): TaleData => {
   const tides = Math.floor((s.t - since) / TIDE);
   return yes({
-    young: tides < 1, tides: tides >= 4 && tides, crab: s.folk.crab?.at === at, otter: s.folk.otter && close(s.folk.otter.at, at), high: high(s),
+    young: tides < 1, tides: tides >= 4 && (FEW[tides] ?? 'a great many'), crab: s.folk.crab?.at === at, otter: s.folk.otter && close(s.folk.otter.at, at), high: high(s),
     bare: !s.reeds.some((r, i) => r > 0 && close(i, at)),
   });
 };
@@ -62,7 +65,7 @@ export function nest(s: Tide, d: Dweller): TaleData {
   const [n, tides] = [tideNo(s), tideNo(s) - d.since];
   const sent = sea(s) + 12 >= s.ground[d.at]!;
   return yes({
-    times: s.past.swan?.n.drowned ?? 0, hatched: tides >= 6, nearly: tides === 5, soon: tides < 2, big: sent && HIGH[n % HIGH.length]! > 225, river: !sent && high(s),
+    times: s.past.swan?.n.drowned ?? 0, nearly: tides === 5, soon: tides < 2, big: sent && HIGH[n % HIGH.length]! > 225, river: !sent && high(s),
   });
 }
 
@@ -75,7 +78,7 @@ export function going(s: Tide, kind: Kind, d: Dweller): TaleData {
 export const disturbed = (s: Tide, ctx: Ctx, d: Dweller, why: Why): TaleData => {
   const tides = tideNo(s) - d.since;
   const { heron } = s.past;
-  return { ...others(s), why, ...yes({ hand: ctx.habit === 0, habit: ctx.habit > 0, again: heron?.hand && ctx.habit === 0, times: (heron?.n.dug ?? 0) + (heron?.n.heaped ?? 0), soon: tides < 2, long: tides >= 4 }) };
+  return { ...others(s), why, ...yes({ hand: ctx.habit === 0, habit: ctx.habit > 0, again: heron?.hand && ctx.habit === 0, times: heron?.drills ?? 0, soon: tides < 2, long: tides >= 4 }) };
 };
 
 /** One of them is back, and this is what it has not forgotten. */

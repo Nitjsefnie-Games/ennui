@@ -1,5 +1,5 @@
 import type { TaleData } from '../../core/types.ts';
-import { DEEP, WIDE } from './fight.ts';
+import { DEEP, MIDDLE, WIDE } from './fight.ts';
 import { midway, tellAgain, type Clan, type Past, type Skirmish } from './rules.ts';
 import type { Thing } from './words.ts';
 
@@ -9,16 +9,16 @@ const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
 
 /** They have been, before anything is taken or given back. `clan` knows of this visit how many it makes, and of the last one how it ended. */
 export function visit(s: Skirmish, clan: Clan, past: Past): TaleData {
-  const { result, people, ours, taken } = past;
-  const { seats, band } = tellAgain(past);
+  const { result, people, taken } = past;
+  const { seats, band, told } = tellAgain(past);
+  const end = told.frames.at(-1)!;
   const person = people[seats[result.by] ?? -1];
   const foe = band[result.by - seats.length];
-  const standing = ours.filter((p) => p.on).length;
   return yes({
     as: clan.banner, times: result.held ? clan.home : clan.out, row: clan.wins >= 2, home: clan.last === 'home', in: clan.last === 'in',
-    soup: taken.soup === clan.banner, goat: taken.goat === clan.banner, shoes: taken.shoes === clan.banner, door: taken.door && foe && foe.x === WIDE - 1 && foe.y === DEEP - 1, crew: standing >= 4 && COUNT[standing],
-    near: result.close === 1, far: result.held && result.end !== 'gone' && result.close >= 4,
-    trait: person?.trait, mid: person && midway(person.name), same: person && s.sat === person.name, last: person && s.sat !== person.name && midway(s.sat),
+    soup: taken.soup === clan.banner, goat: taken.goat === clan.banner, shoes: taken.shoes === clan.banner, door: taken.door && foe && foe.x === WIDE - 1 && foe.y === DEEP - 1, shut: !taken.door, crew: seats.length >= 4 && COUNT[seats.length],
+    near: end.some((f, i) => i >= seats.length && !f.gone && f.down === 0 && Math.abs(f.x - MIDDLE) + Math.abs(f.y - DEEP + 1) === 1), low: told.frames.at(-2)?.[result.by]?.low, far: result.held && result.end !== 'gone' && result.close >= 4,
+    trait: person?.trait, mid: person && midway(person.name), same: person && s.sat === person.name, last: person && s.sat !== person.name && s.people.some((p) => p.name === s.sat) && midway(s.sat),
   });
 }
 

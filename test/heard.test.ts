@@ -7,8 +7,8 @@ import type { Ctx, Life, Tale } from '../src/core/types.ts';
 import { FINDINGS, PLACE_SAY, TRAIT_SAY, WISH, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
-import { NONE, tide, type Kind, type Tide } from '../src/pastimes/tide/rules.ts';
+import { clanOf, seatsOf, skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { NONE, road, tide, type Kind, type Tide } from '../src/pastimes/tide/rules.ts';
 import { W } from '../src/pastimes/tide/water.ts';
 import { newVoice, serial, tongue, type Voice } from '../src/pastimes/tongue.ts';
 import { rooms } from '../src/rooms.ts';
@@ -25,6 +25,9 @@ const cloth = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
 
 /** The sentence without the names in it: whoever hears it again of somebody else has heard it. */
 const sentence = (t: Tale) => `${t.kind} ${sayTale({ ...t, d: Object.fromEntries(Object.entries(t.d).map(([k, v]) => [k, typeof v === 'string' && !['ta', 'tb'].includes(k) ? `‹${k}›` : v])) }, game.pastimes)}`.replace(/\d+/g, '#');
+
+/** Every single sentence of it, whatever it was told of: “The heron is back” is heard as often as it is said. A few words may be. */
+const parts = (t: Tale) => sentence(t).slice(t.kind.length + 1).split(/(?<=[.!?”]) (?=\p{Lu}|“)/u).filter((x) => x.split(' ').length > 4);
 
 interface Heard { company: number; at: number; tale: Tale }
 /** All that the page may say aloud while somebody watches for so long, and what the sheet of a morning says. */
@@ -67,8 +70,7 @@ test.each([
   ear.watch(life, 600);
   const last = new Map<string, Heard>();
   const again: string[] = [];
-  for (const x of ear.all) {
-    const key = sentence(x.tale);
+  for (const x of ear.all) for (const key of [sentence(x.tale), ...(p === 'hamlet' ? [] : parts(x.tale))]) {
     const old = last.get(key);
     if (old && old.at !== x.at && x.company - old.company < 3600) again.push(`${old.company} and ${x.company}: ${key}`);
     last.set(key, x);
@@ -214,7 +216,11 @@ const ABOUT = ['big', 'rain', 'spate', 'broke', 'moved', 'choked', 'full', 'back
 const ASHORE: readonly [says: RegExp, so: (s: Tide, d: Tale['d'], before: Tide) => boolean][] = [
   [/There is a door out there|looking at your door/, (s) => s.door !== NONE],
   [/a line on the sand/, (s, _, before) => s.drawn || before.drawn],
-  [/has nowhere to put it|has found the way shut|stopped the river altogether/, (s) => s.choked],
+  [/has nowhere to put it|has found the way shut/, (s, _, before) => [s, before].some((x) => road(x).some((i) => i >= W && x.water[i]! <= 1))],
+  [/The river had stopped already/, (s) => s.choked],
+  [/the egg|That egg/, (s, _, before) => (before.folk.swan ? Math.floor(s.t / 96) - before.folk.swan.since < 6 : true)],
+  [/the swan is on it again/, (s, _, before) => (s.folk.swan ?? s.past.swan)!.at === before.past.swan!.at],
+  [/tied to a tree\. They have both come/, (s) => s.voice.told.rain!.at(-1)! !== undefined && s.voice.told.rain!.filter((x) => x >= 0).length > 3],
   [/^The bucket is empty/, (s, _, before) => s.bucket === '' || before.bucket === ''],
   [/counted the reeds that are left|hardly any reeds left/, (s, _, before) => Math.min(...[s, before].map((x) => x.reeds.filter((n) => n >= 3).length)) < 6],
   [/got out of the time before last/, (s) => s.beds[1] === s.spring],
@@ -272,7 +278,9 @@ const AWAY: readonly [says: RegExp, so: (s: Skirmish, d: Tale['d'], before: Skir
   [/has apologised to it/, (s, d) => like(s, d, 'gentle')],
   [/says that it was one step/, (s, d) => like(s, d, 'counts')],
   [/has one shoe left to throw/, (s, d) => !!s.taken.shoes && s.people.some((p) => p.name === d.thrower)],
-  [/people for one candle/, (s) => s.line.filter((p) => p.on).length >= 4],
+  [/people for one candle/, (s, d) => { const past = clanOf(s, s.latest as 'boot')!.past!; return ['four', 'five', 'six'].indexOf(String(d.crew)) + 4 === seatsOf(past.people, past.ours, past.taken).length; }],
+  [/They closed the door behind them/, (_, __, before) => !before.taken.door],
+  [/There is one fewer with/, (s, _, before) => clanOf(s, s.banner)!.line.length === clanOf(before, s.banner)!.line.length - 1],
 ];
 
 test.each(['v4-pastime-5', 'v5-second-life-finished', 'v7-finished'])('what is told of a visit is so of that visit (%s)', (name) => {
