@@ -8,6 +8,7 @@ const cap = (x: string | number | undefined): string => String(x).replace(/^./, 
 const mid = (name: string | number | undefined): string => String(name).replace(/^The /, 'the ');
 /** Of all that lies there one thing is many. */
 const it = (what: string | number | undefined): string => (what === 'flowers' ? 'them' : 'it');
+const itHas = (what: string | number | undefined): string => (what === 'flowers' ? 'They have' : 'It has');
 const have = (what: string | number | undefined): string => (what === 'flowers' ? 'have' : 'has');
 /** Whoever came for the same thing before has got it, or has gone without. */
 const lastly = (how: 'got' | 'gone', say: (d: TaleData) => string) => when((d) => !!d.last && d.how === how, say);
@@ -141,7 +142,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     has('flowers', () => 'There has been a funeral in the village, and there are flowers on your table already. They will think that you knew.'),
     has('none', () => 'Somebody in the village has been buried, and they want flowers. You have none. They are going to ask all the same, and to nod.'),
     has('several', () => 'They have buried more than one in the village since they last came for flowers. They have agreed among themselves who is asking for whom.'),
-    has('winter', () => 'There has been a funeral in the village, and the ground is white. There are no flowers anywhere. So they are coming to you.'),
+    has('winter', () => 'There has been a funeral in the village, and the ground is white, and nothing grows in it. So they are coming to you.'),
     has('smell', () => 'They have come for flowers, straight from a funeral, and have stopped in front of what was a fish. They have taken their hats off.'),
     from(2, () => 'They have come for flowers, as there has been another funeral in the village. They know the way by now.'),
     ...serial(
@@ -223,18 +224,18 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   ] },
   waved: { many: 'people waved on', say: [(d) => `${d.who} was going anyway.`] },
   wasted: { many: 'things given away while somebody sat waiting for them', bad: true, say: [
-    (d) => `${d.who} was given ${d.what}, for ${d.for}. ${d.sitter} had come a long way for ${d.what}, and watched it go.`,
+    (d) => `${d.who} was given ${d.what}, for ${d.for}. ${d.sitter} had come a long way for ${d.what}, and watched ${it(d.what)} go.`,
     (d) => `${cap(d.what)} went to ${d.who}. ${d.sitter} is still sitting there, with their mouth slightly open.`,
     when((d) => d.times === 2, (d) => `${d.who} has got ${d.what}. That is the second thing that ${mid(d.sitter)} has watched go. They have moved a little closer to the rest.`),
     when((d) => Number(d.times) > 2, (d) => `${cap(d.what)} ${have(d.what)} gone to ${d.who}. ${d.sitter} has stopped pointing. They wave to the things now, as they leave.`),
     has('same', (d) => `It was ${d.what} again, and again it has gone to somebody else. ${d.sitter} had already stood up, and has sat down.`),
     when((d) => d.for === 'nothing' && !!d.pays, (d) => `${d.who} had nothing to give, and has gone off with ${d.what}. ${d.sitter} would have paid.`),
     is('key', 'ghost', (d) => `${d.who} has been given ${d.what}. ${d.sitter}, who is dead, had tried to hold on to it. It went straight through.`),
-    is('key', 'king', (d) => `${d.sitter} had held out a hand for ${d.what}, the way a king does, without looking. It has gone to ${d.who}.`),
+    is('key', 'king', (d) => `${d.sitter} had held out a hand for ${d.what}, the way a king does, without looking. ${itHas(d.what)} gone to ${d.who}.`),
     when((d) => d.key === 'duel' && d.for !== 'nothing', (d) => `${cap(d.what)} ${have(d.what)} gone to ${d.who}, and what lies there instead is ${d.for}. ${d.sitter}, who is to fight at dawn, has tried how that lies in the hand.`),
     is('key', 'birth', (d) => `${d.who} has ${d.what} now. ${d.sitter} is still holding the wall, and has told the wall about it.`),
     is('key', 'funeral', (d) => `${d.who} was quicker, and has ${d.what} now. ${d.sitter} says that the one whom it was for has plenty of time. It is the others who are getting cold.`),
-    is('key', 'wedding', (d) => `${d.sitter} had already ticked off ${d.what} on the list. It has gone to ${d.who}, and they have asked whether anybody has something to rub it out with.`),
+    is('key', 'wedding', (d) => `${d.sitter} had already ticked off ${d.what} on the list. ${itHas(d.what)} gone to ${d.who}, and they have asked whether anybody has something to rub it out with.`),
     is('key', 'siege', (d) => `${cap(d.what)} ${have(d.what)} gone off with ${d.who}. ${d.sitter} has watched it leave, and says that this is how it always begins.`),
     is('key', 'voyage', (d) => `${d.sitter} had as good as packed ${d.what}. It has gone to ${d.who}, and so at least that is going to see something of the road.`),
     is('key', 'play', (d) => `${d.who} has ${d.what} now. ${d.sitter} says that in the play somebody is going to come on and say that there was one.`),

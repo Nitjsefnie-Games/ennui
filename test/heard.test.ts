@@ -320,7 +320,7 @@ test.each(['v4-pastime-5', 'v5-second-life-finished', 'v7-finished'])('what is t
 
 /** As above, for the table by the road. A tale is told in the middle of a beat, so what it is about can have been there before it or be there after it. */
 const seat = (s: Bazaar, before: Bazaar, name: unknown) => [...before.sitters, ...s.sitters].find((x) => x.name === name);
-const lay = (s: Bazaar, before: Bazaar, what: unknown) => [...before.table, ...s.table, ...s.deals.flatMap((d) => [...d.gave, ...d.got].map((kind) => ({ kind })))].some((x) => x && GOODS[x.kind].say === what);
+const lay = (s: Bazaar, before: Bazaar, what: unknown) => [...before.table, ...s.table, ...s.deals.filter((d) => d.no > (before.deals.at(-1)?.no ?? 0)).flatMap((d) => [...d.gave, ...d.got].map((kind) => ({ kind })))].some((x) => x && GOODS[x.kind].say === what);
 const came = (key: string) => (s: Bazaar, d: Tale['d'], before: Bazaar) => seat(s, before, d.sitter ?? d.who)?.key === key;
 /** Whoever has just come may have been seen to already. */
 const comes = (s: Bazaar, before: Bazaar, name: unknown) => [...s.guests, ...before.due, ...s.due].find((g) => g.name === name)?.road;
@@ -356,7 +356,7 @@ const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Ba
   [/the ground is white/, (s, _, before) => !lay(s, before, 'flowers')],
   [/taken their hats off/, (s, _, before) => [s, before].some((x) => x.table.some((t) => t?.kind === 'smell'))],
   [/There is still some on your table/, (s) => s.table.some((t) => t?.kind === s.dud)],
-  [/there already\. Nobody is going to believe/, (s) => s.table.some((t) => t?.kind === s.rage)],
+  [/there already\. Nobody is going to believe/, (s, d, before) => lay(s, before, d.in)],
   [/which nobody would touch only a moment ago/, (s, _, before) => s.rage === before.dud],
   [/you have seen to it that everyone has it/, (s, _, before) => s.dud === before.rage],
   [/Somebody from the town/, (s) => s.roads.includes('town')],

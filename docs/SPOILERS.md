@@ -290,8 +290,8 @@ the daylight is still the candle.
     - *a hat that looks like somebody else*: the road works out no rule, and tires of no call.
   - A habit sits there up to a sum on its card (*when there are three stools, if what there is for sitting is a parrot, sit until it has cost 25 ennui*), never with what is put by, and is asked after three quarters of a minute if somebody looks. Nobody sets the stools out with nobody there, and nothing comes of leaving it to the others.
 - **A hand on things.** Once habits have made four deals before somebody's eyes it occurs to them that a hand can be laid on what lies there. No habit touches that, on the table or under it, until the hand is taken off. It is among what there is to do with whatever is pressed.
-- **One deal at a time.** While somebody looks at the table, habits make a deal every eight seconds at most, and nobody's patience runs out over that. Over eight hours, each looked at from an old save with a hundred habits, the road spoke of the table as well as it did without that (360 of a thousand, and 300), half as many of those who sat got up without anything,
-  and about half as many errands were seen through.
+- **One deal at a time.** While somebody looks at the table, habits make a deal every eight seconds at most, and nobody's patience runs out over that. Since they get fewer chains to their end like that, in one beat of eighteen somebody comes who has what an errand lacks. Over eight hours of an old save with a hundred habits, looked at the whole
+  time, as many errands were seen through as without all that (4 an hour), three an hour gave up and not eight, and the road spoke of the table at 500 of a thousand and not 300.
 - **What does not fit** is said before a swap, which then wants a second press. What lies under a full table says why it stays there.
 - **What bores you there** is giving away a thing of which it is known already what comes of it. The first times cost nothing and give nothing, and the thing itself says that nobody knows yet.
 - **Dust on the road.** Whatever is new waits until a hand looks up. The roads open one after another: hills, sea, town.
