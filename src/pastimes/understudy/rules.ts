@@ -26,7 +26,7 @@ interface Looking extends Sifting {
   n: number;
   /** So many have been looked at. */
   tried: number;
-  /** What its thoughts have to be worth. In the end they have all been had, and any will do. */
+  /** What its thoughts have to be worth. In the end they have all been had, and any will do. Below 0 the search is on its way out: see `LEAST`. */
   least: number;
   /** One that would do if nothing better turns up. */
   spare: Coming | null;
@@ -127,7 +127,7 @@ export const backsOf = (s: Understudy): number => (s.evenings === 0 ? FIRST_BACK
 const ARMED = 3;
 /** How many evenings are looked at for one of the kind that is wanted. */
 const TRIES = 8;
-/** By then every page of the book is lost, and the next evening is taken as it is. So no search goes on for ever. */
+/** By then the book has no page left, or a third first one, and the next evening is taken as it is. So no search goes on for ever. */
 const LEAST = -PAGES;
 /** With more ways than that to do it, anything would. */
 const PLENTY = 8;
@@ -285,7 +285,7 @@ function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time): 
     if (best?.worth === 2) break;
     const all = answers(goal, found);
     const easy = all.some((f) => f.nays === 0);
-    if (all.length === 0 || (all.length > PLENTY && l.least > LEAST) || (want === 'look' && !easy) || (want === 'thought' && (easy || all.every((f) => f.nays > FEW)))) continue;
+    if (all.length === 0 || (all.length > PLENTY && l.least >= 0) || (want === 'look' && !easy) || (want === 'thought' && (easy || all.every((f) => f.nays > FEW)))) continue;
     // Whatever is dark at another time leads astray.
     const astray = goal.kind === 'stay' ? found.some((f) => f.no.length === 0 && !all.includes(f)) : goal.kind === 'two' && found.some((f) => does({ ...goal, kind: 'stay', to: goal.at + PASSING }, f) && !does(goal, f));
     const open = all.map((f) => {
@@ -321,12 +321,13 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
         return;
       }
       // The first page of all is made up, and another will do as well: there are walls with which nothing whatever gets past some of them.
-      if (l.n === 0 && l.least > 0) l.book = [firstPage(ctx, wall, salt + 500)];
+      if (l.n === 0) l.book = [firstPage(ctx, wall, salt + 500)];
       // Hardly anything gets past a book like this one, so they have lost a page of it. Whoever wanted to sit down passes.
       if (l.want === 'any' && l.least <= 0) {
         // Not even that: a page less each time, and nobody passes, until nothing in the book is in the way.
         l.least -= 1;
-        [l.book, l.kind] = [l.book.slice(1), 'dark'];
+        l.kind = 'dark';
+        if (l.n > 0) l.book = l.book.slice(1);
       } else if (l.book.length === PAGES && (l.kind === 'dark' || l.kind === 'seen')) l.book = l.book.slice(1);
       // Once somebody has passed, there is hardly an evening on which it could not go out before them.
       else if (l.want === 'thought' && l.kind !== 'seen' && s.met.passer) l.kind = 'seen';
@@ -343,7 +344,7 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
   const is = done === 'over' ? settle(s, ctx, l, salt, time) : undefined;
   if (!is) {
     if (l.least > LEAST) return pass();
-    // With no page left to show anything up, and still no card that does it, there is nothing for tonight, and that is so.
+    // Every card has been gone through and none does it, so there is nothing for tonight, and that is true.
     [s.coming, s.looking] = [{ e: { ...l.e, goal: ANY_TIME }, book: l.book, open: [], none: true, hole: null }, null];
     return;
   }
@@ -737,7 +738,8 @@ export const understudy: Pastime<Understudy> = {
         const end = s.none ? 'right' : 'wrong';
         const twin = s.book.some((e) => e.seed === s.tonight!.seed && e.age === s.tonight!.age);
         have(s, s.none ? [twin ? 'nothing' : 'still'] : a!.main, s.none ? [] : a!.tags, ctx);
-        over(s, ctx, { id: a!.id, key: a!.key, end, page: a!.no[0] ?? -1, dark: 0, long: a!.long, why: [] });
+        // Now and then there is not even one that they would have found.
+        over(s, ctx, { id: a?.id ?? -1, key: a?.key ?? '', end, page: a?.no[0] ?? -1, dark: 0, long: a?.long ?? 0, why: [] });
         ctx.tell(end, 8, { n: (s.met.nothing ?? 0) + (s.met.still ?? 0) });
         return s.none;
       },

@@ -244,7 +244,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
           }), button('When', () => turnTo('when'), { 'aria-pressed': String(tab === 'when') })),
           h('div', { class: `answers${tab === 'when' ? ' whens' : ''}` }, ...row));
       }
-      if (!chosen && s.evenings > 2) wall.append(button('Nothing for tonight', () => { host.deed('leave'); reset(); }, { class: 'none' }));
+      if (!chosen && (s.evenings > 2 || s.none)) wall.append(button('Nothing for tonight', () => { host.deed('leave'); reset(); }, { class: 'none' }));
       leave.hidden = !chosen;
       leave.textContent = '‹ Their wall';
       leave.onclick = () => { [page, open, tab, way] = ['', 0, '', '']; again(); };
@@ -259,6 +259,19 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
       const beside = host.beside()!;
       const done = s.slipped!;
       const on = done.page >= 0 ? s.book[done.page]! : tonight;
+      const goOn = (say: string) => {
+        wall.replaceChildren();
+        leave.hidden = true;
+        [go.hidden, go.disabled] = [false, false];
+        go.textContent = say;
+        go.onclick = () => { host.deed('on'); reset(); };
+      };
+      if (done.key === '') {
+        wish.textContent = 'You were right.';
+        now.textContent = lay(s, [{ id: 'was', name: `${ago(s, on)}, as it was`, e: on, wall: s.wall }], () => undefined, undefined, () => false);
+        said.replaceChildren(h('p', {}, 'There was nothing for tonight.'));
+        return goOn('Go on');
+      }
       const draft = waysOf(beside, on, s.wall, s.wall.find((c) => c.id === done.id)!).find((w) => w.key === done.key)!;
       const with_ = withWay(s.wall, done.id, draft.draft);
       const mine = done.end === 'caught' || done.end === 'dark';
@@ -283,11 +296,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         left: () => [],
       }[done.end]());
       if (done.due) said.append(line(s.writing ? 'Next door somebody is looking for a pencil.' : 'Next door somebody has been writing.'));
-      wall.replaceChildren();
-      leave.hidden = true;
-      [go.hidden, go.disabled] = [false, false];
-      go.textContent = over ? 'Go on' : 'Try another card';
-      go.onclick = () => { host.deed('on'); reset(); };
+      goOn(over ? 'Go on' : 'Try another card');
     }
 
     /** They leave a hole themselves, and nobody has to do anything. */
