@@ -9,8 +9,10 @@ export interface Cradle {
   made: boolean;
   /** Who has it, or 0. */
   who: number;
+  /** It has stood about since the snow came, and nobody has been given it. */
+  idle: boolean;
 }
-export const noCradle = (): Cradle => ({ made: false, who: 0 });
+export const noCradle = (): Cradle => ({ made: false, who: 0, idle: false });
 /** What stands beside whoever has it. */
 export const CRADLE = '◡';
 

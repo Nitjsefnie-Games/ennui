@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { gist, moments, sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Life, Pastime, Story } from '../src/core/types.ts';
+import type { Life, Pastime, Story, Tale } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -251,21 +251,25 @@ test.each(['v4-finished', 'v6-last-night', 'v5-own', 'v5-second-life'])('the fir
   for (const [story, lines] of nightly) expect(tell(all.pastimes, l, story).lines).toEqual(lines);
 });
 
-/** How long the mornings of each save are, and how long they were before anybody could say how they are told. */
-const lengths: Record<string, [now: number, was: number]> = {};
 const MORNINGS = ['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-finished', 'v7-finished'];
-test.each(MORNINGS)('morning after morning in the save %s begins with its news and says nothing twice', (name) => {
+/** Four mornings of a save, each after a night that followed ten minutes of company: how they are told, and how they were before anybody could say how. */
+const lived = new Map<string, { l: Life; lines: readonly Line[]; was: readonly Tale[] }[]>();
+function mornings(name: string) {
+  const old = lived.get(name);
+  if (old) return old;
   let l = save(name);
-  let before: readonly Line[] = [];
-  const [long, longWas] = [[0], [0]];
-  for (let i = 0; i < 4; i++) {
+  const four = [0, 1, 2, 3].map(() => {
     l = night(there(l, 10));
     const story = l.past.at(-1)!;
-    const { lines } = tell(all.pastimes, l, story);
-    const was = moments(story, hereIn(l, story));
+    return { l, lines: tell(all.pastimes, l, story).lines, was: moments(story, hereIn(l, story)) };
+  });
+  lived.set(name, four);
+  return four;
+}
+test.each(MORNINGS)('morning after morning in the save %s begins with its news and says nothing twice', (name) => {
+  let before: readonly Line[] = [];
+  for (const [i, { l, lines, was }] of mornings(name).entries()) {
     expect(lines.length).toBeLessThanOrEqual(was.length);
-    long.push(lines.reduce((n, x) => n + sayLine(all.pastimes, x).length, 0));
-    longWas.push(was.reduce((n, t) => n + sayTale(t, all.pastimes).length, 0));
     // Nor what was said the evening before.
     for (const x of lines) if (i > 0 && l.past.at(-2)!.best.some((y) => gist(y, all.pastimes) === gist(x.t, all.pastimes))) expect(x).toMatchObject({ again: true });
     if (i > 0) for (const x of lines) if (before.some((y) => gist(y.t, all.pastimes) === gist(x.t, all.pastimes))) expect(x).toMatchObject({ again: true, short: true });
@@ -278,13 +282,12 @@ test.each(MORNINGS)('morning after morning in the save %s begins with its news a
     }
     before = lines;
   }
-  const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-  lengths[name] = [sum(long), sum(longWas)];
 });
-// Of one save it hangs on what those four nights bring: the same one comes to between four fifths and six fifths with other chances.
 test('all these mornings together are no longer than they were', () => {
-  expect(Object.keys(lengths)).toEqual(MORNINGS);
-  const [now, was] = [0, 1].map((i) => Object.values(lengths).reduce((n, x) => n + x[i]!, 0)) as [number, number];
+  // Of one save it hangs on what its four nights bring: with other chances the same one comes to anything between four fifths and six fifths.
+  const four = MORNINGS.flatMap(mornings);
+  const now = four.reduce((n, { lines }) => n + lines.reduce((k, x) => k + sayLine(all.pastimes, x).length, 0), 0);
+  const was = four.reduce((n, x) => n + x.was.reduce((k, t) => k + sayTale(t, all.pastimes).length, 0), 0);
   expect(now / was).toBeLessThan(1.1);
 });
 

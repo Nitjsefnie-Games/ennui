@@ -4,7 +4,7 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { HabitDraft, IfCard, Life, Tale } from '../src/core/types.ts';
-import { asleep, BARN, CRAFT_SAY, crafts, fewer, folk, hamlet, isAble, season, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { asleep, BARN, CRAFT_SAY, crafts, fewer, folk, hamlet, isAble, POST, season, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { empty, heads, laid, table, without } from '../src/pastimes/hamlet/table.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -33,7 +33,7 @@ function town(n: number, on = 6, over: Partial<Hamlet> = {}): Life {
   const s = village(life);
   const one = s.people.find((p) => p.trait !== 'goat' && p.name !== s.soul)!;
   Object.assign(s, { day: YEAR * 9 + on, grain: 800, fuel: 800, soil: 1000, open: ALL, lost: [], choice: '', waits: '', cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, fuel: false, heads: false, soil: false }, without: { who: '', days: 0, hand: false },
-    word: { who: 0, given: false, till: 9999 }, asks: { who: 0, of: 0, day: 0, ever: false }, most: { n, day: YEAR * 9 + on }, ...over });
+    word: { who: 0, given: false, till: 9999 }, asks: { who: 0, of: 0, day: 0, ever: false }, most: { n, day: YEAR * 9 + on, left: 2 * YEAR }, ...over });
   s.bucket = { ...s.bucket, open: 0, whose: '', at: '' };
   s.people = Array.from({ length: n }, (_, i): Person => ({ ...structuredClone(one), id: 1000 + i, name: `N${i}`, trait: 'counts', wish: 'field', at: '', born: s.day - 9 - (i % 5), till: s.day + 22, since: s.day - 5, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, hurt: 0, ill: 0, sulks: false, asked: 0, moved: 0, kept: false, held: 0, by: 0 }));
   s.next = 2000;
@@ -138,10 +138,23 @@ test('a habit can wait for an empty bowl, and one word that is changed, or one h
   expect(more).toBeGreaterThan(as + 1.5);
 });
 
+test('the words for it are met with the first bowl that stays empty, and a habit can ask how many there are', () => {
+  let life: Life = { ...at(town(9, 5), ['field', 1], ['hill', 6]), ennui: 100 };
+  life = day(life);
+  const draft = put('bowl', '@from-hill', 'field', [{ p: 'hamlet', key: 'bowls', op: 'atLeast', v: 2 }]);
+  const written = game.step(life, { do: 'write', habit: draft });
+  expect(written).not.toBe(life);
+  life = written;
+  for (let i = 0; i < 9; i++) life = day(life);
+  // It has gone on until there was hardly a bowl left to fill, and no further.
+  expect(village(life).people.filter((p) => p.at === 'field').length).toBeGreaterThan(1);
+  expect(empty(village(life))).toBeLessThan(2);
+});
+
 test('that there are clearly fewer of them is told once, and stands beside the sky for as long as anybody would remember', () => {
   let life = at(town(9), ['field', 5], ['wood', 2], ['hill', 2]);
   const s = village(life);
-  s.most = { n: 16, day: s.day - 10 };
+  s.most = { n: 16, day: s.day - 10, left: 30 };
   expect(fewer(s)).toBe(true);
   expect(heads(s)).toBe('Nine of them, and there were sixteen');
   const told: Tale[] = [];
@@ -153,7 +166,7 @@ test('that there are clearly fewer of them is told once, and stands beside the s
   expect(told).toHaveLength(1);
   expect(told[0]!.w).toBeGreaterThanOrEqual(12);
   // Two years later nobody says so any more.
-  village(life).most.day -= 2 * YEAR;
+  village(life).most.left = 1;
   expect(heads(village(day(life)))).toMatch(/^\S+ of them$/);
 });
 
@@ -169,17 +182,23 @@ test('the first time they ask who goes without, the second time about the seed, 
   expect(village(day(bare(0))).choice).toBe('');
   expect(asks(day(bare(1)))).toEqual(['seed-keep', 'seed-eat']);
   const why = day(bare(2));
-  expect(asks(why)).toEqual(['why-mouths', 'why-hands', 'why-winter', 'why-goat']);
-  // Where there is no goat it is not the goat.
-  const goatless = structuredClone(why);
-  village(goatless).people = village(why).people.filter((p) => p.trait !== 'goat');
-  expect(asks(goatless)).not.toContain('why-goat');
+  expect(asks(why)).toEqual(['why-mouths', 'why-hands', 'why-winter']);
+  // It can only be the goat where there is one, and somewhere to send it.
+  const goat = structuredClone(why);
+  Object.assign(village(goat), { way: POST });
+  Object.assign(village(goat).people[8]!, { trait: 'goat' });
+  expect(asks(goat)).toContain('why-goat');
   // It is the same trouble still, and not once more.
   expect(village(day(hand(why, 'why-hands'))).hunger).toMatchObject({ times: 3, why: 'hands', told: 3 });
   // They live by what they were told, and ask again only when that has been no help three times more.
   const again = (times: number) => { const life = bare(times); Object.assign(village(life).hunger, { why: 'winter', told: 3 }); return village(day(life)).choice; };
   expect(again(4)).toBe('');
   expect(again(5)).toBe('why');
+});
+
+test('a habit can tell them why', () => {
+  const habit: HabitDraft = { name: 'x', when: { p: 'hamlet', key: 'why' }, ifs: [], dos: [{ p: 'hamlet', key: 'why-winter', args: {} }] };
+  expect(village(day(having(bare(2), habit)))).toMatchObject({ choice: '', hunger: { why: 'winter' } });
 });
 
 test('with nobody there it does not come to a question, and one that nobody answers is let go and comes again', () => {
@@ -269,7 +288,7 @@ test('there is one cradle, and whoever has it when the snow goes has a child who
   let life = at(town(8, 19), ['wood', 4], ['field', 4]);
   expect(game.step(life, { do: 'deed', p: 'hamlet', key: 'cradle', args: { who: 'p1000' } })).toBe(life);
   life = day(life);
-  expect(village(life).cradle).toEqual({ made: true, who: 0 });
+  expect(village(life).cradle).toEqual({ made: true, who: 0, idle: false });
   const s = village(life);
   s.grain = 0;
   // Nobody goes home with them, and there is one whom they would get on with.
@@ -286,14 +305,22 @@ test('there is one cradle, and whoever has it when the snow goes has a child who
 });
 
 test('the cradle comes back when whoever had it dies, and a habit can see to it every winter', () => {
-  let life = at(town(8, 19, { cradle: { made: true, who: 0 } }), ['wood', 4], ['field', 4]);
+  let life = at(town(8, 19, { cradle: { made: true, who: 0, idle: true } }), ['wood', 4], ['field', 4]);
   life = hand(life, 'cradle', { who: 'p1000' });
   village(life).people[0]!.till = village(life).day + 1;
   life = day(life);
   expect(village(life).cradle.who).toBe(0);
+  // Somebody has had it, so nobody says in spring that nobody was given it.
+  const told: string[] = [];
+  for (let now = life; village(now).day % YEAR !== 1;) {
+    const next = day(now);
+    told.push(...toldOn(now, next).map((t) => t.kind));
+    now = next;
+  }
+  expect(told.filter((k) => k.startsWith('cradle'))).toEqual([]);
   life = hand(life, 'cradle', { who: 'p1002' });
   // Whoever has nobody to give it to has not lost anything.
-  life = having(at(town(8, 17, { cradle: { made: true, who: 0 } }), ['wood', 4], ['field', 4]), { name: 'c', when: { p: 'hamlet', key: 'snow' }, ifs: [], dos: [{ p: 'hamlet', key: 'cradle', args: { who: '@youngest' } }] });
+  life = having(at(town(8, 17, { cradle: { made: true, who: 0, idle: false } }), ['wood', 4], ['field', 4]), { name: 'c', when: { p: 'hamlet', key: 'snow' }, ifs: [], dos: [{ p: 'hamlet', key: 'cradle', args: { who: '@youngest' } }] });
   life = day(life);
   const s = village(life);
   expect(s.people.find((p) => p.id === s.cradle.who)!.born).toBe(Math.max(...s.people.filter((p) => isAble(s, p)).map((p) => p.born)));
