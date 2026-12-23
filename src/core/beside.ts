@@ -89,6 +89,7 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
     const kept: Required<Pick<Lived, 'seen' | 'heard'>> = { seen: {}, heard: [] };
     const watched: Core['along'] = function* (life, stops, witness, asked) {
       const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string, s: unknown, ctx: Ctx) => {
+        witness.signal?.(at, p, key, s, ctx);
         kept.heard.push({ at, p, key, saw: Object.fromEntries(Object.entries(pastimes.get(p)!.senses).map(([k, sense]) => [k, sense.read(s, ctx)])) });
       } };
       for (it.life of along(life, stops, close || witness, asked)) {
