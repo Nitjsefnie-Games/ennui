@@ -287,7 +287,7 @@ describe('in pastime 3, once it is finished, somebody comes now and then who dea
       const later = on(given, 24, 'bazaar');
       expect([told(later, 'sought-yes'), told(later, 'sought-no')]).toEqual(right ? [1, 0] : [0, 1]);
       // What they leave is not given away before a hand has seen it.
-      const gifts = (l: Life) => table(l).table.filter((t) => t?.gift).length;
+      const gifts = (l: Life) => table(l).table.filter((t) => t?.gift && t.since > table(given).n).length;
       expect([gifts(later), gifts(on(later, 20, 'bazaar'))]).toEqual(right ? [1, 1] : [0, 0]);
       // Whoever looks elsewhere meanwhile has missed them, and nothing comes of it.
       const missed = on(on(given, 400, 'hamlet'), 60, 'bazaar');

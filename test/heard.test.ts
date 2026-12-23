@@ -484,7 +484,7 @@ test('whoever changes a word for the first time hears what can be done with word
 test('whoever came for the same thing before is remembered, and what somebody sits there for is read again in the words in which it was told', () => {
   let life = structuredClone(saved('v4-finished'));
   let n = 0;
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 1000; i++) {
     const { before } = table(life);
     const next = game.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'bazaar' });
     for (const t of next.lately) if (t.at > life.now && t.p === 'bazaar' && t.d.last !== undefined) {
