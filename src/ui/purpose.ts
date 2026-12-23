@@ -27,6 +27,8 @@ export interface Purpose extends Subject {
   steady: boolean;
   /** It was not so on any of them. */
   never: boolean;
+  /** Only the nights with it have been asked: how it is without it nobody knows, and nobody says. */
+  half?: true;
 }
 
 const subject = (game: Pick<Game, 'pastimes'>, of: WhenCard): Subject => {
@@ -83,6 +85,7 @@ const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]):
 export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
   const [name, { was, now, differs, steady, never }] = [nameSubject(game, life, x), x];
   if (!isCounted(x)) return never ? `${name} came up on none of these nights.` : '';
+  if (x.half) return `${name}: ${never ? 'none' : now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
   // A few more or less than they had is what nights are like.
   const mine = had?.differs && had.of.p === x.of.p && had.of.key === x.of.key ? had.was : undefined;
   // Both numbers are said wherever there are two. What they are worth is for whoever reads them to say, but not that some nights go the other way.
