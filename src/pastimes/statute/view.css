@@ -28,15 +28,12 @@
 [data-pastime='statute'] > .bar small { font-size: 0.7rem; min-height: 0; }
 
 .slate .left { flex: 1 0 auto; overflow: hidden; display: flex; flex-direction: column; background: radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.07), transparent 55%), radial-gradient(ellipse at 80% 70%, rgb(255 255 255 / 0.05), transparent 50%), var(--slate); border: 7px solid #8b6239; border-radius: 4px; box-shadow: inset 0 0 0 1px #1a2421, 0 1px 0 #b98a58; }
-.slate .window { position: relative; display: flex; flex-direction: column; min-height: 0; }
-.slate .left > .window { flex: 1 1 5.2rem; min-height: 5.2rem; height: 5.2rem; }
-.slate > .window { flex: 0 1 auto; min-height: 6.4rem; height: 11.6rem; }
+.slate .left > .goes-on { flex: 1 1 5.2rem; min-height: 5.2rem; height: 5.2rem; }
+.slate > .goes-on { flex: 0 1 auto; min-height: 6.4rem; height: 11.6rem; background: rgb(0 0 0 / 0.26); border-radius: 4px; }
 .slate .board { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px 8px; display: flex; flex-direction: column; scroll-snap-type: y proximity; scroll-padding: 4px; scrollbar-width: none; }
 .slate .lines li { scroll-snap-align: start; }
-/* What is cut off says so, and is one touch away. */
-.slate .beyond { position: absolute; right: 4px; z-index: 2; min-height: 26px; padding: 0 0.7em; background: var(--chalk); color: var(--slate); border: 0; border-radius: 13px; font-size: 0.76rem; line-height: 26px; box-shadow: 0 0 8px 4px var(--slate); }
-.slate .above { top: 3px; }
-.slate .below { bottom: 3px; }
+.slate { --ground: var(--slate); }
+.slate .goes-on > button { box-shadow: 0 0 8px 4px var(--slate); }
 .slate .lines { list-style: none; margin: auto 0; padding: 0; width: 100%; }
 .slate .lines li { font-size: 1.42rem; line-height: 1.75; text-align: center; }
 .slate .board:is([data-n='2'], [data-n='3']) li { font-size: 1.08rem; line-height: 2; text-align: left; }
@@ -77,7 +74,7 @@
 .slate .one { min-height: 0; min-width: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; background: none; border: 2px solid transparent; border-radius: 6px; line-height: 1.08; color: var(--chalk); overflow: hidden; }
 .slate .one b { font-weight: normal; font-size: 0.8rem; }
 .slate .one small { font-size: 0.66rem; color: inherit; max-height: 2.2em; overflow: hidden; }
-.slate .pic { flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.slate .pic { flex: 1 1 0; min-height: 24px; display: flex; align-items: flex-end; justify-content: center; }
 .slate .pic svg { height: 100%; max-height: 74px; width: auto; min-width: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .slate .pic .thing { height: 62%; max-height: 40px; }
 .slate .wrong { color: var(--yellow); }
@@ -91,7 +88,7 @@
 .slate .one.moved { animation: moved 0.7s ease-out; }
 @keyframes moved { 0% { transform: scale(0.8); opacity: 0.2; } 45% { transform: scale(1.09); } 100% { transform: none; opacity: 1; } }
 
-.slate .panel { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding: 6px 10px; background: rgb(0 0 0 / 0.26); border-radius: 4px; font-size: 0.9rem; line-height: 1.28; }
+.slate .panel { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; padding: 6px 10px; font-size: 0.9rem; line-height: 1.28; }
 .slate .panel p { margin: 0 0 5px; }
 .slate .panel .dim { color: var(--dim); font-size: 0.8rem; }
 .slate .did { font-size: 1rem; }
@@ -121,28 +118,32 @@
   .slate.words .folk { height: 1.9rem; display: flex; justify-content: center; }
   .slate.words .one { flex: 0 1 auto; padding: 0 5px; }
   .slate.words .pic, .slate.words .one small { display: none; }
-  .slate.words > .window { height: 18.6rem; }
+  .slate.words > .goes-on { height: 18.6rem; }
   /* With more than two to choose from, each is as low as a finger allows, and nothing is said twice. */
   .slate .acts:has(> :nth-child(3)) button { min-height: 40px; font-size: 0.86rem; }
   .slate .panel:has(.acts > :nth-child(3)) .quip, .slate .panel:has(.acts > :nth-child(3)) .dim { display: none; }
 }
 @media (max-width: 59.99rem) and (max-height: 46rem) {
   .slate .folk { height: 7.3rem; }
-  .slate > .window { height: 10.4rem; }
-  .slate.words > .window { height: 15.6rem; }
+  .slate > .goes-on { height: 10.4rem; }
+  .slate.words > .goes-on { height: 15.6rem; }
   .slate .panel { padding-block: 4px; }
   .slate .board:is([data-n='2'], [data-n='3']) li { font-size: 0.95rem; }
   .slate .board:is([data-n='4'], [data-n='5'], [data-n='6']) li { line-height: 2; font-size: 0.86rem; }
   .slate.many .folk { height: 6.4rem; }
-  .slate.many.words .folk { height: 1.9rem; }
+  /* Two rows of them, each with a body over a name and two lines: the board and the voice give what that takes. */
+  .slate .folk:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8'], [data-n='9']) { height: 8.6rem; }
+  .slate .one { padding-block: 0; }
+  .slate.many .left > .goes-on { flex-basis: 4.2rem; min-height: 4.2rem; height: 4.2rem; }
+  .slate.words .folk[data-n] { height: 1.9rem; }
   .slate.many .pic svg { max-height: 30px; }
-  [data-pastime='statute'] > .voice { height: 4.3rem; font-size: 0.88rem; line-height: 1.25; }
+  [data-pastime='statute'] > .voice { height: 4rem; font-size: 0.88rem; line-height: 1.25; }
   [data-pastime='statute'] > .voice.long { font-size: 0.79rem; line-height: 1.2; }
 }
 @media (min-width: 60rem) {
   [data-pastime='statute'] > .stage { max-width: 78rem; }
   .slate { flex-direction: row; gap: 14px; }
-  .slate > .window { flex: 0 0 25rem; height: auto; }
+  .slate > .goes-on { flex: 0 0 25rem; height: auto; }
   .slate .panel { padding: 14px 16px; font-size: 1rem; }
   .slate .panel .dim { font-size: 0.9rem; }
   .slate .did { font-size: 1.15rem; }
