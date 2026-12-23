@@ -1,0 +1,33 @@
+/* Slate and a little daylight from under a door. Nothing in here asks to be looked at. */
+#game[data-pastime='still'] { background: #15191d; }
+[data-pastime='still'] :is(header, .offers, .bar) { visibility: hidden; }
+[data-pastime='still'] .voice { inset: 7% 0 auto 0; width: min(28rem, 84%); color: #b9c3c9; font-size: 1.02rem; text-shadow: none; }
+[data-pastime='still'] .voice p { animation-duration: 3s; }
+/* There is room for two of them above the door. */
+[data-pastime='still'] .voice p:nth-last-child(n + 3) { display: none; }
+[data-pastime='still'] .get-up { position: absolute; inset: 0; width: 100%; height: 100%; background: none; border: 0; border-radius: 0; touch-action: none; cursor: default; }
+[data-pastime='still'] .get-up:focus-visible { outline: 1px solid #56636c; outline-offset: -8px; }
+
+.still-room { position: absolute; inset: 0; display: flex; flex-direction: column; font-family: 'Iowan Old Style', Palatino, Georgia, serif; }
+.still-room .wall { position: relative; flex: 0 0 66%; background: linear-gradient(#171b20, #1f262b); }
+.still-room .door { position: absolute; bottom: 0; left: 50%; width: min(18vh, 38vw); height: 46%; translate: -50% 0; border: 1px solid #313b43; border-bottom: 0; background: linear-gradient(#1a1f24, #20272d); }
+.still-room .door::after { content: ''; position: absolute; right: 9%; top: 52%; width: 7px; height: 7px; border-radius: 50%; background: #4a5760; }
+.still-room .gap { position: absolute; bottom: 0; left: 50%; width: min(18vh, 38vw); height: 4px; translate: -50% 0; overflow: hidden; background: #d9c59a; box-shadow: 0 10px 34px 4px rgb(217 197 154 / 0.22); }
+.still-room .gap i { position: absolute; inset: 0 auto 0 0; width: 34%; background: #15191d; translate: -110% 0; }
+.still-room .gap .goes { animation: goes-by 2.6s ease-in-out; }
+@keyframes goes-by { to { translate: 320% 0; } }
+.still-room .next-door { position: absolute; top: calc(100% + 12px); left: 0; right: 0; margin: 0 auto; width: 84%; text-align: center; color: #7f8d96; font-size: 0.86rem; font-style: italic; }
+.still-room .next-door.goes { animation: heard-through 7s ease-in-out both; }
+@keyframes heard-through { 0%, 100% { opacity: 0; } 15%, 60% { opacity: 1; } }
+.still-room .ground { flex: 1; position: relative; background: linear-gradient(#1b2126, #111518); }
+.still-room .chair { position: absolute; left: 50%; top: max(58px, 26%); width: 52px; height: 74px; translate: -50% 0; }
+.still-room .chair b { position: absolute; background: #3f4c55; border-radius: 2px; }
+.still-room .chair b:nth-child(1) { inset: 0 0 auto 0; height: 7px; box-shadow: 0 13px 0 -1px #37434b; }
+.still-room .chair b:nth-child(2) { left: 0; top: 0; width: 5px; height: 100%; }
+.still-room .chair b:nth-child(3) { right: 0; top: 0; width: 5px; height: 100%; }
+.still-room .chair b:nth-child(4) { inset: 38px -4px auto -4px; height: 9px; background: #4a5963; }
+.still-room .floor { position: absolute; inset: auto 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.still-room .floor span { max-width: 9.5rem; padding: 0.5em 0.8em; background: #2a333a; color: #a3b0b8; border-left: 4px solid #55646e; border-radius: 4px; font-size: 0.78rem; line-height: 1.2; animation: arrive 3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .still-room .gap .goes, .still-room .next-door.goes, .still-room .floor span { animation: none; }
+}
