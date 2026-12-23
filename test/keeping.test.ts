@@ -226,15 +226,17 @@ test('a night from before it is gone through again as the board is read by now',
 });
 
 test('whoever breaks a line with something to say for themselves is told why that did not count', () => {
-  const said = (why: string, except = '') => {
+  const said = (why: string, except = '', ill = false) => {
     let life = asked();
     of(life).laws = [1, 2].map((id) => ({ ...of(life).laws[0]!, id, must: false, who: 'who:grown', act: 'act:take', thing: 'thing:goose', when: '', why: except, by: 'you' as const }));
-    of(life).amends = [];
+    of(life).amends = ill ? [{ atom: 'why:ill', word: 'why:asked', on: true, at: 0 }] : [];
     life = structuredClone(does(life, 'hour'));
     of(life).keep.hour!.ways[0] = `who:grown act:take thing:goose when:dusk ${why}`;
     return of(does(life, 'act', { way: '0' })).keep.hour!.law;
   };
   expect(said('why:cough')).toContain('Coughing is no excuse');
-  expect(said('why:cough', 'why:asked')).toContain('Coughing is not asking');
+  expect(said('why:cough', 'why:own')).toMatch(/excuses it is its being their own or .*, and coughing is not any of that/);
+  // Being ill has been said to count here, and coughing is not being ill until somebody says so.
+  expect(said('why:cough', 'why:asked', true)).toMatch(/asking.* or somebody’s being ill, and coughing is not/);
   expect(said('why:none')).not.toContain('excuse');
 });

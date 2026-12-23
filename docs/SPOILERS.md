@@ -284,8 +284,8 @@ the daylight is still the candle.
     - *a ladder with every second rung*: whoever is given something comes back one step further on, with a ring for an egg;
     - *a clock that goes backwards*: they come back with what it had come of;
     - *a glass cover*: nothing on the table turns, eats or lays;
-    - *a wheelbarrow*: everybody new brings two things and wants one thing by name;
-    - *a parrot*: whoever comes next wants what was given away last, and pays with two;
+    - *a wheelbarrow*: everybody new brings two things and wants one that lies there, by its name;
+    - *a parrot*: most who come next want what was given away last, and pay with two;
     - *a list of what is missing*: every second stranger brings what whoever sits there lacks;
     - *a hat that looks like somebody else*: the road works out no rule, and tires of no call.
   - A habit sits there up to a sum on its card (*when there are three stools, if what there is for sitting is a parrot, sit until it has cost 25 ennui*), never with what is put by, and is asked after three quarters of a minute if somebody looks. Nobody sets the stools out with nobody there, and nothing comes of leaving it to the others.
@@ -588,7 +588,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   - The board is turned to the wall, and everybody goes along, from before breakfast until the light is out. In each of six hours there is something to do, of two that there could be: a goose has followed you home, there is a pie on a
     windowsill, a light falls on your pillow. There are three ways of doing it, in the words that laws are made of. One only just passes, one is only forbidden by what a word has come to mean, and the board may have nothing to say about it at all.
     Whatever habits have put on it counts too. Two hours can be done without, and one in which there is no way is not counted.
-  - Whoever breaks a line has it read out to them: “Nobody borrows a goose. Winning is borrowing. A hen is a goose.” If they had something to say for themselves, they hear why it did not count: “Coughing is not asking, and that is the only excuse there is.” In the evening that line is wiped out: if you cannot keep it, nobody has to.
+  - Whoever breaks a line has it read out to them: “Nobody borrows a goose. Winning is borrowing. A hen is a goose.” If they had something to say for themselves, they hear why it did not count: “What excuses it is asking, and coughing is not that.” In the evening that line is wiped out: if you cannot keep it, nobody has to.
   - Then it is asked how the board is to be read, and that holds for the life:
     - *By what you meant.* One word that is nearly right is right, and a claim is no reason. Harmless people are stopped for nearly doing it, and what has to be said is what something is not (*no longer count*). Whoever means no good now goes two words round.
     - *With a day off.* Every line has one, in turn, on as many days of four as there are lines, and there is room for one line more. Whoever is waiting for it thinks no further. A hand or a habit says whose turn it is: *when the day is over, give the line that is in fewest

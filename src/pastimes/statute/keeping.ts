@@ -241,10 +241,12 @@ function next(s: Statute, ctx: Ctx): Hour {
 }
 
 /** What a line has to say to somebody who has broken it: itself, and what its words have come to mean. */
-function readOut(law: Law, way: Way): string {
+function readOut(board: Board, law: Law, way: Way): string {
   const said = KINDS.filter((k) => k !== 'why' && law[k] !== '' && law[k] !== way[k]).map((k) => `${sayCount(way[k], law[k], true)}.`);
   // Whoever had something to say for themselves would like to know why that was not enough.
-  const why = way.why === 'why:none' ? '' : ` ${cap(sayAtom(way.why))} ${law.why === '' ? 'is no excuse, since the line has none' : `is not ${sayAtom(law.why)}, and that is the only excuse there is`}.`;
+  const excuses = law.why === '' ? [] : countsAs(board, law.why).map(sayAtom);
+  const why = way.why === 'why:none' ? '' : excuses.length === 0 ? ` ${cap(sayAtom(way.why))} is no excuse, since the line has none.`
+    : ` What excuses it is ${excuses.length < 2 ? excuses[0] : `${excuses.slice(0, -1).join(', ')} or ${excuses.at(-1)}`}, and ${sayAtom(way.why)} is not ${excuses.length < 2 ? 'that' : 'any of that'}.`;
   return `“${sayLaw(law)}.”${said.length > 0 ? ` ${said.join(' ')} That is what it says by now.` : ''}${why}`;
 }
 /** What came of an hour. */
@@ -327,7 +329,7 @@ export const keepDeeds: Readonly<Record<string, DeedSpec<Statute>>> = {
         const did = wayOf(hour.ways[hour.did]!);
         const law = forbidder(keep.board!, did);
         if (law) {
-          hour.law = readOut(law, did);
+          hour.law = readOut(keep.board!, law, did);
           hour.nth = keep.broke.length;
           if (!keep.broke.includes(law.id)) keep.broke.push(law.id);
           ctx.first('failure', 'own-law');

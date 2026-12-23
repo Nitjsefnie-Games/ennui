@@ -234,7 +234,7 @@ export const statuteView: View = {
         const gone = s.customs.length >= ROOM ? s.customs[0]!.act : '';
         return [did(`${sayWay(p, o.way)}.`, 'good'),
           h('div', { class: 'acts' }, !s.last.chosen && done(s).includes(act) ? h('button', { 'data-key': `custom-${act}`, class: 'main', onclick: () => does('custom', { what: act }) }, `Let nobody mind ${sayAtom(act)} any more`) : ''),
-          h('p', {}, `It is the law, for one day, and nobody is the worse for it.${s.last.chosen ? ` Of all that was done nobody minds ${sayAtom(s.last.chosen)} any more.` : ' One thing that somebody has done can stay for good.'}`),
+          h('p', {}, `It is the law, for one day, and nobody is the worse for it.${s.last.chosen ? ` Of all that was done nobody minds ${sayAtom(s.last.chosen)} any more.` : done(s).length > 0 ? ' One thing that somebody has done can stay for good.' : ' All of that is a custom already.'}`),
           s.last.chosen ? wants : h('p', { class: 'dim' }, midway(`${help.length > 0 ? `${list(help)} could get what they are after like that.` : 'None of those who are here is after anything that one gets like that.'}${gone ? ` There is room for two customs, so ${sayAtom(gone)} would be minded again.` : ''}`))];
       }
       const buttons = (...all: (Node | string | false | undefined)[]) => h('div', { class: 'acts' }, ...all.filter((x) => !!x));
@@ -396,9 +396,9 @@ export const statuteView: View = {
     }
     /** What a habit has answered before anybody had read it. */
     function aboutAnswered(s: Statute): (Node | string)[] {
-      const { petition: { by, edit }, how, habit } = s.answered!;
+      const { petition: { by }, what, how, habit } = s.answered!;
       const x = host.life().habits.find((y) => y.id === habit);
-      return [h('p', { class: 'dim' }, `${by} asked for this, and ${!x || x.name === UNNAMED ? 'one of your habits' : `your habit “${x.name}”`} has ${how} it before you had read it.`), h('p', { class: 'did asks' }, `${sayEdit(s, edit)}.`),
+      return [h('p', { class: 'dim' }, `${by} asked for this, and ${!x || x.name === UNNAMED ? 'one of your habits' : `your habit “${x.name}”`} has ${how} it before you had read it.`), h('p', { class: 'did asks' }, `${what}.`),
         how === 'refused' ? h('div', { class: 'acts' }, h('button', { 'data-key': 'reopen', class: 'main', onclick: () => { host.deed('reopen', { what: 'petition' }); pick({ at: 'petition' }); } }, 'Have it back')) : h('p', {}, 'It stands on the board by now, and any word there can be changed.')];
     }
 
