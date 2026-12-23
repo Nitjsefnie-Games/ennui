@@ -13,8 +13,10 @@ import { keyOf, weighAll } from '../src/ui/worth.ts';
 import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
+import type { Nudge } from '../src/twists/nudge.ts';
 import { crowd, type Past } from '../src/twists/past.ts';
 import { grievance, waiting, type Thanks } from '../src/twists/thanks.ts';
+import type { Turns } from '../src/twists/turns.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 import { took } from './speed.ts';
@@ -91,11 +93,10 @@ const many = ['ember', 'hamlet', 'a', 'b', 'c', 'd', 'e'].map((id, i): Pastime =
 /** The next life of somebody who has finished everything in this one. */
 const finish = (life: Life): Life => ({ ...life, pastimes: { ...life.pastimes, ...Object.fromEntries(life.deal.map((id) => [id, { ...(life.pastimes[id] ?? { v: 1, opened: 0, next: 1, s: {} }), folded: true }])) } });
 
-test('a later life begins with the first two, and never has the same three after them twice running, nor the same two rules', () => {
+test('a later life begins with the first two, and never has the same three after them twice running, nor any of its rules', () => {
   const by = createGame(many, twists);
   for (let seed = 0; seed < 20; seed++) {
     let life = by.begin(seed);
-    const rules: string[] = [];
     for (let no = 2; no < 8; no++) {
       const next = by.step(finish(life), { do: 'end', keep: [] });
       const three = (l: Life) => l.deal.slice(2).sort().join();
@@ -104,8 +105,9 @@ test('a later life begins with the first two, and never has the same three after
       expect(three(next)).not.toBe(three(life));
       expect(next.twists).toHaveLength(3);
       expect(next.twists[0]).toBe('past');
-      expect(next.twists.slice(1).sort().join()).not.toBe(rules.at(-1));
-      rules.push(next.twists.slice(1).sort().join());
+      expect(next.twists.slice(1).filter((id) => life.twists.includes(id))).toEqual([]);
+      // Whoever has the one has enough to do.
+      expect(next.twists.includes('nudge') && next.twists.includes('turns')).toBe(false);
       life = next;
     }
   }
@@ -478,6 +480,120 @@ test('what is written before it happens does happen, unless somebody does someth
   expect(right).toBeGreaterThan(crossed);
 });
 
+/** A life under these rules in which nothing but these habits has been written, with room for them and every word on them known. */
+function writes(rules: string, drafts: HabitDraft[]): Life {
+  let life = under(rules.split(' '));
+  for (const d of drafts) {
+    const firsts = { ...life.firsts, [`signal:${d.when.p}.${d.when.key}`]: 0, ...Object.fromEntries([...d.ifs.map((c) => `sense:${c.p}.${c.key}`), ...d.dos.map((c) => `deed:${c.p}.${c.key}`)].map((k) => [k, 0])) };
+    life = game.step({ ...life, firsts, ennui: 100, wonder: 1000 }, { do: 'write', habit: d });
+  }
+  expect(life.habits).toHaveLength(drafts.length);
+  return life;
+}
+const does = (key: string, on: string, ifs: HabitDraft['ifs'] = [], p = 'ember'): HabitDraft => ({ name: `${key} on ${on}`, when: { p, key: on }, ifs, dos: [{ p, key, args: {} }] });
+const done = (life: Life) => life.habits.map((h) => h.done);
+/** Until the first habit has done something, and no further. */
+const begun = (life: Life): Life => {
+  for (let i = 0; i < 100 && life.habits.every((h) => h.done === 0); i++) life = pass(life, 1);
+  return life;
+};
+
+test('a habit that has done something nudges the one below it, which looks at its cards and nudges the next, until one does not move', () => {
+  const drafts = [does('light', 'dark'), does('shield', 'draught'), does('trim', 'smoke', [{ p: 'ember', key: 'wick', op: 'atLeast', v: 700 }]), does('feed', 'low')];
+  expect(done(begun(writes('nudge', drafts)))).toEqual([1, 1, 0, 0]);
+  expect(done(begun(writes('nudge', [drafts[0]!, drafts[2]!, drafts[1]!])))).toEqual([1, 0, 0]);
+  // One that asks what has set it off stays where it is.
+  const own = does('shield', 'draught', [{ p: 'nudge', key: 'by', op: 'is', v: 'own' }]);
+  expect(done(begun(writes('nudge', [drafts[0]!, own])))).toEqual([1, 0]);
+  // So does the one below another that nudges nobody, which takes no more room in the mind for that.
+  const still = { ...drafts[0]!, dos: [...drafts[0]!.dos, { p: 'nudge', key: 'stay', args: {} }] };
+  expect(done(begun(writes('nudge', [still, drafts[1]!])))).toEqual([1, 0]);
+  expect(cardsHeld(writes('nudge', [still]))).toBe(cardsHeld(writes('nudge', [drafts[0]!])));
+  // And one that is told to can go on past whoever has not moved.
+  const past = { name: 'past', when: { p: 'nudge', key: 'wall' }, ifs: [], dos: [{ p: 'nudge', key: 'poke', args: { whom: '@after' } }] };
+  expect(done(begun(writes('nudge', [drafts[0]!, drafts[2]!, drafts[1]!, past]))).slice(0, 3)).toEqual([1, 0, 0]);
+  const known = { ...writes('nudge', [drafts[0]!, drafts[2]!, drafts[1]!, past]) };
+  expect(done(begun({ ...known, firsts: { ...known.firsts, 'rule:nudge.nudged': 0 } })).slice(0, 3)).toEqual([1, 0, 1]);
+});
+
+test('whoever comes back to habits that nudged each other into something can have them stop it for a while', () => {
+  const gone = pass(pass(writes('nudge', [does('shield', 'draught'), does('light', 'dark'), does('feed', 'low')]), 60), 8 * 3600, false);
+  expect(gone.story.counts['nudge.dance']).toBeGreaterThan(0);
+  const calm = (l: Life) => game.offers(l).filter((o) => o.key === 'calm');
+  expect(calm(gone)).toEqual([]);
+  const back = pass(gone, 700);
+  const [first] = calm(back);
+  expect(first).toMatchObject({ args: { where: '@ember' } });
+  const still = game.step(back, { do: 'deed', ...first! });
+  const nudged = (l: Life) => Object.values(state<Nudge>(l, 'nudge').often).reduce((n, x) => n + x, 0);
+  expect(nudged(pass(back, 290))).toBeGreaterThan(nudged(back));
+  expect(nudged(pass(still, 290))).toBe(nudged(still));
+  expect(nudged(pass(still, 900))).toBeGreaterThan(nudged(still));
+});
+
+test('habits that set each other off sit down in the end', () => {
+  // The dish is full enough to drown the flame, which makes it dark.
+  const life = begun(writes('nudge', [does('light', 'dark'), does('feed', 'low')]));
+  expect(Math.max(...done(life))).toBeLessThanOrEqual(6);
+  expect(life.firsts).toHaveProperty(['failure:nudge.dance']);
+});
+
+/** It is dark again as often as this, as soon as somebody has struck a match. */
+const darkens = (life: Life, n: number): Life => {
+  for (let i = 0; i < n; i++) {
+    const s = state<{ lit: boolean; steady: number }>(life, 'ember');
+    life = pass({ ...life, pastimes: { ...life.pastimes, ember: { ...life.pastimes.ember!, s: { ...s, lit: false, steady: 18, wax: 900 } } } }, 4);
+  }
+  return life;
+};
+
+test('habits that wait for the same thing take turns, and a turn that came to nothing can be given to the next', () => {
+  const other = does('light', 'dark', [{ p: 'ember', key: 'wax', op: 'atLeast', v: 100 }]);
+  const blind = does('light', 'dark', [{ p: 'ember', key: 'wax', op: 'under', v: 100 }]);
+  expect(done(darkens(writes('turns', [does('light', 'dark'), other]), 6))).toEqual([3, 3]);
+  const spoilt = writes('turns', [does('light', 'dark'), blind]);
+  expect(done(darkens(spoilt, 6))).toEqual([3, 0]);
+  expect(darkens(spoilt, 6).story.unanswered['ember.dark']).toBe(3);
+  const pass_ = { name: 'pass', when: { p: 'turns', key: 'spoilt' }, ifs: [], dos: [{ p: 'turns', key: 'pass', args: {} }] };
+  const seen = writes('turns', [does('light', 'dark'), blind, pass_]);
+  const wise = { ...seen, pastimes: { ...seen.pastimes, turns: { ...seen.pastimes.turns!, s: { ...state<Turns>(seen, 'turns'), n: 100 } } } };
+  expect(done(darkens(wise, 6)).slice(0, 2)).toEqual([6, 0]);
+  expect(darkens(wise, 6).story.unanswered).not.toHaveProperty(['ember.dark']);
+  // Whoever has a turn can pass it on as well, and nobody is asked twice.
+  const [first, second] = [does('light', 'dark'), does('light', 'dark', [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }])];
+  const kind = writes('turns', [{ ...first, dos: [...first.dos, ...pass_.dos] }, { ...second, dos: [{ p: 'ember', key: 'trim', args: {} }] }]);
+  const polite = darkens({ ...kind, pastimes: { ...kind.pastimes, turns: wise.pastimes.turns! } }, 1);
+  expect(polite.habits.map((h) => [h.heard, h.done])).toEqual([[1, 1], [1, 1]]);
+});
+
+test('where habits take turns, one that has not been thanked still does one in three of what it is asked for, in whatever order the rules were dealt', () => {
+  const other = (v: number) => does('light', 'dark', [{ p: 'ember', key: 'wax', op: 'atLeast', v }]);
+  const life = writes('turns thanks', [does('light', 'dark'), other(100), other(200)]);
+  const owed = Object.fromEntries(life.habits.map((h) => [h.id, 10]));
+  for (const twists of [['past', 'turns', 'thanks'], ['past', 'thanks', 'turns']])
+    expect(done(darkens({ ...life, twists, pastimes: { ...life.pastimes, thanks: { ...life.pastimes.thanks!, s: { ...state<Thanks>(life, 'thanks'), owed } } } }, 18))).toEqual([2, 2, 2]);
+});
+
+test('one that leaves something be has nobody to nudge, and has its turn like any other', () => {
+  const leave = (on: string): HabitDraft => ({ name: 'leave', when: { p: 'ember', key: on }, ifs: [], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] });
+  const drafts = [does('light', 'dark'), leave('low'), does('shield', 'draught')];
+  expect(done(begun(writes('nudge', drafts)))).toEqual([1, 1, 0]);
+  expect(done(begun(writes('nudge', [leave('dark'), does('light', 'low')])))).toEqual([1, 0]);
+  // It was nudged and not asked about the tallow, so whoever is asked about that hears of it.
+  const back = { ...leave('low'), dos: [{ p: 'mind', key: 'leave', args: { long: 'back' } }] };
+  expect(begun(writes('nudge', [drafts[0]!, back])).quiet).toEqual([]);
+  let life = writes('turns', [leave('dark'), does('light', 'dark')]);
+  for (let i = 0; i < 200 && life.habits[1]!.done === 0; i++) life = pass(life, 1);
+  expect(done(life)).toEqual([1, 1]);
+});
+
+test('a life that was under way before there were these rules is dealt neither, now or when somebody comes back to it', () => {
+  const life = read(readFileSync(new URL('./saves/v5-second-life.json', import.meta.url), 'utf8'), game.pastimes).life;
+  const back = pass(game.step(pass(life, 8 * 3600, false), { do: 'return' }), 600);
+  expect(back.twists).toEqual(life.twists);
+  for (const id of ['nudge', 'turns']) expect(Object.keys(back.pastimes)).not.toContain(id);
+});
+
 test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same life as watching where %s is the rule', (id) => {
   const start = pass(awake(under([id], [habit(old, 'Strike a match'), habit(old, 'Cup a hand round it')])), 200);
   const to = start.now + 5000;
@@ -486,23 +602,21 @@ test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same
   expect(game.step(start, { do: 'pass', to })).toEqual(watched);
 });
 
-test('thirty days away catch up quickly in a later life, whatever its rules are', () => {
+test.each([['echo', 'nudge'], ['turns', 'thanks'], ['children', 'foretold']])('thirty days away catch up quickly in a later life, where the rules are %s and %s', (...rules) => {
   const kept = ['Strike a match', 'Cup a hand round it', 'Feed it tallow'].map((n) => habit(old, n));
-  for (const rules of [['echo', 'thanks'], ['children', 'foretold']]) {
-    let life = under(rules, kept);
-    // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
-    for (const next of life.deal.slice(1)) {
-      life = pass(life, 30);
-      const last = life.deal.findLast((id) => life.pastimes[id])!;
-      life = { ...life, pastimes: { ...life.pastimes, past: { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: last } } } };
-      life = game.step(life, { do: 'deed', p: 'past', key: 'go' });
-      expect(Object.keys(life.pastimes), `${last} was not left for ${next}`).toContain(next);
-    }
-    const written = { name: 'x', when: { p: 'foretold', key: 'ill' }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] };
-    if (rules.includes('foretold')) life = game.step({ ...life, ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:foretold.ill': 0 } }, { do: 'write', habit: written });
-    expect(life.habits.length).toBeGreaterThan(2);
-    expect(took(`thirty days under ${rules.join(' and ')}`, () => game.step(life, { do: 'pass', to: life.now + 30 * 86_400 }))).toBeLessThan(500);
+  let life = under(rules, kept);
+  // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
+  for (const next of life.deal.slice(1)) {
+    life = pass(life, 30);
+    const last = life.deal.findLast((id) => life.pastimes[id])!;
+    life = { ...life, pastimes: { ...life.pastimes, past: { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: last } } } };
+    life = game.step(life, { do: 'deed', p: 'past', key: 'go' });
+    expect(Object.keys(life.pastimes), `${last} was not left for ${next}`).toContain(next);
   }
+  const written = { name: 'x', when: { p: 'foretold', key: 'ill' }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] };
+  if (rules.includes('foretold')) life = game.step({ ...life, ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:foretold.ill': 0 } }, { do: 'write', habit: written });
+  expect(life.habits.length).toBeGreaterThan(2);
+  expect(took(`thirty days under ${rules.join(' and ')}`, () => game.step(life, { do: 'pass', to: life.now + 30 * 86_400 }))).toBeLessThan(500);
 }, 30_000);
 
 test('an absence in a later life can be lived again, and is the same night with the same habits', () => {
