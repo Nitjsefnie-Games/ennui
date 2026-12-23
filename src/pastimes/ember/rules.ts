@@ -139,7 +139,7 @@ function season(s: Ember, ctx: Ctx) {
 }
 
 function burn(s: Ember, ctx: Ctx) {
-  const before = { wax: s.wax, wick: s.wick };
+  const { wax, wick } = s;
   s.wax -= s.wick >= LONG ? 36 : 20;
   s.wick = Math.min(1000, s.wick + 22);
   s.steady += 1;
@@ -148,12 +148,12 @@ function burn(s: Ember, ctx: Ctx) {
     out(s, ctx, 'starved', 'low');
     return;
   }
-  if (before.wax >= LOW && s.wax < LOW) {
+  if (wax >= LOW && s.wax < LOW) {
     s.met.low = true;
     ctx.first('sense', 'wax');
     ctx.signal('low');
-  } else if (before.wax >= 120 && s.wax < 120) ctx.signal('low');
-  if (s.wick >= LONG && (before.wick < LONG || s.steady % 12 === 0)) {
+  } else if (wax >= 120 && s.wax < 120) ctx.signal('low');
+  if (s.wick >= LONG && (wick < LONG || s.steady % 12 === 0)) {
     s.met.smoke = true;
     ctx.first('sense', 'wick');
     ctx.signal('smoke');

@@ -66,6 +66,7 @@ export const foretold: Twist<Foretold> = {
   },
 
   told(s, tale, text) {
+    if (s.written.length === 0) return true;
     const i = s.written.findIndex((w) => w.p === tale.p && w.kind === tale.kind && w.text === text());
     if (i < 0) return true;
     s.written.splice(i, 1);

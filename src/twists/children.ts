@@ -283,7 +283,11 @@ function conceive(s: Children, l: Line, h: Habit, ctx: Ctx) {
 }
 
 /** Whether there are as many of them as there is time for in one night. Nobody else is born until one has gone. */
-const full = (s: Children) => s.young.filter((y) => y.born >= 0).length >= MOST;
+function full(s: Children): boolean {
+  let n = 0;
+  for (const y of s.young) if (y.born >= 0) n += 1;
+  return n >= MOST;
+}
 
 function later(l: Line) {
   [l.n, l.at] = [0, Math.min(LONGEST, l.at * 2)];
