@@ -463,6 +463,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     return [p, { door, say }] as const;
   }));
   let stand: readonly Habit[] | undefined;
+  const rest = h('h3', {});
   /** Where each nudges the one below it, all of a place stay together in their order, and those that stand out are only named. */
   const chained = !!life.pastimes.nudge;
   const names = new Map<number, { el: HTMLElement; say: HTMLElement }>();
@@ -480,6 +481,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const moves = !stand || (!reading && (next.length !== stand.length || next.some((x, i) => x !== stand![i])));
     if (moves) {
       stand = next;
+      rest.textContent = chained || stand.length === 0 ? 'All of them' : 'The others';
       for (const x of stand) rows.get(x.id)!.row.classList.remove('same-occasion');
       standOut.replaceChildren(...(stand.length > 0 ? [h('h3', {}, 'What stands out'), ...stand.map((x) => (chained ? nameOnly(x) : rows.get(x.id)!.row))] : []));
     }
@@ -491,7 +493,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const { p, all } of places) {
       const [{ door, say }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x))];
       door.hidden = others.length === 0;
-      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, now, chained);
+      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, now, others.length === all.length);
       if (!moves) continue;
       for (const el of door.querySelectorAll('h4')) el.remove();
       const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(others);
@@ -506,7 +508,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // What is known of them already is said wherever they are named.
     if (book) for (const x of book.habits) weighed(book, x);
     arrange(book);
-    folds.append(h('h3', {}, chained ? 'All of them' : 'The others'), ...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
+    folds.append(rest, ...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
   }
   /** Fills in what is known already, once everything is laid out. */
   const known = (el: HTMLElement) => {

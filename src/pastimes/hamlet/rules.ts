@@ -486,7 +486,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     const kept = remembered(s);
     s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
   }
-  today(s).died.push({ who: p.name, at: how === 'strayed' || how === 'taken' ? '' : elsewhere(s, p) ? 'at the shore' : p.at === '' ? 'by the doors' : `at ${PLACE_SAY[p.at]}` });
+  today(s).died.push({ who: p.name, at: how === 'strayed' ? 'into the dark' : how === 'taken' ? '' : elsewhere(s, p) ? 'at the shore' : p.at === '' ? 'by the doors' : `at ${PLACE_SAY[p.at]}` });
   for (const other of s.people) {
     if (other.love === p.id) other.love = 0;
     if (other.hate === p.id) other.hate = 0;
