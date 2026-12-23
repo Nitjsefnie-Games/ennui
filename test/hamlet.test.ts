@@ -595,6 +595,21 @@ test('whoever is told about one of the dead takes after them, with whom they lov
   expect(tellOf(told, a.id, 901)).toBe(told);
 });
 
+test('whoever comes back hears what is known again, where somebody stands again and that there is grain, and nothing of what was so before', () => {
+  const s = structuredClone(village(tended(game.begin(4), 12)));
+  Object.assign(s, { lost: [], day: 20, grain: 900, fuel: 900 });
+  const mended = (was: Partial<Hamlet>, now: Partial<Hamlet> = {}) => hamlet.fares!.mended!({ ...s, ...was }, { ...s, ...now });
+  expect(mended({})).toEqual([]);
+  expect(mended({ lost: ['candles', 'letters'] })).toContain('Nothing is forgotten any more.');
+  expect(mended({ lost: ['candles', 'letters', 'road'] }, { lost: ['road'] })).toContain('They know how to make candles and letters again.');
+  expect(mended({ lost: ['candles', 'letters', 'road', 'faith', 'feasts'] }, { lost: ['road'] })).toContain('They know four things again.');
+  expect(mended({}, { lost: ['road'] })).toEqual([]);
+  expect(mended({ grain: 0 })).toEqual(['There is grain again.']);
+  // A handful is no end of it.
+  expect(mended({ grain: 0 }, { grain: s.people.length * 11 })).toEqual([]);
+  expect(mended({ people: s.people.map((p) => ({ ...p, at: '' as const })) }, {}).includes('No place stands empty any more.')).toBe(s.open.every((at) => at === 'edge' || s.people.some((p) => p.at === at)));
+});
+
 test('what is said before somebody is told is what the village lacks', () => {
   const { s, a, b } = asking();
   s.found = { lullaby: 1 };
