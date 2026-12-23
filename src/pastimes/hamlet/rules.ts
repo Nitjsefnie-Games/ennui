@@ -1486,7 +1486,7 @@ export const hamlet: Pastime<Hamlet> = {
     // Beats stay short while days are long, so that the first touch after an absence is felt at once.
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
-    if (ctx.written >= s.dawn) waiting(s, ctx);
+    if (ctx.now - ctx.here < HOUR && ctx.written >= s.dawn) waiting(s, ctx);
     s.dawn = ctx.now;
     s.day += 1;
     const settler = ctx.world('settler', 0);

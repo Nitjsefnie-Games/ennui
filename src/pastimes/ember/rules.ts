@@ -228,7 +228,8 @@ export const ember: Pastime<Ember> = {
 
   beat(s, ctx) {
     const pace = ctx.folded ? 10 : 2;
-    if (ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
+    // Nobody writes one while nobody is there, and asking takes time.
+    if (ctx.now - ctx.here < 3600 && ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
     season(s, ctx);
     wind(s, ctx);
     if (s.lit) burn(s, ctx);

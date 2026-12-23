@@ -934,7 +934,7 @@ export const bazaar: Pastime<Bazaar> = {
     leaving(s, ctx);
     mischief(s, ctx);
     // A habit that has just been written hears of those who were there before it.
-    const fresh = ctx.written >= Math.max(0, ctx.now - (ctx.folded ? FOLDED : BEAT));
+    const fresh = ctx.now - ctx.here < HOUR && ctx.written >= Math.max(0, ctx.now - (ctx.folded ? FOLDED : BEAT));
     if (fresh) s.asked = '';
     if (done(s, 'orders')) {
       const deaths = ctx.world('deaths', 0);
