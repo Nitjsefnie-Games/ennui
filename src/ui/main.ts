@@ -21,7 +21,7 @@ import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts'
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
-import { handsIn, type Thing } from './many.ts';
+import { handsIn, isKnown, type Thing } from './many.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { Mine } from './own.ts';
@@ -31,7 +31,7 @@ import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
-import { sayEach, sayHow, weighAll, type Book } from './worth.ts';
+import { bookOf, sayEach, sayHow, weighAll, type Book } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
@@ -470,8 +470,13 @@ function showHabits(at = 0) {
 }
 
 /** From a thing on the page to the habits that have a hand in it. */
-const handKey = (thing: Thing): HTMLElement | undefined => (hasMany(session) && handsIn(game, session, thing).length > 0
-  ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, 'Whose doing is this?') : undefined);
+function handKey(thing: Thing): HTMLElement | undefined {
+  if (!hasMany(session)) return undefined;
+  // A page that was closed since has forgotten who did what in the last absence, and goes through it again as soon as somebody wants to know.
+  if (!isKnown(session) && !bookOf(session)) weighAll(game, session, () => !isKnown(session), () => {});
+  return handsIn(game, session, thing).length > 0
+    ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, 'Whose doing is this?') : undefined;
+}
 function showHands(thing: Thing, at = 0) {
   open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark) => {
     const back = sheet.scrollTop;

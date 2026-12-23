@@ -46,7 +46,9 @@ export class Session {
   /** Who was called when something was last done, and which of their deeds could be done. */
   called: { h: Habit; did: readonly DoCard[] }[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
-  readonly why: Reasons;
+  why: Reasons;
+  /** Since when anybody has listened: what habits did before that is known only of the last absence, which can be lived again. */
+  listens: Tick = 0;
   /** What has just been lived, for as long as the page is open and somebody is there. */
   readonly minutes = new Minutes();
   private wall = Date.now();
@@ -81,11 +83,17 @@ export class Session {
     this.said = save.said ?? {};
     this.wall = save.wall || Date.now();
     this.catchUp();
+    this.#listen();
+  }
+
+  /** What is known of habits is of this life, and begins now. */
+  #listen() {
+    [this.why, this.listens] = [new Reasons(this.#game), this.life.now];
   }
 
   send(input: Input): boolean {
     // An absence is looked into only if somebody asks.
-    const alone = input.do === 'pass' && !input.here;
+    const alone = input.do === 'pass' && !input.here && input.to - this.life.now >= ABSENCE;
     this.called = [];
     const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t) => {
       this.why.tale(t);
@@ -127,6 +135,7 @@ export class Session {
     this.laid = [];
     // Whatever was still to be told is of the life before.
     this.away = 0;
+    this.#listen();
     this.keep();
   }
 
@@ -135,6 +144,7 @@ export class Session {
     ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid } = { left: undefined, kept: undefined, read: undefined, laid: [], ...this.ended });
     this.ended = undefined;
     this.minutes.forget();
+    this.#listen();
     this.keep();
   }
 
@@ -240,6 +250,7 @@ export class Session {
     this.ended = undefined;
     this.#told = false;
     this.said = {};
+    this.#listen();
     this.wall = Date.now();
     this.keep();
   }

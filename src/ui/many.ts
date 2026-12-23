@@ -72,8 +72,14 @@ export interface Thing {
   what: string;
   name: string;
 }
-/** The habits that have a hand in a thing, in the order in which they are asked: whoever did something to it in the last absence or since, and whoever would at this moment. */
-export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, 'p' | 'what'>): { x: Habit; did?: Did | undefined }[] {
+/** A habit that has a hand in a thing: `did` is what it did in the last absence or since, and `still` whether it did so as it is written now, or would at this moment. */
+export interface Hand {
+  x: Habit;
+  did?: Did | undefined;
+  still: boolean;
+}
+/** The habits that have a hand in a thing, in the order in which they are asked. */
+export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, 'p' | 'what'>): Hand[] {
   const { life } = session;
   const back = session.night()?.to ?? 0;
   const [since, then] = [session.why.did(p, what), bookOf(session)?.why.did(p, what)];
@@ -82,11 +88,12 @@ export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, '
   return life.habits.flatMap((x) => {
     const lately = since?.get(x.id);
     const did = lately && lately.at >= back ? lately : then?.get(x.id);
-    return did || would(x) ? [{ x, did }] : [];
+    const still = (!!did && x.on && x.made <= did.at) || would(x);
+    return did || still ? [{ x, did, still }] : [];
   });
 }
-/** A habit that has a hand in a thing. */
-export type Hand = ReturnType<typeof handsIn>[number];
+/** Whether it is known who did what in the last absence. It has to be lived again for that. */
+export const isKnown = (session: Session): boolean => !session.night() || !!bookOf(session)?.was;
 /** Whoever did something to it last. */
 export const latestOf = (all: readonly Hand[]): Hand | undefined => all.reduce<Hand | undefined>((a, b) => (b.did && b.did.at >= (a?.did?.at ?? 0) ? b : a), undefined);
 /** So many of them are seen at once. */
@@ -100,7 +107,7 @@ export function theHands(all: readonly Hand[], book: Book | undefined): readonly
   const by = (of: (y: Hand) => number) => all.filter((y) => of(y) > 0).sort((a, b) => of(b) - of(a));
   const [busy, missed] = [by((y) => y.did?.n ?? 0), by((y) => Math.abs(book?.worth.get(y.x.id)?.by ?? 0))];
   const latest = latestOf(all);
-  const few = new Set([latest, latest && all.findLast((y) => y.x.on && waitsLike(y.x, latest.x)), ...busy.flatMap((y, i) => [y, missed[i]]), ...missed, ...all].filter((y) => y !== undefined));
+  const few = new Set([latest, latest && all.findLast((y) => y.still && waitsLike(y.x, latest.x)), ...busy.flatMap((y, i) => [y, missed[i]]), ...missed, ...all].filter((y) => y !== undefined));
   const chosen = [...few].slice(0, HANDS);
   return all.filter((y) => chosen.includes(y));
 }
@@ -109,12 +116,21 @@ export function sayWhenDid(session: Session, { at }: Did): string {
   const night = session.night();
   return night && at < night.to ? `${sayTime(night.to - at)} before you came back` : `${sayTime(session.life.now - at)} ago`;
 }
-/** What one of them did to it the last time, and how often in the last absence. What it did before it was written as it is now is not its cards' doing. */
+/** What one of them did to it the last time, and how often it did anything to it in the last absence. What it did before it was written as it is now is not its cards' doing. */
 export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | undefined): string {
   const night = session.night();
-  if (!did) return night ? 'It did nothing here while you were gone.' : 'It has done nothing here yet.';
-  const often = night && did.at < night.to && did.n > 1 ? (did.n === 2 ? ', the second time' : `, the last of ${did.n} times`) : '';
+  if (!did) return !isKnown(session) ? '…' : night ? 'It did nothing here while you were gone.' : session.listens > 0 ? 'Nobody remembers that it did anything here.' : 'It has done nothing here yet.';
+  const often = night && did.at < night.to && did.n > 1 ? `, the last of ${did.n} times it had a hand in this` : '';
   return `${x.made > did.at ? `As it was written then, it ${did.say}` : capital(did.say)}${often}.`;
+}
+/** Who did something to it last, before their name. What happened between the last absence and the opening of this page is not known any more. */
+export function sayLatest(session: Session, latest: Hand | undefined): string {
+  const night = session.night();
+  if (!isKnown(session)) return 'You go through your last absence again.';
+  if (!latest?.did) return night ? 'None of them did anything here while you were gone.' : session.listens > 0 ? 'Nobody remembers that any of them did anything here.' : 'None of them has done anything here yet.';
+  const { x, did } = latest;
+  const gap = session.listens > (night?.to ?? 0) && did.at < session.listens;
+  return `${gap ? 'As far as anybody remembers, the' : 'The'} last to do anything, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
 }
 
 /** Every habit as a mark, place by place: up for the good it did, and down for the harm. It is only for the eye: the words are below it. */

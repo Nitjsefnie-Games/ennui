@@ -317,8 +317,8 @@ export const tideView: View = {
       const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, host.world('light', 700) < 150);
       trouble = guest && (asked === 'march' || !s.folk[asked!]) ? guest.at : NONE;
       const text = asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
-      const thing = asked === 'march' ? undefined : (asked ?? (tool !== 'dig' && tool !== 'heap' ? tool : undefined));
-      const hands = thing && host.habits(thing, `the ${thing === 'folk' ? 'hut' : thing}`);
+      const thing = asked ?? (tool !== 'dig' && tool !== 'heap' ? tool : undefined);
+      const hands = thing && host.habits(thing, thing === 'march' ? crowd(m!) : `the ${thing === 'folk' ? 'hut' : thing}`);
       const print = `${text}|${thing}|${!!hands}`;
       if (says.dataset.print !== print) {
         says.dataset.print = print;

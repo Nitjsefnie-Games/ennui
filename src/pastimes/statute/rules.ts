@@ -893,14 +893,15 @@ function mayNot(s: Statute, want: Want, act: 'wipe' | 'add', none: string): stri
   if (want.do === 'count' && !used(s).includes(want.word)) return 'the word did not stand on the board';
   return barred(s, act, 'who:habit') ? 'there was a law against it' : 'the line was theirs, and not a habit’s to strike out';
 }
-/** Makes a change, or asks for it. */
 /** The lines that a change is to. */
 function written(s: Statute, want: Want): Touch[] {
-  if (want === undefined || want === DONE || want.do === 'law') return [];
+  if (want === undefined || want === DONE) return [];
+  if (want.do === 'law') return [{ what: `L${s.nextLaw}`, say: 'wrote it' }];
   if (want.do !== 'count') return [{ what: `L${want.law}`, say: want.do === 'strike' ? 'struck it out' : want.to === '' ? 'took a word out of it' : `wrote “${sayWord(want.to)}” in it` }];
   const say = `said about it: “${sayCount(want.atom, want.word, want.on)}”`;
   return s.laws.filter((l) => KINDS.some((k) => l[k] === want.word)).map((l) => ({ what: `L${l.id}`, say }));
 }
+/** Makes a change, or asks for it. */
 function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'room'): boolean {
   if (want === DONE) return true;
   const edit = want as Edit;
@@ -1167,6 +1168,7 @@ export const statute: Pastime<Statute> = {
         if (want === undefined || want === DONE || !may(s, ctx, want, 'add')) return no;
         return s.day === 0 || !s.counts || s.room < 2 ? 'there was room for only the one line' : 'the board was full';
       },
+      touches: (s, args, ctx) => written(s, forbidding(s, args, ctx)),
       act: (s, args, ctx) => make(s, ctx, forbidding(s, args, ctx), 'add', args.over),
     },
     strike: {
@@ -1188,6 +1190,7 @@ export const statute: Pastime<Statute> = {
       // A hand answers what it has read. A habit has a card for that.
       can: (s, _, ctx) => s.petition !== null && !theirs(s) && valid(s, s.petition.edit) && (ctx.habit !== 0 || !!s.petition.seen),
       because: (s) => (!s.petition ? 'nobody was asking for anything' : theirs(s) ? 'they had stopped asking you' : 'the board had changed, and what they asked for could not be done any more'),
+      touches: (s) => (s.petition ? written(s, s.petition.edit) : []),
       act(s, _, ctx) {
         const { by, edit } = s.petition!;
         const { better, worse } = effect(s, edit);

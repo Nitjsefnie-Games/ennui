@@ -8,7 +8,7 @@ import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, handsIn, latestOf, sayAnew, sayHand, sayInShort, sayWhenDid, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
+import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -425,7 +425,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const [latest, few] = [latestOf(all), theHands(all, allWeighed(book) ? book : undefined)];
     const word = ({ x }: Hand) => {
       const asked = life.habits.filter((y) => y.on && waitsLike(x, y));
-      if (asked.length < 2 || turnOf(life, x) || all.findLast((y) => y.x.on && waitsLike(x, y.x))?.x !== x) return '';
+      if (asked.length < 2 || turnOf(life, x) || all.findLast((y) => y.still && waitsLike(x, y.x))?.x !== x) return '';
       const after = asked.length - 1 - asked.indexOf(x);
       return after === 0 ? 'It has the last word.' : `${after} more ${after === 1 ? 'is' : 'are'} asked after it, about something else.`;
     };
@@ -438,10 +438,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     /** Those who wait for the same stand together, in the order of the first of them. */
     const sorted = (those: readonly Hand[]) => those.flatMap((y, i) => (those.findIndex((z) => waitsLike(y.x, z.x)) === i ? those.filter((z) => waitsLike(y.x, z.x)) : []));
     const others = all.filter((y) => !few.includes(y));
-    const rest = others.length > 0 && h('details', { class: 'by-place', open: !!hands.querySelector('details.by-place[open]') }, h('summary', {}, `${others.length} more had a hand in it`), ...lots(sorted(others)));
+    const rest = others.length > 0 && h('details', { class: 'by-place', open: !!hands.querySelector('details.by-place[open]') }, h('summary', {}, `${others.length} more have a hand in it`), ...lots(sorted(others)));
     hands.replaceChildren(
-      h('p', {}, ...(latest ? [`The last to do anything, ${sayWhenDid(session, latest.did!)}${latest.x.made > latest.did!.at ? ' and as it was written then' : ''}, was `, h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)]
-        : [session.night() ? 'None of them did anything here while you were gone.' : 'None of them has done anything here yet.'])),
+      h('p', {}, sayLatest(session, latest), latest && isKnown(session) && h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)),
       ...lots(sorted(few)), rest || '');
     if (book) for (const { x } of all) weighed(book, x);
   }
