@@ -1,4 +1,5 @@
 import { MOVED } from '../core/again.ts';
+import { isForetold } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
@@ -6,7 +7,9 @@ import type { Habit, Life } from '../core/types.ts';
 import { marks, SCALE } from './ahead.ts';
 import { points, sayFor as saySide } from './again.ts';
 import { h } from './dom.ts';
-import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, purposeSoFar, tonight, type Minded } from './odds.ts';
+import { ASLEEP, foretoldAlone } from './foretold.ts';
+import { lateFold } from './late.ts';
+import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
 import { sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, inFrames, isGood, judgeAll, numberOf, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
@@ -18,6 +21,17 @@ const FOLDED = 4;
 /** Those that can be left out. */
 export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.filter((x) => x.on && !x.nature);
 
+/** What comes of waking several at once. */
+function awake(game: Game, session: Session, all: readonly Habit[]): HTMLElement | false {
+  const { life } = session;
+  if (!isForetold(life)) return false;
+  const line = lateFold('You try it on a few nights like this one.', 'cure two');
+  inFrames((function* (): Generator<void, void> {
+    const eve = tonight(game, session);
+    line.tell(sayWaking(asTold(life, yield* oddsBetween(game, nightAhead(session), { life: eve, habits: life.habits }, { life: eve, habits: life.habits.map((x) => (all.includes(x) ? { ...x, on: true } : x)) })), '', 'them'));
+  })(), () => line.el.isConnected);
+  return line.el;
+}
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. */
 export function asleep(game: Game, session: Session, redraw: () => void): HTMLElement | false {
   const { life } = session;
@@ -29,6 +43,7 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
     for (const x of all) if (roomFor(life, x) <= room) [room, fit] = [room - roomFor(life, x), fit + 1];
     const [one, some] = [all.length === 1, fit < all.length];
     return h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
+      one ? foretoldAlone(game, session, all[0]!, ASLEEP) : awake(game, session, all),
       h('div', { class: 'row' }, h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again'),
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
   }));

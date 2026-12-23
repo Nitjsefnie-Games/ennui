@@ -8,8 +8,8 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
-import { ASLEEP, sayOffered, withIt } from '../src/ui/foretold.ts';
-import { gainsOf, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { ASLEEP, AT_THE_DOOR, sayOffered, withIt } from '../src/ui/foretold.ts';
+import { gainsOf, justNow, nightAhead, oddsBetween, sayUntried, tonight } from '../src/ui/odds.ts';
 import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
@@ -228,19 +228,19 @@ test('a verdict says what to do, on which card, and what for, people before what
 
 test('only one that never did anything is said never to, and whoever has done something since the last evening can stay', () => {
   const { life } = page();
-  const idle = (asked: number | undefined, since: number | undefined, done = 0, heard = 0) => {
+  const idle = (asked: boolean | undefined, since: number | undefined, done = 0, heard = 0) => {
     const [x, v] = [{ ...fresh(drowns, 900, 0), done, heard }, { odds: { better: 0, by: 0, changes: [] }, gains: [], minded: [], idle: true, word: 'leave', asked, since } as unknown as Verdict];
     return { say: sayVerdict(game, life, x, v), room: idleOnes([x], () => v).length === 1 };
   };
-  expect(idle(158, 0)).toEqual({ say: 'Nothing hangs on it. On nights like this one it is called 158 times and never does anything, and only takes up room.', room: true });
-  expect(idle(158, 0, 40)).toEqual({ say: 'Nothing hangs on it. On nights like this one it is called 158 times and does nothing, and only takes up room.', room: true });
-  expect(idle(158, 12, 17)).toEqual({ say: 'It can stay. It has done something 12 times since last evening, and nothing on nights like this one.', room: false });
+  expect(idle(true, 0)).toEqual({ say: 'Nothing hangs on it. On nights like this one it is called and never does anything, and only takes up room.', room: true });
+  expect(idle(true, 0, 40)).toEqual({ say: 'Nothing hangs on it. On nights like this one it is called and does nothing, and only takes up room.', room: true });
+  expect(idle(true, 12, 17)).toEqual({ say: 'It can stay. It has done something 12 times since last evening, and nothing on nights like this one.', room: false });
   // One that is only called with somebody there is judged by that, and one that nothing has ever called says so.
-  expect(idle(0, 0, 130)).toEqual({ say: 'It can stay. Nothing calls it on nights like this one, but it has done something 130 times.', room: false });
-  expect(idle(0, 0)).toEqual({ say: 'Nothing hangs on it. Nothing calls it on nights like this one, and nothing ever has.', room: true });
-  expect(idle(0, 0, 0, 9)).toEqual({ say: 'Nothing hangs on it. Nothing calls it on nights like this one, and it has never done anything.', room: true });
+  expect(idle(false, 0, 130)).toEqual({ say: 'It can stay. Nothing calls it on nights like this one, but it has done something 130 times.', room: false });
+  expect(idle(false, 0)).toEqual({ say: 'Nothing hangs on it. Nothing calls it on nights like this one, and nothing ever has.', room: true });
+  expect(idle(false, 0, 0, 9)).toEqual({ say: 'Nothing hangs on it. Nothing calls it on nights like this one, and it has never done anything.', room: true });
   // Where nobody took note of the last evening nobody says that it did nothing since.
-  expect(idle(158, undefined, 40)).toEqual({ say: 'It can stay. It has done something 40 times, and nothing on nights like this one.', room: false });
+  expect(idle(true, undefined, 40)).toEqual({ say: 'It can stay. It has done something 40 times, and nothing on nights like this one.', room: false });
 });
 
 test('what a habit has done since the last evening is known after a short break as well, and in a save from before anybody counted', () => {
@@ -279,6 +279,23 @@ test('one that had nothing to do is asked once more after somebody has given it 
   session.life = { ...session.life, now: life.now + 61, pastimes: { ...life.pastimes, hamlet: { ...life.pastimes.hamlet!, s: { ...s, asks: { ...s.asks, ever: true }, word: { ...s.word, who: oldest.id, given: true } } } } };
   expect(tonight(game, session).now).toBe(life.now);
   expect(worth()).toMatchObject({ idle: false });
+});
+
+test('of one that does nothing it is said how often it is called and why nothing comes of it, whether the evening has just begun or goes on, and of one that is only offered no more than that', () => {
+  const session = page();
+  const full: HabitDraft = { ...drowns, name: 'full', when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 9000 }] };
+  const habits = withDraft(session.life, full);
+  const x = habits.at(-1)!;
+  const [says, { life }] = [[] as string[], session];
+  for (const later of [0, 30]) {
+    session.life = { ...life, now: life.now + later };
+    expect(whole(judgeOne(game, session, habits, x))).toMatchObject({ idle: true, asked: true });
+    says.push(whole(sayUntried(game, session, nightAhead(session), { life: justNow(game, session), habits }, x)));
+  }
+  for (const say of says) expect(say).toMatch(/^It is called \d+ times a night, and never does anything\. “If the tallow is at least .+” holds it back\.$/);
+  const offered = (draft: HabitDraft) => { const it = withIt(session, draft); return sayOffered(game, session, it.x, whole(judgeWhole(game, session, it.habits, it.x)), AT_THE_DOOR); };
+  expect(offered(full)).toBe('It does nothing on nights like this one.');
+  expect(offered({ ...full, when: { p: 'ember', key: 'nothing' } })).toBe('Nothing calls it on nights like this one.');
 });
 
 test('one that rests or is only offered has the number and the words that the list has for it once it is there', () => {

@@ -396,10 +396,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const x of life.habits) if (rows.get(x.id)?.row.open) lastNight(x, now);
     for (const id of rows.keys()) akin(id, now);
   }, { ways: rivals(session).filter((r) => !r.parent) });
-  if (judges) inFrames((function* (): Generator<void, void> {
+  inFrames((function* (): Generator<void, void> {
     // Whoever is at the door comes first.
     for (const one of asked) yield* one;
-    yield* judgeAll(game, session, (x) => {
+    if (judges) yield* judgeAll(game, session, (x) => {
       for (const y of x ? [x] : life.habits) judged(y);
       tellAll();
     }, own);
@@ -953,7 +953,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const habits = withDraft(life, structuredClone(draft));
     if (!asking) {
       const had = from.id === undefined ? undefined : life.habits.find((x) => x.id === from.id);
-      const it = habits.find((x) => x.id === (draft.id ?? life.nextHabit))!;
+      // As long as nothing is changed it is the one that they have, with all that it has done.
+      const it = (isPlain() && had) || habits.find((x) => x.id === (draft.id ?? life.nextHabit))!;
       if (!isOpen()) eve?.live(it, habits, !isPlain(), had);
       tell();
     }
