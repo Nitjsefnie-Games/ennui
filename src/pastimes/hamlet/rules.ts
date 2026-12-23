@@ -1869,6 +1869,7 @@ function hindered(s: Hamlet, p: Person, arg: string, to: Place | '', ctx: Ctx): 
 }
 /** Why a hand cannot put them there, or why they are still where they were after it has tried. */
 export function whyNot(s: Hamlet, p: Person, to: Place): string {
+  if (!grown(s, p) && p.trait !== 'goat') return `${p.name} is still a child${!s.open.includes('school') ? ', and stays by the doors' : to === 'school' ? ', and too small even for the School' : age(s, p) < 2 ? ', and does not leave the doors yet' : '. Children go nowhere but to the School'}.`;
   const why = mayStand(s, p, to) ? `${midway(p)} had been moved once, and had decided that was plenty` : hindered(s, p, to, to, { subject: '' } as Ctx);
   return `${why[0]!.toUpperCase()}${why.slice(1)}.`;
 }

@@ -68,8 +68,8 @@ two minutes, so that a night away is a dozen generations and not fifty.
   it is the post. Two who cannot stand each other turn back on the way, and only about a quarter of the village can be spared.
 - **Places** begin as Field and Wood. The others are found: Chandlery (sends tallow to the candle, and too much drowns
   their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops. Each says what it is for
-  when its name is touched, also with somebody in hand, and who knows how. Where somebody cannot be put says why when it is tried. On a phone
-  they stand two in a row once there are many.
+  when its name is touched, also with somebody in hand, and who knows how. Where somebody cannot be put says why when it is tried, and a child that
+  it goes nowhere but to the School. On a phone they stand two in a row once there are many, and all of them stay in sight: what there is to say is written smaller where it is long.
 - **Discovery is a trait meeting a place** for three days, each not before its day: candles (thrifty, Wood), staying awake
   (afraid, Wood or Field), the calendar (counts, Field), graves (gentle), feasts (hungry, Field), the lullaby (sings, Watch),
   letters (why, Chandlery or Watch), faith (tells, Hill or Watch), the road (restless, Wood: the long way to the post, for whoever sends

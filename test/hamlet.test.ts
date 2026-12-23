@@ -453,6 +453,11 @@ test('a hand is told why somebody cannot be put where it wants them', () => {
   expect(whyNot(s, { ...a, trait: 'goat', name: 'The goat' }, 'edge')).toBe('The goat would not stay at the Edge.');
   expect(whyNot(s, { ...a, name: s.soul }, 'edge')).toContain('not yet');
   expect(whyNot(s, { ...a, moved: 1 }, 'wood')).toContain('moved once');
+  const child = { ...a, name: 'Kit', born: s.day - 3 };
+  expect(whyNot({ ...s, open: ['field', 'wood'] }, child, 'field')).toBe('Kit is still a child, and stays by the doors.');
+  if (!s.open.includes('school')) s.open.push('school');
+  expect(whyNot(s, child, 'field')).toBe('Kit is still a child. Children go nowhere but to the School.');
+  expect(whyNot(s, { ...child, born: s.day - 1 }, 'school')).toBe('Kit is still a child, and too small even for the School.');
   for (const p of s.people.slice(2)) p.at = 'edge';
   expect(whyNot(s, b, 'edge')).toBe('Nobody else could be spared.');
 });
