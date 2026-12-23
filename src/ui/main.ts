@@ -549,9 +549,11 @@ function buy(key: string) {
       h('button', { onclick: () => sheet.close() }, 'Not yet'))));
 }
 
+/** Letters of a title that go into two lines on a phone beside the way out. */
+const LONG = 56;
 function open(title: string, body: HTMLElement) {
   sheet.replaceChildren(
-    h('div', { class: 'head' }, h('h2', {}, title), h('button', { 'aria-label': 'Close', onclick: () => sheet.close() }, '×')), body);
+    h('div', { class: 'head' }, h('h2', { class: title.length > LONG && 'long' }, title), h('button', { 'aria-label': 'Close', onclick: () => sheet.close() }, '×')), body);
   sheet.setAttribute('aria-label', title);
   if (!sheet.open) {
     byKeys = document.activeElement?.matches(':focus-visible') ?? false;
@@ -665,7 +667,7 @@ function showTogether(back: () => void = showHabits, harm = false) {
 function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter) {
   looked = session.life.now;
   const before = session.life.habits;
-  open(habit.id === undefined ? 'Writing' : `Rewriting “${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
+  open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
     if (saved && habit.id === undefined) speaker.say(own.made);
     // The first habit written after an absence is what makes somebody think of living it again.
     if (saved && session.night() && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);

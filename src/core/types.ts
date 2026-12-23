@@ -11,6 +11,8 @@ export type Args = Readonly<Record<string, string>>;
 export interface Option {
   value: string;
   say: string;
+  /** Where there are many: which of them it goes with, as the heading they stand under in the editor. “By what they are like”. */
+  sort?: string;
 }
 
 /** `S` is the state that what it is called can depend on. */

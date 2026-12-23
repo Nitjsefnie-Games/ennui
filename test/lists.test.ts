@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { pastimes } from '../src/pastimes/index.ts';
 import { isAbout } from '../src/ui/habits.ts';
-import { inOrder, type Bearing, type Choice } from '../src/ui/lists.ts';
+import { inOrder, inSorts, namedOn, type Bearing, type Choice } from '../src/ui/lists.ts';
 
 const to: Bearing = {
   own: 'b', places: ['a', 'b', 'c'], name: (p) => p.toUpperCase(),
@@ -31,4 +31,23 @@ test('a word goes with what is on the other cards', () => {
   const is = (kind: 'signal' | 'sense' | 'deed', p: string, key: string) => isAbout(game, wick, kind, { p, key });
   expect([is('sense', 'ember', 'wick'), is('signal', 'ember', 'smoke'), is('deed', 'ember', 'trim')]).toEqual([true, true, true]);
   expect([is('sense', 'ember', 'wax'), is('signal', 'ember', 'dark'), is('deed', 'ember', 'shield'), is('sense', 'hamlet', 'wick')]).toEqual([false, false, false, false]);
+});
+
+test('whom a card can be about begins with what the habit has to do with, and the rest stands under headings', () => {
+  const [one, place, like] = ['One of them all', 'By where they stand', 'By what they are like'];
+  const all = [
+    { value: '@it', say: 'the one it is about', sort: one }, { value: '@idle', say: 'whoever is idle', sort: one }, { value: '@youngest', say: 'the youngest', sort: one },
+    { value: '@heir', say: 'a child of the one it is about', sort: one }, { value: '@from-wood', say: 'someone from the Wood', sort: place }, { value: '@from-field', say: 'someone from the Field', sort: place },
+    { value: '@is-sings', say: 'someone who sings', sort: like }, { value: '@is-afraid', say: 'someone who is afraid of the dark', sort: like },
+  ];
+  const put = { p: 'x', key: 'put', args: { who: '@it', to: 'wood' } };
+  const cards = { ifs: [{ p: 'x', key: 'at-field', op: 'under' as const, v: 3 }], dos: [put, { p: 'x', key: 'put', args: { who: '@is-sings', to: 'hill' } }] };
+  const said = (first: string, named: string[]) => inSorts(all, first, named).map((g) => [g.label, ...g.of.map((o) => o.value)]);
+  expect(said('@it', namedOn(cards, put))).toEqual([
+    ['What this is about', '@it', '@heir', '@from-field', '@is-sings'], [one, '@idle', '@youngest'], [place, '@from-wood'], [like, '@is-afraid'],
+  ]);
+  expect(said('@youngest', []).flatMap((g) => g.slice(1)).sort()).toEqual(all.map((o) => o.value).sort());
+  expect(said('@youngest', [])[0]).toEqual(['What this is about', '@youngest']);
+  // A short list needs no headings, and keeps its order.
+  expect(inSorts([{ value: 'b', say: 'b' }, { value: 'a', say: 'a' }], 'a', [])).toEqual([{ label: '', of: [{ value: 'b', say: 'b' }, { value: 'a', say: 'a' }] }]);
 });

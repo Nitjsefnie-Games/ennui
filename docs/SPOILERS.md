@@ -631,7 +631,9 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **With no room for another habit** the one that has acted oftenest is on offer to become second nature, also to whoever has to save up for it.
 - **Whoever looked away** for a few minutes with the page open is told the one thing that mattered most meanwhile as soon as they stir.
 - **The lists on a card** begin with what goes with the other cards, then have the rest of the place, what is new elsewhere, and the other places as they stand at the top of the
-  page. Within each they go by the alphabet, without “the”.
+  page. Within each they go by the alphabet, without “the”. Whom a card can be about begins with what the habit has to do with: the one it is about and a child of theirs, and whoever
+  its other cards name. The rest stands under headings: one of them all, by where they stand, by what they are like.
+- **A press that comes to nothing** is answered on every page: with what was in the way, once, and after that by the place, in other words each time.
 - **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.
