@@ -20,7 +20,8 @@ import { family } from './family.ts';
 import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
-import { keepIt, keptNight } from './kept.ts';
+import { hasMany, keepIt, keptNight } from './kept.ts';
+import { handsIn, type Thing } from './many.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { Mine } from './own.ts';
@@ -142,7 +143,8 @@ function show(id: string) {
   root.dataset.pastime = id;
   whose();
   instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
-    world: (key, otherwise) => game.look(session.life, id).world(key, otherwise) });
+    world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
+    habits: (what, name) => handKey({ p: id, what, name }) });
   drawn = '';
 }
 
@@ -465,6 +467,17 @@ function showHabits(at = 0) {
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
   sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
+}
+
+/** From a thing on the page to the habits that have a hand in it. */
+const handKey = (thing: Thing): HTMLElement | undefined => (hasMany(session) && handsIn(game, session, thing).length > 0
+  ? h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); foldUp(); showHands(thing); } }, 'Whose doing is this?') : undefined);
+function showHands(thing: Thing, at = 0) {
+  open(capital(thing.name), habitList(game, session, thing.p, () => { showHands(thing, sheet.scrollTop); refresh(); }, (habit, mark) => {
+    const back = sheet.scrollTop;
+    edit(habit, mark, () => showHands(thing, back));
+  }, showTogether, thing));
+  sheet.scrollTop = at;
 }
 
 /** Several wait to be thanked at once, and what there is to decide is whom not to thank. */

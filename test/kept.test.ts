@@ -9,9 +9,9 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, sayAnew, sayOthers, theFew } from '../src/ui/many.ts';
+import { byOccasion, handsIn, sayAnew, sayHand, sayOthers, theFew } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
-import type { Book, Worth } from '../src/ui/worth.ts';
+import { bookOf, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -221,4 +221,27 @@ test('of many habits those stand out that did most harm or good, that are worn, 
   expect(sayOthers('Hamlet', [f, g, i, asks], book)).toBe('Hamlet: 4 more. 1 did some good, 1 did some harm, 1 made no difference, 1 is resting.');
   expect(sayOthers('Hamlet', all.slice(9, 12), book)).toBe('Hamlet: 3 more, and none of them made a difference.');
   expect(sayOthers('Hamlet', all.slice(9, 12), undefined)).toBe('Hamlet: 3 more.');
+});
+
+test('from a thing one gets to the habits that had a hand in it, in the order in which they are asked, with what each did last', () => {
+  const session = page()();
+  const left = session.left!;
+  const [waiting, frames] = [[] as (() => void)[], (f: () => void) => waiting.push(f)];
+  vi.stubGlobal('requestAnimationFrame', frames);
+  weighAll(game, session, () => true, () => {});
+  for (let f = waiting.shift(); f && !bookOf(session)?.was; f = waiting.shift()) f();
+  const field = handsIn(game, session, { p: 'hamlet', what: 'field' });
+  const order = session.life.habits.map((x) => x.id);
+  expect(field.length).toBeGreaterThan(1);
+  expect(field.map(({ x }) => order.indexOf(x.id))).toEqual(field.map(({ x }) => order.indexOf(x.id)).toSorted((a, b) => a - b));
+  // Who says it on a card is among them, whether or not it came to that.
+  for (const x of session.life.habits) if (x.on && x.dos.some((d) => d.p === 'hamlet' && d.args.to === 'field')) expect(field.map((y) => y.x.id)).toContain(x.id);
+  // What each is said to have done is what it did in the night that was.
+  const night = live(left, left.habits, session.night()!.to);
+  for (const { x, did } of field) {
+    if (did) expect(night.calls.some((c) => c.h === x.id && c.at === did.at && c.did.length > 0)).toBe(true);
+    expect(sayHand(session, did)).toMatch(did ? /before you came back/ : /^It did nothing here/);
+  }
+  expect(field.some(({ did }) => did)).toBe(true);
+  expect(handsIn(game, session, { p: 'hamlet', what: 'nowhere' })).toEqual([]);
 });

@@ -8,7 +8,7 @@ import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, sayAnew, sayInShort, sayOthers, skyline, theFew } from './many.ts';
+import { allWeighed, byOccasion, handsIn, sayAnew, sayHand, sayInShort, sayOthers, skyline, theFew, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -202,8 +202,8 @@ function turns(game: Game, life: Life, habit: Habit, move: (before: number) => v
 /** So many are named of those that did harm. */
 const HARM = 3;
 
-/** `own` is the pastime the player is looking at: what does something there comes first. */
-export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number) => void, several: () => void): HTMLElement {
+/** `own` is the pastime the player is looking at: what does something there comes first. With a `thing` it is only of those that have a hand in it. */
+export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number) => void, several: () => void, thing?: Thing): HTMLElement {
   const { life } = session;
   const tell = (habit: Habit) => {
     if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : 'Nothing has asked it for anything yet.';
@@ -351,10 +351,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       harm.length + good.length > 0 ? h('p', { class: 'note' }, 'A hundred is a place at its best, from the first moment to the last.')
         : done && those.every(([, w]) => w.better === 0) ? h('p', { class: 'note' }, 'It came to the same, whichever you left out.') : '');
   };
-  const book = weighAll(game, session, () => gone.isConnected, (now, x) => {
+  const hands = h('div', { class: 'by-place' });
+  const book = weighAll(game, session, () => (thing ? hands : gone).isConnected, (now, x) => {
+    // Who did something to it is known once the absence has been lived again.
+    if (thing && !x) tellHands(thing);
     for (const y of x ? [x] : now.habits) weighed(now, y);
     if (x && rows.has(x.id)) akin(x.id, now);
-    tellGone(now);
+    if (!thing) tellGone(now);
   }, own, [...life.habits.flatMap((x) => anew(x) ?? []), ...rivals(session).filter((r) => !r.parent)], kept?.ready);
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
@@ -369,7 +372,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         else if (unfolded === habit.id) unfolded = undefined;
         if (row.open && book) weighed(book, habit);
         if (row.open) akin(habit.id, book);
-        else if (many && allWeighed(book)) arrange(book);
+        else if (many && !thing && allWeighed(book)) arrange(book);
       },
     },
     h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) && h('small', { class: 'lost' }, 'It goes on about something that is not here.'), line)),
@@ -415,6 +418,32 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     akin(habit.id, book);
     return row;
   };
+  /** Whoever has a hand in a thing, by what they wait for, with whose word is the last. */
+  function tellHands(of: Thing) {
+    if ([...rows.values()].some(({ row }) => row.open)) return;
+    const all = handsIn(game, session, of);
+    const latest = all.reduce<(typeof all)[number] | undefined>((a, b) => (b.did && b.did.at >= (a?.did?.at ?? 0) ? b : a), undefined);
+    const lots = all.filter(({ x }, i) => all.findIndex((y) => waitsLike(x, y.x)) === i).map(({ x }) => all.filter((y) => waitsLike(x, y.x)));
+    hands.replaceChildren(
+      h('p', {}, ...(latest ? ['The last to do anything was ', h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`), '.'] : [session.night() ? 'None of them did anything here while you were gone.' : 'None of them has done anything here yet.'])),
+      ...lots.flatMap((lot) => {
+        const asked = life.habits.filter((x) => x.on && waitsLike(x, lot[0]!.x));
+        const last = lot.findLast(({ x }) => x.on);
+        const after = last ? asked.length - 1 - asked.indexOf(last.x) : 0;
+        const word = asked.length < 2 || !last || turnOf(life, last.x) ? '' : after === 0 ? 'It has the last word.' : `${after} more ${after === 1 ? 'is' : 'are'} asked after it, about something else.`;
+        return [h('h4', {}, sayWhen(game, lot[0]!.x.when, life)), ...lot.map((y) => {
+          const row = rowOf(y.x);
+          row.classList.add('same-occasion');
+          row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.did)), y === last && word ? h('small', { class: 'last-word' }, word) : '');
+          return row;
+        })];
+      }));
+    if (book) for (const { x } of all) weighed(book, x);
+  }
+  if (thing) {
+    tellHands(thing);
+    return hands;
+  }
   const [standOut, folds] = [h('section', { class: 'standing-out', 'aria-label': 'What stands out' }), h('div', { class: 'folded-up' })];
   const asks = (x: Habit) => astray.includes(x) || sad.includes(x) || !!childOf(life, x);
   const doors = new Map(places.map(({ p }) => {

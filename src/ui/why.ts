@@ -1,7 +1,7 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { isLeave } from '../core/habits.ts';
-import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, SlotSpec, Tale } from '../core/types.ts';
+import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, SlotSpec, Tale, Tick, Touch } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
 import { capital, sayDo } from './words.ts';
 
@@ -49,13 +49,22 @@ export function sayStuck(game: Game, card: DoCard, s: unknown, ctx: Ctx): string
   return `It could not be done${because(game, card, s, ctx) || ' just then'}.`;
 }
 
-/** Listens while a life is lived, and remembers what kept each habit from doing any good. */
-export class Reasons implements Pick<Witness, 'tale' | 'stuck'> {
+/** What a habit did to a thing: how often, and when and what the last time. */
+export interface Did {
+  n: number;
+  at: Tick;
+  say: string;
+}
+
+/** Listens while a life is lived, and remembers what kept each habit from doing any good, and what it has done to which thing. */
+export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   readonly #game: Game;
   #tales: Tale[] = [];
   readonly #last = new Map<number, { at: number; say: string }[]>();
   /** For each card, and for what was done in vain apart from what could not be done, how often each kind of reason came up, and what it was the last time. */
   readonly #often = new Map<string, Map<string, { n: number; say: string }>>();
+  /** For each thing of a pastime, by the habits that did something to it. */
+  readonly #things = new Map<string, Map<number, Did>>();
   constructor(game: Game) {
     this.#game = game;
   }
@@ -79,6 +88,18 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck'> {
     this.#often.set(of, often);
   }
 
+  touched(h: Habit, at: Tick, p: string, all: readonly Touch[]): void {
+    for (const { what, say } of all) {
+      const thing = this.#things.get(`${p} ${what}`) ?? new Map<number, Did>();
+      thing.set(h.id, { n: (thing.get(h.id)?.n ?? 0) + 1, at, say });
+      this.#things.set(`${p} ${what}`, thing);
+    }
+  }
+
+  /** What each habit did to a thing, by its number. */
+  did(p: string, what: string): ReadonlyMap<number, Did> | undefined {
+    return this.#things.get(`${p} ${what}`);
+  }
   /** Why it did no good at that moment, for whoever was listening then. */
   at(h: number, at: number): string | undefined {
     return this.#last.get(h)?.find((x) => x.at === at)?.say;
