@@ -137,10 +137,10 @@ export interface Weighed {
 }
 /** By how much one of them does harm, and why that is: how often it did what it does, what there is less of for it, what goes wrong more often, and which nights say so. `night` is what the absence is called. */
 export function sayWhyHarm(game: Game, { x, w, asked: { did } }: Weighed, night = 'last night'): string {
-  const [first, ...rest] = sayWith(game, w.odds?.changes.length ? w.odds.changes : w.changes, placeOf(x));
+  // It is about this one night, and so is what there was less of.
+  const less = sayWith(game, w.changes, placeOf(x)).join(' and ');
   const wrong = w.wrongs && ` ${/[.?!]$/.test(w.wrongs.say) ? `“${w.wrongs.say}” ${times(w.wrongs.was)}` : `${w.wrongs.say}: ${w.wrongs.was}`}, and ${w.wrongs.now === 0 ? 'never' : `only ${w.wrongs.now}`} without it.`;
-  return [`By ${w.odds ? 'about ' : ''}${points(lastingBy(w))}: ${night} it ${did === 0 ? 'did nothing' : `acted ${times(did)}`}${first ? `, and there was ${first}` : ''}.`,
-    rest.length > 0 && ` There was ${rest.join(' and ')} as well.`, wrong,
+  return [`By ${w.odds ? 'about ' : ''}${points(lastingBy(w))}: ${night} it ${did === 0 ? 'did nothing' : `acted ${times(did)}`}${less && `, with ${less}`}.`, wrong,
     w.odds && ` Most nights go better without it.${w.better > 0 && w.p ? '' : ` ${capital(night)} by itself did not.`}`].filter(Boolean).join('');
 }
 /** How many others there are that do harm, and what comes of leaving out all of them. Those that only did so on this one night had bad luck, and what nobody can say is no bad luck. */
