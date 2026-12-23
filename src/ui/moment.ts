@@ -1,11 +1,11 @@
-import { again, onlyAt, parting, type Night } from '../core/again.ts';
+import { again, gain, onlyAt, parting, type Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import { NAGGING, type Game } from '../core/game.ts';
 import type { Done, Habit, HabitDraft, Life, Tale, WhenCard } from '../core/types.ts';
 import { BUDGET } from './again.ts';
 import type { Stretch } from './minutes.ts';
 import type { Session } from './session.ts';
-import { sayDo, sayTime, sayWhen } from './words.ts';
+import { capital, sayDo, sayTime, sayWhen } from './words.ts';
 import { times } from './worth.ts';
 
 /** One thing that has just gone wrong, with the minutes it did so in: something that is told, or something that came up and that no habit did anything about. */
@@ -74,6 +74,12 @@ export function outcome(was: Night, now: Night, { tale, call }: Matter, against 
   return moved ? { how: moved.at > tale.at ? 'later' : 'sooner', by: Math.abs(moved.at - tale.at), instead } : { how: 'gone', by: 0, instead };
 }
 
+/** The moment at which it happens when it goes like this, for whoever asks what had been done about it by then. None of something that nobody answered. */
+export function momentOf(was: Night, now: Night, matter: Matter): number | undefined {
+  const { how, by } = outcome(was, now, matter);
+  return matter.tale && matter.tale.at + (how === 'later' ? by : how === 'sooner' ? -by : 0);
+}
+
 /** What it is about: in the words in which it was told, or as a story says what nobody answered. */
 export const sayMatter = (game: Game, life: Life, { tale, call }: Matter): string =>
   tale ? `“${sayTale(tale, game.pastimes)}”` : `${sayWhen(game, call, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${call.n} times, and no habit did anything about it.`;
@@ -82,13 +88,14 @@ export const sayMatter = (game: Game, life: Life, { tale, call }: Matter): strin
 export const NO_COST = ', and nothing else goes wrong there for it';
 /** The same of what was not done. */
 export const NO_COST_THEN = ', and nothing else would have gone wrong there';
-/** `against` is as in `outcome`. */
-export function sayOutcome(game: Game, life: Life, was: Night, now: Night, matter: Matter, against = was): string {
+/** `against` is as in `outcome`, and `vain` says why what has been changed did nothing about it, where it happens all the same. */
+export function sayOutcome(game: Game, life: Life, was: Night, now: Night, matter: Matter, against = was, vain = ''): string {
   const { how, by, instead } = outcome(was, now, matter, against);
   const said = matter.tale ? { gone: `This time it does not happen${instead ? '' : NO_COST}.`, same: 'It happens all the same.', later: `It happens all the same, ${sayTime(by)} later.`, sooner: `It happens all the same, and ${sayTime(by)} sooner.`, fewer: '' }[how]
     : how === 'gone' ? `This time it is seen to${instead ? '' : NO_COST}.` : how === 'fewer' ? `It is still left so ${times(by)}, and not ${matter.call!.n}.` : 'It comes up all the same, and nothing is done about it.';
-  const [late] = now.late;
-  return [said, instead && `${how === 'gone' ? 'But this does' : 'And so does this'}: “${sayTale(instead, game.pastimes)}”`,
+  // What a hand could not do somewhere else has nothing to do with it.
+  const late = now.late.find((x) => x.card.p === placeOfMatter(matter));
+  return [said, instead && `${how === 'gone' ? 'But this does' : 'And so does this'}: “${sayTale(instead, game.pastimes)}”`, how !== 'gone' && how !== 'fewer' && vain,
     late && `This time your own hand could not ${sayDo(game, late.card, life.pastimes[late.card.p]?.s)}${late.because ? `: ${late.because}` : ''}.`].filter(Boolean).join(' ');
 }
 
@@ -100,6 +107,8 @@ export interface Found {
   stops: boolean;
   /** One of them would have stopped it, and brought on this. */
   brings?: Tale;
+  /** The best of them: one that brings on nothing before one that does, and then the one that those minutes go best with. */
+  best: { draft: HabitDraft; brings?: Tale | undefined; by: number };
 }
 export interface Search {
   tried: number;
@@ -120,14 +129,15 @@ export interface Search {
 export interface Held { was: Night; now: Night }
 
 /** Lives those minutes with these habits, a look at a time, and says what became of it, and which of them did anything. It gives back `so` meanwhile. */
-export function* tryOut<T>(game: Game, matter: Matter, { was, now }: Held, habits: readonly Habit[], so: T, hands: readonly Done[] = matter.stretch.hands): Generator<T, Outcome & { acts(id: number): boolean }> {
+export function* tryOut<T>(game: Game, matter: Matter, { was, now }: Held, habits: readonly Habit[], so: T, hands: readonly Done[] = matter.stretch.hands): Generator<T, Outcome & { much: number; acts(id: number): boolean }> {
   const { stretch: { left, to }, tale } = matter;
   const nights = again(game, left, habits, to, undefined, hands);
   for (;;) {
     const { done, value } = nights.next();
-    if (done) return { ...outcome(was, onlyAt(value, placeOfMatter(matter)), matter, now), acts: (id) => value.calls.some((c) => c.h === id && c.did.length > 0) };
+    const mine = done && onlyAt(value, placeOfMatter(matter));
+    if (mine) return { ...outcome(was, mine, matter, now), much: gain(now, mine), acts: (id) => value.calls.some((c) => c.h === id && c.did.length > 0) };
     // Once it has happened all the same there is nothing more to know.
-    if (tale && value.wrongs.some((t) => t.at === tale.at && alike(t, tale))) return { how: 'same', by: 0, acts: () => true };
+    if (tale && value.wrongs.some((t) => t.at === tale.at && alike(t, tale))) return { how: 'same', by: 0, much: 0, acts: () => true };
     yield so;
   }
 }
@@ -147,11 +157,12 @@ export function* search(game: Game, matter: Matter, was: Night, habits: readonly
   const rested = yield* tryOut(game, matter, held, habits.filter((h) => h.id !== id), all);
   [all.without, all.withoutBrings] = [rested.how === 'gone', rested.instead];
   for (const { card, draft } of words) {
-    const { how, instead, acts } = yield* tryOut(game, matter, held, as(draft), all);
+    const { how, instead, much, acts } = yield* tryOut(game, matter, held, as(draft), all);
     all.tried += 1;
     // Where it does not happen without the habit, one that no longer does anything is no news.
     if (how !== 'gone' || (all.without && !acts(id))) continue;
-    const found = all.cards.get(card) ?? { stops: false };
+    const found = all.cards.get(card) ?? { stops: false, best: { draft, brings: instead, by: much } };
+    if (instead ? found.best.brings && much > found.best.by : found.best.brings || much > found.best.by) found.best = { draft, brings: instead, by: much };
     if (!instead) found.stops = true;
     else if (!found.brings || found.brings.w < instead.w) found.brings = instead;
     all.cards.set(card, found);
@@ -180,6 +191,25 @@ export const stops = (matter: Matter): string => STOPS[ofKind(matter)];
 export function sayFound(game: Game, matter: Matter, { stops, brings }: Found, what = 'One other word here'): string {
   const more = brings && `“${sayTale(brings, game.pastimes)}”`;
   return `${what} would have ${STOPS[ofKind(matter)]}${stops ? `${NO_COST_THEN}.${more ? ` Another would have as well, and brought on this: ${more}` : ''}` : `, and brought on this: ${more}`}`;
+}
+
+const cardsOf = ({ when, ifs, dos }: HabitDraft): readonly object[] => [when, ...ifs, ...dos];
+/** The one card that is not as it `was`, -1 for one that was added at the end of the ifs, and nothing where there are several or none, or where one is gone. */
+export function changedAt(was: HabitDraft, is: HabitDraft): number | undefined {
+  const more = is.ifs.length - was.ifs.length;
+  if (is.dos.length !== was.dos.length || more < 0 || more > 1) return undefined;
+  const old = cardsOf(was);
+  const off = cardsOf({ ...is, ifs: is.ifs.slice(0, was.ifs.length) }).flatMap((c, i) => (JSON.stringify(c) === JSON.stringify(old[i]) ? [] : [i]));
+  return more === 1 ? (off.length === 0 ? -1 : undefined) : off.length === 1 ? off[0] : undefined;
+}
+/** The card at this place as somebody has written it, to tell one word they have tried from another. */
+export const wordAt = (is: HabitDraft, at: number): string => JSON.stringify(cardsOf(is)[at < 0 ? is.ifs.length : at]);
+
+/** Which word on the card at this place it is, for whoever has looked for it. It may be none at all, and then it is the card that was in the way. `say` says a card of a habit. */
+export function sayWhich(game: Game, matter: Matter, was: HabitDraft, at: number, { best }: Found, say: (h: HabitDraft, at: number) => string): string {
+  const { draft, brings } = best;
+  const what = draft.ifs.length < was.ifs.length ? 'Throwing this card away' : `“${capital(say(draft, at < 0 ? draft.ifs.length : at))}”`;
+  return `${what} would have ${stops(matter)}${brings ? `, and brought on this: “${sayTale(brings, game.pastimes)}”` : `${NO_COST_THEN}.`}`;
 }
 
 /** What the key says that asks about it. */

@@ -9,8 +9,9 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayThere } from '../src/ui/elsewhere.ts';
+import { sayVain } from '../src/ui/again.ts';
 import type { Stretch } from '../src/ui/minutes.ts';
-import { matterOf, matters, outcome, sayOutcome, sayTried, search, type Matter } from '../src/ui/moment.ts';
+import { changedAt, matterOf, matters, momentOf, outcome, sayOutcome, sayTried, sayWhich, search, wordAt, type Matter } from '../src/ui/moment.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
 
@@ -102,6 +103,16 @@ test('the other words that would have stopped it are found, by the card they are
   expect([found.since?.how, found.counted]).toEqual(['same', false]);
   expect(found.without).toBe(false);
   expect(found.cards.get(1)?.stops).toBe(true);
+  // The word that is told to whoever asks for it is one that does stop it, and brings on nothing where there is one like that.
+  const { best } = found.cards.get(1)!;
+  expect(outcome(was, lived(stretch, as(best.draft), stretch.hands), matter)).toMatchObject({ how: 'gone', instead: undefined });
+  // Here the best of them is to throw the card away, and no other card is named for it.
+  const words = (x: HabitDraft, at: number) => ['the when', ...x.ifs.map((c) => `if ${c.key}`), ...x.dos.map((c) => `do ${c.key}`)][at]!;
+  const one = found.cards.get(1)!;
+  const [gone, other] = [{ draft: cut, by: 0 }, { draft: { ...cut, ifs: [{ p: 'ember', key: 'lit', op: 'is' as const, v: 'lit' }] }, by: 0, brings: matter.tale! }];
+  expect(sayWhich(game, matter, h, 1, { ...one, best: gone }, words)).toBe('Throwing this card away would have stopped it, and nothing else would have gone wrong there.');
+  expect(sayWhich(game, matter, h, 1, { ...one, best: other }, words)).toMatch(/^“If lit” would have stopped it, and brought on this: “.+”$/);
+  expect(sayWhich(game, matter, cut, -1, { ...one, best: { draft: h, by: 0 } }, words)).toBe('“If stale” would have stopped it, and nothing else would have gone wrong there.');
   // In their first hour, and before any night, it is not shown to anybody.
   session.life = { ...session.life, firsts };
   expect(matterOf(game, session, shield)).toBeUndefined();
@@ -132,6 +143,24 @@ test('what goes wrong instead is said, and so is what only goes wrong at another
   // A hand that a changed habit got there before says so, and for what.
   const late = { ...night(), late: [{ at: 100, card: { p: 'ember', key: 'light', args: {} }, because: 'it was burning already' }] };
   expect(sayOutcome(game, life, was, late, matter)).toBe('This time it does not happen, and nothing else goes wrong there for it. This time your own hand could not strike a match: it was burning already.');
+  // What a hand could not do in another place is not said, and where it happens all the same, why the change was no help.
+  const elsewhere = { ...late, wrongs: was.wrongs, late: [{ ...late.late[0]!, card: { p: 'hamlet', key: 'put', args: {} } }] };
+  expect(sayOutcome(game, life, was, elsewhere, matter, was, 'It was not asked before that.')).toBe('It happens all the same. It was not asked before that.');
+  // What it brings on comes before the reason, or it would seem to have the same one.
+  expect(sayOutcome(game, life, was, night(...was.wrongs, tale('drowned', 80, 9)), matter, was, 'It was not asked before that.')).toMatch(/^It happens all the same\. And so does this: “.+” It was not asked before that\.$/);
+  const calls = (...all: Partial<Night['calls'][number]>[]) => ({ ...night(), habits: [shield], calls: all.map((c) => ({ at: 90, h: shield.id, card: 0, did: [], ...c })) }) as unknown as Night;
+  const vain = (now: Night, at: number | undefined = 100) => sayVain(game, life, { ...was, habits: [] }, now, shield.id, at, new Map());
+  expect(vain(calls({ at: 110 }))).toBe('It was not asked before that.');
+  expect(sayVain(game, life, was, calls(), shield.id, undefined, new Map())).toBe('It was not asked in all that time.');
+  // The last time before it is what counts, and it may have come later than it did.
+  const held = { habits: [{ ...shield, ifs: [{ p: 'ember', key: 'lit', op: 'is' as const, v: 'out' }] }] };
+  expect(vain({ ...calls({ at: 50, did: shield.dos }, { at: 90, card: 1 }, { at: 120, did: shield.dos }), ...held })).toBe('“If the candle is out” held it back.');
+  expect(momentOf(was, night(tale('blown', 130)), matter)).toBe(130);
+  expect(momentOf(was, night(tale('blown', 70)), matter)).toBe(70);
+  expect(vain({ ...calls({ at: 90, card: 1 }, { at: 120, did: shield.dos }), ...held }, 130)).toBe('It did as it was told, and that was no help.');
+  expect(vain(calls({ did: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] }))).toBe('It left it be.');
+  expect(vain(calls({ did: shield.dos }))).toBe('It did as it was told, and that was no help.');
+  expect(vain({ ...calls({ card: 1 }), habits: [{ ...shield, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'out' }] }] })).toBe('“If the candle is out” held it back.');
 });
 
 test('where no word of a habit would have stopped it, a hand could have up to some moment, or another habit would have', () => {
@@ -237,4 +266,19 @@ test('what a change since brought on anyway is not put down to a cure', () => {
   expect(outcome(was, cured, matter)).toMatchObject({ how: 'gone', instead: { kind: 'drowned' } });
   expect(outcome(was, cured, matter, now)).toEqual({ how: 'gone', by: 0, instead: undefined });
   expect(sayOutcome(game, life, was, cured, matter, now)).toBe('This time it does not happen, and nothing else goes wrong there for it.');
+});
+
+test('it is known which one card is not as it was, and the same word tried twice is one word', () => {
+  const [a, b] = [{ p: 'ember', key: 'wick', op: 'atLeast' as const, v: 500 }, { p: 'ember', key: 'wax', op: 'under' as const, v: 300 }];
+  const was: HabitDraft = { name: 'x', when: shield.when, ifs: [a], dos: shield.dos };
+  const dark = { ...was, when: { p: 'ember', key: 'dark' } };
+  expect(changedAt(was, structuredClone(was))).toBeUndefined();
+  expect(changedAt(was, dark)).toBe(0);
+  expect(changedAt(was, { ...was, ifs: [{ ...a, v: 600 }] })).toBe(1);
+  expect(changedAt(was, { ...was, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe(2);
+  expect(changedAt(was, { ...was, ifs: [a, b] })).toBe(-1);
+  // Two that are changed, one that is gone, and one that was added beside a change are none of them one.
+  expect([{ ...dark, ifs: [b] }, { ...was, ifs: [] }, { ...dark, ifs: [a, b] }].map((x) => changedAt(was, x))).toEqual([undefined, undefined, undefined]);
+  expect(wordAt(dark, 0)).toBe(wordAt(structuredClone(dark), 0));
+  expect(wordAt({ ...was, ifs: [a, b] }, -1)).toBe(JSON.stringify(b));
 });
