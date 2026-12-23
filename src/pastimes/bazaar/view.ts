@@ -5,7 +5,7 @@ import type { View } from '../../ui/view.ts';
 import { icon, person } from './art.ts';
 import { GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
 import { cardKey, choice, sayCard } from './over.ts';
-import { complete, debtors, doubted, fits, PLACES, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
+import { complete, debtors, doubted, fits, PLACES, sayWish, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
 import { tales } from './tales.ts';
 
 const state = (life: Life) => life.pastimes.bazaar!.s as Bazaar;
@@ -53,7 +53,7 @@ export const bazaarView: View = {
     const lying = s.table.filter((t) => t).map((t) => GOODS[t!.kind].say);
     return [
       `On the table: ${lying.length > 0 ? list(lying) : 'nothing'}.`,
-      ...s.guests.map((g) => `${g.name} brings ${brings(g)} and wants ${sayWant(g.want)}.`),
+      ...s.guests.map((g) => `${g.name} brings ${brings(g)} and wants ${sayWish(g)}${g.yours ? ', and will deal with nobody but you' : ''}.`),
       ...s.sitters.map((x) => `${x.name} sits and waits for ${list(x.wants.map(sayWant))}.`),
       s.over && s.over.told !== 'gone' && (s.over.asks ? 'The table across the road has no card up.' : `Across the road stands another table. Its card says: ${sayCard(s.over.card)}. It has ${LEFT[s.over.left]}.`),
       s.caravan.length > 0 && `The caravan has left ${list(s.caravan.map((k) => GOODS[k].say))}, and you may keep one.`,
@@ -177,18 +177,19 @@ export const bazaarView: View = {
     function guest(s: Bazaar, g: Guest): HTMLElement {
       const el = keep(`g${g.id}-${g.name}`, () => {
         const b = h('button', { class: 'guest', 'data-id': g.id, onclick: () => { const q = now().guests.find((x) => x.id === g.id); if (q) onGuest(q); } });
-        b.append(h('span', { class: 'want' }, sayWant(g.want)), html(h('span', { class: 'who' }), person(g.id, g.road)),
+        b.append(h('span', { class: 'want' }, sayWish(g)), html(h('span', { class: 'who' }), person(g.id, g.road)),
           html(h('span', { class: 'has' }), (g.has ? icon(g.has) : '') + (g.more ? icon(g.more) : '')), h('span', { class: 'name' }, g.name));
         if (g.because) mark(b, 'again', true);
-        if (g.want in GOODS || g.want === 'any') mark(b, 'only', true);
+        if (!g.yours && (g.want in GOODS || g.want === 'any')) mark(b, 'only', true);
         return b;
       });
       const open = chosen?.what === 'thing' && suits(s, chosen.id, g);
       mark(el, 'open', open);
       mark(el, 'chosen', chosen?.what === 'guest' && chosen.id === g.id);
+      mark(el, 'yours', !!g.yours);
       const going = g.till - s.n <= 4;
       mark(el, 'going', going);
-      put(el, 'aria-label', `${g.name}, from ${ROAD_SAY[g.road]}, brings ${brings(g)}, wants ${sayWant(g.want)}${open ? ', and would take this' : ''}${going ? ', about to go' : ''}`);
+      put(el, 'aria-label', `${g.name}, from ${ROAD_SAY[g.road]}, brings ${brings(g)}, wants ${sayWish(g)}${g.yours ? ', and will deal with nobody but you' : ''}${open ? ', and would take this' : ''}${going ? ', about to go' : ''}`);
       put(el, 'aria-pressed', String(chosen?.what === 'guest' && chosen.id === g.id));
       return el;
     }
@@ -241,8 +242,8 @@ export const bazaarView: View = {
       if (c?.what === 'guest') {
         const g = s.guests.find((x) => x.id === c.id)!;
         const from = c.not ? ` They look at ${GOODS[c.not].say} and shake their head.${c.not === s.dud ? ' Not this season.' : ''}`
-          : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
-        return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWant(g.want)}${g.want in GOODS ? ' and nothing else' : ''}.${from}`),
+          : g.yours ? ' Anything on the table will do for that. What comes of it is another matter.' : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
+        return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWish(g)}${g.want in GOODS ? ' and nothing else' : ''}.${from}`),
           (s.past.waved !== undefined || s.guests.length === 3) && chip('Wave them on', false, () => act('wave', { who: `g${g.id}` }))].filter((x) => x !== false);
       }
       if (c?.what === 'sitter') {
