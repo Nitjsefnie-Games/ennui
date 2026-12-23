@@ -530,8 +530,10 @@ export const understudyView: View = {
           return h('button', { 'data-key': `card${c.id}`, class: `pinned${has ? '' : ' bare'}`, onclick: () => { [last, refused, page] = [c.id, '', '']; if (has) [open, tab, way] = [c.id, reading, '']; else host.deed('guess', { card: String(c.id), way: 'plain' }); again(); } }, has ? cardSaid(has) : `Nobody does anything here. Anybody would ${say(c.dos[0]!)}.`);
         }));
         away();
+        // All of them are open: what is missing is on the cards.
+        if (sat.open === PAGES_OF) return go.hidden = true;
         const free = s.folk.free > 0;
-        return set(go, 'Turn a page', () => { const n = sat.open; host.deed('turn'); [leaf, page] = [n, '']; whose = -1; }, !free && little, free ? 'free this time' : `${priceOf(sat)} ennui if it differs`);
+        return set(go, 'Turn a page', () => { leaf = sat.open; page = ''; host.deed('turn'); }, !free && little, free ? 'free this time' : `${priceOf(sat)} ennui${all.every(Boolean) ? ' if it differs' : ''}`);
       }
       const reads = (k: Sense) => (pressed ? [h('small', {}, short(k, pressed[k]))] : []);
       wall.replaceChildren(...editor(mine, ways, one, () => false, reads, () => '', [button('nobody', () => { way = 'none'; }, { 'aria-label': 'Nobody does it', 'aria-pressed': String(way === 'none') })]));
