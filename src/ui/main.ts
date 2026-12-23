@@ -17,6 +17,7 @@ import { panel } from './again.ts';
 import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { family } from './family.ts';
+import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { keepIt, keptNight } from './kept.ts';
@@ -362,16 +363,26 @@ function speak() {
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
   const long = (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
-  aloud(text, long, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `));
+  aloud(text, long, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), matterFor(session, tale) && (() => askAbout(tale)));
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
 }
 
+/** Whoever presses a line that says what has just gone wrong wants to know what would have stopped it. */
+function askAbout(tale: Tale) {
+  session.catchUp();
+  const matter = matterFor(session, tale);
+  const habit = session.life.habits.find((x) => x.id === tale.h);
+  // It was too long ago.
+  if (!matter || !habit) return showStory();
+  edit(habit, habit.made > tale.at ? -1 : tale.card, () => sheet.close(), undefined, matter);
+}
+
 /** Puts a line on the page, and lets it have the silence for as long as it takes to read. */
-function aloud(text: string, long: number, of: HTMLElement | false = false) {
+function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void) {
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
-  voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, of, text));
+  voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, of, ask ? h('button', { class: 'ask', onclick: ask }, text) : text));
   whose();
   quiet = performance.now() + long;
   lastSaid = quiet;
@@ -493,7 +504,7 @@ function showTogether() {
  * `back` is where the player came from and returns to. With `leave`, what was written is tried on the last absence first,
  * and that is where they go from there.
  */
-function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void) {
+function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter) {
   looked = session.life.now;
   const before = session.life.habits;
   open(habit.id === undefined ? 'Writing' : `Rewriting “${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
@@ -502,7 +513,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     if (saved && session.night() && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
     else back();
     refresh();
-  }));
+  }, matter));
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -535,16 +546,16 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
 }
 
 /** The habit and the card behind a moment, or behind a silence. The card opens the habit where it is to be rewritten. */
-function behind(habit: Habit, card: number, how: string, back: () => void, leave?: () => void, reason?: HTMLElement): HTMLElement {
+function behind(habit: Habit, card: number, how: string, back: () => void, leave?: () => void, reason?: HTMLElement, matter?: Matter): HTMLElement {
   return h('div', { class: 'behind' },
     h('p', { class: 'note' }, how),
     reason,
-    h('button', { class: `card ${kindOf(habit, card)}`, onclick: () => edit(habit, card, back, leave) },
-      sayCard(game, session.life, habit, card), h('small', {}, 'rewrite it')));
+    h('button', { class: `card ${kindOf(habit, card)}`, onclick: () => edit(habit, card, back, leave, matter) },
+      sayCard(game, session.life, habit, card), h('small', {}, matter ? sayAsk(matter) : 'rewrite it')));
 }
 
 /** When it happened, and what was behind it. Of what is still going on nobody knows when it began, only how long ago something was. */
-function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => void): HTMLElement {
+function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const at = capital(story === session.life.story ? `${sayTime(session.life.now - tale.at)} ago.` : `${sayTime(tale.at - story.from)} in.`);
   const plain = (why: string) => h('p', { class: 'note' }, at + why);
   if (tale.h === 0) return plain('');
@@ -555,7 +566,7 @@ function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => vo
   if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
   const deed = habit.dos[tale.card - habit.ifs.length - 1];
   const how = deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : tale.card === 0 ? 'did as it was told:' : tale.card <= habit.ifs.length ? 'was held back by this card:' : 'had this to do with it:';
-  return behind(habit, tale.card, `${at} “${nameIn(game, session.life, habit)}” ${how}`, back, leave);
+  return behind(habit, tale.card, `${at} “${nameIn(game, session.life, habit)}” ${how}`, back, leave, undefined, matter);
 }
 
 /** Wakes a habit that rests, if there is room for it. */
@@ -565,11 +576,11 @@ const waking = (habit: Habit, then: () => void) => h('button', {
 }, 'Wake it');
 
 /** Offers to write a habit, or says why there cannot be one now. */
-function seeTo(draft: HabitDraft, back: () => void, leave: () => void): HTMLElement {
+function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const { life } = session;
   const no = refusal(life, game.pastimes, draft) ?? (life.ennui < BLANK_COST ? 'You are not bored enough.' : '');
   return h('div', { class: 'row' },
-    h('button', { disabled: no !== '', onclick: () => edit(draft, -1, back, leave) }, `See to it (${BLANK_COST} ennui)`),
+    h('button', { disabled: no !== '', onclick: () => edit(draft, -1, back, leave, matter) }, `See to it (${BLANK_COST} ennui)`),
     no !== '' && h('span', { class: 'note' }, no));
 }
 
@@ -612,13 +623,15 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wh
   }).slice(0, 3);
 }
 
-function tellStory(story: Story, back: () => void): HTMLElement {
+/** `but` has been told already. */
+function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): HTMLElement {
   const night = session.night();
   const held = (x: Habit) => (x.made <= story.to ? x.calls.findLast((c) => c.card > 0)?.card : undefined);
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
-  const { lines, rest } = all;
+  const { rest } = all;
+  const lines = all.lines.filter(({ t }) => !but.some((x) => x.at === t.at && x.p === t.p && x.kind === t.kind));
   const best = lines.map((x) => x.t);
   const met = new Set<string>();
   const counts = Object.entries(story.counts).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).flatMap(([key, n]) => {
@@ -654,7 +667,7 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   const page = h('div', {},
     kin && silent && lead,
-    best.length === 0 && h('p', {}, rest.length > 0 ? 'Nothing is said about it.' : 'Nothing happened. It took its time about it.'),
+    best.length + but.length === 0 && h('p', {}, rest.length > 0 ? 'Nothing is said about it.' : 'Nothing happened. It took its time about it.'),
     ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
     kept?.el,
@@ -668,10 +681,33 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   return page;
 }
 
+/** So many things that have just gone wrong are told of. */
+const JUST_NOW = 3;
+/** What has gone wrong in the last few minutes, for as long as it can still be asked what another habit would have made of it. */
+function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
+  const { life } = session;
+  return matters(game, session).flatMap((matter) => {
+    const { tale, call } = matter;
+    const habit = tale ? life.habits.find((x) => x.id === tale.h && x.made <= tale.at) : life.habits.findLast((x) => x.on && x.when.p === call.p && x.when.key === call.key);
+    const draft = call && !habit && answerTo(game, life, call, false);
+    const rests = draft && life.habits.find((x) => !x.on && x.when.p === call.p && x.when.key === call.key);
+    if (!habit && !draft) return [];
+    const last = habit?.calls.findLast((c) => c.card > 0)?.card;
+    if (call && habit && !last) return [];
+    return [{ tale, el: h('article', {}, h('p', {}, !!tale && tale.p !== shown && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), tale ? sayHere(tale) : sayMatter(game, life, matter)),
+      tale ? tellBehind(tale, life.story, showStory, undefined, matter)
+        : habit ? behind(habit, last!, `“${nameIn(game, life, habit)}” ${last! <= habit.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, showStory, undefined, undefined, matter)
+          : rests ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, rests)}” is resting.`), waking(rests, showStory))
+            : seeTo(draft as HabitDraft, showStory, undefined, matter)) }];
+  }).slice(0, JUST_NOW);
+}
+
 function showStory() {
   const { life } = session;
+  const now = tellJustNow();
   open('Chronicle', h('div', {},
-    h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory),
+    ...(now.length > 0 ? [h('h3', {}, 'Just now'), ...now.map((x) => x.el)] : []),
+    h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory, now.flatMap((x) => x.tale ?? [])),
     ...life.past.filter((s) => s.best.length > 0).slice(-8).reverse().flatMap((s) => [
       h('h3', {}, `${sayTime(life.now - s.to)} ago, over ${sayTime(s.to - s.from)}`), tellStory(s, showStory)])));
 }

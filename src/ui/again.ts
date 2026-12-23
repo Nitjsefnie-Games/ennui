@@ -1,10 +1,11 @@
-import { again, firstWrong, gain, judge, LOOKS, morning, onAverage, parting, type Night } from '../core/again.ts';
+import { again, firstWrong, gain, judge, LOOKS, morning, onAverage, onlyAt, parting, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Habit, Life, Pastime } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
+import type { Stretch } from './minutes.ts';
 import type { Session } from './session.ts';
 import { Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -54,10 +55,13 @@ export interface Trial {
   names?: [string, string];
   /** What there is to say about them, if not only which is better. */
   says?: (was: Night, night: Night) => string;
+  /** The last few minutes, where it is those and no absence: then it is about `p` alone. And where in them the thing happened that it is about, as a share. */
+  stretch?: Stretch | undefined;
+  mark?: number | undefined;
   /** The absence as it was, where that is known already. */
   was?: Night | undefined;
   /** `why` is what kept its habits from doing any good, unless the panel is brief. `torn` says that the night that was kept speaks against the last one. */
-  then?: (night: Night, why?: Reasons, torn?: boolean) => void;
+  then?: (night: Night, why: Reasons | undefined, torn: boolean, was: Night) => void;
 }
 
 export interface Panel {
@@ -66,6 +70,10 @@ export interface Panel {
   sum: HTMLElement;
   /** Lives the last absence again, and says how that went. */
   live(trial: Trial): void;
+  /** Has something else to say, where there is nothing to say about a change. */
+  say(text: string): void;
+  /** Whether it is at it still. */
+  busy(): boolean;
   /** Nobody wants to know any more. */
   stop(): void;
 }
@@ -96,10 +104,11 @@ export function strips(between?: HTMLElement, both?: string) {
   const row = () => ({ word: h('small'), canvas: h('canvas', { class: 'strip', 'aria-hidden': 'true' }) });
   const rows = [row(), row()] as const;
   const line = h('i', {});
+  const it = h('i', { class: 'it', hidden: true });
   const said = h('small', { class: 'parted' });
   const much = h('b', { class: 'much' });
   const self = {
-    el: h('div', { class: `strips${between ? ' apart' : ''}${both ? ' second-pair' : ''}` }, both && h('small', { class: 'for-both' }, both), ...rows.flatMap((r, i) => [i === 1 && between, !both && r.word, r.canvas]), much, said, h('div', { class: 'at', 'aria-hidden': 'true' }, line)),
+    el: h('div', { class: `strips${between ? ' apart' : ''}${both ? ' second-pair' : ''}` }, both && h('small', { class: 'for-both' }, both), ...rows.flatMap((r, i) => [i === 1 && between, !both && r.word, r.canvas]), much, said, h('div', { class: 'at', 'aria-hidden': 'true' }, line, it)),
     name(...words: [string, string]) { rows.forEach((r, i) => { r.word.textContent = words[i]!; }); },
     draw(nights: readonly Lived[], p: string) { rows.forEach((r, i) => draw(r.canvas, nights[i]!, p, crest(nights, p))); },
     /** The second of them comes in from the side on which it began, so that an eye that is elsewhere follows it. */
@@ -116,6 +125,11 @@ export function strips(between?: HTMLElement, both?: string) {
       self.part(parted && (parted.at - a.from) / (a.to - a.from));
       self.weigh({ ...so, by: gain(a, b) });
       self.draw([a, b], so.p ?? p);
+    },
+    /** Where the thing happened that it is about. */
+    point(share: number | undefined) {
+      it.hidden = share === undefined;
+      it.style.left = `${(share ?? 0) * 100}%`;
     },
     /** `share` is how far into the night they part, if they do. */
     part(share: number | undefined, say = '') {
@@ -154,25 +168,28 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back')), old.el]), verdict, brief && hows, tally);
   let turn = 0;
   let seen = '';
+  let [begun, over] = [0, 0];
 
-  function live({ habits, before, since, p, names, says: sentence, was: lately, then }: Trial) {
-    const mine = ++turn;
-    const [left, night] = [session.left, session.night()];
-    if (!left || !night) return;
+  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then }: Trial) {
+    const mine = (begun = ++turn);
+    const [left, to] = stretch ? [stretch.left, stretch.to] : [session.left, session.night()?.to];
+    if (!left || to === undefined) return;
     const known = lived.get(left) ?? new Map<string, Night>();
     lived.set(left, known);
     if (lately) known.set(livedWith(left.habits), lately);
-    const between = before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
+    const between = !stretch && before && ![livedWith(left.habits), livedWith(habits)].includes(livedWith(before));
     last.el.hidden = !between;
     const shown = [{ row: was, with: left.habits }, ...(between ? [{ row: last, with: before }] : []), { row: now, with: habits }]
-      .map((x) => ({ ...x, key: livedWith(x.with), night: undefined as Night | undefined }));
+      // What was written in those minutes is part of how they were, and so they are no minutes with one set of habits.
+      .map((x) => ({ ...x, key: stretch && x.row === was ? 'was' : livedWith(x.with), night: undefined as Night | undefined }));
     const latest = shown.at(-1)!.key;
     const why = brief || (known.has(latest) && reasons.has(known.get(latest)!)) ? undefined : new Reasons(game);
-    const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, night.to, x.key === latest ? why : undefined)]));
+    const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, to, x.key === latest ? why : undefined, stretch && (x.row === was ? stretch.did : stretch.hands))]));
     el.classList.add('living');
     sum.classList.add('living');
-    const kept = keptApart(session);
+    const kept = stretch ? undefined : keptApart(session);
     old.el.hidden = !kept;
+    two.point(at);
     old.el.classList.add('not-yet');
     if (brief) two.name(...(names ?? [between ? 'as you had it' : 'as it was', 'like this'] as [string, string]));
     const frame = () => {
@@ -188,7 +205,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           if (!next.done) done = false;
         }
       } while (!done && performance.now() < until);
-      for (const x of shown) x.night = so.get(x.key)!;
+      for (const x of shown) x.night = stretch ? onlyAt(so.get(x.key)!, p) : so.get(x.key)!;
       if (!brief) for (const x of shown) draw(x.row.canvas, x.night!, p, crest(shown.map((y) => y.night!), p));
       if (!done) return void requestAnimationFrame(frame);
       for (const key of living.keys()) known.set(key, so.get(key)!);
@@ -198,8 +215,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
       // Two of them are drawn as the pastime went that decided between them, which may be another than the habit is for.
-      const at = (brief && judge(nights.at(-2)!, nights.at(-1)!).p) || p;
-      const how = shown.map((x) => game.pastimes.get(at)?.fares?.say(onAverage(x.night!.fared[at] ?? [])) ?? '');
+      const of = (brief && judge(nights.at(-2)!, nights.at(-1)!).p) || p;
+      const how = shown.map((x) => game.pastimes.get(of)?.fares?.say(onAverage(x.night!.fared[of] ?? [])) ?? '');
       shown.forEach((x, i) => { x.row.how.textContent = how[i]!; });
       const [a, b] = nights.slice(-2) as [Night, Night];
       const called = (names ?? ['before', 'now']).map(capital) as [string, string];
@@ -209,24 +226,25 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         two.part(share);
         two.weigh({ ...judge(a, b), by: gain(a, b) });
         // Only now is it known how much room there is beside the number.
-        two.draw([a, b], at);
+        two.draw([a, b], of);
         // Under a finger that changes nothing nothing moves.
         const print = shown.map((x) => x.key).join();
         if (print !== seen && e) two.sweep();
         seen = print;
-        const { fares } = game.pastimes.get(at)!;
-        const [then, so] = (fares ? [a, b].map((x) => sayFared(fares, x.fared[at] ?? [])) : ['', '']) as [string, string];
-        hows.textContent = then === so ? so : `${called[0]}: ${then} ${called[1]}: ${so}`;
+        const { fares } = game.pastimes.get(of)!;
+        const [then, so] = (fares ? [a, b].map((x) => sayFared(fares, x.fared[of] ?? [])) : ['', '']) as [string, string];
+        hows.textContent = `${then === so ? so : `${called[0]}: ${then} ${called[1]}: ${so}`}${stretch ? ` That was ${sayTime(to - left.now)}. A night may think otherwise.` : ''}`;
       } else if (share !== undefined) for (const x of shown.slice(-2)) cross(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
-      const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called));
+      const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !sentence && !e ? '' : differs;
       const said = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b, !!kept) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
       const told = (all: string, torn = false) => {
         line.textContent = all;
-        then?.(b, reasons.get(b), torn);
+        over = mine;
+        then?.(b, reasons.get(b), torn, a);
       };
       if (!kept) return told(said);
       // The last absence has been answered, and now the one that was kept is asked the same.
@@ -247,7 +265,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     };
     requestAnimationFrame(frame);
   }
-  return { el, sum, live, stop: () => { turn += 1; } };
+  return { el, sum, live, say: (text) => { line.textContent = quoted(text); }, busy: () => begun > over, stop: () => { turn += 1; } };
 }
 
 function brush(canvas: HTMLCanvasElement) {
@@ -288,16 +306,16 @@ function cross(canvas: HTMLCanvasElement, at: number) {
   g.fillRect(Math.min(w - 2, Math.round(at * w)), 0, 2, height);
 }
 
-/** Where the two nights parted, by which card, and what came of it. `ways` is what the two are called. */
-export function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>, [before, now] = ['Before', 'Now']): string {
+/** Where the two nights parted, by which card, and what came of it. `ways` is what the two are called, and `same` what they are for as long as they are one. */
+export function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>, [before, now] = ['Before', 'Now'], same = 'The same night'): string {
   const e = parting(a, b);
   if (!e) {
-    if (livedWith(a.habits) === livedWith(b.habits)) return 'The same night, to the second. You do nothing differently now.';
+    if (livedWith(a.habits) === livedWith(b.habits)) return `${same}, to the second. You do nothing differently now.`;
     const only = (x: Night, y: Night) => x.habits.filter((h) => !y.habits.some((z) => livedWith([h]) === livedWith([z]))).map((h) => h.id);
     const [gone, changed] = [only(a, b), only(b, a)];
-    return `The same night, to the second. What you have changed ${b.calls.some((c) => changed.includes(c.h)) || a.calls.some((c) => gone.includes(c.h)) ? 'came up, and nothing came of it' : 'never came up'}.`;
+    return `${same}, to the second. What you have changed ${b.calls.some((c) => changed.includes(c.h)) || a.calls.some((c) => gone.includes(c.h)) ? 'came up, and nothing came of it' : 'never came up'}.`;
   }
-  const said: string[] = [`The same night for ${sayTime(e.at - a.from)}. Then ${sayWord(game, 'signals', e.when, life)}.`];
+  const said: string[] = [`${same} for ${sayTime(e.at - a.from)}. Then ${sayWord(game, 'signals', e.when, life)}.`];
   // One that no longer answers goes by the name it had when it did.
   const was = a.habits.find((x) => x.id === e.h);
   const then = was && life.habits.some((x) => x.id === was.id && x.name === was.name) ? nameIn(game, life, was) : was?.name;

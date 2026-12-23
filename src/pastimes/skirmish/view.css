@@ -177,6 +177,8 @@
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
   [data-pastime='skirmish'] > .voice { z-index: 50; position: absolute; inset: env(safe-area-inset-top) 0 auto; height: auto; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
   [data-pastime='skirmish'] > .voice p { width: 100%; min-height: 48px; align-content: center; padding: 3px 10px 5px; background: var(--night); color: #f0e6cf; animation: told var(--said, 11s) forwards; }
+  /* What lies over the names is not pressed in their place. */
+  [data-pastime='skirmish'] > .voice .ask { pointer-events: none; text-decoration: none; }
 }
 /* What is said goes again also for whoever wants nothing to move. */
 @media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told var(--said, 11s) forwards !important; } }
