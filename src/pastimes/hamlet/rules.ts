@@ -325,7 +325,8 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
 function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Person[], salt: number, name?: string): Person {
   let n = ctx.roll(salt, NAMES.length);
   const taken = (x: string) => x === s.soul || s.people.some((p) => p.name === x);
-  while (taken(NAMES[n]!)) n = (n + 1) % NAMES.length;
+  // When every name is taken, two of them share one.
+  for (let i = 0; i < NAMES.length && taken(NAMES[n]!); i++) n = (n + 1) % NAMES.length;
   const person: Person = {
     id: s.next++, name: name ?? NAMES[n]!, born: bornDay, till: bornDay + 26 + ctx.roll(salt + 1, 10), trait, at: '',
     since: s.day, parents: parents.map((p) => p.id), love: 0, hate: 0, knows: 0, lesson: 0, wish: WISH[trait], hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false,
@@ -894,13 +895,15 @@ function guest(s: Hamlet, ctx: Ctx): Person {
   return p;
 }
 
-/** Whoever was sent to the Edge comes back with somebody the village has too few of. */
+/** Whoever was sent to the Edge comes back with somebody the village has too few of, for as long as there is room. */
 function errands(s: Hamlet, ctx: Ctx) {
   for (const p of [...s.people]) {
     if (p.at !== 'edge' || s.day - p.since < ERRAND) continue;
     p.at = '';
-    const other = guest(s, ctx);
-    ctx.tell('brought', 6, { who: p.name, guest: other.name, trait: TRAIT_SAY[other.trait] });
+    if (s.people.length < MOST) {
+      const other = guest(s, ctx);
+      ctx.tell('brought', 6, { who: p.name, guest: other.name, trait: TRAIT_SAY[other.trait] });
+    } else ctx.tell('alone', 4, { who: p.name });
     ctx.signal('grown', `p${p.id}`);
   }
 }
@@ -1923,6 +1926,10 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} is back, with somebody. ${d.guest} ${d.trait}, and could read the sign.`,
       (d) => `${d.who} came back out of the dark holding ${d.guest} by the sleeve. ${d.guest} ${d.trait}.`,
       (d) => `Two sets of footprints from the Edge. One is ${d.who}. The other is ${d.guest}, who ${d.trait}.`,
+    ] },
+    alone: { many: 'people who came back from the Edge by themselves', say: [
+      (d) => `${d.who} is back, alone. Somebody came along as far as the last hill, counted the heads, and thought better of it.`,
+      (d) => `${d.who} came back from the Edge with nobody. There is no bed left to offer anybody, and it shows from out there.`,
     ] },
     back: { say: [(d) => `${d.who} is the name on the oldest stone on the Hill. It is also the name of someone who arrived this morning and asked for ${d.at}. “Where I was,” they said.`] },
     backagain: { say: [(d) => `Another ${d.who}. The same way of standing. They want ${d.at}, please, as before.`] },
