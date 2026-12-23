@@ -1,6 +1,7 @@
 import { OWN } from '../core/habits.ts';
 import { isDone } from '../core/lives.ts';
-import type { Ctx, Habit, HabitDraft, Life, Pastime, Room, SenseSpec, SignalSpec, Tick } from '../core/types.ts';
+import { mix } from '../core/rand.ts';
+import type { Ctx, DoCard, Habit, HabitDraft, Life, Pastime, Room, SenseSpec, SignalSpec, Tick } from '../core/types.ts';
 
 /** Buttons of the player's own. What one is for is only what habits do when it is pressed. */
 export interface Own {
@@ -32,6 +33,8 @@ export interface Button {
   down: number;
   /** What it was before: a deed that is no longer a hand's as long as it is this, as `pastime.deed`, or a whole page as `pastime`. Nothing, when it is from another life. */
   was: string;
+  /** A habit has pressed it. */
+  used?: true;
 }
 
 export const WHICH = ['one', 'two', 'three'] as const;
@@ -43,9 +46,12 @@ export const LONGEST_NAME = 16;
 /** Presses that call for presses, at one moment, before somebody puts a finger between them. */
 const KNOT = 16;
 const MINUTE = 60;
-/** Company it has to be in before something asks, after an answer, and in each mood. */
+/** Company it has to be in before something asks, before the next does, after a no, and in each mood. */
 const FIRST = 12 * MINUTE;
 const NEXT = 35 * MINUTE;
+/** The next is not so long in coming once a habit has pressed the last button for the first time. */
+const SOON = 10 * MINUTE;
+const AGAIN = 70 * MINUTE;
 const MOODS: Record<Mood, number> = { 1: 2 * MINUTE, 2: 2 * MINUTE, 3: MINUTE, 4: 0 };
 /** Pastimes that have to be finished, and habits in force, before anything here has too little to do. */
 const DONE = 3;
@@ -91,14 +97,14 @@ function idle(s: Own, ctx: Ctx): string[] {
   const newest = life.deal.findLast((id) => life.pastimes[id]);
   const places = life.deal.filter((p) => p !== newest && life.pastimes[p]?.folded && !isGone(s, p));
   const long = (at = -1) => ctx.now - at > LONG;
-  const pages = places.filter((p) => long(s.hands[p]) && working.some((h) => h.dos.some((d) => d.p === p))).map((what) => ({ what, n: 0 }));
-  const deeds = places.flatMap((p) => Object.entries(pastimes.get(p)!.deeds).filter(([, d]) => !d.slots && !d.handOnly && !d.light).map(([key]) => ({
-    what: `${p}.${key}`,
-    n: long(life.watched[`${p}.${key}`]?.at(-1)?.at) ? Math.max(0, ...working.filter((h) => h.dos.some((d) => d.p === p && d.key === key)).map((h) => h.done)) : 0,
-  }))).filter((x) => x.n > 0 && !isGone(s, x.what));
+  const most = (does: (d: DoCard) => boolean) => Math.max(0, ...working.filter((h) => h.dos.some(does)).map((h) => h.done));
+  const pages = places.filter((p) => long(s.hands[p])).map((what) => ({ what, n: most((d) => d.p === what) }));
+  const deeds = places.flatMap((p) => Object.entries(pastimes.get(p)!.deeds)
+    .filter(([key, d]) => !d.slots && !d.handOnly && !d.light && long(life.watched[`${p}.${key}`]?.at(-1)?.at) && !isGone(s, `${p}.${key}`))
+    .map(([key]) => ({ what: `${p}.${key}`, n: most((d) => d.p === p && d.key === key) }))).filter((x) => x.n > 0);
   // The second is a page, and the third whatever there is left.
   const all = mine.length === 1 || (mine.length > 1 && deeds.length === 0) ? pages : deeds;
-  return all.sort((a, b) => Number(s.kept.includes(a.what)) - Number(s.kept.includes(b.what)) || b.n - a.n).map((x) => x.what);
+  return all.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.what);
 }
 
 /** What it is called: “Trim the wick”, or the name of a page. */
@@ -119,7 +125,9 @@ function goOn(s: Own, ctx: Ctx) {
     s.bored = null;
     s.wait = FIRST;
   }
-  const what = s.bored?.what ?? all[0];
+  // One of the three that are done most, or it would be the same one in every life. Those that were told no have their turn last, by how long ago that was.
+  const free = all.filter((x) => !s.kept.includes(x)).slice(0, 3);
+  const what = s.bored?.what ?? free[mix(ctx.mind!.life.seed, buttonsOf(s).length) % free.length] ?? s.kept.find((x) => all.includes(x));
   if (what === undefined || s.bored?.mood === 4) return;
   s.wait -= Math.min(MINUTE, ctx.now - s.at);
   if (s.wait > 0) return;
@@ -217,6 +225,10 @@ export const own: Room<Own> = {
           return false;
         }
         if (ctx.habit !== 0) ctx.tell('pressed', 1);
+        if (ctx.habit > 0 && !b.used) {
+          b.used = true;
+          s.wait = Math.min(s.wait, SOON);
+        }
         else if (users(ctx.mind!.life, which as Which).length === 0 && ctx.first('rule', 'nothing')) ctx.tell('nothing', 9);
         if (b.stays === FAST && isDown(b)) return letUp(s, which as Which, ctx), true;
         if (b.stays !== 0) {
@@ -261,7 +273,7 @@ export const own: Room<Own> = {
       act(s, _, ctx) {
         const { what } = s.bored!;
         s.kept = [...s.kept.filter((x) => x !== what), what];
-        Object.assign(s, { bored: null, wait: 2 * NEXT });
+        Object.assign(s, { bored: null, wait: AGAIN });
         ctx.tell('kept', 12, { what: sayWas(ctx.mind!.pastimes, what) });
         return true;
       },

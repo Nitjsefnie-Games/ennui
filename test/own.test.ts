@@ -254,3 +254,16 @@ test('a hand hears what came of its press, whoever did it', () => {
   expect(sayPress(game, l, '“Rounds”', called.slice(0, 1).map((c) => ({ ...c, did: [] })))).toMatch(/nothing in it to do/);
   expect(sayPress(game, l, '“Rounds”', [])).toBe('');
 });
+
+test('the next one asks sooner once a habit has pressed the last button, and lives differ in who asks first', () => {
+  let l = there(house.step(settled(), { do: 'pass', to: 90_000 }), 20);
+  l = does(l, 'own', 'release');
+  const uses = (life: Life, when: HabitDraft['when'], ...dos: HabitDraft['dos']) => house.step({ ...life, ennui: 100, wonder: 1000 }, { do: 'write', habit: { name: 'y', when, ifs: [], dos } });
+  const mineOnly = uses(l, { p: 'own', key: 'one' }, { p: 'room4', key: 'ring', args: {} });
+  const pressed = uses(mineOnly, { p: 'room4', key: 'bell' }, { p: 'own', key: 'press', args: { which: 'one' } });
+  expect([mineOnly, pressed].map((x) => mood(there(x, 13)))).toEqual([undefined, expect.any(Number)]);
+  expect(mood(there(mineOnly, 38))).toEqual(expect.any(Number));
+
+  const first = (seed: number) => ownOf(there(house.step({ ...settled(), seed }, { do: 'pass', to: 90_000 }), 13))!.bored!.what;
+  expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(first)).size).toBeGreaterThan(1);
+});
