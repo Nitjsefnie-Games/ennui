@@ -122,7 +122,7 @@ export const cipherView: View = {
     const signButton = (s: Cipher, sign: Sign, at: string, press: () => void, label: string) => {
       const gloss = readAs(s.gloss, sign);
       return h('button', { class: `sign${gloss ? '' : ' open'}${word === sign ? ' chosen' : ''}`, 'data-at': at, 'aria-label': `${cap(shapeOf(sign))}, ${gloss ? `read as ${sayIt(gloss)}` : 'no word yet'}. ${label}`, onclick: press },
-        mark(sign), h('span', { class: `slip${gloss && sayIt(gloss).length > 7 ? ' long' : ''}` }, gloss ? (gloss === 'then' ? 'then' : sayIt(gloss)) : '?'));
+        mark(sign), h('span', { class: `slip${gloss && gloss !== 'then' && sayIt(gloss).length > 7 ? ' long' : ''}` }, gloss ? (gloss === 'then' ? 'then' : sayIt(gloss)) : '?'));
     };
     const rowOf = (s: Cipher, signs: readonly Sign[], cls = '') => h('span', { class: `row-of ${cls}`, 'aria-hidden': 'true' }, ...signs.map((x) => mark(x, readAs(s.gloss, x) ? '' : 'open')));
 
@@ -283,6 +283,7 @@ export const cipherView: View = {
       return h('section', { class: 'page word-page', 'data-asks': true, 'aria-label': `What ${shapeOf(sign)} means` },
         h('div', { class: 'top' }, mark(sign, 'big'), h('p', {}, `${cap(shapeOf(sign))} means `, h('b', {}, gloss ? sayIt(gloss) : '…')),
           h('button', { class: 'shut', 'data-at': 'shut', 'aria-label': 'Done writing', onclick: () => { word = undefined; redraw(); } }, 'Done')),
+        !!gloss && isMade(gloss) && h('p', { class: 'note' }, `First “${partsOf(gloss)[0]}”, and then “${partsOf(gloss)[1]}”.`),
         host.habits(sign, shapeOf(sign)) ?? false,
         can && free.length > 0 && h('div', { class: 'chips', role: 'group', 'aria-label': 'Words that are under no other sign' }, ...free.map(chip)),
         can && used.length > 0 && h('details', { open: every, ontoggle: (e: Event) => { every = (e.currentTarget as HTMLDetailsElement).open; } },

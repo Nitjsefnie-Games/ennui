@@ -5,7 +5,7 @@ import { sayIt, sayOut, the, type Made, type Thing, type Word } from './tongue.t
 /** What is told of the words that there were none for. */
 
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
-const W = (d: TaleData): string => cap(sayIt(d.w as Word));
+const W = (d: TaleData): string => cap(d.w ? sayIt(d.w as Word) : 'somebody');
 const by = (d: TaleData): string => (d.by ? the(d.by as Thing) : 'somebody down there');
 const By = (d: TaleData): string => cap(by(d));
 

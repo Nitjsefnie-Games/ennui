@@ -23,7 +23,7 @@ const WHO: Readonly<Record<string, Thing>> = { ember: 'fire', hamlet: 'bird', ba
  * What there is to wait for, by its place and name: who, and what they do, with a “!” before what they do not. The words are few, and somebody has done what they could with them. Nobody eats
  * and nobody becomes anything here: beside the sign for the player, at the head of the line, that would say something else.
  */
-const WHEN: Readonly<Record<string, string>> = {
+export const WHEN: Readonly<Record<string, string>> = {
   'ember.brim': 'fire rise', 'ember.draught': 'wind come', 'ember.door': 'door sing', 'ember.smoke': 'fire grow', 'ember.low': 'fire shrink', 'ember.dark': 'fire sleep', 'ember.half': 'fire fall', 'ember.moth': 'bird come', 'ember.thief': 'cat come', 'ember.fox': 'cat rise',
   'ember.sit': 'door fall', 'ember.murmur': 'door !sleep', 'ember.gasp': 'wind rise', 'ember.laugh': 'door rise', 'ember.hush': 'wind sleep', 'ember.yawn': 'door sleep',
   'hamlet.grown': 'bird grow', 'hamlet.died': 'bird go', 'hamlet.quarrel': 'bird sing', 'hamlet.wish': 'bird rise', 'hamlet.strike': 'bird sleep', 'hamlet.last': 'tree sleep', 'hamlet.hungry': 'tree shrink', 'hamlet.cold': 'fire shrink', 'hamlet.thins': 'tree shrink',
@@ -40,7 +40,7 @@ const WHEN: Readonly<Record<string, string>> = {
   'understudy.evening': 'moon come', 'understudy.back': 'stone come', 'understudy.written': 'stone sing', 'understudy.home': 'moon fall', 'understudy.done': 'moon go',
 };
 /** What there is to do, in the same way. “me” is the player. */
-const THEN: Readonly<Record<string, string>> = {
+export const THEN: Readonly<Record<string, string>> = {
   'ember.shield': 'fire !sleep', 'ember.trim': 'fire shrink', 'ember.feed': 'fire grow', 'ember.light': 'fire come', 'ember.kindle': 'fire rise', 'ember.moth': 'bird go', 'ember.thief': 'cat go', 'ember.fox': 'cat fall', 'ember.show': 'wind sing', 'ember.hold': 'wind come', 'ember.lower': 'wind go',
   'hamlet.put': 'bird go', 'hamlet.tell': 'me sing', 'hamlet.promise': 'me !go', 'hamlet.release': 'me go', 'hamlet.feast': 'bird eat tree', 'hamlet.without': 'bird !eat tree', 'hamlet.leave-grain': 'tree go', 'hamlet.leave-wood': 'tree fall', 'hamlet.leave-goat': 'cat go', 'hamlet.carry': 'water come',
   'bazaar.swap': 'stone become cat', 'bazaar.hand': 'stone go', 'bazaar.wave': 'cat go', 'bazaar.stow': 'stone fall', 'bazaar.hold': 'stone !go', 'bazaar.loose': 'stone go', 'bazaar.cry': 'me sing', 'bazaar.turn': 'door grow', 'bazaar.drop': 'stone fall', 'bazaar.remind': 'cat come',
