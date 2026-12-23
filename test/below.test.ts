@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Args, Habit, Life, Pastime } from '../src/core/types.ts';
+import type { Args, Habit, HabitDraft, Life, Pastime, Tale } from '../src/core/types.ts';
 import { GOODS } from '../src/pastimes/bazaar/goods.ts';
 import { PLACES, sayCarved, sayFloor } from '../src/pastimes/cipher/below.ts';
 import { alike, inFewWords } from '../src/pastimes/cipher/carved.ts';
@@ -40,6 +41,7 @@ const pass = (life: Life, seconds: number, here = true) => {
   for (const to = life.now + seconds; life.now < to;) life = whole.step(life, { do: 'pass', to: Math.min(to, life.now + (here ? 3 : seconds)), here, ...(here && { at: 'cipher' }) });
   return life;
 };
+const gist = (t: Tale) => sayTale(t, whole.pastimes);
 const FALL = clause('me', 'fall');
 const [wide, light] = [[clause('moon', 'grow'), clause('moon', 'fall')], clause('fire', 'fall')];
 const below = () => say(old(), ...wide, light, FALL);
@@ -98,6 +100,29 @@ test('the steps can be taken in any order that makes sense, or in one breath', (
   expect(of(all).below).toMatchObject({ been: 1, down: true });
   // What gives light is gone from the yard then.
   expect(of(all).yard.fire.n + of(all).yard.moon.n).toBe(1);
+});
+
+test('what is said of the floor is so, whoever came first and whatever hung on a nail', () => {
+  const large = altered(old(), (s) => { Object.assign(s.yard.cat, { big: 2, up: true }); });
+  // The light is down there already when they first lie down, and what is in the way is how narrow it is.
+  expect(told(say(large, clause('cat', 'fall'), light, FALL)).filter((x) => x !== 'done').at(-1)).toBe('fall-narrow');
+  // Nothing large was among it.
+  expect(told(say(old(), FALL, clause('', 'fall')))).toContain('held-all');
+  // Whoever has been told not to fall has not fallen.
+  const held = say(say(old(), FALL), clause('moon', 'grow'), clause('moon', 'fall', '', { not: true }), clause('', 'fall'));
+  expect(of(held).yard.moon.up).toBe(true);
+  expect(of(held).below.crack).toBe(0);
+  // Whoever has finished it before without having been down there is there for the first time.
+  const again = { ...old(), finished: { ...old().finished, cipher: 1 } };
+  expect(told(say(again, ...wide, light, FALL))).toContain('below');
+  const cut = altered(again, (s) => { s.wall[0]!.cut = {}; });
+  expect(told(say(cut, ...wide, light, FALL))).toContain('below-before');
+});
+
+test('a night is gone through again with the floor open, and with nothing asked for', () => {
+  const [then, now] = [of(old()), of(ask(does(below(), 'climb'), clause('cat')))];
+  expect(cipher.settled!(then, now)!.below).toMatchObject({ been: 1, crack: 3, lamp: 'fire', wish: null });
+  expect(cipher.settled!(now, now)).toBeUndefined();
 });
 
 test('nothing happens to the floor that nobody has said by hand, or before the wall is read', () => {
@@ -167,12 +192,17 @@ test('what is chosen in one life stands on the wall of the next, by its real nam
     expect(parse(wall.at(-1)!.row.map((x) => wordOf(tongue, x)!), tongue).all).toEqual([clause('me', 'go', '', { not: true })]);
     // Whoever knows the words by then reads their own habits there.
     next = altered(next, (s) => { for (const w of WORDS) s.gloss[s.tongue.signs[w]] = w; });
-    const given = new Set<unknown>();
+    const [given, said] = [new Set<unknown>(), new Set<string>()];
     for (let i = 0; i < 130; i++) {
       next = pass(next, 3);
-      for (const t of next.lately) if (t.kind === 'cut-first' || t.kind === 'cut-too') given.add(t.d.name);
+      for (const t of next.lately) if (t.kind === 'cut-first' || t.kind === 'cut-too') {
+        given.add(t.d.name);
+        said.add(gist(t));
+      }
     }
     expect(given, `seed ${seed}`).toEqual(new Set(chosen.map((h) => h.name)));
+    // What there was to say of them is remembered as well.
+    expect([...said].filter((x) => /nothing that you did more often|only just written/.test(x)), `seed ${seed}`).not.toEqual([]);
   }
 });
 
@@ -216,17 +246,24 @@ test('whoever carves cuts what is asked for down through the floor: a row as it 
   const start = altered(does(below(), 'climb'), (s) => { [s.bed, s.still, s.due, s.shelf, s.news] = [null, 0, 1, [], s.time]; });
   const next = (life: Life) => { let l = altered(life, (s) => { [s.bed, s.due] = [null, 1]; }); while (!of(l).bed) l = pass(l, 3); return l; };
   const exact = next(ask(start, clause('cat', 'eat', 'moon')));
-  expect(of(exact).bed).toMatchObject({ row: signs(start, clause('cat', 'eat', 'moon')).split(' '), asked: true });
-  for (const [c, about] of [[clause('tree'), true], [clause('fire', 'come', '', { not: true }), false]] as const) {
-    let life = ask(start, c);
+  expect(of(exact).bed).toMatchObject({ row: signs(start, clause('cat', 'eat', 'moon')).split(' '), asked: 'word' });
+  // One thing asked for after the other comes one after the other.
+  const both = [clause('cat', 'eat', 'moon'), clause('tree', 'sing')];
+  let many = ask(ask(start, both[0]!), both[1]!);
+  for (const c of both) {
+    many = next(many);
+    expect(of(many).bed!.row.join(' ')).toBe(signs(start, c));
+  }
+  for (const seed of [1, 2, 3]) for (const pair of [['cat', 'bird'], ['water', 'tree']] as const) for (const [c, about] of [[clause('tree'), true], [clause('fire', 'come', '', { not: true }), false]] as const) {
+    let life = ask(altered({ ...start, seed }, (s) => { s.pair = [...pair]; }), c);
     let n = 0;
     while (of(life).below.wish) {
       life = altered(next(life), (s) => { s.yard = of(start).yard; s.news = s.time; });
       const { all } = reading(of(life), of(life).bed!.mind.split(' ')).sentence!;
-      expect(all[0]!.w === c.w, JSON.stringify(all)).toBe(about);
+      for (const x of all) expect(about ? x.w === c.w : x.w !== c.w && x.o !== c.w, JSON.stringify(all)).toBe(true);
       n += 1;
     }
-    expect(n).toBeGreaterThan(5);
+    expect(n).toBe(12);
     expect(life.heard.map((x) => x.key)).toContain('cipher.cutout');
   }
   // A habit can ask as well, and does nothing while the floor is whole.
@@ -241,10 +278,33 @@ test('asking wears out whoever carves, and the same for the third time is answer
   const cat = clause('cat');
   const thrice = ask(ask(ask(start, cat), cat), cat);
   expect(told(thrice)).toContain('ask-thrice');
-  expect(of(thrice).below.order!.row!.join(' ')).toBe(signs(start, clause('me', 'sing', '', { not: true })));
+  expect(of(thrice).below.orders.at(-1)!.row!.join(' ')).toBe(signs(start, clause('me', 'sing', '', { not: true })));
   const worn = ask(thrice, clause('tree'));
   expect(ask(worn, clause('bird'))).toBe(worn);
-  expect(ask(pass(worn, 1300), clause('bird'))).not.toBe(worn);
+  expect(of(ask(pass(worn, 660), clause('bird'))).below.wish).toMatchObject({ w: 'bird' });
+  // One at a time wears nobody out.
+  let life = start;
+  for (const w of ['tree', 'bird', 'cat', 'water', 'fire', 'moon'] as const) {
+    const asked = ask(life, clause(w));
+    expect(asked, w).not.toBe(life);
+    life = pass(asked, 660);
+  }
+});
+
+test('a habit that asks for the same whenever all of it has come goes on doing that, and two can take turns', () => {
+  const draft = (who: string, last?: string): HabitDraft => ({ name: who, when: { p: 'cipher', key: 'cutout' }, ifs: last ? [{ p: 'cipher', key: 'asked', op: 'is', v: last }] : [], dos: [{ p: 'cipher', key: 'ask', args: { who, does: 'name', whom: 'none' } }] });
+  // By then there are words for all of it.
+  const asked = altered({ ...ask(does(below(), 'climb'), clause('tree')), habits: [] as Habit[] }, (s) => { s.below.wish!.left = 1; Object.assign(s, { bed: null, due: 1, still: 0 }); });
+  const start = pass(asked, 30);
+  expect(start.firsts).toHaveProperty(['signal:cipher.cutout']);
+  const with1 = (...all: HabitDraft[]) => all.reduce((l, habit) => whole.step({ ...l, ennui: 100, wonder: 9000 }, { do: 'write', habit }), ask(start, clause('tree')));
+  const days = (life: Life) => whole.step(life, { do: 'pass', to: life.now + 8 * 86_400 });
+  const same = days(with1(draft('tree')));
+  expect(same.habits[0]!.done).toBeGreaterThan(6);
+  expect(same.story.counts['cipher.ask-thrice']).toBeGreaterThan(1);
+  const turns = days(with1(draft('cat', 'tree'), draft('tree', 'cat')));
+  expect(turns.habits.map((h) => h.done > 1)).toEqual([true, true]);
+  expect(turns.story.counts['cipher.ask-thrice']).toBeUndefined();
 });
 
 test('the page says of the floor what is so', () => {

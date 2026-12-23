@@ -101,7 +101,7 @@ function falls(s: Cipher, ctx: Ctx): Move {
 }
 /** Stones about somebody else than the last time, for as long as whoever carves does not mind. */
 function asks(s: Cipher, ctx: Ctx): Move {
-  const sign = s.signs.filter((x) => isBody(s.gloss[x] ?? '') && s.gloss[x] !== 'wind' && s.below.last !== x)[ctx.roll(6, 5)];
+  const sign = s.signs.filter((x) => isBody(s.gloss[x] ?? '') && s.gloss[x] !== 'wind' && s.gloss[x] !== s.below.about)[ctx.roll(6, 5)];
   return s.below.been > 0 && !s.below.wish && !isWornOut(s, ctx.now) && sign ? { key: 'ask', args: { who: `=${sign}`, does: 'name', whom: 'none' } } : undefined;
 }
 
