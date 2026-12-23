@@ -143,7 +143,7 @@ test('the page of habits says who held a habit back during an absence, and the C
   expect(sayAsked(game, session.life, held, book.asked.get(2)!)).toContain('“h1” had left it be');
   expect(sayAsked(game, session.life, left, book.asked.get(1)!)).toContain('left it be');
   // It burnt out because nobody fed it, and that was the doing of the first card after the when.
-  expect(session.night()!.best.find((t) => t.kind === 'starved')).toMatchObject({ h: 1, card: 1 });
+  expect(session.night()!.best.find((t) => t.p === 'ember' && t.kind === 'starved')).toMatchObject({ h: 1, card: 1 });
 });
 
 test('a child that would leave something be is told from one that would do nothing', () => {
