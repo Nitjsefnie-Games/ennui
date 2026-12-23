@@ -459,6 +459,20 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   - It is beaten when it goes better with the habits of today than it went. The editor says so at the moment that happens, with by how much and going by what, and the
     page of habits and the story of the next absence have it in one line that lights up. What the night has to say to that is dry.
   - It says how old it is, how many habits there were then, and which places had not been seen yet. A newer one takes its place with one press.
+- **Just now.** Something that has gone wrong in the last three to six minutes, with somebody there, can be gone back to. It is a question about that one thing and
+  about no other: would it have been caught? Whether a habit is any good is asked of a night, so the minutes send a player to bed with something they want to know.
+  A cure for one draught can be the ruin of a night.
+  - It is shown from the first habit that has done something wrong with somebody watching, and never before. In a first life it also waits until a night has been
+    gone through again, or until somebody has sat there for an hour at one go. It stands in the Chronicle, under “Just now”, with up to three things and
+    the card behind each, and in the editor of the habit that did it, where one press turns from that night to this moment and back. What came up and was answered
+    neither by a habit nor by a hand is there as well, and is asked of the habit that is being written for it.
+  - The line that says it on the page can itself be pressed, for as long as it stands there, and asks the same. On a phone it cannot be where it lies over the names of the places.
+  - The strips are those minutes, with a mark where it happened, and the number is the same number, of that place alone: everything hangs together, and what five minutes do elsewhere is chance. The sentence is about the thing: it does not happen, or all the same, or
+    two minutes later, or it does not and something else does. What a hand did is done again at its moment, and where it cannot do it any more, since a changed habit was there first, it is said why.
+  - *A reason to try one thing and not another:* while the player reads, every other word on the cards of that habit is tried. A card on which one would have stopped it says so, and what
+    another one there would have brought on. It never says which word. Where none would have, that is said, and there is no need to turn anything. A word that only keeps the habit
+    from doing anything does not count where the thing does not happen without the habit.
+  - It is kept in memory and not in the save, and an absence ends it.
 - **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
   harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is
   not the sum of its lines: a dozen that each did harm and made up for each other, two that could each be spared and not both, three

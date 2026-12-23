@@ -98,6 +98,12 @@ export function* again(
   return night;
 }
 
+/** What of a night belongs to one place. Everything hangs together, and a few minutes are too short for that to mean anything elsewhere. */
+export function onlyAt(night: Night, p: string): Night {
+  const mine = <T>(of: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(of).filter(([key]) => key === p || key.startsWith(`${p}.`)));
+  return { ...night, fared: mine(night.fared), wrong: mine(night.wrong), counts: mine(night.counts), wrongs: night.wrongs.filter((t) => t.p === p) };
+}
+
 export interface Parting {
   at: Tick;
   /** What was being answered. */

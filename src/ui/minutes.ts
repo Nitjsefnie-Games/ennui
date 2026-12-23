@@ -22,14 +22,14 @@ type Noted = { input: Input; after: Tick; took?: number };
 const isWriting = (input: Input, was: Life, is: Life): boolean =>
   input.do !== 'pass' && (input.do !== 'deed' || (!was.deal.includes(input.p) && livedWith(was.habits) !== livedWith(is.habits)));
 
-/** Keeps the last few minutes while somebody plays. A life is never changed, so to keep one costs nothing but the room it takes. */
+/** Keeps the last few minutes for as long as somebody is there. A life is never changed, so to keep one costs nothing but the room it takes. */
 export class Minutes {
   #begun: { life: Life; did: Noted[] }[] = [];
   #wrongs: Tale[] = [];
 
   /** An input has made this life of that one. */
   note(was: Life, input: Input, is: Life): void {
-    if (input.do === 'leave' || input.do === 'return' || input.do === 'end') return this.forget();
+    if (input.do === 'leave' || input.do === 'return' || input.do === 'end' || (input.do === 'pass' && !input.here)) return this.forget();
     const last = this.#begun.at(-1);
     if (!last || was.now - last.life.now >= SPAN) this.#begun = [...this.#begun, { life: was, did: [] }].slice(-2);
     const took = isWriting(input, was, is) ? { took: was.ennui - is.ennui } : {};

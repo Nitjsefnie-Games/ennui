@@ -200,7 +200,7 @@ export function twoStrips(worth: Worth, names: [string, string] = ['with it', 'w
 
 /** Whether all it does is to do nothing. */
 const onlyLeaves = (h: Pick<Habit, 'dos'>) => h.dos.every(isLeave);
-const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 /** What was asked of a habit, which card held it back, and why. `habit` is as it was then. */
 export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, none, vain, by }: Asked, why?: Reasons): string {
