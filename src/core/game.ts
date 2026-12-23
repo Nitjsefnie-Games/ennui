@@ -288,7 +288,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           }
           const { story } = life;
           // One telling after the other, so that nobody hears the same one again while there is another, and not from the same one each time.
-          const [at, n] = [life.now, (story.counts[name] ?? 0) + 1];
+          const at = life.now;
+          const n = (story.counts[name] ?? 0) + 1;
           const way = how?.way ?? n - 1 + (story.from + kind.length) % 7;
           // Each written out: to spread the one that is mostly not there takes longer than all the rest of it.
           const tale: Tale = how?.quiet ? { at, p: id, kind, d, way, quiet: true, w, h, card } : { at, p: id, kind, d, way, w, h, card };
@@ -625,7 +626,6 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
 
     /** Returns the deeds that could be done. */
     function carryOut(h: Habit, call: Call, { ifs, dos }: ReturnType<typeof meaning>): readonly DoCard[] {
-      let did: DoCard[] | undefined;
       for (let i = 0; i < h.ifs.length; i++) {
         const card = h.ifs[i]!;
         const { home, read } = ifs[i]!;
@@ -639,16 +639,19 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
       }
       doing.actor = h;
+      /** Mostly it is all of them, and then nobody makes a list of its own for that. */
+      let some: DoCard[] | undefined;
       for (let i = 0; i < h.dos.length; i++) {
         const card = h.dos[i]!;
         const { home, deed, leave } = dos[i]!;
-        if (deed?.aside) continue;
+        if (deed?.aside) {
+          some ??= h.dos.slice(0, i);
+          continue;
+        }
         doing.card = h.ifs.length + i + 1;
         const done = leave ? leaveBe(card) : home && deed && perform(home, deed, card.args);
-        if (done !== undefined) {
-          if (did) did.push(card);
-          else did = [card];
-        }
+        if (done === undefined) some ??= h.dos.slice(0, i);
+        else some?.push(card);
         const good = done === true;
         // What means nothing to whoever is there has not failed them.
         if (!call.asked && (done !== undefined || !leave)) wearDown(h, h.ifs.length + i, good);
@@ -658,7 +661,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
       }
       doing.actor = undefined;
-      if (!did) return NONE;
+      const did = some ?? h.dos;
+      if (did.length === 0) return NONE;
       h.done += 1;
       return did;
     }
@@ -718,16 +722,17 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         moved = false;
         let first = 0;
         let least = nexts[0]!;
-        soonest = to;
+        let second = to;
         for (let i = 1; i < nexts.length; i++) {
           const next = nexts[i]!;
           if (next < least) {
-            if (least < soonest) soonest = least;
+            if (least < second) second = least;
             least = next;
             first = i;
-          } else if (next < soonest) soonest = next;
+          } else if (next < second) second = next;
         }
         if (least > to) break;
+        soonest = second;
         const { place, beat, ctx, slower } = going[first]!;
         const { s } = place;
         const { here } = life;

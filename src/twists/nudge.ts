@@ -138,8 +138,10 @@ export const nudge: Twist<Nudge> = {
     // Only who sets somebody off can be set off by what came of it.
     if (n > 1 && !s.pushed) counted(s, meOf(h.id, ctx.subject));
     const went = s.went[p];
-    if (went) [went.row, went.end] = [s.row, s.end];
-    else s.went[p] = { row: s.row, end: s.end };
+    if (went) {
+      went.row = s.row;
+      went.end = s.end;
+    } else s.went[p] = { row: s.row, end: s.end };
     s.row = [];
     if (n > s.best) {
       s.best = n;
