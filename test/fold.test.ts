@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Folded, sayRest, unsettled } from '../src/ui/fold.ts';
+import { Folded, givesWay, sayRest, unsettled } from '../src/ui/fold.ts';
 
 test('what does not belong to a question gives it its room on a phone, and is back as soon as nothing is open', () => {
   const rows = new Folded();
@@ -29,6 +29,12 @@ test('for a moment after the page has moved nothing is pressed by accident, and 
   expect(unsettled(10_000, { at: 9990, moves: false })).toBe(0);
   // An answer was pressed, and where it was there is something else now.
   expect(unsettled(10_000, { at: 9990, moves: true })).toBe(10_700);
+});
+
+test('the one thing to do that belongs to the question stays, and is not among those that can wait', () => {
+  const deeds = [{ key: 'morning' }, { key: 'copy' }];
+  expect(givesWay(deeds, 'morning')).toEqual([{ key: 'copy' }]);
+  expect(givesWay(deeds, '')).toEqual(deeds);
 });
 
 test('the one line that is left says how much there is, and how much of it nobody has seen', () => {

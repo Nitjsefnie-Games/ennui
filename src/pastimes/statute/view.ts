@@ -434,7 +434,10 @@ export const statuteView: View = {
       slate.classList.toggle('words', ((chosen.at === 'word' && !!law) || chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       // Whatever waits for somebody is answered in the row of buttons, which has to stay for it.
       const stays = chosen.at === 'who' && told === Infinity && undecided(s);
-      panel.toggleAttribute('data-asks', ('law' in chosen || ['day', 'head', 'answered', 'customs'].includes(chosen.at) || stays) && !s.last.still && s.end !== 6 && !s.petition && !waits(s));
+      const asks = ('law' in chosen || ['day', 'head', 'answered', 'customs'].includes(chosen.at) || stays) && !s.last.still && s.end !== 6 && !s.petition && !waits(s);
+      // The morning is what comes of every word that is changed, and is as near while one is open.
+      if (asks) panel.dataset.asks = 'morning';
+      else delete panel.dataset.asks;
       overPanel.look();
     }
 
