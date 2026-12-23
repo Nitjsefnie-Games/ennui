@@ -303,18 +303,23 @@ function known(s: Hamlet): number {
 }
 /** Days without a harvest that a village can see coming: a winter. It is also how long there has to be a fire. */
 const WINTER = 6;
+/** From here on it is a full village, which nobody can call one where the grain or the wood runs low. */
+const FULL_VILLAGE = 840;
+/** Whether somebody stands there who can work, and what the place is for is not forgotten. There is something to read on the Hill all the same. */
+const inUse = (s: Hamlet, at: Place, all: number): boolean =>
+  staffed(s, at) && ((at === 'hill' && s.lost.length > 0) || FINDINGS.every((f) => f.opens !== at || (all & f.bit) !== 0));
 /**
  * How well a village does, going by what there is to see of it: who is there, and up, and standing somewhere; for how many of them there is grain
  * and wood for a winter, so that fewer mouths never make more of it; where somebody does what the place is for; and what they know.
- * Twenty who know everything come to 790 without grain and to 830 without wood.
  */
 function well(s: Hamlet): number {
   const all = known(s);
   const n = s.people.length;
   const up = s.people.filter((p) => p.at !== '' && able(s, p)).length;
   const stores = Math.min(n * 16, Math.floor((s.grain * 16) / (WINTER * 10))) + Math.min(n * 10, Math.floor((s.fuel * 10) / (WINTER * 7)));
-  const kept = s.open.filter((at) => at !== 'edge' && staffed(s, at) && !FINDINGS.some((f) => f.opens === at && !(all & f.bit) && !(at === 'hill' && s.lost.length > 0))).length;
-  return Math.min(1000, n * 8 + up * 10 + stores + kept * 20 + FINDINGS.filter((f) => all & f.bit).length * 10);
+  const places = s.open.filter((at) => at !== 'edge' && inUse(s, at, all)).length;
+  const low = s.grain < n * 30 || s.fuel < n * 21;
+  return Math.min(low ? FULL_VILLAGE - 1 : 1000, n * 8 + up * 10 + stores + places * 20 + FINDINGS.filter((f) => all & f.bit).length * 10);
 }
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
 const custom = (s: Hamlet, key: Custom) => s.customs.includes(key);
@@ -1847,9 +1852,8 @@ export const hamlet: Pastime<Hamlet> = {
   fares: {
     by: 'who was up, what was in store and what they knew',
     read: well,
-    // Nobody can call it full without something of both in store: see `well`.
-    say: (mean) => (mean < 250 ? 'They stood about, and were cold, or hungry, or both.' : mean < 400 ? 'A few people, getting by.' : mean < 600 ? 'A village, with some idea of what it was doing.'
-      : mean < 840 ? 'A village that would manage, for as long as nothing happened to it.' : 'A full village, with something put by for the winter.'),
+    say: (mean) => (mean < 250 ? 'Not much of a village yet, or not much of one any more.' : mean < 400 ? 'A few people, getting by.' : mean < 600 ? 'A village, with some idea of what it was doing.'
+      : mean < FULL_VILLAGE ? 'A village that would manage, for as long as nothing happened to it.' : 'A full village, with something put by for the winter.'),
   },
 
   tales: {

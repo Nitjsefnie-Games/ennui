@@ -2,7 +2,7 @@ import { again, firstWrong, gain, judge, LOOKS, morning, onAverage, parting, typ
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import type { Habit, Life } from '../core/types.ts';
+import type { Habit, Life, Pastime } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Session } from './session.ts';
@@ -78,6 +78,12 @@ export const points = (by: number): number => Math.max(1, Math.round(Math.abs(by
 /** The number as it stands beside the second of two nights. Where it is what went wrong that decided, there is none. */
 const mark = ({ better, by, p }: { better: number; by: number; p?: string | undefined }): string => (better === 0 ? '' : `${better > 0 ? '+' : '−'}${p ? points(by) : ''}`);
 export const wrongs = (more: number): string => `${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} ${Math.abs(more) === 1 ? 'thing goes' : 'things go'} wrong`;
+
+/** How a stretch of time went, and how it stood at the end of it where that is something else: that is what there is to see. */
+export function sayFared({ say }: Pick<NonNullable<Pastime['fares']>, 'say'>, fared: readonly number[]): string {
+  const [all, last] = [say(onAverage(fared)), say(fared.at(-1) ?? 0)];
+  return last === all ? all : `${all} By the morning, ${last[0]!.toLowerCase()}${last.slice(1)}`;
+}
 
 /** What of a night is drawn. */
 export type Lived = Pick<Night, 'fared' | 'wrong'>;
@@ -208,7 +214,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         const print = shown.map((x) => x.key).join();
         if (print !== seen && e) two.sweep();
         seen = print;
-        const [then, so] = how.slice(-2) as [string, string];
+        const { fares } = game.pastimes.get(at)!;
+        const [then, so] = (fares ? [a, b].map((x) => sayFared(fares, x.fared[at] ?? [])) : ['', '']) as [string, string];
         hows.textContent = then === so ? so : `${called[0]}: ${then} ${called[1]}: ${so}`;
       } else if (share !== undefined) for (const x of shown.slice(-2)) cross(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
@@ -318,20 +325,18 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
 
-/** What somebody sees who goes and looks at the place in the morning, where that is not what the whole night came to. */
+/** Goes on from how much better or worse the second of two nights was, where somebody who goes and looks at the place in the morning sees the opposite. */
 export const sayMorning = (a: Lived, b: Lived, p: string, better: number): string =>
-  ({ [-1]: 'It ends in a worse morning, though.', 0: '', 1: 'It ends in a better morning, though.' })[morning(a, b, p, better)];
+  ({ [-1]: ', but with a worse morning', 0: '', 1: ', but with a better morning' })[morning(a, b, p, better)];
 
-/** Whether it was worth it, by how much, and going by what. When `brief`, not why something else speaks against it. */
+/** Whether it was worth it, by how much, and going by what. When `brief`, not that as much goes wrong as speaks against it. */
 export function sayVerdict(game: Game, a: Night, b: Night, brief = false): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
   if (better === 0) return 'By the morning it makes no difference.';
   const how = better > 0 ? 'better' : 'worse';
   if (!p) return `This is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
-  const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}.`;
-  const ends = sayMorning(a, b, p, better);
-  if (ends) return `${by} ${ends}`;
+  const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}${sayMorning(a, b, p, better)}.`;
   return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 

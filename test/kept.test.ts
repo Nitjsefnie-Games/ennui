@@ -134,6 +134,8 @@ test('what a change comes to in both nights is one plain sentence, and it is sai
   expect(say(0, 500, 500, 450)).toBe('Said. The night you kept goes worse for it.');
   expect(say(1, 500, 500, 500)).toBe('Said. The night you kept goes the same.');
   expect(say(0, 500, 500, 500)).toBe('Said.');
+  const ends = (...well: number[]): Night => ({ ...was, fared: { ember: well }, wrongs: [] });
+  expect(sayWithKept(game, 'Said.', 1, [ends(400, 600), ends(400, 580), ends(700, 400)])).toBe('Said. That beats the night you kept by 5, going by the light, but with a worse morning.');
   expect(sayWithKept(game, 'Said.', 1, [night(1), night(1), night(1)], 'tide')).toBe('Said. In the night you kept, the Tide had not opened.');
 });
 

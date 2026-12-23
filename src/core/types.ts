@@ -147,7 +147,7 @@ export interface Pastime<S = unknown> {
   fares?: {
     /** How well it goes at this moment, 0 … 1000. The player is never told this number, only how far two nights are apart by it. */
     read(s: S): number;
-    /** A sentence about a stretch of time that went this well on average. */
+    /** A sentence about a stretch of time that went this well on average, or about the moment at which it ended. */
     say(mean: number): string;
     /** What `read` goes by. Completes “This is the better night, going by …”. */
     by: string;
