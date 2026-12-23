@@ -7,7 +7,7 @@ import type { View } from '../../ui/view.ts';
 import { double, emblem, person, sampler, stranger, svg, wool } from './art.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { against, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { against, arranged, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { foes, laid, thought, whole } from './supper.ts';
 import { overnight, owing, table } from './table.ts';
 import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THING_SAY, THINGS, type Banner } from './words.ts';
@@ -501,7 +501,7 @@ export const skirmishView: View = {
     }
 
     function chip(as: string, line: readonly Spot[], short: string, long: string, banner: Banner | '' = ''): HTMLElement {
-      const el = h('button', { 'aria-label': `Stand ${long}${banner ? `, ${BANNER_SAY[banner]}` : ''}`, 'aria-pressed': String(standing(line, now().line)), onclick: () => { host.deed('stand', { as }); update(host.life()); } });
+      const el = h('button', { 'aria-label': `Stand ${long}${banner ? `, ${BANNER_SAY[banner]}` : ''}`, 'aria-pressed': String(standing(arranged(now(), line), now().line)), onclick: () => { host.deed('stand', { as }); update(host.life()); } });
       el.append(sampler(line.flatMap((p, seat) => (p.on ? [{ ...p, seat }] : []))), ...(banner ? [emblem(banner)] : []), h('span', {}, short));
       return el;
     }

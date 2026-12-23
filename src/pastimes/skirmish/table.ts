@@ -35,6 +35,8 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
   const el = h('section', { class: 'supper', 'aria-label': 'They are asked in', hidden: true }, round, h('div', { class: 'below' }, words, buttons));
   /** The chair that a finger has been on once. Whoever sits, sits, so it is asked twice. */
   let meant = -1;
+  /** Whom a finger has been on once, to put the candle out. */
+  let asking = '';
   let said = '';
   /** What was said when it had gone out. It is read before anybody goes home. */
   let last = '';
@@ -97,16 +99,25 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
     if (!choosing(s)) return [[...(x.course === 0 ? [sits(x)] : []), evening(x)], [press('go', ['Bring the soup', 'Go on', 'Go on', 'Go on'][x.course]!, () => host.deed('serve'))]];
     const glad = pleased(x);
     const not = [...new Set(x.guests.map((g) => g.banner))].filter((b): b is Banner => b !== '' && !glad.includes(b));
-    const choice = (value: string, say: string, more: string) => h('button', { class: 'choice', onclick: () => {
-      last = farewell(value, clanOf(s, value as Banner)?.out ?? 0);
-      host.deed('snuffs', { who: value });
+    const no = `${not.length > 2 ? `${cap(COUNT[not.length]!)} of the bands have` : `${cap(not.map((b) => `the one with the ${b}`).join(' and '))} ${not.length > 1 ? 'have' : 'has'}`} not had a good evening, and would say no.`;
+    const all: readonly [value: string, name: string, more: string][] = [
+      ...glad.map((b): [string, string, string] => [b, `The one with the ${b}`, `${STAYING[b] ?? ''} Two of them stay, and stand on your side from now on. Their kind does not come for it any more.`]),
+      ['aunt', 'The aunt', 'She stays for a few days. There is only one of her, and she counts for two.'],
+      ['nobody', 'Nobody', 'Let it burn. Whoever has had a good evening leaves somebody at home the next time.'],
+    ];
+    // All of them are in sight at once, and what would come of one is said when it has been touched.
+    const one = all.find(([value]) => value === asking);
+    const go = (value: string) => {
+      // Asked twice, like a chair.
+      if (asking === value) {
+        last = farewell(value, clanOf(s, value as Banner)?.out ?? 0);
+        asking = '';
+        host.deed('snuffs', { who: value });
+      } else asking = value;
       redo();
-    } }, h('b', {}, `${say}.`), ' ', h('small', {}, more));
-    return [[evening(x), ...(glad.length > 0 ? ['Whoever it is stays, with one more of them, and stands on your side from now on. Their kind does not come for it any more.'] : []), ...(not.length > 0 ? [(not.length > 2 ? `${cap(COUNT[not.length]!)} of the bands have not had a good evening, and would say no.` : `${cap(not.map((b) => `the one with the ${b}`).join(' and '))} ${not.length > 1 ? 'have' : 'has'} not had a good evening, and would say no.`)] : [])], [
-      ...glad.map((b) => choice(b, `The one with the ${b}`, STAYING[b] ?? '')),
-      choice('aunt', 'The aunt', 'She stays for a few days. There is only one of her, and she counts for two.'),
-      choice('nobody', 'Nobody', 'Let it burn. Whoever has had a good evening leaves somebody at home the next time.'),
-    ]];
+    };
+    return [one ? [`${one[1]}. ${one[2]}`] : [evening(x), ...(not.length > 0 ? [no] : [])], all.map(([value, name]) =>
+      h('button', { class: 'choice', 'data-key': `ask-${value}`, 'aria-pressed': String(value === asking), onclick: () => go(value) }, value !== asking ? name : value === 'nobody' ? 'Yes, let it burn' : value === 'aunt' ? 'Yes, the aunt' : 'Yes, this one'))];
   }
 
   function update(s: Skirmish, ennui: number) {
@@ -123,7 +134,7 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
       return;
     }
     if (meant >= 0 && x.chairs[meant] !== -1) meant = -1;
-    const print = JSON.stringify([x.guests.length, x.chairs, x.no, x.course, x.put, meant, laid(s) ? 0 : [whole(s), ennui >= whole(s), s.phase === 'fight', s.rush.length > 0, s.relit]]);
+    const print = JSON.stringify([x.guests.length, x.chairs, x.no, x.course, x.put, meant, asking, laid(s) ? 0 : [whole(s), ennui >= whole(s), s.phase === 'fight', s.rush.length > 0, s.relit]]);
     if (print === said) return;
     said = print;
     round.hidden = !laid(s);
@@ -139,7 +150,7 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
       ...(hall.length > 0 ? [h('div', { class: 'hall', role: 'img', 'aria-label': `Still in the hall: ${hall.map(theOne).join(', ')}` }, h('span', {}, 'in the hall:'), ...hall.map((g) => figure(g)))] : []));
     buttons.replaceChildren(...does);
     el.querySelector('.below')!.scrollTop = 0;
-    if (had) ((key ? round.querySelector<HTMLElement>(`[data-key="${key}"]`) : null) ?? buttons.querySelector<HTMLElement>('button') ?? round.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
+    if (had) ((key ? el.querySelector<HTMLElement>(`[data-key="${key}"]`) : null) ?? buttons.querySelector<HTMLElement>('button') ?? round.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
   }
   return { el, update, stays: () => last !== '' };
 }

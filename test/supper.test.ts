@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Args, Life } from '../src/core/types.ts';
+import type { Args, Ctx, Life } from '../src/core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../src/pastimes/gifts.ts';
+import { hamlet, tellable, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { arranged, clanOf, nightArg, skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import { arrives, AUNT, beside, COURSES, evening, foes, invited, laid, own, pleased, quarrels, seating, sits, thought, trouble, whole, type Guest, type Supper } from '../src/pastimes/skirmish/supper.ts';
@@ -196,4 +197,30 @@ test('the night before is gone through again with whoever stands there by now', 
   expect(put.people.at(-1)!.trait).toBe('aunt');
   expect(put.raids).toBe(then.raids);
   expect(skirmish.settled!(now, now)).toBeUndefined();
+});
+
+test('no habit tells anybody about the dead with what is put by in either of the two', () => {
+  const { life } = read(readFileSync(new URL('./saves/v11-pastime-2.json', import.meta.url), 'utf8'), game.pastimes);
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  const ctx = game.look({ ...life, ennui: 50 }, 'hamlet');
+  const tellings = (name: string) => {
+    const by = Object.create(ctx, { habit: { value: 1 }, world: { value: (key: string, otherwise: unknown) => (key === name ? 48 : ctx.world(key, otherwise)) } }) as Ctx;
+    return s.people.flatMap((p) => tellable(s).filter((d) => hamlet.deeds.tell!.can(s, { who: `p${p.id}`, of: `p${d.id}` }, by))).length;
+  };
+  expect(tellings('nothing')).toBeGreaterThan(0);
+  expect(tellings('ebbed')).toBe(0);
+  expect(tellings('served')).toBe(0);
+});
+
+test('a band that comes while somebody is on another page has gone home by the time that it is asked to stay', () => {
+  let life = does(asked(), 'lay');
+  for (const at of ['ember', 'skirmish'] as const) life = watch(life, at === 'ember' ? 230 : 2, at);
+  expect(of(life).phase).toBe('quiet');
+  while (seating(of(life))) life = does(life, 'seat', { chair: `h${of(life).supper.chairs.indexOf(-1)}` });
+  for (let i = 0; i < COURSES; i++) life = does(life, 'serve', {});
+  for (const friend of pleased(of(life).supper)) {
+    const after = watch(does(life, 'snuffs', { who: friend }), 400);
+    expect(Object.values(of(after).taken)).not.toContain(friend);
+    expect(of(after).latest).not.toBe(friend);
+  }
 });
