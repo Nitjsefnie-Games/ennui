@@ -2,13 +2,17 @@ import { MIND, placeOf, titleOf } from './habits.ts';
 import { mix } from './rand.ts';
 import type { Habit, Keepsake, Life, Pastime, Twist } from './types.ts';
 
-/** How much can be kept of a life. */
+/** How much can be kept of a life in any case, and how much more by whoever has learnt it by heart. */
 export const MEMORIES = 3;
+const BY_HEART = 2;
+/** Each of those is learnt in so many goes. One of them takes so much for the first, and twice as much for the second. */
+export const GOES = 8;
+const GO = 25;
 /** The pastimes every life begins with, and how many follow them in a later one. */
 const OPENING = 2;
 const DEALT = 3;
-/** Pastimes that are dealt because something of theirs was kept. The seed has the last word, unless something else goes along by itself. */
-const CHOSEN = 2;
+/** So many pastimes are dealt because something of theirs was kept. The seed has the last word, unless something else goes along by itself. */
+export const CHOSEN = 2;
 const TWISTS = 2;
 
 /** Whether the player is through with a pastime: its crack has been followed, or they knew it and went on. */
@@ -19,6 +23,12 @@ export const isOver = (life: Life): boolean => {
   const last = life.deal.at(-1);
   return last !== undefined && isDone(life, last);
 };
+
+/** How much can be kept of this one, as it stands. */
+export const placesIn = ({ learnt }: Life): number => MEMORIES + Math.floor(learnt / GOES);
+/** What the next go takes. Nothing where there is no more to be learnt, nor in a first life before it can end: nobody there knows yet that anything is kept. */
+export const learning = (life: Life): number | undefined =>
+  life.learnt >= BY_HEART * GOES || (life.no === 1 && !isOver(life)) ? undefined : GO * (1 + Math.floor(life.learnt / GOES));
 
 /** What each habit has to say when it is left behind. The first that is true of it. */
 function parting(h: Habit, life: Life): string {
@@ -65,11 +75,14 @@ export const goesAlong = (life: Life, pastimes: ReadonlyMap<string, Pastime>): K
 
 const bySeed = (seed: number, salt: number) => (a: { no: number }, b: { no: number }) => mix(seed, a.no, salt) - mix(seed, b.no, salt);
 
-/** The pastimes of the next life, those that every later life ends with after three that the seed deals. What was never played comes first, and never are they the same three as the last time, once there are more than three. */
+/**
+ * The pastimes of the next life, those that every later life ends with after three that the seed deals. What was never played comes first, and never are they the same three as the last time, once
+ * there are more than three. Of all that was `kept` the first counts first.
+ */
 export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[], along: readonly Keepsake[] = []): string[] {
   const pool = list.slice(OPENING).filter((p) => !p.last);
   const last = old.deal.filter((id) => pool.some((p) => p.id === id));
-  const of = (all: readonly Keepsake[]) => pool.filter((p) => all.some((k) => k.p === p.id)).sort(bySeed(seed, 1));
+  const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].flatMap((id) => pool.find((p) => p.id === id) ?? []);
   // Nobody has chosen what goes along, so it takes the place of nothing that was.
   const chosen = [...new Set([...of(kept).slice(0, CHOSEN), ...of(along)])].slice(0, DEALT);
   const isNew = (p: Pastime) => Number(!!old.pastimes[p.id] || (old.finished[p.id] ?? 0) > 0);
@@ -85,8 +98,8 @@ export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kep
   return [...list.slice(0, OPENING), ...three, ...list.slice(OPENING).filter((p) => p.last)].map((p) => p.id);
 }
 
-/** The rules of the next life: what belongs to every later one, those that were kept, and two others, first those never met. */
-export function twistsAfter(twists: readonly Twist[], seed: number, old: Life, kept: readonly Keepsake[]): string[] {
+/** The rules of the next life: what belongs to every later one, those that were kept, and two others, first those never met. Whoever takes along so much `more` than anybody can has one more for each. */
+export function twistsAfter(twists: readonly Twist[], seed: number, old: Life, kept: readonly Keepsake[], more = 0): string[] {
   if (twists.length === 0) return [];
   const [always, ...all] = twists as [Twist, ...Twist[]];
   const stays = all.filter((t) => kept.some((k) => k.p === t.id));
@@ -94,7 +107,7 @@ export function twistsAfter(twists: readonly Twist[], seed: number, old: Life, k
   const others = all.filter((t) => !stays.includes(t)).sort((a, b) => met(a) - met(b) || bySeed(seed, 4)(a, b));
   const next = [...stays];
   const apart = (a: Twist, b: Twist) => a.apart === b.id || b.apart === a.id;
-  for (const t of others) if (next.length < stays.length + TWISTS && !next.some((x) => apart(x, t))) next.push(t);
+  for (const t of others) if (next.length < stays.length + TWISTS + more && !next.some((x) => apart(x, t))) next.push(t);
   // Where there are no others, they have to get on with each other.
   for (const t of others) if (next.length < stays.length + TWISTS && !next.includes(t)) next.push(t);
   return [always, ...next].map((t) => t.id);

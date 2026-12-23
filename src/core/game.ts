@@ -1,14 +1,14 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
+import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
-import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
+import { dealAfter, goesAlong, isDone, isOver, keepable, learning, MEMORIES, placesIn, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
 
 export { fresh } from './habits.ts';
 
-export const VERSION = 11;
+export const VERSION = 12;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -831,7 +831,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
     now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], taken: [], hands: { since: 0, all: [] }, firsts: {}, wonder: 0,
-    ennui: 0, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
+    ennui: 0, learnt: 0, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 
   /** The page is turned to this one, or to none. What is left of a beat keeps its share of it, rounded up, so that nothing comes sooner for it. */
@@ -851,14 +851,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     life.at = to;
   }
 
-  /** The life after this one, which keeps so much of it. */
-  function follow(old: Life, chosen: Keepsake[]): Life {
+  /** The life after this one, which keeps so much of it. `wanted` is the same, by what counts most. */
+  function follow(old: Life, chosen: Keepsake[], wanted: Keepsake[]): Life {
     const seed = mix(old.seed, old.no, old.now);
     const along = goesAlong(old, pastimes);
     const kept = [...chosen, ...along];
-    const life = blank(seed, dealAfter(list, seed, old, chosen, along));
+    const life = blank(seed, dealAfter(list, seed, old, wanted, along));
     life.no = old.no + 1;
-    life.twists = twistsAfter(twists, seed, old, kept);
+    life.twists = twistsAfter(twists, seed, old, kept, Math.max(0, chosen.length - MEMORIES));
     life.known = { ...old.known, ...Object.fromEntries(Object.keys(old.firsts).map((k) => [k, true as const])) };
     life.finished = { ...old.finished };
     for (const id of old.deal) if (isDone(old, id)) life.finished[id] = (life.finished[id] ?? 0) + 1;
@@ -950,9 +950,24 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
         break;
       }
-      case 'forget':
-        life.habits = life.habits.filter((h) => h.id !== input.id);
+      case 'forget': {
+        const h = life.habits.find((x) => x.id === input.id);
+        if (input.back) {
+          if (!h || !givesBack(h) || backFor(life) === 0) return undefined;
+          giveBack(life);
+          r.first('rule', 'mind.back');
+        }
+        life.habits = life.habits.filter((x) => x !== h);
         break;
+      }
+      case 'learn': {
+        const cost = learning(life);
+        if (cost === undefined || life.ennui < cost) return undefined;
+        life.ennui -= cost;
+        life.learnt += 1;
+        r.first('rule', 'mind.heart');
+        break;
+      }
       case 'rest': {
         const h = life.habits.find((x) => x.id === input.id);
         // Second nature is not put to rest by hand, but one that something else has laid aside can be had back, and takes no room.
@@ -998,8 +1013,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       case 'end': {
         if (!isOver(life)) return undefined;
         const all = keepable(life, pastimes);
-        const kept = all.filter((k) => input.keep.some((x) => x.kind === k.kind && x.p === k.p && x.key === k.key));
-        return kept.length > MEMORIES ? undefined : follow(life, kept);
+        const wanted = [...new Set(input.keep.flatMap((x) => all.find((k) => x.kind === k.kind && x.p === k.p && x.key === k.key) ?? []))];
+        return wanted.length > placesIn(life) ? undefined : follow(life, all.filter((k) => wanted.includes(k)), wanted);
       }
       case 'return':
         wake(life);
