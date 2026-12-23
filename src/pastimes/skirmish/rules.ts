@@ -1076,7 +1076,7 @@ export const skirmish: Pastime<Skirmish> = {
 
   deeds: {
     tell: {
-      say: 'tell {who} {what}', called: ({ who, what }, s) => (what ? `tell ${sayWho(who, s)} ${sayWord(what)}` : ''), chore: 'telling people what to do', answers: 'lost', light: true,
+      say: 'tell {who} {what}', called: ({ who, what }, s) => (what ? `tell ${sayWho(who, s)} ${sayWord(what)}` : ''), chore: 'telling people what to do', light: true,
       slots: [
         { name: 'who', options: whoOptions },
         {
@@ -1130,7 +1130,9 @@ export const skirmish: Pastime<Skirmish> = {
       },
     },
     place: {
-      say: 'put {who} {to}', called: ({ who, to = '' }, s) => `put ${sayWho(who, s)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', light: true,
+      say: 'put {who} {to}', called: ({ who, to = '' }, s) => `put ${sayWho(who, s)} ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`, chore: 'telling people where to stand', answers: 'lost', light: true,
+      // One word more to somebody undoes what the others were told, while whoever had nothing to do is missed by nobody.
+      starts: () => ({ who: '@idle', to: '@through' }),
       slots: [
         { name: 'who', options: whoOptions },
         {

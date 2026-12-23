@@ -596,3 +596,9 @@ test('an order that changes nothing says so, and a second half that nobody has i
   expect(why(`do:${s.line[0]!.order.do}`)).toBe(`${s.people[0]!.name} had been told that already`);
   expect(why('if2:none')).toBe(`${s.people[0]!.name} had been told no second half`);
 });
+
+test('what is offered to whoever has let them through does not take a line-up apart that keeps the others out', () => {
+  const { deeds } = game.pastimes.get('skirmish')!;
+  expect(Object.entries(deeds).filter(([, d]) => d.answers === 'lost').map(([key]) => key)).toEqual(['place']);
+  expect(deeds.place!.starts!('lost')).toEqual({ who: '@idle', to: '@through' });
+});
