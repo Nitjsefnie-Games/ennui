@@ -61,7 +61,7 @@ test('a bowl is filled by whoever digs, and one more there fills three or so', (
   expect(table({ ...s, soil: 500 }).full).toBe(3);
   expect(table(s, 0).full).toBe(3);
   expect(laid(s, 0).join(' ')).toMatch(/sky is out/);
-  expect(laid({ ...s, soil: 500 }).join(' ')).toMatch(/Black, it would fill six/);
+  expect(laid({ ...s, soil: 500 }).join(' ')).toMatch(/If it were black, they would fill six/);
   // Whoever is ill digs nothing.
   s.people[2]!.ill = s.day + 3;
   expect(table(s).full).toBe(3);
