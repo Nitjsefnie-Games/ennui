@@ -103,8 +103,8 @@ export interface Panel {
  * come to by `fares`, in hundredths of what a place can come to, and all places taken together.
  */
 export const points = (by: number): number => Math.max(1, Math.round(Math.abs(by) / 10));
-/** The number as it stands beside the second of two nights. Where it is what went wrong that decided, there is none. */
-const mark = ({ better, by, p }: { better: number; by: number; p?: string | undefined }): string => (better === 0 ? '' : `${better > 0 ? '+' : '−'}${p ? points(by) : ''}`);
+/** The number as it stands beside the second of two nights. Where it is what went wrong that decided there is none, and it is a hair. */
+const mark = ({ better, by, p }: { better: number; by: number; p?: string | undefined }): (string | HTMLElement)[] => (better === 0 ? [] : [`${better > 0 ? '+' : '−'}${p ? points(by) : ''}`, ...(p ? [] : [h('small', {}, 'a hair')])]);
 export const wrongs = (more: number): string => `${Math.abs(more)} ${more > 0 ? 'more' : 'fewer'} ${Math.abs(more) === 1 ? 'thing goes' : 'things go'} wrong`;
 
 /** What each of these is called. A place is named with the first thing that is said of it, unless whoever reads has it in mind: `own`. */
@@ -170,7 +170,7 @@ export function strips(between?: HTMLElement, both?: string) {
     sweep() { if (!reduced()) for (const el of [rows[1].canvas, much]) el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], { duration: 700, delay: el === much ? 500 : 0, fill: 'backwards', easing: 'ease-out' }); },
     /** How much the second is better or worse. */
     weigh(w: Parameters<typeof mark>[0]) {
-      much.textContent = mark(w);
+      much.replaceChildren(...mark(w));
       much.classList.toggle('harm', w.better < 0);
     },
     /** Whether other nights say the same. A number that nobody can count on yet does not shine. */
@@ -181,7 +181,7 @@ export function strips(between?: HTMLElement, both?: string) {
       const parted = parting(a, b);
       self.part(parted && (parted.at - a.from) / (a.to - a.from));
       self.weigh({ ...so, by: gain(a, b) });
-      self.draw([a, b], so.p ?? p);
+      self.draw([a, b], so.p ?? drawnAs([a, b], p));
     },
     /** Where the thing happened that it is about. */
     point(share: number | undefined) {
@@ -275,7 +275,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         }
       } while (!done && performance.now() < until);
       for (const x of shown) x.night = stretch ? onlyAt(so.get(x.key)!, p) : so.get(x.key)!;
-      if (!brief) for (const x of shown) draw(x.row.canvas, x.night!, p, crest(shown.map((y) => y.night!), p));
+      const as = drawnAs(shown.map((x) => x.night!), p);
+      if (!brief) for (const x of shown) draw(x.row.canvas, x.night!, as, crest(shown.map((y) => y.night!), as));
       if (!done) return void requestAnimationFrame(frame);
       for (const key of living.keys()) known.set(key, so.get(key)!);
       if (why) reasons.set(known.get(latest)!, why);
@@ -286,8 +287,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       if (!waits) sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
       // Two of them are drawn as the pastime went that decided between them, which may be another than the habit is for.
-      const of = (brief && judge(nights.at(-2)!, nights.at(-1)!).p) || p;
-      const how = shown.map((x) => game.pastimes.get(of)?.fares?.say(onAverage(x.night!.fared[of] ?? [])) ?? '');
+      const of = (brief && judge(nights.at(-2)!, nights.at(-1)!).p) || as;
+      const how = shown.map((x) => `${of === p || brief ? '' : `${game.pastimes.get(of)!.name}: `}${game.pastimes.get(of)?.fares?.say(onAverage(x.night!.fared[of] ?? [])) ?? ''}`);
       shown.forEach((x, i) => { x.row.how.textContent = how[i]!; });
       const [a, b] = nights.slice(-2) as [Night, Night];
       const called = (names ?? ['before', 'now']).map(capital) as [string, string];
@@ -384,6 +385,9 @@ export function draw(canvas: HTMLCanvasElement, night: Lived, p: string, top = 1
     g.fillRect(i * step, height - foot + 2, Math.max(2, step - 0.7), foot - 2);
   }
 }
+
+/** The place as which nights are drawn: the one that is asked for, or the newest there is where nothing says how well that one goes. Drawn as such a one they would be black. */
+export const drawnAs = (nights: readonly Pick<Night, 'fared'>[], p: string): string => (nights.some((n) => n.fared[p]) ? p : Object.keys(nights.at(-1)?.fared ?? {}).at(-1) ?? p);
 
 /** The height of nights that stand beside each other: that of the best moment in them, or two that are both poor could not be told apart. */
 const crest = (nights: readonly Lived[], p: string): number => Math.max(200, ...nights.flatMap((n) => n.fared[p] ?? []));
@@ -502,7 +506,7 @@ export function sayVerdict(game: Game, a: Night, b: Night, { brief, all, last, o
   return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 
-/** What is not among the rows of what goes wrong is counted in one of its own, so that they add up to what is said of the night. */
+/** What is not among the rows of what goes wrong is counted in one of its own, so that they add up to what one night has more of than the other. Where that is the same on all of them there is nothing to be read from it. */
 const OTHERS = 'Whatever else went wrong';
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */
 export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Night, 'counts' | 'told' | 'wrongs'>[]): { say: string; times: number[]; bad: boolean }[] {
@@ -516,7 +520,7 @@ export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly Pick<Nigh
   }).sort((p, q) => q.by - p.by);
   const bad = kinds.filter((k) => k.bad).slice(0, 3);
   const others = nights.map((n, i) => n.wrongs.length - bad.reduce((sum, k) => sum + k.times[i]!, 0));
-  return [...bad, ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n > 0) ? [{ times: others, bad: true, say: OTHERS }] : [])];
+  return [...bad, ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: OTHERS }] : [])];
 }
 function count(game: Game, nights: readonly Night[]): HTMLElement | string {
   const rows = tallied(game, nights);

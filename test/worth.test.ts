@@ -7,7 +7,7 @@ import { write } from '../src/core/save.ts';
 import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
-import { BUDGET, points, sayFared, sayVerdict, tallied } from '../src/ui/again.ts';
+import { BUDGET, drawnAs, points, sayFared, sayVerdict, tallied } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
 import { anewOf, sayAskedShort, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
@@ -249,9 +249,16 @@ test('whoever adds up what went wrong under two nights comes to what is said of 
     const nights = [was, run(habits.filter((x) => x !== h))];
     const bad = tallied(game, nights).filter((r) => r.bad);
     if (bad.length === 0) continue;
-    // Three kinds, and one row for all the others.
+    // Three kinds, and one row for all the others, unless there are as many of them on both nights.
     if (bad.length > 3) more += 1;
-    expect(nights.map((_, i) => bad.reduce((n, r) => n + r.times[i]!, 0))).toEqual(nights.map((n) => n.wrongs.length));
+    expect(bad.every((r) => r.times.some((n) => n !== r.times[0]))).toBe(true);
+    const [a, b] = nights.map((_, i) => bad.reduce((n, r) => n + r.times[i]!, 0)) as [number, number];
+    expect(b - a).toBe(nights[1]!.wrongs.length - was.wrongs.length);
   }
   expect(more).toBeGreaterThan(0);
+});
+
+test('a place that has no measure of its own is drawn as one that has, and never black', () => {
+  const night = { fared: { ember: [500], hamlet: [300] } };
+  expect(['ember', 'understudy'].map((p) => drawnAs([night, night], p))).toEqual(['ember', 'hamlet']);
 });
