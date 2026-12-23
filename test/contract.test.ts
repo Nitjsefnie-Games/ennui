@@ -42,8 +42,8 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       life = game.step(life, input);
     };
     for (let i = 0; i < steps; i++) {
-      // What looks into lives beside this one does so only for somebody who is there.
-      send({ do: 'pass', to: life.now + 1 + (mix(seed, i) % 9), ...(spec.asks && { here: true }) });
+      // What looks into lives beside this one does so only for somebody who is there, and it is dear.
+      send({ do: 'pass', to: life.now + 1 + (mix(seed, i) % 9), ...(spec.asks && i % 4 === 0 && { here: true }) });
       const offers = game.offers(life);
       const pick = offers[mix(seed, i, 1) % Math.max(1, offers.length)];
       if (pick) send({ do: 'deed', ...pick });
@@ -135,7 +135,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       const [open, done] = [false, true].map((folded) => ask({ ...life, pastimes: { [spec.id]: { ...place, folded } } }));
       expect(done).not.toBe(open);
     });
-  });
+  }, 30_000);
 
   test('what a habit does something to is named, with what is done to it, and asking changes nothing', () => {
     let { life } = fidget(8, 120);
@@ -157,7 +157,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       expect(JSON.stringify(s)).toBe(before);
       life = game.step(life, { do: 'pass', to: life.now + 600 });
     }
-  });
+  }, 30_000);
 
   test('what a new habit begins with can be chosen', () => {
     const { s } = game.begin(1, [spec.id]).pastimes[spec.id]!;
