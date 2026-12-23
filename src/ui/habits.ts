@@ -9,7 +9,7 @@ import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, weighedSoFar, type Hand, type Thing } from './many.ts';
+import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, sayTonight, sayYielded, skyline, theFew, theHands, weighedSoFar, type Hand, type Thing } from './many.ts';
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
@@ -22,7 +22,7 @@ import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, isChanged, sayJoint, spared } from './together.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
-import { anewOf, isAnew, lasting, lastingBy, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, sayWithout, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
+import { anewOf, isAnew, isTorn, lasting, lastingBy, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, sayWithout, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
 const OFTEN = ['hardly ever', 'now and then', 'about half the time', 'most of the time', 'nearly every time'];
@@ -350,7 +350,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (since(is)) {
       // What it did as it was written then says nothing of how it is written now.
       const now = anewOf(session, book, is);
-      const said = now && `For that your last absence goes ${sayHow(game, is, now.worth)}.`;
+      const said = now && `For that your last absence goes ${sayHow(game, is, now.worth)}.${sayTonight(game, is, now.worth)}`;
       at.line.textContent = many ? sayAnew(game, is, now, true) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
       at.row.classList.toggle('good', !!now && lasting(now.worth) > 0);
       at.row.classList.toggle('harm', !!now && lasting(now.worth) < 0);
@@ -374,8 +374,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     joint.textContent = done ? sayJoint(game, book) : '';
     if (sky) {
       sky.tell(book);
-      const count = (better: number) => [...book.worth.values()].filter((w) => lasting(w) === better).length;
-      so.textContent = done ? `${stale ? 'As you had them then, ' : ''}${count(-1)} of them ${stale ? 'did' : 'do'} good on most nights, ${count(1)} ${stale ? 'did' : 'do'} harm, and ${count(0)} ${stale ? 'made' : 'make'} no difference.`
+      const count = (of: (w: Worth) => boolean) => [...book.worth.values()].filter(of).length;
+      const [good, bad, torn] = [count((w) => lasting(w) < 0), count((w) => lasting(w) > 0), count(isTorn)];
+      so.textContent = done ? `${stale ? 'As you had them then, ' : ''}${good} of them ${stale ? 'did' : 'do'} good on most nights${torn > 0 ? ',' : ' and'} ${bad} ${stale ? 'did' : 'do'} harm${torn > 0 ? `, and of ${torn} nobody can say` : ''}. The others made no difference, or only by luck.`
         : `You go through your last absence again, leaving out one of them each time. ${weighedSoFar(book)} of ${of}.`;
       if (done) arrange(book);
       return;
@@ -390,7 +391,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       harm.length > 0 ? h('div', { class: 'harm' }, h('span', {}, 'It goes better without'), ...harm.slice(0, HARM).map(name), harm.length > HARM && h('span', {}, `and ${harm.length - HARM} more`)) : '',
       good.length > 0 ? h('div', { class: 'good' }, h('span', {}, all.length < those.length ? 'Of those you have not touched since, it goes worst without' : 'It goes worst without'), name(good[0]!)) : '',
       harm.length + good.length > 0 ? h('p', { class: 'note' }, 'A hundred is a place at its best, from the first moment to the last.')
-        : done && those.every(([, w]) => lasting(w) === 0) ? h('p', { class: 'note' }, 'It came to the same, whichever you left out.') : '');
+        : done && those.every(([, w]) => w.better === 0) ? h('p', { class: 'note' }, 'It came to the same, whichever you left out.') : '');
   };
   const hands = h('div', { class: 'by-place' });
   const book = weighAll(game, session, () => (thing ? hands : gone).isConnected, (now, x) => {

@@ -34,6 +34,8 @@ export interface Worth {
 }
 /** Which way it counts: as most nights have it, once that is known, and a hair is nothing. Whatever was luck is neither good nor bad. */
 export const lasting = ({ better, p, odds }: Pick<Worth, 'better' | 'p' | 'odds'>): -1 | 0 | 1 => (!p ? 0 : odds ? odds.better : better);
+/** Whether other nights were asked and did not agree. That is not the same as nothing, and nobody is to be told that it is. */
+export const isTorn = ({ p, odds }: Pick<Worth, 'p' | 'odds'>): boolean => !!p && !!odds?.torn;
 /** By how much, in the same way. */
 export const lastingBy = ({ by, odds }: Pick<Worth, 'by' | 'odds'>): number => Math.abs(odds ? odds.by : by);
 /** Whether one night is all there is to go by still, where it said anything. */
@@ -84,7 +86,7 @@ export interface Book {
   /** What was made by rewriting them of those that were rewritten since, by `keyOfAnew`. */
   anew: Map<string, { worth: Worth; asked: Asked }>;
   /** The absence without all of those together that did harm one by one, where there are several. */
-  joint?: { n: number; of: string; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes' | 'odds'> };
+  joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes' | 'odds'> };
   /** What the player had changed, whatever mattered most first, once it is known of all of it, and what all of that came to together. */
   tried?: { all: Worth; each: readonly Deed[] };
   /** What all of it came to, which is known before that, and to what in the night that was `kept`, where one was. */
@@ -96,7 +98,7 @@ export interface Book {
   todo: Habit[];
   /** Other ways that somebody has asked about. They come before `todo`. */
   wanted: Way[];
-  going: { h?: Habit | undefined; way?: Way; habits?: readonly Habit[]; harm?: readonly number[]; nights: Generator<Night, Night> } | { h?: Habit | undefined; of: Pick<Worth, 'odds'>; odds: Generator<void, Odds> } | undefined;
+  going: { h?: Habit | undefined; way?: Way; habits?: readonly Habit[]; harm?: number; nights: Generator<Night, Night> } | { h?: Habit | undefined; of: Pick<Worth, 'odds'>; odds: Generator<void, Odds> } | undefined;
 }
 
 /** One for each absence, so that nothing is worked out twice while it is the last. */
@@ -108,7 +110,8 @@ export const bookOf = ({ left }: Pick<Session, 'left'>): Book | undefined => lef
 /** What can be expected of a change, as far as it was tried: on several nights, or on the last one alone. Of one habit that goes the page of habits may know it. */
 export function foresee(game: Game, session: Session, before: readonly Habit[], after: readonly Habit[]): Said | undefined {
   const to = session.night()?.to;
-  if (to === undefined || !wasNight(session.life)) return undefined;
+  // Most of what a hand does changes no habit.
+  if (to === undefined || livedWith(before) === livedWith(after) || !wasNight(session.life)) return undefined;
   const gone = before.filter((x) => x.on && !after.some((y) => y.id === x.id && y.on));
   const same = gone.length === 1 && livedWith(before.filter((x) => x !== gone[0])) === livedWith(after);
   const w = same ? bookOf(session)?.worth.get(gone[0]!.id) : undefined;
@@ -242,6 +245,8 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       const habits = written(left!.habits, now, old);
       return { h: way.h, way, habits, nights: again(game, left!, habits, night!.to) };
     }
+    // What one night said is asked of a few others: of whoever has another way of their own at once, and of the rest once all of them are known, whatever mattered most first.
+    for (const { h, habits, worth } of book.ways.values()) if (isOpen(worth)) return { h, of: worth, odds: onOthers(left!.habits, habits) };
     for (let x = book.todo.shift(); x; x = book.todo.shift()) {
       const { id } = x;
       if (book.worth.has(id)) continue;
@@ -249,21 +254,12 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       if (book.asked.get(id)!.did > 0 || left!.twists.length > 0) return { h: x, nights: again(game, left!, left!.habits.filter((y) => y.id !== id), night!.to) };
       settle(x, book.was!);
     }
-    // What one night said is asked of a few others: of whoever has another way of their own first, then of those that did harm, and of those that did good last.
-    for (const { h, habits, worth } of book.ways.values()) if (isOpen(worth)) return { h, of: worth, odds: onOthers(left!.habits, habits) };
     const without = (gone: (x: Habit) => boolean) => left!.habits.filter((x) => !gone(x));
-    /** The one that did most harm, or most good, of those that no other night has been asked about. */
-    const next = (better: number): Book['going'] => {
-      const [open] = [...book.worth].filter(([, w]) => isOpen(w) && w.better === better).sort(([, a], [, b]) => Math.abs(b.by) - Math.abs(a.by));
-      return open && { h: left!.habits.find((x) => x.id === open[0])!, of: open[1], odds: onOthers(left!.habits, without((x) => x.id === open[0])) };
-    };
-    const worst = next(1);
-    if (worst) return worst;
+    const [open] = [...book.worth].filter(([, w]) => isOpen(w)).sort(([, a], [, b]) => Math.abs(b.by) - Math.abs(a.by));
+    if (open) return { h: left!.habits.find((x) => x.id === open[0])!, of: open[1], odds: onOthers(left!.habits, without((x) => x.id === open[0])) };
     const harm = left!.habits.filter((x) => { const w = book.worth.get(x.id); return !!w && lasting(w) > 0; });
-    // Whoever did good on that one night may turn out to do harm on most, and then it is about others than before.
-    if (book.joint && isOpen(book.joint.worth)) return { of: book.joint.worth, odds: onOthers(left!.habits, without((x) => book.joint!.of.split(',').includes(String(x.id)))) };
-    const known = book.joint?.of === String(harm.map((x) => x.id));
-    return harm.length > 1 && !known ? { harm: harm.map((x) => x.id), nights: again(game, left!, without((x) => harm.includes(x)), night!.to) } : next(-1);
+    if (book.joint && isOpen(book.joint.worth)) return { of: book.joint.worth, odds: onOthers(left!.habits, without((x) => harm.includes(x))) };
+    return harm.length > 1 && !book.joint ? { harm: harm.length, nights: again(game, left!, without((x) => harm.includes(x)), night!.to) } : undefined;
   }
   function* rewritten(): Generator<void, void> {
     for (const x of since) {
@@ -355,7 +351,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
         then(book, way.h);
       } else if (x) settle(x, next.value);
       else if (harm) {
-        book.joint = { n: harm.length, of: String(harm), worth: { ...judge(book.was!, next.value), by: gain(book.was!, next.value), changes: changesOf(book.was!, next.value) } };
+        book.joint = { n: harm, worth: { ...judge(book.was!, next.value), by: gain(book.was!, next.value), changes: changesOf(book.was!, next.value) } };
         then(book);
       }
       else {

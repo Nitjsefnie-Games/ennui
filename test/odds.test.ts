@@ -108,8 +108,8 @@ test('a sheet costs five nights for each habit and no more, and what is known is
   const book = weighed(session, counting);
   const did = book.habits.filter((x) => x.on && book.asked.get(x.id)!.did > 0).length;
   const open = [...book.worth.values()].filter((w) => w.p).length;
-  // The night that was; without each habit that did anything, all that did harm, and each change; and the others: as they are, and for each verdict. Who does harm may turn out otherwise once more.
-  expect(nights).toBeLessThanOrEqual(1 + did + 2 + 3 + OTHERS * (1 + open + 2 + 3));
+  // The night that was; without each habit that did anything, all that did harm, and each change; and the others: as they are, and for each verdict.
+  expect(nights).toBeLessThanOrEqual(1 + did + 1 + 3 + OTHERS * (1 + open + 1 + 3));
   // With two dozen habits, nearly all of which have a verdict. On a phone each of them takes a tenth of a second or so.
   expect(nights).toBeLessThanOrEqual(130);
   const once = nights;
@@ -130,11 +130,12 @@ test('a change is tried on other nights before it is made, and that is what is p
   session.send({ do: 'write', habit: draft });
   const { said } = (JSON.parse(session.text()) as { evening: Record<number, { said: object }> }).evening[h.id]!;
   expect(said).toMatchObject({ by: odds.by, to: night.to, on: odds.torn ? 'torn' : 'most' });
-  // Time that passes does not make another evening of it, and a hand does.
+  // Time that passes does not make another evening of it, and a hand does, with what it has done in it.
   session.life = { ...session.life, now: session.life.now + 300 };
   expect(tonight(game, session)).toBe(life);
-  session.handed = session.life.now;
-  expect(tonight(game, session)).not.toBe(life);
+  expect(session.send({ do: 'deed', p: 'ember', key: 'trim' })).toBe(true);
+  expect(tonight(game, session)).toEqual(game.step(session.life, { do: 'leave' }));
+  expect(tonight(game, session).pastimes.ember).not.toEqual(life.pastimes.ember);
 });
 
 test('what is offered for a complaint is tried on other nights before anybody pays for it, and one that does harm is not called a cure', () => {
