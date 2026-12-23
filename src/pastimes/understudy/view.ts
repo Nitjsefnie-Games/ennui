@@ -53,6 +53,11 @@ export const understudyView: View = {
     return s.home ? 'They have been asking about your own wall, and are waiting for you to choose an evening.' : s.end === 3 ? 'Next door the wall is empty, but for one card.'
       : s.slipped ? 'It is over next door for tonight, and you have not said yet that you have seen it.' : s.tonight ? 'An evening is coming next door, and nobody has slipped a card in yet.' : 'It is still light next door.';
   },
+  nothing: [
+    'Nothing comes of it, on either side of the wall.',
+    'Next door nobody has noticed.',
+    'Next door somebody has stopped to listen. It was nothing.',
+  ],
   left(life) {
     const s = state(life);
     if (isDone(life, 'understudy')) return 'Nothing next door is waiting for you, except whoever lives there.';

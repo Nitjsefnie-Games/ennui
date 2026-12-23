@@ -48,6 +48,11 @@ export const statuteView: View = {
       wait !== 'still' && `${wait ? 'Yesterday' : ', and yesterday'} ${wrong === 0 ? 'nothing went wrong' : `it went wrong for ${num(wrong)} of them`}.`,
     ].filter(Boolean).join(' ').replace(' ,', ',');
   },
+  nothing: [
+    'It has been taken note of. Nothing follows from it.',
+    'Nobody can say what that would change, and it changes nothing.',
+    'That is not forbidden. It does not do anything, either.',
+  ],
   left(life) {
     const s = state(life);
     if (isDone(life, 'statute')) return 'Nobody here is waiting for a law, and they get round the old ones as well as they can.';

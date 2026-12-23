@@ -40,6 +40,8 @@ export interface View {
    * only what this player has met. Once the place is finished it says that nothing waits there. Without it the name of the page does not answer.
    */
   left?(life: Life): string;
+  /** What it says of a press that came to nothing, where nothing better is known: a few sentences that are true of any of them, in the voice of the place. */
+  nothing?: readonly string[];
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
   kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd'>[];
   /**

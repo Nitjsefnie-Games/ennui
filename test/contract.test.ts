@@ -143,6 +143,12 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     }
   });
 
+  test('a press that comes to nothing is answered in more ways than one', () => {
+    const { nothing = [] } = views[spec.id]!;
+    expect(new Set(nothing).size).toBeGreaterThan(1);
+    for (const say of nothing) expect(say).toMatch(/^\p{Lu}.*\.$/u);
+  });
+
   test('whoever asks what is still open hears one sentence, finished or not, and nothing changes by it', () => {
     const left = views[spec.id]!.left!;
     const ask = (life: Life) => {
