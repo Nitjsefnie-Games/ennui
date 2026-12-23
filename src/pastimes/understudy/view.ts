@@ -5,7 +5,7 @@ import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { waysOf, type Way } from './deal.ts';
 import { asked, burns, does, effect, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
-import { backsOf, SAY, wallHere, wallTonight, type Understudy } from './rules.ts';
+import { backsOf, SAY, wallTonight, type Understudy } from './rules.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
@@ -45,6 +45,8 @@ export const understudyView: View = {
     /** The strip and the moment under the finger, the card that is open, what is asked of it, and what is changed about it. */
     let [page, at, open, tab, way] = ['', 0, 0, '' as Sense | 'when' | '', ''];
     let kept = -1;
+    /** The card that was open last. */
+    let last = 0;
     let drawn = '';
     const again = () => { drawn = ''; };
     const reset = () => { [page, at, open, tab, way, kept] = ['', 0, 0, '', '', -1]; again(); };
@@ -59,7 +61,7 @@ export const understudyView: View = {
     stage.append(root);
 
     const say = (...x: Parameters<NonNullable<ReturnType<typeof host.beside>>['say']>) => host.beside()!.say(...x);
-    const button = (label: string, act: () => void, more: Record<string, unknown> = {}) => h('button', { ...more, onclick: () => { act(); again(); } }, label);
+    const button = (label: string, act: () => void, more: Record<string, unknown> = {}) => h('button', { 'data-key': label, ...more, onclick: () => { act(); again(); } }, label);
     const ago = (s: Understudy, e: Evening) => { const n = s.evenings - e.n; return n === 0 ? 'Tonight' : n === 1 ? 'Yesterday' : `${n} evenings ago`; };
     const lower = (x: string) => x[0]!.toLowerCase() + x.slice(1);
     const who = (e: Evening) => e.sent.map((v) => `${SAY[v.what]} at ${clock(v.at)}`).join(', ');
@@ -108,8 +110,8 @@ export const understudyView: View = {
     /** Lays the strips out and draws them. `about` is the habit whose rings are shown, and `sense` what is written at each. */
     function lay(s: Understudy, list: Strip[], about: (x: Strip) => Card | undefined, sense: Sense | undefined, no: (x: Strip, saw: Record<string, number>) => boolean, side?: (x: Strip) => HTMLElement | false) {
       const beside = host.beside()!;
-      const print = JSON.stringify([s.evenings, list.map(({ id, name, e }) => [id, name, e.seed, e.sent])]);
-      if (strips.dataset.of !== print || side) {
+      const print = JSON.stringify([s.evenings, !!s.home, kept, list.map(({ id, name, e }) => [id, name, e.seed, e.sent])]);
+      if (strips.dataset.of !== print) {
         strips.dataset.of = print;
         strips.replaceChildren(...list.map((x, i) => {
           const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': `${x.name}. Arrow keys read it.` });
@@ -177,7 +179,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
       if (!chosen) {
         wall.replaceChildren(...s.wall.map((c) => {
           const tricks = s.known.filter((k) => k.id === c.id).map((k) => sayKind(k.kind));
-          return h('button', { class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}${s.fresh === c.id ? ' new' : ''}`, onclick: () => { [open, tab, way] = [c.id, '', '']; again(); } },
+          return h('button', { 'data-key': `card${c.id}`, class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}${s.fresh === c.id ? ' new' : ''}`, onclick: () => { [open, last, tab, way] = [c.id, c.id, '', '']; again(); } },
             `${say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${say(q)}, `)), c.dos.map((d) => say(d)).join(' and '), ...(tricks.length > 0 ? [h('small', { title: tricks.join('; ') }, ` They know ${tricks.length === 1 ? 'a trick' : `${tricks.length} tricks`}.`)] : []));
         }));
       } else {
@@ -196,7 +198,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
             const old = these.find((w) => w.key.split('.')[1] === x)!;
             return button(PEN[x], () => turn(x), { 'aria-pressed': String(op === x), disabled: known(old), title: known(old) ? 'They know that one.' : '' });
           }), ...these.filter((w) => w.key.startsWith('-')).map((w) => button('leave it out', () => { way = w.key; }, { 'aria-pressed': String(w === mine), disabled: known(w) })),
-          ...(op ? [button('−', () => step(-1), { class: 'step', 'aria-label': 'less', disabled: line.indexOf(mine!) <= 0 }), h('output', {}, value(mine!)), button('+', () => step(1), { class: 'step', 'aria-label': 'more', disabled: line.indexOf(mine!) >= line.length - 1 })] : [])];
+          ...(op ? [button('−', () => step(-1), { class: 'step', 'data-key': 'less', 'aria-label': 'less', disabled: line.indexOf(mine!) <= 0 }), h('output', {}, value(mine!)), button('+', () => step(1), { class: 'step', 'data-key': 'more', 'aria-label': 'more', disabled: line.indexOf(mine!) >= line.length - 1 })] : [])];
         const nows = mine ? mine.draft : chosen;
         const newer = nows.ifs.filter((c) => !chosen.ifs.some((x) => JSON.stringify(x) === JSON.stringify(c)));
         wall.replaceChildren(
@@ -299,8 +301,8 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
     /** The same evening over here. */
     function here(s: Understudy, tonight: Evening) {
       const beside = host.beside()!;
-      const mine = wallHere(beside);
       const home = s.home!;
+      const mine = home.wall;
       const { done } = home;
       const kind = home.kinds.includes(way) ? way : home.kinds[0]!;
       const [, sense, op] = kind.split(/[.>-]/) as [string, Sense, 'under' | undefined];
@@ -315,7 +317,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         : [{ id: 'tonight', name: 'Tonight', e: tonight, wall: mine }, ...home.from.map((e, i): Strip => ({ id: `${i}`, name: name(e), e, wall: mine })).reverse()];
       const shown = done ? tryOf!.id : card.id;
       const told = lay(s, list, (x) => (x.habits ?? x.wall).find((c) => c.id === shown), done ? READ.find((k) => tryOf!.key.slice(1).startsWith(k)) : op ? sense : undefined, (x, saw) => !!x.habits && !x.habits.find((c) => c.id === shown)!.ifs.every((c) => passes(c, saw[c.key]!)),
-(x) => !done && x.id !== 'tonight' && button(kept === Number(x.id) ? 'kept' : 'keep', () => { kept = Number(x.id); }, { class: 'cross', 'aria-pressed': String(kept === Number(x.id)), 'aria-label': `${x.name}: ${kept === Number(x.id) ? 'kept' : 'keep it'}` }));
+(x) => !done && x.id !== 'tonight' && button(kept === Number(x.id) ? 'kept' : 'keep', () => { kept = Number(x.id); }, { class: 'cross', 'data-key': `keep${x.id}`, 'aria-pressed': String(kept === Number(x.id)), 'aria-label': `${x.name}: ${kept === Number(x.id) ? 'kept' : 'keep it'}` }));
       now.textContent = told || (done ? '' : 'An evening shows a card up if it goes out once more with it, or stays dark half a minute longer.');
       if (done) {
         const c = `“${cardSaid(their!.find((x) => x.id === tryOf!.id)!)}”`;
@@ -350,6 +352,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         if (!host.beside()) return;
         const print = () => JSON.stringify([s.evenings, s.slipped, s.tonight, s.home?.done ?? !!s.home, s.wall, s.end, !!s.writing, page, at, open, tab, way, kept, strips.clientWidth, strips.clientHeight]);
         if (print() === drawn) return;
+        const held = root.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
         root.dataset.is = !s.tonight ? 'waiting' : s.home ? 'home' : s.end === 3 ? 'empty' : s.hole ? 'hole' : s.slipped ? 'over' : open > 0 ? 'writing' : 'before';
         if (!s.tonight) waiting(s);
         else if (s.home) here(s, s.tonight);
@@ -358,6 +361,12 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         else if (s.hole) hole(s, s.tonight);
         else if (s.slipped) after(s, s.tonight);
         else before(s, s.tonight);
+        // Whoever goes by the keyboard stays where they were, or as near to it as there is something to press.
+        if (held && (!held.isConnected || held.hidden || held.matches(':disabled'))) {
+          const key = held.dataset.key ?? `card${last}`;
+          const all = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled, [hidden])')];
+          (all.find((x) => x.dataset.key === key) ?? all.find((x) => x.dataset.key === (key === 'more' ? 'less' : 'more')) ?? (go.hidden || go.disabled ? all[0] : go))?.focus({ preventScroll: true });
+        }
         // Only once the strips are there do they have a width.
         drawn = [...strips.querySelectorAll('canvas')].every(isSharp) ? print() : '';
       },

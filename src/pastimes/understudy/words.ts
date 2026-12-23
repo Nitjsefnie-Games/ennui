@@ -50,7 +50,6 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   ]) },
   wrong: { say: [() => 'You leave them alone tonight. It would have been a good night for it.', () => 'You let it be. Next door it burns as if it knew.'] },
   over: { say: [() => 'That was the second one tonight. You go to bed, and next door it burns until morning.', () => 'Both cards are back. They have used a paper clip.'] },
-  nothing: { many: 'evenings with nothing to be seen', say: [() => 'Your habit looked through the evening for you, and saw nothing of the kind it looks for.'] },
   wrote: {
     say: inTurn([
       'They have been writing half the night. In the morning there is a card on their wall that is not yours.',
@@ -89,5 +88,4 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   left: { say: [() => 'It was dark at that minute, and somebody stood at the window, and looked over here.'] },
   empty: { say: [() => 'Tonight nobody looks after anything next door. The cards are down. The wallpaper shows where each of them was. One has been left hanging.'] },
   met: { say: [() => 'You go over. A match is struck before you have found the chair. They are bored, too. They have been ever since it stopped going out by itself.'] },
-  drawer: { many: 'evenings with a card slipped in', say: [() => 'You have slipped a card in next door, and they have slipped one in here. Neither of you says a word about it at breakfast.'] },
 };

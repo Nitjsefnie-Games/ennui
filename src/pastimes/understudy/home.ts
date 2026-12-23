@@ -4,6 +4,8 @@ import { DARK, effect, glance, holds, longest, withWay, type Card, type Evening 
 
 /** They are going to slip a card in over here, and have been heard asking for it. There is one page left in the player's own book. */
 export interface Home {
+  /** The player's cards as they hung when somebody asked: what is judged is that wall, whatever is written meanwhile. */
+  wall: Card[];
   /** The evenings there are to choose from, the latest last. */
   from: Evening[];
   /** What they could try tonight, and which of those evenings would show it up. */
@@ -37,7 +39,7 @@ export function asks(beside: Beside, tonight: Evening, past: readonly Evening[],
     if (good.length === 0 || bad.length < CHOICE - 1) continue;
     const from = [good.at(-1)!, ...bad.slice(1 - CHOICE)].toSorted((a, b) => a - b);
     return {
-      from: from.map((k) => past[k]!), kinds: all.slice(i, i + n).map((x) => x.kind), done: null,
+      wall: [...wall], from: from.map((k) => past[k]!), kinds: all.slice(i, i + n).map((x) => x.kind), done: null,
       cards: cards.map((c) => ({ ...c, no: c.no.flatMap((k) => (from.includes(k) ? [from.indexOf(k)] : [])) })),
     };
   }
