@@ -25,8 +25,11 @@ export function byHand(game: Game, { left, stood }: Pick<Session, 'left' | 'stoo
       if (!hands || told) return;
       told = true;
       const [top] = hands as [Hand, ...Hand[]];
-      each.replaceChildren(...hands.map((x) => h('li', {}, `${hands.length > 1 ? `Without what you did in the ${game.pastimes.get(x.p)!.name}: ${sayHand(game, x)}` : ''} ${sayChanges(game, x.worth.changes, x.worth.better, x.p)}`.trim())));
-      line.tell(`Without ${hands.length > 1 ? `what you did in the ${game.pastimes.get(top.p)!.name}` : 'that'}: ${sayHand(game, top)}`, hands.length > 1 || top.worth.changes.length > 0);
+      const say = (x: Hand) => `Without ${hands.length > 1 ? `what you did in the ${game.pastimes.get(x.p)!.name}` : 'that'}: ${sayHand(game, x)}`;
+      // The line may be cut off, so all of it stands behind it once more, with what else was better or worse.
+      const all = ({ worth, p }: Hand) => (worth.changes.length > 1 ? ` ${sayChanges(game, worth.changes, worth.better, p)}` : '');
+      each.replaceChildren(...hands.map((x) => h('li', {}, say(x) + all(x))));
+      line.tell(say(top), hands.length > 1 || all(top) !== '');
     },
   };
 }
