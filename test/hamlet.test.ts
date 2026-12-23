@@ -534,6 +534,20 @@ test('an empty Field is lacking hands while there is little grain, and whoever w
   expect(still(feast)).toBe(false);
 });
 
+test('a feast takes the sacks that it says it takes', () => {
+  const life = tended(game.begin(4), 60);
+  const s = village(life);
+  Object.assign(s, { grain: 300 });
+  s.people[0]!.knows |= FINDINGS.find((f) => f.craft === 'feasts')!.bit;
+  const { costs } = hamlet.deeds.feast!;
+  const ctx = game.look(life, 'hamlet');
+  expect(costs!(s, {}, ctx)).toBe('20 sacks');
+  const after = village(game.step(life, { do: 'deed', p: 'hamlet', key: 'feast' }));
+  expect(after.grain).toBe(100);
+  // Whoever has fewer is told what it takes to call one.
+  expect(costs!(after, {}, ctx)).toBe('20 sacks, out of 25 or more');
+});
+
 /** A village in which somebody has asked about the dead, on a summer day, with two of them to tell of and the ennui for it. */
 function asking(): { life: Life; s: Hamlet; a: Hamlet['people'][number]; b: Hamlet['people'][number]; c: Hamlet['people'][number] } {
   const life = { ...settled(), habits: [], ennui: 100 };

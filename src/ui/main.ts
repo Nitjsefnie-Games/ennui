@@ -246,7 +246,8 @@ function refresh() {
       key, args,
       called: life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7),
       say: sayDo(game, { p: shown, key, args }, life.pastimes[shown]!.s),
-      tired: deed.light ? '' : sayTired(felt(life, `${shown}.${key}`)),
+      // What it takes is read before it is gone, and how a hand feels about it after that.
+      small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayTired(felt(life, `${shown}.${key}`))].filter(Boolean).join(', '),
     };
   });
   // The story of an absence is told before anything that is on offer.
@@ -292,7 +293,7 @@ function refresh() {
     const { el, button, tired } = deed;
     deed.args = r.args;
     if (button.firstChild!.textContent !== quoted(r.say)) button.firstChild!.textContent = quoted(r.say);
-    tired.textContent = r.tired;
+    tired.textContent = r.small;
     button.classList.toggle('called', r.called);
     button.classList.toggle('leans', mine.leans(id));
     button.setAttribute('aria-keyshortcuts', String(i + 1));

@@ -2043,6 +2043,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     feast: {
       say: 'call a feast', answers: 'quarrel', about: ['grain'],
+      costs: (s) => (s.grain < 250 ? '20 sacks, out of 25 or more' : '20 sacks'),
       can: (s) => alive(s, 'feasts') && s.grain >= 250 && s.people.length >= 4,
       because: (s) => (!alive(s, 'feasts') ? 'nobody alive knew how to give a feast' : s.grain < 250 ? 'there were not even 25 sacks of grain' : 'there were too few of them for a feast'),
       touches: (s) => [{ what: 'field', say: 'took 20 sacks for a feast', less: String(s.day) }],
