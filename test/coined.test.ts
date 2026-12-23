@@ -247,9 +247,11 @@ test('what somebody has had cut is kept in the next life once it has been read, 
   const i = of(life).wall.findIndex((l) => l.name === 'one');
   const given = altered(life, (s) => { s.lines = [i]; });
   expect(come(given)).toMatchObject({ fire: { n: 1 }, bird: { up: true } });
-  const off = does(given, 'off', { nail: `w${i}` });
+  const off = does(given, 'heed', { line: String(i) });
   expect(come(off).fire.n).toBe(0);
-  expect(come(does(off, 'off', { nail: `w${i}` })).fire.n).toBe(1);
+  expect(come(does(off, 'heed', { line: String(i) })).fire.n).toBe(1);
+  // A habit can see to that as well.
+  expect(cipher.deeds.heed!.slots![0]!.options(of(given), true).map((o) => o.value)).toEqual([String(i)]);
 });
 
 test('of each line it is said below what it will do there', () => {
