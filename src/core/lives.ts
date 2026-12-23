@@ -12,7 +12,7 @@ const GO = 25;
 const OPENING = 2;
 const DEALT = 3;
 /** So many pastimes are dealt because something of theirs was kept. The seed has the last word, unless something else goes along by itself. */
-export const CHOSEN = 2;
+const CHOSEN = 2;
 const TWISTS = 2;
 
 /** Whether the player is through with a pastime: its crack has been followed, or they knew it and went on. */
@@ -75,16 +75,27 @@ export const goesAlong = (life: Life, pastimes: ReadonlyMap<string, Pastime>): K
 
 const bySeed = (seed: number, salt: number) => (a: { no: number }, b: { no: number }) => mix(seed, a.no, salt) - mix(seed, b.no, salt);
 
+const poolOf = (list: readonly Pastime[]) => list.slice(OPENING).filter((p) => !p.last);
+/**
+ * Of those that the seed deals, the ones that come again in any case for what is `kept` of them, the first of it first, and for what goes `along` by itself. Of what else something is kept there is a
+ * chance, for as long as there is `room`.
+ */
+export function comesAgain(list: readonly Pastime[], kept: readonly Keepsake[], along: readonly Keepsake[]): { sure: Pastime[]; others: Pastime[]; room: boolean } {
+  const pool = poolOf(list);
+  const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].flatMap((id) => pool.find((p) => p.id === id) ?? []);
+  // Nobody has chosen what goes along, so it takes the place of nothing that was.
+  const sure = [...new Set([...of(kept).slice(0, CHOSEN), ...of(along)])].slice(0, DEALT);
+  return { sure, others: of(kept).filter((p) => !sure.includes(p)), room: sure.length < DEALT };
+}
+
 /**
  * The pastimes of the next life, those that every later life ends with after three that the seed deals. What was never played comes first, and never are they the same three as the last time, once
  * there are more than three. Of all that was `kept` the first counts first.
  */
 export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[], along: readonly Keepsake[] = []): string[] {
-  const pool = list.slice(OPENING).filter((p) => !p.last);
+  const pool = poolOf(list);
   const last = old.deal.filter((id) => pool.some((p) => p.id === id));
-  const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].flatMap((id) => pool.find((p) => p.id === id) ?? []);
-  // Nobody has chosen what goes along, so it takes the place of nothing that was.
-  const chosen = [...new Set([...of(kept).slice(0, CHOSEN), ...of(along)])].slice(0, DEALT);
+  const chosen = comesAgain(list, kept, along).sure;
   const isNew = (p: Pastime) => Number(!!old.pastimes[p.id] || (old.finished[p.id] ?? 0) > 0);
   const rest = pool.filter((p) => !chosen.includes(p)).sort((a, b) => isNew(a) - isNew(b) || bySeed(seed, 2)(a, b));
   const next = [...chosen, ...rest];
