@@ -1,5 +1,5 @@
 import type { Lived } from '../../core/types.ts';
-import { burns, outs, PASSING, SPAN, STEP, type Evening } from './hour.ts';
+import { burns, draughts, outs, PASSING, SPAN, STEP, type Evening } from './hour.ts';
 
 /** An evening as a strip of light: what burnt, who came, and what was asked for. */
 
@@ -14,15 +14,6 @@ const seen = (night: Lived, key: string) => night.seen![`ember.${key}`]!;
 const LAST = SPAN / STEP - 1;
 export const lookAt = (t: number) => Math.max(0, Math.min(LAST, Math.floor(t / STEP)));
 const dark = (night: Lived, t: number) => seen(night, 'lit')[lookAt(t)] === 'out';
-
-/** When draughts set out and arrive. A slow one is heard at the door. */
-export function draughts(night: Lived) {
-  const heard = night.heard!.map((x) => ({ key: x.key, at: x.at - night.from, force: x.saw.force as number }));
-  return heard.filter((x) => x.key === 'draught').map(({ at, force }) => {
-    const slow = heard.some((x) => x.key === 'door' && x.at > at && x.at <= at + 70);
-    return { at: at + (slow ? 70 : 30), force };
-  });
-}
 
 const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', guest: '#b0302a', passer: '#4b3a9c', paper: '#fffaf0' };
 
