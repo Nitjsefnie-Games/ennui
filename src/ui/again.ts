@@ -346,7 +346,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
             yield* allOthers(game, seconds, [was, now]);
             const [one, ...others] = othersIn(has, had).map((id) => has.find((x) => x.id === id)!);
             what = sayMoreOf(game, life, seconds, was, now);
-            idle = one && others.length === 0 && !what ? sayUntried(game, session.life, seconds, now, one) : '';
+            idle = one && others.length === 0 && !what ? yield* sayUntried(game, session, seconds, now, one) : '';
+            // What it did before is gone, and that is not nothing.
+            if (idle && had.some((x) => x.on && x.id === one!.id)) idle += ` ${sayExpected(game, came, odds, p)}`;
             most.textContent = quoted(idle || sayExpected(game, came, odds, p, what));
           }
         }

@@ -79,8 +79,10 @@ export function ahead(game: Game, session: Session): Ahead {
       const what = sure ? '' : sayMoreOf(game, life, seconds, was, now);
       const hooks = !first && !why && (sure || !!what) && (session.said.ahead ?? 0) < TWICE;
       if (hooks) session.saying('ahead');
-      const untried = !sure && !what && !first && sayUntried(game, session.life, seconds, now, it);
-      say(untried || value(what), hooks ? HOOK : !first && !untried && gainsSoFar(seconds, now, without).every((by) => by === 0) && IDLE);
+      const untried = !sure && !what && !first && (yield* sayUntried(game, session, seconds, now, it));
+      // What one did before is gone when it does nothing any more, and that is not nothing.
+      const differs = gainsSoFar(seconds, was, now).some((by) => by !== 0);
+      say(untried, (!untried || differs) && value(what), hooks ? HOOK : !first && !untried && gainsSoFar(seconds, now, without).every((by) => by === 0) && IDLE);
     };
     slowly(work(), () => mine === turn && el.isConnected, () => false, () => { if (over < mine) draw(gainsSoFar(seconds, was, now)); });
   }

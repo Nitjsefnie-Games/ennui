@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf, sayChangesShort } from './again.ts';
 import type { Session } from './session.ts';
-import { capital, sayWord } from './words.ts';
+import { capital, sayTime, sayWord } from './words.ts';
 import { times } from './worth.ts';
 
 /** One night does not say much: whatever is said of one is tried on a few others, with other chances. */
@@ -171,12 +171,23 @@ export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: 
   const more = moreSoFar(game, life, seconds, was, now);
   return more ? sayOften(more) : '';
 }
-/** Why none of the other nights has anything to say of a habit, where none of them has: nothing calls it, or it never does anything. */
-export function sayUntried(game: Game, life: Life, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): string {
+/** Why none of the other nights has anything to say of a habit, where none of them has: it never does anything, or nothing calls it with nobody there. Then the last few minutes are asked, which are known as they were. */
+export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes'>, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): Generator<void, string> {
+  const { life } = session;
   const all = Array.from({ length: OTHERS }, (_, i) => lived.get(now.life)?.get(keyOf(i + 1, seconds, now.habits))?.calls).filter((x) => x !== undefined).map((x) => x[id] ?? [0, 0] as const);
   const [n, did] = [0, 1].map((k) => all.reduce((sum, x) => sum + x[k]!, 0)) as [number, number];
   if (all.length === 0 || did > 0) return '';
-  if (n === 0) return `“${capital(sayWord(game, 'signals', when, life) ?? '')}” comes up on none of these nights. It can be tried once it has.`;
+  if (n === 0) {
+    const it = `“${capital(sayWord(game, 'signals', when, life) ?? '')}” does not come up with nobody there.`;
+    const stretch = session.minutes.upTo(life);
+    if (!stretch) return `${it} It can be tried once you have been here for some minutes.`;
+    const minutes = again(game, stretch.left, now.habits, stretch.to, undefined, stretch.hands);
+    let next = minutes.next();
+    for (; !next.done; next = minutes.next()) yield;
+    const mine = next.value.calls.filter((c) => c.h === id && c.by === undefined);
+    const [long, acts] = [`the last ${sayTime(stretch.to - stretch.left.now)}`, mine.filter((c) => c.did.length > 0).length];
+    return mine.length === 0 ? `${it} Nor did it in ${long}: ask again when it has.` : `${it} In ${long} this would have been called ${times(mine.length)}, and ${acts === 0 ? 'could have done nothing' : `would have done something ${acts === mine.length ? 'each time' : times(acts)}`}.`;
+  }
   return `It is called ${times(Math.max(1, Math.round(n / all.length)))} a night, and ${sayUnpaid(game, life, dos) || 'never does anything'}.`;
 }
 /** What a habit takes of ennui, where there is less than that now: being away makes none. */

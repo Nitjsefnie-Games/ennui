@@ -39,7 +39,7 @@ export const stoppedIn = ({ made, calls }: Pick<Habit, 'made' | 'calls'>, { to }
   (made < to ? calls.findLast((c) => c.card > 0 && c.at <= to)?.card : undefined);
 
 /** What is in its way, in words. */
-export function sayHurdle(game: Game, session: Pick<Session, 'life' | 'why'>, x: Habit): string {
+export function sayHurdle(game: Game, session: Pick<Session, 'life' | 'why'> & Partial<Pick<Session, 'left'>>, x: Habit): string {
   const { life } = session;
   const card = hurdle(x);
   const last = x.calls.findLast((c) => c.card === card);
@@ -47,5 +47,6 @@ export function sayHurdle(game: Game, session: Pick<Session, 'life' | 'why'>, x:
   if (!last || card === 0) return '';
   if (check) return `It only does it ${sayIf(game, check, life)}${last.saw === undefined ? '' : `. The last time it was ${saySeen(game, { ...check, v: last.saw })}`}.`;
   const deed = x.dos[card - x.ifs.length - 1];
-  return session.why.at(x.id, last.at) ?? (deed ? `The last time it could not ${sayDo(game, deed, life.pastimes[deed.p]?.s)}.` : '');
+  // Of an evening before this page was opened nobody remembers why, but of the night before it.
+  return session.why.at(x.id, last.at) ?? bookOf({ left: session.left })?.why.mostly(x.id, card) ?? (deed ? `The last time it could not ${sayDo(game, deed, life.pastimes[deed.p]?.s)}.` : '');
 }
