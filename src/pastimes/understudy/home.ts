@@ -1,6 +1,7 @@
-import type { Beside } from '../../core/types.ts';
-import { waysOf } from './deal.ts';
-import { DARK, effect, glance, holds, longest, withWay, type Card, type Evening } from './hour.ts';
+import { passes } from '../../core/habits.ts';
+import type { Beside, Lived } from '../../core/types.ts';
+import { FEW, foreseen, waysOf, type Way } from './deal.ts';
+import { asked, DARK, effect, glance, holds, live, LONG, longest, STEP, withWay, type Card, type Evening } from './hour.ts';
 
 /** They are going to slip a card in over here, and have been heard asking for it. There is one page left in the player's own book. */
 export interface Home {
@@ -16,34 +17,95 @@ export interface Home {
   done: { kept: number; card: number; held: boolean } | null;
 }
 
-/** So many kinds of card they ask for at a time, and so many evenings there are to choose from. */
-const ASKED = 2;
-const CHOICE = 3;
+/** One kind of card, and what each evening of the book has to say to it. */
+interface Kind {
+  kind: string;
+  cards: Home['cards'];
+  each: {
+    /** Rings at which it says no, whatever number they write. */
+    noes: number;
+    /** The number that stands out most there. */
+    most: number;
+    /** It shows up all of them, and that can be seen coming; or one of them gets past, although it says no. */
+    end: 'shown' | 'past' | 'unclear';
+  }[];
+}
 
-const shows = (cards: Home['cards'], i: number) => cards.every((c) => c.no.includes(i));
+function kindOf(kind: string, h: Card, all: { w: Way; dark: number }[], beside: Beside, past: readonly Evening[], before: readonly Lived[], wall: readonly Card[]): Kind {
+  const [, key, op] = kind.split('.') as [string, 'wick', string];
+  const nights = all.map(({ w }) => past.map((e) => glance(beside, e, wall, withWay(wall, h.id, w.draft))));
+  const no = nights.map((x) => past.flatMap((_, i) => (holds(before[i]!, x[i]!) ? [] : [i])));
+  const each = past.map((_, i): Kind['each'][number] => {
+    const rings = asked(before[i]!, h);
+    const says = all.map(({ w }) => rings.filter((saw) => !w.draft.ifs.every((c) => passes(c, saw[c.key as 'wick']))).length);
+    const noes = Math.min(...says);
+    const seen = all.every(({ w }, k) => {
+      const { outs, spans } = effect(before[i]!, nights[k]![i]!);
+      return foreseen(before[i]!, nights[k]![i]!, h, w, [...outs, ...spans.filter(([a, b]) => b - a >= LONG * STEP).map(([a]) => a)]);
+    });
+    const shown = no.every((x) => x.includes(i));
+    // The one with the fewest noes is the one that can be thought through.
+    const through = noes <= FEW && says.some((n, k) => n === noes && !no[k]!.includes(i));
+    return { noes, most: Math.max(...rings.map((saw) => (op === 'under' ? saw[key] : -saw[key]))), end: noes === 0 ? 'unclear' : shown && seen ? 'shown' : through ? 'past' : 'unclear' };
+  });
+  return { kind, each, cards: all.map(({ w, dark }, k) => ({ id: h.id, key: w.key, kind, dark, no: no[k]! })) };
+}
 
-/** What they could try tonight, when there is something to choose about it: one of three evenings shows up all of it, and the others do not. */
-export function asks(beside: Beside, tonight: Evening, past: readonly Evening[], wall: readonly Card[], learnt: readonly string[]): Home | null {
+/** Where one of them stands among the others: 0 is before all, and 2 behind. */
+function standing(all: readonly number[], n: number): number {
+  const [more, less] = [all.some((x) => x > n), all.some((x) => x < n)];
+  return more === less ? 1 : more ? 2 : 0;
+}
+
+/**
+ * What they could try tonight, when there is something to choose about it: one of three evenings shows up all of it, and the others do not.
+ * Both cards say no on each of the three, so that what matters is what comes of it. Where the right one stands among them, by how many noes
+ * there are and by the number that stands out, is rolled, or either would be right without a thought.
+ */
+export function asks(beside: Beside, tonight: Evening, past: readonly Evening[], wall: readonly Card[], learnt: readonly string[], tries: readonly string[], roll: (i: number, n: number) => number): Home | null {
   const was = glance(beside, tonight, wall);
-  const before = past.map((e) => glance(beside, e, wall));
-  const all = learnt.toReversed().map((kind) => ({ kind, cards: wall.flatMap((h) => waysOf(beside, tonight, wall, h).filter((w) => w.kind === kind).flatMap((w) => {
-    const next = withWay(wall, h.id, w.draft);
-    const dark = longest(effect(was, glance(beside, tonight, wall, next)));
-    if (dark < DARK) return [];
-    return [{ id: h.id, key: w.key, kind, dark, no: past.flatMap((e, i) => (holds(before[i]!, glance(beside, e, wall, next)) ? [] : [i])) }];
-  })) })).filter(({ cards }) => cards.length > 0 && cards.every((c) => c.no.length > 0));
-  // Two questions, or else one.
-  for (let n = ASKED; n > 0; n--) for (let i = 0; i + n <= all.length; i++) {
-    const cards = all.slice(i, i + n).flatMap((x) => x.cards);
-    const [good, bad] = [true, false].map((is) => past.flatMap((_, k) => (shows(cards, k) === is ? [k] : []))) as [number[], number[]];
-    if (good.length === 0 || bad.length < CHOICE - 1) continue;
-    const from = [good.at(-1)!, ...bad.slice(1 - CHOICE)].toSorted((a, b) => a - b);
-    return {
-      wall: [...wall], from: from.map((k) => past[k]!), kinds: all.slice(i, i + n).map((x) => x.kind), done: null,
-      cards: cards.map((c) => ({ ...c, no: c.no.flatMap((k) => (from.includes(k) ? [from.indexOf(k)] : [])) })),
-    };
-  }
-  return null;
+  const before = past.map((e) => live(beside, e, wall));
+  const kinds = wall.flatMap((h) => {
+    const ways = waysOf(beside, tonight, wall, h).flatMap((w) => {
+      if (!w.kind.includes('.') || !learnt.includes(w.kind)) return [];
+      const dark = longest(effect(was, glance(beside, tonight, wall, withWay(wall, h.id, w.draft))));
+      return dark < DARK ? [] : [{ w, dark }];
+    });
+    return [...new Set(ways.map(({ w }) => w.kind))].map((kind) => kindOf(kind, h, ways.filter(({ w }) => w.kind === kind), beside, past, before, wall));
+  }).filter((k, i, all) => all.findIndex((x) => x.kind === k.kind) === i);
+
+  // A little oftener there are fewer noes on it: where there are more, more comes of them.
+  const want = [[0, 1, 2, 2][roll(0, 4)]!, roll(1, 3)] as const;
+  let best: { off: number; from: number[]; two: Kind[] }[] = [];
+  kinds.forEach((a, i) => kinds.slice(i + 1).forEach((b) => {
+    const two = [a, b];
+    const fair = past.flatMap((_, k) => (two.every((x) => x.each[k]!.end !== 'unclear') ? [k] : []));
+    const good = fair.filter((k) => two.every((x) => x.each[k]!.end === 'shown'));
+    const bad = fair.filter((k) => !good.includes(k));
+    const again = two.filter((x) => tries.includes(x.kind)).length;
+    for (const g of good) bad.forEach((x, n) => bad.slice(n + 1).forEach((y) => {
+      const from = [g, x, y];
+      // Only the noes of a card that gets past somewhere are held against each other.
+      const open = two.filter((t) => t.each[x]!.end === 'past' || t.each[y]!.end === 'past');
+      const noes = from.map((k) => open.reduce((sum, t) => sum + t.each[k]!.noes, 0));
+      const stands = standing(noes, noes[0]!);
+      // Nearly always the most noes would be on the right one, and then there is rather no question today.
+      if (stands === 0 && want[0] !== 0) return;
+      const ranks = from.map((k) => two.reduce((sum, t) => sum - from.filter((o) => t.each[o]!.most > t.each[k]!.most).length, 0));
+      // What they have tried before comes only when there is nothing else.
+      const off = again * 100 + Math.abs(stands - want[0]) * 10 + Math.abs(standing(ranks, ranks[0]!) - want[1]);
+      if (off > (best[0]?.off ?? Infinity)) return;
+      if (off < (best[0]?.off ?? Infinity)) best = [];
+      best.push({ off, from, two });
+    }));
+  }));
+  if (best.length === 0) return null;
+  const { two, from } = best[roll(2, best.length)]!;
+  from.sort((x, y) => x - y);
+  return {
+    wall: [...wall], from: from.map((k) => past[k]!), kinds: two.map((x) => x.kind), done: null,
+    cards: two.flatMap((x) => x.cards).map((c) => ({ ...c, no: c.no.flatMap((k) => (from.includes(k) ? [from.indexOf(k)] : [])) })),
+  };
 }
 
 /** They try whatever the evening that was kept lets through, and what the fewest would show up first. */

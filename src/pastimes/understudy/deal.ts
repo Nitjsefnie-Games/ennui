@@ -1,5 +1,5 @@
 import { passes } from '../../core/habits.ts';
-import type { Beside, IfCard, Lived } from '../../core/types.ts';
+import type { Beside, IfCard, Lived, Tick } from '../../core/types.ts';
 import type { Variant } from '../../core/vary.ts';
 import { ANY_TIME, asked, blame, burns, DARK, does, effect, glance, holds, live, longest, outs, PASSING, planOf, READ, SPAN, STEP, withWay, type Card, type Effect, type Evening, type Goal, type Sent } from './hour.ts';
 
@@ -181,19 +181,21 @@ export function thoughts(beside: Beside, tonight: Evening, book: readonly Evenin
 const SOON = 240;
 /**
  * Whether it can be seen coming: a time at which this card is asked on the evening as it is, at which it says no and still does once it
- * hangs there, and soon after that it does what is wanted. Otherwise one thing has led to another, and nobody could have said so.
+ * hangs there, and soon after that one of these comes. Otherwise one thing has led to another, and nobody could have said so.
  */
+export function foreseen(was: Lived, night: Lived, h: Card, w: Way, comes: readonly Tick[]): boolean {
+  if (w.card === 0) return true;
+  const no = asked(was, h).filter((saw) => !w.draft.ifs.every((c) => passes(c, saw[c.key as 'wick']))).map((x) => x.at);
+  const said = night.calls.filter((c) => c.h === h.id && c.card === cardOf(w)).map((c) => c.at - night.from).filter((t) => no.includes(t));
+  return comes.some((t) => said.some((r) => r <= t + STEP && t - r <= SOON));
+}
+/** The same of what is wanted tonight. */
 export function plain(beside: Beside, tonight: Evening, wall: readonly Card[], f: Pick<Found, 'id' | 'key' | 'spans' | 'outs'>): boolean {
   const w = wayOf(beside, tonight, wall, f.id, f.key)!;
   const { kind, at, to } = tonight.goal;
   const comes = kind === 'dark' ? f.spans.filter(([a, b]) => b - a >= DARK * STEP).map(([a]) => a)
     : kind === 'seen' ? [...f.outs, ...f.spans.map(([a]) => a)].filter((t) => t >= at - STEP && t < to) : f.spans.filter(([a, b]) => a <= at && b > at).map(([a]) => a);
-  const was = live(beside, tonight, wall);
-  if (w.card === 0) return true;
-  const no = asked(was, wall.find((h) => h.id === f.id)!).filter((saw) => !w.draft.ifs.every((c) => passes(c, saw[c.key as 'wick']))).map((x) => x.at);
-  const night = live(beside, tonight, wall, withWay(wall, f.id, w.draft));
-  const said = night.calls.filter((c) => c.h === f.id && c.card === cardOf(w)).map((c) => c.at - night.from).filter((t) => no.includes(t));
-  return comes.some((t) => said.some((r) => r <= t + STEP && t - r <= SOON));
+  return foreseen(live(beside, tonight, wall), live(beside, tonight, wall, withWay(wall, f.id, w.draft)), wall.find((h) => h.id === f.id)!, w, comes);
 }
 /** How many things have to be seen at once: that a match is away, or that somebody passes, is said on the page, and that a no is asked again is seen on every strip. */
 export const steps = (all: readonly Thought[]): number => all.filter((t) => !['lent', 'blink', 'twin', 'yes', 'late'].includes(t)).length;

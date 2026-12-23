@@ -446,8 +446,11 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **A card that comes back** brings the evening, the minute and what it did there, and may be followed by a second one the same evening.
 - **They write as well,** four times. They write whatever makes everything go best, so they get better because of the player, and the better it burns, the more
   there is to think about. What they know hangs on the card that it was about, and goes with it.
-- **Over here** they do the same: three evenings, two kinds of card that they have asked about, and one evening that would show up either. It comes twice at most,
-  only when there is something to choose, and once more to somebody who has been out.
+- **Over here** they do the same: three evenings, two kinds of card that they have asked about, and one evening that would show up either. Both cards say no
+  on each of the three, and a card that is pressed marks where, so what has to be thought is what comes of each no: a match that is not struck is
+  always missed, a meal is often only put off. Where the right evening stands among the three, by its noes and by the number that stands out, is
+  rolled, and so is right as often as a guess. Right or wrong, the no that did it is shown. It comes twice at most, only when there is something to choose, and once
+  more to somebody who has been out.
 - **Habits** look for one kind of thought, on one card or on any: *slip in two noes in a row, on the feeding card*. The words for it are the thoughts that the
   player has had. They also choose the evening to keep and leave the neighbour alone.
 - **Drift:** what has fooled them is known, so a habit that always looks for the same finds nothing until they write that card anew.

@@ -6,8 +6,10 @@ import { read } from '../src/core/save.ts';
 import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
-import { ANY_TIME, blame, burns, darkest, does, effect, holds, live, longest, outs, PASSING, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
+import { ANY_TIME, asked, blame, burns, darkest, does, effect, holds, live, longest, outs, PASSING, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
+import { asks } from '../src/pastimes/understudy/home.ts';
 import { backsOf, PAGES, understudy, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
+import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 
 const game = createGame(pastimes, twists);
@@ -183,6 +185,14 @@ test('what is said of a card that did not do is what really happened: what it sa
   expect([...said]).toEqual(expect.arrayContaining(['refused', 'out', 'empty', 'lent']));
 });
 
+test.each(['new', 'end'])('a life from before the questions at home were dealt otherwise goes on with the evening it had: %s', (name) => {
+  const { life } = read(readFileSync(new URL(`./saves/v7-pastime-8-${name}.json`, import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
+  const { tonight, evenings: n } = at(life);
+  const dark = dusk(life);
+  if (tonight) expect(at(dark).tonight).toEqual(tonight);
+  expect(at(on(answered(dark))).evenings).toBe(n + 1);
+});
+
 test('an evening can be written down and read again', () => {
   for (const life of [evenings[4]!, answered(evenings[7]!), games[0]!.at(-1)!]) expect(JSON.parse(JSON.stringify(at(life)))).toEqual(at(life));
 });
@@ -214,11 +224,44 @@ test('over here one of three evenings shows up whatever they try, and with the o
   expect(homes).toBeGreaterThan(1);
 });
 
+test('over here a no is no answer yet: each evening has one from both cards, and the number that stands out is no better than a guess', () => {
+  let [right, all] = [0, 0];
+  const dealt = new Set<string>();
+  for (const life of evenings.filter((l) => at(l).evenings % 3 === 0 && at(l).evenings > 8)) {
+    const { tonight, past, learnt } = at(life);
+    const wall = wallHere(beside(life));
+    for (let die = 0; die < 12; die++) {
+      const home = asks(beside(life), tonight!, past, wall, learnt, [], (i, n) => [die % 4, die % 3, die][i]! % n);
+      if (!home) break;
+      const good = home.from.findIndex((_, i) => home.cards.every((c) => c.no.includes(i)));
+      const ranks = home.from.map(() => 0);
+      for (const kind of home.kinds) {
+        const [, key, op] = kind.split('.') as [string, 'wick', string];
+        const cards = home.cards.filter((c) => c.kind === kind);
+        const most = home.from.map((e, i) => {
+          const rings = asked(live(beside(life), e, wall), wall.find((h) => h.id === cards[0]!.id)!);
+          const no = (saw: (typeof rings)[number]) => cards.every((c) => !changed(life, tonight!, wall, c).find((h) => h.id === c.id)!.ifs.every((x) => passes(x, saw[x.key as 'wick'])));
+          expect(rings.some(no), `${kind} on ${i}`).toBe(true);
+          return Math.max(...rings.map((saw) => (op === 'under' ? saw[key] : -saw[key])));
+        });
+        most.forEach((n, i) => { ranks[i]! += most.filter((x) => x > n).length; });
+      }
+      const first = ranks.flatMap((n, i) => (n === Math.min(...ranks) ? [i] : []));
+      right += first.includes(good) ? 1 / first.length : 0;
+      all += 1;
+      dealt.add(JSON.stringify([life.seed, at(life).evenings, home.kinds, home.from.map((e) => e.n)]));
+    }
+  }
+  expect(dealt.size).toBeGreaterThan(10);
+  expect(right / all).toBeLessThan(0.45);
+  expect(right / all).toBeGreaterThan(0.2);
+});
+
 test('what they have asked about stays as it was, whatever the player writes on it meanwhile', () => {
-  const asked = evenings.map((l) => deed(answered(l), 'on')).find((l) => at(l).home)!;
-  const { wall, cards } = at(asked).home!;
-  const mine = asked.habits.find((h) => h.when.p === 'ember')!;
-  const others = { ...asked, wonder: 1000, habits: asked.habits.filter((h) => h !== mine) };
+  const over = evenings.map((l) => deed(answered(l), 'on')).find((l) => at(l).home)!;
+  const { wall, cards } = at(over).home!;
+  const mine = over.habits.find((h) => h.when.p === 'ember')!;
+  const others = { ...over, wonder: 1000, habits: over.habits.filter((h) => h !== mine) };
   const kept = deed(others, 'keep', { which: '0' });
   expect(changed(kept, at(kept).tonight!, at(kept).home!.wall, cards[at(kept).home!.done!.card]!)).toHaveLength(wall.length);
 });

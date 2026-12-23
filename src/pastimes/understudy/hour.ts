@@ -62,7 +62,7 @@ const goesOut = (night: Lived) => night.wrongs.filter((t) => OUT.includes(t.kind
 export const outs = (night: Lived): Tick[] => goesOut(night).map((t) => t.at - night.from);
 
 /** So many looks of darkness more than there would have been are a card's doing: half a minute. */
-const LONG = 3;
+export const LONG = 3;
 
 /** Whether nobody would complain about the second of two evenings: it goes out no more often than the first, and is not dark for half a minute longer. */
 export const holds = (without: Lived, night: Lived): boolean =>
