@@ -93,7 +93,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     in the next. It is also a matter of who hears it: about somebody who was afraid of the dark, the right one or the wrong one in the same village.
   - They ask once in a season, and in winter once more if they were answered. Nothing comes of saying nothing. Anybody can be told about anybody at any time.
   - **Whoever was told about is remembered.** Six of the dead have a name left, and up to three of them are those last told about. The others give way to whoever dies next.
-  - Three days before the evenings get short again somebody says so, once a winter. While an evening lasts nobody in either row moves: whoever dies leaves a gap, and whoever is new comes last.
+  - Three days before the evenings get short again somebody says so, once a winter. While an evening lasts nobody in either row moves: whoever dies leaves a gap, and whoever is new is let in once somebody has been told, or the next time.
   - A habit can do it: *when someone dies, tell a child of theirs of the one it is about*, *when something is forgotten, tell the youngest of somebody who threw
     nothing away*. It pays as well, and can empty the purse in a night, unless a card asks how much ennui there is.
   - **Your word.** Somebody who has a week left asks whether they will be told about. It costs nothing to give them your word, and all of it to keep it: as many ennui as they had days, also in winter, within a
@@ -102,7 +102,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     - One at a time has it. No habit spends on anybody else what is put by for it. It can be taken back, which nobody holds against you for long, or forgotten, and then nobody asks for two years.
     - Whoever is there is asked in spring, summer or autumn, and whoever has been away when nothing else has waited for them that has to be decided. They wait to die until they have heard, and no word runs out while
       nobody is there.
-    - Whoever has been told about three of the dead by hand has it without asking.
+    - Once in a life somebody has it without asking: the first who has been told by hand about three of the dead while nobody else has it.
   - The one who comes back is never told about: it is not over with them. Nor is the goat, whom nobody has understood.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
 - **Odd days** come when it has been quiet for a week, each once in a life, and all but one ask for a decision: bees, a river,
@@ -612,8 +612,9 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **What makes ennui** is seen where it is made: the word on the key that was pressed once more (“yes, again”) goes up to where ennui is
   counted, with how much it was. What a habit takes of it is seen to go in the same place: “−28 to tell Rook about Corrie”. Touching the number says what the player is tired of, what the next time comes to, and on whom
   and what the last of it went, by which habit. A card that takes some says how much before anybody has paid.
+  Being away makes none, and the first return after a long absence that made none says so, once.
 - **Asking why is come upon** with the first habit that did something odd: for a minute and a half it is on offer to ask it, until somebody has done so.
-- **With no room for another habit** the one that has acted oftenest is on offer to become second nature, also to whoever has to save up for it. Being away makes none, and the first return after a long absence that made none says so, once.
+- **With no room for another habit** the one that has acted oftenest is on offer to become second nature, also to whoever has to save up for it.
 - **Whoever looked away** for a few minutes with the page open is told the one thing that mattered most meanwhile as soon as they stir.
 - **The lists on a card** begin with what goes with the other cards, then have the rest of the place, what is new elsewhere, and the other places as they stand at the top of the
   page. Within each they go by the alphabet, without “the”.

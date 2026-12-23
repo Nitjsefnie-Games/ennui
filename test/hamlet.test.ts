@@ -769,6 +769,16 @@ test('no habit spends on anybody else what is put by for a word that was given',
   expect(can(life, 1, 21)).toBe(true);
   expect(can(given, 1, 21 + age - 1)).toBe(`what there was had been put by for ${a.name}, who had your word`);
   expect(can(given, 1, 21 + age)).toBe(true);
+  // The card says both, and does not promise that a word is cheaper to keep in winter.
+  const costs = (of: string) => hamlet.deeds.tell!.costs!(village(given), { who: '@it', of }, game.look(given, 'hamlet'));
+  expect(costs('p902')).toBe(`21 ennui whenever there is that much beside the ${age} that are put by for ${a.name}, as things stand, for all of Ulf, and half of that in winter`);
+  expect(costs('@word')).toBe(`${age} ennui whenever there is that much, as things stand, for all of ${a.name}, who has your word, and no less in winter`);
+  expect(hamlet.deeds.tell!.costs!(s, { who: '@it', of: '@word' }, game.look(life, 'hamlet'))).toBe('one ennui for each day that they had, and no less in winter');
+  const owed = buried(given, a.id);
+  for (const day of [9, 19]) {
+    village(owed).day += day - (village(owed).day % 24);
+    expect(hamlet.deeds.tell!.costs!(village(owed), { who: '@it', of: '@last' }, game.look(owed, 'hamlet'))).toContain('no less in winter');
+  }
   // A hand can do as it likes.
   expect(can(given, 0, 21)).toBe(true);
 });
