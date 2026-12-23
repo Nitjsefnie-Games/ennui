@@ -216,6 +216,10 @@ test('what was kept of an evening before anybody asked what a habit is for is fo
   const save = JSON.parse(session.text()) as { judged: { worth: [string, { purpose?: unknown }][] } };
   const known = (of: Session) => of.life.habits.map((x) => !!verdictOf(game, of, x));
   expect(known(page(JSON.stringify(save))).every(Boolean)).toBe(true);
+  // One that goes by how often something came up is from before that was no answer.
+  const old = structuredClone(save) as unknown as { judged: { worth: [string, { purpose: { of: { key: string }; differs: boolean } }][] } };
+  old.judged.worth.find(([, x]) => x.purpose.of.key === 'dark')![1].purpose.differs = true;
+  expect(known(page(JSON.stringify(old))).some(Boolean)).toBe(false);
   for (const [, x] of save.judged.worth) delete x.purpose;
   expect(known(page(JSON.stringify(save))).some(Boolean)).toBe(false);
 });

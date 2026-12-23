@@ -9,7 +9,8 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { ASLEEP, AT_THE_DOOR, sayOffered, withIt } from '../src/ui/foretold.ts';
-import { gainsOf, justNow, nightAhead, oddsBetween, sayUntried, tonight } from '../src/ui/odds.ts';
+import { gainsOf, justNow, nightAhead, oddsBetween, purposeSoFar, sayUntried, tonight } from '../src/ui/odds.ts';
+import { sayPurpose } from '../src/ui/purpose.ts';
 import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
@@ -111,8 +112,18 @@ test('in one evening the same thing has the same number beside every habit, what
   expect([now.length, new Set(now).size]).toEqual([4, 1]);
   expect(now[0]).not.toBe(was[0]);
   expect(session.life.habits.slice(0, -1).map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(mine);
-  // Over its cards it is the same again.
-  for (const x of session.life.habits) { const { purpose } = whole(judgeOne(game, session, session.life.habits, x)); if (purpose?.shows?.[0] === 'undone') expect(purpose.now).toBe(now[0]); }
+  // How it is without one is said only where those nights have been asked, and over its cards they always are.
+  const { habits } = session.life;
+  const seconds = nightAhead(session);
+  for (const x of habits.filter((y) => y.when.p === 'hamlet')) {
+    const without = { life: tonight(game, session), habits: habits.filter((y) => y !== x) };
+    const [listed, opened] = [verdictOf(game, session, x)!.purpose!, whole(judgeOne(game, session, habits, x)).purpose!];
+    whole(oddsBetween(game, seconds, without, { ...without, habits }));
+    const is = purposeSoFar(game, seconds, without, { ...without, habits }, x)!;
+    expect([opened.half, opened.was, opened.now]).toEqual([undefined, is.was, now[0]]);
+    if (listed.half) expect(sayPurpose(game, session.life, listed)).toMatch(/^[^:]+: \d+ a night\.$/);
+    else expect(listed.was).toBe(is.was);
+  }
 });
 
 test('whichever does the most harm is the first that something is to be done about, in the morning and in the list', () => {
@@ -225,6 +236,8 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(-52) })).toBe('Nothing hangs on it. Some nights are better with it, and some worse.');
   expect(say({ odds: { ...odds(0), torn: true } })).toBe('Nothing hangs on it. Some nights are better with it, and some worse.');
   expect(say({})).toBe('Nothing hangs on it. It changes little.');
+  // The same of one of which nobody counts what it is for.
+  expect(say({ purpose: { of: { p: 'ember', key: 'smoke' }, was: 0, now: 0, differs: false, steady: false, never: false } })).toBe('Nothing hangs on it. It changes little.');
   expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest. Without it: more light.');
   expect(say({ odds: odds(-52), minded: [fewer], word: 'rest' }, 2)).toBe('−5 Let it rest. Without it: more people, more light.');
   // What it was written for comes first, also where it makes no difference to that.
