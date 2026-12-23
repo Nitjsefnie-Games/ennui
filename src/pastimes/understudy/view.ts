@@ -470,7 +470,7 @@ export const understudyView: View = {
         wish.textContent = wentBy(found.who, nameOf(found), isPlain(found.wall));
         const told = lay(s, [{ id: `of${whose}`, name: 'One of the pages', e, wall: found.wall }], () => undefined, undefined, () => false);
         const home = here && found.who === YOU && cards.some((c) => s.wrote.includes(c.id));
-        now.textContent = refused || told || (home ? 'They have written something for your wall. Press it to have it at home.' : here ? 'These cards hang next door at present.' : 'Whoever is asked over sits with the candle next door, by their own cards, until somebody else is asked.');
+        now.textContent = refused || told || (home ? 'They have written something for your wall. Press it to have it at home.' : here ? 'These cards hang next door at present.' : found.who === YOU ? 'Hang them up next door, and find out what is wrong with them. What they write after a dark evening can hang at home.' : 'Whoever is asked over sits with the candle next door, by their own cards, until somebody else is asked.');
         wall.replaceChildren(names, ...cards.map((c) => (home && s.wrote.includes(c.id) && host.write ? h('button', { class: 'pinned theirs', 'data-key': `card${c.id}`, onclick: () => host.write!({ name: '', when: c.when, ifs: c.ifs, dos: c.dos }) }, cardSaid(c)) : h('div', { class: 'pinned' }, cardSaid(c)))));
         away();
         const to = here ? 'them' : found.who;
@@ -544,7 +544,7 @@ export const understudyView: View = {
       strips.replaceChildren();
       strips.dataset.of = '';
       wish.textContent = 'It is still light.';
-      now.textContent = s.writing ? 'Next door somebody is writing.' : 'Nobody has gone to bed yet.';
+      now.textContent = `${s.writing ? 'Next door somebody is writing.' : 'Nobody has gone to bed yet.'} ${s.folk.sat?.open ? 'There are pages to be read meanwhile.' : 'These are the cards that see to their candle.'}`;
       said.replaceChildren();
       wall.replaceChildren(...s.wall.map((c) => h('div', { class: `pinned${s.wrote.includes(c.id) ? ' theirs' : ''}` }, cardSaid(c))));
       [leave.hidden, go.hidden] = [true, true];
