@@ -131,7 +131,7 @@ export const understudyView: View = {
           }
           paint(strips.children[i]!.querySelector('canvas')!, night, e, dots, cursor);
         });
-        now.textContent = told || (done ? '' : chosen ? 'A ring for each time it is asked. Touch one.' : 'Black line: the wick. Yellow: the tallow. Below: the hand. Touch a strip to read it.');
+        now.textContent = told || (done ? '' : chosen ? 'A ring for each time it is asked. Touch one.' : s.evenings < 2 ? 'Change one card so that it goes dark tonight, and would have been fine on every evening in their book. Touch a strip to read it.' : 'Black line: the wick. Yellow: the tallow. Blue: draughts. Below: the hand. Touch a strip to read it.');
 
         said.replaceChildren(...(done ? [
           h('p', {}, h('b', {}, done.end === 'caught' ? `They noticed. It would not have done ${s.book.length - done.page === 1 ? 'yesterday' : `${s.book.length - done.page} evenings ago`}.` : done.end === 'dark' ? `Dark for ${Math.round(done.dark / 60)} minutes.` : 'It is on their wall now, and nobody knows.')),
