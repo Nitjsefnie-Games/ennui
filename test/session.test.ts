@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { attended, wondersAt } from '../src/ui/left.ts';
+import { attended, knowsNames, wondersAt } from '../src/ui/left.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -92,6 +92,8 @@ test('that the name of a place answers is told to whoever comes back to one that
   expect(wondersAt(at(2, { past: at(2).past.slice(0, 1) }), p)).toBe(false);
   expect(wondersAt(at(0.5, { no: 2, past: [], finished: { [p]: 1 } }), p)).toBe(true);
   expect(wondersAt(at(2, { pastimes: { ...life.pastimes, [p]: { ...life.pastimes[p]!, folded: true } } }), p)).toBe(false);
+  expect(knowsNames(session.said)).toBe(false);
   session.saying('names');
+  expect(knowsNames(session.said)).toBe(true);
   expect(opened(session.text(), 60).said).toEqual({ names: 1 });
 });

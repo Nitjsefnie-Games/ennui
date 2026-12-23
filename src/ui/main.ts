@@ -18,7 +18,7 @@ import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { family } from './family.ts';
 import { choosing } from './forget.ts';
-import { wondersAt } from './left.ts';
+import { knowsNames, wondersAt } from './left.ts';
 import { keepIt, keptNight } from './kept.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
@@ -155,8 +155,7 @@ function askName(id: string) {
 }
 /** That the name answers is said once, when nothing else is being said. */
 function tellNames() {
-  const tab = tabs.querySelector('.answers');
-  if (!tab || session.said.names || sheet.open || session.away > 0 || waiting.length > 0 || performance.now() < quiet || !wondersAt(session.life, shown)) return;
+  if (!pages[shown]!.left || tabs.childElementCount === 0 || knowsNames(session.said) || sheet.open || session.away > 0 || waiting.length > 0 || performance.now() < quiet || !wondersAt(session.life, shown)) return;
   session.saying('names');
   const text = `“${game.pastimes.get(shown)!.name}”, up there, is a name that answers. Whoever presses it while they are here hears what is still open.`;
   aloud(text, 5000 + text.length * 35);
@@ -239,7 +238,7 @@ function refresh() {
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
-  const print = JSON.stringify([fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
+  const print = JSON.stringify([knowsNames(session.said), fresh, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -255,8 +254,7 @@ function refresh() {
     if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
     tab.classList.toggle('leans', mine.leans(tab.dataset.p!));
-    const answers = tab.dataset.p === shown && !!pages[shown]!.left;
-    tab.classList.toggle('answers', answers);
+    const answers = tab.dataset.p === shown && !!pages[shown]!.left && knowsNames(session.said);
     tab.classList.toggle('unfinished', answers && !isDone(life, shown));
     tab.querySelector('.unseen')!.textContent = answers ? ', press it to hear what is still open here' : '';
   }
