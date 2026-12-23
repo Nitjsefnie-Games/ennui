@@ -1170,10 +1170,13 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     yield* findBetter(game, session, offered);
   };
   const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); } mine.tell(book); hands?.tell(book); kin.tell(book); };
+  // Where there is nothing to begin with, as on a first morning, the story is told at once.
+  const plainly = !worst && !best && lacks.length === 0;
   const said = !!mine.deeds || !!most || !!finest;
   const page = h('div', { class: 'first-things' },
     most || mine.count, finest || mine.finest,
     mine.deeds, mine.deeds && numbers(),
+    ...(plainly ? linesOf() : []),
     // What belongs together is read in one go.
     ...news.map((t, i) => (i > 0 && news[i - 1]!.p === t.p ? '' : h('article', { class: 'for-good' }, h('p', {}, placed(t.p), news.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' ')), ...news.slice(i).filter((x) => x.p === t.p && x.h > 0).map(told)))),
     ...became.flatMap((x, i) => (became.findIndex((y) => y.p === x.p) < i ? [] : [h('p', { class: 'became' }, placed(x.p), became.filter((y) => y.p === x.p).map((y) => y.say).join(' '))])),
@@ -1183,7 +1186,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     bill && session.used * 2 >= session.left!.ennui && bill.el,
     ...more,
     h('details', { class: 'the-rest' }, h('summary', {}, 'All else of the night'),
-      ...linesOf(), stands?.el,
+      ...(plainly ? [] : linesOf()), stands?.el,
       // What does harm is named before anything that nobody has done.
       most && mine.count, hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
       ...tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: [...(worst?.h ? [worst.h.id] : []), ...lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h)], back, why }),
