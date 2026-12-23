@@ -366,6 +366,9 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   const pace = last ? (story.to - story.from) / (last.to - last.from) : 1;
   const like = (t: Tale, u: Tale | undefined) => !!u && t.p === u.p && t.kind === u.kind;
   const all: (Line & { how: How; w: number; bad: boolean })[] = [];
+  /** What was told of the night before, in these words or in others: it is no news, whoever asks for it first. Of what goes on just now nothing has been told yet. */
+  const old = new Set(last && story !== life.story ? linesOf(pastimes, life, last).map(({ t }) => gist(t, pastimes)) : []);
+  const stale = ({ t }: Pick<Line, 't'>) => old.has(gist(t, pastimes));
   /** Nobody has said anything about it, and it is told as ever. */
   const asEver = isPlain(tellers);
   const happened = rowsOf(pastimes, life, story, book);
@@ -384,7 +387,7 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
       const line = by.get(JSON.stringify(how));
       if (line) {
         line.n += own;
-        if (mix(t.at, line.n) % line.n < own) line.t = t;
+        if (stale(line) ? !stale({ t }) || mix(t.at, line.n) % line.n < own : !stale({ t }) && mix(t.at, line.n) % line.n < own) line.t = t;
       } else by.set(JSON.stringify(how), { t, n: own, how, w, bad });
     }
     // What happened before the book was opened may have been anybody's, so it goes with the others only where all of them are told alike.
@@ -395,7 +398,7 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   for (const was of best) {
     const same = all.filter((x) => like(x.t, was));
     const x = same.length > 1 ? same.find((y) => y.t.h === was.h) : same[0];
-    if (x) x.t = was;
+    if (x && (stale(x) || !stale({ t: was }))) x.t = was;
   }
   const by = (a: (typeof all)[number], b: (typeof all)[number]) => b.w - a.w || b.t.at - a.t.at;
   const pickOf = (x: (typeof all)[number]) => picks.find((y) => y.t === x.t);
@@ -405,7 +408,7 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
     if (pick && x.how.say) x.how = { ...x.how, ...(pick.again && x.how.first === undefined && { short: true as const }), ...(pick.than && { than: true as const }) };
   }
   const said = all.filter((x) => x.how.say);
-  const firsts = said.filter((x) => x.how.first !== undefined).sort((a, b) => b.how.first! - a.how.first! || by(a, b));
+  const firsts = said.filter((x) => x.how.first !== undefined).sort((a, b) => Number(stale(a)) - Number(stale(b)) || b.how.first! - a.how.first! || by(a, b));
   const others = said.filter((x) => x.how.first === undefined).sort(by);
   const lines: typeof all = [];
   let room = 0;
@@ -424,8 +427,11 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
     const { t, n, how: { short, first, than } } = x;
     return { t, n, ...(short && { short }), ...(first !== undefined && { first: true as const }), ...(pickOf(x)?.again && short && { again: true as const }), ...(pickOf(x)?.lead && { lead: true as const }), ...(than && last && { was: last.counts[nameOf(t)] ?? 0 }) };
   };
+  const inOrder = [...lines.filter((x) => x.how.first !== undefined), ...lines.filter((x) => x.how.first === undefined).sort((a, b) => leads(a) - leads(b) || a.t.at - b.t.at)];
+  // No two nights begin with the same line, as long as there is another.
+  const opens = Math.max(0, inOrder.findIndex((x) => !stale(x)));
   return {
-    lines: [...lines.filter((x) => x.how.first !== undefined), ...lines.filter((x) => x.how.first === undefined).sort((a, b) => leads(a) - leads(b) || a.t.at - b.t.at)].map(line),
+    lines: [...inOrder.slice(opens, opens + 1), ...inOrder.slice(0, opens), ...inOrder.slice(opens + 1)].map(line),
     rest: all.filter((x) => !lines.includes(x) && !isAccount(x.t)).sort((a, b) => Number(b.bad) - Number(a.bad) || by(a, b)).map(line),
   };
 }
