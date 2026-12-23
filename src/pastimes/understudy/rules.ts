@@ -3,7 +3,7 @@ import { answers, change, chief, FEW, isRead, needs, place, plain, sift, steps, 
 import { asks, choose, tried, type Home } from './home.ts';
 import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, live, longest, PASSING, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Goal } from './hour.ts';
 import { hung, think, type Writing } from './pen.ts';
-import { asks as asksAbout, nameOf, noFolk, sitterDeeds, THEM, THEY, turnUp, YOU, type Desk, type Folk } from './sitters.ts';
+import { asks as asksAbout, nameOf, noFolk, PAGES_OF, sitterDeeds, THEM, THEY, turnUp, YOU, type Desk, type Folk } from './sitters.ts';
 import { tales } from './words.ts';
 
 /** A card that would do it tonight, or would have if their book did not show it up. */
@@ -534,12 +534,12 @@ const toldOnly = (met: Understudy['met']) => Object.fromEntries(Object.entries(m
 /** Somebody else sits there from now on: it is their cards that hang there, their pages are the book, and nobody has fooled them yet. */
 function sits(s: Understudy, ctx: Ctx, by: string) {
   const { folk } = s;
-  const { wall, wrote, known, book } = s;
-  folk.desks[folk.by] = { wall, wrote, known, book };
+  const { wall, wrote, known, book, hang, writing } = s;
+  folk.desks[folk.by] = { wall, wrote, known, book, hang, writing };
   const { pages, wall: theirs } = folk.found.find((f) => f.who === by) ?? { pages: [], wall: [] };
-  const fresh: Desk = { wall: by === YOU ? wallHere(ctx.beside!) : theirs, wrote: [], known: [], book: pages };
+  const fresh: Desk = { wall: by === YOU ? wallHere(ctx.beside!) : theirs, wrote: [], known: [], book: pages, hang: null, writing: null };
   // The player goes by what they have at home, whatever that was the last time.
-  Object.assign(s, (by !== YOU && folk.desks[by]) || fresh, { fresh: 0, hang: null, writing: null, ahead: null, coming: null, tonight: null, slipped: null, home: null, hole: null, open: [], none: false, backs: 0, met: toldOnly(s.met) });
+  Object.assign(s, (by !== YOU && folk.desks[by]) || fresh, { fresh: 0, ahead: null, coming: null, tonight: null, slipped: null, home: null, hole: null, open: [], none: false, backs: 0, met: toldOnly(s.met) });
   folk.by = by;
   look(s, ctx, s.evenings, s.book);
 }
@@ -676,9 +676,15 @@ function remembered(s: Understudy, ctx: Ctx): ReturnType<typeof search> {
   return found;
 }
 
+/** A search that was under way when there was no other thing to be wanted yet, and nobody had sat there. */
+function withKinds(old: Understudy): Understudy {
+  const search = <T extends Pick<Understudy, 'looking'>>(x: T): T => ({ ...x, looking: x.looking && { ...x.looking, kinds: [] } });
+  return { ...search(old), ahead: old.ahead && search(old.ahead), folk: noFolk() };
+}
+
 export const understudy: Pastime<Understudy> = {
   id: 'understudy', no: 8, name: 'Understudy', v: 3, later: true, last: true, asks: true,
-  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, there: 0, waited: 0 }), 2: (old) => ({ ...(old as Understudy), folk: noFolk() }) },
+  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, there: 0, waited: 0 }), 2: (old) => withKinds(old as Understudy) },
   begin(ctx) {
     ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', 9);
     const s: Understudy = {
@@ -721,7 +727,7 @@ export const understudy: Pastime<Understudy> = {
       ctx.signal('evening');
     }
     asksAbout(s, ctx);
-    return away ? 60 : s.looking || s.writing || (s.ahead && !s.ahead.coming) || (s.folk.sat && s.folk.sat.pages.length < PAGES) ? 1 : 5;
+    return away ? 60 : s.looking || s.writing || (s.ahead && !s.ahead.coming) || (s.folk.sat && s.folk.sat.pages.length < PAGES_OF) ? 1 : 5;
   },
 
   signals: {
@@ -874,7 +880,7 @@ export const understudy: Pastime<Understudy> = {
     },
   },
   memories: {
-    offer: (s) => (s.end < 4 ? [] : [{ kind: 'person', key: 'them', say: 'Whoever lives next door', more: 'They are bored, too. They write a good card.', parting: 'They ask whether you will be next door again.', data: s.wall }]),
+    offer: (s) => (s.end < 4 ? [] : [{ kind: 'person', key: 'them', say: 'Whoever lives next door', more: 'They are bored, too. They write a good card.', parting: 'They ask whether you will be next door again.', data: s.folk.by ? s.folk.desks['']!.wall : s.wall }]),
     take(s, { data }, ctx) {
       s.wall = data as Card[];
       s.wrote = s.wall.map((h) => h.id);

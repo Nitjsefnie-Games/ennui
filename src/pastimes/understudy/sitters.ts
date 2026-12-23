@@ -22,6 +22,8 @@ export interface Sat {
   /** So many of the pages have been turned over, and so many of those have cost something. */
   open: number;
   paid: number;
+  /** For so many beats evenings of theirs have been looked through. */
+  tried: number;
   /** They all go by the player's cards, and that waits for somebody to say it to. */
   done?: true;
   /** When habits were last asked about them, or -1 where something has changed since and they are to be asked again. */
@@ -44,7 +46,7 @@ export const shortOf = ({ who, name }: Pick<Sitter, 'who' | 'name'>): string => 
 export const isPlain = (wall: readonly Card[]): boolean => JSON.stringify(wall) === JSON.stringify(PLAIN);
 export const nameOf = ({ who, name }: Pick<Sitter, 'who' | 'name'>): string => name || STRANGERS[who]!;
 /** What hangs next door while somebody sits there, and what is known of it. */
-export type Desk = Pick<Understudy, 'wall' | 'wrote' | 'known' | 'book'>;
+export type Desk = Pick<Understudy, 'wall' | 'wrote' | 'known' | 'book' | 'hang' | 'writing'>;
 export interface Folk {
   /** Whether any of their pages have turned up yet. */
   begun: boolean;
@@ -105,8 +107,8 @@ function next({ found }: Folk, ctx: Ctx): Pick<Sat, 'who' | 'name'> | undefined 
 }
 const oddOf = (who: string, roll: Roll) => TEMPERS.find((x) => x[who])![who]!(roll);
 export const wallBy = (who: string, roll: Roll): Card[] => oddOf(who, roll).reduce<Card[]>((wall, x) => (typeof x === 'number' ? wall.filter((c) => c.id !== x) : withWay(wall, x.id, x)), [...PLAIN]);
-/** The player's own, one for each nail: what hangs there of theirs, or what anybody would. */
-export const wallByYou = (wall: readonly Card[]): Card[] => PLAIN.map((c) => ({ ...(wall.find((h) => doesOf(h) === doesOf(c) && h.when.key === c.when.key) ?? wall.find((h) => doesOf(h) === doesOf(c)) ?? c), id: c.id, name: '' }));
+/** The player's own, one for each nail: what hangs there of theirs, for the one thing that is done there, or what anybody would. */
+export const wallByYou = (wall: readonly Card[]): Card[] => PLAIN.map((c) => ({ ...(wall.find((h) => doesOf(h) === doesOf(c) && h.when.key === c.when.key) ?? wall.find((h) => doesOf(h) === doesOf(c)) ?? c), id: c.id, name: '', dos: c.dos }));
 
 /** An evening of theirs as it went, or as it would have gone from the same moment on by other cards. */
 export const pageOf = (beside: Beside, e: Evening, { wall }: Pick<Sat, 'wall'>, mine: readonly Card[] = wall): Lived => live(beside, e, wall, mine);
@@ -180,7 +182,7 @@ function readOff(all: readonly Lived[], nail: Card, pick: string): Card | null {
 export const PAGES_OF = 3;
 const AGES = [300, 900, 1500, 2700];
 const lit = (night: Lived) => night.fared.ember!.filter((x) => x > 0).length * STEP;
-/** After so many evenings that will not do, whatever burns does. */
+/** After so many beats in which too few would do something else is tried. */
 const PATIENCE = 60;
 /** Looks at an evening of somebody's: whether it is worth reading. It has to burn for the most part, and show what is odd about one of their cards, each in turn. */
 function leafThrough(beside: Beside, sat: Sat, salt: number, roll: (salt: number, n: number) => number) {
@@ -205,16 +207,15 @@ export function turnUp(s: Understudy, ctx: Ctx, mine: () => Card[]) {
     if (!one) return;
     folk.begun = true;
     const { who } = one;
-    folk.sat = { ...one, wall: who === YOU ? wallByYou(mine()) : wallBy(who, (n) => ctx.roll(1200, n)), mine: [...PLAIN], pages: [], open: 0, paid: 0, asked: ctx.now };
+    folk.sat = { ...one, wall: who === YOU ? wallByYou(mine()) : wallBy(who, (n) => ctx.roll(1200, n)), mine: [...PLAIN], pages: [], open: 0, paid: 0, tried: 0, asked: ctx.now };
   }
   const { sat } = folk;
   if (sat.pages.length === PAGES_OF) return;
   for (let i = 0; i < LEAVES && sat.pages.length < PAGES_OF; i++) leafThrough(ctx.beside!, sat, i * 100, (salt, n) => ctx.roll(1200 + salt, n));
-  sat.paid += 1;
+  sat.tried += 1;
   // A wall that hardly burns is the player's own: then what is odd about it goes, one card after the other.
-  if (sat.paid % PATIENCE === 0) sat.wall = sat.wall.map((c, i) => (i < sat.paid / PATIENCE ? PLAIN.find((x) => x.id === c.id)! : c));
+  if (sat.tried % PATIENCE === 0) sat.wall = sat.wall.map((c, i) => (i < sat.tried / PATIENCE ? PLAIN.find((x) => x.id === c.id)! : c));
   if (sat.pages.length < PAGES_OF) return;
-  sat.paid = 0;
   if (sat.who === YOU) return ctx.tell('glued', 10);
   sat.open = 1;
   sat.asked = -1;
@@ -228,7 +229,7 @@ const MORE = 4;
 export const GLUE = 40;
 export const priceOf = (sat: Sat): number => (sat.open === 0 ? GLUE : PRICE + MORE * sat.paid);
 /** What a hand can spend, and what a habit can. */
-const purse = (ctx: Ctx) => (ctx.habit <= 0 ? ctx.ennui : ctx.ennui - putByElsewhere(ctx));
+const purse = (ctx: Ctx) => (ctx.habit === 0 ? ctx.ennui : ctx.ennui - putByElsewhere(ctx));
 
 function known(s: Understudy, ctx: Ctx) {
   const { folk } = s;
@@ -308,7 +309,7 @@ export const sitterDeeds = (sits: (s: Understudy, ctx: Ctx, who: string) => void
     costs: (s) => (!s.folk.sat ? undefined : s.folk.sat.open === 0 ? `${GLUE} ennui` : s.folk.free > 0 ? undefined : `${priceOf(s.folk.sat)} ennui, unless it goes by your cards`),
     needs: (s) => s.folk.sat?.pages.length === PAGES_OF && s.folk.sat.open < PAGES_OF,
     can: (s, _, ctx) => s.folk.sat?.pages.length === PAGES_OF && s.folk.sat.open < PAGES_OF && !!ctx.beside && ((s.folk.free > 0 && s.folk.sat.open > 0) || purse(ctx) >= priceOf(s.folk.sat)),
-    because: (s) => (s.folk.sat?.pages.length !== PAGES_OF || s.folk.sat.open >= PAGES_OF ? 'there was no page left to turn' : `it takes ${priceOf(s.folk.sat)} ennui to ${s.folk.sat.open === 0 ? 'loosen what is glued' : 'turn a page that may not go by your cards'}, and there was less than that`),
+    because: (s, _, ctx) => (s.folk.sat?.pages.length !== PAGES_OF || s.folk.sat.open >= PAGES_OF ? 'there was no page left to turn' : ctx.ennui >= priceOf(s.folk.sat) ? 'what there was had been put by for something else' : `it takes ${priceOf(s.folk.sat)} ennui to ${s.folk.sat.open === 0 ? 'loosen what is glued' : 'turn a page that may not go by your cards'}, and there was less than that`),
     act(s, _, ctx) {
       const { folk } = s;
       const sat = folk.sat!;

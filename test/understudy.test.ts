@@ -254,6 +254,12 @@ test.each(['new', 'end'])('a life from before the questions at home were dealt o
   expect(at(on(answered(dark))).evenings).toBe(n + 1);
 });
 
+test('a life that was left while the next evening was looked for goes on looking', () => {
+  const { life } = read(readFileSync(new URL('./saves/v11-pastime-8.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
+  expect(at(life)).toMatchObject({ looking: { want: 'thought', kinds: [] }, ahead: { looking: { kinds: [] } }, coming: null });
+  expect(at(on(answered(pass(life, 60)))).evenings).toBe(at(life).evenings + 1);
+});
+
 test('whoever has just come finds the page at rest: for two beats nothing is looked for, and then the evening is there within half a minute', () => {
   const { life } = read(readFileSync(new URL('./saves/v7-pastime-8-new.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
   const there = pass(life, 2);
@@ -468,7 +474,7 @@ describe('whoever has sat there', () => {
   function sat(who: string, roll: number, from = rich): Life {
     const life = structuredClone({ ...from, seed: from.seed + roll * 17 });
     const wall = wallBy(who, (n) => roll % n);
-    at(life).folk.sat = { who, name: '', wall, mine: [...PLAIN], pages: [], open: 0, paid: 0, asked: 0 };
+    at(life).folk.sat = { who, name: '', wall, mine: [...PLAIN], pages: [], open: 0, paid: 0, tried: 0, asked: 0 };
     return ready(life);
   }
   const reads = (life: Life) => game.step(life, { do: 'deed', p: 'understudy', key: 'guess', args: { card: '@parts', way: '@middle' } });
@@ -526,6 +532,33 @@ describe('whoever has sat there', () => {
     expect(at(back)).toMatchObject({ wall: at(life).wall, known: at(life).known });
     // What has fooled them they know the next time.
     expect(at(deed(back, 'ask', { who: 'restless' })).known).toEqual(at(after).known);
+  });
+
+  test('a life that ends while somebody else sits there keeps whoever lives there, with their own wall', () => {
+    const life = madeOut(sat('stubborn', 1)).life;
+    const theirs = deed(life, 'ask', { who: 'stubborn' });
+    expect(at(theirs).wall).not.toEqual(at(life).wall);
+    expect(understudy.memories!.offer(at(theirs))).toEqual(understudy.memories!.offer(at(life)));
+  });
+
+  test('what they have written, or are writing, is there when they have their candle back', () => {
+    const life = structuredClone(madeOut(sat('stubborn', 1)).life);
+    const hang: Card = { ...at(life).wall[0]!, ifs: [] };
+    const away = (more: Partial<Understudy>) => {
+      const l = structuredClone(life);
+      Object.assign(at(l), more);
+      return deed(deed(l, 'ask', { who: 'stubborn' }), 'ask', { who: 'them' });
+    };
+    expect(at(dusk(away({ hang, writing: null }))).fresh).toBe(hang.id);
+    const writing = { id: hang.id, at: 0, best: null, on: at(life).book };
+    expect(at(away({ hang: null, writing })).writing).toEqual(writing);
+  });
+
+  test('a habit that finds the ennui put by is told so', () => {
+    const life = sat('hungry', 1);
+    const ctx = Object.create(game.look({ ...life, ennui: 60 }, 'understudy'), { habit: { value: 1 }, world: { value: (key: string, otherwise: unknown) => (key === 'kept' ? 55 : otherwise) } });
+    const { can, because } = understudy.deeds.turn!;
+    expect([can(at(life), {}, ctx), because!(at(life), {}, ctx)]).toEqual([false, 'what there was had been put by for something else']);
   });
 
   test('the last ones are the player’s own, and have to be loosened', () => {
