@@ -295,10 +295,10 @@ test('what habits did is known for as long as somebody has listened, and what is
   const latest = latestOf(handsIn(game, session, field))!;
   // The page was opened some time after somebody had come back.
   session.listens = session.night()!.to;
-  expect(sayLatest(session, latest)).toMatch(/^The last to do anything, /);
+  expect(sayLatest(session, latest)).toMatch(/^The last of them to do anything, /);
   session.listens = session.night()!.to + 600;
   session.life = { ...session.life, hands: { since: session.listens, all: [] } };
-  expect(sayLatest(session, latest)).toMatch(/^As far as anybody remembers, the last to do anything, /);
+  expect(sayLatest(session, latest)).toMatch(/^As far as anybody remembers, the last of them to do anything, /);
   // One that says something else on its cards now, and had the last word, does not have it any more.
   const id = latest.x.id;
   session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === id ? { ...x, made: session.life.now, dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'hill' } }] } : x)) };
@@ -326,7 +326,7 @@ test('what habits did while somebody looked is known also after the page has bee
   const { by, what, say } = session.life.hands.all.findLast((x) => x.p === 'hamlet' && /^[a-z]+$/.test(x.what))!;
   const all = handsIn(game, session, { p: 'hamlet', what });
   expect(latestOf(all)).toMatchObject({ x: { id: by }, did: { say } });
-  expect(sayLatest(session, latestOf(all))).toMatch(/^The last to do anything, /);
+  expect(sayLatest(session, latestOf(all))).toMatch(/^The last of them to do anything, /);
   expect(ask('nowhere')).toMatch(/^None of them did anything here in the last \d+ minutes?\. What any of them did here before that was not written down\.$/);
 
   // With nobody at it nothing is kept, and so nothing is said to be known of that time, nor of the time before.

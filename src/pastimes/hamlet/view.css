@@ -99,7 +99,7 @@
 [data-pastime='hamlet'] .one.loved::before { content: '♥'; }
 [data-pastime='hamlet'] .one.hated::before { content: '×'; color: #2f4a5c; }
 /* Whoever a hand has put there stands on firm ground, and there is less of it every day. */
-[data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--under) + 3px) / calc(88% * var(--stays)) 4px no-repeat; }
+[data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--under) + 1px) / calc(88% * var(--stays)) 4px no-repeat; }
 /* The small lights they keep themselves. */
 [data-pastime='hamlet'] .night.lanterns .one:not(.small, .gone .one)::after {
   content: ''; position: absolute; left: 50%; bottom: calc(var(--under, 18px) + 16px); width: 7px; height: 7px; border-radius: 50%;
