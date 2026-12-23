@@ -97,11 +97,16 @@ export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose,
 }
 /** Whether there is less with the habit of something that goes wrong. */
 export const eases = (game: Pick<Game, 'pastimes'>, { of, shows, was, now, differs }: Purpose): boolean => differs && now < was && !!shows?.every((key) => game.pastimes.get(of.p)!.tales[key]!.bad);
+/** Whether there had better be more of what a tale tells of (1) or less (-1). */
+export function wayOf(game: Pick<Game, 'pastimes'>, p: string, tale: string): -1 | 0 | 1 {
+  const { tales, fares } = game.pastimes.get(p)!;
+  const [{ bad, better }, dear] = [tales[tale]!, fares?.dear?.find((x) => 'tale' in x && x.tale === tale)];
+  return bad || (dear && 'bad' in dear) || better === 'fewer' ? -1 : dear || better === 'more' ? 1 : 0;
+}
 /** Whether what it is for goes better with the habit (1) or worse (-1): 0 where some nights go the other way, or nobody has said which way is the better one. */
 export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was, now, steady }: Purpose): -1 | 0 | 1 {
-  const { tales, fares } = game.pastimes.get(of.p)!;
   // More of a part is always better: that is what makes it one.
-  const ways = new Set(part !== undefined ? [1] : shows.map((key) => { const dear = fares?.dear?.find((x) => 'tale' in x && x.tale === key); return tales[key]!.bad || (dear && 'bad' in dear) ? -1 : dear ? 1 : 0; }));
+  const ways = new Set(part !== undefined ? [1] : shows.map((key) => wayOf(game, of.p, key)));
   const [way = 0] = ways;
   return !steady || was === now || ways.size > 1 || way === 0 ? 0 : now > was === way > 0 ? 1 : -1;
 }

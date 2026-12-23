@@ -215,7 +215,7 @@ export const cutTales: Readonly<Record<string, TaleSpec>> = {
   'sworn-me': said('It is addressed to you, like all the others. That makes eight. It will be seen to for as long as you are there to do it.', 'It is addressed to you. You had nodded before you knew it. It will be seen to for as long as you are there.'),
   'sworn-absent': { say: [(d) => (d.again ? `It is ${the(d.w as Thing)} that is to see to it. Somebody will have to tell it, once it is back.` : `It is ${the(d.w as Thing)} that is to see to it, and ${the(d.w as Thing)} is not here. They have all looked at the place where it would be. Nobody likes to say anything.`)] },
   'sworn-nobody': said('Nobody is called what stands at the head of it. They have all looked at one another, and then at you. So it is you who sees to it, as with the other seven.', 'Nobody is called what stands at the head of it. It is quiet for a moment, and then you hear yourself say that you will do it.'),
-  'kept-line': { many: 'times that somebody kept the line on the wall', say: [
+  'kept-line': { better: 'more', many: 'times that somebody kept the line on the wall', say: [
     (d) => (d.w === 'me' ? 'You have seen to it. It is on the wall, and you wrote it, and you did it before you had thought of either.' : `It is on the wall, and ${the(d.w as Thing)} has seen to it. It looks round to find out who has noticed.`),
     (d) => (d.w === 'me' ? 'You have seen to that. It says so on the wall.' : `Seen to, by ${the(d.w as Thing)}. It stood up for it.`),
   ] },

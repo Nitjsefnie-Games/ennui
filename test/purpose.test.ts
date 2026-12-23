@@ -91,8 +91,8 @@ test('a difference is one that every night has', () => {
 test('whether what a habit is for goes better with it is known where every night says the same, and somebody has said which way is the better one', () => {
   const of = (key: string, tale: string, was: number, now: number) => helps(game, purposeOf(game, put(key, 'edge'), four(night({ [tale]: was }), night({ [tale]: now })))!);
   expect([of('cough', 'hamlet.spread', 9, 2), of('cough', 'hamlet.spread', 2, 9), of('cough', 'hamlet.spread', 5, 5)]).toEqual([1, -1, 0]);
-  // Births are dear to them, and of days with work left over nobody has said anything.
-  expect([of('few', 'hamlet.born', 71, 79), of('few', 'hamlet.born', 79, 71), of('grown', 'hamlet.undone', 158, 42)]).toEqual([1, -1, 0]);
+  // Births are dear to them, and of days with work left over there had better be fewer, although nothing goes wrong on them.
+  expect([of('few', 'hamlet.born', 71, 79), of('few', 'hamlet.born', 79, 71), of('grown', 'hamlet.undone', 158, 42)]).toEqual([1, -1, 1]);
 });
 
 test('a deed that does one thing says what it is for, and one that chooses among things does not', () => {

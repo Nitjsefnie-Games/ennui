@@ -341,7 +341,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'It has understood you, and sits on the ceiling now, with its back to the light.',
     has('moving', () => 'You wave, the moth goes, and the draught that was on its way goes along with it. Nobody can say which of them took the other.'),
   ] },
-  soot: { many: 'moths that found the way in', say: [
+  soot: { better: 'fewer', many: 'moths that found the way in', say: [
     () => 'The moth has found the way in. The wick is a little longer for it.',
     () => 'It flew straight into the light. It had always said that it would.',
     () => 'There was a small sound, like somebody turning over a page. There is no moth any more.',
@@ -417,7 +417,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'Night, for as long as you can hold up your arm. After that the doors stay shut. Somebody in there is counting the hens.',
     has('windows', () => 'You put out all their windows with one hand. The doors shut by themselves.'),
   ] },
-  hen: { many: 'hens that went with the fox', say: [
+  hen: { better: 'fewer', many: 'hens that went with the fox', say: [
     () => 'The fox has gone, and so has a hen. It has left the door open, for the next time.',
     () => 'There is a hen less on the wall, and a door that nobody has shut. The draught knows that door.',
     from(4, () => 'One more hen. Where they get them from nobody down there can say, and the fox has never asked.'),
