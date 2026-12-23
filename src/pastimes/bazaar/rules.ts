@@ -219,6 +219,8 @@ export interface Bazaar {
 const unspoken = (): Pick<Bazaar, 'voice' | 'hand' | 'by' | 'before'> => ({ voice: newVoice(), hand: -99, by: 0, before: {} });
 /** Beats between two deals that habits make before somebody’s eyes. */
 const SLOW = 2;
+/** Of so many beats before somebody’s eyes one brings what whoever sits there lacks. */
+const LUCKY = 18;
 /** Deals of that kind after which it is said that things can be kept from them. */
 const QUICK = 4;
 /** From so many times on it is told of somebody that one thing has led to another. */
@@ -461,8 +463,10 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
   const base = { id: s.next++, till: s.n + PATIENCE, because: '' as const };
   const early = base.id <= FIRST_COMERS.length ? FIRST_COMERS[base.id - 1] : undefined;
   // Those who sit long enough are in luck in the end: somebody has what they lack, and is glad to be rid of it.
-  const longest = s.sitters.find((x) => x.key in STORY && !x.ready && since(s, `sits-${x.key}`, 7));
-  const luck = longest && s.n % 5 === 0 ? KINDS.filter((k) => covered(s, longest.wants, -1, k) > covered(s, longest.wants)) : [];
+  // Habits that are held up by somebody’s eyes get fewer chains to their end, so now and then what an errand lacks comes up the road by itself.
+  const eased = s.eyes && s.n % LUCKY === 0 && done(s, 'hold');
+  const longest = s.sitters.find((x) => !x.ready && (x.key in STORY ? since(s, `sits-${x.key}`, 7) : eased));
+  const luck = longest && (eased || s.n % 5 === 0) ? KINDS.filter((k) => covered(s, longest.wants, -1, k) > covered(s, longest.wants)) : [];
   const lack = lotOf(s) === 'list' && !early && s.n % 2 === 0 ? s.sitters.find((x) => !complete(s, x)) : undefined;
   if (lack) luck.push(...KINDS.filter((k) => k !== 'mud' && k !== 'goat' && covered(s, lack.wants, -1, k) > covered(s, lack.wants)));
   const heard = early || luck.length > 0 ? undefined : called(s, ctx);

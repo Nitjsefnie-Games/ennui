@@ -560,3 +560,21 @@ test('under a wheelbarrow everybody new brings two things, also whoever has been
     expect(n).toBeGreaterThan(10);
   }
 });
+
+test('what an errand lacks comes up the road by itself where somebody’s eyes hold up the habits, and nowhere else', () => {
+  const came = (change: (s: Bazaar) => void, looked = true) => {
+    let n = 0;
+    for (const seed of [1, 2, 3]) {
+      let life = table(['egg'], (s) => { s.sitters.push({ id: 80, key: 'siege', name: 'Bram', road: 'village', since: s.n, seen: true, wants: ['lock'], till: s.n + 9999, ready: false }); s.past.hold = 0; change(s); });
+      life.seed = seed;
+      for (let i = 0; i < 170; i++) {
+        life = structuredClone(game.step(life, { do: 'pass', to: life.now + 4, here: true, ...(looked && { at: 'bazaar' }) }));
+        n += at(life).guests.filter((g) => g.has === 'lock').length;
+        at(life).guests = [];
+      }
+    }
+    return n;
+  };
+  expect(came(() => {})).toBeGreaterThan(came(() => {}, false) + 10);
+  expect(came((s) => { delete s.past.hold; })).toBe(came((s) => { delete s.past.hold; }, false));
+});
