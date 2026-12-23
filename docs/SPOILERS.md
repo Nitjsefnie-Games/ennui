@@ -424,7 +424,7 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
 
 The wall next door: striped paper with a small candle on it, index cards on brass pins, and paler patches where cards used to hang.
 Every later life ends with it. Somebody lives there who has the candle and the habits of the life before (`ctx.before`), and it goes well. One that
-rests, or asks what no strip shows, does not hang there, and what nobody sees to then is done as anybody would.
+rests, or asks what no strip shows, does not hang there, five are the most, and what nobody sees to then is done as anybody would.
 
 - **The verb** is *slip a card in*. One card on their wall is changed by one *if* or one *when*. They try it on the evenings in their book, three
   at most, and find it if on one of them the candle goes out once more than it did, or stays dark half a minute longer. That is the whole rule, and

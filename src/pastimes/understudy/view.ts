@@ -45,8 +45,9 @@ export const understudyView: View = {
     /** The strip and the moment under the finger, the card that is open, what is asked of it, and what is changed about it. */
     let [page, at, open, tab, way] = ['', 0, 0, '' as Sense | 'when' | '', ''];
     let kept = -1;
-    /** The card that was open last. */
+    /** The card that was open last, and what was chosen on each of them tonight: nobody has to set it twice who has only looked at something else. */
     let last = 0;
+    const chosenBefore = new Map<string, string>();
     let drawn = '';
     const again = () => { drawn = ''; };
     const reset = () => { [page, at, open, tab, way, kept] = ['', 0, 0, '', '', -1]; again(); };
@@ -183,6 +184,8 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
             `${say(c.when)}, `, ...c.ifs.map((q) => h('em', {}, `${say(q)}, `)), c.dos.map((d) => say(d)).join(' and '), ...(tricks.length > 0 ? [h('small', { title: tricks.join('; ') }, ` They know ${tricks.length === 1 ? 'a trick' : `${tricks.length} tricks`}.`)] : []));
         }));
       } else {
+        if (way) chosenBefore.set(`${s.evenings} ${open} ${tab}`, way);
+        const turnTo = (to: Sense | 'when') => { [tab, way] = [to, chosenBefore.get(`${s.evenings} ${open} ${to}`) ?? '']; };
         const own = chosen.ifs.findIndex((c) => c.key === tab);
         const these = ways.filter((w) => (tab === 'when' ? w.card === 0 : own >= 0 ? w.card === own + 1 : w.card === -1 && w.draft.ifs.at(-1)!.key === tab));
         const op = mine && tab !== 'when' && !mine.key.startsWith('-') ? (mine.key.split('.')[1] as keyof typeof PEN) : undefined;
@@ -203,7 +206,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         const newer = nows.ifs.filter((c) => !chosen.ifs.some((x) => JSON.stringify(x) === JSON.stringify(c)));
         wall.replaceChildren(
           h('div', { class: 'pinned open' }, h(nows.when.key === chosen.when.key ? 'span' : 'mark', {}, say(nows.when)), ', ', ...nows.ifs.flatMap((c) => [h(newer.includes(c) ? 'mark' : 'span', {}, say(c)), ', ']), nows.dos.map((d) => say(d)).join(' and ')),
-          h('div', { class: 'askers', role: 'group', 'aria-label': 'What it should ask' }, ...READ.map((k) => button(TABS[k], () => { [tab, way] = [k, '']; }, { 'aria-pressed': String(tab === k) })), button('When', () => { [tab, way] = ['when', '']; }, { 'aria-pressed': String(tab === 'when') })),
+          h('div', { class: 'askers', role: 'group', 'aria-label': 'What it should ask' }, ...READ.map((k) => button(TABS[k], () => turnTo(k), { 'aria-pressed': String(tab === k) })), button('When', () => turnTo('when'), { 'aria-pressed': String(tab === 'when') })),
           h('div', { class: `answers${tab === 'when' ? ' whens' : ''}` }, ...row));
       }
       if (!chosen && s.evenings > 2) wall.append(button('Nothing for tonight', () => { host.deed('leave'); reset(); }, { class: 'none' }));
@@ -311,7 +314,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         return `${c.dos.map((d) => say(d)).join(' and ')} ${k.includes('>') ? `when ${lower(say({ p: 'ember', key })).replace(/^when /, '')}` : o ? `only if ${SENSE[key]} is ${PEN[o]} …` : `whatever ${SENSE[key]}`}`; };
       const tryOf = done && home.cards[done.card]!;
       const their = tryOf && withWay(mine, tryOf.id, waysOf(beside, tonight, mine, mine.find((c) => c.id === tryOf.id)!).find((w) => w.key === tryOf.key)!.draft);
-      wish.textContent = done ? (done.held ? 'You found it.' : 'They got one past you.') : `They will try ${home.kinds.length > 1 ? 'one of these' : 'this'} on you tonight. Which evening would show it up${home.kinds.length > 1 ? ', whichever it is' : ''}?`;
+      wish.textContent = done ? (done.held ? 'You found it.' : 'They got one past you.') : `This is your own wall. They will try ${home.kinds.length > 1 ? 'one of these' : 'this'} on it. Which evening would show it up${home.kinds.length > 1 ? ', whichever it is' : ''}?`;
       const name = (e: Evening) => `${ago(s, e)}${s.saved[e.n] ? ` · saved you ${s.saved[e.n] === 1 ? 'once' : `${s.saved[e.n]} times`}` : ''}`;
       const list: Strip[] = done ? [{ id: 'tried', name: `${done.held ? ago(s, home.from[done.kept]!) : 'Tonight'}, with their card`, e: done.held ? home.from[done.kept]! : tonight, wall: mine, habits: their! }]
         : [{ id: 'tonight', name: 'Tonight', e: tonight, wall: mine }, ...home.from.map((e, i): Strip => ({ id: `${i}`, name: name(e), e, wall: mine })).reverse()];
