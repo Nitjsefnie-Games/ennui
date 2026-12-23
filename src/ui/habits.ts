@@ -17,7 +17,7 @@ import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, spared } from './together.ts';
-import { lostCards, sayIdle } from './why.ts';
+import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { keyOf, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, twoStrips, weighAll, type Book, type Way, type Worth } from './worth.ts';
 
@@ -56,7 +56,7 @@ export function cards(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' 
     const worn = habit.wear?.[at - 1] ? fray({ ifs: habit.ifs, wear: habit.wear }, at - 1) : 0;
     const said = record(habit, at);
     return h('li', { class: `card ${kindOf(habit, at)} worn${worn}${at === mark ? ' marked' : ''}` }, sayCard(game, life, habit, at),
-      lost.includes(at) && h('small', { class: 'lost' }, 'goes on about something that is not here'), said !== '' && h('small', {}, said));
+      lost.includes(at) && h('small', { class: 'lost' }, 'what this is about is not there now'), said !== '' && h('small', {}, said));
   }));
 }
 
@@ -75,7 +75,7 @@ function why(game: Game, life: Life, habit: Habit, reason: (at: number) => strin
     if (call.by !== undefined) return `${capital(sayBy(game, life, habit, call))}.`;
     if (card === 0) return 'It did as it was told.';
     const check = habit.ifs[card - 1];
-    if (!check) return `It tried to ${sayCard(game, life, habit, card)}. ${reason(at) ?? (lostCards(game, life, habit).includes(card) ? 'What it goes on about is not here.' : 'It did no good, and by now it cannot say why.')}`;
+    if (!check) return `It tried to ${sayCard(game, life, habit, card)}. ${reason(at) ?? (lostCards(game, life, habit).includes(card) ? 'What that is about is not there now.' : 'It did no good, and by now it cannot say why.')}`;
     if (saw === undefined) return 'It let that pass.';
     const text = `${sayWord(game, 'senses', check, life) ?? 'something'} was ${saySeen(game, { ...check, v: saw })}. It let that pass.`;
     return capital(text);
@@ -375,7 +375,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         else if (many && !thing && allWeighed(book)) arrange(book);
       },
     },
-    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) && h('small', { class: 'lost' }, 'It goes on about something that is not here.'), line)),
+    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) && h('small', { class: 'lost' }, sayLost(game, life, habit)), line)),
     athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
     more,
     h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
@@ -466,7 +466,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     names.set(x.id, { el, say });
     return el;
   };
-  const wants = (x: Habit) => (astray.includes(x) ? 'It goes on about something that is not here. ' : sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
+  const wants = (x: Habit) => (astray.includes(x) ? `${sayLost(game, life, x)} ` : sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
   /** Puts the few where they are seen at once, and folds up the others by place. Nothing moves while somebody reads one of them. */
   function arrange(now?: Book) {
     const next = theFew(session, now, asks);
@@ -523,8 +523,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     ...visitors,
     ...(many ? [gone, kept?.el, standOut, folds, asleep(game, session, redraw), ...notes, h('p', { class: 'note' }, 'To know what a habit is worth, you go through your last absence again without it. A hundred is a place at its best, from the first moment to the last.')]
       : [asleep(game, session, redraw), gone,
-        !few && astray.length > 0 && h('div', { class: 'row astray' }, h('span', {}, 'On about something that is not here:'), ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, nameIn(game, life, x))),
-          astray.length > HARM && h('span', {}, `and ${astray.length - HARM} more`)),
+        !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
+          astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
         ...notes]),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
     ...(many ? [] : places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map(rowOf)])),

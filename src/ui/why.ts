@@ -134,13 +134,21 @@ export function lost(game: Game, life: Life, card: IfCard | DoCard, habit = 0): 
 export const lostCards = (game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'ifs' | 'dos'>): number[] =>
   [...h.ifs, ...h.dos].flatMap((c, i) => (lost(game, life, c, h.id ?? life.nextHabit) ? [i + 1] : []));
 
+/** That a habit needs something that is not there, where that would be, and what comes of it: for whoever has not seen it for a week. */
+export function sayLost(game: Game, life: Life, h: Pick<HabitDraft, 'id' | 'ifs' | 'dos'>, who = 'It'): string {
+  const at = lostCards(game, life, h);
+  const place = game.pastimes.get([...h.ifs, ...h.dos][at[0]! - 1]?.p ?? '');
+  const idle = at.some((i) => i <= h.ifs.length) || at.length === h.dos.length;
+  return `${who} needs something that is not ${place && place.no > 0 ? `in the ${place.name}` : 'here'} now, ${idle ? 'so it does nothing' : 'and passes over that card'}.`;
+}
+
 /** Why a habit that is being written could do nothing, as far as that is known before anything has called it. */
 export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
   // Doing the same thing twice may be meant.
   if (!possible({ ifs: draft.ifs, dos: [] })) return 'It could never do anything: two of its cards cannot both be so.';
   if (game.pastimes.get(draft.when.p)?.signals[draft.when.key]?.once && draft.dos.some((d) => isLeave(d) && d.args.long !== 'now'))
     return 'This comes once, and then waits. It can be left be for the moment and no longer, or nobody would ask about it again.';
-  if (lostCards(game, life, draft).length > 0) return 'One of its cards goes on about something that is not here.';
+  if (lostCards(game, life, draft).length > 0) return sayLost(game, life, draft);
   if (draft.id !== undefined) return '';
   for (const card of draft.dos) {
     const deed = game.pastimes.get(card.p)!.deeds[card.key]!;

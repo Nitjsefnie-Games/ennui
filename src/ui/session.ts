@@ -12,6 +12,9 @@ const STILL = 600;
 /** Nobody is made to wait for more than this to be worked out. */
 const LONGEST = 60 * 86_400;
 
+/** More often than anything is said. */
+export const KNOWN = 99;
+
 /** What happens without anybody doing anything. */
 const PASSING: readonly Input['do'][] = ['pass', 'leave', 'return'];
 
@@ -196,6 +199,11 @@ export class Session {
   /** The player has been told of this once more. */
   saying(what: string): void {
     this.said = { ...this.said, [what]: (this.said[what] ?? 0) + 1 };
+  }
+
+  /** Whoever has done it by themselves need not be told of it any more. */
+  knows(what: string): void {
+    this.said = { ...this.said, [what]: KNOWN };
   }
 
   /** The last absence, for as long as the life it began with is kept. */
