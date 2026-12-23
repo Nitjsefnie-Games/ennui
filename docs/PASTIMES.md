@@ -32,6 +32,19 @@ smallest complete example.
   four times as long, so what takes a time of its own is counted in beats, or in `ctx.now` where a late beat does no harm.
 - **`ctx.here` is when somebody was last there,** looking or doing. What is new waits for them, and what they come back to
   is something to decide. Whoever watches their habits work counts as there, although no hand moves.
+- **`ctx.looked` says whether its page is the one on the screen,** up to a second behind the hand: ask it in a beat, and not in a `can`. Which one that is comes with the time that passes (`at`, beside `here`), so the
+  same inputs still give the same life; a night that is only looked at has nobody looking at any page. Whoever goes back to a pastime that has folded
+  wants it awake, so while it is looked at it keeps the pace it had when it was open. Two things keep that from paying:
+  - **What it sends does not become more by it:** as many rounds count as if nobody had looked, for good and for ill. Ask
+    `ctx.counts(round)` once at the beginning of each round that comes by itself, with the ticks such a round takes when nobody looks, and
+    leave out what it `send`s when the answer is no: of all the days lived while somebody looks, one in every slow day counts. A round that
+    takes longer than a beat keeps the answer in the state. What somebody has called for, by hand or by habit, does not ask. What is read
+    through `gives` is how things stand, and there is no more of it for being looked at. Habits are called by every round and may act wherever
+    they like, also elsewhere: what they do there is theirs, and not a gift.
+  - **Turning pages hurries nothing.** Name both lengths of a beat in `beats`, and return them from `beat`: half a slow beat that is left
+    becomes half a quick one, and back. Where a beat is as short for whoever is there but looks elsewhere, name the same length twice: after
+    an absence nobody then waits for the end of a long one. This is only about the beat. A pastime that keeps in its state when its next
+    round is due (`until`) brings that nearer itself while it is looked at, and never nearer than a round would follow the last one for whoever stays.
 - **`ctx.written` is when a habit was last written.** One that waits for what is already so hears of it only if the pastime
   signals it once more.
 - **Everything a player can do is a deed,** so everything can be a habit. Only what comes once is

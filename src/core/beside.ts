@@ -26,6 +26,7 @@ interface Core extends Pick<Game, 'pastimes' | 'along' | 'offers' | 'look'> {
   /** Rooms that nobody has to find. */
   always: readonly string[];
   house(life: Life, house: House, habits: readonly Habit[], rules: readonly string[]): Life;
+  turn(life: Life, to: string): void;
 }
 
 /** What has been is of no use for what will be, and is the larger part of a long life. */
@@ -48,7 +49,7 @@ function settledIn(habits: NonNullable<Plan['habits']>, had: readonly Habit[], n
  * takes: what is given back depends on the plan and never on what was asked before. This life may change within a moment, so
  * a night in it is lived each time.
  */
-export function createBeside({ pastimes, always, along, offers, look, house }: Core): (life: Life, id: string) => Beside {
+export function createBeside({ pastimes, always, along, offers, look, house, turn }: Core): (life: Life, id: string) => Beside {
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
@@ -96,11 +97,14 @@ export function createBeside({ pastimes, always, along, offers, look, house }: C
     function fromHere({ habits, twists = [] }: Plan): Life {
       const rules = life.twists.filter((x) => twists.includes(x));
       const mine = habits ? settledIn(habits, life.habits, life.now) : life.habits;
-      return {
+      const night: Life = {
         ...withoutPast(life), deal: others(life.deal), twists: rules,
-        pastimes: Object.fromEntries([...others(life.deal), ...rules, ...always].flatMap((x) => (life.pastimes[x] ? [[x, life.pastimes[x]]] : []))),
+        pastimes: Object.fromEntries([...others(life.deal), ...rules, ...always].flatMap((x) => (life.pastimes[x] ? [[x, { ...life.pastimes[x] }]] : []))),
         habits: mine, nextHabit: after(mine, life.nextHabit),
       };
+      // Whatever page the player is looking at, nobody looks at a night that never was.
+      turn(night, '');
+      return night;
     }
 
     /** The night of a plan as far as it is at hand, or not begun yet. */

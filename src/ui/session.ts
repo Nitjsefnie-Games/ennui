@@ -30,6 +30,8 @@ export class Session {
   /** Whether that was a long one that made no ennui, for as long as nobody has been told that it does not. */
   unbored = false;
   #told = false;
+  /** The page that is on the screen. */
+  page = '';
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
   held = false;
   /** An unreadable save is kept aside, never overwritten in silence. */
@@ -147,7 +149,7 @@ export class Session {
       this.left = this.life;
       this.away = passed;
     }
-    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, still });
+    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;
     if (passed < ABSENCE) return;
     // The absence is a story of its own, and what happens from here on another.

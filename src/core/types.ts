@@ -123,6 +123,12 @@ export interface Pastime<S = unknown> {
   begin(ctx: Ctx): S;
   /** Lives through one beat. Returns how many ticks until the next one, at least 1. */
   beat(s: S, ctx: Ctx): number;
+  /**
+   * The ticks of a beat once it has folded, with somebody there: while they look at its page, and while they look at another. What is left of
+   * a beat when the page is turned is then as large a part of the other one, so that turning pages hurries nothing. Without it the beat is
+   * finished as it was begun.
+   */
+  beats?: { looked: Tick; folded: Tick };
   signals: Readonly<Record<string, SignalSpec<S>>>;
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
@@ -294,6 +300,8 @@ export interface Ctx {
   readonly written: Tick;
   /** True once the pastime has become a working part of the next one. */
   readonly folded: boolean;
+  /** Whether somebody is looking at its page, by the last time that passed: up to a second behind the hand, so it is for a beat and not for a `can`. */
+  readonly looked: boolean;
   /** How many lives before this one have finished this pastime. What is known by heart can be shorter, or begin further on. */
   readonly again: number;
   /** The habits of the life before, as they were when it ended. None in a first life. */
@@ -321,6 +329,12 @@ export interface Ctx {
   world<T>(key: string, otherwise: T): T;
   /** Hands an amount to whichever open pastimes take it. True when one did. */
   send(key: string, n: number): boolean;
+  /**
+   * Said once at the beginning of a round that comes by itself (a day, a raid), of which there is one in so many ticks once it has folded
+   * and nobody looks. Whether what this round sends is to be sent: of those that only come because somebody looks, it is not. Asked again it
+   * is another round, so one that takes longer than a beat keeps the answer.
+   */
+  counts(round: Tick): boolean;
   /** The crack has been followed: this pastime folds and the next one opens. */
   crack(): void;
 }
@@ -450,9 +464,14 @@ export interface Life {
   now: Tick;
   /** When somebody was last there. */
   here: Tick;
+  /** The page that somebody is looking at, or '' when nobody is there. */
+  at: string;
   deal: string[];
-  /** `left` is a pastime known from another life that the player has gone on from: it stays as open as it was. */
-  pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown; left?: true }>;
+  /**
+   * `left` is a pastime known from another life that the player has gone on from: it stays as open as it was. `round` is the last one it
+   * has asked about since it folded, and whether anybody has looked since then.
+   */
+  pastimes: Record<string, { v: number; opened: Tick; folded: boolean; next: Tick; s: unknown; left?: true; round?: { at: Tick; looked: boolean } }>;
   habits: Habit[];
   nextHabit: number;
   /** What is left be until somebody is back. */
@@ -473,8 +492,8 @@ export interface Life {
 }
 
 export type Input =
-  /** `here` says that somebody was there to see it, and `still` for how many seconds they have touched nothing. */
-  | { do: 'pass'; to: Tick; here?: boolean; still?: Tick }
+  /** `here` says that somebody was there to see it, `at` which page they were looking at, and `still` for how many seconds they have touched nothing. */
+  | { do: 'pass'; to: Tick; here?: boolean; at?: string; still?: Tick }
   | { do: 'deed'; p: string; key: string; args?: Args }
   | { do: 'form'; p: string; key: string }
   | { do: 'write'; habit: Habit | HabitDraft }
