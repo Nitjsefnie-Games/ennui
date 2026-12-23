@@ -656,7 +656,8 @@ function after(s: Skirmish, ctx: Ctx) {
   }
   // They came for a candle, and a candle is what they put out.
   if (!s.idle) ctx.send('blow', 1);
-  else if (ctx.first('rule', 'lit-again')) ctx.tell('lit-again', 9);
+  // Each time it is said that the candle is out, and it is not.
+  else if (ctx.world('light', 0) > 0) ctx.tell('lit-again', 9);
   ctx.first('sense', 'last');
   if (s.raids > 2) ctx.first('sense', 'how');
   ctx.signal('lost', clan.banner);
@@ -1262,7 +1263,6 @@ export const skirmish: Pastime<Skirmish> = {
         s.rush = s.clans.filter((c) => c.banner !== 'light').map((c) => c.banner);
         s.asked = s.rush.length;
         s.kept = 0;
-        idles(s, false);
         arrive(s, ctx);
         return true;
       },

@@ -315,7 +315,7 @@ const forbidden = (s: Cipher, c: Clause) => s.nails.find((n) => {
 const ofTheYard = (ctx: Ctx, by: By) => by !== 'you' && (by !== 'habit' || /^\d+$/.test(ctx.subject) || isBody(ctx.subject as Word));
 
 /** One thing happens, whoever wanted it, unless there is an order against it. Orders that wait for it follow. */
-function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0): Out {
+function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheYard(ctx, by)): Out {
   const out = (r: Out['r']): Out => ({ ...c, r });
   const law = forbidden(s, c);
   if (law) {
@@ -347,12 +347,13 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0): Out {
   notice(s, ctx, was, by);
   // What happens by itself gives words as well.
   if (by === 'world' && here(ctx)) seen(s, c.w, c.d, c.o);
-  if (ctx.folded && c.w === 'fire' && !(s.idle && ofTheYard(ctx, by))) {
+  if (ctx.folded && c.w === 'fire' && !(s.idle && yard)) {
     // It was the same light all along.
     if (c.d === 'sleep' || c.d === 'go') ctx.send('blow', 1);
     if (c.d === 'grow' || c.d === 'eat') ctx.send('tallow', 200);
   }
-  if (s.nails.length > 0) follow(s, ctx, c, depth);
+  // An order that follows is as much somebody’s doing as what it follows.
+  if (s.nails.length > 0) follow(s, ctx, c, depth, yard);
   return out('did');
 }
 /** Nobody said who, so everybody does it to `o`. False when it is not there. */
@@ -369,7 +370,7 @@ function together(s: Cipher, d: Doing | '', o: Thing): boolean {
 function wakeAll(y: Yard) {
   for (const w of YARD) if (y[w].n > 0) y[w].awake = true;
 }
-function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number) {
+function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number, yard: boolean) {
   for (const n of [...s.nails]) {
     const { when, all } = n.says;
     if (!when || when.d !== c.d || (when.w !== '' && when.w !== c.w) || (when.o !== '' && when.o !== c.o)) continue;
@@ -380,7 +381,7 @@ function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number) {
     }
     for (const x of all) {
       if (x.not) nail(s, ctx, signsOf(s, [x]), 'law');
-      else happen(s, ctx, x, 'order', depth + 1);
+      else happen(s, ctx, x, 'order', depth + 1, yard);
     }
     if (s.nails.includes(n)) wear(s, ctx, n);
   }
@@ -925,7 +926,7 @@ function afterThat(s: Cipher): string {
 }
 const readable = (s: Cipher) => s.bed !== null && lit(s.yard);
 /** Why nothing can be done with the stone, or `otherwise`. */
-const unread = (s: Cipher, ctx: Ctx, otherwise: string): string => (!s.bed ? 'no stone lay there' : kept(s, ctx) ? 'there was something new on the stone, and it was kept for you' : !lit(s.yard) ? 'it was too dark to read' : otherwise);
+const unread = (s: Cipher, ctx: Ctx, otherwise: string): string => (!s.bed ? 'no stone lay there' : kept(s, ctx) ? (s.bed.yours ? 'that stone had been cut for you' : 'there was something new on the stone, and it was kept for you') : !lit(s.yard) ? 'it was too dark to read' : otherwise);
 const stateOf = (s: Cipher, w: Body) => {
   const it = s.yard[w];
   return it.n === 0 ? 'gone' : !it.awake ? 'asleep' : it.big === 2 ? 'large' : it.big === 0 ? 'small' : 'awake';
