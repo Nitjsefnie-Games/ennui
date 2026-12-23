@@ -335,7 +335,7 @@ const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Ba
   [/least of all the one whom it was for/, came('funeral')],
   [/the rest of the list/, came('wedding')],
   [/still a king whom nobody can tell/, came('king')],
-  [/^All that they had come for|has given up\. All/, (s, d, before) => seat(s, before, d.who)!.wants.length >= 3],
+  [/has given up\. All/, (s, d, before) => seat(s, before, d.who)!.wants.length >= 3],
   [/They had seen .* go to/, (s, d, before) => GOODS[(seat(s, before, d.who)!.lost ?? { kind: 'mud' }).kind].say === d.went],
   [/They will think that you knew/, (s, _, before) => lay(s, before, 'flowers')],
   [/the ground is white/, (s, _, before) => !lay(s, before, 'flowers')],
