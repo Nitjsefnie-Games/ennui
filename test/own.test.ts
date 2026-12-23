@@ -278,5 +278,7 @@ test('the next one asks sooner once a habit has pressed the last button, and liv
 
 test('a button with nothing written on it says what it is', () => {
   expect(sayKey('one', { name: '' })).toBe('your button, still blank');
+  // A habit waits for it already, and so it is not blank.
+  expect(sayKey('one', { name: '' }, true)).toBe('your button, with nothing written on it');
   expect(sayKey('two', { name: 'Tea' })).toBe('Tea');
 });
