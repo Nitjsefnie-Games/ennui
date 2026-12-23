@@ -3,11 +3,13 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Habit, Life, Pastime } from '../src/core/types.ts';
+import { GOODS } from '../src/pastimes/bazaar/goods.ts';
 import { PLACES, sayCarved, sayFloor } from '../src/pastimes/cipher/below.ts';
 import { alike, inFewWords } from '../src/pastimes/cipher/carved.ts';
 import { hint } from '../src/pastimes/cipher/hint.ts';
 import { cipher, reading, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { clause, makeTongue, parse, wordOf, wordsOf, WORDS, type Clause, type Tongue } from '../src/pastimes/cipher/tongue.ts';
+import { PLACE_SAY } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -192,7 +194,8 @@ test('every habit there can be says on a wall what it is meant to say, whatever 
   const tongues = (['wdo', 'wod', 'dwo', 'dow', 'owd', 'odw'] as const).flatMap((order) => (['before', 'after'] as const).map((not): Tongue => ({ ...makeTongue((salt, n) => salt % n), order, not })));
   const whens = [...whole.pastimes.values()].flatMap((p) => Object.keys(p.signals).map((key) => ({ p: p.id, key })));
   const thens = [...whole.pastimes.values()].flatMap((p) => Object.keys(p.deeds).map((key) => ({ p: p.id, key, args: {} })));
-  const all = [...whens.map((when) => ({ when, dos: [thens[0]!] })), ...thens.map((d) => ({ when: whens[0]!, dos: [d] })), { when: { p: 'cipher', key: 'gone' }, dos: [{ p: 'cipher', key: 'speak', args: { who: '@it', does: '!eat', whom: 'moon' } }] }];
+  const all = [...whens.map((when) => ({ when, dos: [thens[0]!] })), ...thens.map((d) => ({ when: whens[0]!, dos: [d] })), ...[...Object.keys(PLACE_SAY), '@wish'].map((to) => ({ when: whens[0]!, dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to } }] })), ...[...Object.keys(GOODS), '@two'].map((give) => ({ when: whens[0]!, dos: [{ p: 'bazaar', key: 'swap', args: { give, who: '@it' } }] })),
+    { when: { p: 'cipher', key: 'gone' }, dos: [{ p: 'cipher', key: 'speak', args: { who: '@it', does: '!eat', whom: 'moon' } }] }];
   for (const h of all) {
     const { when, then } = inFewWords(h);
     for (const t of tongues) {
@@ -201,6 +204,12 @@ test('every habit there can be says on a wall what it is meant to say, whatever 
       expect(parse(row, t), `${JSON.stringify(h)} ${t.order} ${t.not}`).toEqual({ when, ...(then.w === 'me' ? {} : { to: 'me' }), all: [then], stray: [] });
     }
   }
+});
+
+test('habits that do different things are cut differently, where they choose among places or things', () => {
+  const cut = (p: string, key: string, all: readonly Args[]) => new Set(all.map((args) => sayCarved(inFewWords({ when: { p: 'hamlet', key: 'grown' }, dos: [{ p, key, args }] }))));
+  expect(cut('hamlet', 'put', Object.keys(PLACE_SAY).map((to) => ({ who: '@it', to }))).size).toBe(Object.keys(PLACE_SAY).length);
+  expect(cut('bazaar', 'swap', Object.keys(GOODS).map((give) => ({ give, who: '@any' }))).size).toBe(Object.keys(GOODS).length);
 });
 
 test('whoever carves cuts what is asked for down through the floor: a row as it is, and stones about somebody, or none', () => {

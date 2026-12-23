@@ -1322,7 +1322,7 @@ export const cipher: Pastime<Cipher> = {
     },
     ask: {
       say: 'say down through the floor: {who}, {does}, {whom}', answers: 'cutout', chore: 'asking for the same stones',
-      slots: SAID, called: (args) => `Down through the floor: ${sayingOf(args).replace(/^./, (x) => x.toLowerCase())}`,
+      slots: SAID, called: ({ who = '', does = 'name', whom = 'none' }) => (does === 'name' && (who === '@it' || isBody(who)) ? `Ask for stones about ${who === '@it' ? 'it' : the(who)}` : sayingOf({ who: who === '@it' ? 'it' : who, does, whom }).replace(/^Say/, 'Ask for')),
       fits: heardAs,
       needs: (s) => s.below.been > 0,
       can: (s, args, ctx) => s.below.been > 0 && !s.below.down && !isWornOut(s, ctx.now) && (rowOf(s, args, ctx)?.length ?? 0) > 0,

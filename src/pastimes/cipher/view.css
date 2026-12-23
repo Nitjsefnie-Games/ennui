@@ -187,9 +187,11 @@
 [data-pastime='cipher'] .slab .scrap b { display: block; font-weight: 600; line-height: 1.25; }
 [data-pastime='cipher'] .slab .scrap small { color: var(--pen); }
 [data-pastime='cipher'] .slab .scrap[aria-disabled='true'] { background: none; border-style: dashed; color: var(--dim); }
-[data-pastime='cipher'] .slab .scraps summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+[data-pastime='cipher'] .slab .scraps summary { text-decoration: none; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 [data-pastime='cipher'] .slab .scraps summary::before { content: '▸'; width: 1.2em; }
 [data-pastime='cipher'] .slab .scraps [open] > summary::before { content: '▾'; }
+[data-pastime='cipher'] .slab .scraps details details { padding-left: 10px; border-left: 2px solid var(--edge); }
+[data-pastime='cipher'] .slab .scraps details details > summary { font-size: 0.92rem; font-style: italic; line-height: 1.25; }
 [data-pastime='cipher'] .slab .foot { position: sticky; bottom: 0; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--rock); border-top: 1px solid var(--edge); border-bottom: 0; }
 [data-pastime='cipher'] .slab .foot .main { flex: 1; min-height: 46px; }
 [data-pastime='cipher'] .slab .ways { flex: none; display: grid; gap: 4px; padding: 3px 0; }

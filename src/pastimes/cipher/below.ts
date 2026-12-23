@@ -147,7 +147,7 @@ export function complaint(habits: readonly Habit[]): string {
   if (habits.length <= PLACES) return 'They have all of your habits down there, on cards.';
   const { top, same } = pileOf(habits);
   const newest = top.find((x) => x.why === 'newest')?.h;
-  return `They have all of your habits down there, on cards: ${habits.length} of them, for seven places.${same ? ` ${cap(number(same.ids.length))} are the same but for one word.` : ''}${newest ? ` They get them faster than anybody can carve, they say, and “${newest.name}” came when there was no room for the one before it.` : ''}`;
+  return `They have all of your habits, ${habits.length} of them, for seven places.${same ? ` ${cap(number(same.ids.length))} are the same but for one word.` : ''}${newest ? ` Nobody can carve as fast as that, they say: “${newest.name}” came while they were at the one before it.` : ''}`;
 }
 
 /** Somebody is there. What nobody is looking for any more is heard once, and whoever goes away is no longer down there. */
@@ -239,7 +239,7 @@ export const belowDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
       const again = below.lines.some((x) => sameWords(x, line));
       below.lines.push(line);
       ctx.first('rule', 'carved');
-      speak(s, ctx, below.lines.length === PLACES ? 'carved-full' : again ? 'carved-same' : 'carved', 9, { name: h.name, line: sayCarved(line).replace(/\.$/, '') }, undefined, () => yes({ why, n, first: below.lines.length === 1 }));
+      speak(s, ctx, below.lines.length === PLACES ? 'carved-full' : again ? 'carved-same' : 'carved', 12, { name: h.name, line: sayCarved(line).replace(/\.$/, '') }, undefined, () => yes({ why, n, first: below.lines.length === 1 }));
       return true;
     },
   },
