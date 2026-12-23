@@ -485,3 +485,17 @@ test('what a habit got wrong by a rule of the life is told like any other fault'
   }
   expect(heard).toContain('thanks.hollow');
 });
+
+test('a pastime that remembers what it has said chooses the words, and what was heard only just now is counted and not said', () => {
+  const ways = [() => 'A hen.', () => 'Another hen.', () => 'The hen.'];
+  const yard = (quiet: boolean) => createGame([{ ...road, beat: (s, ctx) => { s.n += 1; ctx.tell('hen', 5, {}, undefined, { way: 2, ...(quiet && { quiet: true as const }) }); return 60; }, tales: { ...road.tales, hen: { bad: true, many: 'hens', say: ways } } } as Pastime<{ n: number }> as unknown as Pastime], [], [rooms.at(-1)!]);
+  for (const quiet of [false, true]) {
+    const by = yard(quiet);
+    const l = by.step(by.begin(1), { do: 'pass', to: 1800, here: true });
+    // It is worth as much the thirtieth time as the first: whether anybody has heard it too often is the pastime's to say.
+    for (const t of l.lately) expect([t.w, howNow(by.pastimes, l, t).say, sayTale(t, by.pastimes)]).toEqual([5, !quiet, 'The hen.']);
+    const night = nights(1, by);
+    const { lines, rest } = tellBy(by.pastimes, night, night.past.at(-1)!, [plain()]);
+    expect([...lines, ...rest].filter((x) => x.t.kind === 'hen').map((x) => [x.t.way, x.t.quiet])).toEqual([[2, quiet || undefined]]);
+  }
+});

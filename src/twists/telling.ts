@@ -168,15 +168,16 @@ function keyOf(tale: Readonly<Tale>): string {
   return (of[tale.h] ??= `${name} ${tale.h}`);
 }
 
-/** What its key does not say of a tale: when, what it was worth, the card, and what it is about, if that is anything. */
-function pack({ at, w, card, d }: Readonly<Tale>): string {
-  for (const _ in d) return `${at} ${w} ${card} ${JSON.stringify(d)}`;
-  return `${at} ${w} ${card}`;
+/** What its key does not say of a tale: when, what it was worth, the card, in which words where the pastime has said that, and what it is about, if that is anything. */
+function pack({ at, w, card, way, quiet, d }: Readonly<Tale>): string {
+  const how = way === undefined ? '' : `${quiet ? '~' : ':'}${way}`;
+  for (const _ in d) return `${at} ${w} ${card}${how} ${JSON.stringify(d)}`;
+  return `${at} ${w} ${card}${how}`;
 }
 function unpack(key: string, text: string): Tale {
   const [, p, kind, h] = /^([^.]+)\.(\S+) (-?\d+)$/.exec(key)!;
-  const [, at, w, card, d] = /^(\d+) (-?\d+) (\d+) ?(.*)$/s.exec(text)!;
-  return { at: Number(at), p: p!, kind: kind!, d: d ? (JSON.parse(d) as Tale['d']) : {}, w: Number(w), h: Number(h), card: Number(card) };
+  const [, at, w, card, how, way, d] = /^(\d+) (-?\d+) (\d+)(?:([:~])(\d+))? ?(.*)$/s.exec(text)!;
+  return { at: Number(at), p: p!, kind: kind!, d: d ? (JSON.parse(d) as Tale['d']) : {}, ...(how && { way: Number(way) }), ...(how === '~' && { quiet: true as const }), w: Number(w), h: Number(h), card: Number(card) };
 }
 
 function enter(book: Book, tale: Readonly<Tale>) {
@@ -320,7 +321,7 @@ function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
     const bad = pastimes.get(of[0]!.t.p)!.tales[of[0]!.t.kind]?.bad === true;
     // The one that would have been told stands for its kind, unless it has been told already. Of what went wrong, one with a habit behind it.
     const ways = [...best, ...of.map((r) => r.t)].filter((t) => nameOf(t) === name).sort((x, y) => (bad ? Number(y.h > 0) - Number(x.h > 0) : 0));
-    const fresh = ways.find((t) => !said.has(gist(t, pastimes)));
+    const fresh = ways.find((t) => !t.quiet && !said.has(gist(t, pastimes)));
     return { t: fresh ?? ways[0]!, again: !fresh, n, worth: Math.max(...of.map((r) => r.t.w)), mine: bad && ways[0]!.h > 0, more: isMore(n, (last.counts[name] ?? 0) * pace) };
   }).filter((x) => sayTale(x.t, pastimes) !== '' && (!x.again || (x.mine && x.n > 1)));
   const by = (x: (typeof all)[number], y: (typeof all)[number]) => Number(y.mine) - Number(x.mine) || y.worth - x.worth || y.t.at - x.t.at;
@@ -477,6 +478,7 @@ export function sayLine(pastimes: ReadonlyMap<string, Pastime>, { t, n, short, w
 export function howNow(pastimes: ReadonlyMap<string, Pastime>, life: Life, t: Tale): How {
   const s = tellingOf(life);
   const { no, tales } = pastimes.get(t.p)!;
+  if (t.quiet) return { say: false };
   // What rewrites the rules says so in any case.
   if (!s || no < 0 || isPlain(s.tellers)) return { say: t.w >= ALOUD };
   return howOf(s.tellers, { life, story: life.story, t, bad: !!tales[t.kind]?.bad, n: life.story.counts[nameOf(t)] ?? 1, was: undefined, w: t.w, there: true });

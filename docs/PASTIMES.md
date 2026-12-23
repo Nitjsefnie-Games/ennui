@@ -261,6 +261,8 @@ explains a rule, never congratulates. No exclamation marks, no jokes about games
 One or two sentences. If a line would work in another game, cut it. Kinds told often need several tellings:
 they are used one after the other, and once each of them has been heard twice in one sitting, what is worth less than 12 is only counted. A kind with
 a single telling, or without a `many` to be counted by, goes on being told, less and less.
+A pastime that is watched for hours can remember by itself what it has said, and hands `tell` with each tale `how` it is told: `way` is the telling, which it has chosen for being true and long
+unheard, and `quiet` says that each of them has been heard only just now. Such a tale is counted and never said aloud. Of the others each is said, however often its like has happened.
 The pastime on screen is heard first. Another one is heard when its line is grave (12 or more), or when it has been quiet for a while.
 
 ## The boredom test
