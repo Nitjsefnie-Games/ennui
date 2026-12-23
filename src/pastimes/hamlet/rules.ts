@@ -1042,6 +1042,9 @@ function catches(s: Hamlet, ctx: Ctx, p: Person) {
   ctx.signal('cough', `p${p.id}`);
 }
 
+function healthy(s: Hamlet, at: Place): Person | undefined {
+  return s.people.find((q) => q.at === at && q.trait !== 'goat' && s.day - q.had > 20);
+}
 function cough(s: Hamlet, ctx: Ctx) {
   if (s.day >= s.cough) {
     s.cough = s.day + 36 + ctx.roll(90, 20);
@@ -1055,7 +1058,7 @@ function cough(s: Hamlet, ctx: Ctx) {
   let spread = 0;
   for (const p of s.people) {
     if (p.ill <= s.day || p.had === s.day || p.at === '') continue;
-    const near = s.people.find((q) => q.at === p.at && q.trait !== 'goat' && s.day - q.had > 20);
+    const near = healthy(s, p.at);
     if (!near || ctx.roll(92 + p.id % 7, 5) > 2) continue;
     catches(s, ctx, near);
     spread += 1;
@@ -1598,7 +1601,11 @@ function fading(s: Hamlet): { who: Person; craft: Craft } | undefined {
   for (const f of FINDINGS) {
     let last: Person | undefined;
     let knowers = 0;
-    for (const p of s.people) if (p.knows & f.bit) [last, knowers] = [p, knowers + 1];
+    for (const p of s.people) {
+      if ((p.knows & f.bit) === 0) continue;
+      last = p;
+      knowers += 1;
+    }
     if (knowers === 1 && last && last.at !== 'edge' && last.till - s.day <= 14) return { who: last, craft: f.craft };
   }
   return undefined;
