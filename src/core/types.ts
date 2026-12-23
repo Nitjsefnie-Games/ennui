@@ -209,6 +209,8 @@ export interface House {
   deal: readonly string[];
   /** For how long the habits of the plan have looked after it before the night begins. Without it the night is its first. */
   age?: Tick;
+  /** Who has looked after it for so long, where it was not the habits of the plan: they begin with the night. */
+  until?: readonly HabitDraft[];
 }
 
 /** A night that never was, in plain JSON: whoever keeps this can live it again. */
@@ -230,8 +232,8 @@ export interface Lived extends Night {
   /** For each sense of the pastimes in it, as `pastime.sense`, what it was at each look. The lists all end at the last look: one of a pastime
    * that opened on the way is shorter. Only of a night lived `closely`. */
   seen?: Record<string, Value[]>;
-  /** Everything that was signalled, answered or not. Only of a night lived `closely`. */
-  heard?: (WhenCard & { at: Tick })[];
+  /** Everything that was signalled, answered or not, and what the senses of its pastime were just then. Only of a night lived `closely`. */
+  heard?: (WhenCard & { at: Tick; saw: Readonly<Record<string, Value>> })[];
 }
 
 /**

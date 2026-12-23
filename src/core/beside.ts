@@ -3,7 +3,7 @@ import { newStory } from './chronicle.ts';
 import type { Game } from './game.ts';
 import { fresh } from './habits.ts';
 import { sayDo, sayIf, sayWhen } from './say.ts';
-import type { Beside, DoCard, Habit, HabitDraft, House, IfCard, Life, Lived, Plan, Tick, WhenCard } from './types.ts';
+import type { Beside, Ctx, DoCard, Habit, HabitDraft, House, IfCard, Life, Lived, Plan, Tick, WhenCard } from './types.ts';
 import { variants } from './vary.ts';
 
 /** How many nights are at hand, over or not. Whoever looks for a better card holds one after the other against the same two. */
@@ -53,7 +53,7 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
   /** By what was known when the life began, which all copies of a life share. */
   const remembered = new WeakMap<Life['known'], Map<string, Stay>>();
 
-  function* stay(it: Stay, begin: () => Life, { house: place, seconds, doings = [], closely }: Plan): Generator<Tick, void> {
+  function* stay(it: Stay, begin: () => Life, { house: place, seconds, doings = [], closely }: Plan, theirs?: Habit[]): Generator<Tick, void> {
     let left: Readonly<Life> = begin();
     const from = left.now;
     const age = place?.age ?? 0;
@@ -64,17 +64,20 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
         yield life.now - from;
       }
     }
-    const { now, habits } = left;
+    const { now } = left;
+    const habits = place?.until ? theirs! : left.habits;
     const kept: Required<Pick<Lived, 'seen' | 'heard'>> = { seen: {}, heard: [] };
     const watched: Core['along'] = function* (life, stops, witness, asked) {
-      const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string) => { kept.heard.push({ at, p, key }); } };
+      const close = closely && witness && { ...witness, signal: (at: Tick, p: string, key: string, s: unknown, ctx: Ctx) => {
+        kept.heard.push({ at, p, key, saw: Object.fromEntries(Object.entries(pastimes.get(p)!.senses).map(([k, sense]) => [k, sense.read(s, ctx)])) });
+      } };
       for (it.life of along(life, stops, close || witness, asked)) {
         if (closely) see(it.life, kept.seen);
         yield it.life;
       }
     };
     // Somebody was there until now, or a house that is old would be taken for one that nobody has been in for days.
-    const evening = { ...left, story: newStory(now), here: Math.max(left.here, age > 0 ? now : 0) };
+    const evening = { ...left, habits, story: newStory(now), here: Math.max(left.here, age > 0 ? now : 0) };
     for (const night of again({ pastimes, along: watched }, evening, habits, now + seconds, undefined, doings)) {
       it.night = closely ? Object.assign(night, kept) : night;
       yield it.life!.now - from;
@@ -109,9 +112,9 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
 
     /** The night of a plan as far as it is at hand, or not begun yet. */
     function found(plan: Plan): Stay {
-      const begun = (begin: () => Life) => {
+      const begun = (begin: () => Life, theirs?: Habit[]) => {
         const it = { lived: 0 } as Stay;
-        it.going = stay(it, begin, plan);
+        it.going = stay(it, begin, plan, theirs);
         return it;
       };
       const { house: place, habits = [], ...rest } = plan;
@@ -119,7 +122,7 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
       const mine = settledIn(habits, [], 0);
       const stays = remembered.get(life.known) ?? remembered.set(life.known, new Map()).get(life.known)!;
       const key = JSON.stringify([place, rest, mine.map((h) => [h.id, h.name, h.when, h.ifs, h.dos]), finished, id]);
-      const it = stays.get(key) ?? begun(() => ({ ...house(life, { ...place, deal: others(place.deal) }, mine, plan.twists ?? []), nextHabit: after(mine) }));
+      const it = stays.get(key) ?? begun(() => ({ ...house(life, { ...place, deal: others(place.deal) }, place.until ? settledIn(place.until, [], 0) : mine, plan.twists ?? []), nextHabit: after(mine) }), mine);
       // Whoever was asked for last goes last.
       stays.delete(key);
       stays.set(key, it);
