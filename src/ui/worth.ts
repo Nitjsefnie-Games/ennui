@@ -6,6 +6,7 @@ import type { Habit, Life } from '../core/types.ts';
 import { before } from '../twists/telling.ts';
 import { BUDGET, foreseen, goingBy, nightsOf, points, saidOf, sayChanges, sayChangesShort, sayFared, sayMorning, strips, whole, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
+import { keptApart } from './kept.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
 import { Reasons } from './why.ts';
@@ -37,6 +38,8 @@ export interface Deed {
   /** The habit it was done to: as it is, or as it was where it is not in force any more. */
   h: Habit;
   worth: Worth;
+  /** The same of the night that was kept, where one was. */
+  kept?: Worth | undefined;
   /** What the absence before had promised of it. */
   said?: Said | undefined;
 }
@@ -77,8 +80,10 @@ export interface Book {
   joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes'> };
   /** What the player had changed, whatever mattered most first, once it is known of all of it, and what all of that came to together. */
   tried?: { all: Worth; each: readonly Deed[] };
-  /** What all of it came to, where there is more than one, which is known before that. */
-  together?: Worth;
+  /** What all of it came to, which is known before that, and to what in the night that was `kept`, where one was. */
+  together?: { now: Worth; kept?: Worth | undefined };
+  /** Of the one that cost the most, what the night that was `kept` is without it. */
+  cost?: { id: number; life: Life; worth: Worth };
   todo: Habit[];
   /** Other ways that somebody has asked about. They come before `todo`. */
   wanted: Way[];
@@ -127,6 +132,18 @@ export const anewOf = (session: Session, book: Book, x: Habit): { worth: Worth; 
 };
 /** Whether there is anything that it could be held against. */
 export const isAnew = (session: Session, x: Habit): boolean => !!around(session, x);
+
+/** The habit that cost the most, of those that can still be changed and that the player has not just changed: one that did harm on both nights before one of which only one night is known, and none that did good the night before. */
+export function costliest(book: Pick<Book, 'worth' | 'tried'>, habits: readonly Habit[]): { x: Habit; w: Worth } | undefined {
+  const all = habits.flatMap((x) => { const w = book.worth.get(x.id); return w && w.better > 0 && w.p && w.then !== -1 && !book.tried?.each.some((d) => d.id === x.id) ? [{ x, w }] : []; }).sort((a, b) => b.w.by - a.w.by);
+  return all.find(({ w }) => w.then === 1) ?? all[0];
+}
+/** The same for the last absence, with what is known of it in the night that was kept. `ready` says that no more will be known. */
+export function costOf(session: Session, book: Book): { x: Habit; w: Worth; kept?: Worth | undefined; ready: boolean } | undefined {
+  const [most, night, kept] = [costliest(book, session.life.habits.filter((x) => x.on && x.made < session.night()!.to)), book.cost, keptApart(session)];
+  const known = !!most && !!kept && night?.id === most.x.id && night.life === kept.life;
+  return most && { ...most, ...(known && { kept: night.worth }), ready: !kept || known };
+}
 
 const only = (night: Night, p: string): Lived => ({ fared: { [p]: night.fared[p] ?? [] }, wrong: { [p]: night.wrong[p] ?? [] } });
 
@@ -194,8 +211,8 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
   // What is on the page comes first.
   if (own) book.todo.sort((a, b) => Number(placeOf(b) === own) - Number(placeOf(a) === own));
 
-  const last = before(session.life, night);
-  const judged = session.wentAt(last?.to)?.worth;
+  const eve = before(session.life, night);
+  const judged = session.wentAt(eve?.to)?.worth;
 
   book.wanted = ways.filter((w) => !book.ways.has(keyOf(w)) && !(book.going?.way && keyOf(book.going.way) === keyOf(w)));
   if (book.was) book.going ??= turn();
@@ -232,23 +249,28 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     const [evening, { habits }] = [session.tried ?? {}, left!];
     const deeds = changed(habits, evening);
     if (deeds.length > 0 && !book.tried) {
-      const [was, each] = [book.was!, [] as Deed[]];
+      const [was, each, kept] = [book.was!, [] as Deed[], keptApart(session)];
       const live = function* (some: readonly Habit[]): Generator<void, Night> { return ((yield* nightsOf(game, left!, night!.to, [some], was)) as [Night])[0]; };
-      if (deeds.length > 1) {
-        book.together = weigh(yield* live(undoAll(habits, evening)), was, habits[0] ?? left!.habits[0]!);
-        then(book);
-      }
-      for (const { id, how } of deeds) {
-        const old = undo(habits, evening, id);
-        const h = habits.find((x) => x.id === id && x.on) ?? old.find((x) => x.id === id)!;
-        each.push({ id, how, h, worth: weigh(yield* live(old), was, h), said: evening[id]!.said ?? undefined });
+      /** What the habits there were come to in both nights, held against these. */
+      const both = function* (some: readonly Habit[], h: Habit): Generator<void, { now: Worth; kept?: Worth | undefined }> {
+        const now = weigh(yield* live(some), was, h);
+        if (!kept) return { now };
+        const [, without, so] = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, some, habits])) as [Night, Night, Night];
+        return { now, kept: weigh(without, so, h) };
+      };
+      const those = deeds.map((x) => { const old = undo(habits, evening, x.id); return { ...x, old, h: habits.find((y) => y.id === x.id && y.on) ?? old.find((y) => y.id === x.id)! }; });
+      book.together = yield* both(undoAll(habits, evening), those[0]!.h);
+      then(book);
+      for (const { id, how, old, h } of those) {
+        const { now: worth, kept } = deeds.length === 1 ? book.together : yield* both(old, h);
+        each.push({ id, how, h, worth, kept, said: evening[id]!.said ?? undefined });
       }
       const much = ({ worth: { better, by, p, more } }: Deed) => (better === 0 ? 0 : p ? 1000 + Math.abs(by) : Math.min(999, Math.abs(more)));
       each.sort((a, b) => much(b) - much(a));
       const [top] = each as [Deed, ...Deed[]];
       // What took the place of something is told apart from the old one being gone.
       if (replaces(top) && !book.worth.has(top.id)) settle(top.h, yield* live(habits.filter((x) => x.id !== top.id)));
-      book.tried = { all: book.together ?? top.worth, each };
+      book.tried = { all: book.together.now, each };
       then(book);
     }
     if (tried && tried !== true) yield* tried;
@@ -257,9 +279,17 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     if (tried) yield* changes();
     yield* rewritten();
   })();
+  /** Whoever is said to have cost the most is held against the night that was kept as well. */
+  let last: Generator<void, void> | undefined = tried && (function* () {
+    const [most, kept] = [costOf(session, book), keptApart(session)];
+    if (!most || most.ready || !kept) return;
+    const [, so, without] = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, left!.habits, left!.habits.filter((y) => y.id !== most.x.id)])) as [Night, Night, Night];
+    book.cost = { id: most.x.id, life: kept.life, worth: weigh(so, without, most.x) };
+    then(book);
+  })();
   function settle(x: Habit, without: Night) {
     const worth = weigh(book.was!, without, x);
-    const old = last && x.made <= last.from ? judged?.[x.id] : undefined;
+    const old = eve && x.made <= eve.from ? judged?.[x.id] : undefined;
     // A hair on one night is no word against another.
     if (old !== undefined) worth.then = Math.abs(old) < MOVED ? 0 : old > 0 ? -1 : 1;
     book.worth.set(x.id, worth);
@@ -290,7 +320,8 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       }
       book.going = turn();
     }
-    if (first || anew || book.going) requestAnimationFrame(frame);
+    while (!first && !anew && !book.going && last && performance.now() < until) if (last.next().done) last = undefined;
+    if (first || anew || book.going || last) requestAnimationFrame(frame);
   };
   if (first || since.length > 0 || tried || book.going) requestAnimationFrame(frame);
   return book;

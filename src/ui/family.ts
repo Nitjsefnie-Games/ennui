@@ -6,6 +6,7 @@ import { changes, gains, judge, sides, type Night } from '../core/again.ts';
 import { points, sayChanges, sayDifference, sayMorning, sayVerdict, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import { kindOf, sayCard } from './habits.ts';
+import { lateFold } from './late.ts';
 import type { Session } from './session.ts';
 import { keyOf, twoStrips, type Book, type Way } from './worth.ts';
 
@@ -113,26 +114,24 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
   );
 }
 
-/** The place in the story of an absence where one of them after the other is heard, once all of them are through with it. */
+/** The place in the story of an absence where one of them after the other is heard, once all of them are through with it: a line that says how it went, with the two nights behind it. */
 export function family(game: Game, session: Session) {
-  const el = h('section', { class: 'family', role: 'status', tabindex: '-1' });
+  const box = h('div', { role: 'status', tabindex: '-1' });
+  const { el, tell: say } = lateFold('Somebody lay awake while you were gone.', 'family', box);
   const all = rivals(session);
-  const wait = () => el.replaceChildren(h('p', { class: 'note' }, 'Somebody lay awake while you were gone. They are still at it.'));
+  el.hidden = all.length === 0;
   const left = new Set<number>();
-  const next = (book: Book, said = '') => {
-    const first = telling(session, book).find((r) => !left.has(r.h.id));
-    const show = () => {
-      el.replaceChildren(first ? duel(game, session, first, book, (now) => next(book, now), () => { left.add(first.h.id); next(book); }) : '');
-    };
-    // One question is enough for one morning. Whoever wants more of them asks.
-    if (said) el.replaceChildren(h('p', {}, said), first ? h('button', { onclick: () => { show(); el.querySelector('button')?.focus(); } }, 'Somebody else was awake as well') : '');
-    else show();
-    el.hidden = !said && !first;
-    // The button that was pressed is gone.
-    if (said || left.size > 0) (el.querySelector('button') ?? el).focus();
+  const firstOf = (book: Book) => telling(session, book).find((r) => !left.has(r.h.id));
+  const show = (book: Book) => {
+    const first = firstOf(book);
+    box.replaceChildren(first ? duel(game, session, first, book, (now) => next(book, now), () => { left.add(first.h.id); next(book, 'It stays as it is.'); }) : '');
   };
-  if (all.length > 0) wait();
-  else el.hidden = true;
+  const next = (book: Book, said: string) => {
+    // One question is enough for one morning. Whoever wants more of them asks.
+    box.replaceChildren(h('p', {}, said), firstOf(book) ? h('button', { onclick: () => { show(book); box.querySelector('button')?.focus(); } }, 'Somebody else was awake as well') : '');
+    // The button that was pressed is gone.
+    (box.querySelector('button') ?? box).focus();
+  };
   let told = all.length === 0;
   return {
     el, ways: all,
@@ -140,7 +139,12 @@ export function family(game: Game, session: Session) {
     tell(book: Book) {
       if (told || !all.every((r) => book.ways.has(keyOf(r)))) return;
       told = true;
-      next(book);
+      const first = firstOf(book);
+      if (!first) return say('Somebody lay awake, and it came to the same.', false);
+      // Two nights are drawn on a page that can be seen.
+      el.addEventListener('toggle', () => { if (el.open && box.childElementCount === 0) show(book); });
+      const { better } = book.ways.get(keyOf(first))!.worth;
+      say(`${first.parent ? 'A parent' : 'A child'} ${sides(book.was!, book.ways.get(keyOf(first))!.night).torn > 0 ? 'went another way' : `did ${better > 0 ? 'better' : 'worse'}`} than “${titleOf(game.pastimes, first.h, session.life)}”.`);
     },
   };
 }
