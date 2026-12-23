@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Life } from '../src/core/types.ts';
+import type { Ctx, Life } from '../src/core/types.ts';
 import { FINDINGS, hamlet, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
@@ -147,4 +147,15 @@ test('whatever a new habit is told to wait for, what it begins with can do somet
     life = game.step(life, { do: 'write', habit: { name: key, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { ...first, ...start.starts!(key) } }] } });
     expect(pass(life, 86_400).habits[0]!.done, key).toBeGreaterThan(0);
   }
+});
+
+test('a habit finds the goat, though it never works', () => {
+  const life = tended(game.begin(4), 12);
+  const s = village(life);
+  const goat = s.people.find((p) => s.day - p.born >= 4)!;
+  Object.assign(goat, { name: 'The goat', trait: 'goat', at: 'wood', hurt: 0 });
+  const ctx = Object.create(game.look(life, 'hamlet'), { habit: { value: 1 } }) as Ctx;
+  const put = hamlet.deeds.put!;
+  expect(put.can(s, { who: '@is-goat', to: 'field' }, ctx)).toBe(true);
+  expect(put.can(s, { who: '@is-goat', to: 'wood' }, ctx)).toBe(false);
 });

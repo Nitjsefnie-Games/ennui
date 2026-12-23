@@ -1206,6 +1206,8 @@ const from = (s: Hamlet, at: string) =>
 
 function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
   if (arg.startsWith('@from-')) return from(s, arg.slice(6));
+  // The goat never works, and can be put anywhere all the same.
+  if (arg === '@is-goat') return s.people.find((p) => p.trait === 'goat' && p.hurt <= s.day);
   if (arg.startsWith('@is-')) return pickOf(s.people.filter((p) => able(s, p) && p.trait === arg.slice(4)), (a, b) => a.id - b.id);
   return WHO[arg]?.pick(s, ctx) ?? find(s, said(arg));
 }
