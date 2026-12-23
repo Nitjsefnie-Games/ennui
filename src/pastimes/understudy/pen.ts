@@ -1,6 +1,6 @@
 import type { Beside, Lived } from '../../core/types.ts';
 import { waysOf } from './deal.ts';
-import { glance, holds, withWay, type Card, type Evening } from './hour.ts';
+import { glance, holds, SPAN, withWay, type Card, type Evening } from './hour.ts';
 
 /** They have been fooled, and think about it: every way to write that card anew, and every card that could be put beside it. */
 export interface Writing {
@@ -39,22 +39,22 @@ export const hung = (wall: readonly Card[], card: Card): Card[] => (wall.some((h
 export function think(beside: Beside, w: Writing, wall: readonly Card[], hours: number): boolean {
   const all = drafts(beside, w, wall);
   const was = w.on.map((e) => glance(beside, e, wall));
+  hours -= w.on.length;
   for (; w.at < all.length; w.at++) {
     if (hours <= 0) return false;
     const card = all[w.at]!;
     if (wall.some((h) => cardsOf(h) === cardsOf(card))) continue;
     const next = hung(wall, card);
+    // It has to do from the evening on which it is hung up, and also once it has hung there for long: that is dear, since a house has to grow old for it.
+    if (!w.on.every((e, i) => { hours--; return holds(was[i]!, glance(beside, e, wall, next)); })) continue;
     let [gain, moved] = [0, 0];
     const fine = w.on.every((e, i) => {
-      hours--;
+      hours -= 1 + e.age / SPAN;
       const night = glance(beside, e, next);
       const by = brightness(night) - brightness(was[i]!);
       gain += by;
       if (Math.abs(by) > 1) moved += 1;
-      // It has to do from the evening on which it is hung up, and also once it has hung there for long.
-      if (!holds(was[i]!, night)) return false;
-      hours--;
-      return holds(was[i]!, glance(beside, e, wall, next));
+      return holds(was[i]!, night);
     });
     gain = Math.round(gain / w.on.length);
     if (fine && moved > 1 && gain >= WORSE && gain > (w.best?.gain ?? -Infinity)) w.best = { gain, card };

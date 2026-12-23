@@ -54,8 +54,9 @@ export interface Found extends Effect {
   nays: number;
 }
 
-/** What it costs to take up an evening, in hours: to let the house grow old, and to see what there is to change. */
-const BEGIN = 12;
+/** What it costs to take up an evening, in hours: to let the house grow old, and to see what there is to change. And to go on with it in the next beat. */
+const BEGIN = 8;
+const AGAIN = 3;
 
 /** What is looked for in an evening: a number that stands out, a thought that has not been had too often, that there is no answer, or anything. */
 export type Want = 'look' | 'thought' | 'nothing' | 'any';
@@ -77,7 +78,7 @@ export interface Time {
 /** Goes through the ways for as long as there is time. `over`: that were all. `no`: this evening will not do. */
 export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: readonly Known[], time: Time): 'more' | 'over' | 'no' {
   const nights = [l.e, ...l.book].map((e) => live(beside, e, wall));
-  time.left -= BEGIN;
+  time.left -= l.at === 0 ? BEGIN : AGAIN;
   const all = wall.flatMap((h) => {
     const rings = nights.map((n) => asked(n, h) as unknown as Record<string, number>[]);
     return waysOf(beside, l.e, wall, h).filter((w) => !known.some((k) => k.id === h.id && k.kind === w.kind)).map((w) => {

@@ -64,6 +64,8 @@ export interface Understudy {
   writing: Writing | null;
   looking: Looking | null;
   coming: Coming | null;
+  /** The same for when they are fooled by this card tonight and write one, or whoever fools them would have to wait for it. */
+  ahead: (Pick<Understudy, 'writing' | 'looking' | 'coming' | 'hang'> & { id: number }) | null;
   /** What would do it tonight, the longest darkness first. With `none` it is what their book shows up. */
   open: Answer[];
   none: boolean;
@@ -115,6 +117,8 @@ export interface Understudy {
   asked: number;
   /** The player has been away for longer than an evening takes. */
   gone: boolean;
+  /** For so many beats somebody has been waiting for this evening. */
+  waited: number;
 }
 
 /** So many evenings are in their book. */
@@ -134,15 +138,17 @@ const LEAST = -PAGES;
 /** With more ways than that to do it, anything would. */
 const PLENTY = 8;
 /** What it costs to make up an evening, in hours next door. */
-const BEGUN = 12;
+const BEGUN = 9;
 /** The same for the thoughts behind a card: each evening is lived twice, and closely. */
 const THOUGHT = 12;
-/** Hours next door that are lived in a beat while nothing else goes on, and while somebody is thinking about tonight or is in no hurry any more. */
-const HOURS = 90;
-const MEANWHILE = 40;
-/** The same while everybody is waiting for the evening, and nothing on the page could stutter. */
+/** Hours next door that are lived in a beat while somebody looks at what came of an evening, and while they think about tonight or are in no hurry any more. */
+const HOURS = 80;
+const MEANWHILE = 36;
+/** While everybody waits for the evening there are more in each beat, up to a limit. Whoever has just come here has a page to open first, and for two beats there are none. */
+const ARRIVED = -20;
+const MORE = 10;
 const WAITING = 240;
-const hoursNow = (s: Understudy): number => (s.end >= 4 || (s.tonight && !s.slipped) ? MEANWHILE : s.tonight ? HOURS : WAITING);
+const hoursNow = (s: Understudy): number => (s.end >= 4 || (s.tonight && !s.slipped) ? MEANWHILE : s.tonight ? HOURS : Math.min(WAITING, (s.evenings > 0 ? HOURS : ARRIVED) + MORE * s.waited));
 /** A result that a habit has brought about is looked at for so long, and with nobody there for an hour. */
 const LOOKED_AT = 40;
 const HOUR = 3600;
@@ -342,7 +348,8 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
     if (l.book.some((e) => same(e, l.e)) || (!(l.want === 'any' && l.least <= 0) && !glows(ctx.beside!, l.e, wall))) return pass();
   }
   const done = sift(ctx.beside!, l, wall, s.known, time);
-  if (done === 'more') return;
+  // To know what an answer asks for is dear, and waits for a beat that has time for it.
+  if (done === 'more' || (done === 'over' && l.at > 0 && time.left < THOUGHT)) return;
   const is = done === 'over' ? settle(s, ctx, l, salt, time) : undefined;
   if (!is) {
     if (l.least > LEAST) return pass();
@@ -422,14 +429,24 @@ function evening(s: Understudy, ctx: Ctx) {
   for (const { what } of e.sent) ctx.first('rule', what);
   ctx.first('sense', 'goal');
   if (e.sent.length > 0) ctx.first('sense', 'guest');
-  // Whoever thinks about tonight need not wait for tomorrow.
-  if (s.end !== 3) look(s, ctx, s.evenings + 1, [...s.book, e].slice(-PAGES));
+  // Whoever thinks about tonight need not wait for tomorrow, whatever comes of tonight.
+  if (s.end !== 3) {
+    const next = [...s.book, e].slice(-PAGES);
+    look(s, ctx, s.evenings + 1, next);
+    if (!none && !hole && writesNow(s, ctx, s.won + 1)) {
+      const then = { ...s };
+      writes(then, ctx, open[0]!.id, next);
+      look(then, ctx, s.evenings + 1, next);
+      s.ahead = { id: open[0]!.id, writing: then.writing, looking: then.looking, coming: null, hang: null };
+    }
+  }
   ctx.signal('evening');
 }
 
 /** Tomorrow was looked for before anybody knew what would come of tonight. Whether it will still do. */
 function still(s: Understudy, ctx: Ctx): boolean {
-  const known = (x: { id: number; kind: string }) => s.known.some((k) => k.id === x.id && k.kind === x.kind);
+  // What they know of a card is forgotten with it.
+  const known = (x: { id: number; kind: string }) => x.id !== s.hang?.id && s.known.some((k) => k.id === x.id && k.kind === x.kind);
   const { want } = actOf(s, ctx, s.evenings + 1);
   const good = (c: Coming | null): boolean => {
     if (!c || c.hole || c.none) return !!c;
@@ -444,26 +461,33 @@ function still(s: Understudy, ctx: Ctx): boolean {
 
 /** It is over, and goes into their book, whatever came of it. */
 function over(s: Understudy, ctx: Ctx, slipped: Omit<NonNullable<Understudy['slipped']>, 'at' | 'by' | 'due'>) {
-  const due = slipped.end === 'dark' && writesNow(s, ctx);
+  const due = slipped.end === 'dark' && writesNow(s, ctx, s.won);
   s.slipped = { ...slipped, at: ctx.now, by: Math.max(0, ctx.habit), due };
   ctx.signal('done');
   const e = s.tonight!;
   s.past = [...s.past, e].slice(-REMEMBERED);
   const book = [...s.book, e].slice(-PAGES);
-  if (due) writes(s, ctx, slipped.id, book);
-  if (due || !still(s, ctx)) {
+  const { ahead } = s;
+  s.ahead = null;
+  const foreseen = due && ahead?.id === slipped.id;
+  if (foreseen) [s.writing, s.looking, s.coming, s.hang] = [ahead.writing, ahead.looking, ahead.coming, ahead.hang];
+  else if (due) writes(s, ctx, slipped.id, book);
+  if ((due && !foreseen) || !still(s, ctx)) {
     s.coming = null;
     look(s, ctx, s.evenings + 1, book);
   }
 }
 /** They write once for every evening that says so, and make up for it later where nobody was fooled. */
-function writesNow(s: Understudy, ctx: Ctx): boolean {
+function writesNow(s: Understudy, ctx: Ctx, won: number): boolean {
   if (ends(s, ctx, s.evenings + 1) > 0) return false;
   const times = Array.from({ length: s.evenings + 1 }, (_, n) => actOf(s, ctx, n)).filter((a) => a.writes).length;
-  return s.end >= 4 ? s.won % 2 === 0 : s.written < times;
+  return s.end >= 4 ? won % 2 === 0 : s.written < times;
 }
+const once = (met: Understudy['met'], main: readonly string[]) => ({ ...met, ...Object.fromEntries(main.map((t) => [t, (met[t] ?? 0) + 1])) });
+/** What is looked for while tonight is still open is for afterwards, when tonight's thought has been had. */
+const later = (s: Understudy): Understudy => (s.tonight && !s.slipped && !s.none && !s.hole && s.open[0] ? { ...s, met: once(s.met, s.open[0].main) } : s);
 const have = (s: Understudy, main: readonly string[], tags: readonly Thought[], ctx: Ctx) => {
-  for (const t of main) s.met[t] = (s.met[t] ?? 0) + 1;
+  s.met = once(s.met, main);
   // Whoever looks a number up has not thought about the rest of it.
   const looked = tags.filter((t) => t === 'number' || t === 'word');
   for (const t of looked.length > 0 ? looked : tags) if (LOOKS_FOR[t] && !s.words.includes(t)) {
@@ -589,7 +613,8 @@ function search(s: Understudy, ctx: Ctx): Pick<Understudy, 'writing' | 'looking'
     } else if (n === 2 && s.hole) sameHole(s, ctx, s.looking);
     else {
       const time = { left: hoursNow(s) };
-      for (let i = 0; s.looking && time.left > 0; i++) goOn(s, ctx, s.looking, i * 7000, time);
+      // Nor is an evening made up in what is left of a beat.
+      for (let i = 0; s.looking && time.left > (i > 0 ? BEGUN : 0); i++) goOn(s, ctx, s.looking, i * 7000, time);
     }
   }
   const { writing, looking, coming, hang } = s;
@@ -610,13 +635,14 @@ function remembered(s: Understudy, ctx: Ctx): ReturnType<typeof search> {
 }
 
 export const understudy: Pastime<Understudy> = {
-  id: 'understudy', no: 8, name: 'Understudy', v: 1, later: true, last: true, asks: true,
+  id: 'understudy', no: 8, name: 'Understudy', v: 2, later: true, last: true, asks: true,
+  migrations: { 1: (old) => ({ ...(old as Understudy), ahead: null, waited: 0 }) },
   begin(ctx) {
     ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', 9);
     const s: Understudy = {
-      wall: lives(ctx) ? wallOf(ctx.beside!, ctx.before) : [], wrote: [], written: 0, hang: null, fresh: 0, book: [], tonight: null, writing: null, looking: null, coming: null,
+      wall: lives(ctx) ? wallOf(ctx.beside!, ctx.before) : [], wrote: [], written: 0, hang: null, fresh: 0, book: [], tonight: null, writing: null, looking: null, coming: null, ahead: null,
       open: [], none: false, hole: null, met: {}, words: [], known: [], learnt: [], slipped: null, backs: 0, past: [], saved: {}, home: null, tries: [],
-      evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false,
+      evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false, waited: 0,
     };
     if (!lives(ctx)) return s;
     look(s, ctx, 0, [firstPage(ctx, s.wall, 500)]);
@@ -628,9 +654,13 @@ export const understudy: Pastime<Understudy> = {
     if (!lives(ctx)) return 60;
     // A search is dear, and stops with whoever it is for.
     const away = ctx.now > ctx.here;
+    s.waited = away || s.tonight ? 0 : Math.min(s.waited + 1, WAITING);
     if (!away) {
       s.gone = false;
-      if (s.writing || s.looking) Object.assign(s, remembered(s, ctx));
+      // Whether they will be fooled nobody knows, so both take turns.
+      const ahead = s.ahead && !s.ahead.coming && (ctx.now % 2 === 0 || !s.looking) ? s.ahead : null;
+      if (ahead) Object.assign(ahead, remembered({ ...later(s), ...ahead }, ctx));
+      else if ((s.writing || s.looking) && hoursNow(s) > 0) Object.assign(s, remembered(later(s), ctx));
     }
     const wait = away ? HOUR : LOOKED_AT;
     if (s.slipped && s.slipped.by > 0 && ctx.now - s.slipped.at >= wait && !s.writing && (s.coming || s.slipped.end === 'caught') && (!s.home || s.home.done)) goesOn(s, ctx);
@@ -644,7 +674,7 @@ export const understudy: Pastime<Understudy> = {
       s.asked = ctx.now;
       ctx.signal('evening');
     }
-    return away ? 60 : s.looking || s.writing ? 1 : 5;
+    return away ? 60 : s.looking || s.writing || (s.ahead && !s.ahead.coming) ? 1 : 5;
   },
 
   signals: {
