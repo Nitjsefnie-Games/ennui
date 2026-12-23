@@ -12,13 +12,14 @@ import { bookOf } from './worth.ts';
 /** So many stand out for the good they do. */
 const GOOD = 2;
 
-/** The few of many that are worth a look, in the order in which somebody comes to look for them: whoever wants an answer, those that something is to be done about, and the best. What was changed last has its line at the foot of the page. */
+/** The few of many that are worth a look, in the order in which somebody comes to look for them: whoever wants an answer, those that something is to be done about or has been said against, and the best. What was changed last has its line at the foot of the page. */
 export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): Habit[] {
   const awake = session.life.habits.filter((x) => x.on);
   const known = awake.flatMap((x) => { const v = verdict(x); return v ? [{ x, v }] : []; });
   return [...new Set([
     ...awake.filter(asks),
     ...toDo(awake, verdict),
+    ...awake.filter((x) => verdict(x)?.blamed),
     // Which are the best is known once all of them are.
     ...(known.length === awake.length ? known.filter(({ v }) => v.odds.better > 0).sort((a, b) => b.v.odds.by - a.v.odds.by).slice(0, GOOD).map(({ x }) => x) : []),
   ])];
@@ -155,8 +156,7 @@ export function skyline(places: readonly { all: readonly Habit[] }[]): { el: HTM
       const known = [...marks].flatMap(([x, el]) => { const v = verdict(x); return v ? [{ el, v }] : []; });
       const top = Math.max(1, ...known.map(({ v }) => Math.abs(v.odds.by)));
       for (const { el, v } of known) {
-        const acts = v.word === 'rest' || v.word === 'change';
-        el.className = v.odds.better > 0 && !acts ? 'good' : acts ? 'harm' : 'same';
+        el.className = v.odds.better > 0 ? 'good' : v.word === 'rest' || v.word === 'change' ? 'harm' : 'same';
         // Most of them are small beside the best, and are to be seen all the same.
         el.style.setProperty('--much', String(Math.sqrt(Math.abs(v.odds.by) / top)));
       }

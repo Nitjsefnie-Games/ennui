@@ -21,7 +21,7 @@ export interface Subject {
 export interface Purpose extends Subject {
   was: number;
   now: number;
-  /** It is clearly more on each of the nights, or clearly less on each. */
+  /** It is clearly more on each of the nights, or clearly less on each. Whatever else the two numbers are apart by is luck, and is not told as a difference. */
   differs: boolean;
   /** It is more on each of them, or less on each, however little that is. */
   steady: boolean;
@@ -39,9 +39,13 @@ const subject = (game: Pick<Game, 'pastimes'>, of: WhenCard): Subject => {
 export const isCounted = ({ shows, part }: Subject): boolean => !!shows || part !== undefined;
 /** What it is counted by, as `pastime.key`, so that nothing else that is said is said of the same. */
 export const countedBy = ({ of, shows, part }: Subject): string[] => (part === undefined ? shows ?? [] : [part]).map((key) => `${of.p}.${key}`);
-/** What a habit is for: first what it waits for, and then what its deeds are an answer to. One that chooses among things can be meant for anything, and says nothing about that. */
+/**
+ * What a habit is for, by nothing but its cards, so that it is the same whatever comes of it: first what its deeds are an answer to, and then what it waits for. One that chooses among things can be meant for anything, and says
+ * nothing about that. The first of them is what is said of it.
+ */
 export const subjectsOf = (game: Pick<Game, 'pastimes'>, { when, dos }: Pick<Habit, 'when' | 'dos'>): Subject[] =>
-  [when, ...dos.flatMap(({ p, key }) => { const deed = game.pastimes.get(p)?.deeds[key]; return deed?.answers && !deed.slots && (deed.answers !== when.key || p !== when.p) ? [{ p, key: deed.answers }] : []; })].map((of) => subject(game, of));
+  [...dos.flatMap(({ p, key }) => { const deed = game.pastimes.get(p)?.deeds[key]; return deed?.answers && !deed.slots ? [{ p, key: deed.answers }] : []; }), when]
+    .filter((x, i, all) => all.findIndex((y) => y.p === x.p && y.key === x.key) === i).map((of) => subject(game, of));
 
 /** Whether two of them are counted by the same, whatever each waits for. */
 export const isSameCount = (a: Subject, b: Subject): boolean => isCounted(a) && countedBy(a).join() === countedBy(b).join();
@@ -59,15 +63,13 @@ const HEADS = 1.25;
 
 /** What became of what it is for on these nights, each without it and with it. */
 export function purposeOf(game: Pick<Game, 'pastimes'>, habit: Pick<Habit, 'when' | 'dos'>, nights: readonly (readonly [was: Counted, now: Counted])[]): Purpose | undefined {
+  const [x] = subjectsOf(game, habit) as [Subject];
   if (nights.length === 0) return undefined;
-  const all = subjectsOf(game, habit).map((x): Purpose => {
-    if (!isCounted(x)) return { ...x, was: 0, now: 0, differs: false, steady: false, never: nights.every((all) => all.every(({ signals }) => !signals[`${x.of.p}.${x.of.key}`])) };
-    const times = nights.map(([a, b]) => [timesOf(game, x, a), timesOf(game, x, b)] as const);
-    const { was, now, much } = standsOut(times);
-    const every = (least: number) => times.every(([a, b]) => b - a > least) || times.every(([a, b]) => a - b > least);
-    return { ...x, was, now, differs: x.part === undefined ? much > 0 : every(HEADS), steady: every(0), never: times.every(([a, b]) => a + b === 0) };
-  });
-  return all.find((x) => x.differs) ?? all[0];
+  if (!isCounted(x)) return { ...x, was: 0, now: 0, differs: false, steady: false, never: nights.every((all) => all.every(({ signals }) => !signals[`${x.of.p}.${x.of.key}`])) };
+  const times = nights.map(([a, b]) => [timesOf(game, x, a), timesOf(game, x, b)] as const);
+  const { was, now, much } = standsOut(times);
+  const every = (least: number) => times.every(([a, b]) => b - a > least) || times.every(([a, b]) => a - b > least);
+  return { ...x, was, now, differs: x.part === undefined ? much > 0 : every(HEADS), steady: every(0), never: times.every(([a, b]) => a + b === 0) };
 }
 
 /** What is counted, by its name: “Coughs passed on”, or in quotes what it waits for. */
@@ -81,34 +83,41 @@ const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]):
   const first = all.findIndex(([n]) => n > 0);
   return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(n)}${i === first ? each(x) : ''} ${of}`).join(', ');
 };
-/** “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. */
-export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
-  const [name, { was, now, differs, steady, never }] = [nameSubject(game, life, x), x];
+/**
+ * “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. Two numbers stand there only where they are
+ * apart on every night. Where they are not there is one: for whoever `tries` words that of the nights without it, which stays the same whatever they try, and in the list that of the nights with all habits, which is the same beside each of them.
+ */
+export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose, tries = !!had): string {
+  const [name, { was, now, differs, never }] = [nameSubject(game, life, x), x];
   if (!isCounted(x)) return never ? `${name} came up on none of these nights.` : '';
   if (x.half) return `${name}: ${never ? 'none' : now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
   // A few more or less than they had is what nights are like.
-  const mine = had?.differs && had.of.p === x.of.p && had.of.key === x.of.key ? had.was : undefined;
-  // Both numbers are said wherever there are two. What they are worth is for whoever reads them to say, but not that some nights go the other way.
-  const worth = differs || was === now || steady ? '.' : ', but not on every night.';
-  if (mine !== undefined) return `${name}: ${was === now ? `${listOf(x, [[mine, 'as you had it'], [now, 'like this']])}, which is no other than without it` : listOf(x, [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']])}${worth}`;
+  const mine = had?.differs && isSameCount(had, x) ? had.was : undefined;
+  if (mine !== undefined) return `${name}: ${listOf(x, differs ? [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']] : [[was, 'like this or without it'], [mine, 'as you had it']])}.`;
   if (never) return `${name}: none on nights like this one, with it or without it.`;
-  if (was !== now) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}${worth}`;
-  return `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}, with it or without it.`;
+  if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
+  const one = tries ? was : now;
+  return `${name}: ${one === 0 ? 'hardly any, with it or without it' : `${one}${each(x)}, with it or without it`}.`;
 }
-/** Whether there is less with the habit of something that goes wrong. */
-export const eases = (game: Pick<Game, 'pastimes'>, { of, shows, was, now, differs }: Purpose): boolean => differs && now < was && !!shows?.every((key) => game.pastimes.get(of.p)!.tales[key]!.bad);
 /** Whether there had better be more of what a tale tells of (1) or less (-1). */
 export function wayOf(game: Pick<Game, 'pastimes'>, p: string, tale: string): -1 | 0 | 1 {
   const { tales, fares } = game.pastimes.get(p)!;
   const [{ bad, better }, dear] = [tales[tale]!, fares?.dear?.find((x) => 'tale' in x && x.tale === tale)];
   return bad || (dear && 'bad' in dear) || better === 'fewer' ? -1 : dear || better === 'more' ? 1 : 0;
 }
-/** Whether what it is for goes better with the habit (1) or worse (-1): 0 where some nights go the other way, or nobody has said which way is the better one. */
-export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was, now, steady }: Purpose): -1 | 0 | 1 {
+/** Whether what it is for goes better with the habit (1) or worse (-1): 0 where that is only luck, or nobody has said which way is the better one. */
+export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was, now, differs }: Pick<Purpose, 'of' | 'shows' | 'part' | 'was' | 'now' | 'differs'>): -1 | 0 | 1 {
   // More of a part is always better: that is what makes it one.
   const ways = new Set(part !== undefined ? [1] : shows.map((key) => wayOf(game, of.p, key)));
   const [way = 0] = ways;
-  return !steady || was === now || ways.size > 1 || way === 0 ? 0 : now > was === way > 0 ? 1 : -1;
+  return !differs || ways.size > 1 || way === 0 ? 0 : now > was === way > 0 ? 1 : -1;
+}
+/** What there is more to than what speaks against it: whatever that is stands first, or whoever reads the other number first takes it for the verdict. */
+export const outweighs = (more: string, less: string): string => `${more} That weighs more than this: ${less[0]!.toLowerCase()}${less.slice(1)}`;
+/** Whether what it is for went better on the second of two nights (1) or worse (-1). */
+export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
+  const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];
+  return isCounted(x) ? helps(game, { ...x, was: a, now: b, differs: a !== b }) : 0;
 }
 /** The same of one night: how often it was so on the second of two, and on the first, each with what that night is called. */
 export function sayPurposeOnce(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, was: Counted, now: Counted, [then, otherwise]: readonly [string, string]): string {

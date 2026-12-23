@@ -574,13 +574,13 @@ function showVerdict(x: Habit, back: () => void) {
   const key = (say: string, input: Input, main = false) => h('button', { class: main ? 'main' : undefined, onclick: () => { session.send(input); back(); refresh(); } }, say);
   const [book, at] = [bookOf(session), v.way?.at ?? (v.word === 'redo' && hurdle(x) || -1)];
   const [then, asked] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
-  open(`“${nameIn(game, life, x)}”`, h('div', { class: `to-do${v.word === 'leave' ? '' : ' harm'}` },
+  open(`“${nameIn(game, life, x)}”`, h('div', { class: `to-do${numberOf(v).startsWith('−') ? ' harm' : ''}` },
     h('p', {}, h('b', { class: 'worth-number' }, numberOf(v)), sayVerdict(game, life, x, v, 2)),
     cards(game, life, x, at),
     then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
     ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { class: 'wide', onclick: () => showVerdict(other, () => showVerdict(x, back)) }, `Look at “${nameIn(game, life, other)}”`)] : []; }),
     h('div', { class: 'row foot' },
-      v.way && h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that'),
+      v.way && (v.way.child ? key('Let it have its way', { do: 'deed', p: 'children', key: 'let', args: { which: `h${x.id}` } }, true) : h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that')),
       h('button', { class: v.word === 'redo' && 'main', onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
       key('Let it rest', { do: 'rest', id: x.id, on: false }, v.word === 'rest'),
       h('button', { onclick: back }, 'Leave it as it is'))));
@@ -1053,8 +1053,8 @@ let cures: Cure[] = [];
 function asleep(x: Habit, back: () => void): HTMLElement {
   const wake = waking(x, back);
   const tried = lateFold('Nobody has tried yet what comes of waking it.', 'cure two');
-  cures.push({ draft: x, wakes: true, other() {}, tell(odds, what) {
-    tried.tell(sayWaking(odds, what));
+  cures.push({ draft: x, wakes: true, other() {}, tell(odds, what, _, against) {
+    tried.tell(sayWaking(odds, what, 'it', against));
     wake.hidden = odds.better < 0;
   } });
   return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), tried.el);
@@ -1071,13 +1071,13 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   const tried = lateFold(`${called(draft)}: nobody has tried yet what comes of it.`, 'cure two');
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
   let vain = false;
-  cures.push({ draft, tell(odds, what, idle) {
+  cures.push({ draft, tell(odds, what, idle, against) {
     vain = idle;
-    tried.tell(idle ? `${called(draft)} did nothing when it was tried.` : sayCure(called(draft), odds, what));
+    tried.tell(idle ? `Nothing came of ${called(draft)} when it was tried.` : sayCure(called(draft), odds, what, against));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
   }, other(found) {
-    tried.tell(found ? `${called(found.draft)} helped when it was tried, by about ${points(found.odds.by)}.` : `${called(draft)} did ${vain ? 'nothing' : 'harm'} when it was tried, and nothing else that came to mind did any good.`);
+    tried.tell(found ? `Most nights go better by about ${points(found.odds.by)} with ${called(found.draft)}.` : `Nothing that came to mind did any good. ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
     if (found) offer(found.draft, 'See to it');
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));

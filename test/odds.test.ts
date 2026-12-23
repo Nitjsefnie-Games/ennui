@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { withDraft, type Fare } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
-import { oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
+import { isHopeless, isOpen, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -44,14 +44,24 @@ test('what most of a few nights say is said, by how much and in what, and where 
   const say = (...by: number[]) => oddsOf(by.map((x) => [fare(500), fare(500 + x)] as const));
   // It takes all of them to say by how much.
   expect(say(...Array<number>(OTHERS - 1).fill(40))).toBeUndefined();
-  expect(say(...Array<number>(OTHERS).fill(40))).toEqual({ better: 1, by: 40, changes: [{ p: 'ember', key: 'light', by: 40, gone: false }] });
+  expect(say(...Array<number>(OTHERS).fill(40))).toEqual({ better: 1, by: 40, nights: OTHERS, changes: [{ p: 'ember', key: 'light', by: 40, gone: false }] });
   // The number is that of all of them, so that what one change comes to and then another is what both do.
-  expect(say(30, 0, 40, 50)).toMatchObject({ better: 1, by: 30 });
-  expect(say(-20, 0, -20, -20)).toMatchObject({ better: -1, by: -15 });
-  // Where one night weighs more than the others together nobody knows, whatever three of them say.
-  expect(say(30, -300, 40, 50)).toMatchObject({ better: 0, torn: true });
-  expect(say(240, 1, -2, 0)).toEqual({ better: 0, by: 0, changes: [] });
+  expect(say(30, 10, 40, 40)).toMatchObject({ better: 1, by: 30 });
+  expect(say(-20, -10, -20, -10)).toMatchObject({ better: -1, by: -15 });
+  // One that says something else is enough for nobody to know, until so many more have been asked that it is one of eight.
+  expect(say(30, 0, 40, 50)).toMatchObject({ better: 0, torn: true });
+  expect(say(30, 0, 40, 50, 30, 30, 40, 20)).toMatchObject({ better: 1, by: 30 });
+  expect(say(30, 0, 40, 50, 30, 0, 40, 50)).toMatchObject({ better: 0, torn: true });
+  // Where one night weighs more than the others together nobody knows, whatever seven of them say.
+  expect(say(30, -300, 40, 50, 30, 30, 40, 20)).toMatchObject({ better: 0, torn: true });
+  expect(say(240, 1, -2, 0)).toEqual({ better: 0, by: 0, nights: OTHERS, changes: [] });
   expect(say(50, -50, 50, 0)).toMatchObject({ better: 0, torn: true });
+});
+
+test('more nights are asked only where the first four leave it open, and no more than it takes', () => {
+  const nights = (...by: number[]) => by.map((x) => [fare(500), fare(500 + x)] as const);
+  expect([[30, 30, 30, 30], [30, 0, 30, 30], [30, -30, 0, 30], [9, 0, 9, 9]].map((x) => isOpen(nights(...x)))).toEqual([false, true, false, false]);
+  expect([[30, 0], [30, 0, 30, 30, 0], [30, 0, 30, 30, 30], [0, 0]].map((x) => isHopeless(nights(...x)))).toEqual([false, true, false, true]);
 });
 
 test('a few other nights have other chances each, and never those of the night to come', () => {
@@ -98,11 +108,13 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   const { id: _, ...draft } = draftOf(h);
   whole(tryCures(game, session, [{ draft, tell: (odds, what) => heard.push(sayCure('“X”', odds, what)), other: () => {} }]));
   expect(heard).toHaveLength(1);
-  expect(sayCure('“X”', { better: 1, by: 40 })).toBe('“X”: most nights go better for it, by about 4.');
-  expect(sayCure('“X”', { better: -1, by: -40 })).toBe('“X” comes to mind, and does no good. You think of something else.');
-  expect(sayCure('“X”', { better: 0, by: 0 })).toBe('“X”: it changes little.');
-  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('“X”: nights go either way for it.');
-  expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('“X”: it changes little else. Births: 4 a night, and not 2.');
+// What comes of it stands before anything that there may be no room for.
+  expect(sayCure('“X”', { better: 1, by: 40 })).toBe('Most nights go better by about 4 with “X”.');
+  expect(sayCure('“X”', { better: -1, by: -40 })).toBe('No good comes of “X”. You think of something else.');
+  expect(sayCure('“X”', { better: 0, by: 0 })).toBe('It changes little: “X”.');
+  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('Nights go either way with “X”.');
+  expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('It changes little else: “X”. Births: 4 a night, and not 2.');
+  expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with “X”. That weighs more than this: coughs passed on: 9 a night with it, and 2 without it.');
 });
 
 test('in the place of what does harm only what helped is offered, and otherwise nothing, and its number is the one that stands over its cards', () => {
