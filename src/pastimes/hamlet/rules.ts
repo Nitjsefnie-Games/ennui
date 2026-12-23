@@ -591,6 +591,8 @@ function occasion(s: Hamlet, p: Person): TaleData {
     ...(there && p.at !== '' && !s.people.some((x) => x !== p && x.at === p.at) && { alone: 1 }), ...(p.moved > 3 && { moved: 1 }), ...(many(p.knows) > 3 && { wise: 1 }),
   };
 }
+/** Whoever has said that somebody is to go without hears what came of it before anything else, also before what was lost with them. */
+const HEAVY = 16;
 function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const more = heard(ctx) && occasion(s, p);
   /** Whoever was being taught just now by somebody who is the last to know something, and what. */
@@ -628,7 +630,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     if (++s.missed === LEFT_EMPTY) today(s).died.at(-1)!.place = p.at;
     else tell(s, ctx, `yours-${s.missed}`, 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   }
-  else tell(s, ctx, how, how === 'died' ? (p.name === s.soul ? 10 : 5) : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }),
+  else tell(s, ctx, how, how === 'died' ? (p.name === s.soul ? 10 : 5) : how.startsWith('fasted') ? HEAVY : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }),
     temper: p.trait, ...more, ...(more && { here: 1, ...(days - lived(s, p) >= WAITED && { waited: days - lived(s, p) }), ...(s.just.died.length > 1 && { second: 1 }), ...(alive(s, 'candles') && { candle: 1 }), ...(s.grain >= s.people.length * 10 && { bread: 1 }) }) }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
@@ -757,6 +759,12 @@ const NOBODY: Hamlet['without'] = { who: '', days: 0, hand: false };
 export const faster = (s: Hamlet): Person | undefined => (s.without.who.startsWith('p') ? s.people.find((p) => `p${p.id}` === s.without.who && fasts(s, p)) : undefined);
 /** So many days without anything, and somebody is never quite full again. */
 export const HUNGERED = 3;
+/** What somebody dies of who had been told to go without, whoever had said it. */
+const fastedBy = (s: Hamlet) => (s.without.hand ? 'fasted' : 'fasted-habit');
+/** Days that a day without anything takes off a life, beside itself. */
+const TOLL = 4;
+/** Whether going without for so many days would be the end of them. */
+export const spent = (s: Hamlet, p: Person, days: number): boolean => p.till - s.day <= days * (TOLL + 1) && !stays(s, p) && !needed(s, p);
 /** A day on which there was not enough for everybody. */
 function goWithout(s: Hamlet, ctx: Ctx) {
   if (s.without.who === 'all') {
@@ -766,9 +774,9 @@ function goWithout(s: Hamlet, ctx: Ctx) {
   }
   const told = faster(s);
   const p = told ?? eldest(s)!;
-  p.till -= 4;
+  p.till -= TOLL;
   if (p.till <= s.day && s.people.length > 3 && !stays(s, p) && !needed(s, p)) {
-    die(s, ctx, p, !told ? 'starved' : s.without.hand ? 'fasted' : 'fasted-habit', 'hungry');
+    die(s, ctx, p, told ? fastedBy(s) : 'starved', 'hungry');
   } else if (told && ++s.without.days === HUNGERED && p.trait !== 'hungry') {
     const was = WAS[p.trait];
     Object.assign(p, { trait: 'hungry', wish: WISH.hungry });
@@ -2310,7 +2318,8 @@ export const hamlet: Pastime<Hamlet> = {
       const p = s.people[i]!;
       if (stays(s, p)) {
         if (s.day === p.till && (p.at !== 'edge' || p.id === s.holder) && p.id !== s.word.who) tell(s, ctx, 'overdue', 14, { who: p.name, ...(s.open.includes('hill') && { hill: 1 }) });
-      } else if (s.day >= p.till) die(s, ctx, p, 'died');
+      // It may be the day after that it is too much for them.
+      } else if (s.day >= p.till) faster(s) === p && s.without.days > 0 ? die(s, ctx, p, fastedBy(s), 'hungry') : die(s, ctx, p, 'died');
       else if (custom(s, 'reckoning') && p.till - s.day === 7 && grown(s, p) && p.trait !== 'goat') ctx.signal('ending', `p${p.id}`);
       else if (age(s, p) === GROWN && p.at === '') {
         tell(s, ctx, 'grown', 3, { who: p.name, trait: TRAIT_SAY[p.trait], temper: p.trait });
