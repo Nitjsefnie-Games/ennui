@@ -295,7 +295,8 @@ export const bazaarView: View = {
     function saying(s: Bazaar): (Node | string)[] {
       const c = chosen;
       if (c?.what === 'thing') return [h('p', {}, h('b', {}, `${capital(GOODS[c.id as Kind].say)}. `), about(s, c.id as Kind), ' ', host.habits(c.id as Kind, GOODS[c.id as Kind].say) ?? ''),
-        s.past.drop !== undefined ? chip('Leave it on the road', false, () => act('drop', { what: c.id })) : ''];
+        // Whoever only wants it out of their hand finds that first.
+        h('div', { class: 'ways' }, chip('Put it back', false, () => choose(undefined)), ...(s.past.drop !== undefined ? [chip('Leave it on the road', false, () => act('drop', { what: c.id }))] : []))];
       if (c?.what === 'guest') {
         const g = s.guests.find((x) => x.id === c.id)!;
         const from = c.not ? ` They look at ${GOODS[c.not].say} and shake their head.${c.not === s.dud ? ' Not this season.' : ''}`
@@ -306,7 +307,8 @@ export const bazaarView: View = {
       if (c?.what === 'sitter') {
         const x = s.sitters.find((q) => q.id === c.id)!;
         const hidden = s.under && x.wants.some((w, i) => !ticks(s, x)[i] && fits(s, s.under!.kind, w));
-        return [h('p', {}, tales[`sits-${x.key}`]!.say[0]!({ who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
+        const [first, again] = [`sits-${x.key}`, `sits-${x.key}-again`];
+        return [h('p', {}, tales[(s.told[first] ?? 0) > 1 && again in tales ? again : first]!.say[0]!({ who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
           complete(s, x) ? h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, 'Give them all of it') : ''];
       }
       if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);
@@ -334,8 +336,8 @@ export const bazaarView: View = {
     let said = '';
     /** What is said is there to the end. Where there is no room for that, everything else on the page gives a little. */
     const fit = () => {
-      stage.classList.remove('crowded');
-      if (stage.scrollHeight > stage.clientHeight + 1) stage.classList.add('crowded');
+      stage.classList.remove('crowded', 'packed');
+      for (const how of ['crowded', 'packed']) if (stage.scrollHeight > stage.clientHeight + 1) stage.classList.add(how);
     };
     const watcher = new ResizeObserver(fit);
     watcher.observe(stage);
@@ -462,7 +464,7 @@ export const bazaarView: View = {
       },
       destroy() {
         watcher.disconnect();
-        stage.classList.remove('crowded');
+        stage.classList.remove('crowded', 'packed');
         stage.removeEventListener('keydown', drop);
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },

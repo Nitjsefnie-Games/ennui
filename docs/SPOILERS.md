@@ -177,7 +177,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **The thing on the post.** Once there is an Edge, things turn up on it: a button, an onion, a goose, a jar of muddy
   water, and after that one every twelve days. Grain left for it brings a person, wood brings good earth, and the goat
   brings the goat back, fed. Whoever is out there takes the same thing twice for nothing, and from the third time takes
-  somebody along, so a habit that trades has to remember what it left.
+  somebody along, so a habit that trades has to remember what it left. Under each of the three stands what somebody there could guess would come of it, and once it has been left, what did.
 - **What is new waits.** With nobody there the story goes on for twelve days at most, and stops at the first thing that brings
   a decision; whoever has it to show does not die before they have. What is only to be read does not happen to an empty room.
 - **A night sets nobody back.** With nobody there the last who knows something puts off dying until they have taught it, or until the player is
@@ -230,7 +230,7 @@ the daylight is still the candle.
   you call for people who bring something, and who then name what they want for it, or for people who want something. A third
   has been living under the table, and leaves that place to you. Then two who cannot stand each other: one leaves a signpost
   that turns, so you choose which road people come by, the other the book of who owes you. Those who are reminded pay at once,
-  and less. Whoever is not served first goes away offended.
+  and less. Whoever is not served first goes away offended, and somebody else takes over from them later, and says so.
 - **Never stuck.** Of those who stand there, one can always be served as long as the table holds anything of use, and when none
   can be, one of them soon gives up. A call for the same thing three times over empties the road of it for a while.
 - **The edge of the table.** Anything can be left on the road. Somebody finds it, brings it back and will take anything for

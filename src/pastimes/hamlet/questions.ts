@@ -14,16 +14,17 @@ export const BROKEN = `If you break it, nobody asks again for ${NUMBER[SORRY / Y
 const plain = (key: string, say: string, guess: string): Answer => ({ key, args: {}, say, guess });
 /** None of these asks for more than the state. */
 const can = (s: Hamlet, key: string) => hamlet.deeds[key]!.can(s, {}, {} as Ctx);
+/** What can be left for what is on the post, what could come of it, and what did, once that is known. */
 const GIFTS = {
-  grain: ['leave ten sacks', 'Whoever is out there eats. Somebody might rather eat here.'],
-  wood: ['leave ten armfuls', 'It must be cold out there. They seem to have a garden.'],
-  goat: ['leave the goat', 'For one night. It is felt that they would give it back.'],
+  grain: ['leave ten sacks', 'Whoever is out there eats. Somebody might rather eat here.', 'Somebody came for that, and stayed. There would be one more of them.'],
+  wood: ['leave ten armfuls', 'It must be cold out there. They seem to have a garden.', 'There was good black earth for that. The Field would be the better for it.'],
+  goat: ['leave the goat', 'For one night. It is felt that they would give it back.', 'It came back fed, and with some grain in its coat.'],
 } as const;
 
 /** What they wait to be told by whoever is there. `at` is the place that somebody has asked about, which may have a question of its own. */
 export function questions(s: Hamlet, at: string | undefined, light: number, bleak: number): Answer[] {
   if (at === 'edge' && s.thing) return (['grain', 'wood', 'goat'] as const).filter((x) => can(s, `leave-${x}`))
-    .map((x) => plain(`leave-${x}`, GIFTS[x][0], s.gave === x ? 'It is what was left the last time, and nobody wants the same twice.' : GIFTS[x][1]));
+    .map((x) => plain(`leave-${x}`, GIFTS[x][0], s.gave === x ? 'It is what was left the last time, and nobody wants the same twice.' : GIFTS[x][s.told[`leave-${x}`]?.[0] ? 2 : 1]));
   const short = at === undefined ? [] : remedies(s, at, light, bleak);
   if (short.length > 0) {
     const told = faster(s);

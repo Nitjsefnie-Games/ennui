@@ -94,19 +94,18 @@
 [data-pastime='bazaar'] .opposite .bare { width: 128px; height: 14px; margin-top: 22px; background: linear-gradient(#a8301f, #c93f2e); border-bottom: 4px dashed #f2ab27; }
 
 [data-pastime='bazaar'] .queue { flex: 3 1 0; min-height: 152px; max-height: 235px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px 6px 0; }
-[data-pastime='bazaar'] .guest { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; background: none; border: 0; border-radius: 8px; animation: come 0.55s ease-out; }
+[data-pastime='bazaar'] .guest { position: relative; min-height: 0; margin: 0; display: grid; grid-template: auto minmax(0, 1fr) 18px / 62% 38%; justify-items: center; padding: 0; background: none; border: 0; border-radius: 8px; animation: come 0.55s ease-out; }
 @keyframes come { from { translate: 60px 0; opacity: 0; } }
 @keyframes hop { to { translate: 0 -4px; } }
-[data-pastime='bazaar'] .want { position: relative; z-index: 1; background: var(--bubble); border: 2px solid var(--paper); border-radius: 12px; padding: 3px 7px; font-size: 0.8rem; line-height: 1.15; max-width: 100%; margin-bottom: 7px; }
+[data-pastime='bazaar'] .want { position: relative; z-index: 1; background: var(--bubble); border: 2px solid var(--paper); border-radius: 12px; padding: 3px 7px; font-size: 0.8rem; line-height: 1.15; max-width: 100%; margin-bottom: 7px; grid-column: 1 / -1; align-self: end; }
 [data-pastime='bazaar'] .want::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 9px; height: 9px; background: inherit; border: solid var(--paper); border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
 [data-pastime='bazaar'] .only .want { background: #f2ab27; color: #2c1b3d; }
-[data-pastime='bazaar'] .guest .who { flex: 1; min-height: 0; width: 100%; transition: translate 0.6s, opacity 0.6s; }
+[data-pastime='bazaar'] .guest .who { min-height: 0; width: 100%; height: 100%; transition: translate 0.6s, opacity 0.6s; }
 [data-pastime='bazaar'] .who svg { width: 100%; height: 100%; display: block; }
-/* What they carry stands beside them, never before their face. */
-[data-pastime='bazaar'] .guest .who { width: 68%; align-self: flex-start; }
-[data-pastime='bazaar'] .has { position: absolute; bottom: 20px; right: 0; display: flex; flex-direction: column; gap: 2px; }
-[data-pastime='bazaar'] .has svg { width: 46px; height: 46px; filter: drop-shadow(0 0 1px #fff4da) drop-shadow(0 0 1px #fff4da) drop-shadow(0 1px 1px rgb(44 27 61 / 0.5)); }
-[data-pastime='bazaar'] .name { font-size: 0.76rem; line-height: 18px; height: 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* What they carry stands beside them, never before their face nor behind what they say. */
+[data-pastime='bazaar'] .has { align-self: end; width: 100%; max-height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+[data-pastime='bazaar'] .has svg { flex: 0 1 46px; min-height: 0; width: min(46px, 100%); filter: drop-shadow(0 0 1px #fff4da) drop-shadow(0 0 1px #fff4da) drop-shadow(0 1px 1px rgb(44 27 61 / 0.5)); }
+[data-pastime='bazaar'] .name { grid-column: 1 / -1; font-size: 0.76rem; line-height: 18px; height: 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-pastime='bazaar'] .again .name::before { content: '↩ '; }
 [data-pastime='bazaar'] .guest.yours { outline: 2px solid var(--paper); outline-offset: 1px; background: rgb(255 250 240 / 0.28); }
 [data-pastime='bazaar'] .guest.yours .name::after { content: ', for you'; }
@@ -156,6 +155,8 @@
 [data-pastime='bazaar'] .say.beside { display: flex; align-items: center; justify-content: center; gap: 10px; }
 [data-pastime='bazaar'] .say.beside p { margin: 0; text-align: left; flex: 0 1 auto; }
 [data-pastime='bazaar'] .say.beside .chip { flex: none; }
+[data-pastime='bazaar'] .say.beside .ways { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+[data-pastime='bazaar'] .say.beside .ways .chip { min-height: 40px; }
 [data-pastime='bazaar'] .say.over { position: absolute; inset: auto 0 0 0; z-index: 6; max-height: 100%; padding: 12px 12px 10px; background: #fbe3bd; color: #2c1b3d; border-top: 3px solid var(--paper); }
 [data-pastime='bazaar'].dark .say.over { background: #29233f; color: var(--paper); }
 [data-pastime='bazaar'] .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -168,13 +169,15 @@
 [data-pastime='bazaar'] .known small { display: block; font-size: 0.74rem; }
 
 @media (min-width: 48rem) {
+  [data-pastime='bazaar'] .say.beside .ways { flex-direction: row; }
+  [data-pastime='bazaar'] .crowded .thing { height: 88px; }
+  [data-pastime='bazaar'] .crowded .thing svg { width: 60px; height: 60px; }
   [data-pastime='bazaar'] .queue { flex-grow: 6; max-height: 270px; }
   [data-pastime='bazaar'] .thing { height: 112px; }
   [data-pastime='bazaar'] .thing svg { width: 78px; height: 78px; }
   [data-pastime='bazaar'] .far { max-height: 26px; }
   [data-pastime='bazaar'] .opposite .card { min-width: 190px; }
-  [data-pastime='bazaar'] .guest .who { width: 44%; margin-left: 14%; }
-  [data-pastime='bazaar'] .has { right: 20%; }
+  [data-pastime='bazaar'] .guest { grid-template-columns: 1fr 1fr; padding-inline: 14%; }
   [data-pastime='bazaar'] .want, [data-pastime='bazaar'] .list span { font-size: 0.98rem; }
 }
 /* A short screen: everything a little smaller before anything has to be scrolled. */
@@ -190,14 +193,24 @@
   [data-pastime='bazaar'] .thing { height: 64px; }
   [data-pastime='bazaar'] .thing svg { width: 42px; height: 42px; }
   [data-pastime='bazaar'] .deals { height: 1.3rem; }
-  [data-pastime='bazaar'] .has svg { width: 38px; height: 38px; }
+  [data-pastime='bazaar'] .has svg { flex-basis: 38px; width: min(38px, 100%); }
   [data-pastime='bazaar'] .say { min-height: 3.4rem; font-size: 0.86rem; padding-top: 4px; }
   [data-pastime='bazaar'] .crowded .deals { display: none; }
   [data-pastime='bazaar'] .crowded .queue { min-height: 104px; }
   [data-pastime='bazaar'] .crowded .sitter { min-height: 44px; }
   [data-pastime='bazaar'] .crowded .sitter .who { height: 42px; }
   [data-pastime='bazaar'] .crowded .below button { min-height: 36px; }
+  [data-pastime='bazaar'] .stage.crowded button.asleep { min-height: 36px; font-size: 0.76rem; line-height: 1.12; }
   [data-pastime='bazaar'] .crowded .say:not(.over) { min-height: 0; padding: 2px 8px 0; font-size: 0.8rem; line-height: 1.2; }
+  /* They stand in one row, with two lines on each if need be. */
+  [data-pastime='bazaar'] .crowded .say:not(.over) > .chips { flex-wrap: nowrap; gap: 4px; }
+  [data-pastime='bazaar'] .crowded .say:not(.over) > .chips .chip { min-width: 0; padding: 0 6px; font-size: 0.74rem; line-height: 1.1; white-space: normal; }
+  [data-pastime='bazaar'] .packed .queue { min-height: 88px; }
+  [data-pastime='bazaar'] .packed .cloth { padding: 2px 6px 13px; }
+  [data-pastime='bazaar'] .packed .thing { height: 52px; }
+  [data-pastime='bazaar'] .packed .thing svg { width: 32px; height: 32px; }
+  [data-pastime='bazaar'] .packed .below button { min-height: 30px; }
+  [data-pastime='bazaar'] .packed .below svg { width: 26px; height: 26px; }
   [data-pastime='bazaar'] > .bar { padding-bottom: 6px; }
   [data-pastime='bazaar'] > .bar .deed button { min-height: 44px; padding-block: 2px; }
 }
