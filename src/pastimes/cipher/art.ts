@@ -1,4 +1,5 @@
 import { shapeOf, type Sign } from './tongue.ts';
+import type { Single } from './tongue.ts';
 import type { Body, It } from './yard.ts';
 
 const ROUND = 'M12 4A8 8 0 1 0 12 20A8 8 0 1 0 12 4';
@@ -15,8 +16,12 @@ const PATHS = [
   'M12 12V21M12 3Q7 3 7 7.500Q7 12 12 12Q17 12 17 7.500Q17 3 12 3', 'M2 20L12 4L22 20ZM12 11L8 20M12 11L16 20', `${ROUND}M12 4V20M4 12H20`,
 ] as const;
 
-export const signArt = (sign: Sign): string =>
-  `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[Number(sign.slice(1))]}"/></svg>`;
+const pathOf = (sign: Sign) => PATHS[Number(sign.slice(1))];
+/** Two signs that are one stand on top of each other, the first a little higher. */
+export function signArt(sign: Sign): string {
+  const [a, b] = sign.split('+') as [Sign, Sign?];
+  return `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">${b ? `<path transform="scale(0.78)" d="${pathOf(a)}"/><path class="over" transform="translate(5.300 5.300) scale(0.78)" d="${pathOf(b)}"/>` : `<path d="${pathOf(a)}"/>`}</svg>`;
+}
 export { shapeOf };
 
 /** Whoever stands in the yard, on a ground of 48 by 56 with their feet at 52. `line` is drawn over the fill. */
@@ -44,6 +49,20 @@ export function crackArt(at: number, wide: number, lit: boolean): string {
   const down = [[-1, 0], [-0.72, 7], [-0.8, 12], [-0.34, 16], [-0.4, 21], [0.05, 23], [0.3, 15], [0.62, 17], [0.7, 8], [1, 0]].map(([dx, dy]) => `${(Math.min(WIDTH - 2, Math.max(2, x + dx! * r))).toFixed(1)} ${101 + dy!}`);
   return `<path class="crack${lit ? ' lit' : ''}" d="M${down.join('L')}Z"/>`;
 }
+
+/** What somebody has just done, as strokes round them on the same ground as `BODIES`. */
+const TRACES: Readonly<Record<Single, string>> = {
+  come: 'M-9 47q3 -3 6 0M-4 52q3 -3 6 0M-14 52q3 -3 6 0', go: 'M46 47q3 -3 6 0M41 52q3 -3 6 0M51 52q3 -3 6 0', sleep: 'M-8 6H-1L-8 14H-1M-16 -5H-11L-16 1H-11',
+  grow: 'M-1 14L-7 8M49 14L55 8M-3 32H-11M51 32H59M24 -5V-13', shrink: 'M-10 6L-3 13M58 6L51 13M-13 32H-4M61 32H52M-7 28L-3 32L-7 36M55 28L51 32L55 36',
+  rise: 'M8 62V71M24 60V73M40 62V71', fall: 'M2 53L-6 48M10 56L4 62M46 53L54 48M38 56L44 62', sing: 'M42 10V-3L51 -6V6M42 10A3 2.500 0 1 1 41.900 9M51 6A3 2.500 0 1 1 50.900 5',
+};
+/** The so-manieth of what has just been done, over whoever did it. */
+export function traceArt(d: Single, at: number, it: It, moon: boolean, nth: number): string {
+  const y = Math.max(16, GROUND - 52 - (it.up ? (moon ? 46 : 40) : 0));
+  return `<path class="trace t${nth}" transform="translate(${4 + at * 48} ${y})" d="${TRACES[d]}"/>`;
+}
+/** Whoever carves, with their elbows on the edge of the crack. */
+export const carverArt = (at: number): string => `<g class="carver" transform="translate(${4 + at * 48} 62)"><path class="body" d="M6 40Q7 25 17 23H31Q41 25 42 40Z"/><path class="body" d="M24 4A9.500 10 0 1 0 24 24A9.500 10 0 1 0 24 4"/><path class="line" d="M14 11Q24 1 34 11M20 19Q24 21 28 19M3 40H15M33 40H45M45 40L52 22M49 20L55 24"/><circle class="eye" cx="20.500" cy="14" r="1.800"/><circle class="eye" cx="27.500" cy="14" r="1.800"/></g>`;
 
 /** One of them, painted when it is awake, bare stone when it sleeps, and a hollow where it once was. */
 export function bodyArt(w: Body, at: number, it: It, sign?: Sign): string {

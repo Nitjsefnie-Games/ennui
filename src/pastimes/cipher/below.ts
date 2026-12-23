@@ -1,6 +1,6 @@
 import type { Ctx, DeedSpec, Habit, Memory, Option, SenseSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { byHand, from, is, serial, yes } from '../tongue.ts';
-import { inFewWords, pileOf, type Carved } from './carved.ts';
+import { inFewWords, pileOf, type Carved, type Words } from './carved.ts';
 import type { Cipher, Hand, Stone } from './rules.ts';
 import { saySentence, the, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
 import { speak } from './voice.ts';
@@ -43,7 +43,8 @@ export interface Below {
   busy: number;
 }
 /** `cross` is one that nobody has asked for: it is what comes of asking for the same all the time. */
-export interface Order { row?: Sign[]; hand?: Hand; cross?: true }
+/** `mine` is one that a hand has asked for: it comes when somebody is there, and once whoever it is about is. */
+export interface Order { row?: Sign[]; hand?: Hand; cross?: true; mine?: true; w?: Body }
 export const noBelow = (): Below => ({ ear: false, small: 0, crack: 0, by: '', lamp: '', been: 0, down: false, pile: [], lines: [], next: null, wish: null, about: '', orders: [], last: '', same: 0, at: -1, busy: 0 });
 
 /** So many lines of the wall somebody can choose. The last one was there before anybody. */
@@ -202,7 +203,9 @@ export function asksFor(s: Cipher, ctx: Ctx, row: readonly Sign[], { when, all }
     ctx.first('rule', `ask-${hand}`);
     speak(s, ctx, `ask-${hand}`, 9);
   } else {
-    below.orders.push({ row: [...row] });
+    below.orders.push({ row: [...row], ...(byHand(s, ctx) && { mine: true as const, ...(only && isBody(only.w) && only.d !== 'come' && { w: only.w }) }) });
+    // Whoever has just asked is there to see it.
+    if (byHand(s, ctx)) s.due = Math.min(s.due, 2);
     ctx.first('rule', 'ask-cut');
     speak(s, ctx, 'ask-cut', 9, { line: saySentence({ all, stray: [], ...(when && { when }) }).replace(/\.$/, '') });
   }
@@ -276,7 +279,7 @@ export const belowDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
     },
   },
 };
-export const sayCarved = ({ when, then }: Pick<Carved, 'when' | 'then'>): string => saySentence({ when, all: [then], stray: [] });
+export const sayCarved = ({ when, then, also }: Words): string => saySentence({ when, all: [then, ...(also ? [also] : [])], stray: [] });
 const sameWords = (a: Carved, b: Carved): boolean => sayCarved(a) === sayCarved(b);
 
 /** The wall of the next life goes along only once somebody has said what is to stand on it. It then has a yard for it to stand in. */

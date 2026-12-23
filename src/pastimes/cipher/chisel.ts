@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import type { Cipher } from './rules.ts';
 import { speak } from './voice.ts';
-import { isThing, parse, saySentence, shapeOf, the, wordOf, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
+import { isThing, parse, readAs, saySentence, shapeOf, the, wordOf, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
 import { isBody, lit } from './yard.ts';
 
 /**
@@ -82,6 +82,7 @@ export function office(s: Cipher, here: boolean, now = 0): Office {
   const w = s.own!.keeper;
   if (w === 'me') return now < s.own!.till ? 'asleep' : here ? 'on' : 'away';
   if (w === 'stone') return s.shelf.length > 0 ? 'on' : 'gone';
+  if (!isBody(w)) return 'gone';
   const it = s.yard[w];
   return it.n === 0 ? 'gone' : !it.awake ? 'asleep' : it.big === 2 ? 'large' : 'on';
 }
@@ -176,12 +177,12 @@ export const cutDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
       const w = wordOf(s.tongue, head);
       const says = parse(row.map((x) => wordOf(s.tongue, x)!), s.tongue);
       // Whatever nobody is called is left to whoever has always done it.
-      const keeper = isThing(w) ? w : 'me';
+      const keeper = isThing(w) && !w.includes('+') ? w : 'me';
       s.own = { row: s.cut.row, says, keeper, n: 0, till: 0 };
       // Whoever is given an office begins it as everybody does.
       if (isBody(keeper)) s.yard[keeper].big = Math.min(1, s.yard[keeper].big);
       Object.assign(s.cut, { put: false, rest: 0, at: ctx.now });
-      const same = s.cut.row.every((x) => s.gloss[x] === wordOf(s.tongue, x));
+      const same = s.cut.row.every((x) => readAs(s.gloss, x) === wordOf(s.tongue, x));
       ctx.first('rule', `keeper-${keeper}`);
       ctx.first('sense', 'office');
       ctx.tell(idle(says) ? 'cut-idle' : !same ? 'cut-other' : says.stray.length > 0 ? 'cut-stray' : 'cut-line', 16, { line: saySentence(says), ...more(ctx) });
