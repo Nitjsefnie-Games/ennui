@@ -105,6 +105,13 @@
 [data-pastime='hamlet'] .one.hated::before { content: '×'; color: #2f4a5c; }
 /* Whoever a hand has put there stands on firm ground, and there is less of it every day. */
 [data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--under) + 1px) / calc(88% * var(--stays)) 4px no-repeat; }
+/* The bowls, once somebody has had them put out: full, or not. */
+[data-pastime='hamlet'] .bowls .band .one:not(.pail)::after {
+  content: ''; position: absolute; left: calc(50% + min(15px, 32cqw)); bottom: calc(var(--under) + 3px); translate: -50%; box-sizing: border-box; width: 17px; height: 10px; border: 2px solid var(--light); border-radius: 2px 2px 9px 9px;
+  background: var(--light); box-shadow: 0 0 0 1.5px var(--halo); pointer-events: none;
+}
+[data-pastime='hamlet'] .bowls .band .one.unfed::after { background: none; border-top-width: 0; box-shadow: none; filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)); }
+[data-pastime='hamlet'] .who .much { display: inline; }
 /* The small lights they keep themselves. */
 [data-pastime='hamlet'] .night.lanterns .one:not(.small, .gone .one)::after {
   content: ''; position: absolute; left: 50%; bottom: calc(var(--under, 18px) + 16px); width: 7px; height: 7px; border-radius: 50%;
@@ -161,7 +168,7 @@
 [data-pastime='hamlet'] .answers [aria-pressed='true'] { color: var(--light); box-shadow: inset 0 0 0 1px var(--light); }
 [data-pastime='hamlet'] .answers [aria-pressed='true'] b { font-weight: bold; }
 /* They stand up there with what they are about, and not among everything else that there is to do. */
-[data-pastime='hamlet'] > .bar .deed:has(> :is([data-key^='bees-'], [data-key^='flood-'], [data-key^='stone-'], [data-key^='theatre-'], [data-key^='twins-'], [data-key^='choir-'], [data-key^='beloved-'], [data-key^='statue-'], [data-key^='leave-'], [data-key='promise'], [data-key='see'], [data-key='let'], [data-key='nod'])) { display: none; }
+[data-pastime='hamlet'] > .bar .deed:has(> :is([data-key^='bees-'], [data-key^='flood-'], [data-key^='stone-'], [data-key^='theatre-'], [data-key^='twins-'], [data-key^='choir-'], [data-key^='beloved-'], [data-key^='statue-'], [data-key^='seed-'], [data-key^='why-'], [data-key^='leave-'], [data-key='promise'], [data-key='see'], [data-key='let'], [data-key='nod'])) { display: none; }
 
 /* What was forgotten, on a stone for each. The one that is read stands in the light. */
 [data-pastime='hamlet'] .graves { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; margin: 0 auto 2px; }
@@ -249,8 +256,8 @@
   [data-pastime='hamlet']:has(.late) > :is(.bar, .offers) { display: none; }
   [data-pastime='hamlet'] .evening { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   [data-pastime='hamlet'] .round:has(.one:nth-child(19)) { flex: 0 0 158px; overflow: hidden auto; }
-  [data-pastime='hamlet'] .nights:has(> :nth-child(3):not([hidden])) { gap: 5px; padding-inline: 4px; }
-  [data-pastime='hamlet'] .nights:has(> :nth-child(3):not([hidden])) .situp { padding-inline: 0.6em; font-size: 0.8rem; white-space: nowrap; }
+  [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { gap: 5px; padding-inline: 4px; }
+  [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .situp { padding-inline: 0.6em; font-size: 0.8rem; white-space: nowrap; }
   [data-pastime='hamlet'] .answers b { font-size: 0.86rem; }
 }
 /* With two rows of buttons under it as well, everything gives a little, so that the dark stays in sight. */
