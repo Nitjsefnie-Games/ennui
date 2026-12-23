@@ -549,6 +549,8 @@ export interface Life {
   ennui: number;
   /** How often a hand has done each deed since it last became a habit. */
   tired: Record<string, number>;
+  /** How many of those times a long absence has made a hand forget. What a habit costs goes by all of them. */
+  rested: Record<string, number>;
   watched: Record<string, Sample[]>;
   /** The last signals heard, newest first, for guessing what a hand is answering. */
   heard: { at: Tick; key: string; subject: string }[];

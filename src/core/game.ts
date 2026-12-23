@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { canLeave, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rested, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
+import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
@@ -7,7 +7,7 @@ import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, 
 
 export { fresh } from './habits.ts';
 
-export const VERSION = 7;
+export const VERSION = 8;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
@@ -532,7 +532,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const good = act(p, key, args) === true;
       if (tires) {
         life.tired[id] = (life.tired[id] ?? 0) + 1;
-        if (life.ennui >= ennui) life.ennui += tedium(weary(life, id));
+        if (life.ennui >= ennui) life.ennui += tedium(felt(life, id));
       }
       if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits });
       first('deed', id);
@@ -694,7 +694,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
     now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], firsts: {}, wonder: 0,
-    ennui: 0, tired: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
+    ennui: 0, tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 
   /** The page is turned to this one, or to none. What is left of a beat keeps its share of it, rounded up, so that nothing comes sooner for it. */
@@ -782,6 +782,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (cardsHeld(life) + roomFor(life, draft) > mind(life)) return undefined;
         life.ennui -= cost;
         life.tired[id] = 0;
+        life.rested[id] = 0;
         life.watched = { ...life.watched, [id]: [] };
         r.first('habit', id);
         life.habits.push(settled(draft, life));
@@ -1012,7 +1013,7 @@ const newestOf = (life: Life): string => life.deal.findLast((id) => life.pastime
 
 /** Whoever comes back after long has a rested hand, and does not sit through the rest of a slow beat. */
 function wake(life: Life) {
-  if (life.now - life.here >= REST) rested(life);
+  if (life.now - life.here >= REST) rest(life);
   if (life.now - life.here <= DESERTED) return;
   for (const place of Object.values(life.pastimes)) place.next = Math.min(place.next, life.now + 1);
 }

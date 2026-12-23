@@ -123,10 +123,12 @@ export const weary = (life: Life, deed: string): number => {
 const NUMB = 7;
 /** Seconds of being away that rest a hand. */
 export const REST = 3600;
-/** After that whatever it had gone numb with is as new. The rest is as tiresome as it was, and its habit as cheap. */
-export function rested(life: Life): void {
-  for (const [id, n] of Object.entries(life.tired)) if (n > NUMB) life.tired[id] = 0;
+/** After that whatever it had gone numb with feels as it did the third time. Its habit is on offer as it was, for no more than it was. */
+export function rest(life: Life): void {
+  for (const id of Object.keys(life.tired)) if (felt(life, id) > NUMB) life.rested[id] = weary(life, id) - 3;
 }
+/** How often a hand feels that it has done it. */
+export const felt = (life: Life, deed: string): number => weary(life, deed) - (life.rested[deed] ?? 0);
 /** Ennui gained by doing a deed for the nth time. */
 export const tedium = (n: number): number => (n <= NUMB ? n - 1 : Math.max(1, 2 * NUMB - 1 - n));
 
