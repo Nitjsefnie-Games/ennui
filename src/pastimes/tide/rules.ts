@@ -1292,7 +1292,7 @@ export const tide: Pastime<Tide> = {
     glint: { say: 'something shows in the mud', once: true },
     came: { say: 'somebody comes to live here' },
     gone: { say: 'somebody leaves' },
-    nest: { say: 'the water nears the nest' },
+    nest: { say: 'the water nears the nest', shows: ['drowned'] },
     dammed: { say: 'the beaver has built' },
     bell: { say: 'the bell rings' },
     hush: { say: 'the bell stops' },

@@ -1195,7 +1195,7 @@ export const statute: Pastime<Statute> = {
   signals: {
     round: { say: 'somebody finds a way round a law' },
     wrong: { say: 'something is done that no law speaks of' },
-    without: { say: 'a law stops somebody harmless' },
+    without: { say: 'a law stops somebody harmless', shows: ['without'] },
     clash: { say: 'a law makes trouble by itself' },
     petition: { say: 'there is a petition', once: true },
     forgot: { say: 'a word has lost its meaning' },

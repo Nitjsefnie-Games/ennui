@@ -114,6 +114,13 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     for (const x of spec.fares?.dear ?? []) expect('tale' in x ? spec.tales[x.tale]?.many : spec.fares!.words[x.part]).toBeTruthy();
   });
 
+  test('what shows how it went with a signal is something that is told there, and is counted by a name', () => {
+    for (const [key, { shows }] of Object.entries(spec.signals)) if (shows) {
+      expect(shows.filter((x) => !spec.tales[x]), `${key} shows tales that are not there`).toEqual([]);
+      expect(spec.tales[shows[0]!]?.many, key).toBeTruthy();
+    }
+  });
+
   test('everything that happens has words', () => {
     const { life } = fidget(4, 600);
     const later = game.step(life, { do: 'pass', to: life.now + DAY });
