@@ -123,7 +123,8 @@ export class Session {
       if (passed < -5) this.wall = Date.now();
       return;
     }
-    const there = Date.now() - this.#stirred < STILL * 1000;
+    const still = Math.floor((Date.now() - this.#stirred) / 1000);
+    const there = still < STILL;
     if (this.held && there && passed < ABSENCE) {
       this.wall += passed * 1000;
       return;
@@ -133,7 +134,7 @@ export class Session {
       this.left = this.life;
       this.away = passed;
     }
-    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there });
+    this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, still });
     this.wall += passed * 1000;
     if (passed < ABSENCE) return;
     // The absence is a story of its own, and what happens from here on another.

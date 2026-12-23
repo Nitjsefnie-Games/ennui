@@ -4,7 +4,7 @@ import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record } from '../src/core/chronicle.ts';
 import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Args, HabitDraft, Life, Pastime } from '../src/core/types.ts';
+import type { Args, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -264,4 +264,22 @@ test('what is second nature takes no room, cannot be changed, and rests when it 
 
 test('what is quoted inside something quoted has other marks', () => {
   expect(quoted('“Say “fire come” II” does it better than “Dig”.')).toBe('“Say ‘fire come’ II” does it better than “Dig”.');
+});
+
+test('a place that is dealt to nobody opens for whoever comes upon it, hears of what habits do, and is no part of the deal', () => {
+  const place: Room<{ n: number }> = {
+    id: 'place', no: -9, name: 'Place', v: 1, rule: '', found: (still) => still >= 60, begin: () => ({ n: 0 }), beat: () => 60,
+    did(s, { h }) { if (h) s.n += 1; }, signals: {}, senses: {}, deeds: {}, tales: {},
+  };
+  const game = createGame(pastimes, [], [place as unknown as Room]);
+  const start = playsWell(game, game.begin(2), 400);
+  const pass = (life: Life, still: number, here = true, seconds = 10) => game.step(life, { do: 'pass', to: life.now + seconds, here, still });
+  expect(pass(start, 59).pastimes.place).toBeUndefined();
+  expect(pass(start, 60, false).pastimes.place).toBeUndefined();
+  const found = pass(start, 60);
+  expect(found.deal).toEqual(start.deal);
+  const did = (l: Life) => l.habits.reduce((n, h) => n + h.done, 0);
+  const later = pass(found, 0, true, 300);
+  expect(did(later)).toBeGreaterThan(did(found));
+  expect((later.pastimes.place!.s as { n: number }).n).toBe(did(later) - did(found));
 });
