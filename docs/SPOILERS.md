@@ -99,8 +99,10 @@ two minutes, so that a night away is a dozen generations and not fifty.
   it is the post. Two who cannot stand each other turn back on the way, and only about a quarter of the village can be spared.
 - **Places** begin as Field and Wood. The others are found: Chandlery (sends tallow to the candle, and too much drowns
   their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops. Each says what it is for
-  when its name is touched, also with somebody in hand, and who knows how. Where somebody cannot be put says why when it is tried, and a child that
-  it goes nowhere but to the School. On a phone they stand two in a row once there are many, and all of them stay in sight: what there is to say is written smaller where it is long.
+  when its name is touched, also with somebody in hand, and who knows how. Where somebody cannot be put says why when it is tried. A child that can be put nowhere
+  yet goes on all fours and has no hat, and one that is old enough for the School stands: whoever touches it, or hears the page read out, is told which of the two it is.
+  - On a phone two places share a row from the fourth on, for as long as everybody in both has 24 pixels for a thumb: a crowd takes room from the place beside it, then the whole row, then two. All of them stay in sight, and what there is to say is written smaller where it is long.
+  - What they are waiting to be told stands under the places with its answers side by side, before everything else there is to do. What is seldom wanted is behind the place that it belongs to, such as what can be left at the post.
 - **Discovery is a trait meeting a place** for three days, each not before its day: candles (thrifty, Wood), staying awake
   (afraid, Wood or Field), the calendar (counts, Field), graves (gentle), feasts (hungry, Field), the lullaby (sings, Watch),
   letters (why, Chandlery or Watch), faith (tells, Hill or Watch), the road (restless, Wood: the long way to the post, for whoever sends
@@ -123,7 +125,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   craft), the procession (calendar, faith: every spring everybody moves round one place) and the post (letters, road:
   whoever is put at the Edge comes back with somebody).
 - **The evenings.** From the second winter on somebody asks what one of the dead was like, and the player is the only one who still knows. Telling
-  it costs ennui, one for each day that the dead one had, and half of that in winter, when nobody has to be up. Whoever has heard all of it takes after the dead
+  it costs ennui, one for each day that the dead one had, and half of that in winter, when nobody has to be up. Days on which somebody only put off dying until the player was back are none of those: it is said how many there were, and that there is nothing to tell about them. Whoever has heard all of it takes after the dead
   one: their temper, and with it the place they wish for, what they could come up with, how far they would get past the Edge, and whom they take to. The one who went
   home with the dead one listens at the door, and so does the one who could not stand them.
   - The page of an evening shows those who are there round the light, and behind it those there is something to tell of. Whoever is chosen of either is said to be
@@ -171,7 +173,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
 - **Odd days** come when it has been quiet for a week, each once in a life, and all but one ask for a decision: bees, a river,
   a stone with writing on it, a shadow play about you, twins, singing at night, somebody everyone is in love with, a very large straw hand.
-  Undecided, they decide themselves after eight days, and the page counts them. The tenth is an old stranger who knows the rarest craft and has twelve days.
+  Under each answer stands what anybody there could guess would come of it (*it would take a good part of the grain along; mud is good for a field*), never how much. Undecided, they decide themselves after eight days, and the page counts them. The tenth is an old stranger who knows the rarest craft and has twelve days.
 - **The thing on the post.** Once there is an Edge, things turn up on it: a button, an onion, a goose, a jar of muddy
   water, and after that one every twelve days. Grain left for it brings a person, wood brings good earth, and the goat
   brings the goat back, fed. Whoever is out there takes the same thing twice for nothing, and from the third time takes
@@ -183,11 +185,15 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **Whom a hand has put somewhere** is missed by name when they die, in six ways, each told once. The last six names stand on the Hill. The page
   says who has died today and whom a habit has moved: *Agnes to the Field, out of habit*.
 - **What has run out** says what comes of it. Pressed, the Field and the Wood say by name who is at it, how many of them that feeds or keeps warm, until when it goes on like that, and to whom the lack does something. It is reckoned with the
-  same rules by which the days go, for as long as nobody comes or goes, and says neither a number nor what to do. “There is no grain” stands where the weather does, and leads there.
+  same rules by which the days go, for as long as nobody comes or goes, and without a number. “There is no grain” stands where the weather does, and leads there, and there is always something that can be done about it from there, at a price:
+  - *Somebody goes to where there is still something to eat*, one press for each: in winter from the Field to the Wood, where three who look find enough for one, and in the other seasons to the Field, from where most of them are. Whoever is not sent back in spring is missed there.
+  - *It is said who goes without.* If nobody says anything it is the oldest, who is often the last to know something, and that is said beforehand. *Everybody, a little* kills nobody at once and is a day off each of them for every day of it, which is more in all. *Somebody by name* pays what the oldest would have,
+    and after three days is always hungry, whatever they were like before: their temper, and what they could have come up with, are gone. It holds until there is something over again. A habit can say it (*when the grain runs low, let someone who throws nothing away go without*).
+  - In twelve simulated villages of two winters each no way did best in all: each saved a craft or some people in one, and cost a few in another. A bad winter stays one.
   - In forty saved and simulated villages, each watched for an hour, there was no grain on a quarter to two thirds of all days, mostly for five to fifteen of them at a time, in winter and in spring most of all.
     It seldom kills: of every fifty who died two or three had gone hungry. Each hungry day takes four from the oldest. On about three of four such days the oldest is the goat, which lives for four hundred days, and then
     nobody dies of it at all. What it does in any case is that nobody is born. The page says which of the two it is.
-- **What goes wrong:** hunger (the oldest go without, which is said once in a life, on the day before the first of them does), cold, people walking off into the dark, fights, feuds left to the
+- **What goes wrong:** hunger (the oldest go without unless somebody says otherwise, which is said once in a life, on the day before the first of them does), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
   stubborn one can be moved once, and says when touched whether that has been. After it no place lights up for them.
 - **Faith** makes a commandment out of what you did most: the busiest place is holy one day in six.

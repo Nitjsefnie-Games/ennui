@@ -60,6 +60,8 @@ const GROUND = 'M0 60c10-5 22-7 34-5 12 1 24 3 38 5z';
 /** What hangs over somebody's head after a signal about them. */
 const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…', asked: '“', word: '“' };
 const ASKING = 30;
+/** From so many pixels on the page is a desk, where there is room to say everything. */
+const WIDE = 760;
 /** Pixels that somebody has at most, as in the style sheet. */
 const EACH = 46;
 
@@ -738,7 +740,8 @@ export const hamletView: View = {
       // The dark is at the bottom, whatever has been built since.
       const told = tells(life);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
-      places.classList.toggle('many', rows.length > 6);
+      const many = rows.length > 3;
+      places.classList.toggle('many', many);
       // Two in a row, wherever there is room for everybody in both.
       const crowd = (at: Place | '') => s.people.filter((p) => p.at === at && !elsewhere(s, p)).length + Number(yours && s.bucket.at === at);
       const shown = rows.filter((at) => at !== '' || crowd('') > 0);
@@ -751,7 +754,7 @@ export const hamletView: View = {
         put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? GROUND : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
         const cell = cells[shown.indexOf(at)];
-        const half = rows.length > 6 && at !== '' && !!cell?.half;
+        const half = many && at !== '' && !!cell?.half && places.clientWidth < WIDE;
         b.row.style.setProperty('--across', cell ? `${cell.from + 1} / ${cell.to + 1}` : 'auto');
         b.row.style.setProperty('--row', cell ? `${cell.row} / span ${cell.tall ? 2 : 1}` : 'auto');
         // They are not drawn smaller for a word where many share half a row: only for how much there is.
