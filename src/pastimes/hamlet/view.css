@@ -55,7 +55,7 @@
 [data-pastime='hamlet'] .band span { flex: none; height: 18px; font-size: 0.74rem; line-height: 19px; white-space: nowrap; }
 
 /* In a crowd everybody has as much room for a name as for themselves. */
-[data-pastime='hamlet'] .one span { max-width: 100%; overflow: hidden; font-size: clamp(0.52rem, 29cqw, 0.74rem); }
+[data-pastime='hamlet'] .one span { max-width: 100%; overflow: hidden; padding-inline: 1px; font-size: clamp(0.5rem, 27cqw, 0.74rem); }
 [data-pastime='hamlet'] .one.chosen span { overflow: visible; }
 
 [data-pastime='hamlet'] .place { flex: 0 0 82px; opacity: 1 !important; }
@@ -100,9 +100,9 @@
 
 /* Where the light stops, and what is out there. */
 [data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent 30%, rgb(18 11 7 / 0.82) 82%); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - 18px), 0 0; }
-[data-pastime='hamlet'] .band[data-at='edge'] > small { color: #cdb28b; padding-right: 8px; }
+[data-pastime='hamlet'] .band[data-at='edge'] > small { color: #cdb28b; padding-right: 8px; width: 6.4rem; }
 [data-pastime='hamlet'] .beyond::after {
-  content: ''; position: absolute; right: 27%; top: 24%; width: 4px; height: 4px; border-radius: 50%; pointer-events: none;
+  content: ''; position: absolute; right: 36%; top: 20%; width: 4px; height: 4px; border-radius: 50%; pointer-events: none;
   background: #ffe7ae; box-shadow: 0 0 9px 4px rgb(255 190 90 / 0.6); animation: there 5s ease-in-out infinite alternate;
 }
 @keyframes there { from { translate: 0 0; opacity: 0.55; } 60% { opacity: 1; } to { translate: -3px 12px; opacity: 0.75; } }
@@ -115,12 +115,13 @@
   [data-pastime='hamlet'] > .bar:has(.deed:nth-child(4)) .deed { flex-basis: 9rem; }
   [data-pastime='hamlet'] .places { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(74px, 128px); gap: 10px 28px; align-content: center; }
   [data-pastime='hamlet'] .band { max-height: none; }
+  [data-pastime='hamlet'] .band[data-at='edge'] { grid-column: 1 / -1; }
   [data-pastime='hamlet'] > .voice { height: 6rem; }
 }
 /* On a phone all places can be seen at once: two in a row, but for those where most people stand. */
 @media (max-width: 47.99rem) {
-  [data-pastime='hamlet'] .places.many { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(46px, 1fr); gap: 0 10px; align-content: safe center; padding-top: 10px; }
-  [data-pastime='hamlet'] .many .band { max-height: none; min-width: 0; }
+  [data-pastime='hamlet'] .places.many { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(42px, 1fr); gap: 0 10px; align-content: safe center; padding: 6px 8px 0; mask-image: linear-gradient(#000 calc(100% - 3px), transparent); }
+  [data-pastime='hamlet'] .many .band { min-height: 42px; max-height: 118px; min-width: 0; }
   [data-pastime='hamlet'] .many :is([data-at='doors'], [data-at='field'], [data-at='edge']) { grid-column: 1 / -1; }
   [data-pastime='hamlet'] .many .band:not([data-at='doors'], [data-at='field'], [data-at='edge']) .place { flex-basis: 62px; }
   [data-pastime='hamlet'] .many .band:not([data-at='doors'], [data-at='field'], [data-at='edge']) > small { min-width: 0; max-width: 3.7rem; font-size: 0.64rem; }
