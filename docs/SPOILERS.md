@@ -520,7 +520,7 @@ controls.
 
 - **The interface gets bored.** What a hand has left to habits so entirely that it has nothing to do any more says so. It is met in a
   first life early in the fourth pastime, by whoever has finished three and has five habits in force, after twelve minutes of company.
-  - **A button first:** the deed that habits have done oftenest and no hand for half an hour, on a page that is finished. It leans. Two minutes later
+  - **A button first:** one of the three deeds that habits have done oftenest, thirty times at least, and no hand for half an hour, on a page that is finished. The seed chooses. It leans. Two minutes later
     it turns up on whatever page the player is on, among what is on offer, where it has no business. It presses itself, to no effect,
     and says that it was only trying to help. Then it would like a word. Whoever presses it on the way has it do what it is for, at home, and it
     remembers what it came to say.
@@ -528,9 +528,9 @@ controls.
     can no longer do that by hand: it is the habits' alone. It leaves behind the ennui it had gathered, thirty, and a button.
   - **The button is the player's own.** Nothing is written on it. It gets a name and a place, on one page or on all, and what it does is only what habits do
     when it is pressed. It looks the same on every page, unlike anything there.
-  - **The second to ask is a whole page,** thirty-five minutes after the first button has been given something to do: a finished one on which nobody has done anything by hand for
+  - **The second to ask is a whole page,** ten minutes after a habit has first pressed the first button, or thirty-five after it came where none ever does, once it has been given something to do: a finished one on which nobody has done anything by hand for
     half an hour. Its name leans, and it asks. What goes on there goes on without anybody looking. That button knows how to stay where it has been put, and teaches the others.
-    The third is again a deed, or else another page. There are three at most, and none is asked for while one of them lies about unused.
+    The third, as long after the second, is again a deed, or else another page. There are three at most, and none is asked for while one of them lies about unused.
   - **It can be had back** for as long as no habit has it on a card, and again once none has.
   - **Nothing moves under a finger:** the page follows only when nobody has touched it for five seconds, and with nobody there it gets no further. With reduced
     motion nothing leans, and all of it is told.
