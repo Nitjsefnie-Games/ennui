@@ -97,7 +97,7 @@ export const past: Twist<Past> = {
     const { life } = ctx.mind!;
     for (const h of life.habits) if (s.lent[h.id] && athome(life, h)) {
       delete s.lent[h.id];
-      if (ctx.first('rule', 'home')) ctx.tell('home', 9, { who: h.name });
+      if (ctx.first('rule', 'home')) ctx.tell('home', 9, { who: called(h, ctx) });
     }
     if (ctx.now - ctx.here > 30) return 60;
     here(s, ctx);
@@ -128,7 +128,7 @@ export const past: Twist<Past> = {
     // The first time that something kept does what it was kept for.
     if (h && h.done === 1 && life.kept.some((k) => k.kind === 'habit' && k.data === h.id) && athome(life, h)) {
       ctx.first('rule', 'still');
-      ctx.tell('still', 9, { who: h.name });
+      ctx.tell('still', 9, { who: called(h, ctx) });
     }
     const p = newest(life);
     if (s.alone.p !== p) s.alone = { p, n: 0, t: 0, hand: -60 };
@@ -154,7 +154,7 @@ export const past: Twist<Past> = {
     if (ctx.mind!.act(card, h, subject) === undefined || s.lent[h.id]) return;
     s.lent[h.id] = name;
     ctx.first('rule', 'lent');
-    ctx.tell('lent', 10, { who: h.name, say: spec.chore ?? spec.say });
+    ctx.tell('lent', 10, { who: called(h, ctx), say: spec.chore ?? spec.say });
   },
 
   signals: { knock: { say: 'an old habit is at the door' }, crowd: { say: 'all the old habits of a place are here' } },
@@ -174,7 +174,7 @@ export const past: Twist<Past> = {
         const who = called(h, ctx);
         [s.crowd, s.since, s.quiet] = [[], 0, 0];
         s.been.push(h.id);
-        ctx.mind!.write({ name: who, when: h.when, ifs: h.ifs, dos: h.dos });
+        ctx.mind!.write({ name: titleOf(ctx.mind!.pastimes, h), when: h.when, ifs: h.ifs, dos: h.dos });
         ctx.first('rule', 'taken');
         ctx.tell('taken', 8, { who });
         return true;
@@ -198,7 +198,7 @@ export const past: Twist<Past> = {
         ctx.mind!.rest(old.id, false);
         ctx.mind!.write(draft, old.id);
         ctx.first('rule', 'swapped');
-        ctx.tell('swapped', 9, { who: draft.name, other: called(old, ctx) });
+        ctx.tell('swapped', 9, { who: called(draft, ctx), other: called(old, ctx) });
         return true;
       },
     },
@@ -209,7 +209,7 @@ export const past: Twist<Past> = {
         const again = s.sent.includes(id);
         s.sent.push(id);
         ctx.first('rule', 'away');
-        ctx.tell(again ? 'awayagain' : 'away', 5, { who: draft.name });
+        ctx.tell(again ? 'awayagain' : 'away', 5, { who: called(draft, ctx) });
         close(s);
         return true;
       },
@@ -344,7 +344,7 @@ function left(s: Past, ctx: Ctx) {
     if (!h || h.heard > 0 || h.made !== since) continue;
     ctx.mind!.forget(h.id);
     ctx.first('rule', 'left');
-    ctx.tell('left', 9, { who: h.name });
+    ctx.tell('left', 9, { who: called(h, ctx) });
     return;
   }
 }
@@ -354,7 +354,7 @@ function enter(s: Past, { draft, gift = 0 }: Caller, ctx: Ctx) {
   ctx.mind!.life.ennui += gift;
   s.inside[ctx.mind!.write(draft).id] = ctx.now;
   ctx.first('rule', 'in');
-  ctx.tell('in', 5, { who: draft.name });
+  ctx.tell('in', 5, { who: called(draft, ctx) });
 }
 
 /** Nobody has answered it. */
@@ -363,11 +363,11 @@ function itself(s: Past, ctx: Ctx) {
   if (fits(ctx.mind!.life, draft) && ctx.first('failure', 'itself')) {
     close(s);
     ctx.mind!.write(draft);
-    ctx.tell('itself', 9, { who: draft.name });
+    ctx.tell('itself', 9, { who: called(draft, ctx) });
   } else {
     close(s);
     ctx.first('failure', 'gone');
-    ctx.tell('gone', 7, { who: draft.name });
+    ctx.tell('gone', 7, { who: called(draft, ctx) });
   }
 }
 
@@ -383,7 +383,7 @@ function caller(h: Habit, ctx: Ctx, changed = true): Caller {
   return { id: h.id, draft: pick?.draft ?? old, card: pick ? (pick.card === -1 ? h.ifs.length + 1 : pick.card) : -1, done: h.done };
 }
 
-const called = (h: Habit, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h);
+const called = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
 
 interface Queue {
   /** Whose turn it is, and everybody else who has not been here yet. */

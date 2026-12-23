@@ -50,8 +50,8 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
     const was = old.dos.find((d) => d.p === is.p && d.key === is.key);
     const deed = pastimes.get(is.p)!.deeds[is.key]!;
     const slot = was && deed.slots?.find((x) => is.args[x.name] !== was.args[x.name]);
-    return slot ? `or rather ${chosen(is.p, is.args[slot.name], (s) => slot.options(s, true)) ?? deed.called?.(is.args) ?? 'something else'}`
-      : `and ${deed.called?.(is.args) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`;
+    return slot ? `or rather ${chosen(is.p, is.args[slot.name], (s) => slot.options(s, true)) ?? deed.called?.(is.args, life.pastimes[is.p]?.s) ?? 'something else'}`
+      : `and ${deed.called?.(is.args, life.pastimes[is.p]?.s) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`;
   });
   return [
     ...(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${pastimes.get(now.when.p)!.signals[now.when.key]!.say}`]),
@@ -63,7 +63,7 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
   ].map((x) => x.replace(/[“”‘’]/g, ''));
 }
 
-/** What one of the `variants` of a habit is called: what the habit is called, and what is different. */
+/** What one of the `variants` of a habit is called, to be kept: what the habit is called, and what is different. */
 export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { draft }: Pick<Variant, 'draft'>): string {
   const plain = nameOf(pastimes, draft);
   const title = titleOf(pastimes, old);
@@ -76,9 +76,9 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
   const { habits } = life;
   const named = new Map<number, string>();
   const first = new Map<string, Habit>();
-  const taken = new Set(habits.map((h) => titleOf(pastimes, h).toLowerCase()));
+  const taken = new Set(habits.map((h) => titleOf(pastimes, h, life).toLowerCase()));
   for (const h of habits) {
-    let name = titleOf(pastimes, h);
+    let name = titleOf(pastimes, h, life);
     const other = first.get(name.toLowerCase());
     if (!other) first.set(name.toLowerCase(), h);
     else {

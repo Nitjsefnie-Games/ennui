@@ -39,7 +39,9 @@ smallest complete example.
 - **A deed that chooses among things has slots.** The view brings the controls for it; the page around it only
   offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
-  When many habits would answer the same signal with it, `called` names each after what it does. When doing it is a
+  When many habits would answer the same signal with it, `called` names each after what it does: by the names of those it is about where
+  it is given the state, as a card says them, and where it is not by something that stays so whoever they are (“the fourth of yours”).
+  The second is what is kept with the habit, so its name goes along when somebody else takes that place. When doing it is a
   puzzle for a while, `tires` keeps “Never do this again” away until it no longer is, and when a finger does it many times in
   one go, `goes` makes the whole go tire once. A habit written from nothing begins with the
   first option of every slot; where that can do nothing about a signal, `starts` names one that can. On a phone a

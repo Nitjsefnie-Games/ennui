@@ -1,3 +1,4 @@
+import { titleOf } from '../core/habits.ts';
 import type { Ctx, Habit, Life, Twist } from '../core/types.ts';
 
 /** A habit that has not been thanked for a while does only every third thing it is asked for. */
@@ -28,6 +29,7 @@ export const wantsThanks = (life: Life, h: Habit): boolean => {
   return !!s && h.on && sulks(s, h.id);
 };
 
+const called = (h: Readonly<Habit>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
 const pick = (s: Thanks, whom: string, ctx: Ctx): number => {
   if (whom === '@it') return Number(ctx.subject.slice(1));
   if (whom === '@most') return Number(Object.entries(s.owed).reduce((a, b) => (b[1] > a[1] ? b : a), ['0', 0])[0]);
@@ -54,8 +56,8 @@ export const thanks: Twist<Thanks> = {
     if (n !== LIMIT || devoted(s, h.id)) return;
     const polite = h.dos.some((d) => d.p === 'thanks');
     const first = ctx.first('rule', 'sulks');
-    if (polite && ctx.first('failure', 'polite')) ctx.tell('polite', 12, { who: h.name });
-    else ctx.tell('sulks', first ? 12 : 4, { who: h.name });
+    if (polite && ctx.first('failure', 'polite')) ctx.tell('polite', 12, { who: called(h, ctx) });
+    else ctx.tell('sulks', first ? 12 : 4, { who: called(h, ctx) });
     ctx.signal('sulks', `h${h.id}`);
   },
 
@@ -88,7 +90,9 @@ export const thanks: Twist<Thanks> = {
         const id = pick(s, args.whom ?? '', ctx);
         const was = s.by[id];
         const times = was?.who === ctx.habit ? was.times + 1 : 1;
-        const who = ctx.mind!.life.habits.find((h) => h.id === id)?.name ?? 'It';
+        const { habits } = ctx.mind!.life;
+        const it = habits.find((h) => h.id === id);
+        const who = it ? called(it, ctx) : 'It';
         const waited = sulks(s, id);
         s.by[id] = { who: ctx.habit, times };
         s.given += 1;
@@ -108,7 +112,7 @@ export const thanks: Twist<Thanks> = {
         }
         const hollow = times > HOLLOW;
         s.owed[id] = hollow ? LIMIT >> 1 : 0;
-        const by = ctx.mind!.life.habits.find((h) => h.id === ctx.habit)!.name;
+        const by = called(habits.find((h) => h.id === ctx.habit)!, ctx);
         if (hollow) {
           ctx.first('failure', 'hollow');
           ctx.tell('hollow', 6, { who, by });

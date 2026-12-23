@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { fresh, guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, watch, weary } from './habits.ts';
+import { fresh, guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
@@ -481,7 +481,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (k.kind === 'word') r.first(...(k.key.split(/:(.*)/) as [FirstKind, string]));
       const h = k.kind === 'habit' && old.habits.find((x) => String(x.id) === k.key);
       if (!h) continue;
-      life.habits.push({ ...fresh({ ...copy(h), name: k.say }, k.data as number, 0), nature: true });
+      life.habits.push({ ...fresh({ ...copy(h), name: titleOf(pastimes, h) }, k.data as number, 0), nature: true });
       r.meetWords(h);
     }
     for (const id of life.twists) r.open(id);

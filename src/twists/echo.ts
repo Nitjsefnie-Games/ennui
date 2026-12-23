@@ -15,7 +15,7 @@ interface Echo {
 }
 
 /** What a hand is about to do again, in words. */
-const says = (ctx: Ctx, card: DoCard) => nameOf(ctx.mind!.pastimes, { when: card, dos: [card] });
+const says = (ctx: Ctx, card: DoCard) => nameOf(ctx.mind!.pastimes, { when: card, dos: [card] }, ctx.mind!.life);
 export const coming = (life: Life): DoCard | undefined => (life.pastimes.echo?.s as Echo | undefined)?.due[0]?.card;
 
 const LATER = 25;
@@ -134,7 +134,7 @@ function again(s: Echo, { card, times, good }: Echo['due'][number], ctx: Ctx) {
   s.often[key] = did ? (s.often[key] ?? 0) + 1 : 0;
   const { pastimes, life } = ctx.mind!;
   const when = { p: card.p, key: pastimes.get(card.p)!.deeds[card.key]!.answers ?? '' };
-  const draft = { name: says(ctx, card), when, ifs: [], dos: [card] };
+  const draft = { name: nameOf(pastimes, { when: card, dos: [card] }), when, ifs: [], dos: [card] };
   // Whatever is on the card has to mean something without a hand, and not only the one who stood there today.
   const lasting = Object.entries(card.args).every(([name, v]) => pastimes.get(card.p)!.deeds[card.key]!.slots!.find((x) => x.name === name)!.options(life.pastimes[card.p]!.s, true).some((o) => o.value === v));
   if (s.often[key]! >= BYITSELF && when.key !== '' && lasting && !life.habits.some((h) => JSON.stringify(h.dos[0]) === key) && cardsHeld(life) + roomFor(life, draft) <= mind(life)) {

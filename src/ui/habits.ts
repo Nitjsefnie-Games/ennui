@@ -166,7 +166,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     redraw();
   };
   const visitors = callers(life).map((c, i) => h('article', { class: 'caller' },
-    h('p', {}, `“${c.draft.name}” is at the door.${c.done > 0 ? ` You had it do this ${c.done} times, in the life before.` : ''}`),
+    h('p', {}, `“${titleOf(game.pastimes, c.draft, life)}” is at the door.${c.done > 0 ? ` You had it do this ${c.done} times, in the life before.` : ''}`),
     cards(game, life, c.draft, c.silent ? -1 : c.card),
     c.card >= 0 && h('p', { class: 'note' }, c.silent ? 'One of these is not what it was.' : 'The marked card is not what it was.'),
     c.gift !== undefined && h('p', { class: 'note' }, `It brings ${c.gift} ennui along.`),
@@ -491,7 +491,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const no = refusal(life, game.pastimes, draft) ?? (draft.id === undefined && life.ennui < BLANK_COST ? 'You are not bored enough.' : '');
     const idle = no ? '' : sayIdle(game, life, draft);
     const full = cardsIn(draft) >= MOST_CARDS;
-    const field = h('input', { value: draft.name, maxlength: 40, 'aria-label': 'Its name', oninput: () => { draft.name = field.value; } });
+    const field = h('input', { value: titleOf(game.pastimes, draft, life), maxlength: 40, 'aria-label': 'Its name', oninput: () => { draft.name = field.value; } });
     box.replaceChildren(
       field,
       h('ol', { class: 'cards' },

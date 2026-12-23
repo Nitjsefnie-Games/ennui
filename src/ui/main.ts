@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, weary } from '../core/habits.ts';
+import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -202,8 +202,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   const sad = life.habits.find((x) => wantsThanks(life, x));
   if (sad) ask('thank', 'Say thank you', `to “${nameIn(game, life, sad)}”`, () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }));
   if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay', () => showHabits());
-  if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${c.draft.name}”`).join(', '), () => showHabits());
-  if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] })}`, () => doDeed('echo', 'still', {}));
+  if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${titleOf(game.pastimes, c.draft, life)}”`).join(', '), () => showHabits());
+  if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
 }
 

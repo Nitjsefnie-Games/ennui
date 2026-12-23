@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { createGame, fray } from '../src/core/game.ts';
+import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record } from '../src/core/chronicle.ts';
-import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost } from '../src/core/habits.ts';
+import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Life, Pastime } from '../src/core/types.ts';
+import type { Args, HabitDraft, Life, Pastime } from '../src/core/types.ts';
+import { titles } from '../src/core/vary.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { newWords } from '../src/ui/habits.ts';
@@ -157,6 +158,26 @@ test('a habit is named after its deed, unless the deed says how or chooses among
   expect(nameOf(new Map([['ember', plain]]), { when: { p: 'ember', key: 'smoke' }, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe('The wick smokes');
   const named = { ...ember, deeds: { ...ember.deeds, trim: { ...ember.deeds.trim!, called: () => 'trim it again' } } };
   expect(nameOf(new Map([['ember', named]]), { when: { p: 'ember', key: 'smoke' }, dos: [{ p: 'ember', key: 'trim', args: {} }] })).toBe('Trim it again');
+});
+
+test('a name that nobody chose goes by whoever is there, and is kept without them', () => {
+  const ember = pastimes.find((p) => p.id === 'ember')!;
+  const said = { ...ember, deeds: { ...ember.deeds, trim: { ...ember.deeds.trim!, called: (_: Args, s?: unknown) => `trim it for ${s ? 'Bram' : 'the first of yours'}` } } };
+  const other = createGame([said]);
+  const card: HabitDraft = { name: 'A new habit', when: { p: 'ember', key: 'smoke' }, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }] };
+  const life = other.begin(1);
+  const kept = nameOf(other.pastimes, card);
+  expect(kept).toBe('Trim it for the first of yours');
+  const shown = (name: string, l?: Life) => titleOf(other.pastimes, { ...card, name }, l);
+  expect(shown(kept, life)).toBe('Trim it for Bram');
+  expect(shown(`${kept}, if it is late`, life)).toBe('Trim it for Bram, if it is late');
+  expect(shown('Mine', life)).toBe('Mine');
+  // Where nobody is yet, it says what will be so whoever comes.
+  expect(shown(kept, { ...life, pastimes: {} })).toBe(kept);
+  expect(shown(kept)).toBe(kept);
+  const lived = { ...life, habits: [fresh({ ...card, name: kept }, 1, 0)] };
+  expect([...titles(other.pastimes, lived).values()]).toEqual(['Trim it for Bram']);
+  expect(other.keepable(lived).find((k) => k.kind === 'habit')!.say).toBe('Trim it for Bram');
 });
 
 test('a long story tells one thing that a habit got wrong, however often it did', () => {
