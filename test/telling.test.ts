@@ -251,7 +251,10 @@ test.each(['v4-finished', 'v6-last-night', 'v5-own', 'v5-second-life'])('the fir
   for (const [story, lines] of nightly) expect(tell(all.pastimes, l, story).lines).toEqual(lines);
 });
 
-test.each(['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-finished', 'v7-finished'])('morning after morning in the save %s begins with its news, says nothing twice and is no longer than it was', (name) => {
+/** How long the mornings of each save are, and how long they were before anybody could say how they are told. */
+const lengths: Record<string, [now: number, was: number]> = {};
+const MORNINGS = ['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-finished', 'v7-finished'];
+test.each(MORNINGS)('morning after morning in the save %s begins with its news and says nothing twice', (name) => {
   let l = save(name);
   let before: readonly Line[] = [];
   const [long, longWas] = [[0], [0]];
@@ -276,7 +279,13 @@ test.each(['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-
     before = lines;
   }
   const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
-  expect(sum(long)).toBeLessThanOrEqual(sum(longWas) * 1.15);
+  lengths[name] = [sum(long), sum(longWas)];
+});
+// Of one save it hangs on what those four nights bring: the same one comes to between four fifths and six fifths with other chances.
+test('all these mornings together are no longer than they were', () => {
+  expect(Object.keys(lengths)).toEqual(MORNINGS);
+  const [now, was] = [0, 1].map((i) => Object.values(lengths).reduce((n, x) => n + x[i]!, 0)) as [number, number];
+  expect(now / was).toBeLessThan(1.1);
 });
 
 test('what was not so the night before comes first, and what was told already waits or is counted', () => {

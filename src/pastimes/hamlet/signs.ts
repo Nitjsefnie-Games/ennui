@@ -1,5 +1,5 @@
 import { CRADLE } from './cradle.ts';
-import { CRAFT_SAY, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
+import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
 export interface Said {
@@ -18,8 +18,11 @@ export const GROUND = '_';
 export function lasts(s: Hamlet, p: Person): string | undefined {
   const last = fading(s, (x) => x === p, true);
   if (!last) return undefined;
-  const taught = s.people.some((x) => { const lesson = learning(s, x); return lesson?.from === p.name && lesson.what === last.craft; });
-  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}${taught ? '. Somebody beside them is learning it' : '. Nobody is learning it, and whoever stood beside them for long enough would'}.`;
+  const beside = s.people.filter((x) => x !== p && x.at === p.at && p.at !== '' && x.trait !== 'goat' && !crafts(x.knows).includes(last.craft)).map((x) => ({ x, lesson: learning(s, x) }));
+  const taught = beside.some(({ lesson }) => lesson?.from === p.name && lesson.what === last.craft);
+  // Whoever has only just come to stand there, or has something else to learn first, is no nobody.
+  const soon = beside.find(({ lesson }) => !lesson)?.x ?? beside[0]?.x;
+  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}${taught ? '. Somebody beside them is learning it' : soon ? `. ${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : 'not begun with it'}` : '. Nobody is learning it, and whoever stood beside them for long enough would'}.`;
 }
 
 /** What hangs beside somebody's head, and what it is. `news` is what was signalled about them just now. */

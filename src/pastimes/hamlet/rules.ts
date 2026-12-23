@@ -89,6 +89,8 @@ export interface Person {
   sent?: true;
   /** Of how many of the dead they have been told, all of it, and of which of those who have a name left. */
   heard?: number;
+  /** Whom they were told about last, and have taken after since. */
+  after?: string;
   stories?: number[];
   /** On the Hill: what is on the stone that they read, and whether somebody has said so (`meant`), who does not want them to learn anything else meanwhile. */
   stone?: Craft | '';
@@ -104,6 +106,8 @@ export interface Dead {
   /** How many days they had, and how many more they only waited for somebody to be back. */
   days?: number;
   waited?: number;
+  /** Whom they had been told about, and took after. */
+  after?: string;
   love?: number;
   hate?: number;
   /** The last day on which they were told about. */
@@ -681,7 +685,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   if (s.without.who === `p${p.id}`) s.without = { ...NOBODY };
   s.deaths += 1;
   const promised = p.id === s.word.who && s.word.given;
-  s.dead.unshift({ id: p.id, name: p.name, at: p.at, trait: p.trait, days: lived(s, p), ...(age(s, p) > lived(s, p) && { waited: age(s, p) - lived(s, p) }), love: p.love, hate: p.hate, ...(promised && { knows: p.knows }) });
+  s.dead.unshift({ id: p.id, name: p.name, at: p.at, trait: p.trait, days: lived(s, p), ...(age(s, p) > lived(s, p) && { waited: age(s, p) - lived(s, p) }), love: p.love, hate: p.hate, ...(p.after && { after: p.after }), ...(promised && { knows: p.knows }) });
   if (promised) s.word.till = s.day + YEAR;
   const kept = remembered(s);
   while (s.dead.length > (s.bucket.at === 'hill' ? WASHED : STONES)) s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
@@ -989,10 +993,8 @@ function livesBy(s: Hamlet, ctx: Ctx) {
 const ERRAND = 12;
 function sendGoat(s: Hamlet, ctx: Ctx) {
   const { hunger: h } = s;
-  const p = h.why === 'goat' && s.day - h.goat >= ERRAND && s.people.find((x) => x.trait === 'goat' && !elsewhere(s, x));
-  if (!p) return;
+  if (h.why !== 'goat' || s.day - h.goat < ERRAND || !s.people.some((x) => x.trait === 'goat' && !elsewhere(s, x))) return;
   h.goat = s.day;
-  Object.assign(p, { at: '', kept: false, held: 0 });
   s.grain = Math.min(FULL, s.grain + 50);
   tell(s, ctx, 'why-errand', 6);
 }
@@ -1271,7 +1273,7 @@ function rocks(s: Hamlet, ctx: Ctx) {
   const { cradle: c } = s;
   const day = s.day % YEAR;
   if (!c.made) {
-    if (season(s.day) !== 3 || !watched(s, ctx) || s.waits !== '') return;
+    if (season(s.day) !== 3 || !heard(ctx) || s.waits !== '') return;
     const idle = s.people.filter((p) => able(s, p) && p.at !== '' && p.name !== s.soul);
     const p = idle.find((x) => x.at === 'wood') ?? idle[0];
     if (!p || idle.length < 2) return;
@@ -1733,10 +1735,10 @@ function customs(s: Hamlet, ctx: Ctx) {
   }
 }
 
-/** Everybody takes the place of the next one. As many stand everywhere as before. */
+/** Everybody takes the place of the next one, but for those whom a hand has put somewhere in these last days. As many stand everywhere as before. */
 function procession(s: Hamlet, ctx: Ctx) {
   if (!custom(s, 'procession') || s.day % YEAR !== 1) return;
-  const line = s.people.filter((p) => p.at !== '' && p.at !== 'edge' && able(s, p) && p.name !== s.soul);
+  const line = s.people.filter((p) => p.at !== '' && p.at !== 'edge' && able(s, p) && p.name !== s.soul && !isHeld(s, p));
   if (line.length < 3) return;
   const places = line.map((p) => p.at);
   const dull = wise(s);
@@ -2253,7 +2255,7 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   p.stories = [...(p.stories ?? []).filter((id) => s.dead.some((x) => x.id === id)), d.id];
   const kept = d.id === s.word.who && s.word.given;
   const passes = kept ? (d.knows ?? 0) & ~p.knows : 0;
-  Object.assign(p, { trait, wish: WISH[trait], asked: 0, sulks: false, moved: 0 });
+  Object.assign(p, { trait, wish: WISH[trait], asked: 0, sulks: false, moved: 0, after: d.name });
   if (s.asks.who === p.id) [s.asks.who, s.asks.of] = [0, 0];
   ctx.first('sense', `is-${trait}`);
   ctx.first('sense', 'purse');
@@ -2500,7 +2502,7 @@ function whom(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
   return who(free ? s : { ...s, people: s.people.filter((p) => !isHeld(s, p)) }, arg, ctx);
 }
 /** Whether something is wrong with them there that the hand can hardly have meant: a cough, or somebody beside them whom they cannot stand. */
-const amiss = (s: Hamlet, p: Person): boolean => p.ill > s.day || (p.hate !== 0 && find(s, p.hate)?.at === p.at);
+export const amiss = (s: Hamlet, p: Person): boolean => p.ill > s.day || (p.hate !== 0 && find(s, p.hate)?.at === p.at);
 /** Whether they are left there, also by a card that is about them. */
 const leftThere = (s: Hamlet, p: Person, ctx: Ctx): boolean => ctx.habit !== 0 && isHeld(s, p) && !amiss(s, p);
 function where(s: Hamlet, to: string, ctx: Ctx, person: Person): Place | '' {
@@ -2583,6 +2585,11 @@ const GIFTS: readonly Option[] = [{ value: 'grain', say: 'grain' }, { value: 'wo
 /** What every deed of one of these kinds needs. */
 const chooses = (s: Hamlet): boolean => s.choice !== '';
 const posted = (s: Hamlet): boolean => s.thing;
+/** It is back in the morning, by the doors, or where a hand has only just put it. */
+function goatBack(s: Hamlet) {
+  const p = s.people.find((x) => x.trait === 'goat')!;
+  if (!isHeld(s, p)) Object.assign(p, { at: '', kept: false });
+}
 /** Something of theirs for the thing on the post. What comes of it depends on what it was, and nobody wants the same twice. */
 const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (s: Hamlet) => string, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
   say: `leave ${what}`, answers: 'post', about: ['gave'],
@@ -2821,7 +2828,7 @@ export const hamlet: Pastime<Hamlet> = {
     dawn: { say: 'their sky comes back' },
     lost: { say: 'something is forgotten', shows: ['again', 'recalled'] },
     bowl: { say: 'a bowl stays empty', part: 'people' },
-    few: { say: 'there are hardly any of them left', part: 'people' },
+    few: { say: 'there are hardly any of them left', shows: ['born'] },
     ending: { say: 'someone has a week left', shows: ['undone'] },
     shows: { say: 'someone has something to show you', once: true },
     post: { say: 'there is something on the post at the Edge', once: true },
@@ -3216,10 +3223,10 @@ export const hamlet: Pastime<Hamlet> = {
       tell(s, ctx, 'leave-wood', 6);
     }, (s) => { s.fuel -= 100; }),
     'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), goatless, (s, ctx) => {
-      Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false, held: 0 });
+      goatBack(s);
       s.grain = Math.min(FULL, s.grain + 50);
       tell(s, ctx, 'leave-goat', 6);
-    }, (s) => { Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false, held: 0 }); }),
+    }, goatBack),
     unwrite: {
       say: 'have the stone by the doors turned round', handOnly: true, light: true,
       can: (s, _, ctx) => s.written !== '' && s.people.some((p) => p.at !== '' && p.name !== s.soul) && s.day > 2 && ctx.again > 0,
