@@ -234,7 +234,8 @@ asked for, and tell nothing that cannot be seen as well, on the pastime's own pa
 
 One narrator: dry, brief, a little bitter, fonder of the player than it admits. It reports; it never instructs, never
 explains a rule, never congratulates. No exclamation marks, no jokes about games, no numbers where a word will do.
-One or two sentences. If a line would work in another game, cut it. Kinds told often need several tellings.
+One or two sentences. If a line would work in another game, cut it. Kinds told often need several tellings:
+they are used one after the other, and once each of them has been heard twice in one sitting, what is worth less than 12 is only counted.
 The pastime on screen is heard first. Another one is heard when its line is grave (12 or more), or when it has been quiet for a while.
 
 ## The boredom test
