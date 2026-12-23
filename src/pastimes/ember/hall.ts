@@ -309,6 +309,8 @@ export function worth(hall: Hall, play: Play, how: How): number {
 const LIGHTS = [5, 12, 20, 29, 39, 50, 62] as const;
 export const lamps = (much: number): number => LIGHTS.filter((x) => much >= x).length;
 
+/** Whoever has seen it in a life before hears of it in other words. */
+const news = (ctx: Ctx, kind: string, w: number) => ctx.tell(ctx.again > 0 ? `${kind}-again` : kind, w);
 /** It is over, and this is what it was worth. */
 export function over(s: Ember, ctx: Ctx, how: How) {
   const { hall } = s;
@@ -339,7 +341,7 @@ export function over(s: Ember, ctx: Ctx, how: How) {
   if (is > was) {
     hall.over.news = TELLS[is - 1]!;
     ctx.first('rule', `hall-${TELLS[is - 1]}`);
-    ctx.tell(`hall-${TELLS[is - 1]}`, 12);
+    news(ctx, `hall-${TELLS[is - 1]}`, 12);
   } else if (how !== 'empty') tell(s, ctx, 'shown', 4, undefined, { what: CALLED[play.row.at(-1)!.what], lamps: lit });
 }
 
@@ -474,7 +476,7 @@ export const hallDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
       if (s.hall.theirs!.length < THEIRS) return true;
       Object.assign(s.hall, { theirs: null, seen: true });
       ctx.first('rule', 'hall-seen');
-      ctx.tell('hall-seen', 16);
+      news(ctx, 'hall-seen', 16);
       return true;
     },
   },
@@ -525,7 +527,7 @@ export function company(s: Ember, ctx: Ctx): void {
     if (!s.met.people || !hears(ctx) || !(s.kind !== '' ? s.end.sat >= 240 : ending(s) && s.end.rest >= POLITE)) return;
     hall.open = true;
     ctx.first('rule', 'hall');
-    ctx.tell('hall', 14);
+    news(ctx, 'hall', 14);
     return;
   }
   hall.next = FIRST;
@@ -561,6 +563,12 @@ export const hallTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   'hall-answer': { say: [() => 'Somebody on one of the chairs has held up a hand of their own. It was very small, and it was a hen. They have all turned round to see who it was, and it was all of them.'] },
   'hall-ask': { say: [() => 'They have put a chair in the middle and have turned it round, so that it faces them. Nobody sits on it. They look at it, and then at you.'] },
   'hall-seen': { say: [() => 'You have seen a play about somebody with a candle and very many hands. It was not a comedy, although there was a lot of falling over. They would like to go on doing this, by turns.'] },
+  'hall-again': { say: [() => 'They have brought their chairs out already, and have put them where one sees best. Somebody must have told them about your hands. It cannot have been anybody from here.'] },
+  'hall-chairs-again': { say: [() => 'There are more chairs down there now, and some of them have a name on the back. None of these people has ever been here, and each of them has gone straight to theirs.'] },
+  'hall-sign-again': { say: [() => 'They have put the board up between the roofs again, in the time in which others look for a hammer. The sign was in somebody’s cellar, they say, and still damp.'] },
+  'hall-answer-again': { say: [() => 'A hand has gone up on one of the chairs. It is held just as you hold yours, with the thumb a little too far out, and that is not a thing that one can learn in one life.'] },
+  'hall-ask-again': { say: [() => 'The chair in the middle has been turned round. They have dusted it, and nobody has asked you anything yet. You know what is played there. They know that you know, and are nervous all the same.'] },
+  'hall-seen-again': { say: [() => 'It is the same play, about the same somebody. There were more hands in it this time, and one of them was waving. You could not say at whom, and you have waved back.'] },
   shown: { many: 'times that you held something up for them', say: [
     () => 'You have held up your hands for them. When you take them down again you do not know for a moment where one puts them.',
     has('what', ({ what }) => `You held up your hands for them. The last of it was ${what}, and they have taken it home.`),
