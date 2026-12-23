@@ -806,10 +806,38 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   at the same minute. On the third nobody looks after anything: the cards are down, and one is left, *when somebody comes over, strike a match*.
 - **Pace:** an evening takes one to four minutes, the whole of it about forty.
 - **Taking home:** they have looked at the player's wall as well, and there is a card of theirs that they would put there. It opens in the editor.
+- **Whoever has sat there.** Some pages of their book are in nobody's hand: when they could not be bothered, somebody from the village sat with the candle. Once the player has been over there, whose evenings these are can be found out.
+  - *The verb turns round.* A page shows an evening as it went, and below it the same evening by four cards that the player writes, beginning with what anybody would. It says where the two part and over what: “They part at 5:51: by your cards it is fed, and there nobody did.” Whoever opens the card sees a white ring for
+    each time that somebody did it on the page, a red one for each time that they did not, a dot where they could not have, and a triangle where they did it without being asked. So a rule is read off what somebody has done: fed at 1.4, 3.2, 2.4, 1.6 and 3.4, and not at 5.2, 4.0 and 6.0.
+  - *Three pages each.* The next one is turned for nothing if it goes by the cards, and takes 8 ennui if it does not, and 4 more each time. So it pays to think about which of three numbers it is before turning. For each evening on which it went dark next door one page is free, whatever is on it.
+  - *They are people of the village,* each with the temper that they have there, and by name where somebody of that temper is alive. Seven of ten turn up in a life, the plain ones first:
+
+    | | by what they go |
+    |---|---|
+    | will not be told | no hand for a sigh |
+    | tells everybody everything | no hand for a gale |
+    | hungry | feeds it with every draught, if the tallow is under 4, 5 or 6 |
+    | gentle | never cuts anything, and a hand only for a short wick |
+    | throws nothing away | feeds and trims as late as can be |
+    | afraid of the dark | a hand each time it has just been lit again, and scissors at a draught |
+    | sings | a hand only while the dish is not full, and trims when it is fed |
+    | counts | a hand from a certain length of the wick on, and feeds by a number |
+    | cannot sit still | sees to the draught from the door, and cuts in passing |
+    | asks why | a hand round the smoke, and feeds with every draught |
+
+    Who it was is said in one line: “It was Tobit. A sigh has never been worth getting up for.” Of thirty-odd sets of cards that were tried those are kept with which it burns for the most part and nearly every evening shows what is odd about them.
+  - *They can be asked over.* Then their cards hang next door, their three pages are the book, nobody has fooled them yet, and another card gives way than the evening before. What they write is theirs, and hangs there when they come again.
+  - *The last pages are glued together,* and take 40 ennui and a kettle. They are about the player: their own candle by their own cards, as the neighbour has seen it through the window. “You have had a book about them for weeks. They have had one about you.” From then on the player can sit there as well: their own cards hang next door as they are at
+    home, whoever fools them finds what is wrong with them, and what the neighbour then writes can hang at home.
+  - *Habits* write what the pages say on the card over which they part, with the smallest, the largest or a middle one of the numbers that fit, turn the next page, and have somebody sit there. At night they get to the end of three pages, and who it was is told when somebody is back.
+  - Each of them is two or three minutes of reading. Whoever reads every page and always takes the middle number pays 0 to 16 ennui for all eight, beside the 40.
+- **The evenings after that** want something else each time: that it goes out before somebody, a long darkness, one of two, somebody who sits there, or nothing, and every other time they are over here. Before, there were only the first two, and of 24 evenings on an old save five to seven
+  had a book of one page or none, since nothing new was found on the same five cards. What has been thought of counts as new again after eight evenings.
+- **What cannot be pressed** says why when it is: “They know that one: a card like it has fooled them here.”
 - **Whoever has been here before** finds that they know what everybody asks a card first, that they have hung up one of their own, and that people pass from the
   first evening on. It takes half as many evenings.
 - **What is kept** of it: whoever lives there. They then come with the wall as they left it.
-- **Folds into** a neighbour: it goes on for as long as both like.
+- **Folds into** a neighbour and whoever sits there in their place: it goes on for as long as all of them like.
 
 ## Habits
 
