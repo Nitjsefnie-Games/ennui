@@ -46,8 +46,8 @@ export function told(tales: Readonly<Record<string, TaleSpec<Hamlet>>>): Record<
   }));
 }
 
-/** What only goes along with an answer: it is left out rather than said again. */
-const ASIDE = ['told-own', 'told-love', 'told-hate'];
+/** What only goes along with an answer, or is to be seen on the page as well: it is left out rather than said again. */
+const ASIDE = ['told-own', 'told-love', 'told-hate', 'bucket-put', 'bucket-later'];
 /** Tells it in words that have not been heard for a while, or has it only counted. Gives back what is needed to read it again. */
 export function tell(s: Hamlet, ctx: Ctx, kind: string, w: number, d: TaleData = {}, about?: string): { d: TaleData; way?: number } {
   const { all, many, some } = TALES.get(kind)!;
