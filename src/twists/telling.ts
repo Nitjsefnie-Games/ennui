@@ -310,7 +310,7 @@ const linesOf = (pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
 function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, rows: readonly Row[][], old: readonly Line[], told: ReadonlySet<string>): Chosen[] {
   const best = moments(story, placeOfStory(life, story));
   const last = before(life, story);
-  if (!last || story === life.story) return best.map((t) => ({ t }));
+  if (!last || story === life.story) return best.map((t) => ({ t, ...(t.quiet && { again: true as const }) }));
   // What was said the evening before is as stale by the morning as what was told of the last night.
   const evening = life.past[placeIn(life, story) - 1];
   const said = new Set([...told, ...(evening?.best ?? []).map((t) => gist(t, pastimes))]);
@@ -393,7 +393,7 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   // Of a night that is longer over only what was written down of it counts: to tell each of them anew would take the ones before it as well.
   const olds = last && story !== life.story ? nightsBefore(life, story).slice(1).flatMap((x) => { const then = s?.told[keyOfStory(life, x)]; return then === undefined ? [] : readOnce<Line[]>(then); }) : [];
   const heard = new Set([...old, ...olds].filter((x) => !x.only).map(({ t }) => gist(t, pastimes)));
-  const stale = ({ t }: Pick<Line, 't'>) => heard.has(gist(t, pastimes));
+  const stale = ({ t }: Pick<Line, 't'>) => t.quiet === true || heard.has(gist(t, pastimes));
   /** Nobody has said anything about it, and it is told as ever. */
   const asEver = isPlain(tellers);
   const happened = rowsOf(pastimes, life, story, book);
@@ -431,6 +431,8 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
     const pick = pickOf(x);
     if (asEver) x.how = { say: !!pick };
     if (pick && x.how.say) x.how = { ...x.how, ...(pick.again && x.how.first === undefined && { short: true as const }), ...(pick.than && { than: true as const }) };
+    // What was heard only just now in these words is counted, whoever asks for it.
+    if (x.t.quiet && x.how.say) x.how = { ...x.how, say: x.n > 1, short: true };
   }
   const said = all.filter((x) => x.how.say);
   const firsts = said.filter((x) => x.how.first !== undefined).sort((a, b) => Number(stale(a)) - Number(stale(b)) || b.how.first! - a.how.first! || by(a, b));

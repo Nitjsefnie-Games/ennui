@@ -73,11 +73,11 @@ export function closeStory(life: Life): void {
 /**
  * The two or three moments that mattered, in the order they happened, no two of a kind. One of them is what a habit got
  * wrong, or else any habit's doing, if there was either: that is the one the player can answer. One is of the pastime
- * `p`, if it had any: that is the one they care about.
+ * `p`, if it had any: that is the one they care about. What was heard only just now in the same words is not among them, unless a habit got it wrong.
  */
 export function moments(story: Story, p?: string): Tale[] {
   // Of those that are worth the same, the later: the beginning of a story is what everybody remembers anyway.
-  const sorted = [...story.best].sort((a, b) => b.w - a.w || b.at - a.at);
+  const sorted = story.best.filter((t) => !t.quiet).sort((a, b) => b.w - a.w || b.at - a.at);
   const mine = story.fault?.tale ?? sorted.find((t) => t.h > 0);
   const kinds = new Set<string>();
   const here = sorted.find((t) => t.p === p);
