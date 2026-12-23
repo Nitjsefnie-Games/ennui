@@ -462,6 +462,28 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
 - **After that** the board is empty and every word means itself again. They remember in one night how it is done. The first morning belongs to whoever is there, and no habit writes on it. After that it is they who say which
   line is missing, and write it down themselves. The old lines can be written down again for as long as there is no new one, and whoever
   goes away without a word finds them written down from memory. The next pastime opens when the player copies the letters out.
+- **A day by your own laws.** Once somebody who is seven has moved in, and four minutes after anything else that takes a great deal was settled, they ask whether whoever writes them keeps them as well. Whoever will not settle the other thing is asked after 25 minutes all the same, but never while ennui is put by. It waits for as long as anybody likes.
+  - It takes as much ennui as there is to know by heart: 40 with a short board, one more for every three things that its words have come to mean, 60 at most. So whoever tidies the board first has it cheaper, and easier.
+  - The board is turned to the wall, and everybody goes along, from before breakfast until the light is out. In each of six hours there is something to do, of two that there could be: a goose has followed you home, there is a pie on a
+    windowsill, a light falls on your pillow. There are three ways of doing it, in the words that laws are made of. One only just passes, one is only forbidden by what a word has come to mean, and the board may have nothing to say about it at all.
+    Whatever habits have put on it counts too. Two hours can be done without, and one in which there is no way is not counted.
+  - Whoever breaks a line has it read out to them: “Nobody borrows a goose. Winning is borrowing. A hen is a goose.” In the evening that line is wiped out: if you cannot keep it, nobody has to.
+  - Then it is asked how the board is to be read, and that holds for the life:
+    - *By what you meant.* One word that is nearly right is right, and a claim is no reason. Harmless people are stopped for nearly doing it, and what has to be said is what something is not (*no longer count*). Whoever means no good now goes two words round.
+    - *With a day off.* Every line has one, in turn, on as many days of four as there are lines, and there is room for one line more. Whoever is waiting for it thinks no further. A hand or a habit says whose turn it is: *when the day is over, give the line that is in fewest
+      people's way the next day off*.
+    - *By name.* Up to three names stand beside a line, and it is nothing to anybody else. Whoever stands there thinks no further, and wants the same for three times as long. *When somebody does what only others may not, write the name of whoever it is about beside the line that speaks of it.*
+    - *To the letter,* as before.
+  - How many of a thousand got what they wanted with nobody the worse for it, in five saves over about 230 days each: by the habits of the save, with one or two of them rewritten, and with a small set written for it.
+
+    | | the habits of the save | one or two rewritten | written for it |
+    |---|---|---|---|
+    | to the letter | 400 | | 510 |
+    | by what was meant | 440 | 570 | 530 |
+    | with a day off | 420 | 520 | 580 |
+    | by name | 500 | 510 | 490 |
+
+    Which of them did best was another one in each save.
 - **Pace** in simulated lives: never much more than three minutes without a first, or five for whoever lets every other call
   go by. The way onward is found between minutes 41 and 66, and by the slowest at 77. In visits of five minutes twice a day it takes four days.
 - **What is kept** of it: a line, with everything that its words had come to mean.
@@ -505,6 +527,14 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   with the sign on it that stands at the head of every stone: saying it makes nobody move, but the player looks up. Then the lines give
   in one by one, each an order to the player, and each a habit from the life before, by its name. Six can be read by the fire. The seventh
   shows only by the moon, with the fire asleep: *you do not go*. The wall can be read aloud to the end, or be told that *you go*.
+- **The eighth line.** Once “then” and “not” are known, and as long after anything else as in the sixth, a chisel comes through the slot, handle first. Below the last line of the wall there is room for one more.
+  - It takes 32 ennui to rub the place smooth and 4 for each sign, so 60 for the longest line, and whoever is brief keeps the rest. Nobody begins with less than 60.
+  - A sign is drawn in chalk, and then cut, and what is cut stays. While a line is being cut nobody says what it says: the lines above it show how such things are put. What it says is what the signs mean, and not what the slips say.
+  - **At its head stands whoever is to see to it.** That can be anybody in the yard, the stones, for as long as one lies on the shelf, or the player, for as long as they are there. What nobody is called is left to the player.
+  - It never wears off. *Let the fire not sleep* forbids that, *each time the bird goes, let the bird come* follows it, and *let the bird come* is seen to whenever a stone comes. A line in which nothing can be done is a line in which nothing is done, for good.
+  - **Whoever sees to it has to be there and awake,** and grows with every fifth time. Once they are large they are too important to do it themselves, until somebody tells them to shrink. So the page is from then on about looking after somebody in office: *when somebody is too important for your
+    line on the wall, tell it to shrink*, and *if whoever sees to your line is asleep*. Water and wind grow by themselves, a tree wants water, a bird has a cat, and the fire can keep itself awake and then eats the tree.
+  - Over twelve days with two visits a day, in two saves, a cat was at it a fifth of the time by the habits there were, and too important for nearly half. With two more habits it was at it half to two thirds of the time. The yard fared neither much better nor much worse for any of fifteen lines: what it changes is what happens there.
 - **A night** is told by what it was like: nobody knew the word for the fire, or they left one after another, or somebody said the same thing until it
   was a noise, or it was quiet.
 - **The end** waits for whoever is there: a door in the wall, and nobody goes through it but the player.
