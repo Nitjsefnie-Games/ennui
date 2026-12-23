@@ -1,6 +1,6 @@
 import { createBeside, withoutPast } from './beside.ts';
 import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
-import { remember as rememberTaken } from './harm.ts';
+import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
@@ -24,9 +24,8 @@ const HEARD = 8;
 const HUSHED = 40;
 /** How many of the last things that ennui was used up for are remembered. */
 const SPENT = 8;
-/** For so many seconds after they were last there somebody may have seen what habits do, and so many of the last things are remembered for them. */
+/** For so many seconds after they were last there somebody may have seen what habits do. */
 const SEEING = 60;
-const HANDS = 48;
 /** Once nobody has been there for this long, everything goes this many times slower: a month away stays short to live. */
 const DESERTED = 3 * 86_400;
 const SLOWER = 4;
@@ -497,11 +496,12 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const kept = doing.actor && deed.touches && !ahead;
       const lacks = kept && pastimes.get(id)!.fares?.lacks;
       const there = kept && life.now - life.here <= SEEING;
+      if (kept && !there) life.hands = { since: life.now, all: [] };
       const touches = doing.actor && (lacks || there || witness?.touched) && deed.touches?.(place.s, args, ctx);
       const good = deed.act(place.s, args, ctx);
       if (touches) {
         witness?.touched?.(doing.actor!, life.now, id, touches);
-        if (there) for (const { what, say } of touches) keepLast(life.hands, { p: id, what, say, by: doing.actor!.id, at: life.now }, HANDS);
+        if (there) for (const { what, say } of touches) witnessed(life.hands, { p: id, what, say, by: doing.actor!.id, at: life.now });
         if (lacks) for (const { what, less, say } of touches) if (less !== undefined) rememberTaken(life.taken, { p: id, what, less, say, by: doing.actor!.id, at: life.now });
       }
       return good;
@@ -712,7 +712,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   /** A life as it is before anything in it has opened. */
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
-    now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], taken: [], hands: [], firsts: {}, wonder: 0,
+    now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], taken: [], hands: { since: 0, all: [] }, firsts: {}, wonder: 0,
     ennui: 0, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 
