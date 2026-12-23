@@ -13,16 +13,21 @@ export interface Option {
   say: string;
 }
 
-export interface SignalSpec {
+/** `S` is the state that what it is called can depend on. */
+export interface SignalSpec<S = unknown> {
   /** Completes "When …". */
   say: string;
   /** It comes once and then waits for an answer, so it can be left be for the moment and no longer: nobody would ask about it again. */
   once?: true;
+  /** The same in the words of this life, where a player has a say in them. Undefined while there is no such thing, and then no card is offered for it. */
+  now?(s: S): string | undefined;
 }
 
 export interface SenseSpec<S> {
   /** Completes "if …", before the comparison. */
   say: string;
+  /** As in `SignalSpec`. */
+  now?(s: S): string | undefined;
   read(s: S, ctx: Ctx): Value;
   /** Thresholds the editor offers for a number; a number sense without steps is offered no comparison. */
   steps?: readonly number[];
@@ -113,7 +118,7 @@ export interface Pastime<S = unknown> {
   begin(ctx: Ctx): S;
   /** Lives through one beat. Returns how many ticks until the next one, at least 1. */
   beat(s: S, ctx: Ctx): number;
-  signals: Readonly<Record<string, SignalSpec>>;
+  signals: Readonly<Record<string, SignalSpec<S>>>;
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
   tales: Readonly<Record<string, TaleSpec>>;
@@ -249,6 +254,8 @@ export interface Mind {
 export interface Twist<S = unknown> extends Pastime<S> {
   /** The rule, for whoever has met it. */
   rule: string;
+  /** Asked before a hand does something: true, and it is no longer a hand's to do. Habits do it all the same. */
+  bars?(s: S, card: DoCard): boolean;
   /** Asked when a habit is called: false, and it does not look at its cards. */
   may?(s: S, h: Readonly<Habit>, ctx: Ctx): boolean;
   /** Something was done, by a habit or, when there is none, by a hand. `fits` is as in `DeedSpec`. */
@@ -266,6 +273,10 @@ export interface Twist<S = unknown> extends Pastime<S> {
 export interface Room<S = unknown> extends Twist<S> {
   /** Whether somebody who is there and has touched nothing for so many seconds comes upon it, in the life as it is. */
   found(still: Tick, life: Readonly<Life>): boolean;
+  /** Nobody has to find it: `found` always says so, that it is there is no first, it goes at its own pace however long nobody was there, and a night lived here has it. */
+  always?: true;
+  /** What of it goes on into the next life, from its state at the end of this one. Without this it is found anew. */
+  goesOn?(s: S): S;
 }
 
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';

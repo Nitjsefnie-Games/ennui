@@ -1,3 +1,4 @@
+import { sayWord } from './say.ts';
 import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Tick, Value } from './types.ts';
 
 /** What belongs to no pastime, but to how habits stand to each other. It never opens, has no state, and a hand does none of it. */
@@ -18,8 +19,10 @@ export const mindful: Pastime = {
 export const canLeave = (c: DoCard, { now, here }: { now: Tick; here: Tick }): boolean => c.args.long !== 'back' || now > here;
 export const isLeave = (c: Pick<DoCard, 'p' | 'key'>): boolean => c.p === MIND && c.key === 'leave';
 export const leaves = (h: Pick<Habit, 'dos'>): boolean => h.dos.some(isLeave);
-/** The pastime a habit is for: where it does something, or where it leaves something be. */
-export const placeOf = (h: Pick<Habit, 'when' | 'dos'>): string => (h.dos.find((d) => d.p !== MIND) ?? h.when).p;
+/** The buttons that are the player's own belong to no pastime either: see `src/twists/own.ts`. */
+export const OWN = 'own';
+/** The pastime a habit is for: where it does something, or where it leaves something be or presses something. */
+export const placeOf = (h: Pick<Habit, 'when' | 'dos'>): string => (h.dos.find((d) => d.p !== MIND && d.p !== OWN) ?? h.when).p;
 
 export const waitsLike = (a: Pick<Habit, 'when'>, b: Pick<Habit, 'when'>) => a.when.p === b.when.p && a.when.key === b.when.key;
 /** The habits in the order in which they are asked, with this one directly before another, or last. */
@@ -180,7 +183,7 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
 export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>, life?: Life): string {
   const [first] = dos;
   const deed = first && pastimes.get(first.p)?.deeds[first.key];
-  const say = first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || (deed && !deed.slots ? deed.say : pastimes.get(when.p)?.signals[when.key]?.say) || deed?.say || '';
+  const say = first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || (deed && !deed.slots ? deed.say : sayWord({ pastimes }, 'signals', when, life)) || deed?.say || '';
   return say.charAt(0).toUpperCase() + say.slice(1);
 }
 

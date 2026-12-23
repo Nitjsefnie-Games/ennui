@@ -12,7 +12,7 @@ import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { asleep, spared } from './together.ts';
 import { lostCards, sayIdle } from './why.ts';
-import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, sayValue, sayWhen } from './words.ts';
+import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, sayValue, sayWhen, sayWord } from './words.ts';
 import { sayAsked, sayAskedShort, sayWorth, sayWorthShort, twoStrips, weighAll, type Book } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
@@ -34,9 +34,9 @@ function record({ ifs, wear }: Pick<Habit, 'ifs'> & Partial<Habit>, at: number):
 
 /** One card of a habit, as words. */
 export function sayCard(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' | 'dos'>, at: number): string {
-  if (at === 0) return sayWhen(game, habit.when);
+  if (at === 0) return sayWhen(game, habit.when, life);
   const check = habit.ifs[at - 1];
-  if (check) return sayIf(game, check);
+  if (check) return sayIf(game, check, life);
   const deed = habit.dos[at - habit.ifs.length - 1];
   return deed ? sayDo(game, deed, life.pastimes[deed.p]?.s) : '';
 }
@@ -70,7 +70,7 @@ function why(game: Game, life: Life, habit: Habit, reason: (at: number) => strin
     const check = habit.ifs[card - 1];
     if (!check) return `It tried to ${sayCard(game, life, habit, card)}. ${reason(at) ?? (lostCards(game, life, habit).includes(card) ? 'What it goes on about is not here.' : 'It did no good, and by now it cannot say why.')}`;
     if (saw === undefined) return 'It let that pass.';
-    const text = `${game.pastimes.get(check.p)?.senses[check.key]?.say ?? 'something'} was ${sayValue(game, { ...check, v: saw })}. It let that pass.`;
+    const text = `${sayWord(game, 'senses', check, life) ?? 'something'} was ${sayValue(game, { ...check, v: saw })}. It let that pass.`;
     return capital(text);
   };
   const list = h('ul', { class: 'why' });
@@ -103,8 +103,8 @@ export function newWords(game: Game, session: Reader, own: string): string[] {
   const { life } = session;
   const fresh = (kind: Word, all: { p: string; key: string }[]) => all.filter((x) => isNew(session, kind, x));
   return [
-    ...fresh('signal', metOf(life, 'signal', own)).map((x) => `when ${game.pastimes.get(x.p)!.signals[x.key]!.say}`),
-    ...fresh('sense', sensible(game, life, own)).map((x) => `if ${game.pastimes.get(x.p)!.senses[x.key]!.say}`),
+    ...fresh('signal', audible(game, life, own)).map((x) => `when ${sayWord(game, 'signals', x, life)}`),
+    ...fresh('sense', sensible(game, life, own)).map((x) => `if ${sayWord(game, 'senses', x, life)}`),
     ...fresh('deed', handless(game, life, own)).map((x) => sayDeed(game, x)),
   ];
 }
@@ -166,7 +166,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** What a habit does that was kept and has nowhere to do it yet. */
   const away = (habit: Habit) => {
     const name = (life.pastimes.past?.s as Past | undefined)?.lent[habit.id];
-    const signal = name && game.pastimes.get(name.split('.')[0]!)?.signals[name.split('.')[1]!]?.say;
+    const signal = name && sayWord(game, 'signals', { p: name.split('.')[0]!, key: name.split('.')[1]! }, life);
     return signal ? `Kept from the life before. Nothing here is what it knows, so it helps out when ${signal}.` : 'Kept from the life before. Nothing here is what it knows.';
   };
   /** Its cards in one line, without the one it is named after. */
@@ -365,15 +365,19 @@ const handless = (game: Game, life: Life, own: string) =>
     const deed = game.pastimes.get(d.p)!.deeds[d.key]!;
     return !deed.handOnly && (deed.slots ?? []).every((x) => x.options(life.pastimes[d.p]?.s, true).length > 0);
   });
+/** Whether there is such a thing in this life at present, as far as its pastime says. */
+const isThere = (life: Life, p: string, now?: (s: unknown) => string | undefined) => !now || now(life.pastimes[p]!.s) !== undefined;
+const audible = (game: Game, life: Life, own: string) =>
+  metOf(life, 'signal', own).filter((x) => isThere(life, x.p, game.pastimes.get(x.p)!.signals[x.key]!.now));
 /** The senses there is something to hold against. */
 const sensible = (game: Game, life: Life, own: string) =>
   metOf(life, 'sense', own).filter((x) => {
     const sense = game.pastimes.get(x.p)!.senses[x.key]!;
-    return !!sense.steps || (sense.options?.(life.pastimes[x.p]!.s).length ?? 0) > 0;
+    return isThere(life, x.p, sense.now) && (!!sense.steps || (sense.options?.(life.pastimes[x.p]!.s).length ?? 0) > 0);
   });
 
 const blank = (game: Game, life: Life, own: string): HabitDraft => {
-  const when = metOf(life, 'signal', own)[0]!;
+  const when = audible(game, life, own)[0]!;
   return { name: UNNAMED, when, ifs: [], dos: [firstDo(game, life, handless(game, life, own)[0]!, when)] };
 };
 
@@ -495,8 +499,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       : (sense.options?.(life.pastimes[c.p]!.s) ?? []).map((o) => [o.value, o.say]);
     const asValue = (v: string): Value => (sense.steps ? Number(v) : v);
     return h('li', looks('if', c), grip('if', draft.ifs, i), 'if ',
-      choose(`if${i}`, 'What to check', name(c), sensible(game, life, own()).map((s) => [name(s), game.pastimes.get(s.p)!.senses[s.key]!.say]),
-        (v) => { draft.ifs[i] = firstIf(game, life, split(v)); }, 'sense', sense.say),
+      choose(`if${i}`, 'What to check', name(c), sensible(game, life, own()).map((s) => [name(s), sayWord(game, 'senses', s, life)!]),
+        (v) => { draft.ifs[i] = firstIf(game, life, split(v)); }, 'sense', sayWord(game, 'senses', c, life)),
       choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
       choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }, undefined, sayValue(game, c)),
       drop(draft.ifs, i), note(c));
@@ -526,8 +530,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       h('ol', { class: 'cards' },
         h('li', looks('when', draft.when), 'When ',
           choose('when', 'What to wait for', name(draft.when),
-            metOf(life, 'signal', own()).map((s) => [name(s), game.pastimes.get(s.p)!.signals[s.key]!.say]),
-            (v) => { draft.when = split(v); }, 'signal', game.pastimes.get(draft.when.p)?.signals[draft.when.key]?.say)),
+            audible(game, life, own()).map((s) => [name(s), sayWord(game, 'signals', s, life)!]),
+            (v) => { draft.when = split(v); }, 'signal', sayWord(game, 'signals', draft.when, life))),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },

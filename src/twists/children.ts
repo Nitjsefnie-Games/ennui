@@ -225,7 +225,10 @@ const WHAT: readonly { value: What; say: string }[] = [
 ];
 
 const called = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
-const idOf = (which = '', ctx: Ctx) => Number((which === '@it' ? ctx.subject : which).slice(1));
+const idOf = (which = '', ctx: Ctx) => {
+  const about = which === '@it' ? ctx.subject : which;
+  return /^h\d/.test(about) ? Number(about.slice(1)) : -1;
+};
 const youngOf = (s: Children, which: string | undefined, ctx: Ctx) => s.young.find((y) => y.parent === idOf(which, ctx) && y.born >= 0 && parentOf(ctx.mind!.life, y));
 
 /** A child that has the place of its parent, and room for the parent to have it back. */
