@@ -1,0 +1,159 @@
+import { changed, type How } from '../core/evening.ts';
+import type { Game } from '../core/game.ts';
+import { isLeave } from '../core/habits.ts';
+import type { Habit, Life, Story, Tale } from '../core/types.ts';
+import { askedIn, before, happenedIn, toldBefore, type Line, type Row } from '../twists/telling.ts';
+import { sayTale } from '../core/chronicle.ts';
+import { points } from './again.ts';
+import { stoppedIn } from './invain.ts';
+import { countedBy, isCounted, subjectsOf } from './purpose.ts';
+import type { Session } from './session.ts';
+import { keyOf, type Worth } from './verdict.ts';
+import { capital } from './words.ts';
+
+/**
+ * What somebody who has just come back wants to know before anything else: what went most wrong and what went best, whose doing that was, and a sentence or two that they would tell a friend. All of it is known at once, from
+ * what was written down as it happened, held against the night before.
+ */
+
+/** One thing that came of a night, and who had to do with it. */
+export interface Outcome {
+  p: string;
+  /** What it was: a tale, with how often it was told, or else in words. It says nothing of whose doing that was. */
+  line?: Line;
+  say: string;
+  /** The habit to go to: the one that was behind it, or that is there for it. */
+  h?: Habit;
+  /** The card of that one that was in its way. */
+  card?: number;
+  /** How often that was called and did nothing. */
+  vain?: number;
+  /** What had been said that it would be better by, of 1000, where nothing came of it. */
+  promised?: number;
+  /** The others that were changed in the evening and are for the same. */
+  with: readonly Habit[];
+  /** What was done to all of these in the evening, where `h` or any of `with` was changed in it. */
+  did?: 'wrote' | 'changed';
+  /** The kinds of tale that are told by it. */
+  kinds: readonly string[];
+}
+export interface Foremost {
+  /** What went most wrong first. */
+  worst: Outcome[];
+  best: Outcome[];
+  /** What nobody was behind, and is worth telling all the same. */
+  sentences: Tale[];
+}
+
+/** So often something has to have been called in a night to say that nothing came of it. */
+const CALLED = 8;
+/** So much of a night, as a factor of two, has to be more or less than the night before: half as much again. */
+const CLEAR = Math.log2(1.5);
+/** Two nights of which one is so much longer than the other say nothing about each other. */
+const ALIKE = 1.5;
+/** What happens for the first time in a life counts for so much more. */
+const NEW = 1.5;
+/** From such a weight on a tale is a sentence that somebody would tell a friend, and what a habit did for the first time is worth being told as its doing. */
+const TELLING = 8;
+/** What is not known to weigh anything, since it did not happen. */
+const PLAIN = 5;
+const SENTENCES = 2;
+
+const seconds = (x: Story) => x.to - x.from;
+/** The night before, where this one can be held against it. */
+export function lastLike(life: Life, night: Story): Story | undefined {
+  const last = before(life, night);
+  return last && Math.max(seconds(night), seconds(last)) <= ALIKE * Math.min(seconds(night), seconds(last)) ? last : undefined;
+}
+
+/** What was said of each habit in the evening before a night, by how it was written then. It is of that evening, and has to be asked for before anything is found out about the next one. */
+const saidThen = new WeakMap<Life, ReadonlyMap<string, number>>();
+function numbersThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, number> {
+  const known = saidThen.get(left!);
+  if (known) return known;
+  const all = new Map(((judged?.at ?? Infinity) <= left!.now ? (judged!.worth as [string, Worth][]) : []).flatMap(([key, { odds }]) => (odds.better > 0 ? [[key, odds.by] as const] : [])));
+  saidThen.set(left!, all);
+  return all;
+}
+
+const WRITTEN: readonly How[] = ['new', 'rewritten', 'instead'];
+const plural = (n: number) => (n === 0 ? 'none' : String(n));
+
+/** `but` has been told already. */
+export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'left' | 'life' | 'tried' | 'judged' | 'night'>, but: readonly Pick<Tale, 'p' | 'kind'>[] = []): Foremost {
+  const [{ life }, left, night] = [session, session.left!, session.night()!];
+  const { pastimes } = game;
+  const last = lastLike(life, night);
+  const { stale, heard } = toldBefore(pastimes, life, night);
+  const specOf = (name: string) => { const dot = name.indexOf('.'); return { p: name.slice(0, dot), kind: name.slice(dot + 1), spec: pastimes.get(name.slice(0, dot))?.tales[name.slice(dot + 1)] }; };
+  const rows = new Map(happenedIn(pastimes, life, night).map((all): [string, Row[]] => [`${all[0]!.t.p}.${all[0]!.t.kind}`, all]));
+  const [count, was] = [(name: string) => night.counts[name] ?? 0, (name: string) => last?.counts[name] ?? 0];
+
+  /** What was changed in the evening and was in force: as it was then. */
+  const mine = changed(left.habits, session.tried ?? {}).flatMap(({ id, how }) => { const h = left.habits.find((x) => x.id === id && x.on); return h ? [{ h, how }] : []; });
+  const isMine = (h: Habit) => mine.some((x) => x.h.id === h.id);
+  const kindsOf = new Map(left.habits.filter((x) => x.on).map((x) => [x, subjectsOf(game, x).filter(isCounted).flatMap((of) => countedBy(of))]));
+  /** Those that are there for something, those of the evening first. */
+  const serving = (name: string) => [...kindsOf].filter(([, all]) => all.includes(name)).map(([x]) => x).sort((a, b) => Number(isMine(b)) - Number(isMine(a)));
+  /** How often it happened, and how often the night before. */
+  const counted = (name: string) => `${capital(specOf(name).spec!.many!)}: ${plural(count(name))}, and ${plural(was(name))} the night before.`;
+  const rise = (name: string) => Math.log2((count(name) + 1) / (was(name) + 1));
+
+  const asked = askedIn(life, night);
+  const then = numbersThen(session);
+  /** What was changed in the evening, was called all night and did nothing. Whatever was written for it, or was to be good for something, comes first. */
+  const vain = !asked ? [] : mine.flatMap(({ h, how }): (Outcome & { by: number[] })[] => {
+    const [n, did] = [asked.called[h.id] ?? 0, asked.did[h.id] ?? 0];
+    const said = session.tried?.[h.id]?.said;
+    const promised = Math.max(0, said && said.on !== 'torn' ? said.by : then.get(keyOf(h)) ?? 0);
+    if (n < CALLED || did > 0 || h.dos.every(isLeave)) return [];
+    const now = life.habits.find((x) => x.id === h.id);
+    const card = now && stoppedIn(now, night);
+    // One that waits for a day like no other has only been waiting, unless it was to be good for something.
+    if (promised === 0 && (!WRITTEN.includes(how) || (card !== undefined && card <= h.ifs.length))) return [];
+    const kinds = kindsOf.get(h)!.filter((name) => specOf(name).spec?.bad && last && count(name) > was(name));
+    return [{ p: h.when.p, say: kinds[0] ? counted(kinds[0]) : '', h, vain: n, ...(card !== undefined && { card }), ...(promised > 0 && { promised }), with: [], kinds, by: [Number(WRITTEN.includes(how)), promised, n] }];
+  }).sort((a, b) => b.by.map((x, i) => x - a.by[i]!).find((x) => x !== 0) ?? 0);
+  const told = new Set(vain.flatMap((x) => x.kinds));
+
+  const isNew = (name: string) => !(`tale:${name}` in life.known) && (life.firsts[`tale:${name}`] ?? 0) > night.from;
+  const names = [...new Set([...rows.keys(), ...Object.keys(last?.counts ?? {})])].filter((name) => specOf(name).spec);
+  /** Kinds of tale with a habit behind them or for them, by how much more of them there was than the night before, by what each is worth, and by how much of the evening went into it. */
+  const matters = (way: 1 | -1): Outcome[] => names.flatMap((name) => {
+    const { p, spec } = specOf(name);
+    const [bad, all, for_] = [spec!.bad === true, rows.get(name) ?? [], serving(name)];
+    const more = rise(name) * (bad ? -1 : 1) * way;
+    const behind = all.filter((r) => r.t.h > 0).sort((a, b) => b.n - a.n);
+    const h = life.habits.find((x) => x.id === behind[0]?.t.h);
+    // Nobody can say whose doing it was, or it is as it was.
+    if (told.has(name) || (!h && for_.length === 0) || (last ? more < CLEAR : more <= 0)) return [];
+    const dear = pastimes.get(p)!.fares?.dear?.some((x) => 'tale' in x && `${p}.${x.tale}` === name && !x.bad);
+    const weight = all.length > 0 ? Math.max(...all.map((r) => r.t.w)) : PLAIN;
+    // Of what is no harm only that is good which somebody looks after, or what a habit has brought about for the first time.
+    if (!bad && (way < 0 ? !dear : !dear && for_.length === 0 && !(isNew(name) && weight >= TELLING))) return [];
+    const gone = bad ? way > 0 : way < 0;
+    // Less of it is news only held against more, and so is a number that has no name.
+    if (gone && !(last && spec!.many)) return [];
+    const [evening, t] = [[...(h && isMine(h) ? [h] : []), ...for_.filter((x) => isMine(x) && x.id !== h?.id)], behind.map((r) => r.t).find((x) => !stale(x)) ?? behind[0]?.t];
+    const who = gone ? evening[0] ?? for_[0] ?? h : h ?? for_[0];
+    return [{ p, ...(gone || !t ? { say: last && spec!.many ? counted(name) : '' } : { say: sayTale(t, pastimes), line: { t, n: count(name), ...(last && { was: was(name) }) } }), ...(who && { h: who }), with: evening.filter((x) => x.id !== who?.id), ...(evening.length > 0 && { did: evening.every((x) => mine.some((y) => y.h.id === x.id && y.how === 'new')) ? 'wrote' as const : 'changed' as const }), kinds: [name],
+      by: more * weight * (1 + evening.length) * (isNew(name) ? NEW : 1) }];
+  }).filter((x) => x.say !== '' && x.by > 0).sort((a, b) => b.by - a.by);
+
+  const [worst, best] = [[...vain, ...matters(-1)], matters(1)];
+  const spoken = new Set([worst[0], best[0]].flatMap((x) => x?.kinds ?? []));
+  /** A place of which nothing has been said has the first word, and none has two. */
+  const others = [...rows].filter(([name]) => !specOf(name).spec!.bad && !spoken.has(name) && !but.some((t) => `${t.p}.${t.kind}` === name))
+    .flatMap(([, all]) => all.map((r) => r.t).find((t) => t.w >= TELLING && !t.quiet && !heard(t) && sayTale(t, pastimes) !== '') ?? [])
+    .map((t) => ({ t, told: Number([worst[0]?.p, best[0]?.p, ...but.map((x) => x.p)].includes(t.p)) })).sort((a, b) => a.told - b.told || b.t.w - a.t.w || b.t.at - a.t.at).map(({ t }) => t);
+  const sentences = others.filter((t, i) => others.findIndex((x) => x.p === t.p) === i).slice(0, SENTENCES);
+  return { worst, best, sentences };
+}
+
+/** That something was called all night for nothing, by its name, and that whatever had been promised of it is not to be counted on. */
+export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>
+  `${name} was called ${vain} times and did nothing.${promised === undefined ? '' : ` You had been told that it would make most nights better by about ${points(promised)}. That is taken back.`}`;
+/** Whose doing it was that something went well: of the one that was behind it, or else the one that sees to it, and how many of those changed in the evening are for the same. */
+export function sayDoer(name: string, { line, with: others, did }: Pick<Outcome, 'line' | 'with' | 'did'>): string {
+  return `${name} ${line ? 'did that' : 'sees to that'}${others.length > 0 ? ` with ${others.length} more` : ''}${did ? `, ${others.length > 0 ? 'and' : 'which'} you ${did}${others.length > 0 ? ' them' : ''} last evening` : ''}.`;
+}

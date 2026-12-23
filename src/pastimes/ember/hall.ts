@@ -498,10 +498,10 @@ export const asked = (s: Ember): boolean => s.lit && stageOf(s.hall) > 3 && !s.h
 /** Nothing is wrong when nobody does anything about them. */
 export const hallSignals: Readonly<Record<string, SignalSpec<Ember>>> = {
   sit: { say: 'those on the wall have sat down', quiet: true, once: true, shows: ['evening'] },
-  murmur: { say: 'they wonder what it is going to be', quiet: true, once: true },
-  gasp: { say: 'they gasp', quiet: true, once: true },
-  laugh: { say: 'they laugh', quiet: true, once: true },
-  hush: { say: 'it gets quiet on the wall', quiet: true, once: true },
+  murmur: { say: 'they wonder what it is going to be', quiet: true, once: true, shows: ['evening'] },
+  gasp: { say: 'they gasp', quiet: true, once: true, shows: ['evening'] },
+  laugh: { say: 'they laugh', quiet: true, once: true, shows: ['evening'] },
+  hush: { say: 'it gets quiet on the wall', quiet: true, once: true, shows: ['evening'] },
   yawn: { say: 'somebody on the wall yawns', quiet: true, once: true, shows: ['evening-yawned', 'evening-empty'] },
 };
 const THERE: readonly Option[] = [{ value: 'home', say: 'at home' }, { value: 'there', say: 'watching' }, { value: 'breath', say: 'holding their breath' }];

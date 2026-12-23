@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { sayTale } from '../src/core/chronicle.ts';
+import { createGame } from '../src/core/game.ts';
+import { titleOf } from '../src/core/habits.ts';
+import type { Habit, HabitDraft } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { foremost, sayDoer, sayVainly } from '../src/ui/foremost.ts';
+import { Session } from '../src/ui/session.ts';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const game = createGame(pastimes, twists, rooms);
+/** Somebody with two dozen habits, the morning after. */
+const old = readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8');
+function page(): Session {
+  const stored = new Map([['ennui', old]]);
+  vi.useFakeTimers({ now: (JSON.parse(old) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v) });
+  const session = new Session(game);
+  look(session);
+  return session;
+}
+/** Somebody is there for a moment: from then on it is written down who did what. */
+function look(session: Session) {
+  session.stir();
+  vi.advanceTimersByTime(5000);
+  session.catchUp();
+}
+function sleep(session: Session) {
+  vi.advanceTimersByTime(8 * 3_600_000);
+  session.catchUp();
+}
+const draftOf = ({ id, name, when, ifs, dos }: Habit): HabitDraft => ({ id, name, when, ifs, dos });
+/** A night, and then an evening in which one that has much to do is rewritten so that there is never anybody for it. */
+function vainly(said?: number): { session: Session; id: number } {
+  const session = page();
+  sleep(session);
+  const x = session.life.habits.find((y) => y.on && y.when.p === 'hamlet' && y.when.key === 'grown')!;
+  if (said !== undefined) session.foresee = () => ({ by: said, to: session.life.now, on: 'most' });
+  session.send({ do: 'write', habit: { ...draftOf(x), ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: 'p99999', to: 'wood' } }] } });
+  sleep(session);
+  return { session, id: x.id };
+}
+
+test('a morning begins with what somebody changed and that did nothing all night, and what had been said of it is taken back', () => {
+  const { session, id } = vainly(60);
+  const [first] = foremost(game, session).worst;
+  expect(first).toMatchObject({ p: 'hamlet', promised: 60, card: 1 });
+  expect(first!.h!.id).toBe(id);
+  expect(first!.vain).toBeGreaterThan(8);
+  expect(sayVainly('“X”', first!)).toBe(`“X” was called ${first!.vain} times and did nothing. You had been told that it would make most nights better by about 6. That is taken back.`);
+  // Where nobody had said anything of it there is nothing to be taken back.
+  expect(foremost(game, vainly().session).worst[0]).not.toHaveProperty('promised');
+});
+
+test('what went most wrong and what went best is what was not so the night before, each with a habit to go to, and nothing is said twice', () => {
+  const session = page();
+  sleep(session);
+  sleep(session);
+  const { worst, best, sentences } = foremost(game, session);
+  expect(worst.length).toBeGreaterThan(0);
+  expect(best.length).toBeGreaterThan(0);
+  for (const x of [...worst, ...best]) {
+    expect(session.life.habits).toContainEqual(expect.objectContaining({ id: x.h!.id }));
+    expect(x.say).not.toBe('');
+  }
+  const told = [worst[0], best[0]].flatMap((x) => x!.kinds);
+  expect(told).toHaveLength(new Set(told).size);
+  for (const t of sentences) {
+    expect(told).not.toContain(`${t.p}.${t.kind}`);
+    expect(sayTale(t, game.pastimes)).not.toBe('');
+  }
+  expect(new Set(sentences.map((t) => t.p)).size).toBe(sentences.length);
+  // What the morning has begun with already is no sentence for a friend any more.
+  for (const t of sentences) expect(foremost(game, session, [t]).sentences.some((x) => x.p === t.p && x.kind === t.kind)).toBe(false);
+});
+
+test('whose doing it was says how many of the evening are for the same', () => {
+  const x = page().life.habits[0]!;
+  const line = { t: { at: 0, p: 'ember', kind: 'evening', d: {}, w: 5, h: x.id, card: 0 }, n: 2 };
+  expect(sayDoer('“X”', { line, with: [x, x], did: 'wrote' })).toBe('“X” did that with 2 more, and you wrote them last evening.');
+  expect(sayDoer('“X”', { with: [], did: 'changed' })).toBe('“X” sees to that, which you changed last evening.');
+  expect(sayDoer('“X”', { with: [] })).toBe('“X” sees to that.');
+});
+
+test('a habit that was never given a name goes by its cards, also where one of them has been changed since', () => {
+  const { life } = page();
+  const put = (who: string, name: string): HabitDraft => ({ name, when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to: 'hill' } }] });
+  const old_ = titleOf(game.pastimes, put('@is-thrifty', 'Someone is ready to work'), life);
+  const now = titleOf(game.pastimes, put('@is-looks', 'Someone is ready to work'), life);
+  expect(old_).not.toBe(now);
+  expect(titleOf(game.pastimes, put('@is-looks', old_), life)).toBe(now);
+  expect(titleOf(game.pastimes, put('@is-looks', 'Up there'), life)).toBe('Up there');
+});

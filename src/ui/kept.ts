@@ -61,12 +61,10 @@ export function keepKey(session: Session, redraw?: () => void): HTMLElement | fa
   return el;
 }
 /** The same, where a night is told of and nobody has said yet what it is good for. */
-export const keepIt = (session: Session, redraw?: () => void): HTMLElement | false => withNight(session, redraw);
-/** The same, beside `another` thing that can be done with that night. */
-export function withNight(session: Session, redraw?: () => void, another: HTMLElement | false = false): HTMLElement | false {
+export function keepIt(session: Session, redraw?: () => void): HTMLElement | false {
   const key = keepKey(session, redraw);
   // Whoever has kept one knows what for.
-  return (another || key) && h('div', { class: 'row' }, another, key, key && !session.kept && h('span', { class: 'note' }, 'What you change later is tried on it as well.'));
+  return key && h('div', { class: 'row' }, key, !session.kept && h('span', { class: 'note' }, 'What you change later is tried on it as well.'));
 }
 
 /** What it says when it has been beaten. */

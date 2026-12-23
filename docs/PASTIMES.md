@@ -13,7 +13,7 @@ A pastime is one folder, `src/pastimes/<id>/`:
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing. Its `left` answers whoever presses the
   name of the page they are on: one sentence, in the voice of the place, on what is still open there. It says that something is, and never how it is done, and names
   only what this player has met. Of a finished place it says that nothing waits there. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.
-  Its `became` says in one sentence what came overnight of something that a hand had paid for or promised in the evening before, wherever the evening was spent: it stands above what came of the habits.
+  Its `became` says in one sentence what came overnight of something that a hand had paid for or promised in the evening before, wherever the evening was spent: it stands on the first screen, after what went most wrong and what went best.
   Its `nothing` is a few sentences that are true of any press that came to nothing, in the voice of the place. The page says one of them wherever a press has neither done nor said
   anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. The name of what was pressed stands before it, and the next press takes it away, or it would be read as the answer to that one.
   Its `held` is what it says instead of a press on what is chosen already. What the view itself knows was in the way it hands on with `host.hinder`. Whatever can be pressed and is no button is marked `data-press`, with its name.
@@ -117,7 +117,9 @@ smallest complete example.
   Every telling has to be so at the moment at which it is told. One that is not always so (“nobody has taken the place yet”) gets a word in its data where it is not, and says something else then. A tale from an older save has no such
   word, so what was said without it stays as it was.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
-  back, it is what the morning begins with, before what came of any habit, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
+  back, it stands on the first screen of the morning, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
+- **What went most wrong in a night, and what went best,** is chosen from the tales, and stands at the head of the morning with the habit behind it: a kind that is `bad` and was told much more often than the night before, or one that somebody looks after (`dear`) or a habit waits for (`shows`). So all signals of one thing
+  name the same tales in `shows`, and a kind that can become fewer has its `many`. A tale of 8 or more that nobody was to blame for is what somebody would tell a friend, and is told there as well.
 - **`help` on a tale says where something can still be done** about what it tells of, by a name as in `touches`, or '' for the page itself, and nothing once it is too late or has been seen to. Whoever is on another page is led there by
   the line, and by the name of the page, which is marked until they have been there. What cannot be helped any more is not said there at all. So tell of trouble when it can be seen coming, once for each time, with 12 or more, and ask in
   `help` whether a hand would make a difference: it is asked twice a second while the mark is there, and never in a night. The view finds the name in `host.about` as it is mounted, and opens with that asked about.
