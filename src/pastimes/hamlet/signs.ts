@@ -1,3 +1,4 @@
+import { CRADLE } from './cradle.ts';
 import { CRAFT_SAY, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
@@ -29,6 +30,7 @@ export function signOf(s: Hamlet, p: Person, news = ''): Said | undefined {
   if (p.sulks) return { mark: '–', says: 'Will not work here any more.' };
   if (p.ill > s.day) return { mark: '≈', says: 'Has a cough.' };
   if (p.id === s.word.who && !s.word.given) return { mark: ASKS, says: 'Would like your word.' };
+  if (p.id === s.cradle.who) return { mark: CRADLE, says: 'Has the cradle, until the snow goes.' };
   switch (news) {
     case 'wish': return p.at === p.wish ? undefined : { mark: '?', says: `Would like ${PLACE_SAY[p.wish]}.` };
     case 'quarrel': return { mark: HATES, says: name(p.hate) ? `Cannot stand ${name(p.hate)}.` : 'Has fallen out with somebody.' };

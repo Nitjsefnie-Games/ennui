@@ -1,6 +1,6 @@
 import type { Ctx } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { answers, faster, hamlet, SORRY, span, NUMBER, YEAR, type Hamlet } from './rules.ts';
+import { answers, faster, hamlet, LAPSES, SORRY, span, NUMBER, YEAR, type Hamlet } from './rules.ts';
 import { FASTING, remedies, starves, type Remedy } from './short.ts';
 
 /** Something to say to what is asked, and what anybody there could guess would come of it. Without a deed it is the page that goes on asking. */
@@ -28,6 +28,8 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   const short = at === undefined ? [] : remedies(s, at, light, bleak);
   const chosen = (): Answer => { const told = faster(s); return { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: FASTING, ...(told && { on: true as const }) }; };
   if (short.length > 0) return !short.some((x) => x.key === 'without') ? short : [...short, chosen()];
+  // Four answers are as many as there is room for.
+  if (s.choice === LAPSES) return at !== undefined ? [] : answers(s).map(({ key, say, guess }) => plain(key, say, guess));
   const who = asked(s) ? s.people.find((p) => p.id === s.word.who) : undefined;
   const asks = [
     ...answers(s).map(({ key, say, guess }) => plain(key, say, guess)),

@@ -137,7 +137,7 @@ interface Part {
   yes: string;
 }
 const YEARS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];
-const inYear = (n: number): string => (YEARS[n - 1] ? `the ${YEARS[n - 1]} year` : 'one of the years that nobody has numbered');
+export const inYear = (n: number): string => (YEARS[n - 1] ? `the ${YEARS[n - 1]} year` : 'one of the years that nobody has numbered');
 /** A quarrel as both of them tell it, in one of three ways, or what they say where there was none. */
 function told(m: Bucket, i: number, way: number, none: string): string {
   const q = m.past[i];
