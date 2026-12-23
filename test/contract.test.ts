@@ -99,7 +99,11 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         expect(fares.say(well)).toBeTruthy();
         const lacks = fares.lacks?.(life.pastimes[spec.id]!.s) ?? [];
         expect(new Set(lacks.map(({ key }) => key)).size).toBe(lacks.length);
-        for (const { say } of lacks) expect(say).toMatch(/^[A-Z].*\.$/);
+        for (const { say, what, still } of lacks) {
+          expect(say).toMatch(/^[A-Z].*\.$/);
+          expect(what).toMatch(/^[^@]+$/);
+          expect(still('nothing that anybody ever took')).toBe(false);
+        }
       }
     }
   });
