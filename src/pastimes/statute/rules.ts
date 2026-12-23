@@ -1,4 +1,4 @@
-import type { Args, Ctx, Memory, Option, Pastime } from '../../core/types.ts';
+import type { Args, Ctx, Memory, Option, Pastime, Touch } from '../../core/types.ts';
 import {
   bad, boardOf, countsAs, edited, harms, lawWords, meanings, misses, MOST, nearest, outcome, sayLaw, sayWay, tell, versus, waysOf,
   type Amend, type Board, type Day, type Edit, type End, type Law, type Outcome, type Person, type Way,
@@ -894,6 +894,13 @@ function mayNot(s: Statute, want: Want, act: 'wipe' | 'add', none: string): stri
   return barred(s, act, 'who:habit') ? 'there was a law against it' : 'the line was theirs, and not a habit’s to strike out';
 }
 /** Makes a change, or asks for it. */
+/** The lines that a change is to. */
+function written(s: Statute, want: Want): Touch[] {
+  if (want === undefined || want === DONE || want.do === 'law') return [];
+  if (want.do !== 'count') return [{ what: `L${want.law}`, say: want.do === 'strike' ? 'struck it out' : want.to === '' ? 'took a word out of it' : `wrote “${sayWord(want.to)}” in it` }];
+  const say = `said about it: “${sayCount(want.atom, want.word, want.on)}”`;
+  return s.laws.filter((l) => KINDS.some((k) => l[k] === want.word)).map((l) => ({ what: `L${l.id}`, say }));
+}
 function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'room'): boolean {
   if (want === DONE) return true;
   const edit = want as Edit;
@@ -1093,6 +1100,7 @@ export const statute: Pastime<Statute> = {
       fits: (s, args, ctx) => slipFits(s, args, ctx, true),
       can: (s, args, ctx) => may(s, ctx, counting(s, args, ctx, true), 'add'),
       because: (s, args, ctx) => mayNot(s, counting(s, args, ctx, true), 'add', ctx.subject ? 'nobody had got past a word that could be widened' : UNSAID),
+      touches: (s, args, ctx) => written(s, counting(s, args, ctx, true)),
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, true), 'add'),
     },
     uncount: {
@@ -1103,6 +1111,7 @@ export const statute: Pastime<Statute> = {
       fits: (s, args, ctx) => slipFits(s, args, ctx, false),
       can: (s, args, ctx) => may(s, ctx, counting(s, args, ctx, false), 'add'),
       because: (s, args, ctx) => mayNot(s, counting(s, args, ctx, false), 'add', ctx.subject ? 'no word had come to mean it' : UNSAID),
+      touches: (s, args, ctx) => written(s, counting(s, args, ctx, false)),
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, false), 'add'),
     },
     change: {
@@ -1136,6 +1145,7 @@ export const statute: Pastime<Statute> = {
       },
       can: (s, args, ctx) => may(s, ctx, changing(s, args, ctx), 'wipe'),
       because: (s, args, ctx) => mayNot(s, changing(s, args, ctx), 'wipe', !ctx.subject ? UNSAID : args.at === '@slip' || args.to === '@it' ? 'nobody had got past a word' : args.to === '@why' ? 'no reason of theirs would have let them past' : 'no law had stood in anybody’s way'),
+      touches: (s, args, ctx) => written(s, changing(s, args, ctx)),
       act: (s, args, ctx) => make(s, ctx, changing(s, args, ctx), 'wipe'),
     },
     forbid: {
@@ -1170,6 +1180,7 @@ export const statute: Pastime<Statute> = {
       },
       can: (s, args, ctx) => s.room > 1 && may(s, ctx, striking(s, args, ctx), 'wipe'),
       because: (s, args, ctx) => (s.room < 2 ? 'there was room for only the one line' : mayNot(s, striking(s, args, ctx), 'wipe', args.law === '@it' ? 'it was not about any law of yours' : 'there was no line to strike out')),
+      touches: (s, args, ctx) => written(s, striking(s, args, ctx)),
       act: (s, args, ctx) => make(s, ctx, striking(s, args, ctx), 'wipe'),
     },
     grant: {

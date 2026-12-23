@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Option, Pastime, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Option, Pastime, Touch, Value } from '../../core/types.ts';
 import { tales } from './tales.ts';
 import { ahead, deeds as told, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
 import { base, carve, flow, lay, N, run, SEA, TIDE, W, type Land } from './water.ts';
@@ -840,9 +840,11 @@ function ends(s: Tide, ctx: Ctx, which: 'along' | 'across') {
   ctx.crack();
 }
 
+/** Near enough for a heron to have noticed. */
+const beside = (i: number, at: number): boolean => Math.abs((i % W) - (at % W)) <= 2 && Math.abs(row(i) - row(at)) <= 2;
 function stir(s: Tide, ctx: Ctx, i: number) {
   const heron = s.folk.heron;
-  if (!heron || Math.abs((i % W) - (heron.at % W)) > 2 || Math.abs(row(i) - row(heron.at)) > 2) return;
+  if (!heron || !beside(i, heron.at)) return;
   ctx.first('failure', 'startled');
   ctx.tell('startled', 9);
   goes(s, ctx, 'heron', true);
@@ -1113,11 +1115,17 @@ const called = (verb: string) => (args: Args): string => `${verb} ${WHERE[args.a
 /** Some news has a place of its own, and a new habit goes there. The rest it answers where that is mostly worth doing. */
 const PLACED = ['broke', 'isle', 'glint', 'nest', 'dammed', 'came', 'gone', 'bell', 'hush', 'choked', 'halt', 'level', 'round'];
 const starts = (otherwise: string) => (signal = ''): Args => ({ at: PLACED.includes(signal) ? '@it' : otherwise });
+/** Whether the heron has noticed. */
+function startles(s: Tide, args: Args, ctx: Ctx, say: string): Touch[] {
+  const i = found?.s === s && found.args === args ? found.i : place(s, args, ctx);
+  return i >= 0 && s.folk.heron && beside(i, s.folk.heron.at) ? [{ what: 'heron', say: `${say} within two steps of it` }] : [];
+}
 /** Puts down something there is only one of, wherever it was before. */
-const sets = (key: 'bell' | 'door' | 'stone', say: string) => ({
+const sets = (key: 'bell' | 'door' | 'stone', say: string, did: string) => ({
   say, chore: `moving the ${key} about`, called: called(say.replace(' {at}', '')), answers: 'turn', slots: [at((s) => s[key] !== NONE)], fits,
   can: (s: Tide, args: Args, ctx: Ctx) => s[key] !== NONE && reach(s, args, ctx) && found!.i !== s[key],
   because: (s: Tide, args: Args, ctx: Ctx) => kept(s, args, ctx, key),
+  touches: (s: Tide, args: Args, ctx: Ctx) => [{ what: key, say: `${did} it ${WHERE[args.at ?? '']?.say ?? 'there'}` }, ...startles(s, args, ctx, `put the ${key}`)],
   act(s: Tide, args: Args, ctx: Ctx) {
     s[key] = reached(s, args, ctx);
     if (key === 'bell') {
@@ -1250,6 +1258,7 @@ export const tide: Pastime<Tide> = {
       // A habit goes there whether or not there is room.
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket.length < ROOM),
       because: (s, args, ctx) => kept(s, args, ctx),
+      touches: (s, args, ctx) => startles(s, args, ctx, 'dug'),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
         const full = s.bucket.length >= ROOM;
@@ -1283,6 +1292,7 @@ export const tide: Pastime<Tide> = {
       say: 'heap it up {at}', chore: 'heaping things up', goes: true, tires: 4, starts: starts('@hand'), called: called('heap it up'), answers: 'broke', about: ['bucket', 'bar', 'depth'], slots: [at((s) => s.bucket !== '')], fits,
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket !== ''),
       because: (s, args, ctx) => kept(s, args, ctx),
+      touches: (s, args, ctx) => startles(s, args, ctx, 'heaped sand up'),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
         if (s.bucket === '') {
@@ -1302,9 +1312,9 @@ export const tide: Pastime<Tide> = {
         return true;
       },
     },
-    bell: sets('bell', 'hang the bell {at}'),
-    door: sets('door', 'stand the door {at}'),
-    stone: sets('stone', 'put the stone {at}'),
+    bell: sets('bell', 'hang the bell {at}', 'hung'),
+    door: sets('door', 'stand the door {at}', 'stood'),
+    stone: sets('stone', 'put the stone {at}', 'put'),
     see: {
       say: 'see what it is', answers: 'waits', handOnly: true, light: true,
       can: (s) => s.waits !== '',

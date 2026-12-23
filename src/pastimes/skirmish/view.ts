@@ -401,7 +401,8 @@ export const skirmishView: View = {
         ? [...s.checks.map((c): [string, string] => [c, c === 'always' ? 'always' : CHECK_SAY[c]]), ...(asking === 'if2' ? [['none', 'leave this out'] as [string, string]] : [])] : s.acts.map((a): [string, string] => [a, ACT_SAY[a]]);
       const cur = 'seat' in chosen ? s.line[chosen.seat]?.order : undefined;
       card.replaceChildren(
-        h('p', { class: 'title' }, title, h('span', { class: 'did' }, note)),
+        // There is room for it while there is nothing to tell of them.
+        h('p', { class: 'title' }, title, note === '' && 'seat' in chosen && s.people[chosen.seat] ? host.habits(`s${chosen.seat}`, s.people[chosen.seat]!.name) : undefined, h('span', { class: 'did' }, note)),
         h('p', { class: parts.length > 2 ? 'says full' : 'says' }, ...parts),
         choices.length > 0 && cur ? h('div', { class: 'choices', role: 'group', 'aria-label': 'Another word' }, ...choices.map(([v, say]) =>
           h('button', { 'data-key': `w-${v}`, 'aria-pressed': String(cur[asking as 'do'] === v), onclick: () => (cur[asking as 'do'] === v ? ((asking = ''), drawCard()) : tell(`${asking}:${v}`)) }, say))) : '');

@@ -1456,6 +1456,7 @@ const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (
   say: `leave ${what}`, answers: 'post', about: ['gave'],
   can: (s) => s.thing && can(s),
   because: (s) => (s.thing ? short(s) : 'there was nothing on the post'),
+  touches: () => [{ what: 'edge', say: `left ${what.replace(/ (on|at) the post$/, '')} there` }],
   act(s, _, ctx) {
     s.thing = false;
     if (ctx.habit === 0) s.hand = ctx.now;
@@ -1698,6 +1699,15 @@ export const hamlet: Pastime<Hamlet> = {
         const p = who(s, args.who ?? '', ctx);
         return p ? hindered(s, p, args.to ?? '', where(s, args.to ?? '', ctx, p), ctx) : nobody(s, args.who ?? '', ctx);
       },
+      touches(s, args, ctx) {
+        const p = who(s, args.who ?? '', ctx);
+        const to = p ? where(s, args.to ?? '', ctx, p) : args.to?.startsWith('@') ? '' : (args.to ?? '');
+        const from = p?.at ?? (args.who?.startsWith('@from-') ? args.who.slice(6) : '');
+        if (to === '' || (p?.trait === 'stubborn' && p.moved > 0)) return [];
+        const name = p ? midway(p) : 'somebody';
+        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} away from there, to ${PLACE_SAY[to as Place]}` }] : []),
+          ...(p ? [{ what: `p${p.id}`, say: `put them at ${PLACE_SAY[to as Place]}` }] : [])];
+      },
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
         const to = where(s, args.to ?? '', ctx, p) as Place;
@@ -1741,6 +1751,7 @@ export const hamlet: Pastime<Hamlet> = {
       say: 'call a feast', answers: 'quarrel', about: ['grain'],
       can: (s) => alive(s, 'feasts') && s.grain >= 250 && s.people.length >= 4,
       because: (s) => (!alive(s, 'feasts') ? 'nobody alive knew how to give a feast' : s.grain < 250 ? 'there were not even 25 sacks of grain' : 'there were too few of them for a feast'),
+      touches: () => [{ what: 'field', say: 'took 20 sacks for a feast' }],
       act(s, _, ctx) {
         s.grain -= 200;
         if (ctx.habit === 0) s.hand = ctx.now;
