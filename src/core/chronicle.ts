@@ -1,4 +1,4 @@
-import { mix } from './rand.ts';
+import { below, mix } from './rand.ts';
 import type { Life, Pastime, Story, Tale, Tick } from './types.ts';
 
 /** What a tale has to be worth for the narrator to say it aloud. The Chronicle counts the rest. */
@@ -6,7 +6,7 @@ export const ALOUD = 2;
 /** What a failure has to be worth for the story to put it before what went well. */
 const FAULT = 4;
 const BEST = 8;
-const LATELY = 24;
+export const LATELY = 24;
 /** Each visit leaves two: the absence before it, and itself. */
 const PAST = 40;
 
@@ -24,35 +24,37 @@ export function keepLast<T>(list: T[], x: T, most: number): void {
 
 /**
  * A moment matters less each time its like has already happened. `bad` says that it was one that went wrong, and `key` is
- * the full name of its kind, for whoever has it at hand.
+ * the full name of its kind, for whoever has it at hand. Returns the tale as it is
+ * to be remembered `lately`: a copy, unless the caller has no more use for this one and says so with `own`.
  */
-export function record(life: Life, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`): void {
-  const { story, lately } = life;
+export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false): Tale {
   const n = (story.counts[key] = (story.counts[key] ?? 0) + 1);
   const worth = Math.floor((tale.w * 2) / (n + 1));
-  keepLast(lately, { ...tale, w: worth }, LATELY);
   // What goes wrong all night fades like the rest, and is the very thing to be told: the worse and the oftener, the likelier.
   if (bad && tale.h > 0 && tale.w >= FAULT) {
     const sum = (story.fault?.sum ?? 0) + tale.w;
-    story.fault = mix(tale.at, sum) % sum < tale.w ? { sum, tale: { ...tale } } : { sum, tale: story.fault!.tale };
+    story.fault = below(sum, tale.at, sum) < tale.w ? { sum, tale: { ...tale } } : { sum, tale: story.fault!.tale };
   }
+  const last = own ? tale : { ...tale };
+  last.w = worth;
   // One of each kind is kept, any of them as likely as another, so that a long absence is not told by its first hour.
   for (let i = 0; i < story.best.length; i++) {
     const mine = story.best[i]!;
     if (mine.kind !== tale.kind || mine.p !== tale.p) continue;
-    if (mix(tale.at, n) % n === 0) story.best[i] = { ...tale, w: worth };
+    if (below(n, tale.at, n) === 0) story.best[i] = { ...tale, w: worth };
     else mine.w = worth;
-    return;
+    return last;
   }
-  if (worth < 1) return;
+  if (worth < 1) return last;
   let least = -1;
   for (let i = 0; i < story.best.length; i++)
     if (least < 0 || story.best[i]!.w < story.best[least]!.w) least = i;
   if (story.best.length >= BEST) {
-    if (story.best[least]!.w >= worth) return;
+    if (story.best[least]!.w >= worth) return last;
     story.best.splice(least, 1);
   }
   story.best.push({ ...tale, w: worth });
+  return last;
 }
 
 export function closeStory(life: Life): void {

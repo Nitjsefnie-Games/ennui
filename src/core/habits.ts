@@ -18,7 +18,10 @@ export const mindful: Pastime = {
 /** Whether there is any leaving it be: until somebody is back means nothing to whoever is there. */
 export const canLeave = (c: DoCard, { now, here }: { now: Tick; here: Tick }): boolean => c.args.long !== 'back' || now > here;
 export const isLeave = (c: Pick<DoCard, 'p' | 'key'>): boolean => c.p === MIND && c.key === 'leave';
-export const leaves = (h: Pick<Habit, 'dos'>): boolean => h.dos.some(isLeave);
+export function leaves({ dos }: { dos: readonly DoCard[] }): boolean {
+  for (const d of dos) if (isLeave(d)) return true;
+  return false;
+}
 /** The buttons that are the player's own belong to no pastime either: see `src/twists/own.ts`. */
 export const OWN = 'own';
 /** The pastime a habit is for: where it does something, or where it leaves something be or presses something. */
@@ -63,10 +66,25 @@ export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 
 /** How much of that a habit takes: a word that was kept from the life before is not thought about any more, nor is what a rule of this life has everybody ask and do. */
 export function roomFor(life: Life, h: Pick<Habit, 'when' | 'ifs' | 'dos'>): number {
-  const easy = life.kept.filter((k) => k.kind === 'word');
-  if (easy.length === 0 && life.twists.length === 0) return cardsIn(h);
-  const free = (kind: string, c: { p: string; key: string }) => (kind !== 'signal' && life.twists.includes(c.p)) || easy.some((k) => k.key === `${kind}:${c.p}.${c.key}`);
-  return cardsIn(h) - Number(free('signal', h.when)) - h.ifs.filter((c) => free('sense', c)).length - h.dos.filter((c) => free('deed', c)).length;
+  let n = cardsIn(h);
+  if (isKept(life, 'signal', h.when)) n -= 1;
+  for (const c of h.ifs) if (life.twists.includes(c.p) || isKept(life, 'sense', c)) n -= 1;
+  for (const c of h.dos) if (life.twists.includes(c.p) || isKept(life, 'deed', c)) n -= 1;
+  return n;
+}
+type Word = 'signal' | 'sense' | 'deed';
+function isKept({ kept }: Life, kind: Word, c: { p: string; key: string }): boolean {
+  for (const k of kept) if (k.kind === 'word' && k.key === nameIn(kind, c)) return true;
+  return false;
+}
+const names: Record<Word, Map<string, Map<string, string>>> = { signal: new Map(), sense: new Map(), deed: new Map() };
+/** What a word is called in `firsts`. Whoever tries every card of every habit asks for the same few hundred over and over, so each is put together once. */
+function nameIn(kind: Word, { p, key }: { p: string; key: string }): string {
+  let mine = names[kind].get(p);
+  if (!mine) names[kind].set(p, (mine = new Map()));
+  let name = mine.get(key);
+  if (name === undefined) mine.set(key, (name = `${kind}:${p}.${key}`));
+  return name;
 }
 
 export const cardsHeld = (life: Life): number =>
@@ -241,11 +259,12 @@ function coincidence(p: Pastime, about: readonly string[], samples: readonly Sam
 
 /** Why a habit cannot be written as it stands, or undefined when it can. Whoever asks about many at once counts the cards that are held only once. */
 export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft, held = cardsHeld(life)): string | undefined {
-  const old = life.habits.find((h) => h.id === draft.id);
+  let old: Habit | undefined;
+  for (const h of life.habits) if (h.id === draft.id) old ??= h;
   // What stands on its cards already has been met, wherever that was.
   const own = old ? { signal: [old.when], sense: old.ifs, deed: old.dos } : undefined;
-  const met = (kind: 'signal' | 'sense' | 'deed', c: { p: string; key: string }) =>
-    `${kind}:${c.p}.${c.key}` in life.firsts || !!own?.[kind].some((x) => x.p === c.p && x.key === c.key);
+  const met = (kind: Word, c: { p: string; key: string }) =>
+    nameIn(kind, c) in life.firsts || !!own?.[kind].some((x) => x.p === c.p && x.key === c.key);
   if (draft.dos.every((c) => pastimes.get(c.p)?.deeds[c.key]?.aside)) return 'It has to do something.';
   if (cardsIn(draft) > MOST_CARDS) return `A habit holds ${MOST_CARDS} cards at most.`;
   if (!met('signal', draft.when)) return 'You have not met that yet.';

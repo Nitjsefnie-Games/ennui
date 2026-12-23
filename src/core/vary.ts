@@ -30,8 +30,13 @@ function agree(a: IfCard, b: IfCard): boolean {
   return !['is isNot', 'isNot is'].includes(`${a.op} ${b.op}`) || a.v !== b.v;
 }
 /** Whether all its cards can be true at once, and none of them is there twice. */
-export const possible = ({ ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>): boolean =>
-  ifs.every((a, i) => ifs.slice(i + 1).every((b) => agree(a, b))) && new Set(dos.map((d) => JSON.stringify(d))).size === dos.length;
+export function possible({ ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>): boolean {
+  for (let i = 1; i < ifs.length; i++) for (let j = 0; j < i; j++) if (!agree(ifs[j]!, ifs[i]!)) return false;
+  return dos.length < 2 || new Set(dos.map((d) => JSON.stringify(d))).size === dos.length;
+}
+
+/** What a card can wait for and ask about in a life, as things stand. Whoever wants the variants of many habits looks it up only once. */
+export const wordsIn = (pastimes: ReadonlyMap<string, Pastime>, life: Life) => ({ signals: met(pastimes, life, 'signal'), senses: met(pastimes, life, 'sense') });
 
 /** What a habit would do if it were called at this moment: nothing, when a card holds it back or there is nobody to do it to. */
 export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { ifs, dos }: Pick<HabitDraft, 'ifs' | 'dos'>, ctx: Ctx): DoCard[] {
@@ -98,13 +103,13 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
 }
 
 /** Every habit that is like this one but for a single card, in words that have been met, and whose cards can all be true at once. */
-export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft): Variant[] {
+export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, words = wordsIn(pastimes, life)): Variant[] {
   const all: Variant[] = [];
   const change = (card: number, say: string, to: Partial<HabitDraft>) => {
     const draft = { ...old, ...to };
     if (possible(draft)) all.push({ say, card, draft });
   };
-  for (const { p, key } of met(pastimes, life, 'signal'))
+  for (const { p, key } of words.signals)
     if (p === old.when.p && key !== old.when.key) change(0, `when ${p}.${key}`, { when: { p, key } });
   old.ifs.forEach((card, i) => {
     change(i + 1, `without if ${card.p}.${card.key} ${card.op} ${card.v}`, { ifs: old.ifs.filter((_, j) => j !== i) });
@@ -113,7 +118,7 @@ export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old
     for (const v of [steps[at - 1], steps[at + 1]])
       if (at >= 0 && v !== undefined) change(i + 1, `if ${card.p}.${card.key} ${card.op} ${v}`, { ifs: old.ifs.with(i, { ...card, v }) });
   });
-  for (const { p, key } of met(pastimes, life, 'sense')) {
+  for (const { p, key } of words.senses) {
     if ((p !== old.when.p && p !== placeOf(old)) || old.ifs.some((c) => c.p === p && c.key === key)) continue;
     const sense = pastimes.get(p)!.senses[key]!;
     const cards: IfCard[] = sense.steps
