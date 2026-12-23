@@ -468,7 +468,10 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   s.people.splice(s.people.indexOf(p), 1);
   s.deaths += 1;
   s.dead.unshift({ id: p.id, name: p.name, at: p.at, trait: p.trait, days: age(s, p), love: p.love, hate: p.hate });
-  if (s.dead.length > STONES) s.dead.splice(s.dead.indexOf(s.dead.findLast((d) => !remembered(s).includes(d))!), 1);
+  if (s.dead.length > STONES) {
+    const kept = remembered(s);
+    s.dead.splice(s.dead.findLastIndex((d) => !kept.includes(d)), 1);
+  }
   today(s).died.push({ who: p.name, at: how === 'strayed' || how === 'taken' ? '' : elsewhere(s, p) ? 'at the shore' : p.at === '' ? 'by the doors' : `at ${PLACE_SAY[p.at]}` });
   for (const other of s.people) {
     if (other.love === p.id) other.love = 0;
@@ -1302,17 +1305,27 @@ function evening(s: Hamlet, ctx: Ctx) {
   if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && (season(s.day) !== 3 || ctx.now - ctx.here > ALONE))) return;
   // Whoever would rather have it quiet is asked once in a season, and whoever has answered may be asked again.
   if (asks.who !== 0 && s.day - asks.day < 5) return;
-  const pairs = tellable(s).flatMap((d) => s.people.filter((p) => listens(s, p) && p.trait !== d.trait).map((p) => ({ p, d })));
-  // Rather somebody else than the last time, and rather one who has a reason to ask.
-  const best = pairs.filter(({ p }) => p.id !== asks.who && p.parents.length > 0).filter(({ p, d }) => p.parents.includes(d.id));
-  const from = best.length > 0 ? best : pairs.some(({ p }) => p.id !== asks.who) ? pairs.filter(({ p }) => p.id !== asks.who) : pairs;
-  const pick = from[ctx.roll(100, Math.max(1, from.length))];
-  if (!pick) return;
-  const { p, d } = pick;
+  const all = tellable(s);
+  if (all.length === 0) return;
+  // The youngest who has a reason to ask, or else anybody, about any of them, and rather somebody else than the last time. No pairs are laid out for it: a month has thousands of evenings.
+  let p: Person | undefined;
+  let d = all[ctx.roll(100, all.length)]!;
+  for (const x of s.people) if (x.id !== asks.who && x.parents.length > 0 && listens(s, x)) {
+    const parent = all.find((y) => x.parents.includes(y.id) && y.trait !== x.trait);
+    if (parent) [p, d] = [x, parent];
+  }
+  const from = ctx.roll(101, s.people.length);
+  for (let i = 0; !p && i < s.people.length; i++) {
+    const x = s.people[(from + i) % s.people.length]!;
+    if (x.id !== asks.who && x.trait !== d.trait && listens(s, x)) p = x;
+  }
+  if (!p) return;
   [asks.who, asks.of, asks.day] = [p.id, d.id, s.day];
   if (!asks.ever) {
     asks.ever = true;
     ctx.first('rule', 'evenings');
+    // It can be decided on from now on, also by whoever has to save up for it.
+    ctx.first('deed', 'tell');
     ctx.tell('asked-first', 11, { who: p.name, of: d.name });
   } else ctx.tell(p.parents.includes(d.id) ? 'asked-kin' : 'asked', 4, { who: p.name, of: d.name });
   ctx.signal('asked', `p${p.id}`);
@@ -1895,7 +1908,7 @@ export const hamlet: Pastime<Hamlet> = {
           name: 'who',
           options: (s, forHabit): readonly Option[] => (forHabit
             ? [...Object.keys(WHO), ...s.open.filter((x) => x !== 'edge').map((x) => `@from-${x}`), ...BORN.map((t) => `@is-${t}`)].map((value) => ({ value, say: sayWho(value) }))
-            : s.people.filter((p) => listens(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name }))),
+            : s.asks.ever ? s.people.filter((p) => listens(s, p)).map((p) => ({ value: `p${p.id}`, say: p.name })) : []),
         },
         {
           name: 'of',
