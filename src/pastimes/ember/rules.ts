@@ -1,7 +1,7 @@
 import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
 import { attend } from '../tongue.ts';
 import { AHEAD, asks, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
-import { comes, guestDeeds, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
+import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 import { everyday, occasion } from './tales.ts';
 import { byThis, nothingSaid, type Said, tell, told } from './tongue.ts';
@@ -304,7 +304,7 @@ export const ember: Pastime<Ember> = {
     if (s.lit) burn(s, ctx);
     else {
       s.steady += 1;
-      if (s.steady === 5) ctx.tell('night', 6);
+      if (s.steady === 5) tell(s, ctx, 'night', 6, undefined, occasion(s, ctx));
       // The dark that a later life begins in is nobody's fault, and has to be heard of as well.
       if (s.steady % 20 === 0 || (ctx.again > 0 && ctx.now < 8 && s.steady === 2)) ctx.signal('dark');
     }
@@ -327,15 +327,14 @@ export const ember: Pastime<Ember> = {
   },
 
   signals: {
+    brim: { say: 'the dish is brimming' },
     draught: { say: 'a draught is coming' },
     door: { say: 'a slow draught is at the door' },
     smoke: { say: 'the wick smokes' },
     low: { say: 'the tallow runs low' },
     dark: { say: 'it is dark' },
     half: { say: 'one of the two wicks is out' },
-    moth: { say: 'a moth comes to the light', quiet: true },
-    thief: { say: 'there is a thief in the candle', quiet: true },
-    fox: { say: 'a fox is on the wall', quiet: true },
+    ...guestSignals,
   },
 
   senses: {
@@ -493,11 +492,9 @@ export const ember: Pastime<Ember> = {
     ...everyday,
     ...guestTales,
     ...workTales,
-    brim: { say: [() => 'The dish is brimming, and none of it is your tallow.'] },
     matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
     ...endTales,
-    night: { say: [() => 'It is very dark. Something near the wall stops moving a moment after you do.'] },
     winter: { say: [() => 'The draughts come closer together now. Somewhere it has become winter.'] },
     slow: { say: [() => 'The draughts are slower now. You can hear them on the stairs, and your hand gets tired before they arrive.'] },
     sudden: { say: [() => 'The draughts have stopped using the stairs. They are simply here.'] },

@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { disturbed, flame, longest, startle } from './kinds.ts';
 import type { Ember } from './rules.ts';
 import { byThis, notes, tell } from './tongue.ts';
@@ -227,6 +227,9 @@ const DEED: Readonly<Record<Guest, Pick<DeedSpec<Ember>, 'say' | 'chore' | 'abou
   thief: { say: '{how} the thief', chore: 'dealing with thieves', about: ['wax', 'wick'], gone: 'there was no thief in the candle', name: ({ value }) => (value === 'pick' ? 'pick out the thief' : 'make room for the thief') },
   fox: { say: 'show the fox {how}', chore: 'showing things to the fox', about: ['flame'], gone: 'there was no fox on the wall', name: ({ say }) => `show the fox ${say}` },
 };
+const COMES: Readonly<Record<Guest, string>> = { moth: 'a moth comes to the light', thief: 'there is a thief in the candle', fox: 'a fox is on the wall' };
+/** Nothing is wrong when nobody does anything about them, and there is no card for one that has not been here in this life. */
+export const guestSignals: Readonly<Record<string, SignalSpec<Ember>>> = Object.fromEntries(ALL.map((who) => [who, { say: COMES[who], quiet: true as const, now: (s: Ember) => (who in s.guests.ends ? COMES[who] : undefined) }]));
 /** `out` puts the candle out in this way. */
 export const guestDeeds = (out: (s: Ember, ctx: Ctx, how: string) => void): Readonly<Record<string, DeedSpec<Ember>>> => Object.fromEntries(ALL.map((who): [string, DeedSpec<Ember>] => {
   const { say, chore, about, gone, name } = DEED[who];
@@ -267,18 +270,18 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     from(8, () => 'You could not say any more how many moths that makes. They could not, either.'),
   ] },
   caught: { many: 'moths in the crack of the door', say: [
-    () => 'You carry it across the room in your hand. It fits into the crack in the door that the draughts come in by, and stays there with its wings spread. It is warm out of the wind.',
-    () => 'It has beaten against your hand all the way to the door, very softly, and has then sat down in the crack as if it had been looking for that.',
+    () => 'You carry it to the door in your hand. It fits into the crack that the draughts come in by, and stays there with its wings spread.',
+    () => 'It beats against your hand all the way to the door, very softly, and sits down in the crack as if it had been looking for that.',
     () => 'One more for the door. It turns round twice, like a dog, and stops up the draught.',
-    from(4, () => 'There is a row of small grey shapes along the door by now. Whoever wants to come in from out there has to read all of it first.'),
+    from(4, () => 'There is a row of small grey shapes along the door by now. Whatever wants to come in has to read all of it first.'),
   ] },
   doorway: { bad: true, many: 'times that you went to the door just as a draught came in by it', say: [
     () => 'You were at the door with a moth in your hand when the draught arrived. It has thanked you for opening. It is dark.',
-    () => 'The air had been moving already. You have opened the door to it all the same, on account of a moth, and it has gone straight to the candle.',
+    () => 'The air was moving already, and you have opened the door to it on account of a moth. It has gone straight to the candle.',
     () => 'Two of them wanted to use the door. The moth is back in the room, and so is the dark.',
   ] },
   waved: { many: 'moths that were sent away', say: [
-    () => 'You wave it away, and the hand stays there, round the flame. It has forgotten what else it was going to do.',
+    () => 'You wave it away, and the hand stays there, round the flame, and has forgotten what else it was going to do.',
     () => 'Off it goes. It is going to say that it had only wanted to look.',
     () => 'It has understood you, and sits on the ceiling now, with its back to the light.',
     has('moving', () => 'You wave, the moth goes, and the draught that was on its way goes along with it. Nobody can say which of them took the other.'),
@@ -294,11 +297,11 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     () => 'You had a small flame and a large moth. You have neither now.',
   ] },
   thief: { many: 'thieves in the candle', say: [
-    () => 'There is a thief in the candle: a crumb of the wick has fallen in, and burns its own way down the side. That is what they are called. They take the tallow, and leave the light.',
+    () => 'There is a thief in the candle: a crumb of the wick, that burns its own way down the side. They take the tallow, and leave the light.',
     () => 'A thief again. It has gone in on the side on which you were not looking.',
     () => 'Something is glowing in the tallow beside the wick, and keeps very still while you look at it.',
     has('full', () => 'A thief is in the candle. With a dish as full as that it was a matter of time.'),
-    has('poor', () => 'The thief in the candle has seen what there is left, and seems to be thinking of putting something back.'),
+    has('poor', () => 'The thief in the candle has seen how little there is left, and seems to be thinking of putting something back.'),
     last('join', () => 'Here is the next thief. Word has got round that there are places at the wick.'),
     last('pick', () => 'This thief has grown up with the story of how you took the last one out by its ear.'),
     last('let', () => 'A thief is at the candle. It has not even brought a sack, since the last one told it that nobody minds.'),
@@ -310,10 +313,10 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     has('cut', () => 'It has been taken out, and has named somebody: the wick is a good deal shorter now, and burns better.'),
   ] },
   joined: { many: 'thieves with a place at the wick', say: [
-    () => 'You push it up to the wick, where there is room for one more. It burns like somebody who has never been asked to before, and eats like that as well.',
-    () => 'It is honest work now. You have not seen it so bright in here for a long time, and you can watch the dish go down.',
+    () => 'You push it up to the wick, where there is room for one more. It burns like somebody who has never been asked to, and eats like that as well.',
+    () => 'It is honest work now. It has not been so bright in here for a long time, and you can watch the dish go down.',
     () => 'There are two of them at the wick, and each is trying to be the better flame. It will not last, and neither will the tallow.',
-    has('full', () => 'There was too much in the dish, and now there is somebody who eats it and gives light for it. Nobody has ever put it to them like that.'),
+    has('full', () => 'There was too much in the dish, and now somebody eats it and gives light for it. Nobody has ever put it to them like that.'),
   ] },
   stolen: { many: 'thieves who got away', say: [
     () => 'The thief has got down the side with what it could carry. There is a groove where it went.',
@@ -321,7 +324,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     from(4, () => 'So many have gone down that side by now that there are steps.'),
   ] },
   robbed: { bad: true, many: 'thieves who took everything', say: [
-    () => 'You have given a thief a place at the wick, and there was not enough in the dish for two. It took the rest, and the light as well.',
+    () => 'There was not enough in the dish for two. The thief has taken the rest, and the light as well.',
     () => 'The dish was half empty, and you have asked a thief to supper.',
     () => 'It ate, it shone, it was over. Somebody might have looked into the dish first.',
   ] },
@@ -333,30 +336,30 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     last('dog', () => 'The fox is back. It has put one ear round the corner first, and then the other.'),
     last('small', () => 'The fox is looking for that little dog. It seems to have brought it something.'),
     last('dark', () => 'The fox has come early. The last time it was suddenly night, and it has taken that personally.'),
-    works(3, 5, () => 'The fox sits down in front of what they are putting up, and looks at it for a long time. It is the only one there who seems to know what that is going to be.'),
-    works(6, 7, () => 'The fox has walked once round what they have put up, and has sniffed at it. It does not smell of hens. It smells of you.'),
+    works(3, 5, () => 'The fox sits down before what they are putting up, and looks at it for a long time. It is the only one there who seems to know what it is.'),
+    works(6, 7, () => 'The fox has walked once round what they have put up, and has sniffed at it. It does not smell of hens.'),
   ] },
   dog: { many: 'dogs on the wall', say: [
-    () => 'You hold up your hand, and on the wall there is a dog, as tall as three houses. The fox has remembered something. There is a light in every window, and nobody goes back to bed before they have talked about it.',
+    () => 'You hold up your hand, and there is a dog on the wall, as tall as three houses. The fox has remembered something. There is a light in every window.',
     () => 'It only has one ear, because of your thumb. It is enough. The fox is gone, and they have lit whatever they have, to see it better.',
     () => 'The dog opens its mouth. In here nobody hears anything, and down there the windows light up from one end to the other.',
-    from(3, () => 'They have given the dog a name, and have put a bowl for it at the foot of the wall. The fox has seen how large the bowl is.'),
+    from(3, () => 'They have given the dog a name, and have put out a bowl for it. The fox has seen how large the bowl is.'),
     has('two', () => 'With two flames it is two dogs. The fox has left in both directions.'),
   ] },
   thumb: { bad: true, many: 'dogs that were too small', say: [
-    () => 'It was meant to be a dog. By so low a flame it was more of a thumb. The fox has looked at it kindly, has taken a hen, and has left the door open.',
+    () => 'It was meant to be a dog. By so low a flame it was more of a thumb. The fox has taken a hen, and left the door open.',
     () => 'A very small dog. The fox has let it sniff at its paw. There is a hen missing, and nobody has shut the door.',
     () => 'You hold up your hand, and the flame is too low to make much of it. The hens have put more hope in you than that.',
   ] },
   known: { bad: true, many: 'dogs that the fox has seen through', say: [
-    () => 'The fox has sat down in front of your dog, and has waited for it to blink. It has seen that dog a good many times now, and never by day. There is a hen missing, and a door is open.',
+    () => 'The fox has sat down before your dog, and has waited for it to blink. It has seen that dog too often. There is a hen missing, and a door is open.',
     () => 'The fox has walked through your dog. It might be as well to think of something else for once.',
     () => 'It is the same dog as always, with the same ear. The fox has nodded to it, and has gone on to the hens.',
   ] },
   dusk: { many: 'nights that you made with one hand', say: [
-    () => 'You hold your hand before the flame, and on the wall it is night. They have all gone in and bolted their doors. The fox stands in the street by itself, and so will the next draught.',
+    () => 'You hold your hand before the flame, and it is night on the wall. They have all bolted their doors. The fox stands in the street, and so will the next draught.',
     () => 'It gets dark down there, all at once. They know what one does then. You can hear the bolts, one after the other.',
-    () => 'Night, for as long as you can hold up your arm. When it is over the doors stay shut. Somebody in there is counting the hens.',
+    () => 'Night, for as long as you can hold up your arm. After that the doors stay shut. Somebody in there is counting the hens.',
     has('windows', () => 'You put out all their windows with one hand. The doors shut by themselves.'),
   ] },
   hen: { many: 'hens', say: [
