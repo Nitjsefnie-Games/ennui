@@ -639,7 +639,8 @@ to less, and no other card made it more), and no habit doing anything twice runn
     in a later one from minute twelve on.
   - **For whoever has said nothing about it a night begins with what was not so the night before,** what a habit got wrong first of all. After that comes one thing
     that a habit gets wrong as always, a different one each morning if there are several, and then the rest in the order in which it happened. How often it was the night before stands beside what was much more: “14 times. None the night before.”
-    Nothing is told two mornings running in the same words: it waits, or is counted when a habit goes on getting it wrong. There are three moments, as there always were. Whoever had
+    Nothing is told two mornings running in the same words: it waits, or is counted when a habit goes on getting it wrong. There are three moments, as there always were. What came up
+    unanswered the night before as well stands below what is new, in one line that opens, and places that went as the night before share a sentence. Whoever had
     cards of their own before that keeps exactly their way.
   - **Its cards can be changed, and others put beside it,** nine at most, for nothing and without taking room in the mind. All are asked in turn, and where they disagree the last is right.
     They wait for something to happen, for something to go wrong, or for a habit to say how it did, and ask how often it happens, also against the night before, how much it matters, where it is,

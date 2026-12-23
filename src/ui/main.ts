@@ -27,11 +27,12 @@ import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
+import { before } from '../twists/telling.ts';
 import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
-import { capital, nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
+import { capital, listed, nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 import { bookOf, sayEach, sayHow, weighAll, type Book } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -616,14 +617,18 @@ interface Unanswered {
   told?: readonly number[];
   back(): void;
   leave?(): void;
+  /** How often each came up the night before, for whoever has been told of it then. */
+  was?: Readonly<Story['unanswered']>;
   /** Is given a place for the reason why a habit did no good, which may take a moment to find out. */
   why?(h: Habit, card: number, at: HTMLElement): void;
 }
 
 /** What kept coming up and was not answered. */
-function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, why }: Unanswered): HTMLElement[] {
+function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, was = {}, why }: Unanswered): HTMLElement[] {
   const { life } = session;
-  return Object.entries(unanswered).sort((a, b) => b[1] - a[1]).flatMap(([name, n]) => {
+  /** Whoever has heard of it the night before has it in one line after what is new, and opens it if they like. */
+  const heard = (name: string) => (was[name] ?? 0) >= NAGGING;
+  return Object.entries(unanswered).sort((a, b) => Number(heard(a[0])) - Number(heard(b[0])) || b[1] - a[1]).flatMap(([name, n]) => {
     const dot = name.indexOf('.');
     const when = { p: name.slice(0, dot), key: name.slice(dot + 1) };
     const draft = n >= NAGGING && answerTo(game, life, when, when.p === p);
@@ -638,13 +643,13 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wh
     const other = doesElsewhere(life, draft);
     const reason = h('p', { class: 'note' });
     if (stuck && stop(stuck)! > stuck.ifs.length) why?.(stuck, stop(stuck)!, reason);
-    return [h('article', {},
-      h('p', {}, `${sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${n} times nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
-      stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, reason)
+    const say = `${sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${n} times nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}${heard(name) ? `, and ${was[name]} the night before` : ''}.`;
+    const what = stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, reason)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
           : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, all[0])}” is resting.`), waking(all[0], back))
           : other ? behind(other, 0, `“${nameIn(game, life, other)}” does what there is to do about it, and waits for something else:`, back, leave)
-          : seeTo(draft, back, leave))];
+          : seeTo(draft, back, leave);
+    return [heard(name) ? h('details', { class: 'brief' }, h('summary', {}, h('span', {}, say)), what) : h('article', {}, h('p', {}, say), what)];
   }).slice(0, 3);
 }
 
@@ -667,8 +672,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): H
   }).slice(0, 4);
   // How every place went, also one of which there is no tale. It takes a moment to find out.
   const each = h('div', { class: 'each' });
-  // Of the newest it is told in any case, and first when nothing else is.
-  const [silent, lead] = [!best.some((t) => t.p === newest), h('p', { class: 'lead' }, '…')];
+  // Of the newest it is told in any case, and first when nothing else is and nothing is new.
+  const [silent, lead] = [!best.some((t) => t.p === newest) && !lines.some((x) => x.lead), h('p', { class: 'lead' }, '…')];
   const reasons: { h: Habit; card: number; at: HTMLElement }[] = [];
   const kin = story === night && family(game, session);
   // Whether it was a better evening than the one before is what somebody who has kept a night comes back for.
@@ -680,7 +685,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): H
       const of = silent ? all.find((x) => x.p === newest) : undefined;
       if (of) lead.replaceChildren(...of.el.childNodes);
       lead.hidden = !of;
-      each.replaceChildren(...all.filter((x) => x !== of).map((x) => x.el));
+      // Nobody is told of a place in the words of the night before.
+      const was = session.went(story.to, Object.fromEntries(all.map((x) => [x.p, x.say])));
+      const [same, other] = [true, false].map((so) => all.filter((x) => x !== of && (was[x.p] === x.say) === so)) as [typeof all, typeof all];
+      each.replaceChildren(...other.map((x) => x.el), same.length > 0 ? h('p', { class: 'note' }, `${listed(same.map((x) => game.pastimes.get(x.p)!.name))} went as the night before.`) : '');
       for (const { h: x, card, at } of reasons) at.textContent = book.why.mostly(x.id, card) ?? '';
     };
     const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); kin.tell(now); }, undefined, kin.ways, kept?.ready);
@@ -696,7 +704,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): H
     ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
     kept?.el,
-    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
+    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, was: before(session.life, story)?.unanswered ?? {}, stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
     each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
     tellers.end(all, told, story === (night ?? session.life.story)),

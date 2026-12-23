@@ -6,6 +6,9 @@ export { sayChoice, sayDo, sayIf, saySeen, sayValue, sayWhen, sayWord } from '..
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** “Ember, Hamlet and Tide”. */
+export const listed = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
+
 const called = new WeakMap<Life, ReadonlyMap<number, string>>();
 /** What a habit is called where others are named beside it. A life never changes, so its names are looked for once. */
 export function nameIn(game: Game, life: Life, h: Pick<Habit, 'id' | 'name'>): string {

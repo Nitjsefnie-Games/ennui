@@ -230,7 +230,7 @@ export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, he
 }
 
 /** How each pastime went while nobody was there, and how much of that was the habits’ doing. */
-export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): { p: string; el: HTMLElement }[] {
+export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): { p: string; say: string; el: HTMLElement }[] {
   if (!was) return [];
   return life.deal.flatMap((id) => {
     const spec = game.pastimes.get(id)!;
@@ -239,6 +239,7 @@ export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): {
     const sum = mine.reduce((n, x) => n + asked.get(x.id)!.did, 0);
     if (!fared || !spec.fares) return [];
     const did = mine.length === 0 ? '' : ` ${mine.length === 1 ? 'One habit of yours' : `${mine.length} of your habits`} saw to it, ${times(sum)}.`;
-    return [{ p: id, el: h('p', { class: 'note' }, h('i', {}, `${spec.name}. `), sayFared(spec.fares, fared), did) }];
+    const say = sayFared(spec.fares, fared);
+    return [{ p: id, say, el: h('p', { class: 'note' }, h('i', {}, `${spec.name}. `), say, did) }];
   });
 }
