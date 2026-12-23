@@ -2,7 +2,7 @@ import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
 import { person, stranger, svg, wool } from './art.ts';
 import { clanOf, midway, type Skirmish } from './rules.ts';
-import { arrives, AUNT, beside, choosing, DEAREST, evening, farewell, invited, laid, pleased, quarrels, seating, sits, theOne, thought, whole, type Guest } from './supper.ts';
+import { arrives, AUNT, beside, choosing, DEAREST, evening, farewell, invited, laid, pleased, quarrels, ready, seating, sits, theOne, thought, whole, type Guest } from './supper.ts';
 import type { Banner } from './words.ts';
 
 const cap = (x: string) => x.replace(/^./, (c) => c.toUpperCase());
@@ -35,6 +35,8 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
   const el = h('section', { class: 'supper', 'aria-label': 'They are asked in', hidden: true }, round, h('div', { class: 'below' }, words, buttons));
   /** The chair that a finger has been on once. Whoever sits, sits, so it is asked twice. */
   let meant = -1;
+  /** They have been asked in, and come as soon as whoever is there for the candle has gone. */
+  let waiting = false;
   /** Whom a finger has been on once, to put the candle out. */
   let asking = '';
   let said = '';
@@ -83,12 +85,15 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
       const all = whole(s);
       const enough = ennui >= all;
       const n = invited(s).length;
-      const free = s.phase !== 'fight' && s.rush.length === 0 && !s.relit;
       return [[`They come through the door one after the other, ${COUNT[n] ?? 'all'} of them, theirs and yours, and you say on which chair each of them sits. In the end somebody has to put the candle out, and you say who. That holds for as long as this life lasts.`,
         x.put ? `It takes ${all} ennui. No habit spends what is put by for it, and it does not run out.` : `It takes ${all} ennui just now, more the more bands there are, and never more than ${DEAREST}. Nothing comes of saying nothing.`], [
-        ...(enough || x.put ? [press('go', enough ? (free ? `Ask them in (${all} ennui)` : 'Once these have gone again') : `You are not bored enough (${all} ennui)`, () => (!enough ? host.hinder(`It takes ${all} ennui to have them all sit down, and there is less than that.`) : !free ? host.hinder('Some of them are on their way to the candle just now. One can ask them when they have been.') : host.deed('lay', { what: 'all' })), !enough || !free)] : []),
+        ...(enough || x.put ? [press('go', !enough ? `You are not bored enough (${all} ennui)` : waiting ? 'As soon as these have gone' : `Ask them in (${all} ennui)`, () => {
+          if (!enough) return host.hinder(`It takes ${all} ennui to have them all sit down, and there is less than that.`);
+          waiting = true;
+          redo();
+        }, !enough || waiting)] : []),
         ...(x.put ? [press('', 'Not this week', () => host.deed('uninvite', { what: 'all' }))] : enough ? [] : [press('go', `Say that they will be asked, for ${all}`, () => host.deed('invite', { what: 'all' }))]),
-        press('', 'Not now', close),
+        press('', 'Not now', () => { waiting = false; redo(); close(); }),
       ]];
     }
     if (seating(s)) {
@@ -134,7 +139,15 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
       return;
     }
     if (meant >= 0 && x.chairs[meant] !== -1) meant = -1;
-    const print = JSON.stringify([x.guests.length, x.chairs, x.no, x.course, x.put, meant, asking, laid(s) ? 0 : [whole(s), ennui >= whole(s), s.phase === 'fight', s.rush.length > 0, s.relit]]);
+    if (waiting) {
+      if (laid(s) || ennui < whole(s)) waiting = false;
+      else if (ready(s)) {
+        waiting = false;
+        host.deed('lay', { what: 'all' });
+        return redo();
+      }
+    }
+    const print = JSON.stringify([x.guests.length, x.chairs, x.no, x.course, x.put, meant, asking, laid(s) ? 0 : [whole(s), ennui >= whole(s), waiting]]);
     if (print === said) return;
     said = print;
     round.hidden = !laid(s);

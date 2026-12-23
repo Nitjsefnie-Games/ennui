@@ -357,7 +357,8 @@ export const supperDeeds: Readonly<Record<string, DeedSpec<Skirmish>>> = {
 const often = (n: number): string => (TIMES[n] ? `${TIMES[n]}, since anybody has counted` : 'more often than anybody has counted');
 /** It stands on the table’s own page, and is not said over it as well. */
 const READ = { way: 0, quiet: true } as const;
-const ready = (s: Skirmish): boolean => thought(s) && !laid(s) && s.phase !== 'fight' && s.rush.length === 0 && !s.relit;
+/** Whether they can be asked in at this moment. */
+export const ready = (s: Skirmish): boolean => thought(s) && !laid(s) && s.phase !== 'fight' && s.rush.length === 0 && !s.relit;
 
 const cap = (x: string) => x.replace(/^./, (c) => c.toUpperCase());
 /** What whoever stands in the door has brought along. */
