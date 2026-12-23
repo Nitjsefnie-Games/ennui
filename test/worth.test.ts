@@ -143,8 +143,26 @@ test('how much better or worse a night is comes to the same number wherever it i
   const night = (...well: number[]) => ({ ...book.was!, fared: { ember: well }, parts: { ember: { light: well } } });
   const [was, without] = [night(300, 900), night(800, 500)];
   expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', of: 'ember', better: 1, by: 50, changes: [], more: 0, was: { ...was, wrong: {} }, without: { ...without, wrong: {} } })).toMatch(/^better by 5.*, but with a worse morning, going by the light$/);
-  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^This is the better night by 5, but with a worse morning\. Better, though not in the morning: more light in the Ember\./);
+  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^This is the better night by 5, but with a worse morning\. Better: more light in the Ember\./);
   expect(sayHow(game, book.habits[0]!, { ...w, p: undefined, better: -1, by: -3, more: 1 })).toBe('worse by a hair, 1 more thing goes wrong');
+});
+
+test('a habit that does nothing any more is not praised or blamed for the night: what it did before is', () => {
+  const session = morning();
+  const left = session.left!;
+  const live = (habits: readonly Habit[]): Night => {
+    const nights = again(game, left, habits, session.night()!.to);
+    for (;;) {
+      const { done, value } = nights.next();
+      if (done) return value;
+    }
+  };
+  const h = left.habits.find((x) => x.dos[0]!.key === 'light' && x.name !== 'too late')!;
+  const never = left.habits.filter((x) => x.name !== 'too late').map((x) => (x === h ? { ...h, ifs: [{ p: 'ember', key: 'lit', op: 'is' as const, v: 'lit' }, { p: 'ember', key: 'lit', op: 'isNot' as const, v: 'lit' }] } : x));
+  const was = live(left.habits.filter((x) => x.name !== 'too late'));
+  expect(sayVerdict(game, was, live(never))).toMatch(/^This is the worse night by \d+\. Worse: less light in the Ember\. Like this it never does anything\. What it did before is missed\./);
+  expect(sayVerdict(game, live(never), was)).not.toMatch(/never does anything/);
+  expect(sayVerdict(game, was, live(never.filter((x) => x.id !== h.id)))).not.toMatch(/never does anything/);
 });
 
 test('a night that ends as something else than it was says so', () => {

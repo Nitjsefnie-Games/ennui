@@ -234,25 +234,25 @@ export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean;
   return { better, mixed: fewer === -better, p: gains(a, b).reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
 }
 
-/** One thing that is not the same in two nights: a part of what a place fares by, or without a `key` another place as a whole. */
+/** One thing that is not the same in two nights: a part of what a place fares by. */
 export interface Change {
   p: string;
+  /** None where a place has moved and nothing of it stands out. */
   key?: string;
-  /** How much better or worse the second night is for it, of 1000. */
+  /** How much better or worse the second night is for it, of 1000. Of any place but the one that decided it, that is how much all of the place is, and the part is the one that weighs most in that. */
   by: number;
   /** In the morning there is nothing of that to be seen any more. */
   gone: boolean;
 }
-/**
- * What the second of two nights is better and worse in, by how much it matters: what the place `p` fares by, which is the one that decided it, and
- * every other place as one. Whatever comes to less than `least` is left out. All of them add up to `gain`.
- */
-export function changes(a: Night, b: Night, p = judge(a, b).p, least = MOVED): Change[] {
-  if (!p) return [];
-  const mean = (x: readonly number[]) => x.reduce((sum, v) => sum + v, 0) / Math.max(1, x.length);
-  const change = (x: readonly number[] = [], y: readonly number[] = []) => ({ by: mean(y) - mean(x), last: (y.at(-1) ?? 0) - (x.at(-1) ?? 0) });
+const mean = (x: readonly number[]) => x.reduce((sum, v) => sum + v, 0) / Math.max(1, x.length);
+/** What the second of two nights is better and worse in in one place, by its parts. */
+function partsOf(a: Night, b: Night, p: string): (Change & { key: string })[] {
   const [mine, theirs] = [a.parts[p] ?? {}, b.parts[p] ?? {}];
-  const all = Object.keys({ ...mine, ...theirs }).map((key) => ({ p, key, ...change(mine[key], theirs[key]) }));
+  const all = Object.keys({ ...mine, ...theirs }).map((key) => {
+    const [x, y] = [mine[key] ?? [], theirs[key] ?? []];
+    const by = mean(y) - mean(x);
+    return { p, key, by, gone: ((y.at(-1) ?? 0) - (x.at(-1) ?? 0)) * by <= 0 };
+  });
   const parts = all.filter((x) => x.key !== '');
   // What a limit takes is taken from what would have been better by it, so that nothing is called better that came to nothing, and any more of it is worse by what is worse.
   let limit = all.find((x) => x.key === '')?.by ?? 0;
@@ -264,8 +264,19 @@ export function changes(a: Night, b: Night, p = judge(a, b).p, least = MOVED): C
     for (const x of those) x.by *= share;
     limit += sum * (1 - share);
   }
-  return [...parts, ...Object.keys({ ...a.fared, ...b.fared }).filter((x) => x !== p).map((x) => ({ p: x, ...change(a.fared[x], b.fared[x]) }))]
-    .filter((x) => x.by !== 0 && Math.abs(x.by) >= least).sort((x, y) => Math.abs(y.by) - Math.abs(x.by)).map(({ last, ...x }) => ({ ...x, gone: last * x.by <= 0 }));
+  return parts;
+}
+/**
+ * What the second of two nights is better and worse in, by how much it matters: what the place `p` fares by, which is the one that decided it, and
+ * every other place as one. Whatever comes to less than `least` is left out. All of them add up to `gain`.
+ */
+export function changes(a: Night, b: Night, p = judge(a, b).p, least = MOVED): Change[] {
+  if (!p) return [];
+  const others = gains(a, b).filter((x) => x.p !== p && x.by !== 0).map((x): Change => {
+    const most = partsOf(a, b, x.p).reduce<Change | undefined>((y, z) => (z.by * x.by > 0 && Math.abs(z.by) > Math.abs(y?.by ?? 0) ? z : y), undefined);
+    return { ...(most ?? { gone: false }), ...x };
+  });
+  return [...partsOf(a, b, p), ...others].filter((x) => x.by !== 0 && Math.abs(x.by) >= least).sort((x, y) => Math.abs(y.by) - Math.abs(x.by));
 }
 
 /** How far, of 1000, a place has to be better or worse in the morning for somebody who goes and looks to see it. */

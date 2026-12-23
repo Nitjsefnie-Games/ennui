@@ -1430,7 +1430,7 @@ export const bazaar: Pastime<Bazaar> = {
   fares: {
     by: 'what was said of the table',
     parts: (s) => [{ key: 'word', n: s.word }],
-    words: { word: ['better word of the table', 'worse word of the table'] },
+    words: { word: ['more good said of the table', 'less good said of the table'] },
     say: (mean) => (mean < 200 ? 'The road went past, mostly.' : mean < 450 ? 'Some of them got what they came for.'
       : mean < 700 ? 'People spoke well of the table, on the whole.' : 'They came a long way round to stop at the table.'),
   },

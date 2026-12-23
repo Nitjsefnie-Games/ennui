@@ -2,7 +2,7 @@ import { again, changes, gain, judge, parting, type Change, type Night } from '.
 import { fresh, type Game } from '../core/game.ts';
 import { inTurn, isLeave, leaves, livedWith, placeOf, waitsLike, written } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { BUDGET, goingBy, nightsOf, points, sayChanges, sayChangesShort, sayFared, sayMorning, strips, wrongs, type Lived } from './again.ts';
+import { BUDGET, goingBy, nightsOf, points, sayChanges, sayChangesShort, sayFared, sayMorning, strips, whole, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
@@ -218,7 +218,8 @@ const rather = (h: Pick<Habit, 'id'>) => RATHER[h.id % RATHER.length]!;
 export function sayWorth(game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, { better, by, p, changes: what, more, was, without }: Worth): string {
   if (better === 0) return 'Your last absence would have gone the same without it.';
   const how = better < 0 ? 'worse' : 'better';
-  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}${goingBy(game, what, better, p)}${sayMorning(was, without, p, better)}. ${sayChanges(game, what, better, placeOf(h))}`.trim() + `${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
+  const ends = p ? sayMorning(was, without, p, better) : '';
+  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}${goingBy(game, what, better, p)}${ends}. ${sayChanges(game, whole(what, ends !== ''), better, placeOf(h))}`.trim() + `${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
     : `Without it, your last absence goes ${how} by a hair: ${wrongs(more)}.`;
   return better < 0 ? said : `${said} ${rather(h)}`;
 }
@@ -227,12 +228,15 @@ export const sayWhere = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { p }: Pick
 /** How much better or worse it is, and in what, in a few words. Where what went wrong says something else than the verdict, that is said as well. */
 export const sayHow = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { better, by, changes: what, more, p, was, without }: Worth): string => {
   if (better === 0) return 'the same';
-  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}${p ? `${sayMorning(was, without, p, better)}${sayChangesShort(game, what, better, p, p)}` : ''}`;
+  const ends = p ? sayMorning(was, without, p, better) : '';
+  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}${ends}${sayChangesShort(game, whole(what, ends !== ''), better, p, p)}`;
   return more === 0 ? how : p && more > 0 === better > 0 ? `${how}, though ${wrongs(more)}` : `${how}, ${wrongs(more)}`;
 };
+/** Before what the absence would have been without a habit. Where anything has been changed `since`, that is about the habits as they were. */
+export const sayWithout = (since: boolean): string => (since ? 'As it was then, without it:' : 'Without it:');
 /** The same as `sayWorth`, short enough for a list. */
-export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, w: Worth): string =>
-  `Without it: ${sayHow(game, h, w)}.${w.better > 0 ? ` ${rather(h)}` : ''}`;
+export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, w: Worth, since = false): string =>
+  `${sayWithout(since)} ${sayHow(game, h, w)}.${w.better > 0 ? ` ${rather(h)}` : ''}`;
 
 /** The two absences under each other, with a word for each and for where they part. It is drawn as soon as it is on the page. */
 export function twoStrips(worth: Worth, names: [string, string] = ['with it', 'without it'], between?: HTMLElement): HTMLElement {

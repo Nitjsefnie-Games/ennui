@@ -1,6 +1,6 @@
 import { gain, judge, oddity, parting, sides, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
-import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
+import { cardsHeld, livedWith, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { panel, points, sayChangesShort, sayVerdict } from './again.ts';
 import { h } from './dom.ts';
@@ -15,6 +15,9 @@ const marked = new WeakMap<Life, Set<number>>();
 /** Those that can be left out: they were there, and can be laid to rest now. */
 export const spared = (session: Session): Habit[] =>
   session.life.habits.filter((x) => x.on && !x.nature && session.left?.habits.some((y) => y.id === x.id && y.on));
+
+/** Whether the last absence would be lived otherwise with the habits there are now. */
+export const isChanged = ({ left, life }: Pick<Session, 'left' | 'life'>): boolean => !!left && livedWith(left.habits) !== livedWith(life.habits);
 
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. */
 export function asleep(game: Game, session: Session, redraw: () => void): HTMLElement | false {
@@ -43,11 +46,11 @@ export function sayJoint(game: Game, { joint }: Pick<Book, 'joint'>): string {
 
 const them = (n: number) => (n === 1 ? 'it' : 'them');
 
-/** What came of leaving them out, in a sentence or two. `alone` is what was known of each by then. */
-export function sayTogether(game: Game, life: Life, was: Night, night: Night, ids: readonly number[], alone: ReadonlyMap<number, Worth>): string {
+/** What came of leaving them out, in a sentence or two. `alone` is what was known of each by then, and `own` the place that most of them are for. */
+export function sayTogether(game: Game, life: Life, was: Night, night: Night, ids: readonly number[], alone: ReadonlyMap<number, Worth>, own?: string): string {
   if (!parting(was, night)) return 'The same night, to the second.';
   const both = sides(was, night);
-  const said = both.torn > 0 ? sayBoth(game, was, night) : sayVerdict(game, was, night);
+  const said = both.torn > 0 ? sayBoth(game, was, night, own) : sayVerdict(game, was, night, { own });
   const each = ids.flatMap((id) => { const w = alone.get(id); return w ? [{ h: id, better: w.better, by: w.by }] : []; });
   const odd = each.length === ids.length ? oddity(each, { better: judge(was, night).better, by: gain(was, night) }) : undefined;
   const x = odd?.h !== undefined && life.habits.find((y) => y.id === odd.h);
@@ -107,7 +110,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const those = h('button', { onclick: () => choose(harmful()) });
   const none = h('button', { onclick: () => choose([]) }, 'none');
   const rest = h('button', { onclick: () => { session.lay(ids()); back(); } });
-  const leave = h('button', { onclick: back }, 'Leave them as they are');
+  const leave = h('button', { onclick: back }, 'Leave them be');
   /** The one that does the better thing is lit, and neither while that is not known or cannot be said. */
   const light = (better: number) => { rest.classList.toggle('main', better > 0); leave.classList.toggle('main', better < 0); };
   const hint = h('p', { class: 'note' }, 'Press whichever you want to leave out.');
@@ -147,7 +150,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
       habits: left.habits.filter((x) => !chosen.has(x.id)), p: most, was: book?.was, since: [life.habits, life.habits.filter((x) => !chosen.has(x.id))], names: ['as it was', `without ${them(now.length)}`],
       says: (was, night) => {
         better = sides(was, night).torn > 0 ? 0 : judge(was, night).better;
-        return sayTogether(game, life, was, night, now, book?.worth ?? new Map());
+        return sayTogether(game, life, was, night, now, book?.worth ?? new Map(), most);
       },
       then: (_, __, torn) => {
         light(torn ? 0 : better);
@@ -174,7 +177,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   });
   const natures = life.habits.filter((x) => x.nature).length;
   body.append(
-    h('p', {}, 'You go through your last absence once more, and leave out all that are marked.'),
+    h('p', {}, `You go through your last absence once more${isChanged(session) ? ', with your habits as they were then' : ''}, and leave out all that are marked.`),
     h('div', { class: 'row', role: 'group', 'aria-label': 'Mark' }, h('span', {}, 'Mark'), those, none),
     ...lists,
     natures > 0 ? h('p', { class: 'note' }, `${natures === 1 ? 'One habit is' : `${natures} habits are`} not among them. What has become second nature cannot be laid to rest: nobody can stop what they do not notice.`) : '',

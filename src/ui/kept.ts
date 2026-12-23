@@ -3,7 +3,7 @@ import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Kept } from '../core/save.ts';
 import type { Habit } from '../core/types.ts';
-import { goingBy, nightsOf, points, sayChanges, sayChangesShort, sayDifference, sayMorning, strips, wrongs } from './again.ts';
+import { goingBy, nightsOf, points, sayChanges, sayChangesShort, sayDifference, sayMorning, strips, whole, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { nameIn, sayTime } from './words.ts';
@@ -24,8 +24,8 @@ export const heldAgainst = (kept: Kept, habits: readonly Habit[], before?: reado
 function by(game: Game, a: Night, b: Night, plain = false, own?: string): string {
   const { better, p } = judge(a, b);
   if (!p) return `by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}`;
-  const what = changes(a, b);
-  return `by ${points(gain(a, b))}${sayMorning(a, b, p, better)}${plain ? goingBy(game, what, better, p) : sayChangesShort(game, what, better, p, own)}`;
+  const [what, ends] = [changes(a, b), sayMorning(a, b, p, better)];
+  return `by ${points(gain(a, b))}${ends}${plain ? goingBy(game, what, better, p) : sayChangesShort(game, whole(what, ends !== ''), better, p, own, 2)}`;
 }
 
 const HOW = { [-1]: 'worse', 0: 'the same', 1: 'better' };
@@ -35,14 +35,15 @@ const HOW = { [-1]: 'worse', 0: 'the same', 1: 'better' };
  */
 export function sayWithKept(game: Game, said: string, better: -1 | 0 | 1, [first, had, has]: readonly [Night, Night, Night], own?: string, shut?: string, short = ''): string {
   const { better: now, p } = judge(had, has);
-  const what = sayChangesShort(game, changes(had, has), now, p, own);
+  const what = p ? sayChangesShort(game, changes(had, has), now, p, own) : now === 0 ? '' : ' by a hair';
   const [beaten, beats] = [judge(first, had).better > 0, judge(first, has).better > 0];
-  const crossed = beats && !beaten ? `That beats the night you kept ${by(game, first, has, false, own)}.` : beaten && !beats ? 'The night you kept is not beaten any more.' : '';
-  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it${short}, and the night you kept ${HOW[now]}${what}. ${crossed}`.trim();
-  const goes = now === 0 ? '' : `The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}${what}.`;
+  const beat = beats && !beaten ? `That beats the night you kept ${by(game, first, has, false, own)}.` : '';
+  const lost = beaten && !beats ? 'The night you kept is not beaten any more.' : '';
+  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it${short}, and the night you kept ${HOW[now]}${what}. ${beat || lost}`.trim();
   // Where it is held against itself as it was, what it goes better by is what it is beaten by.
-  const same = beats && gain(first, has) === gain(had, has);
-  if (crossed || goes) return [said, !same && goes, crossed || goes].filter((x, k, all) => x && all.indexOf(x) === k).join(' ');
+  if (beat && gain(first, has) === gain(had, has)) return `${said} ${beat}`;
+  const goes = now === 0 ? lost : `The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}${what}${lost && ', and is not beaten any more'}.`;
+  if (goes || beat) return [said, goes, beat].filter(Boolean).join(' ');
   return shut && game.pastimes.has(shut) ? `${said} In the night you kept, the ${game.pastimes.get(shut)!.name} had not opened.` : better === 0 ? said : `${said} The night you kept goes the same.`;
 }
 
@@ -99,8 +100,8 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
     // The line is about whichever of the two is the better one, and so is its morning.
     const [worse, best] = better < 0 ? [now, was] : [was, now];
     const much = p ? ` by ${points(gain(was, now))}${sayMorning(worse, best, p, 1)}` : ' by a hair';
-    what.textContent = p ? sayChanges(game, changes(worse, best), 1) : '';
-    how.textContent = better > 0 ? `beaten${much}` : better < 0 ? `was better${much}` : 'came to the same';
+    what.textContent = p ? sayChanges(game, whole(changes(worse, best), sayMorning(worse, best, p, 1) !== ''), 1) : '';
+    how.textContent = better > 0 ? `you beat it${much}` : better < 0 ? `was better${much}` : 'came to the same';
     el.classList.toggle('beaten', better > 0);
     said.textContent = better > 0 ? `You have beaten it ${by(game, was, now, true)}. ${BEATEN[kept.to % BEATEN.length]}`
       : better < 0 ? `As you are now it goes worse ${by(game, was, now, true)}.` : 'As you are now it comes to the same.';
