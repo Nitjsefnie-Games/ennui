@@ -125,7 +125,7 @@ test('it comes in as somebody has done it, with the places at which they stopped
   const { listens, peak } = of(life).off;
   expect(listens % 12 + peak % 12).toBe(0);
   expect(listens).not.toBe(peak);
-}, 20_000);
+});
 
 test('it comes as far as the stick, wherever that is put, by a hand or by a habit', () => {
   const life = settled('stick');
@@ -140,7 +140,7 @@ test('it comes as far as the stick, wherever that is put, by a hand or by a habi
   // As far as it can.
   expect(at(600)).toBe(IN);
   expect(ordinary).toBe(225);
-}, 20_000);
+});
 
 test('it stays out until it is called, comes higher the longer it has waited, and in the end by itself', () => {
   let life = structuredClone(settled('call'));
@@ -165,7 +165,7 @@ test('it stays out until it is called, comes higher the longer it has waited, an
   of(dry).salt = of(dry).salt.map(() => 0);
   delete of(dry).folk.heron;
   expect(standing(of(dry), 'crab', false).say).not.toMatch(/none/);
-}, 20_000);
+});
 
 test('the night before is gone through again with the sea as it comes in by now', () => {
   const then = of(saved());
@@ -178,7 +178,7 @@ test('the night before is gone through again with the sea as it comes in by now'
   const put = (stick: number) => ({ ...now, off: { ...now.off, how: 'stick' as const }, stick });
   expect(tide.settled!(put(-2), put(9 * W + 5))!.stick).toBe(9 * W + 5);
   expect(tide.settled!(put(8 * W + 5), put(9 * W + 5))).toBeUndefined();
-}, 20_000);
+});
 
 test('where a habit has driven off the heron, a card can ask whether it stands there', () => {
   const life = saved();

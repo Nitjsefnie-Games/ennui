@@ -57,7 +57,7 @@ test('in a save from before it somebody has looked at the table twice by the tim
   }
   expect(most).toBe(2);
   expect(thought(of(life))).toBe(true);
-}, 20_000);
+});
 
 test('it takes more ennui the more there are to ask, no habit spends what is put by, and nobody else asks for as much meanwhile', () => {
   const life = asked();

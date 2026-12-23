@@ -140,7 +140,7 @@ test('a habit can learn the answer, and one that asks first does better than one
     expect(best, who).toBeGreaterThan(none + 5);
   }
   expect(light(...Object.values(asks).flat())).toBeGreaterThan(none + 40);
-}, 30_000);
+});
 
 test('what they put up on the wall can be seen to grow for an hour, and is spoken of only once it has been there to be seen', () => {
   let life = burning(0);
@@ -191,7 +191,7 @@ test.each<[string, Kind]>([['v5-second-life', ''], ['v9-pastime-2', ''], ['v10-p
     last.set(text, now);
   }
   expect(all.length).toBeGreaterThan(25);
-}, 30_000);
+});
 
 /** What must be so where a tale says this: of the candle just before, and just after. */
 const SO: readonly [says: RegExp, so: (was: Ember, is: Ember) => boolean][] = [
@@ -253,7 +253,7 @@ test('whatever is told of the candle for one occasion is told on that occasion',
     }
   });
   expect(met.size).toBeGreaterThan(SO.length / 2);
-}, 30_000);
+});
 
 test('whoever has seen it all in a life before is told of it in other words', () => {
   const kinds = (again: number) => {

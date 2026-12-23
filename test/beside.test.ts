@@ -261,15 +261,15 @@ test('a pastime that does not say that it asks is given nothing', () => {
 });
 
 test('a night next door is short work, and thirty days away stay within their time for one that stops when nobody is there', () => {
-  const eight = (deal: number) => {
+  const eight = (deal: number, limit: number) => {
     const beside = (): Beside => game.look({ ...life, known: { ...known } }, 'lookout').beside!;
     const all = save('v5-second-life').before;
     const own = life.deal.slice(0, deal);
-    return took(`a night in a house of ${deal}`, () => beside().live({ house: { seed: 1, deal: own }, habits: all.filter((h) => own.includes(h.dos[0]!.p)), seconds: 8 * HOUR }), 15);
+    return took(`a night in a house of ${deal}`, limit, () => beside().live({ house: { seed: 1, deal: own }, habits: all.filter((h) => own.includes(h.dos[0]!.p)), seconds: 8 * HOUR }), 15);
   };
   // A phone is about four times slower: a house of two is one short stutter, and a larger one is spread over beats.
-  expect(eight(2)).toBeLessThan(20);
-  expect(eight(5)).toBeLessThan(40);
+  expect(eight(2, 20)).toBeLessThan(20);
+  expect(eight(5, 40)).toBeLessThan(40);
   // Its own copy of what is known, or the nights would be remembered from the last time.
-  expect(took('thirty days beside a house', () => pass({ ...life, known: { ...known } }, 30 * 24 * HOUR, game, false), 5)).toBeLessThan(500);
-}, 30_000);
+  expect(took('thirty days beside a house', 500, () => pass({ ...life, known: { ...known } }, 30 * 24 * HOUR, game, false), 5)).toBeLessThan(500);
+});

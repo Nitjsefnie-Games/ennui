@@ -210,8 +210,8 @@ test.each(dealt.map((all) => [all.map((p) => p.no).join(', '), all] as const))('
   }
   expect(Object.keys(start.pastimes)).toEqual(all.map((p) => p.id));
   // A phone is about four times slower than the machine this runs on, and has two seconds.
-  expect(took(`thirty days of ${all.map((p) => p.no).join(', ')}`, () => game.step(start, { do: 'pass', to: start.now + 30 * DAY }))).toBeLessThan(500);
-}, 30_000);
+  expect(took(`thirty days of ${all.map((p) => p.no).join(', ')}`, 500, () => game.step(start, { do: 'pass', to: start.now + 30 * DAY }))).toBeLessThan(500);
+});
 
 test('after three days with nobody there everything goes slower, until somebody comes back', () => {
   const start = playsWell(game, game.begin(3), 600);
