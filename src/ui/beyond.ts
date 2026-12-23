@@ -13,8 +13,8 @@ export function cutOff({ top, bottom }: Box, boxes: readonly Box[], uncut: reado
   const from = Math.min(bottom, ...through.map((x) => x.top));
   return {
     above: boxes.filter((x) => x.top < top - HARDLY).length, below: boxes.filter((x) => x.bottom > bottom + HARDLY).length,
-    // Of what does not fit even by itself, a piece is better than nothing.
-    foot: from <= top + HARDLY ? 0 : bottom - from,
+    // A piece is better than nothing, where nothing whole is left above it.
+    foot: uncut.some((x) => x.bottom > top + HARDLY && x.bottom <= from + HARDLY) ? bottom - from : 0,
   };
 }
 
