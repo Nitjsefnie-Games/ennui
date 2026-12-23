@@ -1,5 +1,5 @@
 import type { Game, Witness } from '../core/game.ts';
-import { read, write, type Ended, type Save } from '../core/save.ts';
+import { read, write, type Ended, type Kept, type Save } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Reasons } from './why.ts';
 
@@ -19,6 +19,10 @@ export class Session {
   life: Life;
   /** The life as it was at the last departure. */
   left: Life | undefined;
+  /** An absence that the player has kept, for as long as this life lasts. */
+  kept: Kept | undefined;
+  /** The one that has just given way to it, for as long as the page is open. */
+  #older: Kept | undefined;
   /** Up to which moment the player has looked through the words for habits, once they have looked at all. */
   read: Tick | undefined;
   /** Habits that were laid to rest together, by their ids, the last of them first. */
@@ -62,6 +66,8 @@ export class Session {
   #take(save: Save) {
     this.life = save.life;
     this.left = save.left;
+    this.kept = save.kept;
+    this.#older = undefined;
     this.read = save.read;
     this.laid = save.laid ?? [];
     this.ended = save.ended;
@@ -101,10 +107,11 @@ export class Session {
 
   /** Ends this life. The next one begins now, and can be taken back until something has been done in it. */
   end(keep: readonly Keepsake[]): void {
-    const { life, left, read: looked, laid } = this;
+    const { life, left, kept, read: looked, laid } = this;
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...(left && { left }), ...(looked !== undefined && { read: looked }), laid };
+    this.ended = { life, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
     this.left = undefined;
+    this.kept = undefined;
     this.read = undefined;
     this.laid = [];
     // Whatever was still to be told is of the life before.
@@ -114,7 +121,7 @@ export class Session {
 
   takeBack(): void {
     if (!this.ended) return;
-    ({ life: this.life, left: this.left, read: this.read, laid: this.laid } = { left: undefined, read: undefined, laid: [], ...this.ended });
+    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid } = { left: undefined, kept: undefined, read: undefined, laid: [], ...this.ended });
     this.ended = undefined;
     this.keep();
   }
@@ -147,6 +154,7 @@ export class Session {
     if (passed >= ABSENCE) {
       this.send({ do: 'leave' });
       this.left = this.life;
+      this.#older = undefined;
       this.away = passed;
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
@@ -168,9 +176,25 @@ export class Session {
     return this.left && this.life.past.find((s) => s.from === this.left!.now && s.to > s.from);
   }
 
+  /** Keeps the last absence, in the place of one that was kept before. */
+  keepNight(): void {
+    const night = this.night();
+    if (!night || this.kept?.life === this.left) return;
+    [this.#older, this.kept] = [this.kept, { life: this.left!, to: night.to }];
+    this.keep();
+  }
+
+  /** Lets go of the night that was kept. If that was the last one, whichever gave way to it is back. */
+  letGo(): void {
+    this.kept = this.kept?.life === this.left ? this.#older : undefined;
+    this.#older = undefined;
+    this.keep();
+  }
+
   text(): string {
     const save: Save = { wall: this.wall, life: this.life };
     if (this.left) save.left = this.left;
+    if (this.kept) save.kept = this.kept;
     if (this.read !== undefined) save.read = this.read;
     if (this.laid.length > 0) save.laid = this.laid;
     if (this.ended) save.ended = this.ended;
@@ -191,6 +215,7 @@ export class Session {
   restart(): void {
     this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
     this.left = undefined;
+    this.kept = undefined;
     this.read = undefined;
     this.laid = [];
     this.ended = undefined;

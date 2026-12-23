@@ -18,6 +18,7 @@ import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { family } from './family.ts';
 import { choosing } from './forget.ts';
+import { keepIt, keptNight } from './kept.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { Mine } from './own.ts';
@@ -428,6 +429,8 @@ function showHabits(at = 0) {
     edit(habit, mark, () => showHabits(back));
   }, showTogether)));
   sheet.scrollTop = at;
+  // What was rewritten stands somewhere else than before.
+  sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
 }
 
 /** Several wait to be thanked at once, and what there is to decide is whom not to thank. */
@@ -491,7 +494,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   const here = () => showAgain(back, before, id);
   open('That night, again', h('div', {},
     !known && h('p', {}, 'You do not sleep. You lie there and go through it once more, from the moment you left, and this time you do what you would do now.'),
-    twice.el, left,
+    twice.el, keepIt(session, () => here()), left,
     h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
     h('div', { class: 'row foot' }, twice.sum,
       h('button', { class: 'main', onclick: back }, 'So be it'),
@@ -603,6 +606,8 @@ function tellStory(story: Story, back: () => void): HTMLElement {
   const [silent, lead] = [!best.some((t) => t.p === newest), h('p', { class: 'lead' }, '…')];
   const reasons: { h: Habit; card: number; at: HTMLElement }[] = [];
   const kin = story === night && family(game, session);
+  // Whether it was a better evening than the one before is what somebody who has kept a night comes back for.
+  const kept = story === night ? keptNight(game, session, back) : undefined;
   let known = () => {};
   if (kin) {
     const tell = (book: Parameters<typeof sayEach>[2]) => {
@@ -613,7 +618,7 @@ function tellStory(story: Story, back: () => void): HTMLElement {
       each.replaceChildren(...all.filter((x) => x !== of).map((x) => x.el));
       for (const { h: x, card, at } of reasons) at.textContent = book.why.mostly(x.id, card) ?? '';
     };
-    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); kin.tell(now); }, undefined, kin.ways);
+    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); kin.tell(now); }, undefined, kin.ways, kept?.ready);
     known = () => {
       if (book?.was) tell(book);
       if (book) kin.tell(book);
@@ -626,10 +631,12 @@ function tellStory(story: Story, back: () => void): HTMLElement {
       h('p', {}, tale.p !== shown && game.pastimes.get(tale.p)!.no > 0 && h('small', { class: 'of' }, `${game.pastimes.get(tale.p)!.name}: `), sayHere(tale, met)),
       tellBehind(tale, story, back, story === night ? back : undefined))),
     kin && kin.el,
+    kept?.el,
     ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: best.filter((t) => t.card > 0).map((t) => t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
     each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
-    story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'));
+    story === night && canLookBack(session) && h('button', { class: 'wide', onclick: () => showAgain(back) }, 'Go through it again'),
+    story === night && keepIt(session, kept && back));
   known();
   return page;
 }

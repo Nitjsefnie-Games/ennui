@@ -427,7 +427,22 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
 - **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says
   of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread
   down the side marks those that did good and those that did harm, and the worst few are named at the top. Of one that has been rewritten
-  since it says what the absence would have been with it as it is now.
+  since it says what the absence would have been with it as it is now, and nothing else changed.
+- **Many of them.** From eight habits on the page has an order of its own, and with fewer it has none of what follows. Every habit is a mark on
+  one line, up for the good it did and down for the harm, so that one look says how many matter. Below it stand the few that somebody comes to
+  look for, in this order: whoever wants an answer, the three that did most harm and are still at it, whatever was changed since, those that had their first
+  night like this, the most worn, and the two that did most good. All others are folded up in one line for each place, which counts them and says what they
+  did: “Hamlet: 9 more, and none of them made a difference.” In there those that wait for
+  the same thing stand together under its name, in the order in which they are asked. Each line says one thing, and the rest is told by whoever is opened. Before anybody has
+  been away nothing is known of any of them, and the place that the player comes from is laid out. Where a rule of the life has each nudge the one
+  below it, all of a place stay together in their order, and those that stand out are only named.
+- **A night that is kept.** One press beside the strips keeps the last absence as it was. It costs nothing, there is room for one, and it ends with the life. From the next absence on
+  whatever is changed on a card, or left out together, is tried on both: the kept night lies under the last one over the cards, half as high, with a number of its own. The find is the change that is good
+  for one and bad for the other: “Your last absence goes better for it, and the night you kept worse.” Nothing is advised. That tells a habit that
+  is good from one that suited last night.
+  - It is beaten when it goes better with the habits of today than it went. The editor says so at the moment that happens, with by how much and going by what, and the
+    page of habits and the story of the next absence have it in one line that lights up. What the night has to say to that is dry.
+  - It says how old it is, how many habits there were then, and which places had not been seen yet. A newer one takes its place with one press.
 - **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
   harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is
   not the sum of its lines: a dozen that each did harm and made up for each other, two that could each be spared and not both, three
