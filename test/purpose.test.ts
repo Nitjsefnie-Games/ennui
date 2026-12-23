@@ -161,7 +161,8 @@ test('whoever has most of what they do taken back at once says so, names who doe
   const session = page(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8'));
   const one = { ...session.life, habits: [] };
   const [field, wood] = withDraft({ ...one, habits: withDraft(one, put('grown', 'field')), nextHabit: one.nextHabit + 1 }, put('grown', 'wood')) as [Habit, Habit];
-  session.life = { ...one, habits: [field, wood], nextHabit: one.nextHabit + 2 };
+  const other = fresh(put('cough', 'edge'), one.nextHabit + 2, one.now);
+  session.life = { ...one, habits: [field, wood, other], nextHabit: one.nextHabit + 3 };
   whole(judgeAll(game, session, () => {}));
   const verdict = (x: Habit) => verdictOf(game, session, x);
   const say = (x: Habit, most: number) => sayVerdict(game, session.life, x, verdict(x)!, most);
@@ -169,12 +170,16 @@ test('whoever has most of what they do taken back at once says so, names who doe
   expect(say(field, 2)).toMatch(/(Most|All) of what it does is taken back in the same moment, (\d+ of )?\d+ times a night, by “@it wood”\./);
   expect(say(wood, 2)).toContain('It takes back most of what “@it field” does, in the same moment.');
   expect([crossed(verdict(field)!), crossed(verdict(wood)!)]).toEqual([[wood.id], [field.id]]);
-  // It is kept with the evening, and is over as soon as one of the two rests.
+  // It is kept with the evening, stays while somebody else is laid to rest, and is over as soon as one of the two is.
   const text = session.text();
   expect(verdictOf(game, page(text), field)!.undone).toEqual(verdict(field)!.undone);
-  session.life = { ...session.life, habits: [field, { ...wood, on: false }] };
-  whole(judgeAll(game, session, () => {}));
-  expect(verdict(field)!.undone).toBeUndefined();
+  const rests = (...ids: number[]) => {
+    session.life = { ...session.life, habits: [field, wood, other].map((x) => (ids.includes(x.id) ? { ...x, on: false } : x)) };
+    whole(judgeAll(game, session, () => {}));
+    return verdict(field)!.undone?.by;
+  };
+  expect(rests(other.id)).toBe(wood.id);
+  expect(rests(wood.id, other.id)).toBeUndefined();
 });
 
 test('what was kept of an evening before anybody asked what a habit is for is found out anew', () => {

@@ -79,7 +79,7 @@ export function ahead(game: Game, session: Session): Ahead {
       const known = changed ? undefined : verdictOf(game, session, it);
       /** The word is the one that the list has for it, or will have: what does harm is tried here as it is there. */
       const word = function* (): Generator<void, Verdict> {
-        return { ...worth, ...clashes(game, session, habits).get(it.id), ...(known?.word ? known : doesHarm(worth) ? yield* wordFor(game, session, habits, it, worth) : { word: 'leave' as const }) };
+        return { ...worth, ...(yield* clashes(game, session, habits)).get(it.id), ...(known?.word ? known : doesHarm(worth) ? yield* wordFor(game, session, habits, it, worth) : { word: 'leave' as const }) };
       };
       if (!changed) {
         if (known?.word === undefined) tell(worth, sayVerdict(game, life, it, worth));
