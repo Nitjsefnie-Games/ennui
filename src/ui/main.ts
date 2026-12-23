@@ -308,7 +308,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : does && has(does)) return [];
     const say = row ? `Never ${row.say} again` : deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
-    return [{ key: `${shown} ${key}`, p: shown, say, note: full ? 'there is no room for the habit' : `${does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it'}, for ${cost} ennui`, go: () => form(key) }];
+    return [{ key: `${shown} ${key}`, p: shown, say, note: full ? 'there is no room for the habit' : `for ${cost} ennui: ${does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it'}`, go: () => form(key) }];
   }).sort((a, b) => lastDone(a.key) - lastDone(b.key));
   all.push(...mine.offer());
   // What there may be several of, one after another, is another offer for each.
