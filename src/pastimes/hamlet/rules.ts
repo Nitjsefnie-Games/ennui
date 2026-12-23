@@ -1669,7 +1669,9 @@ export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what
   const word = spent.findLast(({ what }) => what.startsWith(KEPT))?.what;
   // Whoever was told may have died in the evening already, and is known by name alone.
   const [, who = '', of = ''] = /tell (\S+) about (\S+)$/.exec(word ?? spent.findLast(({ by }) => by === 0)?.what ?? '') ?? [];
-  const [p, d] = [[...was.people, ...s.people].find((x) => x.name === who), [...s.dead, ...was.dead].find((x) => x.name === of)];
+  const dead = [...s.dead, ...was.dead].filter((x) => x.name === of);
+  // Names are given again, and what somebody knew is written down only of those who had your word.
+  const [p, d] = [[...was.people, ...s.people].find((x) => x.name === who), dead.find((x) => word && x.knows !== undefined) ?? dead[0]];
   const there = p && find(s, p.id);
   if (word) {
     const kept = `You kept your word to ${of}.`;

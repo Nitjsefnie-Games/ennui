@@ -131,8 +131,11 @@ export function lastNight(life: Pick<Life, 'past'>): Story | undefined {
   const all = absences(life);
   return all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
 }
-/** Whether what comes of a change can be known by now: before the first night only whoever has come upon trying one on nights to come is told. */
-export const isForetold = (life: Life): boolean => !!lastNight(life) || 'rule:mind.ahead' in life.firsts || 'rule:mind.ahead' in life.known;
+/** From so many habits on a change is tried on nights like the one to come. With fewer the village is too young for that to come true often enough. */
+const ENOUGH = 5;
+export const canLookAhead = ({ life }: { life: Life }): boolean => life.habits.filter((x) => x.on).length >= ENOUGH;
+/** Whether what comes of a change can be known by now: before the first night only where it is tried on nights to come, and by whoever has come upon that. */
+export const isForetold = (life: Life): boolean => !!lastNight(life) || (canLookAhead({ life }) && ('rule:mind.ahead' in life.firsts || 'rule:mind.ahead' in life.known));
 /**
  * What is still known of an evening of which nobody took any note, by when habits were written: which are new, or not as they were at the last departure. None
  * where there has been no night: nobody knows any more which of them are of today.

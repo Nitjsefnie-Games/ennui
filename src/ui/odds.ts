@@ -1,5 +1,5 @@
 import { again, gain, judge, withDraft } from '../core/again.ts';
-import { lastEvening, wasNight, type Said } from '../core/evening.ts';
+import { lastEvening, lastNight, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import { COUNTS, counts, inBrief, moreOf, oddsOf, OTHERS, withChances, type Brief, type Odds } from '../core/odds.ts';
@@ -69,9 +69,9 @@ export const gainsSoFar = (seconds: Tick, was: Eve, now: Eve): number[] => other
 export const hasSlept = (life: Life): boolean => lastEvening(life, undefined) !== undefined;
 /** Seconds that a night is taken to last by whoever has had none. */
 const NIGHT = 8 * 3600;
-/** How long the coming night is taken to be: as long as the last one. */
+/** How long the coming night is taken to be: as long as the last one, whatever short breaks came after it. */
 export function nightAhead(session: Session): Tick {
-  const night = wasNight(session.life) ? session.night() : undefined;
+  const night = lastNight(session.life);
   return night ? night.to - night.from : NIGHT;
 }
 
