@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { nameOf } from '../src/core/habits.ts';
 import type { Args, Ctx, Life } from '../src/core/types.ts';
@@ -209,6 +210,34 @@ test('a habit that asks for all of them every night does not hold the story back
   expect(life.habits).toHaveLength(1);
   for (let i = 0; i < 900; i++) life = pass(life, 1);
   expect(of(life).clans.length).toBeGreaterThan(2);
+});
+
+/** A night on which they have all been asked, until the last of them has been or something else has come. */
+function asksAll(life: Life): Life {
+  let now = deed(but(life, (s) => { Object.assign(s, { asked: Math.max(0, s.asked), phase: 'quiet', hand: -999, until: life.now + 60 }); }), 'all');
+  for (let i = 0; i < 400 && of(now).kept >= 0; i++) now = pass(now, 1);
+  expect(of(now).kept).toBe(-1);
+  return now;
+}
+test('whoever asks for all of them in one night hears each time how many were kept out, and never twice in the same words in a row', () => {
+  const begun = but(raid(game.begin(9)), (s) => {
+    const [clan] = s.clans;
+    // Nothing of the story comes in between.
+    s.step = 99;
+    for (const banner of ['boot', 'ladle'] as const) s.clans.push({ ...structuredClone(clan!), banner });
+  });
+  let life = begun;
+  const said: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    life = asksAll(life);
+    const tale = life.lately.findLast((t) => t.kind.startsWith('rush-'))!;
+    // Worth enough to be said whatever else there is to say.
+    expect(tale.w).toBeGreaterThanOrEqual(12);
+    said.push(sayTale(tale, game.pastimes));
+  }
+  expect(said[0]).toMatch(/none|one|two|three/);
+  expect(said[1]).not.toBe(said[0]);
+  expect(said[2]).not.toBe(said[1]);
 });
 
 test('a card that always answers them the same way is seen through, and another one is not', () => {
