@@ -1,4 +1,4 @@
-import type { ByHand, Stood } from './byhand.ts';
+import type { Arranged, Stood } from './byhand.ts';
 import { lastEvening, type Evening } from './evening.ts';
 import { VERSION } from './game.ts';
 import type { Life, Pastime, Tick } from './types.ts';
@@ -27,7 +27,7 @@ export interface Save {
   evening?: Evening;
   tried?: Evening;
   /** What a hand has arranged since the last night, and what it had arranged before it that stood until then. */
-  arranged?: ByHand;
+  arranged?: Arranged;
   stood?: Stood;
   /** For how many seconds somebody has looked at each place since the last night, and where they had been longest before it. */
   stayed?: Readonly<Record<string, Tick>>;

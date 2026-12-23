@@ -2,7 +2,7 @@ import { copy } from './game.ts';
 import type { Life, Pastime } from './types.ts';
 
 /** What a hand has arranged in some stretch of time, by place and by the names in `Pastime.stands`: how each thing was before the hand, and how the hand left it. */
-export type ByHand = Readonly<Record<string, Readonly<Record<string, readonly [was: string, is: string]>>>>;
+export type Arranged = Readonly<Record<string, Readonly<Record<string, readonly [was: string, is: string]>>>>;
 /** Of that what still stood as the hand had left it, and how it was before. */
 export type Stood = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
@@ -12,7 +12,7 @@ type Known = ReadonlyMap<string, Pastime>;
  * Adds what a deed of a hand has arranged, if it is one that arranges anything. What is as it was before the first of them is nothing.
  * shortcut: a habit that answers the deed within the same moment is taken for the hand; tell the two apart by `touches` once one of these deeds signals something.
  */
-export function arrange(all: ByHand, pastimes: Known, { p, key }: { p: string; key: string }, before: Life, after: Life): ByHand {
+export function arrange(all: Arranged, pastimes: Known, { p, key }: { p: string; key: string }, before: Life, after: Life): Arranged {
   const stands = pastimes.get(p)?.stands;
   if (!stands?.by.includes(key)) return all;
   const [was, is] = [before, after].map((x) => stands.read(x.pastimes[p]!.s));
@@ -29,7 +29,7 @@ export function arrange(all: ByHand, pastimes: Known, { p, key }: { p: string; k
 }
 
 /** What of it is in a life as the hand had left it. Whatever something else has changed since is not the hand's any more. */
-export function standing(all: ByHand, pastimes: Known, life: Life): Stood {
+export function standing(all: Arranged, pastimes: Known, life: Life): Stood {
   return Object.fromEntries(Object.entries(all).flatMap(([p, things]) => {
     const is = life.pastimes[p] && pastimes.get(p)?.stands?.read(life.pastimes[p].s);
     const mine = Object.entries(things).flatMap(([thing, [was, left]]) => (is && (is[thing] ?? '') === left ? [[thing, was] as const] : []));
