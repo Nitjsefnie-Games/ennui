@@ -20,7 +20,7 @@ export interface Offer {
 /** Milliseconds for which an offer has to have been gone to be new when it comes back: ennui is spent and earned again. */
 const FORGOTTEN = 60_000;
 /** Milliseconds after a change in which a finger may still be on its way to what was there before. */
-const ON_ITS_WAY = 700;
+export const ON_ITS_WAY = 700;
 
 /** What has been offered, the oldest first, and which of it somebody has heard of. */
 export class Met {
@@ -40,9 +40,14 @@ export class Met {
     return [...all].sort((a, b) => order.indexOf(b.key) - order.indexOf(a.key));
   }
 
-  /** Those of them that nobody has been told of. From now on, somebody has. */
+  /** Those of them that nobody has been told of. */
+  fresh<T extends Pick<Offer, 'key'>>(all: readonly T[]): T[] {
+    return all.filter((o) => !this.#met.get(o.key)!.told);
+  }
+
+  /** The same, and from now on somebody has been told. */
   untold<T extends Pick<Offer, 'key'>>(all: readonly T[]): T[] {
-    const fresh = all.filter((o) => !this.#met.get(o.key)!.told);
+    const fresh = this.fresh(all);
     for (const o of fresh) this.#met.get(o.key)!.told = true;
     return fresh;
   }
@@ -67,6 +72,8 @@ export class Offers {
   readonly #room = new ResizeObserver(() => this.#fit());
   #all: Offer[] = [];
   #drawn = '';
+  /** The newest that has been there to be seen. */
+  #seen: string | undefined;
   #changed = 0;
   #hush = 0;
 
@@ -84,12 +91,16 @@ export class Offers {
     this.#room.observe(el);
   }
 
-  /** `all` has what is likely to be newest last. With `heard` false nobody would hear of them now, and they are told of later. */
-  show(all: readonly Offer[], shown: string, heard: boolean): void {
+  /** How much is on offer, and how much of it nobody has been told of. */
+  get rest(): { all: number; fresh: number } {
+    return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length };
+  }
+
+  /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. */
+  show(all: readonly Offer[], shown: string): void {
     const now = performance.now();
     const sorted = this.#met.sort(all, shown, now);
     this.#all = [...sorted.filter((o) => !o.later), ...sorted.filter((o) => o.later)];
-    if (heard) this.#tell();
     const [first] = this.#all;
     const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd, shown]);
     if (print === this.#drawn) return;
@@ -107,8 +118,6 @@ export class Offers {
     }
     // The row is centred, so that also one more or less moves what is under a finger.
     if (first?.key !== was || Math.min(all.length, 2) !== Math.min(n ?? 0, 2)) this.#changed = now;
-    if (first?.key === was) return;
-    if (first && !reduced()) this.#newest.animate([{ opacity: 0, translate: '0 6px' }, {}], 600);
   }
 
   /** The button is as high as its row. In the list of all of them, and to whoever hears it, everything is said in full. */
@@ -140,7 +149,11 @@ export class Offers {
     this.#open(body);
   }
 
-  #tell(): void {
+  /** Asked for as long as they are there to be seen: what has come since is heard of, and the newest of all moves into its place. */
+  tell(): void {
+    const newest = this.#all[0]?.key;
+    if (newest !== this.#seen && newest !== undefined && !reduced()) this.#newest.animate([{ opacity: 0, translate: '0 6px' }, {}], 600);
+    this.#seen = newest;
     const fresh = this.#met.untold(this.#all);
     const [first] = fresh;
     if (!first) return;

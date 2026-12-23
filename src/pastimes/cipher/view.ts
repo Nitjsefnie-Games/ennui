@@ -234,7 +234,7 @@ export const cipherView: View = {
       const { bed } = s;
       const canSwap = s.step > from('small') && bed?.row.includes(sign) && isThing(gloss) && lit(s.yard);
       const onWall = s.wall.filter((l, i) => lineSeen(s, i) && l.row.includes(sign)).length;
-      return h('section', { class: 'page word-page', 'aria-label': `What ${shapeOf(sign)} means` },
+      return h('section', { class: 'page word-page', 'data-asks': true, 'aria-label': `What ${shapeOf(sign)} means` },
         h('div', { class: 'top' }, mark(sign, 'big'), h('p', {}, `${cap(shapeOf(sign))} means `, h('b', {}, gloss ? WORD_SAY[gloss] : '…')),
           h('button', { class: 'shut', 'data-at': 'shut', 'aria-label': 'Done writing', onclick: () => { word = undefined; redraw(); } }, 'Done')),
         host.habits(sign, shapeOf(sign)) ?? false,

@@ -8,7 +8,7 @@ import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { countsAs, edited, sayShort, type Board } from './law.ts';
 import {
-  bad, barred, effect, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, sayLaw, sayWay, slipOf, under, valid, waits, with_,
+  bad, barred, effect, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, sayLaw, sayWay, slipOf, undecided, under, valid, waits, with_,
   type Edit, type Law, type Outcome, type Person, type Statute,
 } from './rules.ts';
 import { done, heads, helped, price, ROOM, tempts } from './head.ts';
@@ -432,6 +432,9 @@ export const statuteView: View = {
       panel.replaceChildren(...(note ? [note] : []), ...body);
       slate.classList.toggle('invites', (chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       slate.classList.toggle('words', ((chosen.at === 'word' && !!law) || chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
+      // Whatever waits for somebody is answered in the row of buttons, which has to stay for it.
+      const stays = chosen.at === 'who' && told === Infinity && undecided(s);
+      panel.toggleAttribute('data-asks', ('law' in chosen || ['day', 'head', 'answered', 'customs'].includes(chosen.at) || stays) && !s.last.still && s.end !== 6 && !s.petition && !waits(s));
       overPanel.look();
     }
 
