@@ -22,7 +22,7 @@ import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts'
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
-import { Harms, sayHarm, sayTaker, type Harm } from './harm.ts';
+import { Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
 import { allWeighed, handsIn, isKnown, type Thing } from './many.ts';
 import { readyFor } from './ready.ts';
@@ -536,18 +536,23 @@ function showHands(thing: Thing, at = 0) {
 
 const harm = h('p', { class: 'brought', role: 'status', hidden: true });
 const harms = new Harms();
-/** What was last said, as it is by now: which habits those are changes less often than what each has done. */
+/** What it is about, as it is by now: which habits those are changes less often than what each has done. */
 let lately: Harm;
-/** What habits have brought about here together is said for as long as it is so. Under a finger nothing is put anew that has not changed. */
+/** What habits have brought about here together is there for as long as it is so. Under a finger nothing is put anew that has not changed. */
 function tellHarm() {
   const now = harms.now(game, session.life, shown);
-  if (now) lately = now;
-  const print = now ? JSON.stringify([shown, now.say, now.all.map(({ h: x }) => x.id).sort()]) : '';
+  if (now) lately = now.harm;
+  const print = now ? JSON.stringify([shown, now.aloud, now.harm.say, now.harm.all.map(({ h: x }) => x.id).sort()]) : '';
   if (harm.dataset.said === print) return;
   harm.dataset.said = print;
   harm.hidden = !now;
-  harm.dataset.what = now?.what ?? '';
-  harm.replaceChildren(...(now ? sayHarm(game, session.life, now, (id) => mend(lately, id), () => showHarm(lately)) : []));
+  harm.toggleAttribute('data-quiet', now?.aloud === false);
+  harm.dataset.what = now?.harm.what ?? '';
+  if (!now) return harm.replaceChildren();
+  const { how, named, more } = sayBrought(game, session.life, now.harm);
+  const key = (say: string, go: () => void) => h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); go(); } }, say);
+  const keys = [...named.map(({ id, say }) => key(say, () => mend(lately, id))), ...(more > 0 ? [key(`${more} more`, () => showHarm(lately))] : [])];
+  harm.replaceChildren(h('b', {}, now.harm.say), ` ${how} `, ...keys.flatMap((x, i) => (i === 0 ? [x] : [i === keys.length - 1 ? ' and ' : ', ', x])), '.');
 }
 /** One of those that had a hand in it is opened where it can be rewritten, with what it did there. */
 function mend(of: Harm, id: number, back = () => sheet.close()) {
