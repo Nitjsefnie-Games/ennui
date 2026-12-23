@@ -122,6 +122,16 @@ export function together(game: Game, session: Session, own: string, back: () => 
     live();
   };
 
+  /** Where the list needs the room, the words begin in two lines each, and all of them are one press away. */
+  const more = h('button', { 'aria-expanded': 'false', hidden: true, onclick: () => { more.setAttribute('aria-expanded', String(!twice.sum.classList.contains('whole-words'))); twice.sum.classList.toggle('whole-words'); fit(); } });
+  const fit = () => {
+    const all = twice.sum.classList.contains('whole-words');
+    more.hidden = twice.sum.hidden || (!all && ![...twice.sum.querySelectorAll('p')].some((p) => p.scrollHeight > p.clientHeight + 2));
+    more.textContent = all ? 'less' : 'all of it';
+  };
+  new MutationObserver(fit).observe(twice.sum, { childList: true, characterData: true, subtree: true });
+  new ResizeObserver(fit).observe(twice.sum);
+
   function show() {
     const now = ids();
     for (const [id, { el }] of rows) el.setAttribute('aria-pressed', String(chosen.has(id)));
@@ -188,7 +198,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     ...lists,
     natures > 0 ? h('p', { class: 'note' }, `${natures === 1 ? 'One habit is' : `${natures} habits are`} not among them. What has become second nature cannot be laid to rest: nobody can stop what they do not notice.`) : '',
     twice.el,
-    h('div', { class: 'row foot' }, hint, twice.sum, rest, leave));
+    h('div', { class: 'row foot' }, hint, twice.sum, rest, leave, more));
   // It is lived as soon as it is on the page.
   requestAnimationFrame(live);
   return body;

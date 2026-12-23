@@ -151,8 +151,10 @@ export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | und
   const often = night && did.at < night.to && did.n > 1 ? `, the last of ${did.n} times it had a hand in this` : '';
   return `${x.made > did.at ? `As it was written then, it ${did.say}` : capital(did.say)}${often}.`;
 }
+/** What was done, as something that would have been: a `Touch` says “took Osk from the Watch”. Any other of its words is the same in both. */
+const DONE: Readonly<Record<string, string>> = { took: 'taken', gave: 'given', wrote: 'written' };
 /** What one of them would have done to it, and why it did not. */
-export const sayYielded = ({ life }: Session, { at, say }: NonNullable<Hand['yielded']>): string => `${sayTime(life.now - at)} ago it would have ${say}.`;
+export const sayYielded = ({ life }: Pick<Session, 'life'>, { at, say }: NonNullable<Hand['yielded']>): string => `${capital(sayTime(life.now - at))} ago it would have ${say.replace(/^\w+/, (x) => DONE[x] ?? x)}.`;
 /** Who did something to it last, before their name. What happened between the last absence and the opening of this page is not known any more. */
 export function sayLatest(session: Session, latest: Hand | undefined): string {
   const night = session.night();

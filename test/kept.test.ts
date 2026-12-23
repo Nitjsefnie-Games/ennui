@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayLatest, sayOthers, theFew, theHands } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayJoint } from '../src/ui/together.ts';
 import { Reasons } from '../src/ui/why.ts';
@@ -392,4 +392,10 @@ test.each(['v5-pastime-2', 'v6-last-night', 'v4-pastime-5'])('of several who did
     expect(latestOf(all)!.x.id, thing).toBe(id);
     for (const { x, did } of all) expect(did.n, thing).toBe(times.get(`${thing} ${x.id}`));
   }
+});
+
+test('what a habit would have done to a thing is said in words that go with that', () => {
+  const session = { life: { now: 100 } } as Pick<Session, 'life'>;
+  expect(sayYielded(session, { at: 95, say: 'took Dov from the Watch to the Field, but you had put Dov there' })).toBe('A moment ago it would have taken Dov from the Watch to the Field, but you had put Dov there.');
+  expect(sayYielded(session, { at: 95, say: 'put Osk there' })).toBe('A moment ago it would have put Osk there.');
 });

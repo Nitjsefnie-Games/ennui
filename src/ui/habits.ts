@@ -25,6 +25,7 @@ import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, isChanged, sayJoint, spared } from './together.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
+import { whole } from './whole.ts';
 import { anewOf, isAnew, isTorn, lasting, lastingBy, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, sayWithout, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
@@ -237,7 +238,7 @@ function turns(game: Game, life: Life, habit: Habit, move: (before: number) => v
   const at = others.filter((x) => life.habits.indexOf(x) < life.habits.indexOf(habit)).length;
   const el = h('select', { 'aria-label': 'When it has its turn', onchange: () => move(others[Number(el.value)]?.id ?? 0) },
     ...['first', ...others.map((x) => `after “${nameIn(game, life, x)}”`)].map((say, i) => h('option', { value: String(i), selected: i === at }, say)));
-  return h('label', { class: 'turn note' }, 'Ask it ', el);
+  return h('label', { class: 'turn note' }, 'Ask it ', whole(el));
 }
 
 /** So many are named of those that did harm. */
@@ -478,7 +479,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const lots = (those: readonly Hand[]) => those.flatMap((y, i) => {
       const row = rowOf(y.x);
       row.classList.add('same-occasion');
-      row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), y.yielded ? h('small', { class: 'did-here' }, sayYielded(session, y.yielded)) : '', h('small', { class: 'last-word' }, word(y)));
+      row.querySelector('summary > span')!.append(' ', h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), ' ', y.yielded ? h('small', { class: 'did-here' }, sayYielded(session, y.yielded)) : '', ' ', h('small', { class: 'last-word' }, word(y)));
       return [i === 0 || !waitsLike(y.x, those[i - 1]!.x) ? h('h4', {}, sayWhen(game, y.x.when, life)) : '', row];
     });
     /** Those who wait for the same stand together, in the order of the first of them. */
@@ -800,7 +801,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       ...(groups.length > 1
         ? groups.map((g) => h('optgroup', { label: g.label }, ...g.of.map(option)))
         : groups[0]!.of.map(option)));
-    return el;
+    return whole(el);
   };
   const name = (c: { p: string; key: string }) => `${c.p}.${c.key}`;
   const split = (v: string) => ({ p: v.slice(0, v.indexOf('.')), key: v.slice(v.indexOf('.') + 1) });
