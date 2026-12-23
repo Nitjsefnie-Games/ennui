@@ -13,7 +13,12 @@ const game = createGame(pastimes);
 const NIGHT = 8 * 3600;
 
 /** A first evening after which the habit that strikes a match believes something about the wick. */
-const evening = (): Life => game.step(playsWell(game, game.begin(4), 420), { do: 'return' });
+function played(): Life {
+  const life = playsWell(game, game.begin(4), 420);
+  const { id, name, when, dos } = life.habits.find((h) => h.dos[0]!.key === 'light')!;
+  return game.step(life, { do: 'write', habit: { id, name, when, ifs: [{ p: 'ember', key: 'wick', op: 'atLeast', v: 500 }], dos } });
+}
+const evening = (): Life => game.step(played(), { do: 'return' });
 const left = evening();
 const to = left.now + NIGHT;
 
@@ -68,7 +73,7 @@ test('an absence is told apart from what came before and after it, and can be fo
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
   vi.useFakeTimers({ now: 1_000_000_000 });
   try {
-    kept.set('ennui', write({ wall: Date.now() - NIGHT * 1000, life: playsWell(game, game.begin(4), 420) }));
+    kept.set('ennui', write({ wall: Date.now() - NIGHT * 1000, life: played() }));
     const session = new Session(game);
     const night = session.night()!;
     expect(night.to - night.from).toBe(NIGHT);
