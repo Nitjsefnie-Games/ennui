@@ -184,8 +184,10 @@ test('what was better and what was worse adds up to the number, and what came to
   };
   const said = (a: Night, b: Night) => changes(a, b).map(({ p, key, by, gone }) => [key ?? p, Math.round(by), ...(gone ? ['gone'] : [])]);
   const before = night({ people: [80], grain: [100], places: [80] });
-  expect(said(before, night({ people: [120], grain: [30], places: [83] }, [520]))).toEqual([['grain', -70], ['people', 40], ['ember', 20]]);
+  expect(said(before, night({ people: [120], grain: [30], places: [83] }, [520]))).toEqual([['grain', -70], ['people', 40], ['light', 20]]);
   expect(said(night({ people: [80, 80] }, [500, 500]), night({ people: [160, 70] }, [500, 500]))).toEqual([['people', 35, 'gone']]);
+  // Another place is one thing, with all that it comes to, and is called by what weighs most in that.
+  expect(changes(night({ people: [80], grain: [100] }), night({ people: [90], grain: [120] }, [600]))).toMatchObject([{ p: 'ember', key: 'light', by: 100 }, { p: 'hamlet', key: 'grain', by: 30 }]);
   // As good as it can be while something is short: more people are no better then, and nothing is said of what is short on both nights.
   const [full, more] = [night({ people: [700], grain: [200], '': [-61] }), night({ people: [760], grain: [150], '': [-71] })];
   expect(said(full, more)).toEqual([]);

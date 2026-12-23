@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
-import { bookOf, sayWhere, type Asked, type Book, type Worth } from './worth.ts';
+import { bookOf, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
 
 /** So many at most stand out for the harm they did, for having had their first night, and for the good they did. */
 const [HARM, FIRST, GOOD] = [3, 3, 2];
@@ -42,11 +42,11 @@ export function theFew(session: Session, book: Book | undefined, asks: (x: Habit
 /** How much better or worse it is, and in what most of all. */
 const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better === 0 ? 'the same' : `${w.better > 0 ? 'better' : 'worse'} by ${w.p ? points(w.by) : 'a hair'}${sayWhere(game, x, w)}${sayChangesShort(game, w.changes, w.better, w.p, w.p)}`);
 /** What there is to know of one among many. The rest is told when it is opened. */
-export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked): string =>
-  `Without it: ${w ? sayMuch(game, x, w) : '…'}.${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
-/** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and `there` says that it was there. */
-export const sayAnew = (game: Game, x: Habit, now: Worth | undefined, there: boolean): string =>
-  (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now) : '…'}.` : 'New. It has not seen a night yet.');
+export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked, since = false): string =>
+  `${sayWithout(since)} ${w ? sayMuch(game, x, w) : '…'}.${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
+/** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and what it is asked then, and `there` says that it was there. */
+export const sayAnew = (game: Game, x: Habit, now: { worth: Worth; asked: Asked } | undefined, there: boolean): string =>
+  (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}` : 'New. It has not seen a night yet.');
 
 /** Counts what is folded away, and says what it did. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], book: Book | undefined, whole = false): string {

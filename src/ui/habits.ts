@@ -16,10 +16,10 @@ import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
-import { asleep, sayJoint, spared } from './together.ts';
+import { asleep, isChanged, sayJoint, spared } from './together.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
-import { anewOf, isAnew, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
+import { anewOf, isAnew, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, sayWithout, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
 const OFTEN = ['hardly ever', 'now and then', 'about half the time', 'most of the time', 'nearly every time'];
@@ -296,6 +296,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   };
   /** Whether a habit has been rewritten since the last absence, and what that would have been with it as it is now. */
   const since = (x: Habit | undefined) => !!x && x.made >= session.night()!.to;
+  const stale = isChanged(session);
   /** Says of a habit what the last absence would have been without it, and which card held it back. */
   const weighed = (book: Book, { id }: Pick<Habit, 'id'>) => {
     const [at, then, asked, w] = [rows.get(id), book.habits.find((x) => x.id === id && x.on), book.asked.get(id), book.worth.get(id)];
@@ -305,7 +306,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       // What it did as it was written then says nothing of how it is written now.
       const now = anewOf(session, book, is);
       const said = now && `For that your last absence goes ${sayHow(game, is, now.worth)}.`;
-      at.line.textContent = many ? sayAnew(game, is, now?.worth, true) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
+      at.line.textContent = many ? sayAnew(game, is, now, true) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
       at.row.classList.toggle('good', now?.worth.better === 1);
       at.row.classList.toggle('harm', now?.worth.better === -1);
       at.more.replaceChildren(now ? h('p', {}, `You have rewritten it since. ${said} That is held against how it was then${is.on ? '' : ', if it were awake'}, with everything else as it is now.`) : '', now && now.worth.better !== 0 && at.row.open ? twoStrips(now.worth, ['as it was', 'like this']) : '', now ? h('p', { class: 'note' }, sayAsked(game, life, is, now.asked)) : '');
@@ -313,8 +314,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     }
     at.row.classList.toggle('good', w?.better === -1);
     at.row.classList.toggle('harm', w?.better === 1);
-    at.line.textContent = many ? sayInShort(game, then, w, asked) : quoted([w ? sayWorthShort(game, then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' '));
-    at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w) : '',
+    at.line.textContent = many ? sayInShort(game, then, w, asked, stale) : quoted([w ? sayWorthShort(game, then, w, stale) : `${sayWithout(stale)} …`, sayAskedShort(game, life, then, asked)].join(' '));
+    at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? `${stale ? 'With everything as it was then: ' : ''}${sayWorth(game, then, w)}` : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w) : '',
       h('p', { class: 'note' }, sayAsked(game, life, then, asked, book.why)));
   };
   /** The few that matter most, by name. */
@@ -329,7 +330,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (sky) {
       sky.tell(book);
       const count = (better: number) => [...book.worth.values()].filter((w) => w.better === better).length;
-      so.textContent = done ? `In your last absence ${count(-1)} of them did good, ${count(1)} did harm, and ${count(0)} made no difference.`
+      so.textContent = done ? `In your last absence${stale ? ', as you had them then,' : ''} ${count(-1)} of them did good, ${count(1)} did harm, and ${count(0)} made no difference.`
         : `You go through your last absence again, leaving out one of them each time. ${book.worth.size} of ${of}.`;
       if (done) arrange(book);
       return;

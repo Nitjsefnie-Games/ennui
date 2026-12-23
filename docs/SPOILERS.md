@@ -454,10 +454,12 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   hundredths of what a place can come to, all places taken together. Where fewer things go wrong on the worse night,
   that is said as well: there is less left to go wrong. Where only what went wrong decides, it is “a hair”.
   - *What of it was better.* The number is made of things that can be seen, and the line beside it names them: “Better: more light, grain for more of them. Worse: fewer places in use.” At most two
-    of each, first those that weigh most, and one of each in a list. They are the parts of what the place fares by that decided it, and another place that has changed is one of them as a whole. What had gone again when
-    somebody came back says so, since they go and look. What moved too little to be seen is not named, and what came to nothing against a limit is not called better. How many died is no part of it.
+    of each, first those that weigh most, and one of each in a list. They are the parts of what the place fares by that decided it. Another place that has changed is one of them with all that it comes to, and goes by what weighs most in that: “more light in
+    the Ember”. What had gone again when somebody came back is said to have been so “for a while”, since they go and look. What moved too little to be seen is not named, and what came to nothing against a limit is not
+    called better. How many died is no part of it.
   - *One change, one number.* The editor holds a change against the habits as they were a moment before. In the list a habit that was rewritten is held against itself as it was on that
-    night, with everything else as it is now, so that it says the same number. Where the editor opens on a habit that has not been touched yet, it says that the number is for everything that was changed since.
+    night, with everything else as it is now, so that it says the same number. The lines of all others are about that night as it was, and say so as soon as anything has been changed. Where the editor opens on a habit that has not been touched yet, it says that the number is for everything that was changed since.
+  - *Whose doing it was.* A habit can be made better by being rewritten so that it does nothing any more. Then the line says that it never does anything like this, and that what it did before was no good, or is missed.
 - **What nobody answered.** The Chronicle says what kept coming up during an absence and was not dealt with, and names the
   card that held the habit back, or offers to write one. Hearing it all night is tiresome enough to pay for that habit.
 - **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says

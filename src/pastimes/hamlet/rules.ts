@@ -2119,10 +2119,10 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   fares: {
-    by: 'who was up, what was in store and what they knew',
+    by: 'who was at work, what was in store and what they knew',
     parts,
     words: {
-      people: ['more people', 'fewer people'], up: ['more of them up', 'fewer of them up'],
+      people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
       places: ['more places in use', 'fewer places in use'], known: ['more that they knew', 'less that they knew'],
     },

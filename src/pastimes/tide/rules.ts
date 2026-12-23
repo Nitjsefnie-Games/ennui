@@ -1351,8 +1351,8 @@ export const tide: Pastime<Tide> = {
     },
     words: {
       ...Object.fromEntries(KINDS.map((kind) => [kind, [`more of ${CALLS[kind]}`, `less of ${CALLS[kind]}`] as const])),
-      river: ['the river open for longer', 'the river shut for longer'], reeds: ['a better stand of reeds', 'too few reeds, or too many'],
-      used: ['water that did as it was told', 'water that knew what was coming'], walk: ['a better end to the walk', 'a worse end to the walk'],
+      river: ['the river open for longer', 'the river shut for longer'], reeds: ['enough reeds, and not too many', 'too few reeds, or too many'],
+      used: ['water that did as it was told', 'water that knew what was coming'], walk: ['the walk ending well', 'the walk ending badly'],
     },
     say: (mean) => (mean < 200 ? 'Mud, and nobody to mind it.' : mean < 400 ? 'A river, some reeds, and somebody passing through.'
       : mean < 650 ? 'Several of them lived there, and only some of them complained.' : 'Nearly everybody was there, and nearly everybody was content.'),
