@@ -340,3 +340,30 @@ test('those whom the next thing needs come, whoever else stands in the wrong pla
   Object.assign(s.people[1]!, { trait: 'thrifty', at: 'field' });
   expect(village(watch(life, 200)).people.some((p) => p.trait === 'counts')).toBe(true);
 });
+
+test('how a village does is what there is to see of it: what is in store counts, and nothing that is bad for it makes it more', () => {
+  const { read: well, say } = hamlet.fares!;
+  const life = tended(game.begin(4), 60);
+  const but = (change: (s: Hamlet) => void) => {
+    const s = structuredClone(village(life));
+    change(s);
+    return well(s);
+  };
+  const is = but(() => {});
+  expect(but((s) => { s.grain = s.fuel = 900; })).toBeGreaterThan(but((s) => { s.grain = s.fuel = 0; }) + 100);
+  // Whoever is gone has not left more in the barn for anybody.
+  for (const grain of [0, 200, 900]) expect(but((s) => { s.grain = grain; s.people.pop(); })).toBeLessThan(but((s) => { s.grain = grain; }));
+  expect(but((s) => { for (const p of s.people) p.sulks = true; })).toBeLessThan(is);
+  // A place where nobody knows how it is done is only somewhere to stand.
+  expect(but((s) => { s.open.push('chandlery'); s.people[0]!.at = 'chandlery'; for (const p of s.people) p.knows = 0; }))
+    .toBeLessThanOrEqual(but((s) => { s.people[0]!.at = ''; for (const p of s.people) p.knows = 0; }) + 10);
+  // As many as there can be, who know everything and stand everywhere, are still no full village with an empty barn.
+  const full = (grain: number, fuel: number, places = 7) => but((s) => {
+    s.open = ['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'];
+    s.people = Array.from({ length: 20 }, (_, i) => ({ ...s.people[0]!, id: 100 + i, at: s.open[i % places]!, knows: 511, sulks: false, hurt: 0, ill: 0, born: s.day - 10, trait: 'gentle' as const }));
+    [s.grain, s.fuel] = [grain, fuel];
+  });
+  expect(say(full(900, 900))).not.toBe(say(full(0, 900)));
+  expect(say(full(900, 900))).not.toBe(say(full(900, 0)));
+  expect(full(900, 900, 1)).toBeLessThan(full(900, 900));
+});

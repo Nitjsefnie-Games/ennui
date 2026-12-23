@@ -305,6 +305,21 @@ function known(s: Hamlet): number {
   for (const p of s.people) all |= p.knows;
   return all;
 }
+/** Days without a harvest that a village can see coming: a winter. It is also how long there has to be a fire. */
+const WINTER = 6;
+/**
+ * How well a village does, going by what there is to see of it: who is there, and up, and standing somewhere; for how many of them there is grain
+ * and wood for a winter, so that fewer mouths never make more of it; where somebody does what the place is for; and what they know.
+ * Twenty who know everything come to 790 without grain and to 830 without wood.
+ */
+function well(s: Hamlet): number {
+  const all = known(s);
+  const n = s.people.length;
+  const up = s.people.filter((p) => p.at !== '' && able(s, p)).length;
+  const stores = Math.min(n * 16, Math.floor((s.grain * 16) / (WINTER * 10))) + Math.min(n * 10, Math.floor((s.fuel * 10) / (WINTER * 7)));
+  const kept = s.open.filter((at) => at !== 'edge' && staffed(s, at) && !FINDINGS.some((f) => f.opens === at && !(all & f.bit) && !(at === 'hill' && s.lost.length > 0))).length;
+  return Math.min(1000, n * 8 + up * 10 + stores + kept * 20 + FINDINGS.filter((f) => all & f.bit).length * 10);
+}
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
 const custom = (s: Hamlet, key: Custom) => s.customs.includes(key);
 
@@ -1852,14 +1867,11 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   fares: {
-    by: 'how many lived there and what they knew',
-    // A village does well when it has many people in it who know many things.
-    read(s) {
-      const all = known(s);
-      return Math.min(1000, s.people.length * 40 + FINDINGS.filter((f) => all & f.bit).length * 30);
-    },
-    say: (mean) => (mean < 150 ? 'Hardly anybody, and they knew hardly anything.' : mean < 350 ? 'A few people, getting by.'
-      : mean < 650 ? 'A village, with some idea of what it was doing.' : 'A full village, and most of it knew something.'),
+    by: 'who was up, what was in store and what they knew',
+    read: well,
+    // Nobody can call it full without something of both in store: see `well`.
+    say: (mean) => (mean < 250 ? 'They stood about, and were cold, or hungry, or both.' : mean < 400 ? 'A few people, getting by.' : mean < 600 ? 'A village, with some idea of what it was doing.'
+      : mean < 840 ? 'A village that would manage, for as long as nothing happened to it.' : 'A full village, with something put by for the winter.'),
   },
 
   tales: {
