@@ -1202,8 +1202,8 @@ function blamed(m: Outcome, night: Story, back: () => void): { who: (string | HT
   if (since) return { who, els: [] };
   const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
   const wait = reason && { h: x, card, tell: reason.tell };
-  // Nobody can change what they do not notice.
-  if (x.nature) return { who, els: reason ? [reason.el] : [], wait };
+  // Nobody can change what they do not notice, and of one that came in by itself overnight there is no night without it.
+  if (x.nature || !session.left!.habits.some((y) => y.id === x.id)) return { who, els: reason ? [reason.el] : [], wait };
   const [text, does] = [h('span', {}, 'You look for what would have helped.'), h('small', {})];
   const words = h('span', { role: 'status' }, text, ' ', does);
   let go = () => {};
@@ -1294,7 +1294,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     yield* judgeAll(game, session, (x) => { if (!x) mine.tell(); }, session.stayedAt);
     yield* findBetter(game, session, offered);
   };
-  const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); } mine.tell(book); hands?.tell(book); kin.tell(book); };
+  const hear = (book: Book) => { if (book.was) { tell(book); bill?.tell(book); } mine.tell(book); hands?.tell(book); if (answered) kin.tell(book); };
   // Where there is nothing to begin with, as on a first morning, the story is told at once.
   const plainly = !worst && !best && lacks.length === 0;
   const said = !!mine.deeds || !!most || !!finest;
@@ -1304,15 +1304,18 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const range = heads && lateFold('You count them through the night once more.', 'finest two', doing);
   const count = heads && h('section', { class: 'foremost' }, h('p', {}, wayTo(heads.p, game.pastimes.get(heads.p)!.name), sayHeads(heads)), range!.el);
   const later = !!heads && !best?.did;
+  let answered = false;
   const soon = function* (book: Book): Generator<void, void> {
     const how = heads && between(game, heads, book);
     if (how) range!.tell(how, false);
     if (blame?.ask) {
       const answer = yield* bestFor(game, session, book, blame.ask.h, worst!.kinds);
       blame.ask.tell(answer);
-      if (answer.word !== 'leave') mine.answered();
       if (answer.word === 'child') kin.without(blame.ask.h.id);
     }
+    // Nobody is told twice of the same child.
+    answered = true;
+    kin.tell(book);
     yield* mine.judge();
     const hand = heads && (yield* handIn(game, session, heads, book));
     if (!hand) return;
@@ -1339,10 +1342,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       // What does harm is named before anything that nobody has done.
       (most || count) && mine.count, hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
       ...tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: [...(worst?.h ? [worst.h.id] : []), ...lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h)], back, why }),
-      each, !unnamed() && end),
+      each, !unnamed() && end, h('div', { class: 'row' }, keepKey(session))),
     // Who it is that tells all this is asked by whoever has read to the end.
     unnamed() && end,
-    h('div', { class: 'row' }, canLookBack(session) && h('button', { onclick: () => showAgain(back) }, 'Go through it again'), keepKey(session)));
+    canLookBack(session) && h('div', { class: 'row' }, h('button', { onclick: () => showAgain(back) }, 'Go through it again')));
   const book = goThrough(game, session, () => each.isConnected, hear, { first: soon, ways: kin.ways, tried: after() });
   if (book) hear(book);
   return page;

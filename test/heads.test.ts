@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
+import { changed } from '../src/core/evening.ts';
 import { createGame } from '../src/core/game.ts';
 import type { Habit, HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -10,7 +11,7 @@ import { bestFor, sayAnswer, type Answer } from '../src/ui/answer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads } from '../src/ui/heads.ts';
 import { Session } from '../src/ui/session.ts';
-import { allJudged, judgeAll, verdictOf } from '../src/ui/verdict.ts';
+import { allJudged, doesHarm, judgeAll, verdictOf } from '../src/ui/verdict.ts';
 import { goThrough, type Book } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -18,9 +19,10 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 const game = createGame(pastimes, twists, rooms);
 /** Somebody with two dozen habits, the morning after. */
 const old = readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8');
-function page(): Session {
-  const stored = new Map([['ennui', old]]);
-  vi.useFakeTimers({ now: (JSON.parse(old) as { wall: number }).wall, toFake: ['Date'] });
+function page(name?: string): Session {
+  const text = name ? readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8') : old;
+  const stored = new Map([['ennui', text]]);
+  vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
   vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v) });
   return new Session(game);
 }
@@ -66,33 +68,34 @@ test('a goat is not counted among the people, as on the page', () => {
   expect(people({ ...s, people: all.map((x, i) => (i === 0 ? { ...x, trait: 'goat' as const } : x)) })).toBe(all.length - 1);
 });
 
-test('a rule of the evening that empties the village is named for that, and where nothing was changed nobody is', () => {
-  const session = page();
-  // Whoever is ready to work goes off into the dark.
-  const grown = session.life.habits.find((x) => x.on && x.when.p === 'hamlet' && x.when.key === 'grown')!;
-  session.send({ do: 'write', habit: { ...draftOf(grown), ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'wood' } }] } });
+test('a rule of the evening of which every night says the same is named, and where nothing was changed nobody is', () => {
+  const session = page('v5-second-life-finished');
   sleep(session);
-  const heads = headsOf(game, session)!;
-  const hand = first(session, (book) => handIn(game, session, heads, book));
-  // A village is never twice the same: either all of the nights say so, or nothing is said.
-  if (hand) expect([hand.h.id, Math.abs(hand.by) >= 0.5]).toEqual([grown.id, true]);
+  const named = () => { const heads = headsOf(game, session); return heads && first(session, (book) => handIn(game, session, heads, book)); };
+  const hand = named()!;
+  expect(changed(session.left!.habits, session.tried!).map((x) => x.id)).toContain(hand.h.id);
+  expect(hand.by).toBeLessThan(-0.5);
   expect([sayHand('“X”', { by: 2 }), sayHand('“X”', { by: -2 })]).toEqual(['More thanks to “X”.', 'Fewer because of “X”.']);
   sleep(session);
-  expect(first(session, (book) => handIn(game, session, heads, book))).toBeUndefined();
+  expect(named()).toBeUndefined();
 });
 
 test('under the worst thing stands the best that is known to do about it, and the page of habits says the same', () => {
-  const session = page();
+  // One that does no harm, of which nobody would look for a better way if the morning had not asked.
+  const session = page('v7-pastime-8-new');
+  session.stir();
+  vi.advanceTimersByTime(5000);
+  session.catchUp();
   sleep(session);
   const worst = foremost(game, session).worst.find((x) => x.h && session.life.habits.some((y) => y.id === x.h!.id && y.on && !y.nature))!;
   const h = session.life.habits.find((x) => x.id === worst.h!.id)!;
   const answer = first(session, (book) => bestFor(game, session, book, h, worst.kinds));
   for (const work = judgeAll(game, session, () => {}); !work.next().done;);
   expect(allJudged(game, session)).toBe(true);
-  const { word, way } = verdictOf(game, session, h)!;
-  if (answer.word === 'child') expect(answer.by).toBeGreaterThan(0);
-  else expect([word === 'redo' ? 'leave' : word, way?.draft]).toEqual([answer.word, answer.way?.draft]);
-  expect(sayAnswer(game, session.life, h, answer)).toMatch(answer.word === 'leave' ? /^Nothing that came to mind would have helped\./ : /^Better by about \d+ most nights/);
+  expect(answer.word).toBe('change');
+  expect(verdictOf(game, session, h)).toMatchObject({ word: 'change', way: answer.way });
+  expect(doesHarm(answer.worth)).toBe(false);
+  expect(sayAnswer(game, session.life, h, answer)).toMatch(/^Better by about \d+ most nights/);
 });
 
 test('an answer says its number first, and whether the thing itself would have happened', () => {
@@ -103,6 +106,7 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({})).toBe('Better by about 5 most nights: let it rest.');
   expect(say({ then: 0 })).toBe('Better by about 5 most nights, and none of this: let it rest.');
   expect(say({ then: 15 })).toBe('Better by about 5 most nights, and this 15 times, not 28: let it rest.');
+  expect(say({ then: 30 })).toBe('Better by about 5 most nights, but this 30 times, not 28: let it rest.');
   expect(say({ word: 'change', way: { at: h.ifs.length + 1, draft: { ...draftOf(h), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })).toBe('Better by about 5 most nights: “trim the wick” instead.');
   expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. Most nights it does good all the same, by about 9.');
   expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('Nothing that came to mind would have helped. It can rest, or be rewritten.');

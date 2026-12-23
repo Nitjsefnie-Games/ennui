@@ -56,6 +56,6 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < h.ifs.length ? h : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const what = word === 'child' ? `its child, “${titleOf(game.pastimes, { ...child!, when: h.when }, life)}”.` : word === 'rest' ? 'let it rest.' : way!.at < 0 ? `add “${to}”.` : way!.draft.ifs.length < h.ifs.length ? `throw away “${to}”.` : `“${to}” instead.`;
-  const spared = was === 0 || vain || then >= was ? '' : then === 0 ? ', and none of this' : `, and this ${times(then)}, not ${was}`;
+  const spared = was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
   return `Better by about ${points(by)} most nights${spared}: ${what}`;
 }
