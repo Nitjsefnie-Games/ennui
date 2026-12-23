@@ -410,7 +410,7 @@ test('a place that is dealt to nobody opens for whoever comes upon it, hears of 
     did(s, { h }) { if (h) s.n += 1; }, signals: {}, senses: {}, deeds: {}, tales: {},
   };
   const game = createGame(pastimes, [], [place as unknown as Room]);
-  const start = playsWell(game, game.begin(2), 400);
+  const start = playsWell(game, game.begin(4), 400);
   const pass = (life: Life, still: number, here = true, seconds = 10) => game.step(life, { do: 'pass', to: life.now + seconds, here, still });
   expect(pass(start, 59).pastimes.place).toBeUndefined();
   expect(pass(start, 60, false).pastimes.place).toBeUndefined();
