@@ -38,6 +38,24 @@ test('time away gives the same life as watching', () => {
   expect(away).toEqual(watched);
 });
 
+test('deeds that share what they need are asked it once for all, and count as met in their order as soon as they can be done', () => {
+  const asked = { needs: 0, can: 0 };
+  const needs = (s: { n: number }) => (asked.needs += 1, s.n >= 5);
+  const deed = (from: number) => ({ say: 'do it', needs, can: (s: { n: number }) => (asked.can += 1, s.n >= from), act: () => true });
+  const spec: Pastime<{ n: number }> = {
+    id: 'shy', no: 1, name: 'Shy', v: 1, begin: () => ({ n: 0 }), beat: (s, ctx) => (s.n += 1, ctx.signal('tick'), 1),
+    signals: { tick: { say: 'it ticks' } }, senses: {}, tales: {},
+    deeds: { late: deed(7), first: deed(5), second: deed(5), free: { say: 'do it', can: () => true, act: () => true } },
+  };
+  const shy = createGame([spec] as unknown as Pastime[]);
+  let life = shy.step(shy.begin(1), { do: 'pass', to: 4 });
+  // Once as it opened, and once after each of four beats, in which `can` had nothing to say.
+  expect(asked).toEqual({ needs: 5, can: 0 });
+  life = shy.step(life, { do: 'pass', to: 8 });
+  expect(Object.keys(life.firsts).filter((k) => k.startsWith('deed:'))).toEqual(['deed:shy.free', 'deed:shy.first', 'deed:shy.second', 'deed:shy.late']);
+  expect(life.firsts).toMatchObject({ 'deed:shy.first': 5, 'deed:shy.second': 5, 'deed:shy.late': 7 });
+});
+
 test('a pastime can tell whether somebody is there', () => {
   let life = game.step(game.begin(1), { do: 'pass', to: 50 });
   const here = () => game.look(life, 'ember').here;

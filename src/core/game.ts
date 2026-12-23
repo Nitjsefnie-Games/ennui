@@ -99,8 +99,8 @@ interface Home {
   slower: number;
   /** Whether its state is this life's alone. Until something happens there it is that of the life before, and only to be read: whoever changes it asks `mine` for it. */
   own: boolean;
-  /** The deeds that nobody could do yet, once that has been asked. */
-  unmet: (Able & { key: string })[] | undefined;
+  /** The deeds that nobody could do yet, in their order, once that has been asked: those next to each other that share what they need are together. */
+  unmet: { needs: DeedSpec<unknown>['needs']; deeds: (Able & { key: string })[] }[] | undefined;
 }
 
 /** What is asked of a deed all the time. No two specs have the same fields, and to look one up among all of them takes as long as what it answers. */
@@ -503,14 +503,28 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     function noticeDeeds(home: Home) {
       if (ahead) return;
       const { id, ctx, place: { s } } = home;
-      const keys = (home.unmet ??= Object.entries(home.spec.deeds).filter(([key]) => !(`deed:${id}.${key}` in life.firsts)).map(([key, deed]) => ({ key, ...ableOf(deed) })));
-      for (let i = 0; i < keys.length; i++) {
-        const deed = keys[i]!;
-        // Most have nothing to choose, and are asked thousands of times in a month before they can be done.
-        if (!(deed.slots ? canSomehow(deed, s, ctx) : deed.can(s, NO_ARGS, ctx))) continue;
-        first('deed', `${id}.${deed.key}`);
-        home.unmet = undefined;
+      const unmet = (home.unmet ??= unmetIn(home));
+      for (let i = 0; i < unmet.length; i++) {
+        const { needs, deeds } = unmet[i]!;
+        if (needs && !needs(s)) continue;
+        for (let k = 0; k < deeds.length; k++) {
+          const deed = deeds[k]!;
+          // Most have nothing to choose, and are asked thousands of times in a month before they can be done.
+          if (!(deed.slots ? canSomehow(deed, s, ctx) : deed.can(s, NO_ARGS, ctx))) continue;
+          first('deed', `${id}.${deed.key}`);
+          home.unmet = undefined;
+        }
       }
+    }
+    function unmetIn({ id, spec }: Home) {
+      const all: NonNullable<Home['unmet']> = [];
+      for (const [key, deed] of Object.entries(spec.deeds)) {
+        if (`deed:${id}.${key}` in life.firsts) continue;
+        const last = all.at(-1);
+        if (last && last.needs === deed.needs) last.deeds.push({ key, ...ableOf(deed) });
+        else all.push({ needs: deed.needs, deeds: [{ key, ...ableOf(deed) }] });
+      }
+      return all;
     }
 
     function sound(key: string, subject: string) {

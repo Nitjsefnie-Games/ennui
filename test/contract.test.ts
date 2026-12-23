@@ -29,6 +29,18 @@ function plain(value: unknown, path = 's'): string[] {
   return Object.entries(value).flatMap(([k, v]) => plain(v, `${path}.${k}`));
 }
 
+/** Deeds that can be done although they lack what they say they need: nobody would ever be told of them. */
+function hidden(game: ReturnType<typeof createGame>, life: Life): string[] {
+  return Object.entries(life.pastimes).flatMap(([p, { s }]) => Object.entries(game.pastimes.get(p)!.deeds).flatMap(([key, { needs, slots = [], can }]) => {
+    if (!needs || needs(s)) return [];
+    const ctx = game.look(life, p);
+    return [0, 1].flatMap((habit) => {
+      const ways = slots.reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(s, habit === 1).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
+      return ways.some((args) => can(s, args, Object.create(ctx, { habit: { value: habit } }) as Ctx)) ? [`${p}.${key}`] : [];
+    });
+  }));
+}
+
 describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, spec) => {
   // One that only later lives are dealt is tested like any other.
   const game = createGame(alone(spec));
@@ -61,6 +73,10 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       const offered = new Map(game.offers(life).map(({ p, key }) => [`${p}.${key}`, { p, key }]));
       expect(game.doable(life)).toEqual([...offered.values()]);
     });
+  });
+
+  test('what lacks what it needs cannot be done in any way, by a hand or by a habit', () => {
+    fidget(6, 250, (life) => expect(hidden(game, life)).toEqual([]));
   });
 
   test('whoever asks about some deeds is told of them what is said when all are asked about', () => {
@@ -273,6 +289,18 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       for (const [slot, value] of Object.entries(deed.starts?.(signal) ?? {}))
         expect(deed.slots!.find((x) => x.name === slot)!.options(s, true).map((o) => o.value), `${signal} ${slot}`).toContain(value);
   });
+});
+
+test.each(readdirSync(new URL('./saves/', import.meta.url)))('nor can it in the life that goes on from %s', (name) => {
+  const game = createGame(pastimes, twists, rooms);
+  let { life } = read(readFileSync(new URL(`./saves/${name}`, import.meta.url), 'utf8'), game.pastimes);
+  for (let i = 0; i < 150; i++) {
+    expect(hidden(game, life)).toEqual([]);
+    life = game.step(life, { do: 'pass', to: life.now + 1 + (mix(6, i) % 29), here: true, at: life.deal[i % life.deal.length]! });
+    const offers = game.offers(life);
+    const pick = offers[mix(6, i, 1) % Math.max(1, offers.length)];
+    if (pick) life = game.step(life, { do: 'deed', ...pick });
+  }
 });
 
 /** A life that has gone on for a while in this pastime. */
