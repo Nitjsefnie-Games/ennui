@@ -40,6 +40,9 @@ const FROM: Readonly<Record<Guest, number>> = { moth: 600, thief: 960, fox: 1320
 const STAYS = 9;
 const PAUSE = 16;
 const MORE = 10;
+/** Beats that whoever turns to this page has to themselves at least, and for which nobody asks again where nobody looks. */
+const SETTLES = 5;
+const LATER = 300;
 /** So many times as long when nobody looks. */
 const SELDOM = 2;
 
@@ -93,12 +96,12 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
   }
   if (--g.next > 0) {
     // For whoever comes to look nobody takes longer than for whoever has been looking all the time.
-    if (g.next > PAUSE && ctx.looked) g.next = Math.min(g.next, Math.max(1, PAUSE + MORE - g.since));
+    if (g.next > PAUSE && ctx.looked) g.next = Math.min(g.next, Math.max(SETTLES, PAUSE + MORE - g.since));
     return undefined;
   }
   const who = s.lit && !s.looking ? whose(s, ctx) : undefined;
   if (!who) {
-    g.next = ctx.looked ? 4 : PAUSE;
+    g.next = ctx.looked || g.was !== '' ? 4 : LATER;
     return undefined;
   }
   // That somebody has come is news for whoever is there, and nothing to be counted in the morning.
