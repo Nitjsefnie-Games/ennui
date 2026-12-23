@@ -2,7 +2,7 @@ import type { Game } from '../core/game.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { titles } from '../core/vary.ts';
 
-export { sayChoice, sayDo, sayIf, sayValue, sayWhen, sayWord } from '../core/say.ts';
+export { sayChoice, sayDo, sayIf, saySeen, sayValue, sayWhen, sayWord } from '../core/say.ts';
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
