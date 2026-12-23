@@ -621,7 +621,7 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   if (what === 'lights') {
     s.open.push('edge');
     ctx.first('place', 'edge');
-    if (ctx.first('rule', 'lights')) tell(s, ctx, 'lights', 14, { who: holder.name });
+    if (ctx.first('rule', 'lights')) tell(s, ctx, 'lights', LARGE, { who: holder.name });
     return;
   }
   const f = FINDINGS.find((x) => x.craft === what);
@@ -677,6 +677,8 @@ function occasion(s: Hamlet, p: Person): TaleData {
 }
 /** Whoever has said that somebody is to go without hears what came of it before anything else, also before what was lost with them. */
 const HEAVY = 16;
+/** What somebody has worked towards for long, or will not forget: a handful in an hour (docs/PASTIMES.md). */
+const LARGE = 16;
 function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const more = heard(ctx) && occasion(s, p);
   /** Whoever was being taught just now by somebody who is the last to know something, and what. */
@@ -707,12 +709,12 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.asking = false;
   }
   if (p.trait === 'goat') tell(s, ctx, 'goatgone', 10);
-  else if (how === 'died' && p.name === s.soul && s.memory.lives > 0) tell(s, ctx, s.memory.lives === 1 ? 'soul-1' : 'soul-2', 12, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
+  else if (how === 'died' && p.name === s.soul && s.memory.lives > 0) tell(s, ctx, s.memory.lives === 1 ? 'soul-1' : 'soul-2', LARGE, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
   // Whom a hand has put somewhere is somebody the player knows. Each time it is said in other words, and in the end it is what happens to people.
   else if (how === 'died' && p.kept && p.at !== '' && !elsewhere(s, p) && s.missed < YOURS) {
     // Whether anybody has taken their place is known once whoever sees to that has been asked, and that is said the day after.
     if (++s.missed === LEFT_EMPTY) today(s).died.at(-1)!.place = p.at;
-    else tell(s, ctx, `yours-${s.missed}`, 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
+    else tell(s, ctx, `yours-${s.missed}`, s.missed === 1 ? LARGE : 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   }
   else tell(s, ctx, how, how === 'died' ? (p.name === s.soul ? 10 : 5) : how.startsWith('fasted') ? HEAVY : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }),
     temper: p.trait, ...more, ...(more && { here: 1, ...(days - lived(s, p) >= WAITED && { waited: days - lived(s, p) }), ...(s.just.died.length > 1 && { second: 1 }), ...(alive(s, 'candles') && { candle: 1 }), ...(s.grain >= s.people.length * 10 && { bread: 1 }) }) }, about);
@@ -726,7 +728,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const what = listed(all.length > NAMED ? [...all.slice(0, NAMED - 1).map((c) => CRAFT_SAY[c]), `${NUMBER[all.length - NAMED + 1]} other things`] : all.map((c) => CRAFT_SAY[c]));
   for (const c of all) s.gone[c] = (s.gone[c] ?? 0) + 1;
   // Whatever goes with them goes in one sentence, however much it is.
-  tell(s, ctx, `lost${pupil ? 'near' : ''}${all.length > 1 ? '-many' : ''}`, 12,
+  tell(s, ctx, `lost${pupil ? 'near' : ''}${all.length > 1 ? '-many' : ''}`, all.length >= NAMED ? LARGE : 12,
     { who: p.name, what, ...(all.length === 1 && { craft: all[0]!, times: s.gone[all[0]!]! }), ...(s.open.includes('hill') && { hill: 1 }), ...((how === 'strayed' || how === 'taken' || elsewhere(s, p)) && { away: 1 }), ...(pupil && { pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }) }, 'last');
   for (const craft of all) {
     s.lost.unshift(craft);
@@ -1415,7 +1417,7 @@ function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
     ctx.first('place', f.opens);
   }
   ctx.first('rule', f.craft);
-  tellErrand(s, ctx, out, again ? 'again' : `found-${f.craft}`, again ? 6 : 14, { who: who.name, what: CRAFT_SAY[f.craft], ...(again && { craft: f.craft }) });
+  tellErrand(s, ctx, out, again ? 'again' : `found-${f.craft}`, again ? 6 : f.craft === 'road' ? LARGE : 14, { who: who.name, what: CRAFT_SAY[f.craft], ...(again && { craft: f.craft }) });
 }
 
 function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
@@ -2371,13 +2373,13 @@ function grant(s: Hamlet, ctx: Ctx, p: Person) {
   m.asking = false;
   m.granted += 1;
   const what = m.from === '' || m.moves === 0 ? 'quiet' : m.snow ? 'snow' : 'moved';
-  tell(s, ctx, `remembers-${Math.min(m.granted, 3)}-${what}`, 16, {
+  tell(s, ctx, `remembers-${Math.min(m.granted, 3)}-${what}`, m.granted === 1 ? LARGE : 14, {
     who: p.name, from: m.from === '' ? 'my mother' : PLACE_SAY[m.from], to: PLACE_SAY[m.to === '' ? p.wish : m.to], moves: m.moves,
   });
   if (m.granted < 3) return;
   if (!post(s)) setPost(s, ctx);
   p.wish = 'edge';
-  tell(s, ctx, 'asks', 16, { who: p.name });
+  tell(s, ctx, 'asks', 15, { who: p.name });
 }
 
 /** The first in this order of those who fit and can be told where to stand, those a hand has put somewhere last. Nobody is sorted for it: habits ask at every call. */

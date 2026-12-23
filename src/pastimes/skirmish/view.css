@@ -258,7 +258,7 @@
 /* It goes sooner where a verdict waits under it. */
 @media (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish']:has(.verdict:not(:empty)) > .voice:not(.long) p { --said: 6s !important; } }
 /* What is said goes again also for whoever wants nothing to move. */
-@media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told var(--said, 11s) forwards !important; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p:not(.large) { animation: told var(--said, 11s) forwards !important; } }
 /* It is there at once, over the whole row, and stays for as long as it is being said. */
 @keyframes told { 0%, 95% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
 @media (min-width: 60rem) {

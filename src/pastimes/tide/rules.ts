@@ -708,8 +708,8 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
   }
   const swan = settled('swan');
   if (swan && n - swan.since === 6) {
-    ctx.first('rule', 'hatched');
-    tell(s, ctx, 'hatched', 9, {}, undefined, () => ({ ...so.others(s), ...(s.past.swan?.n.drowned && { drowned: 1 }) }));
+    // The first time it is what a hand has worked towards for a good while.
+    tell(s, ctx, 'hatched', ctx.first('rule', 'hatched') ? 16 : 9, {}, undefined, () => ({ ...so.others(s), ...(s.past.swan?.n.drowned && { drowned: 1 }) }));
   } else if (swan && n - swan.since > 10) goes(s, ctx, 'swan', 'done');
   const otter = settled('otter');
   if (otter && n - otter.since >= 2 && !s.odd.includes('raft') && afloat(s) !== '' && s.choice === '' && s.waits === '') {
@@ -860,13 +860,13 @@ function scribes(s: Tide, ctx: Ctx, i: number, dug: boolean) {
     if (!dug) return ends(s, ctx, which);
     if (s.whole) return;
     s.whole = true;
-    return ctx.tell('whole', 16);
+    return ctx.tell('whole', 14);
   }
   ORDERS[s.signs]![which](s);
   s.signs += 1;
   s.drawn = false;
   s.next = s.t + BREATH;
-  ctx.tell(`${which}-${s.signs}`, 16);
+  ctx.tell(`${which}-${s.signs}`, 14);
 }
 function ends(s: Tide, ctx: Ctx, which: 'along' | 'across') {
   s.signs = 5;

@@ -39,7 +39,7 @@ const GUESSES: readonly { what: string; say: string; then: string }[] = [
 export function vigil(host: Host, close: () => void): { el: HTMLElement; update(s: Ember, ennui: number): void; focus(): void } {
   const words = h('div', { class: 'told', role: 'status' });
   const answers = h('div', { class: 'answers' });
-  const el = h('section', { class: 'vigil', 'aria-label': 'How a candle ends', hidden: true }, words, answers);
+  const el = h('section', { class: 'vigil', 'data-still': true, 'aria-label': 'How a candle ends', hidden: true }, words, answers);
   let said = '';
   /** Somebody has sat in the dark for long enough. */
   let next = false;

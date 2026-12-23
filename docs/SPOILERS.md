@@ -179,6 +179,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   it costs ennui, one for each day that the dead one had, and half of that in winter, when nobody has to be up. Days on which somebody only put off dying until the player was back are none of those: it is said how many there were, and that there is nothing to tell about them. Whoever has heard all of it takes after the dead
   one: their temper, and with it the place they wish for, what they could come up with, how far they would get past the Edge, and whom they take to. The one who went
   home with the dead one listens at the door, and so does the one who could not stand them.
+  - Time stands still for as long as an evening lasts, or the telling of the bucket.
   - The page of an evening shows those who are there round the light, and behind it those there is something to tell of. Whoever is chosen of either is said to be
     what they are, what would be lost with it, and who will be listening, before anything is paid.
   - Nobody hears all of the same one twice, by hand or by habit, and nobody asks for it. A habit that has nobody left to tell says so.
@@ -1079,7 +1080,13 @@ changed, and it notices: see “Kept for last”.
 
 - **What somebody has worked for** keeps its place on the page: a line that comes of what a hand has done, or of something that a hand was working with in the last ten minutes, whoever had the last word in it. Three things are brought together for a wedding, and a habit hands them over: how the wedding went is theirs.
   - It stands for as long as it takes to look up and read it, about eleven seconds for a hundred letters, where an everyday line has not quite five. Two of them come one after the other. Another press of the hand cuts it short.
-  - The line after it ends in “And before that?”, for a while, and one press has it back. The Chronicle keeps the last twelve in full, also when the page is opened again.
+  - The line after it ends in “And before that?”, for a while, and one press has it back. The Chronicle keeps the last twelve in full, with what was large, also when the page is opened again.
+- **What is large** stands on the page until somebody has read it, between two thin lines, as if it were lit from above: that there is another light out there, that somebody has been as far as it goes, the first death of somebody whom a hand had put there, each death of the one who comes back, a cow for a button.
+  A pastime says so by what a tale weighs, and it comes to six to twelve times in an hour.
+  - Nobody has to close it. It goes when somebody who was there for as long as it takes to read goes on to something else, or at a touch. Whoever looks up after minutes finds it, and has that time from then on. On another page the touch leads to where it happened.
+  - Until there has been time to read it only what a hand does is answered beside it. After that other things are said as well, one at a time, and it is there again after each. The page says no more for it: 5.1 lines a minute and not 5.2 on two young saves.
+  - After it has gone it can be had back once, with “And before that?”, and the Chronicle keeps it among what is worth reading twice.
+- **What happened first is told first** in each place. What is small is left out once something later has been told, or a hand has done something there. What has been answered is not asked any more.
 - **Trouble on another page** is said while something can still be done about it. The pastime says where (`help`). The line comes before everything else but what somebody has worked for, and leads there. The name of that page has a *!* until somebody has been there, and leads to the same place. What nobody can help any more
   is not said on another page at all. It takes the place of the next thing that would have been said from elsewhere, so the page is as quiet as it was: 2.2 to 3.6 lines a minute on two old saves.
 - **Whose doing it was** is said on the spot where a habit has changed what a hand had chosen: “‘Call for something old’ called out for those who bring something old” stands with what is called out, and leads to that habit.

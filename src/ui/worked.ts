@@ -53,8 +53,8 @@ export const isSame = (a: Pick<Tale, 'at' | 'p' | 'kind'>, b: Pick<Tale, 'at' | 
 export const readingTime = (letters: number, earned: boolean, grave: boolean): number => (earned ? 5000 + letters * 60 : (grave ? 5000 : 1200) + letters * 35);
 
 /** What is said next, by how much it matters to whoever is there: 0 is first, and what is not said yet has none. */
-export function turnOf({ earned, help, here, grave, silent }: Record<'earned' | 'help' | 'here' | 'grave' | 'silent', boolean>): number {
-  return earned ? 0 : help ? 1 : here ? 2 : grave ? 3 : silent ? 4 : Infinity;
+export function turnOf({ large, earned, help, here, grave, silent }: Record<'large' | 'earned' | 'help' | 'here' | 'grave' | 'silent', boolean>): number {
+  return large ? -1 : earned ? 0 : help ? 1 : here ? 2 : grave ? 3 : silent ? 4 : Infinity;
 }
 
 /** The one thing that is said to somebody who has not looked for a while: what they had worked for before anything else, and of that what matters most. */

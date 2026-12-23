@@ -234,7 +234,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `You had only good things to say about ${d.of}. ${d.with} was behind the door, and could have added something, and has stopped greeting ${d.who} instead.`,
   ] },
   'told-thrice': { many: 'people who asked whether they would be told about', say: [(d) => `${d.who} has heard about a good many people by now, and asks whether anybody will be told about ${d.who}. You said that you would see to it. You have said so out loud, and it counts.`] },
-  'word-asked': { many: 'people who wanted to know whether they would be told about', help: (s) => (s.word.who !== 0 && !s.word.given ? '' : undefined), say: [
+  'word-asked': { many: 'people who wanted to know whether they would be told about', stays: (s) => s.word.who !== 0 && !s.word.given, help: (s) => (s.word.who !== 0 && !s.word.given ? '' : undefined), say: [
     (d) => `${d.who} has not many days left, and has been counting who will remember them. Would you tell somebody about ${d.who}, when it is over? They would like to have your word.`,
     (d) => `“When I am ${d.bare ? 'dead' : 'on the Hill'},” says ${d.who}, to the light, “will you tell one of them? All of it?” ${d.who} is waiting for an answer.`,
     (d) => `${d.who} has tidied up, and sat down where you can see them. It is about being told about, afterwards. They would like you to say it out loud.`,
@@ -832,19 +832,19 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     has('was', (d) => `${cap(d.at)} is holy now, one day in six. What was holy before may be walked on again, and has not been told.`),
   ] },
   'law-2': { many: 'commandments, in your honour', say: [(d) => `They have watched what you do with them, and concluded that ${d.at} is your favourite. It gets a day off in your honour.`] },
-  holds: { say: [
+  holds: { stays: (s) => s.waits !== '', say: [
     (d) => `${d.who} has something to show you, and is not going to do it to an empty sky.`,
     (d) => `${d.who} has thought of something. They keep looking up to see whether you are there.`,
     (d) => `${d.who} knows something that you do not, and has combed their hair.`,
     (d) => `${d.who} has asked twice whether you are looking. It is worth seeing, says ${d.who}, but it is only new once.`,
   ] },
-  outside: { say: [
+  outside: { stays: (s) => s.waits !== '', say: [
     () => 'There is something just outside the light. It seems to be waiting for you to look.',
     () => 'Something has come as far as the light goes, and stopped. It is being polite about it.',
     () => 'Something has come as far as the edge of the light, and has wiped its feet.',
     () => 'Something has arrived, and would like to be noticed. They have told it that with you this can take a while.',
   ] },
-  overdue: { say: [
+  overdue: { stays: (s) => s.holder !== 0, say: [
     (d) => `${d.who} ought to be dead by now, and has put it off. There is something they want you to see first.`,
     has('hill', (d) => `They have measured ${d.who} for the Hill, and ${d.who} has asked them to come back later. There is something that you are to see first.`),
   ] },
@@ -932,6 +932,6 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   'nod-1': { say: [(d) => `You nodded. ${d.who} has not told anybody. They would only ask what with.`] },
   'nod-2': { say: [(d) => `You nodded. ${d.who} had already nodded back.`] },
   'nod-3': { say: [(d) => `You nodded. ${d.who} says that it is all right, and that you were never any good at this part.`] },
-  asks: { say: [(d) => `“There is a post at the Edge,” says ${d.who}. “Somebody ought to see what it is a post for. I have done all this before.”`] },
+  asks: { stays: (s) => s.people.some((p) => p.name === s.soul && p.wish === 'edge'), say: [(d) => `“There is a post at the Edge,” says ${d.who}. “Somebody ought to see what it is a post for. I have done all this before.”`] },
   gone: { say: [(d) => `${d.who} walked past the post without slowing down${Number(d.nods) > 1 ? ', and looked back once, and nodded' : ''}. For a while there was a small light out there that was not yours. Then it stopped, and there were voices, and one of them named a price.`] },
 });

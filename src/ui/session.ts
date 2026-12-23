@@ -3,6 +3,7 @@ import type { Game, Witness } from '../core/game.ts';
 import { actedBy, isForetold, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
+import { LARGE } from './large.ts';
 import { Minutes } from './minutes.ts';
 import { Reasons } from './why.ts';
 import { EARNED, isSame, REMEMBERED, Worked } from './worked.ts';
@@ -67,7 +68,7 @@ export class Session {
   stayedAt: string | undefined;
   /** How often each habit had done something when the last evening ended, by its number: whoever has done something since is not told that it never does. */
   #acted: Readonly<Record<string, number>> | undefined;
-  /** What a hand is working with, and what came of that. */
+  /** What a hand is working with, and what came of that, with whatever else was large. */
   worked = new Worked();
   earned: readonly Tale[] = [];
   #lacked: Readonly<Record<string, Lacked>> = {};
@@ -181,7 +182,7 @@ export class Session {
     if (changed && input.do === 'deed') this.#arranged = arrange(this.#arranged, this.#game.pastimes, input, this.life, next);
     if (input.do === 'pass' && input.here && input.at && (this.#game.pastimes.get(input.at)?.no ?? 0) > 0) this.#stayed = { ...this.#stayed, [input.at]: (this.#stayed[input.at] ?? 0) + next.now - this.life.now };
     this.life = next;
-    const earned = told.filter((t) => t.w >= EARNED && this.#game.pastimes.get(t.p)!.no > 0 && (t.h > 0 ? last.some((x) => x.h === t.h && x.at === t.at) : input.do === 'deed' && t.p === input.p));
+    const earned = told.filter((t) => t.w >= EARNED && this.#game.pastimes.get(t.p)!.no > 0 && (t.w >= LARGE || t.h > 0 ? last.some((x) => x.h === t.h && x.at === t.at) : input.do === 'deed' && t.p === input.p));
     if (earned.length > 0) this.earned = [...this.earned, ...earned].slice(-REMEMBERED);
     if (changed && input.do === 'deed') this.#settle(input.p);
     return changed;
