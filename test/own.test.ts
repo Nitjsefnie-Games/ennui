@@ -6,7 +6,7 @@ import { sayIf, sayWhen } from '../src/core/say.ts';
 import type { HabitDraft, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
-import { follow, sayPress } from '../src/ui/own.ts';
+import { follow, sayKey, sayPress } from '../src/ui/own.ts';
 import { twists } from '../src/twists/index.ts';
 import { FAST, own, ownOf, type Button, type Own, type Which } from '../src/twists/own.ts';
 
@@ -274,4 +274,9 @@ test('the next one asks sooner once a habit has pressed the last button, and liv
 
   const first = (seed: number) => ownOf(there(house.step({ ...settled(), seed }, { do: 'pass', to: 90_000 }), 13))!.bored!.what;
   expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(first)).size).toBeGreaterThan(1);
+});
+
+test('a button with nothing written on it says what it is', () => {
+  expect(sayKey('one', { name: '' })).toBe('your button, still blank');
+  expect(sayKey('two', { name: 'Tea' })).toBe('Tea');
 });
