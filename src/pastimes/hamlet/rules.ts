@@ -2092,6 +2092,8 @@ export const hamlet: Pastime<Hamlet> = {
     // Beats stay short while days are long, so that the first touch after an absence is felt at once.
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
+    // It is one long night on which they tell about the bucket, and nobody grows older or goes hungry over it as long as somebody listens.
+    if (matters(s) && s.bucket.told > 0 && ctx.now - s.hand <= LOOKING) return DAY;
     if (ctx.now - ctx.here < HOUR && ctx.written >= s.dawn) waiting(s, ctx);
     s.dawn = ctx.now;
     const counts = ctx.counts(DAY * SLOW);
@@ -2416,7 +2418,6 @@ export const hamlet: Pastime<Hamlet> = {
         return sour > 0;
       },
     },
-    ...bucketDeeds(() => PLACE_SAY),
     see: {
       say: 'see what it is', answers: 'shows', handOnly: true, light: true,
       can: (s) => s.waits !== '',
@@ -2486,6 +2487,7 @@ export const hamlet: Pastime<Hamlet> = {
         return true;
       },
     },
+    ...bucketDeeds(() => PLACE_SAY),
   },
 
   memories: {

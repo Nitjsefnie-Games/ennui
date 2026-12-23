@@ -266,8 +266,8 @@ export const bazaarView: View = {
       if (nap.told.length > 0) return [eyes, h('p', {}, heard(nap), last ? ' Whatever they hear last they will go on about in their sleep: who comes next, or what the next one to sit down will come for.' : ''), h('div', { class: 'chips' }, ...ways, away)];
       return [eyes, h('p', {}, h('b', {}, `${nap.name} `), `has not slept for ${nap.nights} nights. They want nothing that lies here. They want to be bored, by somebody who knows how. It takes as much ennui as there have been nights, and there will be more of them, up to ${MOST_NIGHTS}. Then they sleep under the table for good, and talk in their sleep about who is on the road.`),
         h('p', { class: 'dim' }, nap.put ? 'You have said that you will see to it, and no habit spends what is put by for it.' : 'Nothing comes of saying nothing.'),
-        h('div', { class: 'chips' }, ...(ready ? ways : [h('button', { class: 'chip', disabled: true }, `You are not bored enough (${nap.nights} ennui)`), ...(nap.put ? [] : [chip('Say that you will', false, () => { host.deed('doze', { what: 'yes' }); update(host.life()); })])]),
-          ...(nap.put ? [chip('Some other night', false, () => { host.deed('doze', { what: 'later' }); update(host.life()); })] : []), away)];
+        h('div', { class: 'chips' }, ...(ready ? ways : [h('button', { class: 'chip', disabled: true }, `You are not bored enough (${nap.nights} ennui)`), ...(nap.put ? [] : [chip('Say that you will', false, () => { host.deed('doze', { who: `n${nap.id}` }); update(host.life()); })])]),
+          ...(nap.put ? [chip('Some other night', false, () => { host.deed('late', { who: `n${nap.id}` }); update(host.life()); })] : []), away)];
     }
 
     function thing(s: Bazaar, i: number): HTMLElement {

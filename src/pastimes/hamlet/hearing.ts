@@ -60,7 +60,7 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
         m.put ? 'You have said that you will hear it. No habit spends what is put by for that, and it does not run out.' : 'If you say that you will hear it, no habit spends what is put by for it. Nothing comes of saying nothing.',
       ], [
         ...(enough || m.put ? [h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => { if (enough) on(); } }, enough ? `Hear it from the beginning (${whole(s)} ennui)` : `You are not bored enough (${whole(s)} ennui)`)] : []),
-        ...(m.put ? [h('button', { onclick: () => host.deed('listen', { what: 'later' }) }, 'It will have to wait')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'yes' }) }, 'Say that you will hear it')]),
+        ...(m.put ? [h('button', { onclick: () => host.deed('defer', { what: 'bucket' }) }, 'It will have to wait')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'bucket' }) }, 'Say that you will hear it')]),
         bed('Not now'),
       ]];
     }

@@ -73,7 +73,7 @@ test('all of it takes what it was said to take, one more with every quarrel and 
 });
 
 test('no habit spends what is put by for either, and to say no costs nothing', () => {
-  const life = does(open(60), 'hamlet', 'listen', { what: 'yes' });
+  const life = does(open(60), 'hamlet', 'listen', { what: 'bucket' });
   const s = village(life);
   expect(setBy(s)).toBe(46);
   s.asks = { who: 0, of: 0, day: 0, ever: true };
@@ -86,7 +86,7 @@ test('no habit spends what is put by for either, and to say no costs nothing', (
     return watch(l, 60).ennui;
   };
   expect(told(structuredClone(life))).toBe(60);
-  const later = does(life, 'hamlet', 'listen', { what: 'later' });
+  const later = does(life, 'hamlet', 'defer', { what: 'bucket' });
   expect(later.ennui).toBe(60);
   expect(told(structuredClone(later))).toBe(40);
 });

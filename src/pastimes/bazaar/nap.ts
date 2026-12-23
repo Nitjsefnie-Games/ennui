@@ -94,16 +94,19 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
 }
 
 export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
-  doze: {
-    say: 'say {what}', handOnly: true, light: true,
-    slots: [{ name: 'what', options: (s) => { const nap = awake(s); return !nap || nap.told.length > 0 ? [] : nap.put ? [{ value: 'later', say: 'that they will have to go on lying awake' }] : [{ value: 'yes', say: 'that you will bore them' }]; } }],
-    can: (s, { what }) => { const nap = awake(s); return !!nap && nap.told.length === 0 && what === (nap.put ? 'later' : 'yes'); },
-    act(s, _, ctx) {
-      s.nap!.put = !s.nap!.put;
-      ctx.tell(s.nap!.put ? 'nap-put' : 'nap-later', 9, { who: s.nap!.name });
-      return true;
-    },
-  },
+  ...Object.fromEntries(([['doze', 'say that you will bore {who}', true], ['late', 'say that it will be some other night for {who}', false]] as const).map(([key, words, put]): [string, DeedSpec<Bazaar>] => {
+    const open = (s: Bazaar) => { const nap = awake(s); return nap && nap.told.length === 0 && nap.put !== put ? nap : undefined; };
+    return [key, {
+      say: words, handOnly: true, light: true,
+      slots: [{ name: 'who', options: (s) => { const nap = open(s); return nap ? [{ value: `n${nap.id}`, say: nap.name }] : []; } }],
+      can: (s, { who }) => who === `n${open(s)?.id}`,
+      act(s, _, ctx) {
+        s.nap!.put = put;
+        ctx.tell(put ? 'nap-put' : 'nap-later', 9, { who: s.nap!.name });
+        return true;
+      },
+    }];
+  })),
   bore: {
     say: 'bore them with {what}', handOnly: true, light: true,
     costs: (s) => (awake(s) ? `${costs(s.nap!)} ennui` : undefined),
