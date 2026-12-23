@@ -1,3 +1,5 @@
+import type { Ctx } from '../core/types.ts';
+
 /**
  * What pastimes give each other through `ctx.world`, by name. A pastime that gives something adds it here, so the next
  * one can be written against it before the two ever meet.
@@ -41,6 +43,21 @@ export interface Gifts {
   pressure: number;
   /** 0 … 1000: how many of those who live by the laws of pastime 6 get what they want without anybody being the worse for it. */
   order: number;
+  /** Whether somebody there has asked for something that takes a great deal and is not settled yet: nobody else asks for such a thing meanwhile. */
+  wondering: boolean;
+  /** How much ennui is put by there. No habit spends it on anything else. */
+  pledged: number;
+  /** The same two of pastime 7. */
+  carving: boolean;
+  chalked: number;
   /** The dead language of pastime 7 in this life: which sign is which word, and the slips the player has hung under them. */
   tongue: { signs: Readonly<Record<string, string>>; gloss: Readonly<Record<string, string>> };
 }
+
+/** What there is in each pastime that takes a great deal of ennui, for as long as it is not settled, and what is put by for it. */
+const OPEN = ['asking', 'ending', 'wakeful', 'wondering', 'carving'] as const;
+const PUT_BY = ['owed', 'kept', 'saving', 'pledged', 'chalked'] as const;
+/** Whether another pastime has something open that takes a great deal. `mine` is what this one gives itself. */
+export const busyElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof OPEN)[number]): boolean => OPEN.some((x) => x !== mine && ctx.world(x, false));
+/** How much ennui is put by in other pastimes. No habit spends it. */
+export const putByElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof PUT_BY)[number]): number => PUT_BY.reduce((n, x) => (x === mine ? n : n + ctx.world(x, 0)), 0);
