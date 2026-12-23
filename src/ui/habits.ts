@@ -10,9 +10,9 @@ import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
-import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
 import { inOrder } from './lists.ts';
-import { byHand, byOthers, sayAnother, sayHands, sayNone, type ByHand } from './elsewhere.ts';
+import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
+import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
@@ -612,6 +612,8 @@ const seeks = (h: Pick<HabitDraft, 'dos'>): boolean => h.dos.length > 1 && h.dos
 /** Nobody waits for longer than this for something to be looked for, in milliseconds of work, which on a phone is most of the time there is. */
 const PATIENCE = 6000;
 
+const COUNTED = ' What you have changed in these minutes is counted in from their beginning.';
+
 /** A habit that does what a hand could have done, for whoever finds out when. It says whom and what as a habit can. */
 function asHabit(game: Game, life: Life, { card, fits }: ByHand): HabitDraft {
   const { args } = firstDo(game, life, card, { p: '', key: '' });
@@ -661,6 +663,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const topic = h('div', { class: 'topic' });
   /** What is said while nothing has been changed. One that is written from nothing is a change as it stands. */
   let told = '';
+  /** The minutes as they are with what was changed in them, once that is known and makes a difference, and what is said of it with every answer. */
+  let [asNow, counted]: [Night | undefined, string] = [undefined, ''];
   const cardsOf = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
   /** Whether nobody has said yet what it waits for. */
   const isOpen = () => draft.when.key === '';
@@ -836,7 +840,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     night.live({
       habits, p: placeOfMatter(matter), names: ['as it was', shown ? BY_HAND : 'like this'],
       stretch: shown ? { ...stretch, hands: [...stretch.hands, { input: { do: 'deed', ...shown.card }, after: tale!.at - stretch.left.now - shown.before }] } : stretch, ...(tale && { mark: (tale.at - stretch.left.now) / (stretch.to - stretch.left.now) }),
-      says: (was, now) => (isPlain() ? told : isOpen() ? 'Nothing calls it yet.' : sayOutcome(game, life, was, now, matter)),
+      says: (was, now) => (isPlain() ? told : isOpen() ? 'Nothing calls it yet.' : sayOutcome(game, life, was, now, matter, asNow) + counted),
       then: (_, __, ___, was) => look(was),
     });
   }
@@ -859,29 +863,38 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       told = said;
     };
     const goOn = (x: HabitDraft & Partial<Habit>) => () => other?.(x, matter);
+    /** What a cure is held against, once it is known. */
+    let held: Held = { was, now: was };
     /** The other habits, once somebody wants to know. */
     const others = h('button', { onclick: () => {
       others.disabled = true;
       tell('You go through your other habits.');
       const clock = { ms: 0 };
-      slowly(byOthers(game, matter, was, life.habits, as.id, (x) => otherWords(game, life, x, 0), put, () => clock.ms > PATIENCE), alive, busy, (found, over) => {
+      slowly(byOthers(game, matter, held, life.habits, as.id, (x) => otherWords(game, life, x, 0), put, () => clock.ms > PATIENCE), alive, busy, (found, over) => {
         if (!over) return;
-        tell(sayAnother(game, matter, (x) => nameIn(game, life, x), found));
+        tell(sayAnother(game, matter, (x) => nameIn(game, life, x), found) + counted);
         const which = found.rests ?? found.worded;
-        if (which && other && !which.nature) others.replaceWith(h('button', { onclick: goOn(which) }, 'Rewrite that one'));
+        if (which && other && !which.nature) others.replaceWith(h('button', { onclick: goOn(which) }, `Rewrite “${nameIn(game, life, which)}”`));
         else others.remove();
       }, clock);
     } }, 'What about another habit?');
     /** No other word on it would have done: then a hand might have, up to some moment. */
-    const elsewhere = (without: boolean | undefined) => {
+    const elsewhere = (tried: Search) => {
+      const { now } = tried;
+      held = { was, now: now! };
       if (!matter.tale) return void further.append(others);
-      tell(`${sayNone(matter, without)}. You look for what a hand could have done.`);
+      tell(`${sayNone(game, matter, tried)} You look for what a hand could have done.`);
       const clock = { ms: 0 };
-      slowly(byHand(game, matter, was, life.habits, as.id, () => clock.ms > PATIENCE), alive, busy, (found, over) => {
+      slowly(byHand(game, matter, held, life.habits, as.id, () => clock.ms > PATIENCE), alive, busy, (found, over) => {
         if (!over) return;
-        tell(sayHands(game, matter, without, found));
-        if (found.hand && other) {
-          const made = asHabit(game, life, found.hand);
+        // One that a habit can do as well, as somebody would have it.
+        const made = found.hand && other && handless(game, life, found.hand.card.p).some((d) => d.p === found.hand!.card.p && d.key === found.hand!.card.key) ? asHabit(game, life, found.hand) : undefined;
+        const there = made && doesIt(life, made.dos[0]!);
+        tell(sayHands(game, matter, tried, found, !!made) + counted);
+        if (there) {
+          further.append(h('p', { class: 'note' }, sayThere(game, life, matter, now, there, (x) => nameIn(game, life, x))));
+          if (!there.nature && there.id !== as.id) further.append(h('button', { onclick: goOn(there) }, `Rewrite “${nameIn(game, life, there)}”`));
+        } else if (made && found.hand) {
           further.append(h('button', { onclick: goOn(made) }, `Have a habit ${sayDo(game, made.dos[0]!, life.pastimes[found.hand.card.p]?.s)}`));
         }
         hand = found.hand;
@@ -890,8 +903,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       }, clock);
     };
     slowly(search(game, matter, was, life.habits, as.id, words, put), alive, busy, (found, over) => {
-      tell(sayTried(matter, found, over));
-      if (over && found.cards.size === 0) elsewhere(found.without);
+      const seen = found.since?.how === 'gone';
+      if (found.now && found.counted) [counted, asNow] = [COUNTED, found.now];
+      tell(sayTried(game, matter, found, over) + (over && !seen ? counted : ''));
+      if (over && found.cards.size === 0 && !seen) elsewhere(found);
       // Only what is put on a card: whoever has a list open keeps it.
       for (const [at, what] of found.cards) {
         if (at < 0) oneMore.textContent = quoted(sayFound(game, matter, what, 'One more card'));

@@ -544,6 +544,11 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - Asked further, it goes through their other habits that were called in those minutes, whoever did something last before it first: one that would have stopped it by resting is named, or else one that would have with one other
     word, but not which word. In two old saves a hand would have helped in twenty of thirty such cases, and another habit in eight.
   - It says that it is looking, and when it has given up.
+  - Before any of that it looks whether the thing still happens as the habits are now. Where a change since has stopped it, that is all it says: “You have seen to that.” Where one makes a difference and it happens all the
+    same, it says that the change is counted in, and what a cure would have cost is held against the minutes as they are with it. What was written in those minutes before it happened has seen to nothing: then it says that it
+    would not have happened, had their habits been like this from the beginning.
+  - A habit that they have already is not offered to them once more. It is named, with what kept it from doing that in time where those minutes show it.
+  - Every answer that says what would have helped says what that would have cost as well, or that nothing else would have gone wrong there. It is the sentence that talks somebody out of a bad cure.
   - It is kept in memory and not in the save, and an absence ends it.
 - **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
   harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is

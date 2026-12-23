@@ -1,4 +1,4 @@
-import { again, onlyAt, type Night } from '../core/again.ts';
+import { again, onlyAt, parting, type Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import { NAGGING, type Game } from '../core/game.ts';
 import type { Done, Habit, HabitDraft, Life, Tale, WhenCard } from '../core/types.ts';
@@ -59,9 +59,10 @@ export interface Outcome {
   /** Something of which more goes wrong instead. */
   instead?: Tale | undefined;
 }
-export function outcome(was: Night, now: Night, { tale, call }: Matter): Outcome {
-  const kinds = now.wrongs.filter((t) => !(tale && alike(t, tale)) && now.wrongs.filter((u) => alike(t, u)).length > was.wrongs.filter((u) => alike(t, u)).length);
-  const instead = kinds.filter((t) => !was.wrongs.some((u) => u.at === t.at && alike(t, u))).reduce<Tale | undefined>((a, b) => (a && a.w >= b.w ? a : b), undefined);
+/** What it brings on is held against other minutes than those that `was`, where something has been changed since: that is not put down to it. */
+export function outcome(was: Night, now: Night, { tale, call }: Matter, against = was): Outcome {
+  const kinds = now.wrongs.filter((t) => !(tale && alike(t, tale)) && now.wrongs.filter((u) => alike(t, u)).length > against.wrongs.filter((u) => alike(t, u)).length);
+  const instead = kinds.filter((t) => !against.wrongs.some((u) => u.at === t.at && alike(t, u))).reduce<Tale | undefined>((a, b) => (a && a.w >= b.w ? a : b), undefined);
   if (call) {
     const [had, has] = [was.unanswered[nameOf(call)] ?? 0, now.unanswered[nameOf(call)] ?? 0];
     return { how: has === 0 ? 'gone' : has < had ? 'fewer' : 'same', by: has, instead };
@@ -77,10 +78,15 @@ export function outcome(was: Night, now: Night, { tale, call }: Matter): Outcome
 export const sayMatter = (game: Game, life: Life, { tale, call }: Matter): string =>
   tale ? `“${sayTale(tale, game.pastimes)}”` : `${sayWhen(game, call, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${call.n} times, and no habit did anything about it.`;
 
-export function sayOutcome(game: Game, life: Life, was: Night, now: Night, matter: Matter): string {
-  const { how, by, instead } = outcome(was, now, matter);
-  const said = matter.tale ? { gone: 'This time it does not happen.', same: 'It happens all the same.', later: `It happens all the same, ${sayTime(by)} later.`, sooner: `It happens all the same, and ${sayTime(by)} sooner.`, fewer: '' }[how]
-    : how === 'gone' ? 'This time it is seen to.' : how === 'fewer' ? `It is still left so ${times(by)}, and not ${matter.call!.n}.` : 'It comes up all the same, and nothing is done about it.';
+/** Every answer that says what would have helped says what it would have cost. The same comparison that found the one has looked for the other, in that place. */
+export const NO_COST = ', and nothing else goes wrong there for it';
+/** The same of what was not done. */
+export const NO_COST_THEN = ', and nothing else would have gone wrong there';
+/** `against` is as in `outcome`. */
+export function sayOutcome(game: Game, life: Life, was: Night, now: Night, matter: Matter, against = was): string {
+  const { how, by, instead } = outcome(was, now, matter, against);
+  const said = matter.tale ? { gone: `This time it does not happen${instead ? '' : NO_COST}.`, same: 'It happens all the same.', later: `It happens all the same, ${sayTime(by)} later.`, sooner: `It happens all the same, and ${sayTime(by)} sooner.`, fewer: '' }[how]
+    : how === 'gone' ? `This time it is seen to${instead ? '' : NO_COST}.` : how === 'fewer' ? `It is still left so ${times(by)}, and not ${matter.call!.n}.` : 'It comes up all the same, and nothing is done about it.';
   const [late] = now.late;
   return [said, instead && `${how === 'gone' ? 'But this does' : 'And so does this'}: “${sayTale(instead, game.pastimes)}”`,
     late && `This time your own hand could not ${sayDo(game, late.card, life.pastimes[late.card.p]?.s)}${late.because ? `: ${late.because}` : ''}.`].filter(Boolean).join(' ');
@@ -101,27 +107,47 @@ export interface Search {
   cards: Map<number, Found>;
   /** Whether it does not happen without the habit. */
   without?: boolean;
+  /** Those minutes with the habits as they are now, and what became of it in them: some may have been changed since. */
+  now?: Night;
+  since?: Outcome;
+  /** Whether what was changed since makes any difference to those minutes. */
+  counted?: boolean;
+  /** What goes wrong instead where the habit rests. */
+  withoutBrings?: Tale | undefined;
 }
 
+/** Those minutes as they were, which say whether it happened, and as they are with today's habits, which say what else goes wrong anyway. */
+export interface Held { was: Night; now: Night }
+
 /** Lives those minutes with these habits, a look at a time, and says what became of it, and which of them did anything. It gives back `so` meanwhile. */
-export function* tryOut<T>(game: Game, matter: Matter, was: Night, habits: readonly Habit[], so: T, hands: readonly Done[] = matter.stretch.hands): Generator<T, Outcome & { acts(id: number): boolean }> {
+export function* tryOut<T>(game: Game, matter: Matter, { was, now }: Held, habits: readonly Habit[], so: T, hands: readonly Done[] = matter.stretch.hands): Generator<T, Outcome & { acts(id: number): boolean }> {
   const { stretch: { left, to }, tale } = matter;
   const nights = again(game, left, habits, to, undefined, hands);
   for (;;) {
     const { done, value } = nights.next();
-    if (done) return { ...outcome(was, onlyAt(value, placeOfMatter(matter)), matter), acts: (id) => value.calls.some((c) => c.h === id && c.did.length > 0) };
+    if (done) return { ...outcome(was, onlyAt(value, placeOfMatter(matter)), matter, now), acts: (id) => value.calls.some((c) => c.h === id && c.did.length > 0) };
     // Once it has happened all the same there is nothing more to know.
     if (tale && value.wrongs.some((t) => t.at === tale.at && alike(t, tale))) return { how: 'same', by: 0, acts: () => true };
     yield so;
   }
 }
 
-/** Tries every one of these words on those minutes, a look at a time. What it gives back goes on growing until it is over. */
+/** Tries every one of these words on those minutes, a look at a time. What it gives back goes on growing until it is over. Where it does not happen any more as things are, nothing is tried. */
 export function* search(game: Game, matter: Matter, was: Night, habits: readonly Habit[], id: number, words: readonly Wording[], as: (draft: HabitDraft) => readonly Habit[]): Generator<Search, Search> {
   const all: Search = { tried: 0, of: words.length, cards: new Map() };
-  all.without = (yield* tryOut(game, matter, was, habits.filter((h) => h.id !== id), all)).how === 'gone';
+  const { left, to, hands } = matter.stretch;
+  const nights = again(game, left, habits, to, undefined, hands);
+  let next = nights.next();
+  for (; !next.done; next = nights.next()) yield all;
+  all.now = onlyAt(next.value, placeOfMatter(matter));
+  all.since = outcome(was, all.now, matter);
+  all.counted = parting(was, all.now) !== undefined;
+  if (all.since.how === 'gone') return all;
+  const held: Held = { was, now: all.now };
+  const rested = yield* tryOut(game, matter, held, habits.filter((h) => h.id !== id), all);
+  [all.without, all.withoutBrings] = [rested.how === 'gone', rested.instead];
   for (const { card, draft } of words) {
-    const { how, instead, acts } = yield* tryOut(game, matter, was, as(draft), all);
+    const { how, instead, acts } = yield* tryOut(game, matter, held, as(draft), all);
     all.tried += 1;
     // Where it does not happen without the habit, one that no longer does anything is no news.
     if (how !== 'gone' || (all.without && !acts(id))) continue;
@@ -153,16 +179,29 @@ const ofKind = ({ tale }: Matter) => (tale ? 'tale' : 'call');
 export const stops = (matter: Matter): string => STOPS[ofKind(matter)];
 export function sayFound(game: Game, matter: Matter, { stops, brings }: Found, what = 'One other word here'): string {
   const more = brings && `“${sayTale(brings, game.pastimes)}”`;
-  return `${what} would have ${STOPS[ofKind(matter)]}${stops ? `.${more ? ` Another would have as well, and brought on this: ${more}` : ''}` : `, and brought on this: ${more}`}`;
+  return `${what} would have ${STOPS[ofKind(matter)]}${stops ? `${NO_COST_THEN}.${more ? ` Another would have as well, and brought on this: ${more}` : ''}` : `, and brought on this: ${more}`}`;
 }
 
 /** What the key says that asks about it. */
 export const sayAsk = (matter: Matter): string => `what would have ${STOPS[ofKind(matter)]}?`;
 
+const cost = (game: Game, brings: Tale | undefined, none: string) => (brings ? `: “${sayTale(brings, game.pastimes)}”` : `${none}.`);
+/**
+ * What there is to say where it does not happen any more as the habits are now. Only what was written after it was done about it: what was written
+ * in those minutes before it is there from their beginning in this, and came too late in truth.
+ */
+function saySeen(game: Game, { stretch, tale }: Matter, instead: Tale | undefined): string {
+  const early = !!tale && stretch.hands.some((x) => 'cost' in x && stretch.left.now + x.after < tale.at);
+  const said = early ? 'It would not have happened, had your habits been as they are now from the beginning of these minutes'
+    : `You have seen to that. With what you have changed since, ${tale ? 'it does not happen any more' : 'it is not left so any more'}`;
+  return `${said}${instead ? (early ? ', but this would have' : ', but this does') : ''}${cost(game, instead, early ? NO_COST_THEN : NO_COST)}`;
+}
+
 /** What came of trying them all, for the habit as a whole. */
-export function sayTried(matter: Matter, { of, cards, without }: Search, over: boolean): string {
-  if (!over) return `You try ${of} other words on it.`;
+export function sayTried(game: Game, matter: Matter, { of, cards, without, withoutBrings, since }: Search, over: boolean): string {
+  if (since?.how === 'gone') return saySeen(game, matter, since.instead);
+  if (!over) return since ? `You try ${of} other words on it.` : 'You go through these minutes once more.';
   const [all, stops, happens] = [`You tried ${of} other words on it`, STOPS[ofKind(matter)], matter.tale ? 'It happens' : 'Nobody sees to it'];
   if (cards.size === 0) return `${all}. ${happens} with ${matter.tale ? 'every one' : 'any'} of them${without ? ', but for those that keep it from doing anything' : matter.tale ? ', and without this habit as well' : ''}.`;
-  return `${all}${cards.size === 1 && cards.has(-1) ? `, and none would have ${stops}. One more card would have.` : `. Where one would have ${stops}, the card says so.`}${without ? ' Without this habit it does not happen.' : ''}`;
+  return `${all}${cards.size === 1 && cards.has(-1) ? `, and none would have ${stops}. One more card would have.` : `. Where one would have ${stops}, the card says so.`}${without ? ` Without this habit it does not happen${withoutBrings ? ', but this does' : ''}${cost(game, withoutBrings, NO_COST)}` : ''}`;
 }
