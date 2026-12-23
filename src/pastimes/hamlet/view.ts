@@ -118,7 +118,9 @@ const long = (life: Life) => life.pastimes.hamlet!.folded && life.at !== 'hamlet
 function lately(s: Hamlet, folded: boolean): string {
   const { day, moved, died } = s.just;
   if (s.day - day > (folded ? 0 : 1)) return '';
-  const to = [...new Set(moved.map((m) => m.to))].map((x) => `${some(moved.filter((m) => m.to === x).map((m) => m.who))} to ${PLACE_SAY[x]}`);
+  // Whoever has been sent about more than once is where they came to last.
+  const last = [...new Map(moved.map((m) => [m.who, m.to]))];
+  const to = [...new Set(last.map(([, x]) => x))].map((x) => `${some(last.filter((m) => m[1] === x).map(([name]) => name))} to ${PLACE_SAY[x]}`);
   return [...died.slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`), to.length > 0 && `${to.join(', ')}, out of habit.`].filter(Boolean).join(' ');
 }
 

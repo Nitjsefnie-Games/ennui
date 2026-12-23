@@ -116,7 +116,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   'lays-cow': { say: [() => 'The cow has given milk. Nobody asked it to. It stands on the table, being thanked.'] },
   eaten: { many: 'things eaten by other things', bad: true, say: [
     (d) => `You put ${d.what} next to ${d.who}. Now you have ${d.who}.`,
-    (d) => `There was ${d.what} on the table, and there was ${d.who} on the table. One of these is still true.`,
+    (d) => `You had ${d.what} on the table, and you had ${d.who} on the table. One of these is still true.`,
   ] },
   smell: { many: 'fish left too long', bad: true, say: [() => 'The fish has turned. It has turned into something else, and no one will say its name.', () => 'What was a fish has the end of the table to itself.'] },
   'smell-again': { say: [() => 'There was another fish. There is no longer another fish.'] },
