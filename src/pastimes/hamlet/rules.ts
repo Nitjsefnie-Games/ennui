@@ -1510,7 +1510,13 @@ function finds(s: Hamlet, ctx: Ctx) {
 function lessonOf(s: Hamlet, teacher: Person, p: Person): Finding {
   const news = teacher.knows & ~p.knows;
   if (s.bucket.at === 'school' && p.at === 'school') return FINDINGS.filter((f) => news & f.bit).map((f) => ({ f, n: s.people.reduce((n, x) => n + Number((x.knows & f.bit) !== 0), 0) })).reduce((a, b) => (b.n < a.n ? b : a)).f;
-  return FINDINGS.find((f) => news & f.bit && f.taught === p.at) ?? FINDINGS.find((f) => news & f.bit)!;
+  let any: Finding | undefined;
+  for (const f of FINDINGS) {
+    if ((news & f.bit) === 0) continue;
+    if (f.taught === p.at) return f;
+    any ??= f;
+  }
+  return any!;
 }
 
 /** What somebody is in the middle of learning, for whoever looks at them. */
