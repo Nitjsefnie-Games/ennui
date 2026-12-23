@@ -53,15 +53,15 @@ export class Harms {
 
 const COUNT = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
-/** What it is called there: by what it waits for, which is short and is why it is good, or by its name where another one waits for the same. */
-const called = (game: Game, life: Life, all: readonly Taker[], { h: x }: Taker): string =>
-  (all.some((y) => y.h !== x && waitsLike(y.h, x)) ? nameIn(game, life, x) : sayWhen(game, x.when, life));
+/** What it is called there: by what it waits for, which is short and is why it is good, or by its name where another one in force waits for the same. */
+const called = (game: Game, life: Life, { h: x }: Taker): string =>
+  (life.habits.some((y) => y.on && y.id !== x.id && waitsLike(y, x)) ? nameIn(game, life, x) : sayWhen(game, x.when, life));
 
 /** The sentence after what is lacking: how many had a hand in it, those that are named, by their numbers, and how many more there are. */
 export function sayBrought(game: Game, life: Life, { all }: Harm): { how: string; named: { id: number; say: string }[]; more: number } {
   return {
     how: `${COUNT[all.length] ?? 'Many'} of your habits had a hand in it:`, more: Math.max(0, all.length - NAMED),
-    named: all.slice(0, NAMED).map((x) => ({ id: x.h.id, say: `“${called(game, life, all, x)}”` })),
+    named: all.slice(0, NAMED).map((x) => ({ id: x.h.id, say: `“${called(game, life, x)}”` })),
   };
 }
 

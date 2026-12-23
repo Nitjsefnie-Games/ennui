@@ -228,6 +228,8 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px; }
 /* Several of them stand under each other, and each has its own line and no more. */
 .brought button.who-did::after { inset: 0 -8px; }
+/* A long name ends in dots, and is told whole by what it opens. */
+#game .brought button.who-did { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; }
 .named-one { display: block; width: 100%; margin: 0 0 5px; text-align: left; line-height: 1.3; border-left: 4px solid var(--edge); }
 .named-one.harm { border-left: 4px dashed #e8694a; }
 .named-one small { display: block; color: var(--dim); font-style: italic; }
