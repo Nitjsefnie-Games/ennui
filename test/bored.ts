@@ -5,7 +5,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { edits, keeps, MANNERS, missing, play, wrongs, type Manner, type Run } from './players.ts';
-import { slowness } from './speed.ts';
+import { pacer } from './speed.ts';
 
 /** The boredom test: plays the game, reports where it is boring, and says so with its exit code. */
 
@@ -185,13 +185,18 @@ function main(args: string[]): number {
 
   const rules = option('--rules')?.split(',');
   if (rules?.some((id) => !twists.slice(1).some((t) => t.id === id))) return console.log(HELP), 2;
-  const game = createGame(list, rules ? twists.filter((t, i) => i === 0 || rules.includes(t.id)) : twists, rooms);
+  const plain = createGame(list, rules ? twists.filter((t, i) => i === 0 || rules.includes(t.id)) : twists, rooms);
   const bored: string[] = [];
-  const spent = () => process.cpuUsage().user / 1e6;
+  let pace = pacer();
+  /** Every step of every player goes through here, so the yardstick is laid beside all that they do. */
+  const game: Game = { ...plain, step: (...args) => (pace.lay(), plain.step(...args)) };
+  /** Seconds of processor time so far, without those of the yardstick. */
+  const spent = () => process.cpuUsage().user / 1e6 - pace.ms() / 1000;
 
   const firstLives = new Map<string, Life>();
   for (const manner of players) {
     let took = 0;
+    pace = pacer();
     console.log(`\n${manner.name.toUpperCase()}`);
     for (const [i, { seed, no }] of seeds.flatMap((seed) => lives.map((no) => ({ seed, no }))).entries()) {
       let start = no === 1 ? game.begin(seed) : firstLives.get(`${manner.name} ${seed}`) ?? play(game, manner, seed, { gap: LIMITS.late * 1.5 }).life;
@@ -243,8 +248,8 @@ function main(args: string[]): number {
       }
       took += spent() - from;
     }
-    const slow = slowness();
-    console.log(`  (${took.toFixed(1)} s${slow > 1 ? `, on a machine ${slow.toFixed(1)} times slower than usual` : ''})`);
+    const slow = pace.slowness();
+    console.log(`  (${took.toFixed(1)} s on a machine that takes ${slow.toFixed(2)} times as long as the usual one, so ${(took / slow).toFixed(1)} s)`);
     took /= slow;
     // Listing every edit is for reading, and takes what it takes.
     if (!args.includes('--edits') && took > LIMITS.time) bored.push(`${manner.name}: the boredom test itself took ${took.toFixed(0)} s.`);
