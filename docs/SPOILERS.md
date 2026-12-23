@@ -485,8 +485,8 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
 ## The Chronicle
 
 It is written as a story by an unreliable, slightly bitter narrator, from templates with real memory: it refers
-back to people, to past mistakes and to its own earlier claims. The narrator turns out to be a Habit. The player
-can find its cards, open them and edit them, and it notices.
+back to people, to past mistakes and to its own earlier claims. The narrator turns out to be a habit, with cards that can be
+changed, and it notices: see “Kept for last”.
 
 ## Forgetting
 
@@ -599,6 +599,26 @@ to less, and no other card made it more), and no habit doing anything twice runn
   - **Nothing moves under a finger:** the page follows only when nobody has touched it for five seconds, and with nobody there it gets no further. With reduced
     motion nothing leans, and all of it is told.
   - **In the next life** the buttons are there from the beginning, with what is written on them, and nothing there has been taken from a hand for them.
+- **Whoever tells it** is a habit, and is built, in `src/twists/telling.ts` and `src/ui/telling.ts`. *When something happens, if it matters at least a
+  little, say it.* It has done that far more often than any other habit, and nobody has written it.
+  - **It is found** by whoever reads the story of a night to its end, where it has put itself last, after the less memorable things: “And 4530 things that were said.
+    Nobody has ever asked by whom.” That stands there in a first life a quarter of an hour of company after the first button has asked to be let go (minutes 100 to 200 in simulated lives), and
+    in a later one from minute twelve on.
+  - **Its cards can be changed, and others put beside it,** nine at most, for nothing and without taking room in the mind. All are asked in turn, and where they disagree the last is right.
+    They wait for something to happen, for something to go wrong, or for a habit to say how it did, and ask how often it happens, also against the night before, how much it matters, where it is,
+    whose doing, what it is, whether it is new and whether anybody is there. They say it, say it first, say it in a few words, or only count it.
+  - **The same night stands over the cards,** as it was told and as it would be: what goes is struck out, and what comes is lit. From any line, said or not said, there is a way to a
+    card that tells it differently. Whoever wants one from nothing is offered what happens more than the night before, then what went wrong only once.
+  - **What it is for** is the morning of somebody with forty habits. A hundred kinds of things happen in a night, and three are told. Three that are worth having:
+    - *When something happens, if it happens only once, if it matters at least somewhat, say it first, say it in a few words.* The whole night in ten short lines.
+    - *When a habit says how it did, if it is one of the last three you wrote, say it first.* “Nothing has asked ‘Dig on the lowest part of the bank’ for anything.”
+    - *When something happens, if it happens more than the night before, say it first.* “The reeds have taken the whole shore.” “84 people who knew what you were going to say. 5 the night before.”
+  - **Nothing is lost by it.** What nobody says stands at the end of each story, by place and with what went wrong first, with the card behind it. Of a night
+    that is longer over only the number is known of most of it. A night before the last one stays as it was told then, whatever the cards say now. What nobody answered is told in any case, and what the rules of a life
+    have to say is said aloud in any case.
+  - **It notices,** a dozen times in all, each once: that it was asked, that there is another, that it is to be brief, that it has to compare, that nothing is left for it to say.
+  - **In the next life** it is told as it was told to. A card about a habit that is not there any more finds nobody.
+  - A draft for more: a habit could wait for something to be said first, which would be a *when* across all places.
 - **The still room** is built, in `src/still/`. A chair, and a door that is shut, with light under it.
   - **It is come upon** by touching nothing for three minutes with the page open, once five habits have each done something: before that next to nobody
     could come in. There is then one more name among the places, and nobody says so. It can be found in any life, and nothing waits for it.
