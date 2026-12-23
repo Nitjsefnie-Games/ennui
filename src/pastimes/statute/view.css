@@ -157,13 +157,15 @@
 .walk .guess b { color: var(--yellow); font-size: 1rem; }
 .walk .guess small { font-size: inherit; }
 .walk.asks .walk-picture { display: none; }
-.walk.asks { justify-content: center; }
+.walk.asks { justify-content: safe center; }
 @media (min-width: 60rem) { .walk { width: min(46rem, 100%); margin: 0 auto; } }
 
 @media (max-width: 59.99rem) {
   .slate.words .pic, .slate.words .one small { display: none; }
   /* With more than two to choose from, each is as low as a finger allows, and nothing is said twice. */
   .slate .acts:has(> :nth-child(3)) button { min-height: 40px; font-size: 0.86rem; }
+  /* What can have its day off stands two to a row. */
+  .slate .offs button { flex: 1 1 40%; min-height: 40px; font-size: 0.82rem; }
   .slate .panel:not(:has(.did b)):has(.acts > :nth-child(3)) :is(.quip, .dim) { display: none; }
 }
 @media (max-width: 59.99rem) and (max-height: 46rem) {
@@ -217,6 +219,10 @@
   .slate .more { min-width: 18px; min-height: 22px; padding: 0; }
   .slate .passing { min-height: 24px; }
   .slate > .goes-on, .slate.words > .goes-on { flex: 1 1 0; height: auto; min-height: 3.6rem; }
+  .slate.reads .left { flex: 0 1000 auto; min-height: 12rem; }
+  .slate.reads:not(.words) .left { min-height: 17rem; }
+  .slate.reads .left > .goes-on, .slate.many.reads .left > .goes-on { flex: 0 1 auto; min-height: 4.6rem; }
+  .slate.reads > .goes-on { flex: 1 1 var(--needs, auto); }
   /* While a word is open their names are enough, in one row, and whatever else there is to read in another. */
   .slate.words .folk[data-n] { height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2px; }
   .slate.words .folk[data-n] .one { flex: none; height: 1.5rem; padding: 0 2px; }

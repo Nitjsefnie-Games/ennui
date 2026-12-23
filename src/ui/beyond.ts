@@ -1,6 +1,7 @@
 import { h, reduced } from './dom.ts';
 
 type Box = Pick<DOMRect, 'top' | 'bottom'>;
+type Boxed = Pick<Element, 'getBoundingClientRect'>;
 
 /** So many pixels of a thing may be out of sight before it counts as cut off. */
 const HARDLY = 6;
@@ -18,12 +19,19 @@ export function cutOff({ top, bottom }: Box, boxes: readonly Box[], uncut: reado
   };
 }
 
+/** The rows of a text, for one that is cut off between two of them where there is no room for all of it. */
+export function rowsOf(text: Element): Boxed[] {
+  const all = document.createRange();
+  all.selectNodeContents(text);
+  return [...all.getClientRects()].map((x) => ({ getBoundingClientRect: () => x }));
+}
+
 /** Puts something that scrolls into a window that says how much there is above and below, and goes there. What is `uncut` is there or it is not, and never cut through at its foot. */
-export function beyond(of: HTMLElement, items: () => Iterable<Element>, uncut = items): { el: HTMLElement; look(): void } {
+export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = items): { el: HTMLElement; look(): void } {
   const go = (by: 1 | -1) => h('button', { class: by < 0 ? 'over' : 'under', 'data-at': by < 0 ? 'over' : 'under', hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
   const [up, down] = [go(-1), go(1)];
   const look = () => {
-    const boxes = (all: Iterable<Element>) => [...all].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
+    const boxes = (all: Iterable<Boxed>) => [...all].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
     const { above, below, foot } = cutOff(of.getBoundingClientRect(), boxes(items()), boxes(uncut()));
     for (const [el, n, way] of [[up, above, '▴'], [down, below, '▾']] as const) {
       el.hidden = n === 0;
