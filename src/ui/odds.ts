@@ -105,7 +105,7 @@ export type Came = Pick<ReturnType<typeof judge>, 'better' | 'p'> & { by: number
 /** Whether what came of it in one night comes of it on most of them. */
 export const holds = ({ better, p }: Pick<Came, 'better' | 'p'>, odds: Pick<Odds, 'better' | 'torn'> | undefined): boolean => !!odds && !odds.torn && odds.better === (p ? better : 0);
 /** Two numbers that somebody would take for the same. */
-const near = (a: number, b: number) => Math.abs(points(a) - points(b)) <= Math.max(2, points(a) / 4);
+export const near = (a: number, b: number) => Math.abs(points(a) - points(b)) <= Math.max(2, points(a) / 4);
 
 const did = (better: number) => (better > 0 ? 'good' : 'harm');
 /** Whether what came of a night was luck, in a line of a phone. */
