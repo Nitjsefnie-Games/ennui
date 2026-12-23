@@ -5,7 +5,7 @@ import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { waysOf, type Way } from './deal.ts';
-import { asked, burns, does, effect, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
+import { asked, blame, burns, does, effect, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
 import { backsOf, wallTonight, type Understudy } from './rules.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
 
@@ -35,6 +35,8 @@ interface Strip {
   e: Evening;
   wall: Card[];
   habits?: Card[];
+  /** The minute it is about, for as long as nobody has pressed another. */
+  mark?: number;
 }
 
 export const understudyView: View = {
@@ -156,7 +158,7 @@ export const understudyView: View = {
         const night = live(beside, x.e, x.wall, x.habits);
         const card = about(x);
         const rings = card ? asked(night, card).map((d): Ring & { saw: typeof d } => ({ at: d.at, saw: d, no: no(x, d as unknown as Record<string, number>), ...(sense && { say: short(sense, d[sense]) }) })) : [];
-        let cursor: number | undefined;
+        let cursor = x.mark;
         if (page === x.id && at > 0) {
           const near = rings.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
           const snap = near && Math.abs(near.at - at) <= (keyed ? STEP / 2 : 60) ? near : undefined;
@@ -345,26 +347,31 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
       const home = s.home!;
       const mine = home.wall;
       const { done } = home;
-      const kind = home.kinds.includes(way) ? way : home.kinds[0]!;
-      const [, sense, op] = kind.split(/[.>-]/) as [string, Sense, 'under' | undefined];
-      const card = mine.find((c) => c.id === home.cards.find((x) => x.kind === kind)!.id)!;
+      const kind = home.kinds.find((k) => k === way);
+      const [, sense, op] = (kind ?? '').split(/[.>-]/) as [string, Sense, 'under' | undefined];
+      const card = mine.find((c) => c.id === home.cards.find((x) => x.kind === kind)?.id);
+      const numbers = card ? waysOf(beside, tonight, mine, card).filter((w) => home.cards.some((x) => x.kind === kind && x.key === w.key)) : [];
       const kindSaid = (k: string) => { const [, key, o] = k.split(/[.>-]/) as [string, string, 'under' | undefined]; const c = mine.find((x) => x.id === home.cards.find((y) => y.kind === k)!.id)!;
         return `${c.dos.map((d) => say(d)).join(' and ')} ${k.includes('>') ? `when ${lower(say({ p: 'ember', key })).replace(/^when /, '')}` : o ? `only if ${SENSE[key]} is ${PEN[o]} …` : `whatever ${SENSE[key]}`}`; };
       const tryOf = done && home.cards[done.card]!;
       const their = tryOf && withWay(mine, tryOf.id, waysOf(beside, tonight, mine, mine.find((c) => c.id === tryOf.id)!).find((w) => w.key === tryOf.key)!.draft);
       wish.textContent = done ? (done.held ? 'You found it.' : 'They got one past you.') : `This is your own wall. They will try ${home.kinds.length > 1 ? 'one of these' : 'this'} on it. Which evening would show it up${home.kinds.length > 1 ? ', whichever it is' : ''}? They wait until you have kept one.`;
       const name = (e: Evening) => `${ago(s, e)}${s.saved[e.n] ? ` · saved you ${s.saved[e.n] === 1 ? 'once' : `${s.saved[e.n]} times`}` : ''}`;
-      const list: Strip[] = done ? [{ id: 'tried', name: `${done.held ? ago(s, home.from[done.kept]!) : 'Tonight'}, with their card`, e: done.held ? home.from[done.kept]! : tonight, wall: mine, habits: their! }]
+      const on = done?.held ? home.from[done.kept]! : tonight;
+      const [why] = their ? blame(live(beside, on, mine), live(beside, on, mine, their), their) : [];
+      const missed = done && !done.held && home.from[tryOf!.no.at(-1)!]!;
+      const list: Strip[] = done ? [{ id: 'tried', name: `${ago(s, on)}, with their card`, e: on, wall: mine, habits: their!, ...(why && { mark: why.at }) }, ...(missed ? [{ id: 'missed', name: `${ago(s, missed)}, with it`, e: missed, wall: mine, habits: their! }] : [])]
         : [{ id: 'tonight', name: 'Tonight', e: tonight, wall: mine }, ...home.from.map((e, i): Strip => ({ id: `${i}`, name: name(e), e, wall: mine })).reverse()];
-      const shown = done ? tryOf!.id : card.id;
-      const told = lay(s, list, (x) => (x.habits ?? x.wall).find((c) => c.id === shown), done ? READ.find((k) => tryOf!.key.slice(1).startsWith(k)) : op ? sense : undefined, (x, saw) => !!x.habits && !x.habits.find((c) => c.id === shown)!.ifs.every((c) => passes(c, saw[c.key]!)),
-(x) => !done && x.id !== 'tonight' && button(kept === Number(x.id) ? 'kept' : 'keep', () => { kept = Number(x.id); }, { class: 'cross', 'data-key': `keep${x.id}`, 'aria-pressed': String(kept === Number(x.id)), 'aria-label': `${x.name}: ${kept === Number(x.id) ? 'kept' : 'keep it'}` }));
-      now.textContent = told || (done ? '' : `${op ? `That card says no where the number is ${op === 'under' ? 'high' : 'low'}. ` : ''}An evening shows it up if it goes out once more, or stays dark half a minute longer.`);
+      const shown = done ? tryOf!.id : card?.id;
+      const says = (ifs: Card['ifs'], saw: Record<string, number>) => !ifs.every((c) => passes(c, saw[c.key]!));
+      const told = lay(s, list, (x) => (x.habits ?? x.wall).find((c) => c.id === shown), done ? READ.find((k) => tryOf!.key.slice(1).startsWith(k)) : op ? sense : undefined,
+        (x, saw) => (x.habits ? says(x.habits.find((c) => c.id === shown)!.ifs, saw) : numbers.length > 0 && numbers.every((w) => says(w.draft.ifs, saw))),
+        (x) => !done && x.id !== 'tonight' && button(kept === Number(x.id) ? 'kept' : 'keep', () => { kept = Number(x.id); }, { class: 'cross', 'data-key': `keep${x.id}`, 'aria-pressed': String(kept === Number(x.id)), 'aria-label': `${x.name}: ${kept === Number(x.id) ? 'kept' : 'keep it'}` }));
+      now.textContent = told || (done ? (why ? words(their!, why) : '') : `${!kind ? 'Press a card to see when it is asked.' : op ? 'A filled ring is a no, whatever number they write.' : 'A ring for each time it is asked.'} An evening shows it up if it goes out once more, or stays dark half a minute longer.`);
       if (done) {
         const c = `“${cardSaid(their!.find((x) => x.id === tryOf!.id)!)}”`;
-        const missed = home.from[tryOf!.no.at(-1)!]!;
         said.replaceChildren(h('p', {}, h('b', {}, done.held ? `They tried ${c}. ${ago(s, home.from[done.kept]!)} showed it up.` : `${c}. Dark for ${minutes(tryOf!.dark * STEP)}.`)),
-          ...(done.held ? [] : [h('p', {}, `${ago(s, missed)} would have shown it up. You had let it go.`)]));
+          ...(!missed ? [] : [h('p', {}, `${ago(s, missed)} would have shown it up. You had let it go.`)]));
         wall.replaceChildren();
       } else {
         said.replaceChildren();
