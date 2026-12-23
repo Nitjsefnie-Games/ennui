@@ -1,4 +1,4 @@
-import { titleOf } from '../core/habits.ts';
+import { placeOf, titleOf } from '../core/habits.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, HabitDraft } from '../core/types.ts';
 import { before, childOf, likeTheLast } from '../twists/children.ts';
@@ -102,7 +102,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
       : way ? `“${mine}” did as you had written. Its child lay awake beside it, and went through all of it its own way.`
         : `It has a child, “${theirs}”, that would do it another way. ${tried ? 'The last time you were gone it would have come to the same.' : wasThere(session, r.h) && session.night() ? 'It lay awake while you were gone, and is still at it.' : 'It is not allowed to touch anything, and gets to try the next time you are gone.'}`),
     way ? twoStrips(way.worth, ways, card) : card,
-    way && h('p', {}, both!.torn > 0 ? sayBoth(game, was!, way.night) : sayVerdict(game, was!, way.night)),
+    way && h('p', {}, both!.torn > 0 ? sayBoth(game, was!, way.night) : sayVerdict(game, was!, way.night, { own: placeOf(r.h) })),
     h('div', { class: 'row' }, ...(r.parent
       ? [h('button', { class: lit(1), disabled: !offered('home'), onclick: send('home', `“${theirs}” does it again, as you wrote it.`) }, 'Have it your way again'), leave && h('button', { onclick: leave }, 'Leave it as it is')]
       : [h('button', { class: lit(1), disabled: !offered('let'), onclick: send('let', `“${theirs}” does it from now on. “${mine}” is resting, and can be had back.`) }, 'Let it have its way'),

@@ -1,6 +1,6 @@
 import { again, changes, gain, judge, parting, type Change, type Night } from '../core/again.ts';
 import { fresh, type Game } from '../core/game.ts';
-import { inTurn, isLeave, livedWith, placeOf, written } from '../core/habits.ts';
+import { inTurn, isLeave, leaves, livedWith, placeOf, waitsLike, written } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { BUDGET, goingBy, nightsOf, points, sayChanges, sayChangesShort, sayFared, sayMorning, strips, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
@@ -60,7 +60,7 @@ export interface Book {
   /** What was made by rewriting them of those that were rewritten since, by `keyOfAnew`. */
   anew: Map<string, { worth: Worth; asked: Asked }>;
   /** The absence without all of those together that did harm one by one, where there are several. */
-  joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'changes'> };
+  joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes'> };
   todo: Habit[];
   /** Other ways that somebody has asked about. They come before `todo`. */
   wanted: Way[];
@@ -83,9 +83,12 @@ function around(session: Session, x: Habit): readonly [readonly Habit[], readonl
   const [left, night, { habits }] = [session.left?.habits ?? [], session.night(), session.life];
   const at = left.findIndex((y) => y.id === x.id && y.on);
   if (!night || at < 0 || x.made < night.to) return undefined;
+  const then = left[at]!;
+  const now = habits.map((y) => (y.id === x.id ? { ...y, on: true } : y));
+  // One that has begun to leave something be was moved by that. Any other stands where it stood when it was rewritten.
+  if (!leaves(x) || (leaves(then) && waitsLike(then, x))) return [now, habits.map((y) => (y.id === x.id ? then : y))];
   const others = habits.filter((y) => y.id !== x.id);
-  const next = left.slice(at + 1).map((y) => others.find((z) => z.id === y.id)).find(Boolean);
-  return [habits.map((y) => (y.id === x.id ? { ...y, on: true } : y)), inTurn(others, left[at]!, next)];
+  return [now, inTurn(others, then, left.slice(at + 1).map((y) => others.find((z) => z.id === y.id)).find(Boolean))];
 }
 const keyOfAnew = (x: Habit, sets: readonly (readonly Habit[])[]) => [x.id, ...sets.map(livedWith)].join();
 /** What is known by now of a habit that was rewritten since. */
@@ -169,7 +172,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     for (const x of since) {
       const sets = around(session, x);
       if (!sets || book.anew.has(keyOfAnew(x, sets))) continue;
-      const [now, was] = (yield* nightsOf(game, left!, night!.to, sets)) as [Night, Night];
+      const [now, was] = (yield* nightsOf(game, left!, night!.to, sets, book.was)) as [Night, Night];
       book.anew.set(keyOfAnew(x, sets), { worth: weigh(was, now, x), asked: ask(now, x) });
       then(book, x);
     }
@@ -193,7 +196,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
         then(book, way.h);
       } else if (x) settle(x, next.value);
       else if (harm) {
-        book.joint = { n: harm, worth: { better: judge(book.was!, next.value).better, by: gain(book.was!, next.value), changes: changes(book.was!, next.value) } };
+        book.joint = { n: harm, worth: { ...judge(book.was!, next.value), by: gain(book.was!, next.value), changes: changes(book.was!, next.value) } };
         then(book);
       }
       else {
@@ -212,10 +215,10 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
 const RATHER = ['It would rather you had not looked.', 'It had hoped this would not come up.', 'It says that it meant well.', 'It has gone rather quiet.'];
 const rather = (h: Pick<Habit, 'id'>) => RATHER[h.id % RATHER.length]!;
 /** What the last absence would have been without a habit, in a sentence or two. */
-export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, by, p, changes: what, more, was, without }: Worth): string {
+export function sayWorth(game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, { better, by, p, changes: what, more, was, without }: Worth): string {
   if (better === 0) return 'Your last absence would have gone the same without it.';
   const how = better < 0 ? 'worse' : 'better';
-  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}${goingBy(game, what, better, p)}${sayMorning(was, without, p, better)}. ${sayChanges(game, what, better)}`.trim() + `${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
+  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}${goingBy(game, what, better, p)}${sayMorning(was, without, p, better)}. ${sayChanges(game, what, better, placeOf(h))}`.trim() + `${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
     : `Without it, your last absence goes ${how} by a hair: ${wrongs(more)}.`;
   return better < 0 ? said : `${said} ${rather(h)}`;
 }
@@ -224,8 +227,8 @@ export const sayWhere = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { p }: Pick
 /** How much better or worse it is, and in what, in a few words. Where what went wrong says something else than the verdict, that is said as well. */
 export const sayHow = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { better, by, changes: what, more, p, was, without }: Worth): string => {
   if (better === 0) return 'the same';
-  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}${p ? `${sayMorning(was, without, p, better)}${sayChangesShort(game, what, better)}` : ''}`;
-  return more === 0 ? how : p && more > 0 === better > 0 ? `${how}${goingBy(game, what, better, p)}, though ${wrongs(more)}` : `${how}, ${wrongs(more)}`;
+  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}${p ? `${sayMorning(was, without, p, better)}${sayChangesShort(game, what, better, p, p)}` : ''}`;
+  return more === 0 ? how : p && more > 0 === better > 0 ? `${how}, though ${wrongs(more)}` : `${how}, ${wrongs(more)}`;
 };
 /** The same as `sayWorth`, short enough for a list. */
 export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, w: Worth): string =>

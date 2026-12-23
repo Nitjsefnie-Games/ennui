@@ -65,8 +65,10 @@ test('two habits that make up for each other are missed only when both are gone'
 });
 
 test('where habits did harm one by one and are missed together, that is said beside the count of them', () => {
-  const worth = (better: -1 | 0 | 1, by: number) => ({ joint: { n: 18, worth: { better, by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] } } });
-  expect(sayJoint(game, worth(-1, -120))).toBe('Yet with all 18 that did harm left out it goes worse by 12 (less light). They have been making up for each other.');
+  const worth = (better: -1 | 0 | 1, by: number) => ({ joint: { n: 18, worth: { better, by, ...(by !== 0 && { p: 'ember' }), changes: Math.abs(by) < 10 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] } } });
+  expect(sayJoint(game, worth(-1, -120))).toBe('Yet with all 18 that did harm left out it goes worse by 12 (less light in the Ember). They have been making up for each other.');
+  // A number is never said without what it goes by.
+  expect(sayJoint(game, worth(-1, -6))).toBe('Yet with all 18 that did harm left out it goes worse by 1, going by the light. They have been making up for each other.');
   expect(sayJoint(game, worth(0, 0))).toBe('Yet with all 18 that did harm left out it comes to the same.');
   // Where leaving them out would have been right there is nothing odd about it.
   expect(sayJoint(game, worth(1, 120))).toBe('');
