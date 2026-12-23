@@ -534,17 +534,20 @@ function showHands(thing: Thing, at = 0) {
   sheet.scrollTop = at;
 }
 
-const harm = h('p', { class: 'harm', role: 'status', hidden: true });
+const harm = h('p', { class: 'brought', role: 'status', hidden: true });
 const harms = new Harms();
+/** What was last said, as it is by now: which habits those are changes less often than what each has done. */
+let lately: Harm;
 /** What habits have brought about here together is said for as long as it is so. Under a finger nothing is put anew that has not changed. */
 function tellHarm() {
   const now = harms.now(game, session.life, shown);
+  if (now) lately = now;
   const print = now ? JSON.stringify([shown, now.say, now.all.map(({ h: x }) => x.id).sort()]) : '';
   if (harm.dataset.said === print) return;
   harm.dataset.said = print;
   harm.hidden = !now;
   harm.dataset.what = now?.what ?? '';
-  harm.replaceChildren(...(now ? sayHarm(game, session.life, now, (x) => mend(now, x.h.id), () => showHarm(now)) : []));
+  harm.replaceChildren(...(now ? sayHarm(game, session.life, now, (id) => mend(lately, id), () => showHarm(lately)) : []));
 }
 /** One of those that had a hand in it is opened where it can be rewritten, with what it did there. */
 function mend(of: Harm, id: number, back = () => sheet.close()) {

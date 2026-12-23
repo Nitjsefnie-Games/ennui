@@ -181,6 +181,7 @@
   /* The two short names leave room for the two longest captions. */
   [data-pastime='hamlet'] .many .band:is([data-at='wood'], [data-at='hill']) .site { flex-basis: 50px; }
   [data-pastime='hamlet'] .many .band > small { font-size: 0.64rem; }
+  [data-pastime='hamlet'] .many + .who.lacks { padding-inline: 4px; font-size: 0.84rem; line-height: 1.22; }
   /* So few fill half a row. */
   [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(.one:nth-child(3)) > small { position: absolute; top: 0; right: 0; padding-block: 0; line-height: 10px; }
   [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 12px; }
@@ -208,6 +209,5 @@
   [data-pastime='hamlet']:has(.late) > .voice { height: 4.2rem; min-height: 0; }
   /* As high as what is said there of several habits, so that nothing moves for that. */
   [data-pastime='hamlet'] .many + .who { min-height: 4.5rem; padding-top: 2px; }
-  [data-pastime='hamlet'] .many + .who.lacks { font-size: 0.84rem; line-height: 1.22; }
   [data-pastime='hamlet'] .lacks .sky { display: none; }
 }
