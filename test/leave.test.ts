@@ -107,6 +107,27 @@ test('two nights part where a habit was held back, and it is said by whom; where
   expect(parting(live(life, life.habits.slice(2)), live(life, life.habits.filter((h) => h.id !== 2)))).toBeUndefined();
 });
 
+test('a habit that is rewritten to leave it be is told from one that found nobody', () => {
+  const life = kept({ when: smoke, ifs: [], dos: [trim] });
+  const change = (dos: DoCard[]) => live(life, life.habits.map((h) => (h.id === 1 ? { ...fresh({ ...h, dos }, 1, life.now) } : h)));
+  const names = new Map(life.habits.map((h) => [h.id, h.name]));
+  const [did, left] = [live(life), change([LEAVE])];
+  expect(parting(did, left)).toMatchObject({ how: 'held', h: 1, by: 1 });
+  expect(sayDifference(game, life, did, left, names)).toContain('“h1” answered. Now it leaves it be.');
+  expect(sayDifference(game, life, left, did, names)).toContain('“h1” left it be. Now it answers.');
+});
+
+test('a night is shown as it will be before a habit that leaves something be until somebody is back is written', () => {
+  const evening = kept({ when: smoke, ifs: [], dos: [trim] });
+  // It is written the morning after, and the night before is lived again with it.
+  const morning = game.step(later(evening), { do: 'return' });
+  const draft = { ...morning.habits[0]!, dos: [trim, leave('back')] };
+  const shown = live(evening, withDraft(morning, draft));
+  const next = later({ ...evening, habits: game.step({ ...morning, ennui: 1000 }, { do: 'write', habit: draft }).habits });
+  expect(shown.calls.filter((c) => c.h === 1 && c.did.length > 0).length).toBe(1);
+  expect(shown.counts).toEqual(next.story.counts);
+});
+
 test('the page of habits says who held a habit back during an absence, and the Chronicle names the card behind what came of it', () => {
   vi.useFakeTimers({ now: 1e12, toFake: ['Date'] });
   const waiting: (() => void)[] = [];
@@ -191,6 +212,15 @@ test('what is left be is forgotten when it is over, or when the habit that did i
   const many = { ...bell, beat: (_: unknown, ctx: Ctx) => (ctx.signal('rings', String(ctx.now)), 10) };
   const crowded = createGame([many as unknown as Pastime]);
   expect(crowded.step(ringing('rings', [leave('back')]), { do: 'pass', to: 30 * 86_400 }).quiet.length).toBeLessThan(50);
+});
+
+test('a card that means nothing to whoever is there does not wear for it, and one that is rewritten has left nothing be', () => {
+  const watched = pass(ringing('rings', [leave('back')]), 500, true);
+  expect(watched.habits[0]!.wear[0]!.n).toBe(0);
+  const gone = pass(ringing('rings', [answer, leave('back')]), 100);
+  expect(gone.quiet.length).toBe(2);
+  const known = { ...gone, wonder: 100, firsts: { ...gone.firsts, 'deed:mind.leave': 0, 'deed:bell.answer': 0 } };
+  expect(rung.step(known, { do: 'write', habit: { ...known.habits[0]!, dos: [answer] } }).quiet).toEqual([]);
 });
 
 test('what comes once and waits is left be for the moment and no longer', () => {

@@ -1280,8 +1280,8 @@ export const hamlet: Pastime<Hamlet> = {
     // They have been at it for a while, and have kept to what was last said.
     WAITING.forEach((trait, i) => join(s, ctx, trait, 0 - GROWN - ctx.roll(3 + i * 2, 5), [], 2 + i * 3));
     s.memory.granted = 1;
-    const order = [...ctx.before].filter((h) => h.dos[0]!.p === 'hamlet' && h.dos[0]!.key === 'put' && standing(h.dos[0]!.args.to ?? '')).sort((a, b) => b.done - a.done)[0];
-    s.written = order?.dos[0]!.args.to ?? 'field';
+    const orders = ctx.before.flatMap(({ dos, done }) => dos.filter((d) => d.p === 'hamlet' && d.key === 'put' && standing(d.args.to ?? '')).slice(0, 1).map(({ args }) => ({ to: args.to!, done })));
+    s.written = orders.sort((a, b) => b.done - a.done)[0]?.to ?? 'field';
     ctx.tell('begin-again', 10, { who: p.name });
     return s;
   },

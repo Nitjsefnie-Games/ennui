@@ -1,4 +1,4 @@
-import { cardsHeld, mind, nameOf, roomFor, titleOf } from '../core/habits.ts';
+import { cardsHeld, mind, nameOf, placeOf, roomFor, titleOf } from '../core/habits.ts';
 import type { Ctx, Habit, HabitDraft, Life, Tick, Twist } from '../core/types.ts';
 import { nameVariant, variants, wouldDo } from '../core/vary.ts';
 
@@ -76,7 +76,7 @@ const parentOf = (life: Life, y: Young) => life.habits.find((h) => h.id === y.pa
 const roomBy = (life: Life, parent: Habit) => mind(life) - cardsHeld(life) + (parent.nature ? 0 : roomFor(life, parent));
 
 /** Those of one pastime with the same kind of card changed are the same question over again. */
-const kindOf = (y: Young) => `${y.dos[0]!.p} ${y.what}`;
+const kindOf = (y: Young) => `${placeOf({ when: y.dos[0]!, dos: y.dos })} ${y.what}`;
 export const likeTheLast = (life: Life, y: Young): boolean => stateOf(life)?.last === kindOf(y);
 
 /** The child of a habit that waits to be let have its way, or to be sent to bed. */

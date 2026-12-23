@@ -217,7 +217,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         meetWords(h);
         const at = life.habits.findIndex((x) => x.id === after);
         // Another list, not a longer one: habits may be answering just now.
-        life.habits = life.habits.toSpliced(at < 0 ? life.habits.length : at + 1, 0, h);
+        life.habits = at < 0 ? written(life.habits, h) : life.habits.toSpliced(at + 1, 0, h);
         return h;
       },
       forget(gone) {
@@ -330,7 +330,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     /** Whether this has been left be until somebody is back. What is over is forgotten. */
     function hushed(p: string, key: string, subject: string): Hush | undefined {
       if (life.quiet.length === 0) return undefined;
-      life.quiet = life.quiet.filter((x) => life.here <= x.at && life.habits.some((h) => h.id === x.by && h.on && h.made <= x.at));
+      life.quiet = life.quiet.filter((x) => life.here <= x.at && life.habits.some((h) => h.id === x.by && h.on));
       return life.quiet.find((x) => x.key === key && x.p === p && x.subject === subject);
     }
 
@@ -407,7 +407,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const done = act(card.p, card.key, card.args);
         if (done !== undefined) did.push(card);
         const good = done === true;
-        wearDown(h, h.ifs.length + i, good);
+        // What means nothing to whoever is there has not failed them.
+        if (done !== undefined || !isLeave(card)) wearDown(h, h.ifs.length + i, good);
         if (!good) {
           call.card = doing.card;
           witness?.stuck?.(h, doing.card, done === false, life.pastimes[card.p]?.s, ctxOf(card.p));
@@ -566,6 +567,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         } else {
           const was = life.habits[at]!;
           life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on }, was);
+          // Whoever is rewritten is somebody else, and has left nothing be.
+          life.quiet = life.quiet.filter((x) => x.by !== was.id);
           r.first('habit', 'edited');
         }
         break;

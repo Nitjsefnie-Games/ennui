@@ -815,7 +815,7 @@ function inscribe(t: Tongue, before: readonly Habit[]): Line[] {
   const signs = (words: readonly Word[]) => words.map((w) => t.signs[w]);
   const order = (when: Clause, then: Clause) => signs([...(then.w === 'me' ? [] : ['me' as const]), ...wordsOf(when, t), 'then', ...wordsOf(then, t)]);
   return [
-    ...HABITS.map(({ key, when, then }) => ({ row: order(when, then), name: before.find((h) => h.when.p === 'ember' && h.when.key === key && h.dos[0]?.p === 'ember')?.name ?? '' })),
+    ...HABITS.map(({ key, when, then }) => ({ row: order(when, then), name: before.find((h) => h.when.p === 'ember' && h.when.key === key && h.dos.some((d) => d.p === 'ember'))?.name ?? '' })),
     { row: order(clause('moon', 'come'), clause('me', 'sleep', '', { not: true })), name: '' },
     { row: order(clause('stone', 'come'), clause('me', 'sing')), name: '' },
     { row: signs(wordsOf(clause('me', 'go', '', { not: true }), t)), name: '' },
