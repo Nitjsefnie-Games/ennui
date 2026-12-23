@@ -431,7 +431,7 @@ test('the morning tells who would have done the night another way, by the night 
   const morning = (life: Life) => {
     store.ennui = write({ wall: 1e12 - 8 * 3600 * 1000, life });
     const session = new Session(game);
-    const book = weighAll(game, session, () => true, () => {}, undefined, rivals(session))!;
+    const book = weighAll(game, session, () => true, () => {}, { ways: rivals(session) })!;
     for (let f = frames.shift(); f; f = frames.shift()) f();
     return { session, book, all: rivals(session), told: telling(session, book) };
   };

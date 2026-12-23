@@ -198,7 +198,7 @@ export const gains = (a: Night, b: Night): { p: string; by: number }[] =>
   Object.keys({ ...a.fared, ...b.fared }).map((p) => ({ p, by: onAverage(b.fared[p] ?? []) - onAverage(a.fared[p] ?? []) }));
 
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
-const MOVED = 5;
+export const MOVED = 5;
 
 /** What speaks for the second of two nights, and what against it. */
 export interface Sides {

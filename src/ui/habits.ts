@@ -335,7 +335,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const of = book.habits.filter((x) => x.on).length;
     const done = book.worth.size === of;
     const by = (better: number) => all.filter(([, w]) => w.better === better).sort(([, a], [, b]) => Math.abs(b.by) - Math.abs(a.by) || Math.abs(b.more) - Math.abs(a.more));
-    const [harm, good] = [by(1), by(-1)];
+    const [harm, good] = [by(1).filter(([, w]) => w.then !== -1), by(-1)];
     joint.textContent = done ? sayJoint(game, book) : '';
     if (sky) {
       sky.tell(book);
@@ -364,7 +364,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const y of x ? [x] : now.habits) weighed(now, y);
     if (x && rows.has(x.id)) akin(x.id, now);
     if (!thing) tellGone(now);
-  }, own, rivals(session).filter((r) => !r.parent), kept?.ready, life.habits);
+  }, { own, ways: rivals(session).filter((r) => !r.parent), first: kept?.ready, since: life.habits });
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
     const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;

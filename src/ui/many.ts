@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
 import { capital, sayTime } from './words.ts';
-import { bookOf, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
+import { bookOf, sayThen, sayWhere, sayWithout, type Asked, type Book, type Worth } from './worth.ts';
 
 /** So many at most stand out for the harm they did, for having had their first night, and for the good they did. */
 const [HARM, FIRST, GOOD] = [3, 3, 2];
@@ -31,7 +31,8 @@ export function theFew(session: Session, book: Book | undefined, asks: (x: Habit
   const worn = awake.reduce<Habit | undefined>((a, b) => (worst(b) > (a ? worst(a) : 0) ? b : a), undefined);
   return [...new Set([
     ...awake.filter(asks),
-    ...those(({ w }) => w.better > 0, HARM),
+    // Of one that did good the night before nobody knows yet.
+    ...those(({ w }) => w.better > 0 && w.then !== -1, HARM),
     ...since,
     ...(evening && evening.from > 0 ? those(({ x }) => x.made >= evening.from, FIRST) : []),
     ...(worn ? [worn] : []),
@@ -43,7 +44,7 @@ export function theFew(session: Session, book: Book | undefined, asks: (x: Habit
 const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better === 0 ? 'the same' : `${w.better > 0 ? 'better' : 'worse'} by ${w.p ? points(w.by) : 'a hair'}${sayWhere(game, x, w)}${sayChangesShort(game, w.changes, w.better, w.p, w.p)}`);
 /** What there is to know of one among many. The rest is told when it is opened. */
 export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked, since = false): string =>
-  `${sayWithout(since)} ${w ? sayMuch(game, x, w) : '…'}.${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
+  `${sayWithout(since)} ${w ? `${sayMuch(game, x, w)}.${sayThen(w)}` : '….'}${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
 /** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and what it is asked then, and `there` says that it was there. */
 export const sayAnew = (game: Game, x: Habit, now: { worth: Worth; asked: Asked } | undefined, there: boolean): string =>
   (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now.worth) : '…'}.${now?.asked.did === 0 ? ' Like this it never does anything.' : ''}` : 'New. It has not seen a night yet.');
