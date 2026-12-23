@@ -85,5 +85,10 @@ export function twistsAfter(twists: readonly Twist[], seed: number, old: Life, k
   const stays = all.filter((t) => kept.some((k) => k.p === t.id));
   const met = (t: Twist) => (old.twists.includes(t.id) ? 2 : `pastime:${t.id}` in old.known ? 1 : 0);
   const others = all.filter((t) => !stays.includes(t)).sort((a, b) => met(a) - met(b) || bySeed(seed, 4)(a, b));
-  return [always, ...stays, ...others.slice(0, TWISTS)].map((t) => t.id);
+  const next = [...stays];
+  const apart = (a: Twist, b: Twist) => a.apart === b.id || b.apart === a.id;
+  for (const t of others) if (next.length < stays.length + TWISTS && !next.some((x) => apart(x, t))) next.push(t);
+  // Where there are no others, they have to get on with each other.
+  for (const t of others) if (next.length < stays.length + TWISTS && !next.includes(t)) next.push(t);
+  return [always, ...next].map((t) => t.id);
 }

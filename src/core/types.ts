@@ -21,6 +21,8 @@ export interface SignalSpec<S = unknown> {
   once?: true;
   /** The same in the words of this life, where a player has a say in them. Undefined while there is no such thing, and then no card is offered for it. */
   now?(s: S): string | undefined;
+  /** Nothing is wrong when nobody does anything about it, and the Chronicle does not bring it up. */
+  quiet?: true;
 }
 
 export interface SenseSpec<S> {
@@ -65,6 +67,8 @@ export interface DeedSpec<S> {
   answers?: string;
   /** Senses this deed is plainly about: a new habit does not take them for a superstition. */
   about?: readonly string[];
+  /** It says how a habit goes about it, and is nothing that is done: whoever made the card looks for it on the habit. */
+  aside?: true;
   /** Only a hand can do it: following a crack, looking away. */
   handOnly?: boolean;
   /** Doing it again is not tiresome, so it earns no Ennui and forms no habit. */
@@ -240,6 +244,8 @@ export interface Mind {
   wake(at: Tick): void;
   /** Does something as a hand that nobody told to, or as this habit. Undefined when it cannot be done. */
   act(card: DoCard, as?: Habit, subject?: string): boolean | undefined;
+  /** Calls a habit as if what it waits for had come, about this subject, and no rule is asked whether it may. Says whether it did anything. */
+  ask(id: number, subject?: string): boolean;
   /** Puts a habit in that nobody has paid for, in the place after another one, or last. */
   write(draft: HabitDraft, after?: number): Habit;
   forget(id: number): void;
@@ -259,14 +265,18 @@ export interface Mind {
 export interface Twist<S = unknown> extends Pastime<S> {
   /** The rule, for whoever has met it. */
   rule: string;
+  /** Another rule that is not dealt to the same life. */
+  apart?: string;
   /** Asked before a hand does something: true, and it is no longer a hand's to do. Habits do it all the same. */
   bars?(s: S, card: DoCard): boolean;
-  /** Asked when a habit is called: false, and it does not look at its cards. */
+  /** Asked when what a habit waits for has come: false, and it does not look at its cards. */
   may?(s: S, h: Readonly<Habit>, ctx: Ctx): boolean;
+  /** `may` picks one of all who wait for the same thing: it is asked before any other rule, and nobody is held back by whoever leaves something be. */
+  single?: true;
   /** Something was done, by a habit or, when there is none, by a hand. `fits` is as in `DeedSpec`. */
   did?(s: S, what: { h?: Habit; cards: readonly DoCard[]; good: boolean; fits: readonly string[] }, ctx: Ctx): void;
-  /** Something was signalled, and no habit did anything about it. */
-  unanswered?(s: S, signal: WhenCard, subject: string, ctx: Ctx): void;
+  /** Something was signalled, and no habit did anything about it. True says that it has been seen to, or will be, and is not to be brought up. */
+  unanswered?(s: S, signal: WhenCard, subject: string, ctx: Ctx): boolean | void;
   /** Something is about to be told. False keeps it from being said aloud. */
   told?(s: S, tale: Readonly<Tale>, text: () => string, ctx: Ctx): boolean;
 }
@@ -312,9 +322,9 @@ export interface Ctx {
   signal(key: string, subject?: string): void;
   /**
    * Puts something in the Chronicle. `about` names the signal whose handling led to it, so the Chronicle can point at
-   * the habit and card behind it.
+   * the habit and card behind it. A rule of a life can name the habit itself, by its number.
    */
-  tell(kind: string, weight: number, data?: TaleData, about?: string): void;
+  tell(kind: string, weight: number, data?: TaleData, about?: string | number): void;
   /** Meets something new. True the first time. */
   first(kind: FirstKind, key: string): boolean;
   /** What another pastime gives under this name, or `otherwise` while none does. Read it, never change it. */
@@ -360,6 +370,8 @@ export interface Call {
   /** It was not asked at all: this habit had left it be, and had done so until somebody is back if `back`. */
   by?: number;
   back?: true;
+  /** What it waits for had not come: a rule of this life asked it. That says nothing about how well its cards fit. */
+  asked?: true;
 }
 
 export interface Habit {

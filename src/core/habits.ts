@@ -22,7 +22,11 @@ export const leaves = (h: Pick<Habit, 'dos'>): boolean => h.dos.some(isLeave);
 /** The buttons that are the player's own belong to no pastime either: see `src/twists/own.ts`. */
 export const OWN = 'own';
 /** The pastime a habit is for: where it does something, or where it leaves something be or presses something. */
-export const placeOf = (h: Pick<Habit, 'when' | 'dos'>): string => (h.dos.find((d) => d.p !== MIND && d.p !== OWN) ?? h.when).p;
+export function placeOf({ when, dos }: Pick<Habit, 'when' | 'dos'>): string {
+  // Written out, since it is asked of every habit at every call where a rule goes by places.
+  for (const d of dos) if (d.p !== MIND && d.p !== OWN) return d.p;
+  return when.p;
+}
 
 export const waitsLike = (a: Pick<Habit, 'when'>, b: Pick<Habit, 'when'>) => a.when.p === b.when.p && a.when.key === b.when.key;
 /** The habits in the order in which they are asked, with this one directly before another, or last. */
@@ -57,11 +61,11 @@ export const cardsIn = (h: Pick<Habit, 'ifs' | 'dos'>): number => 1 + h.ifs.leng
 /** How many cards can be kept in mind at once. It grows by meeting things. */
 export const mind = (life: Life): number => 6 + Math.floor(life.wonder / 4);
 
-/** How much of that a habit takes: a word that was kept from the life before is not thought about any more. */
+/** How much of that a habit takes: a word that was kept from the life before is not thought about any more, nor is what a rule of this life has everybody ask and do. */
 export function roomFor(life: Life, h: Pick<Habit, 'when' | 'ifs' | 'dos'>): number {
   const easy = life.kept.filter((k) => k.kind === 'word');
-  if (easy.length === 0) return cardsIn(h);
-  const free = (kind: string, c: { p: string; key: string }) => easy.some((k) => k.key === `${kind}:${c.p}.${c.key}`);
+  if (easy.length === 0 && life.twists.length === 0) return cardsIn(h);
+  const free = (kind: string, c: { p: string; key: string }) => (kind !== 'signal' && life.twists.includes(c.p)) || easy.some((k) => k.key === `${kind}:${c.p}.${c.key}`);
   return cardsIn(h) - Number(free('signal', h.when)) - h.ifs.filter((c) => free('sense', c)).length - h.dos.filter((c) => free('deed', c)).length;
 }
 
@@ -241,7 +245,7 @@ export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draf
   const own = old ? { signal: [old.when], sense: old.ifs, deed: old.dos } : undefined;
   const met = (kind: 'signal' | 'sense' | 'deed', c: { p: string; key: string }) =>
     `${kind}:${c.p}.${c.key}` in life.firsts || !!own?.[kind].some((x) => x.p === c.p && x.key === c.key);
-  if (draft.dos.length === 0) return 'It has to do something.';
+  if (draft.dos.every((c) => pastimes.get(c.p)?.deeds[c.key]?.aside)) return 'It has to do something.';
   if (cardsIn(draft) > MOST_CARDS) return `A habit holds ${MOST_CARDS} cards at most.`;
   if (!met('signal', draft.when)) return 'You have not met that yet.';
   if (!draft.ifs.every((c) => met('sense', c)) || !draft.dos.every((c) => met('deed', c)))

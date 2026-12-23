@@ -95,6 +95,17 @@ something along into the next life. What a pastime has to know of them:
   then no card is offered for it. Whatever says a card uses `sayWord`, `sayWhen` and `sayIf` with the life.
 - **A night here** (`ctx.beside`) has all of this as it is at that moment. A house has none of it.
 
+## Where a rule of a life asks
+
+What rewrites a rule (`src/twists/`) can call a habit whose signal has not come: `mind.ask`. A pastime need do nothing about it, but may be
+surprised: its deeds are then tried at any moment, and with a `subject` that another signal was about. `can` has to be right about both.
+
+- **Such a call is `asked`.** It wears no card, leaves nothing be for longer than the moment, and meets whatever the deeds are `about`,
+  since a habit now has to ask itself what its signal used to say.
+- **`quiet` on a signal** keeps the Chronicle from bringing up that nobody did anything about it. `unanswered` of a rule can do the same for one time.
+- **`aside` on a deed** makes a card that says how the others are done: “nudge nobody”. It is never carried out. Whoever made it looks for it on the habit.
+- **`single`** is for a rule that picks one of all who wait for the same thing, and **`apart`** for two that are too much for one life.
+
 ## Lives beside this one
 
 A pastime with `asks: true` gets `ctx.beside`, and with it nights that never were: `live(plan)` gives one back as a `Night`,
