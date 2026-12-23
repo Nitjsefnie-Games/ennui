@@ -3,7 +3,7 @@ import { canLeave, fresh, guess, habitCost, inTurn, isLeave, livedWith, mind, mi
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
-import type { Args, Call, Ctx, DoCard, Doing, FirstKind, Habit, HabitDraft, House, Hush, Input, Keepsake, Life, Memory, Mind, Pastime, Tale, TaleData, Tick, Twist, Visit, Wear } from './types.ts';
+import type { Args, Call, Ctx, DoCard, Doing, FirstKind, Habit, HabitDraft, House, Hush, Input, Keepsake, Life, Memory, Mind, Pastime, Room, Tale, TaleData, Tick, Twist, Visit, Wear } from './types.ts';
 
 export { fresh } from './habits.ts';
 
@@ -85,8 +85,8 @@ class Moment {
 }
 
 /** The first of `twists` belongs to every life after the first. The others are dealt. */
-export function createGame(list: readonly Pastime[], twists: readonly Twist[] = []): Game {
-  const pastimes = new Map([mindful, ...list, ...twists].map((p) => [p.id, p]));
+export function createGame(list: readonly Pastime[], twists: readonly Twist[] = [], rooms: readonly Room[] = []): Game {
+  const pastimes = new Map([mindful, ...list, ...twists, ...rooms].map((p) => [p.id, p]));
   const firstDeal = list.filter((p) => !p.later).map((p) => p.id);
 
   /** `ahead` is a life that is only looked at: nobody asks what else could be done in it. */
@@ -102,7 +102,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     const heard = new Map<string, Map<string, string>>();
 
     function opened() {
-      return [...life.deal, ...life.twists].filter((id) => life.pastimes[id]).map((id) => ({
+      return [...life.deal, ...life.twists, ...rooms.map((x) => x.id)].filter((id) => life.pastimes[id]).map((id) => ({
         id, place: life.pastimes[id]!, spec: pastimes.get(id)!, ctx: ctxOf(id),
       }));
     }
@@ -228,6 +228,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const h = life.habits.find((x) => x.id === of);
         if (h) h.on = on;
       },
+      meet(card) { first('deed', `${card.p}.${card.key}`); },
       ahead(seconds, worth) {
         const twin = twinOf(withoutPast(life));
         twin.twists = twin.twists.filter((x) => x !== id);
@@ -535,6 +536,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           life.here = Math.max(life.here, input.to);
         }
         r.pass(input.to);
+        if (input.here) for (const { id, found } of rooms) if (!life.pastimes[id] && found(input.still ?? 0)) r.open(id);
         break;
       case 'deed':
         if (!r.hand({ p: input.p, key: input.key, args: input.args ?? {} })) return old;

@@ -234,6 +234,8 @@ export interface Mind {
   write(draft: HabitDraft, after?: number): Habit;
   forget(id: number): void;
   rest(id: number, on: boolean): void;
+  /** A word that belongs to no pastime comes into the language. */
+  meet(card: DoCard): void;
   /** What will be told in the seconds to come if nobody does anything, of what is worth at least so much. */
   ahead(seconds: number, worth: number): { tale: Tale; text: string; bad: boolean }[];
   /** The player goes on from the newest pastime, which stays open, and the next one opens. */
@@ -255,6 +257,15 @@ export interface Twist<S = unknown> extends Pastime<S> {
   unanswered?(s: S, signal: WhenCard, subject: string, ctx: Ctx): void;
   /** Something is about to be told. False keeps it from being said aloud. */
   told?(s: S, tale: Readonly<Tale>, text: () => string, ctx: Ctx): boolean;
+}
+
+/**
+ * A place that is no pastime and is dealt to nobody: it opens for whoever comes upon it, in any life, and nothing waits for that.
+ * From then on it hears of everything that a rule of a life hears of. Its `no` is below 0 as well.
+ */
+export interface Room<S = unknown> extends Twist<S> {
+  /** Whether somebody who is there and has touched nothing for so many seconds comes upon it. */
+  found(still: Tick): boolean;
 }
 
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';
@@ -446,8 +457,8 @@ export interface Life {
 }
 
 export type Input =
-  /** `here` says that somebody was there to see it. */
-  | { do: 'pass'; to: Tick; here?: boolean }
+  /** `here` says that somebody was there to see it, and `still` for how many seconds they have touched nothing. */
+  | { do: 'pass'; to: Tick; here?: boolean; still?: Tick }
   | { do: 'deed'; p: string; key: string; args?: Args }
   | { do: 'form'; p: string; key: string }
   | { do: 'write'; habit: Habit | HabitDraft }
