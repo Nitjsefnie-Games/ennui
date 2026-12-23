@@ -786,6 +786,17 @@ test('what a word takes, until when, and what comes of it is said before it is g
   expect(hamletView.describe(dead)).toMatch(new RegExp(`${a.name} your word.*There are 24 days left for that, not counting those when you are away`));
 });
 
+test('whoever was the last to know several things takes them along in one sentence', () => {
+  const { life, s, a } = asking();
+  for (const p of s.people) p.knows = 0;
+  a.knows = FINDINGS.filter((f) => ['candles', 'calendar', 'feasts', 'letters', 'road'].includes(f.craft)).reduce((all, f) => all | f.bit, 0);
+  const now = buried(life, a.id);
+  const told = now.lately.filter((t) => t.p === 'hamlet' && t.kind.startsWith('lost'));
+  expect(told).toHaveLength(1);
+  expect(told[0]!.d.what).toMatch(/^[^,]+, [^,]+ and three other things$/);
+  expect(village(now).lost).toHaveLength(5);
+});
+
 test('no habit spends on anybody else what is put by for a word that was given', () => {
   const { life, s, a, b } = asked();
   const can = (l: Life, habit: number, ennui: number) => {

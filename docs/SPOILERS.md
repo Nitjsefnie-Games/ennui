@@ -76,7 +76,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   nobody). Gossip hints at each, and so does whoever could come up with it when they are touched. Of all that is due, whoever
   nobody has the temper for is the next to come, so one thing left undone does not hold up the others.
 - **What is known is carried by people** and dies with them unless someone stands beside them long enough: twelve days at
-  the place, three at the School. This is the reason to automate: somebody is always the last who knows how to make
+  the place, three at the School. Whoever was the last to know several things takes them along in one sentence. This is the reason to automate: somebody is always the last who knows how to make
   candles. Whoever reads the stones on the Hill for eight days works out something that was lost, as long as nobody beside them has anything else to explain: the Hill says so, and how far whoever reads there has got.
 - **The way back up.** The Hill says how many things its stones remember, and which. In a village of fewer than nine whoever is put at the
   Edge comes back with somebody, and with a sack. Both are signalled for as long as they last (*when something is forgotten*, *when there are

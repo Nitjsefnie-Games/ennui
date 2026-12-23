@@ -519,6 +519,8 @@ function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Perso
 const STONES = 6;
 const REMEMBERED = 3;
 const remembered = (s: Hamlet) => [...s.dead.filter((d) => d.id === s.word.who), ...s.dead.filter((d) => d.told !== undefined && d.id !== s.word.who).sort((a, b) => b.told! - a.told!)].slice(0, REMEMBERED);
+/** So many of the things that go with somebody are named, the last of them standing for the rest where there are more. */
+const NAMED = 3;
 /** In how many ways one of those can be spoken of. */
 const YOURS = 6;
 function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
@@ -555,13 +557,17 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   else ctx.tell(how, how === 'died' ? (p.name === s.soul ? 10 : 5) : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
   ctx.signal('died', `p${p.id}`);
   const gone = p.knows & ~known(s);
-  if (gone !== 0) for (const craft of crafts(gone)) {
+  if (gone === 0) return;
+  const all = crafts(gone);
+  ctx.first('failure', 'lost');
+  ctx.first('sense', 'rarest');
+  const pupil = s.people.filter((x) => x.at === p.at && x.lesson > 2).sort((a, b) => b.lesson - a.lesson)[0];
+  const what = listed(all.length > NAMED ? [...all.slice(0, NAMED - 1).map((c) => CRAFT_SAY[c]), `${NUMBER[all.length - NAMED + 1]} other things`] : all.map((c) => CRAFT_SAY[c]));
+  // Whatever goes with them goes in one sentence, however much it is.
+  ctx.tell(`lost${pupil ? 'near' : ''}${all.length > 1 ? '-many' : ''}`, 12,
+    { who: p.name, what, ...(pupil && { pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }) }, 'last');
+  for (const craft of all) {
     s.lost.unshift(craft);
-    ctx.first('failure', 'lost');
-    ctx.first('sense', 'rarest');
-    const pupil = s.people.filter((x) => x.at === p.at && x.lesson > 2).sort((a, b) => b.lesson - a.lesson)[0];
-    if (pupil) ctx.tell('lostnear', 12, { who: p.name, what: CRAFT_SAY[craft], pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }, 'last');
-    else ctx.tell('lost', 12, { who: p.name, what: CRAFT_SAY[craft] }, 'last');
     ctx.signal('lost');
   }
 }
@@ -2673,6 +2679,15 @@ export const hamlet: Pastime<Hamlet> = {
     lostnear: { many: 'things nearly passed on', bad: true, say: [
       (d) => `${d.who} was the last who knew ${d.what}, and was teaching ${d.pupil}. ${d.pupil} ${d.far}.`,
       (d) => `${d.who} died in the middle of explaining ${d.what} to ${d.pupil}, who ${d.far}.`,
+    ] },
+    'lost-many': { many: 'people who took all they knew along', bad: true, say: [
+      (d) => `${d.who} was the last who knew ${d.what}. Nobody had thought to ask, not even once.`,
+      (d) => `With ${d.who} went ${d.what}. They are standing round the place where it all was.`,
+      (d) => `${d.who} knew ${d.what}, and nobody else did. It has got very quiet at supper.`,
+    ] },
+    'lostnear-many': { many: 'lives that were nearly explained in time', bad: true, say: [
+      (d) => `${d.who} was the last who knew ${d.what}, and was teaching ${d.pupil}. ${d.pupil} ${d.far}, and that was with the first of them.`,
+      (d) => `${d.who} died in the middle of explaining things to ${d.pupil}, who ${d.far}. That was the last of ${d.what}.`,
     ] },
     last: { many: 'people who were the last to know something', say: [
       (d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`,
