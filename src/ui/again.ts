@@ -9,7 +9,7 @@ import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
 import { asTold, nightAhead, notThen, oddsBetween, tonight } from './odds.ts';
-import { nameSubject, sayPurposeOnce, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
+import { countedBy, isCounted, nameSubject, sayPurposeOnce, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -301,7 +301,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const changedOne = more.length === 0 ? b.habits.find((x) => x.id === one) ?? a.habits.find((x) => x.id === one) : undefined;
       const [aim] = changedOne ? subjectsOf(game, changedOne) : [];
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayNight(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
-      const told = !sentence && aim && e ? `${sayPurposeOnce(game, session.life, aim, a, b, ['like this', between ? 'as you had it' : 'as it was'])} ${said}` : said;
+      // Whoever asks a night what a change would have done to it hears that first, and then in what.
+      const told = !sentence && aim && e ? `${said} ${sayPurposeOnce(game, session.life, aim, a, b, ['like this', between ? 'as you had it' : 'as it was'])}`.trim() : said;
       tally.replaceChildren(count(game, nights, session.life, aim));
       line.textContent = quoted(told);
       over = mine;
@@ -312,7 +313,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         if (!stretch && !sentence && e) {
           const life = tonight(game, session);
           const odds = asTold(session.life, yield* oddsBetween(game, nightAhead(session), { life, habits: shown.at(-2)!.with }, { life, habits }));
-          line.textContent = quoted(`${told} ${sayMost(odds, judge(a, b).better)}`);
+          // Over the cards it stands already what most nights say.
+          const { better } = judge(a, b);
+          line.textContent = quoted(brief ? `${told}${odds.better === better ? '' : ' That was one night.'}` : `${told} ${sayMost(odds, better)}`);
         }
         if (kept) {
           const three = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, heldAgainst(kept, habits, before), habits])) as [Night, Night, Night];
@@ -495,7 +498,7 @@ export function sayNight(game: Game, a: Night, b: Night, { brief, all, last, own
 export const UNCOUNTED = 'Whatever else went wrong';
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */
 export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly (Pick<Night, 'told' | 'wrongs'> & Counted)[], life?: Life, about?: Subject): { say: string; times: number[]; bad: boolean }[] {
-  const shows = about?.shows?.map((key) => `${about.of.p}.${key}`) ?? [];
+  const shows = about ? countedBy(about) : [];
   const kinds = [...new Set(nights.flatMap((n) => Object.keys(n.counts)))].filter((key) => !shows.includes(key)).flatMap((key) => {
     const tale = nights.findLast((n) => n.told[key])?.told[key];
     const times = nights.map((n) => n.counts[key] ?? 0);
@@ -505,7 +508,7 @@ export function tallied(game: Pick<Game, 'pastimes'>, nights: readonly (Pick<Nig
     return [{ times, by, bad: spec.bad === true, say: spec.many ? capital(spec.many) : sentence(spec.say[0]!(tale.d)) }];
   }).sort((p, q) => q.by - p.by);
   // What a habit is for stands first, also where it is the same on all of them.
-  const first = about ? [{ say: nameSubject(game, life, about), times: nights.map((n) => timesOf(about, n)), bad: shows.length > 0 && about.shows!.every((key) => game.pastimes.get(about.of.p)!.tales[key]!.bad) }] : [];
+  const first = about && isCounted(about) ? [{ say: nameSubject(game, life, about), times: nights.map((n) => Math.round(timesOf(game, about, n))), bad: !!about.shows?.every((key) => game.pastimes.get(about.of.p)!.tales[key]!.bad) }] : [];
   const bad = [...first.filter((x) => x.bad), ...kinds.filter((k) => k.bad).slice(0, 3)];
   const others = nights.map((n, i) => n.wrongs.length - bad.reduce((sum, k) => sum + k.times[i]!, 0));
   return [...bad, ...first.filter((x) => !x.bad), ...kinds.filter((k) => !k.bad).slice(0, 2), ...(bad.length > 0 && others.some((n) => n !== others[0]) ? [{ times: others, bad: true, say: UNCOUNTED }] : [])];

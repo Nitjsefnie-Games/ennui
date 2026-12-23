@@ -6,7 +6,7 @@ import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { nameSubject, type Purpose } from './purpose.ts';
+import { countedBy, helps, nameSubject, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
 import { capital } from './words.ts';
@@ -16,19 +16,17 @@ const BUDGET = 6;
 
 /** What the only habit that was changed is for, where the change makes a difference to that, in the words of what happens more often. */
 function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefined {
-  return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now } : undefined;
+  return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now, ...(x.part !== undefined && { there: true }) } : undefined;
 }
-/** What most nights make of everything that was changed in an evening, before anybody goes to bed, in a line of a phone. `n` is how many habits that was, `minded` what it does to what matters more than the number, `more` what happens more often for it, and `first` what became of what the only one is for. */
-export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Minded[] = [], more?: Often, first?: Often): string {
-  const than = ({ say, was, now }: Often) => `${say.replace(/^[^“]/, (x) => x.toLowerCase())}, ${now === 0 ? 'none' : now} and not ${was === 0 ? 'none' : was}`;
-  const loss = minded.find((x) => !x.good);
-  // What is lost by it comes before the number here as well.
-  if (first) return `Your change: ${than(first)}${loss ? `, but ${loss.often ? than(loss.often) : loss.say}` : better !== 0 ? `, and ${better > 0 ? '+' : '−'}${points(by)}` : ''}.`;
-  const lost = loss ?? (better === 0 ? minded[0] : undefined);
-  const how = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}` : '';
-  // Both of them are to fit on a phone, so that nobody reads only the half of it.
-  const number = better !== 0 ? `, ${better > 0 ? 'but +' : 'and −'}${points(by)}` : '';
-  return `Your change${n === 1 ? '' : 's'}: ${lost ? `${lost.say}${number}` : how ? how : more ? `${more.say}, ${more.now === 0 ? 'none' : more.now} and not ${more.was}` : torn ? 'it goes either way' : 'mostly the same'}.`;
+/**
+ * What most nights make of everything that was changed in an evening, before anybody goes to bed: what comes of it, short enough that no phone cuts it off. In what is behind the line. `n` is how many habits that was,
+ * `minded` what it does to what matters more than the number, and `way` whether what the only one is for goes better for it, or worse.
+ */
+export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Pick<Minded, 'good'>[] = [], way: -1 | 0 | 1 = 0): string {
+  const [lost, won] = [way < 0 || minded.some((x) => !x.good), way > 0 || minded.some((x) => x.good)];
+  const it = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}${better > 0 ? (lost ? ', at a price' : '') : won ? ', but not in all' : ''}`
+    : torn ? 'it goes either way' : `mostly the same${lost && won ? ', give and take' : lost ? ', with a loss' : won ? ', with a gain' : ''}`;
+  return `Your change${n === 1 ? '' : 's'}: ${it}.`;
 }
 /** The same in full. */
 export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often): string {
@@ -73,9 +71,9 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const purpose = habit && purposeSoFar(game, seconds, was, now, habit);
     const first = mainly(game, session.life, purpose);
     // What it is for is said once.
-    const others = minded.filter((x) => !first || !purpose!.shows?.some((key) => x.of === `${purpose!.of.p}.${key}`));
+    const others = minded.filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
     all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first);
-    line.tell(sayPromiseShort(n, odds, others, more, first));
+    line.tell(sayPromiseShort(n, odds, others, first && helps(game, purpose!)));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;

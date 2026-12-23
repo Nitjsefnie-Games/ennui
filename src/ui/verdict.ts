@@ -9,8 +9,8 @@ import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
-import { askedOn, asTold, gainsOf, isEvening, justNow, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
-import { eases, helps, sayPurpose, type Purpose } from './purpose.ts';
+import { askedOn, asTold, countOf, gainsOf, isEvening, justNow, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { countedBy, eases, helps, isCounted, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { athome } from '../twists/past.ts';
 import { lostCards, sayLost } from './why.ts';
@@ -84,16 +84,38 @@ export function* worthOf(game: Game, session: Session, habits: readonly Habit[],
   const idle = !(yield* does(eve)) && (eve.now === life.now || !(yield* does((eve = justNow(game, session)))));
   const asked = idle ? { asked: askedOn(seconds, { life: eve, habits }, id)!.asked > 0, at: life.now } : {};
   const [was, now]: [Eve, Eve] = [{ life: eve, habits: without(habits, id) }, { life: eve, habits }];
-  const purpose = (from: Eve, n?: number) => purposeSoFar(game, seconds, from, now, habits.find((x) => x.id === id)!, n);
+  const x = habits.find((y) => y.id === id)!;
+  const purpose = (from: Eve, n?: number) => purposeSoFar(game, seconds, from, now, x, n);
+  /** Where it makes no difference: how it is on nights like this one, by the count that every habit is held against. */
+  const plain = () => asItIs(game, session, habits, x);
   // One that never does anything changes nothing, unless the rules of this life count how often a habit is called.
-  if (idle && life.twists.length === 0) return { odds: NOTHING, gains: [0, 0, 0, 0], minded: [], idle, ...asked, purpose: purpose(now) };
+  if (idle && life.twists.length === 0) return { odds: NOTHING, gains: [0, 0, 0, 0], minded: [], idle, ...asked, purpose: plain() };
   if (short) {
     yield* liveOthers(game, seconds, [was], SAME);
     const gains = gainsOf(seconds, was, now, SAME);
-    if (gains.every((by) => Math.abs(by) < MOVED) && !mayMind(game, life, seconds, was, now, SAME)) return { odds: NOTHING, gains, minded: [], idle, ...asked, purpose: purpose(was, SAME) };
+    if (gains.every((by) => Math.abs(by) < MOVED) && !mayMind(game, life, seconds, was, now, SAME) && !purpose(was, SAME)?.differs) return { odds: NOTHING, gains, minded: [], idle, ...asked, purpose: plain() };
   }
   const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
   return { odds, gains: gainsOf(seconds, was, now), minded: mindedOf(game, life, seconds, was, now), purpose: purpose(was), idle, ...asked };
+}
+
+/** What a habit is for, as it is on nights like this one with all of these: whichever of them is asked, this count is the same. */
+function asItIs(game: Game, session: Session, habits: readonly Habit[], x: Pick<Habit, 'when' | 'dos'>): Purpose | undefined {
+  const eve: Eve = { life: tonight(game, session), habits };
+  return purposeSoFar(game, nightAhead(session), eve, eve, x);
+}
+/** Whether what was counted for it is of other habits than there are now: then the count with it is another one than theirs. Those nights have been lived by then. */
+function isOutdated(game: Game, session: Session, habits: readonly Habit[], x: Habit, { purpose, minded }: Worth): boolean {
+  const eve: Eve = { life: tonight(game, session), habits };
+  return (!!purpose && isCounted(purpose) && asItIs(game, session, habits, x)!.now !== purpose.now)
+    || minded.some(({ of, often }) => !!of && !!often && often.now !== countOf(game, nightAhead(session), eve, of));
+}
+/** The same habit with its counts as they are by now. Its number stays, since the evening is the same one. */
+function* recounted(game: Game, session: Session, habits: readonly Habit[], x: Habit, old: Worth): Generator<void, Worth> {
+  // Without one that does nothing it is as it is with it.
+  if (old.idle) return { ...old, purpose: asItIs(game, session, habits, x) };
+  const { purpose, minded } = yield* worthOf(game, session, habits, x.id, true);
+  return { ...old, purpose, minded };
 }
 
 /** Whether these nights go better by enough for having the one set of habits in the place of the other, on twice as many of them, and nothing is lost by it that somebody minds. */
@@ -238,9 +260,12 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
   const [evening, court] = [tonight(game, session), courtOf(game, session)];
   const old = habits.some((x) => x.on && isStale(session, court.worth.get(keyOf(x))));
   if (court.tried === allOf(habits) && !old) return tell();
+  yield* liveOthers(game, nightAhead(session), [{ life: evening, habits }]);
   for (const x of habits.filter((y) => y.on).sort((a, b) => Number(placeOf(b) === own) - Number(placeOf(a) === own))) {
-    if (!court.worth.has(keyOf(x)) || isStale(session, court.worth.get(keyOf(x)))) {
-      court.worth.set(keyOf(x), yield* worthOf(game, session, habits, x.id, true));
+    const known = court.worth.get(keyOf(x));
+    const anew = !known || isStale(session, known);
+    if (anew || isOutdated(game, session, habits, x, known)) {
+      court.worth.set(keyOf(x), anew ? yield* worthOf(game, session, habits, x.id, true) : yield* recounted(game, session, habits, x, known));
       keep(session, evening, court);
     }
     tell(x);
@@ -262,13 +287,15 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
 /** Seconds after which one that had nothing to do is asked again: somebody may have said or promised just what it waits for. */
 const ASKED = 60;
 const isStale = ({ life }: Pick<Session, 'life'>, worth: Worth | undefined): boolean => !!worth?.idle && life.now - (worth.at ?? 0) > ASKED;
-/** What a habit is worth as it is written, for whoever looks at it alone. What is known of it already stays, whatever was changed beside it since, and what is found out is kept: once it is theirs the list says the same. */
+/** What a habit is worth as it is written, for whoever looks at it alone. Its number stays, whatever was changed beside it since, and what is found out is kept: once it is theirs the list says the same. */
 export function* judgeOne(game: Game, session: Session, habits: readonly Habit[], x: Habit): Generator<void, Worth> {
   const court = courtOf(game, session);
   const known = court.worth.get(keyOf(x));
   // What was found out for the list alone may be of fewer nights than there are to be seen.
-  if (known && !isStale(session, known) && (known.idle || known.gains.length === OTHERS)) return known;
-  const worth = yield* worthOf(game, session, habits, x.id);
+  const is = known && !isStale(session, known) && (known.idle || known.gains.length === OTHERS) ? known : undefined;
+  if (is) yield* liveOthers(game, nightAhead(session), [{ life: tonight(game, session), habits }]);
+  if (is && !isOutdated(game, session, habits, x, is)) return is;
+  const worth = is ? yield* recounted(game, session, habits, x, is) : yield* worthOf(game, session, habits, x.id);
   court.worth.set(keyOf(x), worth);
   keep(session, tonight(game, session), court);
   return worth;
@@ -319,7 +346,7 @@ const allInAll = (worth: Pick<Worth, 'odds'>): string => `All in all ${sayLittle
 export const isGood = (game: Game, { odds, minded, purpose }: Pick<Worth, 'odds' | 'minded' | 'purpose'>): boolean => odds.better > 0 || minded.some((x) => x.good) || (!!purpose && eases(game, purpose) && !doesHarm({ odds }));
 /** So much of what nights are like beside what it is for. It is always said what there is without it, so that nobody has to ask which of the two is meant. */
 export function sayBeside(game: Game, x: Pick<Habit, 'when' | 'dos'>, { minded, odds, purpose }: Pick<Worth, 'minded' | 'odds' | 'purpose'>, way: 1 | -1, most = 1): string {
-  const told = purpose?.shows?.map((key) => `${purpose.of.p}.${key}`) ?? [];
+  const told = purpose ? countedBy(purpose) : [];
   const mine = minded.filter((y) => y.good === way > 0 && !(y.of && told.includes(y.of))).slice(0, most);
   const often = mine.flatMap((y) => (y.often ? [sayOften(y.often, ' without it')] : []));
   const less = [...mine.flatMap((y) => y.else ?? []), ...sayFor(game, odds.changes.map((c) => ({ ...c, by: -c.by })), -way, placeOf(x), most)];

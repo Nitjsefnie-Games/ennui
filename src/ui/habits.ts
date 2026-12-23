@@ -744,7 +744,12 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** What it is worth on nights to come stands over its cards, once anybody can know. */
   const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session) : undefined;
   /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
-  const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => { if (once && once.open) tell(); } }, h('summary', {}, `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}, once more`)) : undefined;
+  const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => {
+    if (!once?.open) return;
+    tell();
+    // It opens at the foot of the sheet, and what it says would be below it.
+    once.scrollIntoView({ block: 'center' });
+  } }, h('summary', {}, `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}, once more`)) : undefined;
   const tell = () => { const { life } = session; if (!asking && once?.open) night!.live({ habits: withDraft(life, structuredClone(draft)), before: life.habits, p: placeOf(draft) }); };
   const topic = h('div', { class: 'topic' });
   /** What is said while nothing has been changed. One that is written from nothing is a change as it stands. */
