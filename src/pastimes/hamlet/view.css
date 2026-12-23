@@ -107,7 +107,7 @@
 
 /* Where the light stops, and what is out there. */
 [data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent 40%, rgb(18 11 7 / 0.82) 68%); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - 18px), 0 0; }
-[data-pastime='hamlet'] .band[data-at='edge'] > small { color: #cdb28b; padding-right: 8px; }
+[data-pastime='hamlet'] .band[data-at='edge'] > small { color: #cdb28b; padding-right: 8px; text-shadow: 0 0 3px #120b07, 0 0 5px #120b07; }
 [data-pastime='hamlet'] .beyond::after {
   content: ''; position: absolute; right: max(31%, 9.6rem); top: 20%; width: 4px; height: 4px; border-radius: 50%; pointer-events: none;
   background: #ffe7ae; box-shadow: 0 0 9px 4px rgb(255 190 90 / 0.6); animation: there 5s ease-in-out infinite alternate;

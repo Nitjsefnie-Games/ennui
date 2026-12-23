@@ -304,6 +304,9 @@ test('what is said of the way the soil is going is what the next days do to it',
     for (let i = 0; i < days; i++) after = watch(after, 20);
     expect(Math.sign(village(after).soil - 700), `${farmers} of them, ${holy || 'nothing'} holy, ${years} years`).toBe(Math.sign(days > 1 ? six : day));
     expect(dug).toBe(farmers > 0);
+    // Under the snow it mends, whoever stands there.
+    Object.assign(s, { day: 24 + 19 });
+    expect(village(watch(life, 20)).soil).toBeGreaterThan(700);
   }
 });
 
