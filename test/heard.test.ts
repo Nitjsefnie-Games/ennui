@@ -3,19 +3,25 @@ import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Life, Tale } from '../src/core/types.ts';
+import type { Ctx, Life, Tale } from '../src/core/types.ts';
 import { FINDINGS, PLACE_SAY, TRAIT_SAY, WISH, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { NONE, tide, type Kind, type Tide } from '../src/pastimes/tide/rules.ts';
+import { W } from '../src/pastimes/tide/water.ts';
+import { newVoice, serial, tongue, type Voice } from '../src/pastimes/tongue.ts';
 import { rooms } from '../src/rooms.ts';
 import { howNow, tell } from '../src/twists/telling.ts';
 import { twists } from '../src/twists/index.ts';
 
-/** What somebody hears of pastime 2, and how often in the same words. */
+/** What somebody hears of the pastimes that remember what they have said, and how often in the same words. */
 
 const game = createGame(pastimes, twists, rooms);
 const saved = (name: string) => read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life;
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
+const shore = (life: Life) => life.pastimes.tide!.s as Tide;
+const cloth = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
 
 /** The sentence without the names in it: whoever hears it again of somebody else has heard it. */
 const sentence = (t: Tale) => `${t.kind} ${sayTale({ ...t, d: Object.fromEntries(Object.entries(t.d).map(([k, v]) => [k, typeof v === 'string' && !['ta', 'tb'].includes(k) ? `‹${k}›` : v])) }, game.pastimes)}`.replace(/\d+/g, '#');
@@ -25,12 +31,17 @@ interface Heard { company: number; at: number; tale: Tale }
 class Ear {
   company = 0;
   all: Heard[] = [];
-  watch(life: Life, seconds: number, each: (life: Life, t: Tale) => void = () => {}): Life {
+  readonly p: string;
+  readonly step: number;
+  constructor(p = 'hamlet', step = 20) {
+    [this.p, this.step] = [p, step];
+  }
+  watch(life: Life, seconds: number, each: (life: Life, t: Tale, before: Life) => void = () => {}): Life {
     for (const to = life.now + seconds; life.now < to;) {
-      const next = game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
-      this.company += 20;
-      for (const tale of next.lately.filter((t) => t.at > life.now && t.p === 'hamlet')) {
-        each(next, tale);
+      const next = game.step(life, { do: 'pass', to: life.now + this.step, here: true, at: this.p });
+      this.company += this.step;
+      for (const tale of next.lately.filter((t) => t.at > life.now && t.p === this.p)) {
+        each(next, tale, life);
         if (howNow(game.pastimes, next, tale).say) this.all.push({ company: this.company, at: tale.at, tale });
       }
       life = next;
@@ -39,13 +50,18 @@ class Ear {
   }
   night(life: Life): Life {
     life = game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 8 * 3600 }), { do: 'return' });
-    for (const { t, n, short } of tell(game.pastimes, life, life.past.at(-1)!).lines) if (t.p === 'hamlet' && !(short && n > 1)) this.all.push({ company: this.company, at: life.now, tale: t });
+    for (const { t, n, short } of tell(game.pastimes, life, life.past.at(-1)!).lines) if (t.p === this.p && !(short && n > 1)) this.all.push({ company: this.company, at: life.now, tale: t });
     return life;
   }
 }
 
-test.each(['v5-second-life', 'v9-pastime-2', 'v10-pastime-2'])('nobody hears a sentence twice within an hour of being there, nor in the morning what was said in the evening (%s)', (name) => {
-  const ear = new Ear();
+// The last is how much there is to say at least: it is not for want of it that nothing comes back.
+test.each([
+  ['hamlet', 'v5-second-life', 150], ['hamlet', 'v9-pastime-2', 150], ['hamlet', 'v10-pastime-2', 150],
+  ['tide', 'v4-finished', 120], ['tide', 'v5-second-life-finished', 90], ['tide', 'v6-three-finished', 120],
+  ['skirmish', 'v5-second-life-finished', 120], ['skirmish', 'v7-finished', 30],
+])('nobody hears a sentence twice within an hour of being there, nor in the morning what was said in the evening (%s, %s)', (p, name, least) => {
+  const ear = new Ear(p);
   let life = ear.night(ear.watch(saved(name), 4500));
   life = ear.night(ear.watch(life, 600));
   ear.watch(life, 600);
@@ -58,8 +74,7 @@ test.each(['v5-second-life', 'v9-pastime-2', 'v10-pastime-2'])('nobody hears a s
     last.set(key, x);
   }
   expect(again).toEqual([]);
-  // It is not for want of anything to say.
-  expect(ear.all.length).toBeGreaterThan(150);
+  expect(ear.all.length).toBeGreaterThan(least);
 }, 30_000);
 
 const where = (s: Hamlet, name: unknown) => s.people.find((p) => p.name === name);
@@ -190,3 +205,133 @@ test('a village from before anybody remembered what had been said goes on, and w
   const reader = village(later).people.find((p) => p.at === 'hill' && p.stone);
   expect(reader?.stone).toBe(FINDINGS.find((f) => village(later).lost.includes(f.craft))!.craft);
 });
+
+/** Those who live on the shore, as they are spoken of. */
+const ANIMALS = ['crab', 'heron', 'swan', 'eel', 'beaver', 'otter'] as const satisfies readonly Kind[];
+/** What the shore tells of itself, in which whoever is named has to be there. */
+const ABOUT = ['big', 'rain', 'spate', 'broke', 'moved', 'choked', 'full', 'back-again', 'dams', 'slide', 'burrow', 'hatched', 'eats-eel', 'startled', 'back-crab', 'back-heron', 'back-swan', 'back-beaver', 'back-otter'];
+/** As above, for the shore. */
+const ASHORE: readonly [says: RegExp, so: (s: Tide, d: Tale['d'], before: Tide) => boolean][] = [
+  [/There is a door out there|looking at your door/, (s) => s.door !== NONE],
+  [/a line on the sand/, (s, _, before) => s.drawn || before.drawn],
+  [/has nowhere to put it|has found the way shut|stopped the river altogether/, (s) => s.choked],
+  [/^The bucket is empty/, (s, _, before) => s.bucket === '' || before.bucket === ''],
+  [/counted the reeds that are left|hardly any reeds left/, (s, _, before) => Math.min(...[s, before].map((x) => x.reeds.filter((n) => n >= 3).length)) < 6],
+  [/got out of the time before last/, (s) => s.beds[1] === s.spring],
+  [/as far as it can on that side/, (s) => s.spring <= 3 || s.spring >= 8],
+  [/the first line that you ever dug/, (s) => s.first[0]! % W === s.spring],
+  [/seen from the air/, (s) => !s.folk.swan && s.met.includes('swan')],
+  [/nobody stands beside it/, (s) => !s.folk.heron],
+  [/turned round on the first/, (s) => !!s.folk.swan && s.folk.swan.at !== s.isle],
+  [/The last one is at sea/, (_, __, before) => before.past.swan?.why === 'done'],
+  [/stopped unpacking/, (s) => (s.past.swan?.n.drowned ?? 0) >= 2],
+  [/more island than there was/, (s, _, before) => s.ground[(s.folk.swan ?? s.past.swan)!.at]! > before.past.swan!.high],
+  [/not you, the last time, but a habit/, (_, __, before) => before.past.heron?.hand === false && ['dug', 'heaped'].includes(before.past.heron.why)],
+  [/the very place that it left/, (s, _, before) => (s.folk.heron ?? s.past.heron)!.at === before.past.heron?.at],
+  [/knows nothing about another one/, (s, _, before) => !!s.folk.heron && before.past.eel?.why === 'eaten'],
+  [/It has hatched after all/, (s) => (s.past.swan?.n.drowned ?? 0) > 0],
+  [/One more tide, and it would have hatched/, (s, _, before) => Math.floor(s.t / 96) - (before.folk.swan?.since ?? 0) === 5],
+];
+
+test.each(['v4-finished', 'v5-second-life-finished', 'v6-three-finished'])('whoever is named on the shore is there, and what is told for one occasion is told on that occasion (%s)', (name) => {
+  const met = new Set<RegExp>();
+  new Ear('tide', 5).watch(saved(name), 5400, (life, t, was) => {
+    const [s, before, text] = [shore(life), shore(was), sayTale(t, game.pastimes)];
+    expect(text, `${t.kind} ${JSON.stringify(t.d)}`).toMatch(/^[^@]{8,}$/);
+    expect(text, t.kind).not.toMatch(/undefined|NaN/);
+    if (ABOUT.includes(t.kind)) for (const kind of ANIMALS) if (new RegExp(`\\b[Tt]he ${kind}\\b`).test(text)) {
+      // It may have come and gone in the same moment.
+      expect(!!(s.folk[kind] ?? before.folk[kind]) || s.away[kind] !== before.away[kind], `${kind}: ${text}`).toBe(true);
+    }
+    if (t.d.hut !== undefined) expect([s.folk.folk?.name, before.folk.folk?.name], text).toContain(t.d.hut);
+    for (const [says, so] of ASHORE) if (says.test(text)) {
+      met.add(says);
+      expect(so(s, t.d, before), `tide ${Math.floor(s.t / 96)}: ${text}`).toBe(true);
+    }
+  });
+  expect(met.size).toBeGreaterThan(5);
+}, 30_000);
+
+/** The band that has just been, as it was before that. */
+const band = (s: Skirmish, before: Skirmish) => before.clans.find((c) => c.banner === s.latest);
+const like = (s: Skirmish, d: Tale['d'], trait: string) => s.people.some((p) => p.name === d.who && p.trait === trait);
+/** As above, for the candle that has to be kept. */
+const AWAY: readonly [says: RegExp, so: (s: Skirmish, d: Tale['d'], before: Skirmish) => boolean][] = [
+  [/The goat lives with them now/, (s, _, before) => before.taken.goat === s.latest],
+  [/brought word about your soup/, (s, _, before) => before.taken.soup === s.latest],
+  [/It was a left one/, (s, _, before) => before.taken.shoes === s.latest],
+  [/where the door used to be/, (_, __, before) => !!before.taken.door],
+  [/went home with nothing, the last time|had got nowhere on foot/, (s, _, before) => band(s, before)?.last === 'home'],
+  [/The last time the ones with/, (s, _, before) => band(s, before)?.last === 'in'],
+  [/They knew where it was/, (s) => s.clans.find((c) => c.banner === s.latest)!.wins >= 2],
+  [/left shoes have gone with the same ones/, (s, _, before) => before.took.shoes === s.latest],
+  [/same ones as last time have come for the soup/, (s, _, before) => before.took.soup === s.latest],
+  [/same ones as last time have taken the goat/, (s, _, before) => before.took.goat === s.latest],
+  [/has been pushed into the candle again/, (_, d, before) => before.sat === d.who],
+  [/the time before, who has moved up/, (_, d, before) => before.sat !== '' && before.sat !== d.who],
+  [/has apologised to it/, (s, d) => like(s, d, 'gentle')],
+  [/says that it was one step/, (s, d) => like(s, d, 'counts')],
+  [/has one shoe left to throw/, (s, d) => !!s.taken.shoes && s.people.some((p) => p.name === d.thrower)],
+  [/people for one candle/, (s) => s.line.filter((p) => p.on).length >= 4],
+];
+
+test.each(['v4-pastime-5', 'v5-second-life-finished', 'v7-finished'])('what is told of a visit is so of that visit (%s)', (name) => {
+  let met = 0;
+  new Ear('skirmish', 1).watch(saved(name), 2400, (life, t, was) => {
+    const [s, before, text] = [cloth(life), cloth(was), sayTale(t, game.pastimes)];
+    expect(text, `${t.kind} ${JSON.stringify(t.d)}`).toMatch(/^[^@]{8,}$/);
+    expect(text, t.kind).not.toMatch(/undefined|NaN/);
+    for (const [says, so] of AWAY) if (says.test(text)) {
+      met += 1;
+      expect(so(s, t.d, before), `raid ${s.raids}: ${text}`).toBe(true);
+    }
+  });
+  expect(met).toBeGreaterThan(3);
+}, 30_000);
+
+test('a story in instalments is told in its order, each part once, and only to somebody who is there', () => {
+  const s = { voice: newVoice() as Voice, day: 0 };
+  const { told, tell } = tongue<typeof s>({ of: (x) => x.voice, day: (x) => x.day, answers: () => false });
+  const { hen } = told({ hen: { many: 'hens', say: [() => 'A hen.', ...serial(() => 'One.', () => 'Two.', () => 'Three.')] } });
+  const said: string[] = [];
+  const at = (now: number, here: boolean) => tell(s, { now, here: here ? now : -9999, again: 0, habit: 0, tell: (_: string, __: number, d: Tale['d'], ___: unknown, how: { way: number; quiet?: true }) => {
+    if (!how.quiet) said.push(hen!.say[how.way]!(d));
+  } } as unknown as Ctx, 'hen', 5);
+  at(0, false);
+  for (let i = 1; i <= 3; i++) {
+    s.voice.company += 1000;
+    at(i, true);
+  }
+  s.voice.company += 5000;
+  at(9, true);
+  expect(said).toEqual(['A hen.', 'One.', 'Two.', 'Three.', 'A hen.']);
+});
+
+test('whoever was driven off by a hand has not forgotten that when it comes back, and one that a habit drove off knows better', () => {
+  const words = (d: Tale['d']) => tide.tales['back-heron']!.say.map((x) => x({ ...d, nth: 2 })).filter((_, i) => (tide.tales['back-heron']!.say[i] as { fits?(d: Tale['d'], b: object): boolean }).fits?.({ ...d }, { nth: 2, since: 9, here: true })).join(' ');
+  expect(words({ why: 'dug', hand: 1 })).toMatch(/your hands/);
+  expect(words({ why: 'dug' })).toMatch(/a habit of yours/);
+  const life = saved('v6-three-finished');
+  const s = shore(life);
+  s.folk.heron = { at: 6 * W + 5, since: 0, sour: 0, name: 'Somebody', id: 0 };
+  s.bucket = '';
+  const next = game.step(life, { do: 'deed', p: 'tide', key: 'dig', args: { at: `c${6 * W + 6}` } });
+  expect(shore(next).folk.heron).toBeUndefined();
+  expect(shore(next).past.heron).toMatchObject({ why: 'dug', hand: true, at: 6 * W + 5 });
+  expect(next.lately.findLast((t) => t.kind === 'startled')!.quiet).toBeUndefined();
+});
+
+test.each([['tide', 'v4-finished', 2], ['skirmish', 'v5-second-life-finished', 2]] as const)('a save from before pastime %s remembered what it had said goes on, and what was told in it is as true as it was (%s)', (id, name, v) => {
+  const text = readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8');
+  const old = JSON.parse(text).life;
+  expect(old.pastimes[id].v).toBeLessThanOrEqual(v);
+  expect(old.pastimes[id].s).not.toHaveProperty('voice');
+  const { life } = read(text, game.pastimes);
+  expect(life.pastimes[id]!.s).toMatchObject({ voice: { company: 0, told: {} } });
+  for (const { kind, d, ...t } of [...life.lately, ...life.past.flatMap((x) => x.best)] as Tale[]) if (t.p === id) expect(sayTale({ kind, d, ...t }, game.pastimes)).not.toMatch(/undefined|^$/);
+  // Whatever it was told in then, it is told now in words that are always true.
+  for (const spec of [tide, skirmish]) for (const [kind, { say }] of Object.entries(spec.tales)) for (const x of say) expect(x({}), kind).toBeTruthy();
+  const ear = new Ear(id);
+  ear.watch(life, 1200);
+  expect(ear.all.length).toBeGreaterThan(5);
+}, 30_000);

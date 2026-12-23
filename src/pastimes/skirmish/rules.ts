@@ -3,7 +3,10 @@ import {
   CHECKS, DEEP, fight, MIDDLE, OURS, WIDE,
   type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
 } from './fight.ts';
+import { attend, newVoice, type Voice } from '../tongue.ts';
+import { counted, taking, visit } from './occasion.ts';
 import { tales } from './tales.ts';
+import { ASKED, tell, told } from './tongue.ts';
 import { comes, due, endings, flipped, turned, went, type Twin } from './twin.ts';
 import { ACT_SAY, BANNER_SAY, BANNERS, BENT_SAY, CHECK_SAY, CHECK_SHORT, NAMES, SIDES, THEY_ASK, THING_SAY, THINGS, type Banner, type Thing } from './words.ts';
 
@@ -98,6 +101,10 @@ export interface Clan {
   easy: Foe[];
   /** The night a habit last called when they came, as its card says it. */
   card: string;
+  /** How often they have put the candle out, and how often they went home without, since anybody has counted, and which of the two it was the last time. */
+  out: number;
+  home: number;
+  last: 'in' | 'home' | '';
   /** Their last visit, to be gone through again. */
   past: Past | null;
 }
@@ -177,6 +184,11 @@ export interface Skirmish {
   relit: boolean;
   /** Those who come in a later life and stand as ours do. */
   twin: Twin | null;
+  voice: Voice;
+  /** Who took each thing the last time, who was the last to end up in the candle, and how many were kept out the last time that all of them were asked, or -1. */
+  took: Partial<Record<Thing, Banner>>;
+  sat: string;
+  withstood: number;
 }
 
 const order = (check: Check, then: Act, otherwise: Act): Order => ({ if: check, do: then, else: otherwise });
@@ -351,7 +363,7 @@ function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
   if (!night) return;
   if (foreseen) {
     ctx.first('failure', 'wise');
-    ctx.tell('wise', 6, { banner: BANNER_SAY[clan.banner] }, 'edge');
+    tell(s, ctx, 'wise', 6, { banner: BANNER_SAY[clan.banner] }, 'edge');
   }
   let best: Foe[] | undefined;
   let close = 99;
@@ -371,13 +383,13 @@ function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
     const open = [...Array(WIDE * 2).keys()].filter((c) => !clan.line.some((f) => f.y * WIDE + f.x === c));
     const c = open[ctx.roll(3, open.length)]!;
     clan.line = [...clan.line, foe(c % WIDE, Math.floor(c / WIDE), order('before', 'shove', 'step'))];
-    ctx.tell('cousin', 5, { banner: BANNER_SAY[clan.banner] });
+    tell(s, ctx, 'cousin', 5, { banner: BANNER_SAY[clan.banner] });
   } else if (best) clan.line = best;
 }
 
 function add(s: Skirmish, ctx: Ctx, banner: Banner, quietly = false): Clan {
   const line = COMING.find((c) => c.banner === banner)?.line ?? [];
-  const clan: Clan = { banner, line: line.map((f) => ({ ...f })), was: '', beaten: [], met: {}, wins: 0, easy: [], card: '', past: null };
+  const clan: Clan = { banner, line: line.map((f) => ({ ...f })), was: '', beaten: [], met: {}, wins: 0, easy: [], card: '', out: 0, home: 0, last: '', past: null };
   s.clans.push(clan);
   ctx.first('place', `banner-${banner}`);
   if (!quietly) ctx.tell(`new-${banner}`, 9);
@@ -486,11 +498,11 @@ function double(s: Skirmish, ctx: Ctx): Clan {
   return clan;
 }
 
-/** What a band has taken is ours again. Returns what that was, in words. */
-function giveBack(s: Skirmish, banner: Banner): string {
+/** What a band has taken is ours again. Returns what that was, in words, and which if it was only one. */
+function giveBack(s: Skirmish, banner: Banner): { things: string; thing?: Thing } {
   const back = THINGS.filter((t) => s.taken[t] === banner);
   for (const t of back) delete s.taken[t];
-  return back.map((t) => THING_SAY[t]).join(' and ');
+  return { things: back.map((t) => THING_SAY[t]).join(' and '), ...(back.length === 1 && { thing: back[0]! }) };
 }
 
 /** Whether the next to come do so for nobody but whoever is looking. */
@@ -498,9 +510,6 @@ function idles(s: Skirmish, idle: boolean) {
   if (idle) s.idle = true;
   else delete s.idle;
 }
-
-/** What the end of a night is worth that somebody has asked for: they want to know each time, and a tale is worth less each time its like is told. */
-const ASKED = 30;
 
 function arrive(s: Skirmish, ctx: Ctx) {
   const watched = here(ctx) && !ctx.folded;
@@ -527,12 +536,14 @@ function arrive(s: Skirmish, ctx: Ctx) {
     clan = others[ctx.roll(4, others.length)]!;
     if (clan.wins >= PROUD) {
       // Whoever wins every time stops trying, makes the old mistake again, and leaves somebody at home.
+      const were = clan.line.length;
       if (clan.easy.length > 2) clan.easy.pop();
       if (clan.easy.length > 0) clan.line = clan.easy.map((f) => ({ ...f }));
       clan.wins = 0;
       // They have no use for what they took, either.
       const left = giveBack(s, clan.banner);
-      ctx.tell(left === '' ? 'careless' : 'leave', left === '' ? 5 : 7, { banner: BANNER_SAY[clan.banner], things: left });
+      if (left.things === '') tell(s, ctx, 'careless', 5, { banner: BANNER_SAY[clan.banner], ...(clan.line.length < were && { fewer: 1 }) });
+      else tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
     } else learn(s, ctx, clan);
   }
   s.banner = clan.banner;
@@ -602,7 +613,9 @@ function after(s: Skirmish, ctx: Ctx) {
     s.kept += Number(result.held);
     if (s.rush.length === 0) {
       const got = s.clans.filter((c) => c.past && !c.past.far && !c.past.result.held).map((c) => BANNER_SAY[c.banner]);
-      ctx.tell(s.kept < s.asked ? (s.kept > 1 ? 'rush-some' : 'rush-none') : ctx.first('rule', 'rush-all') ? 'rush-all' : 'rush-again', ASKED, { kept: COUNT[s.kept]!, of: COUNT[s.asked]!, who: got.join(' and with ') });
+      tell(s, ctx, s.kept < s.asked ? (s.kept > 1 ? 'rush-some' : 'rush-none') : ctx.first('rule', 'rush-all') ? 'rush-all' : 'rush-again', ASKED,
+        { kept: COUNT[s.kept]!, of: COUNT[s.asked]!, who: got.join(' and with '), ...counted(s.kept, s.withstood, got.length) });
+      s.withstood = s.kept;
       s.kept = -1;
     }
   }
@@ -618,7 +631,7 @@ function after(s: Skirmish, ctx: Ctx) {
     if (s.people[seat]!.trait !== 'goat') {
       const next = choose(s, ctx, []);
       const old = relieve(s, seat, next);
-      ctx.tell('home', 8, { who: next.name, old: old.name, trait: BENT_SAY[next.trait]! });
+      tell(s, ctx, 'home', 8, { who: next.name, old: old.name, trait: BENT_SAY[next.trait]! });
       ctx.signal('home', `s${seat}`);
     }
   }
@@ -637,33 +650,40 @@ function after(s: Skirmish, ctx: Ctx) {
   if (s.recent.length > LATELY) s.recent.pop();
   if (result.held) {
     clan.wins = 0;
+    clan.home += 1;
     clan.easy = clan.line.map((f) => ({ ...f }));
     const won = THINGS.find((t) => s.taken[t] === clan.banner);
     const back = giveBack(s, clan.banner);
     const kept = keep(s, ctx, past, won);
+    const again = clan.beaten[0] === kept.id;
     clan.beaten = [kept.id, ...clan.beaten.filter((id) => id !== kept.id)].slice(0, 2);
     clan.met[kept.id] = s.raids;
-    ctx.tell(result.end === 'gone' ? 'gone' : 'bored', 3, { night: kept.name, banner: BANNER_SAY[clan.banner] }, 'edge');
-    if (back !== '') ctx.tell('back', 7, { things: back });
+    tell(s, ctx, result.end === 'gone' ? 'gone' : 'bored', 3, { night: kept.name, banner: BANNER_SAY[clan.banner] }, 'edge', () => ({ ...visit(s, clan, past), ...(again && { again: 1 }) }));
+    clan.last = 'home';
+    if (back.things !== '') tell(s, ctx, 'back', 7, back);
     ctx.signal('held', clan.banner);
     return;
   }
   clan.wins += 1;
+  clan.out += 1;
   ctx.first('failure', result.end);
-  ctx.tell(result.end, 9, { who: whose(result.by), banner: BANNER_SAY[clan.banner] }, 'edge');
+  tell(s, ctx, result.end, 9, { who: whose(result.by), banner: BANNER_SAY[clan.banner] }, 'edge', () => visit(s, clan, past));
+  clan.last = 'in';
+  if (seats[result.by] !== undefined) s.sat = whose(result.by);
   // A card that names one night is good for one visit. The first time that shows, there is a way out of it to be told.
   if (night && clan.beaten.includes(night.id) && Number.parseInt(clan.card.slice(1), 10) === night.id && ctx.first('rule', 'named')) ctx.tell('named', 13, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
-  else if (night && clan.beaten.includes(night.id)) ctx.tell('seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
+  else if (night && clan.beaten.includes(night.id)) tell(s, ctx, 'seen', 10, { night: night.name, banner: BANNER_SAY[clan.banner] }, 'edge');
   const thing = THINGS.find((t) => !(t in s.taken) && s.step >= NOT_YET[t] && (t !== 'goat' || past.people.some((p) => p.trait === 'goat')));
   if (thing) {
     s.taken[thing] = clan.banner;
     ctx.first('failure', `lost-${thing}`);
-    ctx.tell(`take-${thing}`, 6, {}, 'edge');
+    tell(s, ctx, `take-${thing}`, 6, {}, 'edge', () => taking(s, clan, thing));
+    s.took[thing] = clan.banner;
   }
   // They came for a candle, and a candle is what they put out.
   if (!s.idle) ctx.send('blow', 1);
   // Each time it is said that the candle is out, and it is not.
-  else if (ctx.world('light', 0) > 0) ctx.tell('lit-again', 9);
+  else if (ctx.world('light', 0) > 0) tell(s, ctx, 'lit-again', 9, { as: clan.banner });
   ctx.first('sense', 'last');
   if (s.raids > 2) ctx.first('sense', 'how');
   ctx.signal('lost', clan.banner);
@@ -675,11 +695,11 @@ function over(s: Skirmish, ctx: Ctx, past: Past) {
   if (past.result.held) {
     const clan = clanOf(s, 'light')!;
     clan.wins += 1;
-    ctx.tell(end === 'gone' ? 'nobody' : 'stare', 8);
+    tell(s, ctx, end === 'gone' ? 'nobody' : 'stare', 8);
     if (clan.wins === 1) ctx.tell('across', 12);
     if (clan.wins % 3 === 0 && clan.line.length > 2) {
       clan.line = clan.line.slice(0, -1);
-      ctx.tell('fewer', 8);
+      tell(s, ctx, 'fewer', 8);
     }
     ctx.signal('stare');
     return;
@@ -733,7 +753,7 @@ function study(s: Skirmish, ctx: Ctx, past: Past, clan: Clan) {
     asked = true;
     s.checks.push(f.order.if);
     ctx.first('rule', `check-${f.order.if}`);
-    ctx.tell('card', 7, { word: THEY_ASK[f.order.if], where: SIDES[past.theirs[k]!.x]! });
+    tell(s, ctx, 'card', 7, { word: THEY_ASK[f.order.if], where: SIDES[past.theirs[k]!.x]! });
   });
   // What was read stays read when the fight is gone through again.
   clan.line.forEach((f, k) => { if (f.read && past.theirs[k]) past.theirs[k].read = true; });
@@ -804,7 +824,7 @@ const AIRS = ['cold', 'loud', 'wet', 'windy', 'still', 'dark', 'warm'];
 const kinds = (of: string): string[] => [...LENGTHS, ...AIRS, ...LENGTHS.flatMap((a) => AIRS.map((b) => `${a} ${b}`))].map((x) => `the ${x} night ${of}`);
 
 /** A name inside a sentence. Only the goat has one that begins with an article. */
-const midway = (name: string) => name.replace(/^The /, 'the ');
+export const midway = (name: string) => name.replace(/^The /, 'the ');
 /** What tells a line-up that was worked out too late from how they stood that night. */
 const changes = (s: Skirmish, past: Past): string[] => s.line.flatMap((p, i) => {
   const [was, who] = [past.ours[i], midway(s.people[i]!.name)];
@@ -979,17 +999,23 @@ function putBack(s: Skirmish, i: number, was: Spot) {
   s.line[i] = was;
 }
 
+/** Nobody has said anything yet, and nobody remembers anything. */
+const unspoken = (): Pick<Skirmish, 'voice' | 'took' | 'sat' | 'withstood'> => ({ voice: newVoice(), took: {}, sat: '', withstood: -1 });
+
 export const skirmish: Pastime<Skirmish> = {
   id: 'skirmish',
   no: 5,
   name: 'Skirmish',
-  v: 2,
-  migrations: { 1: (s) => ({ ...(s as object), twin: null }) },
+  v: 3,
+  migrations: {
+    1: (s) => ({ ...(s as object), twin: null }),
+    2: (s) => ({ ...(s as object), ...unspoken(), clans: (s as Skirmish).clans.map((c) => ({ ...c, out: 0, home: 0, last: c.past && !c.past.far ? (c.past.result.held ? 'home' : 'in') : '' })) }),
+  },
 
   begin(ctx) {
     const s: Skirmish = {
       people: [], line: [], nights: [], clans: [], phase: 'quiet', banner: 'onion', until: 0, latest: '', acts: ['wait'], checks: ['before', 'always'],
-      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false, twin: null,
+      taken: {}, recent: [], raids: 0, time: 0, news: 0, step: 0, since: 0, alone: 0, offer: null, reader: false, look: false, also: false, rush: [], kept: -1, asked: -1, noticed: false, dark: false, nextNight: 1, hand: -99, draft: null, uses: {}, ready: false, rang: 0, relit: false, twin: null, ...unspoken(),
     };
     join(s, choose(s, ctx, ['looks', 'sings', 'counts', 'tells']));
     s.line[0] = { on: true, x: MIDDLE, y: OURS, order: order('before', 'wait', 'wait') };
@@ -1002,6 +1028,8 @@ export const skirmish: Pastime<Skirmish> = {
   beats: { looked: 1, folded: 1 },
   beat(s, ctx) {
     const company = here(ctx);
+    // It beats every second while somebody is there, and the count goes by twos.
+    if (!company || ctx.now % 2 === 0) attend(s.voice, ctx, 2);
     if (company) {
       s.time += 1;
       if (s.alone > 1) {
@@ -1010,7 +1038,7 @@ export const skirmish: Pastime<Skirmish> = {
         // Whatever was going on without them is over first.
         if (s.phase === 'fight') after(s, ctx);
         const lost = s.lost ?? 0;
-        ctx.tell('morning', 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '' });
+        tell(s, ctx, 'morning', 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '' });
         [s.phase, s.until] = ['quiet', ctx.now];
       }
       s.alone = 0;
@@ -1448,5 +1476,5 @@ export const skirmish: Pastime<Skirmish> = {
       : mean < 750 ? 'They were kept out, mostly.' : 'They might as well have stayed at home.'),
   },
 
-  tales,
+  tales: told(tales),
 };
