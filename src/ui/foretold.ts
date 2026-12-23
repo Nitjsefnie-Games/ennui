@@ -19,9 +19,9 @@ export function withIt(session: Pick<Session, 'life'>, draft: HabitDraft): { x: 
   const habits = life.habits.some((y) => y.id === draft.id) ? life.habits.map((y) => (y.id === draft.id ? { ...y, on: true } : y)) : withDraft(life, { name: draft.name, when: draft.when, ifs: draft.ifs, dos: draft.dos });
   return { x: habits.find((y) => y.id === (life.habits.some((z) => z.id === draft.id) ? draft.id : life.nextHabit))!, habits };
 }
-/** What the list says of one, for whoever has still to say whether they want it. Of one that does nothing only that is said: what it has done before now is not known here. */
+/** What the list says of one, for whoever has still to say whether they want it: first what to do, so that it stands there also where the rest is cut off. Of one that does nothing only that is said, since what it has done before now is not known here. */
 export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit, v: Verdict, [yes, no]: Answers): string => v.idle && v.word === 'leave' ? `${v.asked ? 'It does nothing' : 'Nothing calls it'} on nights like this one.`
-  : `${numberOf(v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it\./, yes).replace(/^Let it rest\./, no).replace(/^It can stay\. /, '')}`.trim();
+  : `${numberOf(v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it\./, yes).replace(/^Let it rest\./, no).replace(/^It can stay\./, 'It makes little difference.')}`.trim();
 
 /** A line beside something that is offered, with the same number and the same words that it has in the list once it is there. Nothing where nobody can know. `work` finds out. */
 export function foretold(game: Game, session: Session, draft: HabitDraft, answers: Answers): { el: HTMLElement; work: Generator<void, void> } | undefined {

@@ -9,7 +9,7 @@ import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
 import { asTold, nightAhead, notThen, oddsBetween, tonight } from './odds.ts';
-import { countedBy, isCounted, nameSubject, sayPurposeOnce, subjectsOf, timesOf, type Counted, type Subject } from './purpose.ts';
+import { countedBy, isCounted, nameSubject, outweighs, sayPurposeOnce, subjectsOf, timesOf, wentOnce, type Counted, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -77,7 +77,7 @@ export interface Trial {
 
 export interface Panel {
   el: HTMLElement;
-  /** Whether the night was the better one for it, in a line that belongs where it is always in sight. When `brief`, with the strips above it. */
+  /** Whether the night was the better one for it, in a line or two that belong where they are always in sight. When `brief`, all that is said of it, with the strips above. */
   sum: HTMLElement;
   /** Lives the last absence again, and says how that went. */
   live(trial: Trial): void;
@@ -205,6 +205,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   const [was, last, now] = [row('As it was'), row('Before this change'), row('')];
   const verdict = h('p', { role: 'status' });
   const line = h('p', { role: 'status' });
+  /** All that is said of it, where the line in sight has room only for how it went. */
+  const full = h('p', {});
   /** What the kept night has to say to it, which is known a moment later. */
   const most = h('p', { class: 'most', role: 'status', hidden: true });
   const two = strips();
@@ -214,7 +216,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   const tally = h('div', {});
   const hows = h('p', { class: 'note' });
   const parted = h('small', { class: 'parted' });
-  const el = h('section', { class: 'again', 'aria-label': 'The night, once more' }, ...(brief ? [] : [was.el, last.el, now.el, parted,
+  const el = h('section', { class: 'again', 'aria-label': 'The night, once more' }, ...(brief ? [] : [full, was.el, last.el, now.el, parted,
     h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back')), old.el]), verdict, brief && hows, tally);
   let turn = 0;
   let seen = '';
@@ -300,11 +302,20 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const [one, ...more] = stretch ? [] : [...new Set([...othersIn(b.habits, a.habits), ...othersIn(a.habits, b.habits)])];
       const changedOne = more.length === 0 ? b.habits.find((x) => x.id === one) ?? a.habits.find((x) => x.id === one) : undefined;
       const [aim] = changedOne ? subjectsOf(game, changedOne) : [];
-      const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayNight(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
+      const { better } = judge(a, b);
+      /** What it is for went one way, and the night the other. */
+      const against = !!aim && !!e && better !== 0 && wentOnce(game, aim, a, b) === -better;
+      const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayNight(game, a, b, { brief: !!kept, all, last: !brief && between, own: p, against }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       // Whoever asks a night what a change would have done to it hears that first, and then in what.
-      const told = !sentence && aim && e ? `${said} ${sayPurposeOnce(game, session.life, aim, a, b, ['like this', between ? 'as you had it' : 'as it was'])}`.trim() : said;
+      const once = !sentence && aim && e ? sayPurposeOnce(game, session.life, aim, a, b, ['like this', between ? 'as you had it' : 'as it was']) : '';
+      const told = against && once ? outweighs(said, once) : `${said} ${once}`.trim();
+      /** Where it is told in full above the strips the line below them says no more than which night was the better one, and which way most of them go. */
+      const tell = (more = '', short = '') => {
+        if (!brief) full.textContent = quoted(`${told} ${more}`.trim());
+        line.textContent = quoted(brief ? `${told} ${more}`.trim() : e ? `${sayWent(a, better, all, between)} ${short}`.trim() : said);
+      };
       tally.replaceChildren(count(game, nights, session.life, aim));
-      line.textContent = quoted(told);
+      tell();
       over = mine;
       then?.(b, reasons.get(known.get(latest) ?? b), a);
       // The last absence has been answered, and now the one that was kept is asked the same.
@@ -314,8 +325,8 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           const life = tonight(game, session);
           const odds = asTold(session.life, yield* oddsBetween(game, nightAhead(session), { life, habits: shown.at(-2)!.with }, { life, habits }));
           // Over the cards it stands already what most nights say.
-          const { better } = judge(a, b);
-          line.textContent = quoted(brief ? `${told}${odds.better === better ? '' : ' That was one night.'}` : `${told} ${sayMost(odds, better)}`);
+          if (brief) tell(odds.better === better ? '' : 'That was one night.');
+          else tell(sayMost(odds, better), sayMostly(odds));
         }
         if (kept) {
           const three = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, heldAgainst(kept, habits, before), habits])) as [Night, Night, Night];
@@ -462,6 +473,10 @@ export function sayMost({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn
   return `That was one night. ${capital(most)} ${better === 0 ? 'come to the same' : `go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}`}, and that is what counts.`;
 }
 
+/** The same in a few words. */
+const sayMostly = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>): string =>
+  (torn ? 'Of most nights nobody can say.' : better === 0 ? 'Most nights come to the same.' : `Most nights go ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`);
+
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
 
@@ -478,18 +493,22 @@ function sayIdly(a: Night, b: Night, better: number): string {
   return `Like this it never does anything. What it did before ${better > 0 ? 'was no good' : 'is missed'}.`;
 }
 
+/** Whether the second of two nights was the better one. With `all` it is about everything that has changed since, and not about one habit, and with `last` the first of them is no night that was. */
+export const sayWent = (a: Pick<Night, 'from' | 'to'>, better: number, all?: boolean, last?: boolean): string => (better === 0 ? `All in all ${nightOf(a)} comes to the same.`
+  : `${all ? `With everything that you have changed since, ${nightOf(a)}` : last ? `Held against what you had before, ${nightOf(a)}` : capital(nightOf(a))} goes ${better > 0 ? 'better' : 'worse'}${all ? '' : ' for it'}.`);
 /**
- * Whether the second of two nights was the better one, and in what. It has no number: that is for what most nights say, and this is the story of one. When `brief`, not that as much goes wrong as speaks
- * against it, and with `all` that it is about everything that has changed since, and not about one habit, and with `last` that the first of them is no night that was. `own` is the place that whoever reads has in mind.
+ * The same, and in what. It has no number: that is for what most nights say, and this is the story of one. When `brief`, not that as much goes wrong as speaks
+ * against it. `own` is the place that whoever reads has in mind. With `against` something that speaks against it is told next, and then it is said here what outweighs that, and by how much.
  */
-export function sayNight(game: Game, a: Night, b: Night, { brief, all, last, own }: { brief?: boolean; all?: boolean; last?: boolean; own?: string } = {}): string {
+export function sayNight(game: Game, a: Night, b: Night, { brief, all, last, own, against }: { brief?: boolean; all?: boolean; last?: boolean; own?: string; against?: boolean } = {}): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
-  if (better === 0) return `All in all ${nightOf(a)} comes to the same.`;
-  const it = `${all ? `With everything that you have changed since, ${nightOf(a)}` : last ? `Held against what you had before, ${nightOf(a)}` : capital(nightOf(a))} goes ${better > 0 ? 'better' : 'worse'}${all ? '' : ' for it'}`;
+  if (better === 0) return sayWent(a, better);
+  const it = sayWent(a, better, all, last).slice(0, -1);
   if (!p) return `${it} by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
   const ends = sayMorning(a, b, p, better);
   const what = whole(changes(a, b), ends !== '');
+  if (against) return `${it}${goingBy(game, what, better, p)}, by ${points(gain(a, b))}${sayFor(game, what, better, own, NAMED).map((x, i) => `${i === 0 ? ': ' : ', '}${x}`).join('')}.`;
   const said = [`${it}${goingBy(game, what, better, p)}${ends}.`, sayChanges(game, what, better, own), sayIdly(a, b, better)].filter(Boolean).join(' ');
   return mixed && !brief ? `${said} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : said;
 }

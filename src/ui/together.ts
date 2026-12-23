@@ -4,15 +4,15 @@ import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { marks, SCALE } from './ahead.ts';
+import { figure, SCALE } from './ahead.ts';
 import { points, sayFor as saySide } from './again.ts';
 import { h } from './dom.ts';
 import { ASLEEP, foretoldAlone } from './foretold.ts';
 import { lateFold } from './late.ts';
-import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
-import { sayPurpose, type Purpose } from './purpose.ts';
+import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
+import { helps, outweighs, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, inFrames, isGood, judgeAll, numberOf, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
+import { allJudged, ifAwake, inFrames, isGood, judgeAll, numberOf, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 
 /** From so many on of which there is nothing to say they are folded up. */
@@ -26,10 +26,7 @@ function awake(game: Game, session: Session, all: readonly Habit[]): HTMLElement
   const { life } = session;
   if (!isForetold(life)) return false;
   const line = lateFold('You try it on a few nights like this one.', 'cure two');
-  inFrames((function* (): Generator<void, void> {
-    const eve = tonight(game, session);
-    line.tell(sayWaking(asTold(life, yield* oddsBetween(game, nightAhead(session), { life: eve, habits: life.habits }, { life: eve, habits: life.habits.map((x) => (all.includes(x) ? { ...x, on: true } : x)) })), '', 'them'));
-  })(), () => line.el.isConnected);
+  inFrames((function* (): Generator<void, void> { line.tell(sayWaking(yield* ifAwake(game, session, all), '', 'them')); })(), () => line.el.isConnected);
   return line.el;
 }
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. */
@@ -55,6 +52,11 @@ const FOR = 2;
 export const sayFor = (game: Game, life: Life, all: readonly (Purpose | undefined)[]): string =>
   [...new Set(all.flatMap((x) => (x?.differs ? [sayPurpose(game, life, x)] : [])))].slice(0, FOR).map((x) => (all.length > 1 ? x.replace(/(with(?:out)?) it\b/g, '$1 them') : x)).join(' ');
 
+/** Both of it: what becomes of what they are for, and what nights are without them. Where the two point different ways, what weighs more comes first. */
+export function sayWithout(game: Game, all: readonly (Purpose | undefined)[], { better }: Pick<Odds, 'better'>, mainly: string, most: string): string {
+  const against = !!mainly && better !== 0 && all.some((x) => !!x && helps(game, x) === better) && !all.some((x) => !!x && helps(game, x) === -better);
+  return against ? outweighs(most, mainly) : `${mainly} ${most}`.trim();
+}
 /** What most nights are without all of these, people first. `alone` is what they are without each of them by itself, of 1000, or NaN where that is not known, and `without` what they are without all of them. */
 export function sayTogether(game: Game, without: Odds, minded: readonly Minded[], alone: readonly number[]): string {
   const [n, them] = [alone.length, alone.length === 1 ? 'it' : 'them'];
@@ -81,18 +83,18 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const all = spared(session);
   const rows = new Map<number, { el: HTMLButtonElement; line: HTMLElement; much: HTMLElement }>();
   const body = h('div', { class: 'together' });
-  const four = marks();
+  const much = figure();
   const said = h('p', { role: 'status' });
-  const sum = h('div', { class: 'ahead' }, four.el, said);
+  const sum = h('div', { class: 'ahead' }, much.el, said);
   /** What is marked comes first, and each by itself while nothing else is wanted. */
   let turn = 0;
 
   const resting = () => all.filter((x) => verdictOf(game, session, x)?.word === 'rest').map((x) => x.id);
   const tell = (x: Habit) => {
-    const [{ el, line, much }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
+    const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v) : '';
-    much.textContent = v ? numberOf(v) : '';
-    el.classList.toggle('harm', v?.word === 'rest' || v?.word === 'change');
+    number.textContent = v ? numberOf(v) : '';
+    el.classList.toggle('harm', !!v && numberOf(v).startsWith('−'));
     el.classList.toggle('good', v?.word === 'leave' && v.odds.better > 0);
   };
   const chosen = new Set(these);
@@ -135,7 +137,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     const [mine, now] = [++turn, ids()];
     show();
     light(0);
-    four.draw([], '');
+    much.draw('');
     said.textContent = 'You go through a few nights without that.';
     const [eve, seconds] = [tonight(game, session), nightAhead(session)];
     const [without, has] = [{ life: eve, habits: life.habits.filter((x) => !chosen.has(x.id)) }, { life: eve, habits: life.habits }];
@@ -145,9 +147,9 @@ export function together(game: Game, session: Session, own: string, back: () => 
         const v = now.length === 1 ? verdictOf(game, session, all.find((x) => x.id === now[0])!) : undefined;
         const odds = v ? opposite(v.odds) : asTold(life, yield* oddsBetween(game, seconds, has, without));
         const minded = v?.minded ?? mindedOf(game, life, seconds, without, has);
-        four.draw(v ? v.gains.map((x) => -x) : gainsOf(seconds, has, without), odds.better === 0 ? '' : `${odds.better > 0 ? '+' : '−'}${points(odds.by)}`);
-        const mainly = sayFor(game, life, all.filter((x) => chosen.has(x.id)).map((x) => v?.purpose ?? purposeSoFar(game, seconds, without, has, x)));
-        said.textContent = `${mainly} ${sayTogether(game, odds, minded, now.map((id) => -(verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)))}`.trim();
+        much.draw(odds.better === 0 ? '' : `${odds.better > 0 ? '+' : '−'}${points(odds.by)}`);
+        const purposes = all.filter((x) => chosen.has(x.id)).map((x) => v?.purpose ?? purposeSoFar(game, seconds, without, has, x));
+        said.textContent = sayWithout(game, purposes, odds, sayFor(game, life, purposes), sayTogether(game, odds, minded, now.map((id) => -(verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN))));
         light(minded.some((x) => x.good) ? -1 : odds.better);
       }
       yield* judgeAll(game, session, (x) => {

@@ -418,18 +418,13 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .topic { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 0.86rem; }
 .topic p { display: -webkit-box; margin: 0; overflow: hidden; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .topic button { flex: none; }
-/* The night to come: a mark for each of four, up from the line or down from it, and room for whatever is said of them. */
-.ahead { display: flex; align-items: center; gap: 14px; min-height: 114px; }
+/* The night to come: its number, and room for whatever is said of it. */
+.ahead { display: flex; align-items: center; gap: 14px; min-height: 86px; }
 .ahead p { flex: 1; margin: 0; font-size: 0.86rem; line-height: 1.3; }
-.tried-marks { display: flex; gap: 5px; height: 56px; background: linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat; }
-.tried-marks i { --tall: calc(4px + var(--much, 0) * 22px); width: 9px; height: 3px; margin-top: 26px; border-radius: 1px; background: var(--dim); opacity: 0.35; }
-.tried-marks i:is(.same, .good, .harm) { opacity: 1; }
-.tried-marks i.good { height: var(--tall); margin-top: calc(28px - var(--tall)); background: var(--light); }
-.tried-marks i.harm { height: var(--tall); margin-top: 28px; background: #e8694a; }
-.nights-tried b { display: block; height: 1.5rem; text-align: center; font-weight: normal; font-size: 1.3rem; line-height: 1.5rem; color: var(--light); font-variant-numeric: tabular-nums; }
-.nights-tried b.harm { color: #f08a6c; }
+.figure { flex: none; min-width: 1.8em; text-align: center; font-weight: normal; font-size: 1.5rem; line-height: 1; color: var(--light); font-variant-numeric: tabular-nums; }
+.figure.harm { color: #f08a6c; }
 .note.not-yet { visibility: hidden; }
-@media (max-width: 379px) { .ahead { min-height: 132px; } }
+@media (max-width: 379px) { .ahead { min-height: 104px; } }
 /* Where it happened that is asked about. */
 .strips .at i.it { inset: auto auto -9px; width: 0; margin-left: -5px; border: 5px solid transparent; border-bottom-color: #f08a6c; background: none; }
 .further { margin: 0 0 10px; }

@@ -347,7 +347,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** Where each nudges the one below it, all of a place stay together in their order, and those that stand out are only named. */
   const chained = !!life.pastimes.nudge;
   /** What one that wants an answer is waiting for. */
-  const asksFor = (x: Habit) => (sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
+  const asksFor = (x: Habit) => (sad.includes(x) ? 'It waits to be thanked. ' : '');
   /** Those that stand out, once that is known. */
   let stand: readonly Habit[] | undefined;
   /** Puts the child of a habit beside it, with how the last absence would have gone its way, if it was there. */
@@ -363,12 +363,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (!at || !v) return;
     const number = numberOf(v);
     at.row.classList.toggle('good', v.word === 'leave' && v.odds.better > 0);
-    at.row.classList.toggle('harm', v.word === 'rest' || v.word === 'change');
-    // One that says itself that it never does anything has said all there is to say.
-    if (v.word === 'redo') return at.line.replaceChildren(REDO);
+    at.row.classList.toggle('harm', number.startsWith('−'));
+    // One that says itself what is wrong with it has said all there is to say.
+    if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Where nothing is to be done and there is nothing to say for it, the line above all of them has said so.
     at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) && !v.undone ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v)}`);
-    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that')) : '',
+    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, h('button', { class: 'main', onclick: v.way.child ? act('children', 'let', { which: `h${x.id}` }) : () => edit(x, v.way!.at, v.way!.draft) }, v.way.child ? 'Let it have its way' : 'Try it like that')) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
   };
   /** What was asked of it in the last night, for whoever opens it. */
@@ -496,8 +496,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     return hands;
   }
   const [standOut, folds] = [h('section', { class: 'standing-out', 'aria-label': 'What stands out' }), h('div', { class: 'folded-up' })];
-  // Whether a child would do it another way is worth no look where neither way does anything.
-  const asks = (x: Habit) => astray.includes(x) || inVain(life, x, session) || sad.includes(x) || (!!childOf(life, x) && !verdict(x)?.idle);
+  // That there is a child is worth no look: it is brought up where its way is the better one, and that is something to do.
+  const asks = (x: Habit) => astray.includes(x) || inVain(life, x, session) || sad.includes(x);
   const doors = new Map(places.map(({ p }) => {
     const say = h('span', {});
     // While nothing is known of any of them, those of the page that somebody comes from are what they are looking for.

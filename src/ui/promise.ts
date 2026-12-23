@@ -6,7 +6,7 @@ import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { countedBy, helps, nameSubject, type Purpose } from './purpose.ts';
+import { countedBy, helps, nameSubject, outweighs, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
 import { capital } from './words.ts';
@@ -28,14 +28,17 @@ export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'bet
     : torn ? 'it goes either way' : `much the same${lost && won ? ', give and take' : lost ? ', with a loss' : won ? ', with a gain' : ''}`;
   return `Your change${n === 1 ? '' : 's'}: ${it}.`;
 }
-/** The same in full. */
-export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often): string {
-  if (first) return `${sayOften(first)} ${sayPromise(game, n, { better, by, changes, ...(torn && { torn }) }, minded, undefined, slept)}`;
+/** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is as in `sayPromiseShort`. */
+export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
   const it = `What you have changed since ${slept ? 'the last night' : 'you began'}${n === 1 ? '' : `, all ${n} together`}`;
-  const what = minded.length > 0 ? ` ${minded.map((x) => `${capital(x.say)}.`).join(' ')}` : more && better === 0 ? ` ${sayOften(more)}` : '';
-  if (torn) return `${it}: some nights are better for it, and some worse.${what}`;
-  if (better === 0) return `${it}: most nights come to the same, all in all.${what}`;
-  return `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.${what}`;
+  const all = torn ? `${it}: some nights are better for it, and some worse.` : better === 0 ? `${it}: most nights come to the same, all in all.`
+    : `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
+  const those = minded.map((x) => ({ say: `${capital(x.say)}.`, against: better !== 0 && x.good !== better > 0 }));
+  const [aim, against] = [first ? sayOften(first) : '', better !== 0 && way === -better];
+  const [mine, others] = [those.filter((x) => !x.against), those.filter((x) => x.against)].map((x) => x.map((y) => y.say).join(' ')) as [string, string];
+  const said = [!against && aim, all, mine, !first && minded.length === 0 && more && better === 0 && sayOften(more)].filter(Boolean).join(' ');
+  const but = [against && aim, others].filter(Boolean).join(' ');
+  return but ? outweighs(said, but) : said;
 }
 
 /**
@@ -72,8 +75,9 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const first = mainly(game, session.life, purpose);
     // What it is for is said once.
     const others = minded.filter((x) => !first || !countedBy(purpose!).includes(x.of ?? ''));
-    all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first);
-    line.tell(sayPromiseShort(n, odds, others, first && helps(game, purpose!)));
+    const way = first ? helps(game, purpose!) : 0;
+    all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way);
+    line.tell(sayPromiseShort(n, odds, others, way));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;

@@ -66,9 +66,9 @@ test('a word is held against the one that somebody had, by what most nights say 
   // One that has no number in the list has none here.
   expect(sayBefore(change(120), '')).toBe('All in all most nights are better than as you had it.');
   // Two numbers that do not say the same as the nights on which one was held against the other: nobody is told to believe either.
-  expect(sayBefore(change(20), '+4', false, -1)).toBe('All in all it comes to much the same as you had it (+4).');
-  expect(sayBefore(change(20), '+15', false, 0)).toBe('All in all it comes to much the same as you had it (+15).');
-  expect(sayBefore(change(20), '+3', false, 2)).toBe('All in all most nights are better than as you had it (+3).');
+  expect(sayBefore(change(20), '+4', -1)).toBe('All in all it comes to much the same as you had it (+4).');
+  expect(sayBefore(change(20), '+15', 0)).toBe('All in all it comes to much the same as you had it (+15).');
+  expect(sayBefore(change(20), '+3', 2)).toBe('All in all most nights are better than as you had it (+3).');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {
@@ -131,7 +131,7 @@ test('on a first evening what is beside an offer goes by the same measure as wha
   const heard: boolean[] = [];
   whole(tryCures(game, session, drafts.map((draft): Cure => ({ draft, other: () => {}, tell: (odds) => {
     const raw = whole(oddsBetween(game, seconds, { life, habits: session.life.habits }, { life, habits: withDraft(session.life, draft) }));
-    expect(odds).toEqual(counts(raw) || raw.torn ? raw : { better: 0, by: 0, changes: [] });
+    expect(odds).toEqual(counts(raw) || raw.torn ? raw : { ...raw, better: 0, by: 0, changes: [] });
     heard.push(true);
   } }))));
   expect(heard).toHaveLength(drafts.length);

@@ -46,7 +46,7 @@ test('of a habit it is said what became of what it was written for, with it and 
   const some = [[2, 3], [3, 3], [2, 2], [2, 4]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
   expect(sayPurpose(game, village, purposeOf(game, cough, four(night({ 'hamlet.spread': 3 }), night({ 'hamlet.spread': 3 })))!, purposeOf(game, cough, some))).toBe('Coughs passed on: 3 a night, with it or without it.');
   // Where it makes no difference that is said, and what it was like before the change all the same.
-  expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: none as you had it, and 8 a night like this, which is no other than without it.');
+  expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: 8 a night like this or without it, and none as you had it.');
   // Whatever else there is more of is no answer to that.
   expect(say(put('last', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Things nobody knows any more: none on nights like this one, with it or without it.');
   // All that shows it is counted.
@@ -80,10 +80,14 @@ test('of what is there and does not happen it is said how many there are', () =>
 test('a difference is one that every night has', () => {
   const nights = [[4, 9], [9, 4], [5, 9], [9, 5]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
   expect(purposeOf(game, put('cough', 'edge'), nights)).toMatchObject({ differs: false });
-  // What is so on every night is told as it is, and whoever reads it says what it is worth to them.
+  // What is not much on every night, or not so on every night, is luck, and there is one number for it.
   const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, village, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }), night({ 'hamlet.spread': b })] as const))!);
-  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night with it, and 197 without it.');
-  expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: none with it, and 1 a night without it, but not on every night.');
+  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night, with it or without it.');
+expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
+  expect(say('cough', [[2, 5], [3, 5], [3, 6], [3, 5]])).toBe('Coughs passed on: 5 a night, with it or without it.');
+  expect(say('cough', [[3, 0], [2, 0], [1, 0], [3, 0]])).toBe('Coughs passed on: none with it, and 2 a night without it.');
+  // Whoever tries words on it reads how it is without it, which is the same for all of them.
+  expect(sayPurpose(game, village, purposeOf(game, put('cough', 'edge'), four(night({ 'hamlet.spread': 9 }), night({ 'hamlet.spread': 8 })))!, undefined, true)).toBe('Coughs passed on: 9 a night, with it or without it.');
   expect(say('cough', [[1, 1], [0, 0], [0, 0], [0, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
   expect(purposeOf(game, put('cough', 'edge'), [])).toBeUndefined();
 });
@@ -92,12 +96,14 @@ test('whether what a habit is for goes better with it is known where every night
   const of = (key: string, tale: string, was: number, now: number) => helps(game, purposeOf(game, put(key, 'edge'), four(night({ [tale]: was }), night({ [tale]: now })))!);
   expect([of('cough', 'hamlet.spread', 9, 2), of('cough', 'hamlet.spread', 2, 9), of('cough', 'hamlet.spread', 5, 5)]).toEqual([1, -1, 0]);
   // Births are dear to them, and of days with work left over there had better be fewer, although nothing goes wrong on them.
-  expect([of('few', 'hamlet.born', 71, 79), of('few', 'hamlet.born', 79, 71), of('grown', 'hamlet.undone', 158, 42)]).toEqual([1, -1, 1]);
+  expect([of('few', 'hamlet.born', 41, 79), of('few', 'hamlet.born', 79, 41), of('grown', 'hamlet.undone', 158, 42)]).toEqual([1, -1, 1]);
 });
 
 test('a deed that does one thing says what it is for, and one that chooses among things does not', () => {
   const door: HabitDraft = { name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] };
-  expect(subjectsOf(game, door).map((x) => x.of.key)).toEqual(['dark', 'low']);
+  expect(subjectsOf(game, door).map((x) => x.of.key)).toEqual(['low', 'dark']);
+  // The first of them is what is said of it, by its cards alone, whatever comes of it.
+  for (const low of [0, 40]) expect(purposeOf(game, { ...door, when: { p: 'ember', key: 'draught' } }, four(night({ 'ember.blown': 30, 'ember.starved': low }), night({ 'ember.blown': 90 })))!.shows).toEqual(['starved']);
   expect(subjectsOf(game, put('snow', 'wood')).map((x) => x.of.key)).toEqual(['snow']);
   // Everything that a habit can wait for has a name to be counted by.
   for (const p of pastimes) for (const key of Object.keys(p.signals)) expect(nameSubject(game, undefined, subjectsOf(game, { when: { p: p.id, key }, dos: [] })[0]!)).toMatch(/^(“\p{Lu}.*”|\p{Lu}.*[^.])$/u);
@@ -171,7 +177,7 @@ test('one that rests is tried as if it were awake before anybody is told to wake
     whole(tryCures(game, session, [{ draft: x, wakes: true, other() {}, tell: (odds, what) => { said = sayWaking(odds, what); } }]));
     return said;
   };
-  expect(woken((all) => all.find((x) => x.on && x.dos[0]!.key === 'light')!)).toMatch(/Awake, it would make most nights better, by about \d+\./);
+  expect(woken((all) => all.find((x) => x.on && x.dos[0]!.key === 'light')!)).toMatch(/^Wake it: it would make most nights better, by about \d+\./);
   // Whoever feeds it at every draught drowns it.
   expect(woken(() => fresh({ name: 'drowns', when: { p: 'ember', key: 'draught' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] }, 999, 0))).toMatch(/^Let it rest on: awake, it would make most nights worse, by about \d+\./);
 });

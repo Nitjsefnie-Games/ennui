@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { withDraft } from '../src/core/again.ts';
+import { createGame, fresh } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Habit, HabitDraft } from '../src/core/types.ts';
+import { variants } from '../src/core/vary.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { judgeWords } from '../src/ui/ahead.ts';
+import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
+import type { Minded } from '../src/ui/odds.ts';
+import { sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
+import { wayOf, type Purpose } from '../src/ui/purpose.ts';
+import { Session } from '../src/ui/session.ts';
+import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+/** Nothing that is said of a habit contradicts itself, its number, or what is said of the same evening beside another wording. It is read off the sentences, as somebody reads them. */
+
+const game = createGame(pastimes, twists, rooms);
+/** What is counted, by its name, and whether there had better be more of it (1) or less (-1). */
+const ways = new Map(pastimes.flatMap((p) => [
+  ...Object.entries(p.tales).flatMap(([key, { many }]) => { const way = wayOf(game, p.id, key); return many && way !== 0 ? [[many.toLowerCase(), way] as const] : []; }),
+  ...Object.values(p.fares?.counted ?? {}).map(({ many }) => [many.toLowerCase(), 1] as const)]));
+
+interface Pair { name: string; now: number; was: number; /** It is told as what weighs less. */ less: boolean }
+const n = (x: string) => (x === 'none' ? 0 : Number(x));
+/** All that is told with one number for nights with a habit and another without it. */
+const pairs = (say: string): Pair[] => [...say.matchAll(/(That weighs more than this: |but for this: )?([^.:“”]+): (none|\d+)(?: a night)? (?:with it|like this), (?:(?:none|\d+)(?: a night)? as you had it, )?and (none|\d+)(?: a night)? without it/g)]
+  .map(([, less, name, now, was]) => ({ name: name!.trim().toLowerCase(), now: n(now!), was: n(was!), less: !!less }));
+/** What is wrong with a sentence, for whoever reads it beside its number. */
+function faults(number: string, say: string): string[] {
+  const all: string[] = [];
+  const [up, down] = [number.startsWith('+') || /^(Keep it|Let it in|Wake it|It does good)/.test(say), number.startsWith('−') || /^(Let it rest\.|Let it rest on|Send it away|It does harm|It had better be broken|There are others)/.test(say)];
+  if (up && down) all.push('the number says the opposite of what is to be done');
+  if ((up || down) && /^(Nothing|Little)|comes to the same, but/.test(say)) all.push('there is something to it and there is not');
+  if (/(All|Most) of what it does is taken back/.test(say) && /^Nothing/.test(say) && number !== '') all.push('a number for what comes to nothing');
+  if (up && /All of what it does is taken back/.test(say)) all.push('it does good, and none of it stays');
+  if (/, but not on every night/.test(say)) all.push('luck is told as a difference');
+  for (const { name, now, was, less } of pairs(say)) {
+    const way = ways.get(name);
+    if (way === undefined) { all.push(`nobody knows whether more of “${name}” is better`); continue; }
+    const goes = Math.sign(now - was) * way;
+    if (goes === 0) all.push(`two numbers for ${name}, and they are the same`);
+    // Where no side is taken both numbers speak for themselves, unless it is said that nothing comes of it.
+    else if (!up && !down ? !less && /^(Nothing|Little|It changes)/.test(say) : (goes > 0 ? down : up) !== less) all.push(`${name} speaks ${goes > 0 ? 'for' : 'against'} it, and is told ${less ? 'as what weighs less' : 'as the reason'}`);
+  }
+  return all.map((x) => `${x}: ${number} ${say}`);
+}
+
+test('whoever reads a sentence that contradicts itself finds that out', () => {
+  expect(faults('+5', 'Keep it. Coughs passed on: 2 a night with it, and 29 without it.')).toEqual([]);
+  expect(faults('+5', 'Keep it. Coughs passed on: 29 a night with it, and 2 without it.')).toHaveLength(1);
+  expect(faults('+5', 'Keep it. Without it: less light, by 5. That weighs more than this: coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
+  expect(faults('+5', 'Let it rest.')).toHaveLength(1);
+  expect(faults('', 'Nothing hangs on it. Coughs passed on: 11 a night with it, and 25 without it.')).toHaveLength(1);
+  expect(faults('+13', 'Keep it. All of what it does is taken back in the same moment, 25 times a night.')).toHaveLength(1);
+});
+
+const { life } = read(readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8'), game.pastimes);
+const draft: HabitDraft = { name: 'x', when: { p: 'ember', key: 'draught' }, ifs: [{ p: 'ember', key: 'wax', op: 'under', v: 300 }], dos: [{ p: 'ember', key: 'shield', args: {} }] };
+const odds = (by: number) => ({ better: Math.sign(by) as 1, by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] });
+const minds = (good: boolean): Minded => ({ say: `births, ${good ? '8' : '1'} a night and ${good ? '1' : '8'} without it`, good, of: 'hamlet.born', often: { say: 'births', was: good ? 1 : 8, now: good ? 8 : 1 } });
+const counts = (p: string, key: string, shows: string, was: number, now: number): Purpose => ({ of: { p, key }, shows: [shows], was, now, differs: was !== now, steady: was !== now, never: was + now === 0 });
+
+test('whatever is known of a habit, no two things that are said of it contradict each other', () => {
+  const x = fresh(draft, 900, 0);
+  const wrong: string[] = [];
+  let said = 0;
+  for (const by of [58, 12, 0, NaN, -12, -58]) for (const minded of [[], [minds(true)], [minds(false)], [minds(true), minds(false)]])
+    for (const purpose of [undefined, ...[[9, 2], [2, 9], [5, 5], [0, 0]].flatMap(([was, now]) => [counts('ember', 'draught', 'blown', was!, now!), counts('hamlet', 'grown', 'undone', was!, now!), counts('hamlet', 'few', 'born', was!, now!)])])
+      for (const undone of [undefined, { n: 25, times: 25, by: 1, most: 25 }, { n: 25, times: 15, by: 1, most: 15 }])
+        for (const word of ['leave', 'rest', 'change', undefined] as const) {
+          const it: Verdict = { odds: Number.isNaN(by) ? { ...odds(0), torn: true } : odds(by), minded, idle: false, word, purpose, undone, ...(word === 'change' && { by: 31, way: { at: 1, draft: { ...draft, ifs: [] } } }) };
+          // What does no harm is not told to rest, nor is what somebody would miss, and there is always more to say for a change of what does good.
+          if (word === 'rest' && (!doesHarm(it) || minded.some((y) => y.good) || undone)) continue;
+          // Both are counted on the same nights: births are not more of them and fewer.
+          if (purpose?.shows?.[0] === 'born' && minded.some((y) => y.good !== purpose.now > purpose.was)) continue;
+          for (const v of [settled(it)]) for (const most of [0, 2]) {
+            wrong.push(...faults(numberOf(v), sayVerdict(game, life, x, v, most)));
+            said += 1;
+            if (word === 'leave' || word === 'rest') for (const answers of [AT_THE_DOOR, ASLEEP, NOT_YET]) { const [, number = '', say = ''] = /^([+−]\d+)? ?(.*)$/s.exec(sayOffered(game, { life }, x, v, answers))!; wrong.push(...faults(number, say)); }
+          }
+        }
+  expect(said).toBeGreaterThan(1500);
+  expect(wrong.slice(0, 5), `${wrong.length} of them`).toEqual([]);
+});
+
+test('what is promised of an evening tells its price after what weighs more', () => {
+  const first = { say: 'People who left with what they came with', was: 5, now: 13 };
+  const say = (by: number, way: -1 | 0 | 1, minded: Minded[] = []) => sayPromise(game, 1, { ...odds(by), changes: [{ p: 'bazaar', key: 'word', by, gone: false }] }, minded, undefined, true, first, way);
+  expect(say(220, -1)).toBe('What you have changed since the last night: most nights go better for it, by about 22 (more good said of the table in the Bazaar). That weighs more than this: people who left with what they came with: 13 a night, and not 5.');
+  expect(say(220, 1)).toMatch(/^People who left with what they came with: 13 a night, and not 5\. What you have changed .* by about 22/);
+  expect(say(220, 0, [minds(false)])).toMatch(/That weighs more than this: births, 1 a night and 8 without it\.$/);
+  expect(sayPromiseShort(1, odds(220), [], -1)).toBe('Your change: better by 22, at a price.');
+});
+
+function page(name: string): Session {
+  const save = JSON.parse(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8')) as { wall: number; judged?: unknown };
+  delete save.judged;
+  const text = JSON.stringify(save);
+  vi.useFakeTimers({ now: save.wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
+  return new Session(game);
+}
+function whole<T>(all: Generator<unknown, T>): T {
+  for (;;) {
+    const { done, value } = all.next();
+    if (done) return value as T;
+  }
+}
+/** So many habits of each save, with so many other wordings of each. */
+const [HABITS, WORDINGS] = [2, 4];
+
+test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the evening of %s everything that is said of all habits agrees, and so does what is said of other words on them', (name) => {
+  const session = page(name);
+  whole(judgeAll(game, session, () => {}));
+  const awake = session.life.habits.filter((x) => x.on);
+  const all = awake.map((x) => ({ x, v: verdictOf(game, session, x)! }));
+  const told = () => all.map(({ x }) => { const v = verdictOf(game, session, x)!; return [numberOf(v), sayVerdict(game, session.life, x, v, 2)] as const; });
+  const was = told();
+  expect(was.flatMap(([number, say]) => faults(number, say))).toEqual([]);
+  // With all habits the same thing is so on as many nights, beside whichever of them it stands.
+  const seen = new Map<string, number>();
+  for (const { name: of, now } of was.flatMap(([, say]) => pairs(say))) expect(seen.get(of) ?? now, of).toBe(seen.set(of, seen.get(of) ?? now).get(of));
+  if (all.some(({ v }) => v.word !== 'leave' || v.blamed || v.undone)) expect(sayAll(game, session)).not.toMatch(/^All of them can stay/);
+  // It stays said for as long as nothing has changed.
+  session.life = { ...session.life, now: session.life.now + 50 };
+  whole(judgeAll(game, session, () => {}));
+  expect(told()).toEqual(was);
+
+  const some = awake.filter((x) => variants(game.pastimes, session.life, x).length >= WORDINGS && verdictOf(game, session, x)!.purpose?.shows).slice(0, HABITS);
+  expect(some.length).toBeGreaterThan(0);
+  for (const x of some) {
+    const { id, name: called, when, ifs, dos } = x;
+    const ways = variants(game.pastimes, session.life, { id, name: called, when, ifs, dos }).filter(({ card }) => card <= ifs.length);
+    /** The evening without the habit is the same one, whatever is tried on it. */
+    const without = new Map<string, Set<number>>();
+    for (const { draft: other } of ways.filter((_, i) => i % Math.ceil(ways.length / WORDINGS) === 0)) {
+      const habits = withDraft(session.life, other);
+      const it: Habit = habits.find((y) => y.id === id)!;
+      let said = '';
+      const v = whole(judgeWords(game, session, habits, it, x, (_, say) => { said = say; }));
+      // How it does beside what somebody had is another question, and has its answer in the same line.
+      expect(faults(numberOf(v), said.replace(/ ?All in all [^.]*as you had it[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
+      const { purpose } = v;
+      if (purpose?.shows) without.set(purpose.shows.join(), (without.get(purpose.shows.join()) ?? new Set()).add(purpose.was));
+    }
+    for (const [of, numbers] of without) expect([...numbers], `${called}: ${of}`).toHaveLength(1);
+  }
+});
