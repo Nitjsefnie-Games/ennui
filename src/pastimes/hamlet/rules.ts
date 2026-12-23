@@ -1418,11 +1418,14 @@ function takes(s: Hamlet, of: string, ctx: Ctx): string {
   const winter = season(s.day) === 3;
   // Who has asked, and whom it is about, is known only then.
   const d = ['@it', '@parent', '@asked'].includes(of) ? undefined : ofWhom(s, of, ctx, undefined);
+  const word = promised(s);
+  if (word && (d?.id === s.word.who || of === '@word')) return `${putBy(s)} ennui whenever there is that much, as things stand, for all of ${word.name}, who has your word, and no less in winter`;
+  if (of === '@word') return 'one ennui for each day that they had, and no less in winter';
   const costs = (d ? [d] : all).map((x) => price(s, x));
   const [low, high] = [Math.min(...costs), Math.max(...costs)];
   const other = winter ? 'twice that once the snow goes' : 'half of that in winter';
   if (costs.length === 0) return 'one ennui for each day that they had, and half of that in winter';
-  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}`;
+  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much${word ? ` beside the ${putBy(s)} that are put by for ${word.name}` : ''}, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}`;
 }
 /** The day of the year, in the last of winter, on which it is said that the evenings are getting shorter: three days before they are short. */
 const SHORTER = 21;

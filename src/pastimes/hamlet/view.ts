@@ -200,6 +200,7 @@ function asking(s: Hamlet): string {
   return '';
 }
 
+const days = (n: number): string => (n > 1 ? `${n} days` : 'day');
 /** Who would like to have your word, and what becomes of it if nobody says anything. */
 function wanted(s: Hamlet): string {
   const [p, days] = [s.people.find((x) => x.id === s.word.who), s.word.till - s.day];
@@ -207,13 +208,14 @@ function wanted(s: Hamlet): string {
 }
 /** What is still to be done about a word that was given. */
 function owed(s: Hamlet): string {
-  const [d, days] = [s.word.given && s.dead.find((x) => x.id === s.word.who), s.word.till - s.day];
-  return d ? `You gave ${d.name} your word, and nobody has been told yet. There ${days > 1 ? `are ${days} days` : 'is a day'} left for that.` : '';
+  const [d, left] = [s.word.given && s.dead.find((x) => x.id === s.word.who), s.word.till - s.day];
+  return d ? `You gave ${d.name} your word, and nobody has been told yet. There ${left > 1 ? `are ${left} days` : 'is one day'} left for that.` : '';
 }
 /** Who has asked about whom, if anybody has. */
 function question(s: Hamlet): string {
   const [p, d] = [s.people.find((x) => x.id === s.asks.who), s.dead.find((x) => x.id === s.asks.of)];
-  return p && d ? `${p.name} has asked what ${d.name} was like.` : owed(s);
+  // Somebody asks nearly always, and that is to be seen on them as well.
+  return owed(s) || (p && d ? `${p.name} has asked what ${d.name} was like.` : '');
 }
 /** What there is to tell of somebody, and who will hear it as well. */
 function was(s: Hamlet, d: Dead, p?: Person): string {
@@ -221,7 +223,7 @@ function was(s: Hamlet, d: Dead, p?: Person): string {
   const { alike, craft } = wanting(s, d, p);
   const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and two of a kind seldom get on.`
     : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
-  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, also in winter${d.knows ? `, and whoever hears it knows ${listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))} afterwards` : ''}.` : '';
+  const word = s.word.given && d.id === s.word.who ? ` ${d.name} has your word: that is all of it, also in winter, in the next ${days(s.word.till - s.day)}${d.knows ? `, and whoever hears it knows ${listed(crafts(d.knows).map((c) => CRAFT_SAY[c]))} afterwards` : ''}.` : '';
   return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''}${word || ` ${now}`}`;
 }
 /** Whoever is told, and what is lost and gained by it. */
@@ -329,17 +331,29 @@ export const hamletView: View = {
     /** Who was in hand before it, and is again after it, unless somebody was told: then it is they, who may want to be somewhere else now. */
     let held = 0;
     const seats = new Map<string, HTMLButtonElement>();
-    /** Who sits and stands where, for as long as the evening lasts: whoever comes is last, and whoever goes leaves a gap, so that nobody moves under a finger. */
-    const rows: Record<'d' | 'p', number[]> = { d: [], p: [] };
-    /** Everybody in a row in the place that they had, with a seat for each of `all`. */
+    /**
+     * Who sits and stands where, from when they sit down until somebody has been told: whoever goes leaves a gap, and whoever is new is let in after that, so that
+     * nobody moves under a finger. Both rows are as wide as what is in them, and one seat more would move all the others.
+     */
+    const rows: { d?: readonly number[]; p?: readonly number[] } = {};
+    /** Everybody in a row in the place that they had. */
     function inPlace<T extends { id: number }>(row: 'd' | 'p', all: readonly T[], seated: (x: T) => HTMLButtonElement): HTMLButtonElement[] {
-      const ids = rows[row];
-      for (const { id } of all) if (!ids.includes(id)) ids.push(id);
-      return ids.flatMap((id) => {
+      return (rows[row] ??= all.map((x) => x.id)).flatMap((id) => {
         const [one, el] = [all.find((x) => x.id === id), seats.get(`${row}${id}`)];
-        if (el) el.disabled = !one;
+        if (!one && el) {
+          el.className = 'one left';
+          put(el, 'aria-pressed', 'false');
+        }
+        // Whoever goes by keys stays where they are.
+        if (el) put(el, 'aria-disabled', String(!one));
         return one ? seated(one) : (el ?? []);
       });
+    }
+    /** Lays both rows anew. */
+    function laid() {
+      delete rows.d;
+      delete rows.p;
+      seats.clear();
     }
 
     function evening(on: boolean) {
@@ -353,8 +367,7 @@ export const hamletView: View = {
         const old = s.people.find((p) => p.id === chosen && listens(s, p));
         chosen = (old ?? asker ?? s.people.findLast((p) => listens(s, p)))?.id ?? 0;
         subject = (all.find((d) => d.id === s.asks.of && chosen === s.asks.who) ?? all[0])?.id ?? 0;
-        [rows.d, rows.p] = [[], []];
-        seats.clear();
+        laid();
       }
       asked = undefined;
       refused = '';
@@ -366,6 +379,7 @@ export const hamletView: View = {
       if (tell.getAttribute('aria-disabled') === 'true') return;
       held = chosen;
       host.deed('tell', { who: `p${chosen}`, of: `p${subject}` });
+      laid();
       update(host.life());
     }
     /** One of those who are there in the evening, or are not. */
@@ -373,7 +387,7 @@ export const hamletView: View = {
       let el = seats.get(key);
       if (!el) {
         const [pic] = svg('0 0 44 60');
-        el = h('button', { class: 'one', onclick: press }, h('span', {}, name), h('small', {}));
+        el = h('button', { class: 'one', onclick: () => { if (el!.getAttribute('aria-disabled') !== 'true') press(); } }, h('span', {}, name), h('small', {}));
         el.prepend(pic);
         seats.set(key, el);
       }
