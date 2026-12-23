@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { again, judge, sides } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { cardsHeld, cardsIn, habitCost, mind, roomFor } from '../src/core/habits.ts';
-import { MEMORIES } from '../src/core/lives.ts';
+import { isOver, MEMORIES } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
 import { nameVariant, variants } from '../src/core/vary.ts';
@@ -587,6 +587,26 @@ test('one that leaves something be has nobody to nudge, and has its turn like an
   let life = writes('turns', [leave('dark'), does('light', 'dark')]);
   for (let i = 0; i < 200 && life.habits[1]!.done === 0; i++) life = pass(life, 1);
   expect(done(life)).toEqual([1, 1]);
+});
+
+test('a later life from before there was what every one ends with gets it as its last, and nothing else of its deal changes', () => {
+  const saved = (name: string) => read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life;
+  const [going, over] = [saved('v5-second-life'), saved('v5-second-life-finished')];
+  const last = pastimes.find((p) => p.last)!.id;
+  for (const life of [going, over]) {
+    expect(life.deal).not.toContain(last);
+    const back = game.step(life, { do: 'return' });
+    expect(back.deal).toEqual([...life.deal, last]);
+    expect(game.step(back, { do: 'return' }).deal).toEqual(back.deal);
+    // One that is still going meets it in its turn. One that had come to its end goes on at once.
+    expect(Object.keys(back.pastimes)).toEqual([...Object.keys(life.pastimes), ...(life === over ? [last] : [])]);
+  }
+  expect(isOver(over)).toBe(true);
+  expect(isOver(game.step(over, { do: 'return' }))).toBe(false);
+  // Whoever knew the last one and went on without finishing it is through with it as well.
+  const { bazaar } = over.pastimes;
+  const went = { ...over, pastimes: { ...over.pastimes, bazaar: { ...bazaar!, folded: false, left: true as const } } };
+  expect(Object.keys(game.step(went, { do: 'return' }).pastimes)).toContain(last);
 });
 
 test('a life that was under way before there were these rules is dealt neither, now or when somebody comes back to it', () => {

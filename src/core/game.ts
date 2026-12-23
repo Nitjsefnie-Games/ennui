@@ -858,12 +858,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (life.here <= life.story.from) nag(life, life.story.unanswered);
         life.here = life.now;
         closeStory(life);
-        // A first life goes on into whatever has been written since it was last played.
-        if (life.no === 1 && life.deal.every((id) => firstDeal.includes(id) || life.pastimes[id])) {
+        // A first life goes on into whatever has been written since it was last played, and a later one only into what every one of them ends with.
+        if (life.no > 1 || life.deal.every((id) => firstDeal.includes(id) || life.pastimes[id])) {
           const last = life.deal.findLast((id) => life.pastimes[id]);
-          life.deal = list.map((p) => p.id).filter((id) => firstDeal.includes(id) || life.pastimes[id]);
+          life.deal = life.no > 1
+            ? [...life.deal, ...list.filter((p) => p.last && !life.deal.includes(p.id)).map((p) => p.id)]
+            : list.map((p) => p.id).filter((id) => firstDeal.includes(id) || life.pastimes[id]);
           const next = life.deal.find((id) => !life.pastimes[id]);
-          if (last && life.pastimes[last]!.folded && next) r.open(next);
+          if (last && isDone(life, last) && next) r.open(next);
         }
         break;
     }

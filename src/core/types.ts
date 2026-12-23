@@ -172,7 +172,7 @@ export interface Pastime<S = unknown> {
   };
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;
-  /** Every later life ends with it: it comes after those that the seed deals, and takes the place of none of them. */
+  /** Every later life ends with it: it comes after those that the seed deals, and takes the place of none of them. One that began without it gets it when somebody comes back. */
   last?: true;
   /** It wants `ctx.beside`. */
   asks?: true;

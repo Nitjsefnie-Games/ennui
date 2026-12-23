@@ -26,7 +26,8 @@ capable of ruining your day, at the end.
 | 8 | Understudy | outwit | Next door somebody has the candle and the habits of your previous life. Change one card so that it goes out tonight, and would have been fine on every evening in their book. Then they write as well. Later lives only | It is bored, too | A neighbour, who goes on slipping cards in |
 
 A first life meets the first five. A later one begins with 1 and 2, goes on with three that the seed deals, and ends with 8: in
-a first life there is no earlier self to face.
+a first life there is no earlier self to face. A later life that began before there was an 8 gets it as its last page when somebody comes back to it, and
+opens it then and there if it had come to its end.
 
 ## The pastimes in detail
 
