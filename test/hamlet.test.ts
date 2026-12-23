@@ -1199,6 +1199,22 @@ test('a hand or a card can choose the stone, and then nobody else explains anyth
   expect(crafts(one(days(other, 1), a.id).knows)).toEqual(['candles']);
 });
 
+test('the goat reads nothing, whoever is told to read what they read already goes on with it, and nobody who reads a stone is said to have been taught', () => {
+  const { life, a, b, c } = stones();
+  one(life, c.id).trait = 'goat';
+  expect(one(put(life, c.id, 'hill'), c.id).stone).toBeUndefined();
+  const now = days(put(life, a.id, 'hill'), 3);
+  const { stone, lesson } = one(now, a.id);
+  expect(lesson).toBeGreaterThan(1);
+  expect(one(put(now, a.id, `hill.${stone}`), a.id)).toMatchObject({ stone, meant: true, lesson });
+  // Somebody dies beside them who was the last to know something.
+  const read = put(now, a.id, `hill.${stone}`);
+  Object.assign(one(read, b.id), { at: 'hill', knows: FINDINGS.find((f) => f.craft === 'graves')!.bit, till: village(read).day + 1 });
+  const dead = watch(read, 20);
+  expect(dead.lately.map((t) => t.kind)).toContain('lost');
+  expect(dead.lately.map((t) => t.kind)).not.toContain('lostnear');
+});
+
 test('a card says which stone, does nothing where nobody has forgotten that, and says so', () => {
   const { life, a } = stones();
   const ctx = Object.create(game.look(life, 'hamlet'), { habit: { value: 1 }, subject: { value: `p${a.id}` } }) as Ctx;
