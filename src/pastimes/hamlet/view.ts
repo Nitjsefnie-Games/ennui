@@ -3,6 +3,7 @@ import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
+import { writeNames } from './names.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
   age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
@@ -51,6 +52,8 @@ const GROUND = 'M0 60c10-5 22-7 34-5 12 1 24 3 38 5z';
 /** What hangs over somebody's head after a signal about them. */
 const MARK: Record<string, string> = { grown: '!', wish: '?', last: '…', cough: '≈', quarrel: '×', strike: '–', ending: '…', asked: '“', word: '“' };
 const ASKING = 30;
+/** Pixels that somebody has at most, as in the style sheet. */
+const EACH = 46;
 
 function svg(box: string): [SVGSVGElement, SVGPathElement] {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -315,6 +318,7 @@ export const hamletView: View = {
     const fit = () => {
       [w, hgt] = [canvas.clientWidth, canvas.clientHeight];
       [canvas.width, canvas.height] = [w, hgt];
+      writeAll();
     };
     const watcher = new ResizeObserver(fit);
     watcher.observe(canvas);
@@ -491,6 +495,32 @@ export const hamletView: View = {
       return made;
     }
 
+    /** How wide a name is in the size of its letters. Whoever is in hand has theirs in bold, and it is as wide as that for everybody, so that nothing moves for it. */
+    const widths = new Map<string, number>();
+    function wide(name: string): number {
+      let n = widths.get(name);
+      if (n === undefined) {
+        g.font = `bold 100px ${getComputedStyle(places).fontFamily}`;
+        widths.set(name, (n = g.measureText(name).width / 100));
+      }
+      return n;
+    }
+    /** Writes the names of each row under those who stand there, once everybody has their place. */
+    function writeAll() {
+      const rows = [...bands.values()].map(({ row, folk: list }) => ({ row, all: [...list.children] as HTMLElement[], room: list.clientWidth - 4 }));
+      for (const { row, all, room } of rows) {
+        if (all.length === 0 || room <= 0) continue;
+        const { size, lines, at } = writeNames(all.map((el) => wide(el.textContent!)), Math.min(EACH, room / all.length), room);
+        put(row, 'style', `--name: ${size}px; --under: ${lines === 1 ? 18 : Math.ceil(lines * (size + 0.5)) + 1}px; --line: ${lines === 1 ? 19 : size + 0.5}px`);
+        all.forEach((el, i) => {
+          const { shift, line } = at[i]!;
+          put(el, 'data-line', String(line));
+          el.style.setProperty('--shift', `${shift}px`);
+          el.style.setProperty('--drop', `${Math.max(0, line) * (size + 0.5)}px`);
+        });
+      }
+    }
+
     function figure(p: Person): HTMLButtonElement {
       const old = folk.get(p.id);
       if (old) return old;
@@ -563,6 +593,7 @@ export const hamletView: View = {
         });
         while (b.folk.children.length > there.length) b.folk.lastElementChild!.remove();
       }
+      if (!late) writeAll();
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
