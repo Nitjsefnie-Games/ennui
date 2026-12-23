@@ -125,7 +125,8 @@ export const understudyView: View = {
             const near = dots.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
             const snap = near && Math.abs(near.at - at) <= 60 ? near : undefined;
             cursor = snap?.at ?? at;
-            const k = Math.floor(cursor / STEP) - 1;
+            // Whoever comes finds things as they were just before.
+            const k = Math.max(0, Math.floor(cursor / STEP) - (e.sent.some((v) => v.at === cursor) ? 2 : 1));
             const v = snap ?? { wick: seen(night, 'wick')[k] as number, wax: seen(night, 'wax')[k] as number, stale: seen(night, 'stale')[k] as number, force: seen(night, 'force')[k] as number };
             told = `${name}, ${clock(cursor)}${snap ? `, ${beside.say(about!.when).toLowerCase()}` : ''}: wick ${tenths(v.wick)}, tallow ${tenths(v.wax)}, air ${v.stale} old, last draught ${DRAUGHT[v.force]}`;
           }
