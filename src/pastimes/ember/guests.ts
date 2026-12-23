@@ -2,7 +2,7 @@ import type { Ctx, DeedSpec, SignalSpec, TaleData, TaleSpec } from '../../core/t
 import { disturbed, flame, longest, startle } from './kinds.ts';
 import type { Ember } from './rules.ts';
 import { byThis, notes, tell } from './tongue.ts';
-import { from, has, is, type Telling, when } from '../tongue.ts';
+import { from, has, hears, is, type Telling, when } from '../tongue.ts';
 import { stage } from './works.ts';
 
 /**
@@ -40,17 +40,19 @@ const FROM: Readonly<Record<Guest, number>> = { moth: 600, thief: 960, fox: 1320
 const STAYS = 9;
 const PAUSE = 16;
 const MORE = 10;
+/** So many times as long when nobody looks. */
+const SELDOM = 2;
 
 /** Beats that a moth in the crack of the door keeps the draughts out, and doors that have been shut. */
-const CRACK = 34;
-const SHUT = 22;
+const CRACK = 50;
+const SHUT = 34;
 /** Beats that it takes to carry a moth to the door. */
 const AWAY = 5;
 const ROUND = 5;
 /** What the thief takes for a place beside the wick, what there has to be in the dish for that, and for how many beats it burns there. */
 const SUPPER = 450;
 export const ENOUGH = 500;
-const FLARE = 14;
+const FLARE = 20;
 const LEFT = 80;
 /** What it takes with it in a beat when nobody does anything about it. */
 export const STEALS = 25;
@@ -59,7 +61,7 @@ const NEAT = 450;
 /** So tall a flame makes a large dog. The so-manieth running is seen through. */
 export const TALL = 600;
 export const SEEN_THROUGH = 6;
-const LIT_WINDOWS = 26;
+const LIT_WINDOWS = 44;
 /** Beats for which it is night. */
 const NIGHT = 3;
 /** From this cold on it is the middle of winter. */
@@ -70,7 +72,7 @@ const SMALL = 450;
 /** What there is of light beside the flame itself, or instead of it. */
 export function shine({ flare, windows, dim }: Guests, tall: number): number {
   if (flare > 0) tall = Math.max(tall, Math.min(950, tall + 300));
-  if (windows > 0) tall = Math.min(1000, tall + 110);
+  if (windows > 0) tall = Math.min(1000, tall + 160);
   return dim > 0 ? tall >> 2 : tall;
 }
 
@@ -88,17 +90,23 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
     else if (--g.left <= 0) return unanswered(s, ctx);
     return undefined;
   }
-  if (--g.next > 0) return undefined;
-  const who = s.lit && !s.looking ? whose(s, ctx) : undefined;
-  if (!who) {
-    g.next = 4;
+  if (--g.next > 0) {
+    // For whoever comes to look nobody takes longer than for whoever has been looking all the time.
+    if (g.next > PAUSE && ctx.looked) g.next = Math.min(g.next, Math.max(1, PAUSE + MORE - g.since));
     return undefined;
   }
-  const so = notes(ctx) ? { ...around(s), last: g.ends[who] ?? '' } : undefined;
-  [g.who, g.left, g.ends[who]] = [who, STAYS, g.ends[who] ?? ''];
+  const who = s.lit && !s.looking ? whose(s, ctx) : undefined;
+  if (!who) {
+    g.next = ctx.looked ? 4 : PAUSE;
+    return undefined;
+  }
+  // That somebody has come is news for whoever is there. What came of it is counted in any case.
+  if (hears(ctx)) tell(s, ctx, who, 5, undefined, { ...around(s), last: g.ends[who] ?? '' });
+  g.who = who;
+  g.left = STAYS;
+  g.ends[who] ??= '';
   if (who === 'moth') ctx.first('sense', 'air');
   if (who === 'thief') ctx.first('sense', 'wax');
-  tell(s, ctx, who, 5, undefined, so);
   ctx.signal(who);
   return undefined;
 }
@@ -106,13 +114,16 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
 /** Whoever has never been here waits for somebody to look. */
 function whose(s: Ember, ctx: Ctx): Guest | undefined {
   const { ends, was } = s.guests;
-  const known = ALL.filter((x) => x in ends);
-  if (known.length < ALL.length && ctx.looked && ctx.folded) {
-    const next = ALL[known.length]!;
+  let known = 0;
+  while (known < ALL.length && ALL[known]! in ends) known++;
+  if (known < ALL.length && ctx.looked && ctx.folded) {
+    const next = ALL[known]!;
     if (s.kind !== '' || s.end.sat >= FROM[next]) return next;
   }
-  const others = known.length > 1 ? known.filter((x) => x !== was) : known;
-  return others.length > 0 ? others[ctx.roll(5, others.length)] : undefined;
+  if (known < 2) return ALL[known - 1];
+  // Anybody but the last one.
+  const i = ctx.roll(5, known - 1);
+  return ALL[i >= ALL.indexOf(was as Guest) && was !== '' ? i + 1 : i];
 }
 
 function goes(g: Guests, how: string) {
@@ -123,7 +134,7 @@ function goes(g: Guests, how: string) {
 /** It has been seen to, and the next one takes its time. */
 function done(s: Ember, ctx: Ctx, how: string) {
   goes(s.guests, how);
-  s.guests.next = PAUSE + ctx.roll(6, MORE);
+  s.guests.next = (PAUSE + ctx.roll(6, MORE)) * (ctx.looked ? 1 : SELDOM);
 }
 
 /** Nobody has done anything about it. */
@@ -132,10 +143,11 @@ function unanswered(s: Ember, ctx: Ctx): string | undefined {
   const so = notes(ctx) ? around(s) : undefined;
   done(s, ctx, 'let');
   if (who === 'moth') {
-    if (flame(s) < SMALL) return 'singed';
+    // In an empty room it does no harm: nobody could have seen it coming.
+    if (hears(ctx) && flame(s) < SMALL) return 'singed';
     s.wick = Math.min(1000, s.wick + 150);
-    tell(s, ctx, 'soot', 3, 'moth', so);
-  } else if (who === 'thief') tell(s, ctx, 'stolen', 3, 'thief', so);
+    if (so) tell(s, ctx, 'soot', 3, 'moth', so);
+  } else if (who === 'thief') { if (so) tell(s, ctx, 'stolen', 3, 'thief', so); }
   else {
     s.guests.ajar = true;
     tell(s, ctx, 'hen', 4, 'fox', so);
