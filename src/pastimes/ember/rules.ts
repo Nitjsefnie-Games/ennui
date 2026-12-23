@@ -193,7 +193,7 @@ function wall(s: Ember, ctx: Ctx) {
   }
 }
 
-const tenths = (v: Value): string => `${Math.round(Number(v) / 100)} tenths`;
+const tenths = (v: Value): string => { const n = Math.round(Number(v) / 100); return `${n} tenth${n === 1 ? '' : 's'}`; };
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 export const ember: Pastime<Ember> = {

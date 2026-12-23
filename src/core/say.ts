@@ -21,6 +21,14 @@ export function sayValue(game: Known, c: IfCard): string {
   return sense?.show?.(c.v) ?? String(c.v);
 }
 
+/** What a card saw, which may lie between the values it can be held against, where the words are only for those. */
+export function saySeen(game: Known, c: IfCard): string {
+  const { steps, show } = game.pastimes.get(c.p)?.senses[c.key] ?? {};
+  if (!steps || !show || typeof c.v !== 'number' || show(c.v) !== String(c.v)) return sayValue(game, c);
+  const step = steps.findLast((x) => x <= Number(c.v));
+  return step === undefined ? `not even ${show(steps[0]!)}` : show(step);
+}
+
 export const sayIf = (game: Known, c: IfCard, life?: Life): string =>
   `if ${sayWord(game, 'senses', c, life) ?? 'something forgotten'} ${OPS[c.op]} ${sayValue(game, c)}`;
 
