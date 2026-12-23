@@ -485,7 +485,7 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
   if (helping === way) return `${mainly} ${dearly || beside}`.trim();
   if (helping === -way) return outweighs(dearly || beside || allInAll(v), mainly);
   // What it makes no difference to is news only to whoever has opened it.
-  return `${dearly || beside} ${most > 0 || !beside ? mainly : ''}`.trim();
+  return `${dearly || beside || allInAll(v)} ${most > 0 ? mainly : ''}`.trim();
 }
 /** What is to be done about a habit, and why. `most` is how much of that is told beside what it takes: nothing in a list. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {
@@ -520,11 +520,11 @@ export function sayAll(game: Game, session: Session): string {
   const [rest, change, redo] = [count('rest'), count('change'), count('redo')];
   const [vain, blamed] = [undoneOnes(game, all, verdict).length, all.filter((x) => verdict(x)?.blamed).length];
   const them = (n: number) => (all.length === 1 ? 'it' : n === 1 ? 'one of them' : `${n} of them`);
-  const what = [rest > 0 && `let ${them(rest)} rest`, change > 0 && `change ${them(change)}`, redo > 0 && `rewrite ${them(redo)}, or let ${redo === 1 ? 'it' : 'them'} rest`].filter(Boolean).join(', and ');
-  const [n, others] = [rest + change + redo, all.length - rest - change - redo - vain];
+  const what = [rest > 0 && `let ${them(rest)} rest`, change > 0 && `change ${them(change)}`, redo > 0 && `rewrite ${redo > 1 && rest + change > 0 ? redo : them(redo)}, or let ${redo === 1 ? 'it' : 'them'} rest`].filter(Boolean).join(', and ');
+  const [n, others] = [rest + change + redo, all.length - rest - change - redo - vain - blamed];
   const waits = all.some((x) => { const v = verdict(x); return !x.nature && v?.word === 'leave' && side(game, v) < 0; });
-  return [n > 0 && `${capital(what)}.`, vain > 0 && `Little comes of ${them(vain)}, since others take it back at once.`, blamed > 0 && `There have been complaints about ${them(blamed)}, and ${blamed === 1 ? 'it does' : 'they do'} more good than that.`,
-    others > 0 && (n + vain > 0 ? `The other${others === 1 ? '' : 's'} can ${waits ? 'wait' : `stay as ${others === 1 ? 'it is' : 'they are'}`}.` : all.length === 1 ? 'It can stay as it is.' : 'All of them can stay as they are.')].filter(Boolean).join(' ');
+  return [n > 0 && `${capital(what)}.`, vain > 0 && `Others take back at once what ${them(vain)} ${vain === 1 ? 'does' : 'do'}.`, blamed > 0 && `${capital(them(blamed))} ${blamed === 1 ? 'has' : 'have'} been complained of.`,
+    others > 0 && (n + vain + blamed > 0 ? `The other${others === 1 ? '' : 's'} can ${waits ? 'wait' : `stay as ${others === 1 ? 'it is' : 'they are'}`}.` : all.length === 1 ? 'It can stay as it is.' : 'All of them can stay as they are.')].filter(Boolean).join(' ');
 }
 
 /** What a habit takes of ennui, for the list: what it took in the last night, where all of that is still remembered, or else what it takes. */
