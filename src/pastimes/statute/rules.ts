@@ -24,7 +24,7 @@ const LULL = 45;
 const PAUSE = 40;
 /** Seconds before a habit looks at what a hand has just been at. */
 const BUSY = 8;
-/** Seconds of a day with nobody there, and once it has folded. */
+/** Seconds of a day with nobody there, and once it has folded and nobody looks. */
 const LONG = 2400;
 const RARE = 14_400;
 /** Seconds without anybody there after which every day is four times as long, as everything is. */
@@ -129,6 +129,8 @@ export interface Statute extends Board {
 }
 
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
+/** A working part of something else keeps its own hours, unless somebody is looking. */
+const asleep = (ctx: Ctx) => ctx.folded && !ctx.looked;
 const STORY = ['own', 'why', 'pie', 'asked', 'noise', 'petition', 'must', 'when', 'seat', 'letter', 'kid', 'turned', 'well', 'window', 'reader', 'dark', 'goat', 'ill', 'fence', 'secret', 'pies', 'hand'] as const;
 const NAMES = ['Oda', 'Bram', 'Wen', 'Tilda', 'Osk', 'Mirre', 'Jory', 'Pell', 'Ibb', 'Dov', 'Hesper', 'Rook', 'Vesna', 'Yarrow'] as const;
 const TEMPERS = ['thrifty', 'counts', 'afraid', 'hungry', 'gentle', 'sings', 'why', 'tells', 'restless', 'stubborn'] as const;
@@ -427,7 +429,7 @@ function answer(s: Statute, ctx: Ctx) {
 
 /** A day. */
 function dawn(s: Statute, ctx: Ctx) {
-  const seen = here(ctx) && !ctx.folded;
+  const seen = here(ctx) && !asleep(ctx);
   const had = new Map<Person, Outcome>();
   // Whoever had to go without has had a night to think about it.
   if (!s.last.still) for (const [i, o] of retold(s).entries()) {
@@ -499,10 +501,10 @@ function dawn(s: Statute, ctx: Ctx) {
     ctx.tell('wise', 9, {}, 'round');
   }
   s.last = { n: s.day, cast: s.cast.map((p) => ({ ...p })), dark, shy: !seen, keen, still: false };
-  live(s, ctx);
+  live(s, ctx, ctx.counts(RARE));
   if (!s.petition && s.step > STORY.indexOf('petition') && !theirs(s) && s.day >= s.due) bring(s, ctx);
   s.told = ctx.now + (seen ? 1 + Math.ceil(s.cast.length * EACH) : 1);
-  s.until = s.told + (seen ? LULL : ctx.folded ? RARE : ctx.now - ctx.here > DESERTED ? 4 * LONG : LONG);
+  s.until = s.told + (seen ? LULL : asleep(ctx) ? RARE : ctx.now - ctx.here > DESERTED ? 4 * LONG : LONG);
 }
 
 /** Somebody writes something on the board while nobody is looking: whatever would stop most people, of a few things that come to mind. */
@@ -544,8 +546,9 @@ function fade(s: Statute, ctx: Ctx) {
 }
 const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 
-/** Everybody does what they do, and it is told. */
-function live(s: Statute, ctx: Ctx) {
+/** Everybody does what they do, and it is told. On a day that is only lived for whoever looks, the candle stays as it is. */
+function live(s: Statute, ctx: Ctx, counts: boolean) {
+  const snuffs = (way: Way) => keyOf(way.thing) === 'candle' && counts && ctx.send('blow', 1);
   const means = meanings(s);
   const used = new Map<Law, Set<string>>();
   const mark = (law: Law, way: Way) => {
@@ -574,7 +577,7 @@ function live(s: Statute, ctx: Ctx) {
       case 'wrong': {
         if (unread(s.last, o)) {
           dark = true;
-          if (keyOf(way.thing) === 'candle' && ctx.send('blow', 1)) ctx.tell('snuffed', 6, { who: p.name });
+          if (snuffs(way)) ctx.tell('snuffed', 6, { who: p.name });
           break;
         }
         if (o.made) {
@@ -596,7 +599,7 @@ function live(s: Statute, ctx: Ctx) {
           ctx.tell(`way-${known.replace(':', '-')}`, news++ === 0 ? 9 : 5, { who: p.name, x, of: p.of }, 'round');
         } else if (atom && AGAIN[atom]) ctx.tell(`way-${atom.replace(':', '-')}`, 5, { who: p.name, x, of: p.of, again: 1 }, 'round');
         else ctx.tell('wrong', 3, { what: sayWay(p, way) }, 'round');
-        if (keyOf(way.thing) === 'candle' && ctx.send('blow', 1)) ctx.tell('snuffed', 6, { who: p.name }, 'round');
+        if (snuffs(way)) ctx.tell('snuffed', 6, { who: p.name }, 'round');
         break;
       }
       case 'without': {
@@ -661,7 +664,7 @@ function ring(s: Statute, ctx: Ctx) {
   s.told = 0;
   s.rang = ctx.now;
   // The first morning on an empty board belongs to whoever is there, and not to their habits.
-  if (s.last.still || (bare(s) && s.due === s.day + 1 && here(ctx) && !ctx.folded)) return;
+  if (s.last.still || (bare(s) && s.due === s.day + 1 && here(ctx) && !asleep(ctx))) return;
   retold(s).forEach((o, i) => {
     const about = `p${i}`;
     // What was done because nobody could read the board is not a matter of words.
@@ -672,7 +675,7 @@ function ring(s: Statute, ctx: Ctx) {
   });
   if (s.petition) ctx.signal('petition');
   // A day is not over while something waits to be seen.
-  if (here(ctx) && !ctx.folded && waits(s)) s.over = true;
+  if (here(ctx) && !asleep(ctx) && waits(s)) s.over = true;
   else ctx.signal('over');
 }
 
@@ -1001,6 +1004,8 @@ export const statute: Pastime<Statute> = {
     return s;
   },
 
+  // Whoever is there is seen everywhere, whichever page they look at.
+  beats: { looked: 1, folded: 1 },
   beat(s, ctx) {
     const company = here(ctx);
     if (company) {
@@ -1015,6 +1020,8 @@ export const statute: Pastime<Statute> = {
       }
       s.alone = 0;
       if (!ctx.folded && !s.last.still) s.until = Math.min(s.until, Math.max(ctx.now, s.hand) + LULL + 8);
+      // Whoever goes back there finds the day as good as over, unless it has only just been told.
+      else if (ctx.folded && ctx.looked) s.until = Math.min(s.until, Math.max(ctx.now + BUSY, Math.max(s.hand, s.rang) + LULL + 8));
       // What has waited has been seen, or the hand has come to rest.
       if (s.over && s.told === 0 && !waits(s) && ctx.now - s.hand >= BUSY) {
         s.over = false;
@@ -1024,7 +1031,7 @@ export const statute: Pastime<Statute> = {
     }
     if (s.told > 0 && ctx.now >= s.told) ring(s, ctx);
     // While there is somebody, nothing goes on over their head that they have not seen.
-    if (ctx.now >= s.until && !(company && !ctx.folded && waits(s))) dawn(s, ctx);
+    if (ctx.now >= s.until && !(company && !asleep(ctx) && waits(s))) dawn(s, ctx);
     // Whoever comes back after longer than that is waited for by nobody: everything is woken.
     return company ? 1 : ctx.folded || ctx.now - ctx.here > DESERTED ? 300 : 20;
   },
@@ -1239,13 +1246,13 @@ export const statute: Pastime<Statute> = {
     },
     morning: {
       say: 'let it be morning', answers: 'over', tires: 8,
-      // A working part of something else keeps its own hours, whatever a habit says.
+      // While nobody looks, a working part of something else keeps its own hours, whatever a habit says.
       // Only a hand ends the day without a law, once it has looked.
-      can: (s, _, ctx) => s.day > 0 && s.told === 0 && s.end !== 6 && here(ctx) && (s.last.still ? ctx.habit === 0 && s.end === LOOKED : ctx.folded || !waits(s))
-        && (ctx.habit === 0 || (!ctx.folded && ctx.now - s.hand >= BUSY)),
+      can: (s, _, ctx) => s.day > 0 && s.told === 0 && s.end !== 6 && here(ctx) && (s.last.still ? ctx.habit === 0 && s.end === LOOKED : asleep(ctx) || !waits(s))
+        && (ctx.habit === 0 || (!asleep(ctx) && ctx.now - s.hand >= BUSY)),
       because(s, _, ctx) {
         const wait = waits(s);
-        return ctx.folded ? 'they kept their own hours by then' : !here(ctx) ? 'you were not there, and it came by itself' : s.last.still || wait === 'still' ? 'a day without a law did not end until you had seen it' : wait ? { petition: 'there was a petition that you had not read', reader: 'somebody at the door was waiting for an answer', line: 'there was a line on the board that you had not read' }[wait]
+        return asleep(ctx) ? 'they kept their own hours by then' : !here(ctx) ? 'you were not there, and it came by itself' : s.last.still || wait === 'still' ? 'a day without a law did not end until you had seen it' : wait ? { petition: 'there was a petition that you had not read', reader: 'somebody at the door was waiting for an answer', line: 'there was a line on the board that you had not read' }[wait]
           : s.told > 0 ? 'the day was still being told' : s.day === 0 || s.end === 6 ? 'there was no day to end yet' : 'your hand was still at the board';
       },
       act(s, _, ctx) {

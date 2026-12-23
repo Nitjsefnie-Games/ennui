@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { mix } from '../src/core/rand.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -118,4 +119,46 @@ test('a page that nobody has touched for ten minutes is looked at by nobody', ()
   session.stir();
   wait(1);
   expect(session.life.at).toBe('mill');
+});
+
+/** Seconds of a round nobody looks at, and how much of one kind a round can send. */
+const FINISHED: Record<string, { round: number; most: number }> = { bazaar: { round: 180, most: 1 }, skirmish: { round: 14_400, most: 1 }, statute: { round: 14_400, most: 8 }, cipher: { round: 3600, most: 3 } };
+describe.each(Object.entries(FINISHED))('%s, once it is finished,', (id, { round, most }) => {
+  const sent: string[] = [];
+  const heard: number[] = [];
+  const ear: Pastime<object> = {
+    id: 'ear', no: 90, name: 'Ear', v: 1, begin: () => ({}), beat: () => 60, signals: {}, senses: {}, deeds: {}, tales: {},
+    takes: Object.fromEntries(['blow', 'tallow'].map((key) => [key, () => { sent.push(key); }])),
+  };
+  const spec = pastimes.find((p) => p.id === id)!;
+  const lone = createGame([{ ...spec, later: false }, ear as unknown as Pastime]);
+  let done = lone.begin(3);
+  // A hand that does something it can do, chosen by lot, every few seconds.
+  for (let i = 0; i < 300; i++) {
+    done = lone.step(done, { do: 'pass', to: done.now + 1 + (mix(3, i) % 9), here: true, at: id });
+    const offers = lone.offers(done);
+    const pick = offers[mix(3, i, 1) % Math.max(1, offers.length)];
+    if (pick) done = lone.step(done, { do: 'deed', ...pick });
+  }
+  done = lone.step({ ...done, deal: [id, 'ear'], pastimes: { ...done.pastimes, [id]: { ...done.pastimes[id]!, folded: true } } }, { do: 'leave' });
+  done = lone.step(done, { do: 'pass', to: done.now + 6 * HOUR });
+  done = lone.step({ ...done, pastimes: { ...done.pastimes, ear: { v: 1, opened: 0, folded: false, next: done.now + 1, s: {} } } }, { do: 'return' });
+  const live = (seconds: number, at?: string) => {
+    [sent.length, heard.length] = [0, 0];
+    const hear = (when: number, p: string) => { if (p === id) heard.push(when - done.now); };
+    return lone.step(done, { do: 'pass', to: done.now + seconds, here: at !== undefined, ...(at && { at }) }, { call: () => {}, tale: (t) => hear(t.at, t.p), signal: hear });
+  };
+
+  test('is awake for whoever looks', () => {
+    live(600, id);
+    expect(heard[0]).toBeLessThanOrEqual(30);
+    expect(heard.length).toBeGreaterThanOrEqual(8);
+  });
+
+  test('sends the others no more for being looked at', () => {
+    for (const at of [id, 'ear', undefined]) {
+      live(48 * HOUR, at);
+      for (const key of ['blow', 'tallow']) expect(sent.filter((x) => x === key).length, `${key}, looking at ${at}`).toBeLessThanOrEqual(((48 * HOUR) / round + 1) * most);
+    }
+  });
 });

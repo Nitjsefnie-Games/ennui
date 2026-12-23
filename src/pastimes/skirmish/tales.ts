@@ -109,6 +109,7 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   },
   rolled: { bad: true, many: 'people rolled into the candle', say: [(d) => `${d.who} was lying down at the time, and was rolled into the candle like a carpet.`] },
   shot: { bad: true, many: 'candles hit by a shoe', say: [() => 'A shoe came over everybody’s heads and hit the candle. It was not even a good shoe.', () => 'The candle was put out by a shoe. There is no dignified way to say it.'] },
+  'lit-again': { say: [() => 'On the way out one of them stopped, went back, and lit the candle again. They had only come because you were looking.'] },
   'take-shoes': { say: [() => 'They took the left shoes. All of them, and only the left. Only somebody who wants to throw two will miss them.'], many: 'left shoes' },
   'take-soup': { say: [() => 'They took the soup as well, and complained about it. Whoever is always hungry will be slow to begin.'], many: 'soups' },
   'take-door': { say: [() => 'They took the door. It had been open. Now anybody can come in there, bottom right, and will.'], many: 'doors' },

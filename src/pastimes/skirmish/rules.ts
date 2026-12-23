@@ -16,7 +16,7 @@ const SOON = 60;
 /** By then it comes whatever has become of the first. */
 const EARLY = 150;
 const BETWEEN = 2;
-/** Seconds between two raids with somebody there, with nobody there, and once it has folded. */
+/** Seconds between two raids with somebody there, with nobody there, and once it has folded and nobody looks. */
 const LULL = 20;
 const LONG = 2400;
 const RARE = 14_400;
@@ -141,6 +141,8 @@ export interface Skirmish {
   /** Raids since somebody was last here, and in how many of them they got in, if in any. */
   alone: number;
   lost?: number;
+  /** They have only come because somebody was looking, and leave the candle as it was. */
+  idle?: true;
   /** Somebody who would like to stand here too. */
   offer: Person | null;
   /** The one of theirs who has not gone home wears a hat of yours, and reads their cards out. */
@@ -259,7 +261,8 @@ const times = (n: number) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 const isFar = (s: Skirmish) => s.banner === 'light';
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
 /** Whether they come only now and then: for a working part of something else, or for nobody. */
-const seldom = (ctx: Ctx) => ctx.folded || ctx.now - ctx.here > FORGOTTEN;
+const seldom = (ctx: Ctx) => asleep(ctx) || ctx.now - ctx.here > FORGOTTEN;
+const asleep = (ctx: Ctx) => ctx.folded && !ctx.looked;
 const shape = (line: readonly Foe[]) => line.map((f) => `${f.x}${f.y}`).sort().join();
 const same = (a: readonly Spot[], b: readonly Spot[]) =>
   a.every((p, i) => {
@@ -490,6 +493,12 @@ function giveBack(s: Skirmish, banner: Banner): string {
   return back.map((t) => THING_SAY[t]).join(' and ');
 }
 
+/** Whether the next to come do so for nobody but whoever is looking. */
+function idles(s: Skirmish, idle: boolean) {
+  if (idle) s.idle = true;
+  else delete s.idle;
+}
+
 function arrive(s: Skirmish, ctx: Ctx) {
   const watched = here(ctx) && !ctx.folded;
   s.look = false;
@@ -646,7 +655,8 @@ function after(s: Skirmish, ctx: Ctx) {
     ctx.tell(`take-${thing}`, 6, {}, 'edge');
   }
   // They came for a candle, and a candle is what they put out.
-  ctx.send('blow', 1);
+  if (!s.idle) ctx.send('blow', 1);
+  else if (ctx.first('rule', 'lit-again')) ctx.tell('lit-again', 9);
   ctx.first('sense', 'last');
   if (s.raids > 2) ctx.first('sense', 'how');
   ctx.signal('lost', clan.banner);
@@ -966,6 +976,8 @@ export const skirmish: Pastime<Skirmish> = {
     return s;
   },
 
+  // Whoever is there is seen everywhere, whichever page they look at.
+  beats: { looked: 1, folded: 1 },
   beat(s, ctx) {
     const company = here(ctx);
     if (company) {
@@ -985,7 +997,7 @@ export const skirmish: Pastime<Skirmish> = {
       // While a hand is busy nobody comes, but for the night on which nobody was to be given the time.
       if (s.phase !== 'fight' && ctx.now < free && s.kept < 0) s.until = Math.max(s.until, free + LULL);
       // Whoever turns out to be there after all does not wait as long as nobody would.
-      if (s.phase === 'edge' || (s.phase === 'quiet' && !ctx.folded)) s.until = Math.min(s.until, Math.max(ctx.now, free) + (s.phase === 'edge' ? PATIENCE : LULL));
+      if (s.phase === 'edge' || (s.phase === 'quiet' && !asleep(ctx))) s.until = Math.min(s.until, Math.max(ctx.now, free) + (s.phase === 'edge' ? PATIENCE : LULL));
       // Once more for a habit that a hand was in the way of, and for one that has only been written since.
       if (s.phase === 'edge' && !s.ready && ((ctx.now >= free && s.rang < free) || s.rang <= ctx.written)) ring(s, ctx);
       if (s.phase === 'quiet' && !s.noticed && !s.relit && s.until - ctx.now <= LULL - QUIET) {
@@ -996,8 +1008,11 @@ export const skirmish: Pastime<Skirmish> = {
     if (ctx.now >= s.until) {
       // Until somebody has looked who struck the match, there is nothing else to look at.
       if (s.phase === 'quiet' && s.relit && company) return 1;
-      if (s.phase === 'quiet') arrive(s, ctx);
-      else if (s.phase === 'edge') come(s, ctx);
+      if (s.phase === 'quiet') {
+        // Of several who have been asked, the others come with the first.
+        if (s.rush.length === 0) idles(s, !ctx.counts(RARE));
+        arrive(s, ctx);
+      } else if (s.phase === 'edge') come(s, ctx);
       else after(s, ctx);
     }
     return company ? 1 : seldom(ctx) ? 60 : 10;
@@ -1207,6 +1222,8 @@ export const skirmish: Pastime<Skirmish> = {
       can: (s, _, ctx) => s.phase === 'quiet' && !s.relit && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
       because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.phase !== 'quiet' ? 'they were there already' : s.relit ? 'there was a light over there that somebody should look at first' : 'you were not there to see them'),
       act(s, _, ctx) {
+        // A habit that does it because nobody comes, and so about no band, hears of that all the more often while somebody looks.
+        idles(s, ctx.habit !== 0 && ctx.subject === '' && !ctx.counts(RARE));
         arrive(s, ctx);
         return true;
       },
@@ -1245,6 +1262,7 @@ export const skirmish: Pastime<Skirmish> = {
         s.rush = s.clans.filter((c) => c.banner !== 'light').map((c) => c.banner);
         s.asked = s.rush.length;
         s.kept = 0;
+        idles(s, false);
         arrive(s, ctx);
         return true;
       },

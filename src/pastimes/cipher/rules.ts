@@ -6,7 +6,7 @@ import {
 import { lineOf, tales } from './tales.ts';
 import { apply, bareYard, beside, isBody, lit, present, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
 
-/** Seconds in a beat with somebody there, and once it has folded. */
+/** Seconds in a beat with somebody there, and once it has folded and nobody looks. */
 const BEAT = 3;
 /** Nobody waits for a long beat when they come back, so with nobody there only one short one in so many does anything. */
 const NAP = 20;
@@ -153,6 +153,8 @@ export interface Cipher {
   /** 2 for a stone said as it was meant, 1 for one sent back, 0 for one that came out as something else. */
   kept: number[];
   danger: Record<Danger, number>;
+  /** The stone has only come because somebody was looking, and the candle does not hear of it. */
+  idle?: true;
   pair: Thing[];
   pairTill: number;
   /** Things that have been said once and are only counted from then on. */
@@ -163,7 +165,8 @@ type Danger = 'flood' | 'gale' | 'blaze' | 'stalk';
 type By = Entry['by'] | 'world' | 'order';
 
 const here = (ctx: Ctx) => ctx.now - ctx.here <= AWAY;
-const alone = (ctx: Ctx) => ctx.folded || ctx.now - ctx.here > ALONE;
+const asleep = (ctx: Ctx) => ctx.folded && !ctx.looked;
+const alone = (ctx: Ctx) => asleep(ctx) || ctx.now - ctx.here > ALONE;
 
 // ---- What the player makes of it.
 
@@ -224,7 +227,7 @@ function notice(s: Cipher, ctx: Ctx, was: Yard, by: By) {
       ctx.first('place', w);
       ctx.first('sense', w);
     }
-    if (by === 'you' || ctx.folded) continue;
+    if (by === 'you' || asleep(ctx)) continue;
     if (a.n > 0 && b.n === 0) ctx.signal('gone', w);
     else if (b.n > 0 && a.awake && !b.awake && w !== 'fire') ctx.signal('asleep', w);
   }
@@ -306,6 +309,9 @@ const forbidden = (s: Cipher, c: Clause) => s.nails.find((n) => {
   return law && law.d === c.d && (law.w === '' || law.w === c.w) && (law.o === '' || law.o === c.o);
 });
 
+/** Whether something comes of a stone or of the yard, and not of a hand or of what somebody calls for elsewhere. */
+const ofTheYard = (ctx: Ctx, by: By) => by !== 'you' && (by !== 'habit' || /^\d+$/.test(ctx.subject) || isBody(ctx.subject as Word));
+
 /** One thing happens, whoever wanted it, unless there is an order against it. Orders that wait for it follow. */
 function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0): Out {
   const out = (r: Out['r']): Out => ({ ...c, r });
@@ -339,7 +345,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0): Out {
   notice(s, ctx, was, by);
   // What happens by itself gives words as well.
   if (by === 'world' && here(ctx)) seen(s, c.w, c.d, c.o);
-  if (ctx.folded && c.w === 'fire') {
+  if (ctx.folded && c.w === 'fire' && !(s.idle && ofTheYard(ctx, by))) {
     // It was the same light all along.
     if (c.d === 'sleep' || c.d === 'go') ctx.send('blow', 1);
     if (c.d === 'grow' || c.d === 'eat') ctx.send('tallow', 200);
@@ -736,6 +742,8 @@ function deliver(s: Cipher, ctx: Ctx) {
   // With one word there is nothing else to say, and without any nothing at all.
   if (!story && (s.words.length === 0 || (s.step < 3 && !alone(ctx)))) return;
   s.bed = story ?? compose(s, ctx);
+  if (ctx.counts(SELDOM * FOLDED)) delete s.idle;
+  else s.idle = true;
   s.lying = 0;
   for (const x of s.bed.row) meet(s, x);
   ctx.first('sense', 'about');
@@ -962,6 +970,7 @@ export const cipher: Pastime<Cipher> = {
     return s;
   },
 
+  beats: { looked: BEAT, folded: FOLDED },
   beat(s, ctx) {
     if (alone(ctx) && !ctx.folded && ++s.naps % NAPS !== 0) {
       s.gone = true;
@@ -984,7 +993,7 @@ export const cipher: Pastime<Cipher> = {
     if (alone(ctx)) overnight(s, ctx);
     // Whoever writes a habit in the dark has to be told of it.
     if (!lit(s.yard) && (alone(ctx) || Math.floor(ctx.now / BEAT) % 8 === 0)) ctx.signal('dark', 'fire');
-    return ctx.folded ? FOLDED : alone(ctx) ? NAP : BEAT;
+    return asleep(ctx) ? FOLDED : alone(ctx) ? NAP : BEAT;
   },
 
   signals: {
