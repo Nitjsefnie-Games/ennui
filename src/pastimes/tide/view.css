@@ -9,7 +9,7 @@
 }
 /* What opens over the chart keeps the colours of the room. */
 [data-pastime='tide'] .sheet { --paper: #e8d9c3; --dim: #a08f78; --light: #ffb45e; --edge: #3a2a1c; }
-[data-pastime='tide'] > header, [data-pastime='tide'] > .voice, [data-pastime='tide'] > .bar, [data-pastime='tide'] > .stage { position: static; }
+[data-pastime='tide'] > header, [data-pastime='tide'] > .voice, [data-pastime='tide'] > .stage { position: static; }
 [data-pastime='tide'] > header { order: 0; }
 [data-pastime='tide'] > .voice {
   order: 1; height: 5.2rem; font-size: 0.96rem; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
@@ -23,8 +23,7 @@
 [data-pastime='tide'] > .voice.long { height: auto; min-height: 5.2rem; }
 [data-pastime='tide'] > .voice.long p:not(:last-child) { display: none; }
 [data-pastime='tide'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; display: flex; flex-direction: column; }
-[data-pastime='tide'] > .bar { order: 4; width: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; }
-[data-pastime='tide'] .tools button, [data-pastime='tide'] .ask button, [data-pastime='tide'] > .bar button { background: rgb(255 255 255 / 0.4); border-radius: 3px; }
+[data-pastime='tide'] .tools button, [data-pastime='tide'] .ask button, [data-pastime='tide'] > .offers button { background: rgb(255 255 255 / 0.4); border-radius: 3px; }
 
 [data-pastime='tide'] .sea { flex: 1; min-height: 0; display: grid; place-items: center; }
 [data-pastime='tide'] .chart { position: relative; box-sizing: content-box; border: 1px solid var(--paper); outline: 3px solid #e4e7de; box-shadow: 0 0 0 4px var(--paper); }
@@ -60,29 +59,11 @@
 [data-pastime='tide'] .pail .roots { background: linear-gradient(90deg, #a58f65 40%, #6b7d45 40% 60%, #a58f65 60%); }
 
 [data-pastime='tide'].dark { --paper: #b9d3d2; --dim: #7f9c9e; --light: #6fe0d2; --edge: rgb(185 211 210 / 0.3); background: #0d1a22; }
-[data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .bar button { background: rgb(255 255 255 / 0.05); }
+[data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .offers button { background: rgb(255 255 255 / 0.05); }
 [data-pastime='tide'].dark .tools [aria-pressed='true'] { color: #0d1a22; background: var(--paper); }
 [data-pastime='tide'].dark .chart { outline-color: #0d1a22; }
 
-/* However many things there are to be sick of, the shore above them stays where it is. */
-[data-pastime='tide'] > .bar { height: calc(68px + env(safe-area-inset-bottom)); padding-block: 2px calc(6px + env(safe-area-inset-bottom)); align-items: stretch; }
-[data-pastime='tide'] > .bar .asked { display: contents; }
-[data-pastime='tide'] > .bar .asked button { height: 100%; }
-[data-pastime='tide'] > .bar .deed { max-width: none; flex: 0 1 auto; min-width: 0; }
-[data-pastime='tide'] > .bar .never { min-height: 44px; height: 100%; padding: 0.15em 0.8em; font-size: 0.92rem; line-height: 1.2; }
-[data-pastime='tide'] > .bar .never small { min-height: 0; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 40rem) {
-  [data-pastime='tide'] > .voice p:not(:last-child) { display: none; }
-  /* All that there is to press is whole and in sight: the more there is, the smaller it is written. */
-  [data-pastime='tide'] > .bar, [data-pastime='tide'] > .bar .deed { display: flex; }
-  [data-pastime='tide'] > .bar { gap: 5px; padding-inline: 6px; }
-  [data-pastime='tide'] > .bar .asked .deed { flex: 0 1 auto; }
-  [data-pastime='tide'] > .bar .deed button { padding: 0.1em 0.5em; line-height: 1.1; }
-  [data-pastime='tide'] > .bar .never small { white-space: normal; line-height: 1.05; }
-  [data-pastime='tide'] > .bar[data-n='3'] .deed button { font-size: 0.84rem; }
-  [data-pastime='tide'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3']) .deed button { font-size: 0.72rem; padding-inline: 0.3em; }
-  [data-pastime='tide'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3']) .never small { font-size: 0.66rem; }
-}
+@media (max-width: 40rem) { [data-pastime='tide'] > .voice p:not(:last-child) { display: none; } }
 @media (min-width: 52rem) {
   [data-pastime='tide'] .deck { display: flex; justify-content: center; align-items: center; gap: 28px; padding-block: 6px; }
   [data-pastime='tide'] > .voice { height: 4.4rem; }

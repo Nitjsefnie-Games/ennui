@@ -1,7 +1,7 @@
 import { withDraft } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, refusal, roomFor, UNNAMED } from '../core/habits.ts';
+import { cardsHeld, cardsIn, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, refusal, roomFor, titleOf, UNNAMED } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
@@ -384,7 +384,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const own = () => (draft.dos[0] ?? draft.when).p;
   /** Changes the cards. A name nobody chose goes with the cards it was taken from. */
   const change = (how: () => void) => {
-    const plain = [nameOf(game.pastimes, draft), UNNAMED].includes(draft.name);
+    const plain = titleOf(game.pastimes, draft) === nameOf(game.pastimes, draft);
     how();
     if (plain) draft.name = nameOf(game.pastimes, draft);
   };

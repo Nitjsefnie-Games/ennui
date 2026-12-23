@@ -1,6 +1,6 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
-import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
+import { ALOUD, moments, quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, guess, habitCost, mind, nameOf, refusal, roomFor, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
@@ -16,6 +16,7 @@ import { answerTo, canLookBack, cards, editor, habitList, kindOf, newWords, sayC
 import { family } from './family.ts';
 import { choosing } from './forget.ts';
 import { Session } from './session.ts';
+import { Offers, type Offer } from './offers.ts';
 import { own, Speaker } from './sound.ts';
 import type { Instance } from './view.ts';
 import { together } from './together.ts';
@@ -50,8 +51,15 @@ sheet.addEventListener('close', () => {
   session.read = looked ?? session.read;
   looked = undefined;
   refresh();
+  // Whoever goes by keys is not left without a place when the offer they took is gone.
+  if (byKeys && (document.activeElement === document.body || sheet.contains(document.activeElement))) elsewhere();
 });
-root.append(stage, picture, top, voice, bar, sheet);
+/** Whether what opened the sheet was reached with keys. */
+let byKeys = false;
+/** Where the focus goes when what had it is gone: to what stays there, if it is there yet. */
+const elsewhere = () => (habitsButton.hidden ? bar.querySelector('button') : habitsButton)?.focus();
+const offers = new Offers((body) => open('On offer', body), () => sheet.close(), elsewhere);
+root.append(stage, picture, top, voice, offers.el, bar, sheet);
 
 let shown = '';
 let instance: Instance | undefined;
@@ -86,8 +94,8 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
 
 // The page is redrawn only when what it says has changed.
 let drawn = '';
-/** Buttons for which there is room on a phone. */
-const ROOM = 5;
+/** The buttons of what can be done now. Each stays the same one for as long as it is there: it keeps the focus, and a press ends where it began. */
+const deeds = new Map<string, { el: HTMLElement; button: HTMLButtonElement; tired: HTMLElement; args: Record<string, string> }>();
 /** A page that is opened again says the last thing over, and not all that was said before it. */
 let spoken = session.life.lately.findLast((t, _, all) => t.at < all.at(-1)!.at);
 let newest = '';
@@ -113,43 +121,21 @@ function refresh() {
   speak();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
-  const offers = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
-  const full = cardsHeld(life) >= mind(life) - 1;
-  const rows = offers.map(({ key, args }) => {
+  const doable = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
+  const rows = doable.map(({ key, args }) => {
     const deed = spec.deeds[key]!;
-    const id = `${shown}.${key}`;
-    const cost = habitCost(life, id, deed.tires);
-    const called = life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7);
     return {
-      key, args, called,
+      key, args,
+      called: life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7),
       say: sayDo(game, { p: shown, key, args }, life.pastimes[shown]!.s),
-      tired: deed.light ? '' : sayTired(weary(life, id)),
-      never: !deed.handOnly && cost <= life.ennui && !life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)),
-      cost,
+      tired: deed.light ? '' : sayTired(weary(life, `${shown}.${key}`)),
     };
   });
-  // Choosing among things is the view's business; growing sick of it is not.
-  const sick = Object.entries(spec.deeds).flatMap(([key, deed]) => {
-    const cost = habitCost(life, `${shown}.${key}`, deed.tires);
-    return deed.slots && !deed.handOnly && cost <= life.ennui && !(had(key)?.on && had(key)!.ifs.length === 0) ? [{ key, cost, say: deed.chore ? `No more ${deed.chore}` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again` }] : [];
-  });
-  // What the rules of this life ask for, or the life before.
-  const asked: { key: string; say: string; note: string; go: () => void }[] = [];
-  const offered = (p: string, key: string) => life.pastimes[p] && game.offers(life).find((o) => o.p === p && o.key === key);
-  const sad = life.habits.find((x) => wantsThanks(life, x));
-  if (sad) asked.push({ key: 'thank', say: 'Say thank you', note: nameIn(game, life, sad), go: () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }) });
-  if (offered('echo', 'still')) asked.push({ key: 'still', say: 'Hold your hand still', note: `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] })}`, go: () => doDeed('echo', 'still', {}) });
-  if (shown === latest && offered('past', 'go')) asked.push({ key: 'go', say: 'Go on without this', note: 'you know how it ends', go: () => doDeed('past', 'go', {}) });
-  if (session.ended) asked.push({ key: 'back', say: 'Take it back', note: 'the life before is still warm', go: () => { session.takeBack(); renew(); } });
-  if (isOver(life) && shown === latest) asked.push({ key: 'over', say: 'Look back on this life', note: 'it is finished, and goes on until you end it', go: () => showEnd() });
-  if (callers(life).length > 0) asked.push({ key: 'door', say: 'See who is at the door', note: callers(life).map((c) => c.draft.name).join(', '), go: () => showHabits() });
-  if (crowd(life).length > 0) asked.push({ key: 'crowd', say: 'See who has come', note: 'one of your old habits can stay', go: () => showHabits() });
-  // On a phone there is room for so many. What can wait, waits: it is in the sheets as well.
-  const narrow = matchMedia('(max-width: 40rem)').matches;
-  if (narrow) asked.splice(Math.max(1, ROOM - sick.length - rows.length - rows.filter((r) => r.never).length));
+  // The story of an absence is told before anything that is on offer.
+  offers.show(offered(rows), shown, !sheet.open && session.away === 0);
   const look = views[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
-  const print = JSON.stringify([narrow, asked.map((a) => [a.key, a.note]), fresh, rows, sick, open, shown, life.ennui, cardsHeld(life), mind(life), look, full]);
+  const print = JSON.stringify([fresh, rows, open, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -157,31 +143,72 @@ function refresh() {
   habitsButton.hidden = life.habits.length === 0;
   habitsButton.classList.toggle('fresh', fresh);
   habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
-  tabs.replaceChildren(...(open.length > 1 ? open.map((id) => h('button', {
-    'aria-current': id === shown ? 'page' : undefined,
-    onclick: () => { show(id); refresh(); },
-  }, game.pastimes.get(id)!.name)) : []));
-  const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
-  const known = new Set([...bar.querySelectorAll<HTMLElement>('[data-key]')].map((x) => x.dataset.key));
-  // It says what it is about: there may be several of them.
-  const never = (key: string, say: string, cost: number) => h('button', { class: 'never', 'data-key': `never-${key}`, onclick: () => form(key) },
-    say, h('small', {}, full ? 'no room to forget this' : `${cost} ennui`));
-  bar.replaceChildren(asked.length > 0 && h('div', { class: 'asked' }, ...asked.map((a) => h('div', { class: known.has(a.key) ? 'deed' : 'deed new' },
-    h('button', { 'data-key': a.key, title: a.note, onclick: a.go }, a.say, h('span', { class: 'unseen' }, `, ${a.note}`))))) || '', ...sick.map((r) => h('div', { class: known.has(`never-${r.key}`) ? 'deed' : 'deed new' },
-    never(r.key, r.say, r.cost))), ...rows.map((r, i) => h('div', { class: known.has(r.key) ? 'deed' : 'deed new' },
-    r.never && never(r.key, `Never ${r.say} again`, r.cost),
-    h('button', {
-      class: r.called ? 'called' : undefined, 'data-key': r.key, 'aria-keyshortcuts': String(i + 1),
-      onclick: () => doDeed(shown, r.key, r.args),
-    }, r.say, h('small', {}, r.tired)))));
-  const all = bar.querySelectorAll('button').length;
-  bar.dataset.n = String(all);
-  // Up to three of them stand side by side, and more of them in two rows, in which an odd one is as high as both.
-  bar.dataset.rows = all <= 3 && !bar.querySelector('.never + button') ? '1' : '2';
-  const single = bar.querySelectorAll('button:only-child');
-  if (bar.dataset.rows === '2' && single.length % 2 === 1) single[single.length - 1]!.classList.add('tall');
-  if (focus) bar.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
+  if (tabs.dataset.open !== open.join(' ')) {
+    tabs.dataset.open = open.join(' ');
+    tabs.replaceChildren(...(open.length > 1 ? open.map((id) => h('button', { 'data-p': id, onclick: () => { show(id); refresh(); } }, game.pastimes.get(id)!.name)) : []));
+  }
+  for (const tab of tabs.querySelectorAll<HTMLElement>('button')) {
+    if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  const now = new Set(rows.map((r) => `${shown}.${r.key}`));
+  for (const [id, { el }] of deeds) if (!now.has(id)) {
+    el.remove();
+    deeds.delete(id);
+  }
+  rows.forEach((r, i) => {
+    const id = `${shown}.${r.key}`;
+    let deed = deeds.get(id);
+    if (!deed) {
+      const [p, tired] = [shown, h('small', {})];
+      const button = h('button', { 'data-key': r.key, onclick: () => doDeed(p, r.key, deeds.get(id)!.args) }, '', tired);
+      deeds.set(id, (deed = { el: h('div', { class: 'deed new' }, button), button, tired, args: r.args }));
+    }
+    const { el, button, tired } = deed;
+    deed.args = r.args;
+    if (button.firstChild!.textContent !== quoted(r.say)) button.firstChild!.textContent = quoted(r.say);
+    tired.textContent = r.tired;
+    button.classList.toggle('called', r.called);
+    button.setAttribute('aria-keyshortcuts', String(i + 1));
+    if (bar.children[i] !== el) bar.insertBefore(el, bar.children[i] ?? null);
+    // Up to three of them stand side by side, and more of them in two rows, in which an odd one is as high as both.
+    button.classList.toggle('tall', rows.length > 3 && rows.length % 2 === 1 && i === rows.length - 1);
+  });
+  bar.dataset.n = String(rows.length);
+  bar.dataset.rows = rows.length <= 3 ? '1' : '2';
 }
+
+/** What is on offer beside what there is to do, by and large the newest last: habits to be had, and what the rules of this life ask for, or the life before. */
+function offered(rows: readonly { key: string; say: string }[]): Offer[] {
+  const { life } = session;
+  const spec = game.pastimes.get(shown)!;
+  const full = cardsHeld(life) >= mind(life) - 1;
+  const all: Offer[] = Object.entries(spec.deeds).flatMap(([key, deed]) => {
+    const row = rows.find((r) => r.key === key);
+    const cost = habitCost(life, `${shown}.${key}`, deed.tires);
+    if (deed.handOnly || cost > life.ennui || !(row || deed.slots)) return [];
+    // Choosing among things is the view's business; growing sick of it is not.
+    if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : had(key)?.on && had(key)!.ifs.length === 0) return [];
+    const say = row ? `Never ${row.say} again` : deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
+    return [{ key: `${shown} ${key}`, p: shown, say, note: full ? 'there is no room for the habit' : `a habit does it, for ${cost} ennui`, go: () => form(key) }];
+  }).sort((a, b) => lastDone(a.key) - lastDone(b.key));
+  // What there may be several of, one after another, is another offer for each.
+  const ask = (key: string, say: string, note: string, go: () => void, p = '') => all.push({ key: ` ${key} ${note}`, p, say, note, go });
+  const can = (p: string, key: string) => life.pastimes[p] && game.offers(life).some((o) => o.p === p && o.key === key);
+  const latest = opened(life).at(-1);
+  if (isOver(life) && shown === latest) ask('over', 'Look back on this life', 'it goes on until you end it', () => showEnd(), shown);
+  if (shown === latest && can('past', 'go')) ask('go', 'Go on without this', 'you know how it ends', () => doDeed('past', 'go', {}), shown);
+  if (session.ended) ask('back', 'Take it back', 'the life before is still warm', () => { session.takeBack(); renew(); });
+  const sad = life.habits.find((x) => wantsThanks(life, x));
+  if (sad) ask('thank', 'Say thank you', `to “${nameIn(game, life, sad)}”`, () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }));
+  if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay', () => showHabits());
+  if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${c.draft.name}”`).join(', '), () => showHabits());
+  if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] })}`, () => doDeed('echo', 'still', {}));
+  return all;
+}
+
+/** When a hand last did it. */
+const lastDone = (key: string): number => session.life.watched[key.replace(' ', '.')]?.at(-1)?.at ?? 0;
 
 /** A line about something else than what is on screen says what it is about. */
 function whose() {
@@ -221,11 +248,12 @@ function speak() {
   voice.classList.toggle('long', text.length > 130);
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
-  voice.append(h('p', {}, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), text));
+  const long = (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
+  voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), text));
   whose();
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
-  quiet = performance.now() + (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
+  quiet = performance.now() + long;
   lastSaid = quiet;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
 }
@@ -278,7 +306,10 @@ function open(title: string, body: HTMLElement) {
   sheet.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, title), h('button', { 'aria-label': 'Close', onclick: () => sheet.close() }, '×')), body);
   sheet.setAttribute('aria-label', title);
-  if (!sheet.open) sheet.showModal();
+  if (!sheet.open) {
+    byKeys = document.activeElement?.matches(':focus-visible') ?? false;
+    sheet.showModal();
+  }
   session.held = true;
   sheet.scrollTop = 0;
 }
@@ -545,7 +576,7 @@ function showLife() {
 document.addEventListener('keydown', (e) => {
   if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input, textarea, select')) return;
   const n = Number(e.key);
-  if (n >= 1) bar.querySelectorAll<HTMLElement>(':scope > .deed > button:not(.never)')[n - 1]?.click();
+  if (n >= 1) bar.querySelectorAll<HTMLElement>(':scope > .deed > button')[n - 1]?.click();
 });
 // A screen reader or a switch only ever clicks.
 for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove', 'click', 'input'])
