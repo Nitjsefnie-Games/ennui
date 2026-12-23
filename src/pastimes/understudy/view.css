@@ -85,6 +85,7 @@
 
 .nextdoor .askers, .nextdoor .answers { display: flex; gap: 4px; min-height: 44px; }
 .nextdoor .askers button, .nextdoor .answers button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 0.86rem; }
+.nextdoor .askers .changed { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
 .nextdoor .askers small { display: block; font-size: 0.66rem; line-height: 1.1; }
 .nextdoor .askers small:nth-of-type(1) { font-size: 0.74rem; font-weight: 700; }
 .nextdoor .answers.whens button { font-size: 0.75rem; line-height: 1.05; }
