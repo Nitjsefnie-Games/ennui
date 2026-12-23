@@ -183,10 +183,9 @@ test('what was said of a place on the morning before is known, also after the pa
   const session = page();
   sleep(session);
   const first = session.night()!.to;
-  expect(session.stands(first, 'It is quiet there.')).toBe(false);
+  expect(session.went(first, { ember: 'Dark.' })).toEqual({});
   const later = page(session.text());
   sleep(later);
   const second = later.night()!.to;
-  expect(later.stands(second, 'It is quiet there.', first)).toBe(true);
-  expect(later.stands(second, 'It is loud there.', first)).toBe(false);
+  expect(later.went(second, { ember: 'Light.' }, first)).toEqual({ ember: 'Dark.' });
 });

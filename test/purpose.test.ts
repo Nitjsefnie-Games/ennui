@@ -117,8 +117,10 @@ test('of the last night it is said what became of it, and beside that what most 
   expect(say(1, 8, 1)).toBe('Coughs passed on: 1 last night, and 8 a night without it.');
   // Of what goes wrong none is the best that there can be.
   expect(say(0, 8, 1)).toBe('Coughs passed on: none last night, and 8 a night without it.');
-  // Where there is nothing to hold it against, or it would be read as the opposite, nothing is said.
-  expect([say(12, 8, 1), say(1, 8, 8), sayPurposeLast(game, village, of!, night({}), 'it')]).toEqual(['', '', '']);
+  expect(say(12, 8, 1)).toBe('Coughs passed on: 12 last night, and 8 a night without it. This once it was the other way round.');
+  expect(say(8, 8, 1)).toBe('Coughs passed on: 8 last night, and 8 a night without it. This once it made no difference.');
+  // Where there is nothing to hold it against nothing is said.
+  expect([say(1, 8, 8), sayPurposeLast(game, village, of!, night({}), 'it')]).toEqual(['', '']);
 });
 
 test('one night never speaks against most of them without saying which nights are meant', () => {

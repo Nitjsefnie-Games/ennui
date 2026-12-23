@@ -1,4 +1,4 @@
-import { cardsHeld, isLeave, mind, placeOf, roomFor, titleOf } from '../core/habits.ts';
+import { cardsHeld, isLeave, isOutdated, mind, nameOf, placeOf, roomFor, titleOf } from '../core/habits.ts';
 import { isDone } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Args, Ctx, DoCard, Habit, HabitDraft, Life, Twist } from '../core/types.ts';
@@ -217,7 +217,7 @@ export const past: Twist<Past> = {
         const old = ctx.mind!.life.habits.find((h) => h.id === instead)!;
         close(s);
         ctx.mind!.rest(old.id, false);
-        ctx.mind!.write(draft, old.id);
+        ctx.mind!.write(settled(draft, ctx), old.id);
         ctx.first('rule', 'swapped');
         ctx.tell('swapped', 9, { who: atDoor(draft, ctx), other: called(old, ctx) });
         return true;
@@ -374,7 +374,7 @@ function left(s: Past, ctx: Ctx) {
 function enter(s: Past, { draft, gift = 0 }: Caller, ctx: Ctx) {
   close(s);
   ctx.mind!.life.ennui += gift;
-  s.inside[ctx.mind!.write(draft).id] = ctx.now;
+  s.inside[ctx.mind!.write(settled(draft, ctx)).id] = ctx.now;
   ctx.first('rule', 'in');
   ctx.tell('in', 5, { who: atDoor(draft, ctx) });
 }
@@ -385,7 +385,7 @@ function itself(s: Past, ctx: Ctx) {
   const room = fits(ctx.mind!.life, draft);
   if (room && ctx.first('failure', 'itself')) {
     close(s);
-    ctx.mind!.write(draft);
+    ctx.mind!.write(settled(draft, ctx));
     ctx.tell('itself', 9, { who: atDoor(draft, ctx) });
   } else {
     close(s);
@@ -407,6 +407,8 @@ function caller(h: Habit, ctx: Ctx, changed = true): Caller {
 }
 
 const called = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
+/** Once it is in it goes by the cards that it has now. */
+const settled = (d: HabitDraft, ctx: Ctx): HabitDraft => (isOutdated(ctx.mind!.pastimes, d, ctx.mind!.life) ? { ...d, name: nameOf(ctx.mind!.pastimes, d) } : d);
 /** Whoever is at the door goes by the name they had, also where a card has been changed since: they say that one has, and not which. */
 const atDoor = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h);
 

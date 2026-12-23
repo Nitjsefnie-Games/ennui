@@ -113,11 +113,11 @@ export function sayPurposeOnce(game: Pick<Game, 'pastimes'>, life: Life, x: Subj
 }
 /**
  * What became of it last night, beside how much of it most nights have without the habit called `name` (`worth`), which is the number that it has everywhere. Nothing is said where there is nothing to hold it
- * against, or where the one night went the other way: read by itself, or against what most nights say, it would be taken for the opposite of what the habit is worth.
+ * against. Where the one night went the other way that is said as well, or it would be taken for the opposite of what the habit is worth.
  */
 export function sayPurposeLast(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, night: Counted, name: string, worth?: Purpose): string {
   if (!isCounted(x) || !worth?.differs || !isSameCount(worth, x)) return '';
   const n = Math.round(timesOf(game, x, night));
-  if (Math.sign(worth.now - worth.was) !== Math.sign(n - worth.was)) return '';
-  return `${nameSubject(game, life, x)}: ${often(n)} last night, and ${worth.was === 0 ? 'none' : `${worth.was}${each(x)}`} without ${name}.`;
+  const against = n === worth.was ? ' This once it made no difference.' : Math.sign(worth.now - worth.was) !== Math.sign(n - worth.was) ? ' This once it was the other way round.' : '';
+  return `${nameSubject(game, life, x)}: ${often(n)} last night, and ${worth.was === 0 ? 'none' : `${worth.was}${each(x)}`} without ${name}.${against}`;
 }
