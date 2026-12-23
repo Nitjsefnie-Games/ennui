@@ -66,8 +66,7 @@ export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, 
 }
 
 export function closeStory(life: Life): void {
-  life.story.to = life.now;
-  life.past.push(life.story);
+  life.past.push({ ...life.story, to: life.now });
   if (life.past.length > PAST) life.past.shift();
   life.story = newStory(life.now);
 }

@@ -97,6 +97,8 @@ interface Home {
   ctx: Ctx;
   /** How many times slower it goes once everybody has long been gone. */
   slower: number;
+  /** Whether its state is this life's alone. Until something happens there it is that of the life before, and only to be read: whoever changes it asks `mine` for it. */
+  own: boolean;
   /** The deeds that nobody could do yet, once that has been asked. */
   unmet: (Able & { key: string })[] | undefined;
 }
@@ -111,6 +113,13 @@ interface Meant {
   leave: boolean;
   deed: Able | undefined;
   read: SenseSpec<unknown>['read'] | undefined;
+}
+
+/** What the cards of a habit are about, and whether how they have answered is written down for this life alone yet: until it is called that is the same as in the life before. */
+interface Meaning {
+  ifs: Meant[];
+  dos: Meant[];
+  own: boolean;
 }
 
 /** Who is doing what just now: a habit with one of its cards, or else a hand, and what the signal being answered is about. */
@@ -187,7 +196,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     const untold: Tale[] = [];
     let passing = false;
     const homes = new Map<string, Home>();
-    const meant = new Map<Habit, { ifs: Meant[]; dos: Meant[] }>();
+    const meant = new Map<Habit, Meaning>();
     /** Habits that a rule has asked, and whose words are known. */
     const worded = new Set<Habit>();
 
@@ -199,13 +208,34 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (known || !place) return known;
       // What nobody has to find counts seconds and has next to nothing to do: it goes at its own pace however long nobody was there.
       const spec = pastimes.get(id)!;
-      const home = { id, place, spec, beat: spec.beat, lacks: !!spec.fares?.lacks, ctx: ctxOf(id), slower: always.includes(id) ? 1 : SLOWER, unmet: undefined };
+      const home = { id, place, spec, beat: spec.beat, lacks: !!spec.fares?.lacks, ctx: ctxOf(id), slower: always.includes(id) ? 1 : SLOWER, own: place.s === undefined, unmet: undefined };
       homes.set(id, home);
       return home;
     }
+    /** Its state, for whoever changes it. */
+    function mine(home: Home): unknown {
+      const { place } = home;
+      if (!home.own) {
+        place.s = copy(place.s);
+        home.own = true;
+        // What others have read of it in this moment stays as they read it, and what of that is a part of it is now a part of this one.
+        if (gifted) for (const [key, gift] of gifts) {
+          const give = typeof gift === 'object' ? home.spec.gives?.[key] : undefined;
+          if (give) gifts.set(key, give(place.s));
+        }
+      }
+      return place.s;
+    }
+    /** The story that goes on, for whoever adds to it. */
+    let ownStory = false;
+    function mineStory(): Life['story'] {
+      if (!ownStory) life.story = copy(life.story);
+      ownStory = true;
+      return life.story;
+    }
     /** What rewrites the rules, as far as it has begun, by what it wants to be asked: this is gone through thousands of times in a month. */
     const ruling = () => {
-      const all = (going as unknown as { place: { s: unknown }; spec: Twist; ctx: Ctx }[]).filter((x) => x.spec.no < 0 && x.place.s !== undefined);
+      const all = (going as (Home & { spec: Twist })[]).filter((x) => x.spec.no < 0 && x.place.s !== undefined);
       const who = (hook: 'may' | 'did' | 'unanswered' | 'told' | 'bars') => all.filter((x) => x.spec[hook]);
       // Whether a habit is meant at all comes before whether it would rather not, whatever order the rules were dealt in.
       return { may: who('may').sort((a, b) => Number(!!b.spec.single) - Number(!!a.spec.single)), did: who('did'), unanswered: who('unanswered'), told: who('told'), bars: who('bars') };
@@ -291,7 +321,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
               }
             }
           }
-          const { story } = life;
+          const story = mineStory();
           // One telling after the other, so that nobody hears the same one again while there is another, and not from the same one each time.
           const at = life.now;
           const n = (story.counts[name] ?? 0) + 1;
@@ -323,10 +353,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         },
         send: (key: string, n: number) => {
           let taken = false;
-          for (const { id: to, place, spec } of going) {
-            const take = spec.takes?.[key];
+          for (const home of going) {
+            const take = home.spec.takes?.[key];
             if (!take) continue;
-            take(place.s, n, ctxOf(to));
+            take(mine(home), n, home.ctx);
             taken = true;
           }
           return taken;
@@ -360,7 +390,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       for (const x of rules.told) {
         // Whoever hears of it may tell something themselves.
         telling = tale;
-        if (x.spec.told!(x.place.s, tale, text, x.ctx) === false) all = false;
+        if (x.spec.told!(mine(x), tale, text, x.ctx) === false) all = false;
       }
       telling = was;
       return all;
@@ -524,7 +554,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (!place || !deed) return undefined;
       return perform(homeOf(id)!, ableOf(deed), args);
     }
-    function perform({ id, place, lacks: needs, ctx }: Home, deed: Able, args: Args): boolean | undefined {
+    function perform(home: Home, deed: Able, args: Args): boolean | undefined {
+      const { id, place, lacks: needs, ctx } = home;
       if (!deed.can(place.s, args, ctx)) return undefined;
       if (gifted) forgetGifts();
       // What nobody has a use for is not asked, and nobody has one for what was taken in a life that is only looked at.
@@ -536,7 +567,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (life.hands.all.length > 0) life.hands.all = [];
       }
       const touches = doing.actor && (lacks || there || witness?.touched) && deed.touches?.(place.s, args, ctx);
-      const good = deed.act(place.s, args, ctx);
+      const good = deed.act(mine(home), args, ctx);
       if (touches) {
         witness?.touched?.(doing.actor!, life.now, id, touches);
         if (there) for (const { what, say } of touches) witnessed(life.hands, { p: id, what, say, by: doing.actor!.id, at: life.now });
@@ -546,7 +577,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
 
     /** What the cards of a habit are about. What they say never changes, and what has opened once is there for good. It is read before the first card is done, so no deed of a habit may open anything. */
-    function meaning(h: Habit): { ifs: Meant[]; dos: Meant[] } {
+    function meaning(h: Habit): Meaning {
       const known = meant.get(h);
       if (known) return known;
       const of = (card: DoCard | IfCard): Meant => {
@@ -554,9 +585,19 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const deed = spec?.deeds[card.key];
         return { home: homeOf(card.p), leave: isLeave(card), deed: deed && ableOf(deed), read: spec?.senses[card.key]?.read };
       };
-      const all = { ifs: h.ifs.map(of), dos: h.dos.map(of) };
+      const all = { ifs: h.ifs.map(of), dos: h.dos.map(of), own: false };
       meant.set(h, all);
       return all;
+    }
+
+    /** Whoever is called writes down how that went. */
+    function called(h: Habit, about: Meaning, call: Call) {
+      if (!about.own) {
+        h.wear = h.wear.map(({ n, base, now }) => ({ n, base, now }));
+        h.calls = [...h.calls];
+        about.own = true;
+      }
+      keepLast(h.calls, call, CALLS);
     }
 
     /** The habit whose turn it is leaves be what it was asked about. */
@@ -608,21 +649,21 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const place = life.pastimes[p];
       if (!spec || !place || !spec.can(place.s, ctxOf(p))) return;
       if (gifted) forgetGifts();
-      spec.come(place.s, ctxOf(p));
+      spec.come(mine(homeOf(p)!), ctxOf(p));
       settle();
     }
 
     /** Lets the rules of this life hear of what was done. */
     function did(what: Parameters<NonNullable<Twist['did']>>[1]) {
-      for (const x of rules.did) x.spec.did!(x.place.s, what, x.ctx);
+      for (const x of rules.did) x.spec.did!(mine(x), what, x.ctx);
     }
 
     /** Returns the deeds that could be done, as `carryOut` does. One that is `asked` by a rule of this life does not get to say that it would rather not. */
     function answer(h: Habit, asked = false, about = meaning(h)): readonly DoCard[] {
-      if (!asked) for (const x of rules.may) if (x.spec.may!(x.place.s, h, x.ctx) === false) return NONE;
+      if (!asked) for (const x of rules.may) if (x.spec.may!(mine(x), h, x.ctx) === false) return NONE;
       h.heard += 1;
       const call: Call = asked ? { at: life.now, card: 0, asked } : { at: life.now, card: 0 };
-      keepLast(h.calls, call, CALLS);
+      called(h, about, call);
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
       if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: NONE });
@@ -630,7 +671,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
 
     /** Returns the deeds that could be done. */
-    function carryOut(h: Habit, call: Call, { ifs, dos }: ReturnType<typeof meaning>): readonly DoCard[] {
+    function carryOut(h: Habit, call: Call, { ifs, dos }: Meaning): readonly DoCard[] {
       for (let i = 0; i < h.ifs.length; i++) {
         const card = h.ifs[i]!;
         const { home, read } = ifs[i]!;
@@ -695,7 +736,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           if (by !== undefined) {
             if (!hush && rules.may[0]?.spec.single) continue;
             const call: Call = { at: life.now, card: 0, by, ...(hush && { back: true }) };
-            keepLast(h.calls, call, CALLS);
+            called(h, meaning(h), call);
             witness?.call(h, call, []);
             continue;
           }
@@ -709,8 +750,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         doing.subject = '';
         if (answers) continue;
         let seen = false;
-        for (const x of rules.unanswered) if (x.spec.unanswered!(x.place.s, what, about, x.ctx) === true) seen = true;
-        if (!seen && !what.quiet) life.story.unanswered[name] = (life.story.unanswered[name] ?? 0) + 1;
+        for (const x of rules.unanswered) if (x.spec.unanswered!(mine(x), what, about, x.ctx) === true) seen = true;
+        if (seen || what.quiet) continue;
+        const { unanswered } = mineStory();
+        unanswered[name] = (unanswered[name] ?? 0) + 1;
       }
       queued = 0;
       answered = 0;
@@ -738,8 +781,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         }
         if (least > to) break;
         soonest = second;
-        const { place, beat, ctx, slower } = going[whose]!;
-        const { s } = place;
+        const home = going[whose]!;
+        const { place, beat, ctx, slower } = home;
+        const s = mine(home);
         const { here } = life;
         // The quickest beats many times before it is anybody else's turn, and nobody is asked whose it is meanwhile.
         do {
@@ -1067,14 +1111,16 @@ export function copy<T>(value: T): T {
 
 /**
  * A life that can be changed without changing this one. What never changes while it lasts is shared, and so is what whoever changes
- * it puts another in the place of: what has been met, what a hand was seen to do, the cards of a habit.
+ * it puts another in the place of: what has been met, what a hand was seen to do, the cards of a habit. The state of a pastime, the story and how
+ * a habit has answered are shared until they are changed, as `run` sees to: in most steps next to nothing of a life is.
  */
 const twinOf = (life: Life): Life => ({
-  ...copy({ ...life, known: {}, before: [], past: [], lately: [], firsts: {}, watched: {}, habits: [] }),
-  known: life.known, before: life.before, firsts: life.firsts, watched: life.watched,
-  habits: life.habits.map((h) => ({ ...h, wear: h.wear.map(({ n, base, now }) => ({ n, base, now })), calls: [...h.calls] })),
-  // More is added to these, and what is in them stays as it was told.
-  past: [...life.past], lately: [...life.lately],
+  ...life,
+  pastimes: Object.fromEntries(Object.entries(life.pastimes).map(([id, place]) => [id, place.round ? { ...place, round: { ...place.round } } : { ...place }])),
+  habits: life.habits.map((h) => ({ ...h })),
+  tired: { ...life.tired }, rested: { ...life.rested },
+  // More is added to these, or taken from them, and what is in them stays as it was.
+  quiet: [...life.quiet], taken: [...life.taken], hands: { ...life.hands, all: [...life.hands.all] }, spent: [...life.spent], past: [...life.past], lately: [...life.lately],
 });
 
 function habitOf({ habits }: Life, id: number): Habit | undefined {
