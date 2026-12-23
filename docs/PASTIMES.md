@@ -168,7 +168,7 @@ life outside.
 - **Spread the work.** `live(plan, upTo)` lives a night in a house only so far, its `age` first, and gives nothing back until
   `upTo` has come to both together. Count in the
   state how far it is, raise that in each beat, and count the ways that have been tried. What has been lived in houses is remembered beside
-  the state, for the last eight nights, so nothing is lived twice, and after a load it is lived again up to where it was.
+  the state, for the last few dozen nights, so nothing is lived twice, and after a load it is lived again up to where it was.
 - **What it costs,** in milliseconds on a CI machine, of which a phone takes four times as many:
 
   | | one hour | eight hours |

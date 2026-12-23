@@ -6,8 +6,8 @@ import { sayDo, sayIf, sayWhen } from './say.ts';
 import type { Beside, Ctx, DoCard, Habit, HabitDraft, House, IfCard, Life, Lived, Plan, Tick, WhenCard } from './types.ts';
 import { variants } from './vary.ts';
 
-/** How many nights are at hand, over or not. Whoever looks for a better card holds one after the other against the same two. */
-const AT_HAND = 8;
+/** How many nights are at hand, over or not. Whoever looks for a better card holds dozens in a beat against the same few. */
+const AT_HAND = 64;
 
 /** Seconds that a house is lived in at one go before the night begins. */
 const STRETCH = 3600;
