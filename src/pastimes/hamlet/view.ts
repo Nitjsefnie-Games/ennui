@@ -259,9 +259,9 @@ export const hamletView: View = {
     const who = h('div', { class: 'who' });
     /** The evening: everybody there is, and everybody there is something to tell of. */
     const sitUp = h('button', { class: 'situp', onclick: () => evening(true) });
-    const [dead, living, light0] = [h('div', { class: 'gone', role: 'group', 'aria-label': 'About whom' }), h('div', { class: 'round', role: 'group', 'aria-label': 'Whom you tell' }), h('i', { class: 'flame', 'aria-hidden': 'true' })];
-    const [long, spoken, before, tell, bed] = [h('p', { class: 'hour' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => evening(false) }, 'Good night')];
-    const night = h('div', { class: 'evening', hidden: true }, long, dead, light0, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), h('div', { class: 'choice' }, tell, bed));
+    const [dead, living, flame] = [h('div', { class: 'gone', role: 'group', 'aria-label': 'About whom' }), h('div', { class: 'round', role: 'group', 'aria-label': 'Whom you tell' }), h('i', { class: 'flame', 'aria-hidden': 'true' })];
+    const [hour, spoken, before, tell, bed] = [h('p', { class: 'hour' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => evening(false) }, 'Good night')];
+    const night = h('div', { class: 'evening', hidden: true }, hour, dead, flame, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), h('div', { class: 'choice' }, tell, bed));
     stage.append(canvas, places, who, sitUp, night);
     const g = canvas.getContext('2d')!;
     let [w, hgt] = [0, 0];
@@ -284,7 +284,7 @@ export const hamletView: View = {
     const folk = new Map<number, HTMLButtonElement>();
 
     /** Whom the evening is about, and whether there is one. */
-    let [about0, late] = [0, false];
+    let [subject, late] = [0, false];
     /** Who was in hand before it, and is again after it, unless somebody was told: then it is they, who may want to be somewhere else now. */
     let held = 0;
     const seats = new Map<string, HTMLButtonElement>();
@@ -299,7 +299,7 @@ export const hamletView: View = {
         const all = tellable(s);
         const old = s.people.find((p) => p.id === chosen && listens(s, p));
         chosen = (old ?? asker ?? s.people.findLast((p) => listens(s, p)))?.id ?? 0;
-        about0 = (all.find((d) => d.id === s.asks.of && chosen === s.asks.who) ?? all[0])?.id ?? 0;
+        subject = (all.find((d) => d.id === s.asks.of && chosen === s.asks.who) ?? all[0])?.id ?? 0;
       }
       asked = undefined;
       refused = '';
@@ -309,7 +309,7 @@ export const hamletView: View = {
     function told() {
       if (tell.getAttribute('aria-disabled') === 'true') return;
       held = chosen;
-      host.deed('tell', { who: `p${chosen}`, of: `p${about0}` });
+      host.deed('tell', { who: `p${chosen}`, of: `p${subject}` });
       update(host.life());
     }
     /** One of those who are there in the evening, or are not. */
@@ -332,9 +332,9 @@ export const hamletView: View = {
       const folks = s.people.filter((p) => listens(s, p));
       const all = tellable(s);
       const me = folks.find((p) => p.id === chosen);
-      const of = all.find((d) => d.id === about0);
+      const of = all.find((d) => d.id === subject);
       fill(dead, all.map((d) => {
-        const el = seat(`d${d.id}`, d.name, d.trait!, () => { about0 = d.id; update(host.life()); });
+        const el = seat(`d${d.id}`, d.name, d.trait!, () => { subject = d.id; update(host.life()); });
         el.className = `one${d === of ? ' chosen' : ''}`;
         write(el.lastElementChild!, String(price(s, d)));
         put(el, 'aria-pressed', String(d === of));
@@ -352,7 +352,7 @@ export const hamletView: View = {
         return el;
       }));
       for (const [key] of seats) if (!(key[0] === 'd' ? all : folks).some((x) => `${key[0]}${x.id}` === key)) seats.delete(key);
-      write(long, season(s.day) === 3 ? 'The evenings are long, and nobody has to be up.' : 'The evenings are short. You will have to tell most of it twice.');
+      write(hour, season(s.day) === 3 ? 'The evenings are long, and nobody has to be up.' : 'The evenings are short. You will have to tell most of it twice.');
       write(spoken, of ? was(s, of, me) : '');
       write(before, me ? is(s, me, of) : '');
       const cost = of ? price(s, of) : 0;

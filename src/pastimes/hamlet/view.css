@@ -142,7 +142,7 @@
 [data-pastime='hamlet'] .round .one svg { animation-duration: 6s; }
 [data-pastime='hamlet'] .round .one::before { bottom: calc(100% - 9px); }
 [data-pastime='hamlet']:has(.late) > .voice { mask-image: none; }
-[data-pastime='hamlet'] .round:has(.one:nth-child(15)) .one { flex-basis: 40px; height: 56px; }
+[data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one { flex-basis: 40px; height: 56px; }
 [data-pastime='hamlet'] .evening .hour { flex: none; margin: 0; color: var(--dim); font-size: 0.86rem; font-style: italic; }
 [data-pastime='hamlet'] .spoken p { margin: 0 0 2px; }
 [data-pastime='hamlet'] .spoken { flex: none; max-width: 36rem; min-height: 5.6em; margin: 6px 0 2px; text-align: center; font-size: 0.93rem; line-height: 1.32; }
@@ -175,5 +175,6 @@
   [data-pastime='hamlet'] .places.many { grid-auto-rows: minmax(37px, 1fr); padding-top: 3px; }
   [data-pastime='hamlet'] .many .band { min-height: 37px; }
   [data-pastime='hamlet'] .many .band > small { font-size: 0.64rem; line-height: 0.95; }
+  [data-pastime='hamlet']:has(.late) > .voice { height: 4.2rem; min-height: 0; }
   [data-pastime='hamlet'] .many + .who { min-height: 3.4rem; padding-top: 2px; }
 }

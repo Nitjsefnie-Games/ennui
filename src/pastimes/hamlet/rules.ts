@@ -1299,7 +1299,7 @@ export const listens = (s: Hamlet, p: Person): boolean => p.trait !== 'goat' && 
 function evening(s: Hamlet, ctx: Ctx) {
   const { asks } = s;
   if (asks.who !== 0 && !(s.people.some((p) => p.id === asks.who && listens(s, p)) && s.dead.some((d) => d.id === asks.of))) [asks.who, asks.of] = [0, 0];
-  if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && (season(s.day) !== 3 || !watched(s, ctx)))) return;
+  if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && (season(s.day) !== 3 || ctx.now - ctx.here > ALONE))) return;
   // Whoever would rather have it quiet is asked once in a season, and whoever has answered may be asked again.
   if (asks.who !== 0 && s.day - asks.day < 5) return;
   const pairs = tellable(s).flatMap((d) => s.people.filter((p) => listens(s, p) && p.trait !== d.trait).map((p) => ({ p, d })));
@@ -1346,7 +1346,8 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   ctx.first('sense', 'purse');
   ctx.first('sense', 'alike');
   const data = { who: p.name, of: d.name, trait: TRAIT_SAY[trait] };
-  ctx.tell(ctx.first('rule', `told-${trait}`) ? `told-${trait}` : 'told', ctx.habit === 0 ? 11 : 5, data);
+  ctx.first('rule', `told-${trait}`);
+  ctx.tell(`told-${trait}`, ctx.habit === 0 ? 11 : 5, data);
   if (d.love === p.id) ctx.tell('told-own', 8, data);
   if (widow) {
     [p.love, widow.love] = [widow.id, p.id];
@@ -2140,21 +2141,56 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `Everyone says that ${d.who} has ${d.of}’s ears. ${d.who} would like to know about the rest.`,
       (d) => `${d.who} wants to know what ${d.of} did all day, before there was a ${d.who}.`,
     ] },
-    told: { many: 'nights spent telling somebody about somebody else', say: [
-      (d) => `You told ${d.who} about ${d.of}. It took all night. In the morning ${d.who} ${d.trait}.`,
-      (d) => `There is a good deal of ${d.of} about ${d.who} today. ${d.who} ${d.trait}.`,
-      (d) => `${d.who} has heard all of ${d.of} now, and ${d.trait}. Somebody has to.`,
+    'told-thrifty': { many: `evenings about somebody who ${WAS.thrifty}`, say: [
+      (d) => `You told ${d.who} about ${d.of} until it was light. ${d.who} has since picked every candle end off the floor, and will not say what for.`,
+      (d) => `${d.of} kept the crusts in a tin. ${d.who} wants to know where the tin is.`,
+      (d) => `You told ${d.who} how ${d.of} mended the same cup for years. ${d.who} has gone to look for it.`,
     ] },
-    'told-thrifty': { say: [(d) => `You told ${d.who} about ${d.of} until it was light. ${d.who} has since picked every candle end off the floor, and will not say what for.`] },
-    'told-counts': { say: [(d) => `${d.who} listened to all of ${d.of}, and says that you have left out a day.`] },
-    'told-afraid': { say: [(d) => `${d.who} had never thought about the dark. Now ${d.who} has heard what ${d.of} thought about it, and asks for the door to be left open.`] },
-    'told-hungry': { say: [(d) => `You were telling ${d.who} about ${d.of} until the bread was gone. It is ${d.of}’s appetite. ${d.who} looks surprised at it.`] },
-    'told-gentle': { say: [(d) => `${d.who} cried at the right places, and at some others, and has been carrying spiders out of doors since, as ${d.of} did.`] },
-    'told-sings': { say: [(d) => `You cannot tell anybody about ${d.of} without doing the song. ${d.who} has been singing it since, and gets it right, which you did not.`] },
-    'told-why': { say: [(d) => `You told ${d.who} how ${d.of} lived, and what ${d.of} died of. “Why,” says ${d.who}. It has not stopped.`] },
-    'told-tells': { say: [(d) => `You told ${d.who} about ${d.of}, in confidence. By breakfast everybody had it, with improvements.`] },
-    'told-restless': { say: [(d) => `${d.who} got up in the middle of ${d.of}, and sat down, and got up. They have not sat down properly since.`] },
-    'told-stubborn': { say: [(d) => `You told ${d.who} about ${d.of}, all of it. ${d.who} says that it was not like that, and will hear no more about it.`] },
+    'told-counts': { many: `evenings about somebody who ${WAS.counts}`, say: [
+      (d) => `${d.who} listened to all of ${d.of}, and says that you have left out a day.`,
+      (d) => `${d.who} knows now how many steps it was from ${d.of}’s door to the well, and has gone out to check.`,
+      (d) => `You said that ${d.of} had a good many days. ${d.who} asked how many, and was up all night with the answer.`,
+    ] },
+    'told-afraid': { many: `evenings about somebody who ${WAS.afraid}`, say: [
+      (d) => `${d.who} had never thought about the dark. Now ${d.who} has heard what ${d.of} thought about it, and asks for the door to be left open.`,
+      (d) => `${d.who} asked how ${d.of} got through the nights. You said: with the door open. ${d.who} got up and opened it.`,
+      (d) => `You told ${d.who} what ${d.of} used to hear at night. ${d.who} has begun to hear it.`,
+    ] },
+    'told-hungry': { many: `evenings about somebody who ${WAS.hungry}`, say: [
+      (d) => `You were telling ${d.who} about ${d.of} until the bread was gone. It is ${d.of}’s appetite. ${d.who} looks surprised at it.`,
+      (d) => `${d.of} never left a table before it was empty. You told ${d.who} so, at table. It is empty.`,
+      (d) => `${d.who} has heard what ${d.of} could eat at one sitting, and is looking into it.`,
+    ] },
+    'told-gentle': { many: `evenings about somebody who ${WAS.gentle}`, say: [
+      (d) => `${d.who} cried at the right places, and at some others, and has been carrying spiders out of doors since, as ${d.of} did.`,
+      (d) => `You told ${d.who} how ${d.of} used to close a door. Nobody has heard ${d.who} close one since.`,
+      (d) => `${d.of} buried a wren once, under a stone. ${d.who} asked where, and has taken it something.`,
+    ] },
+    'told-sings': { many: `evenings about somebody who ${WAS.sings}`, say: [
+      (d) => `You cannot tell anybody about ${d.of} without doing the song. ${d.who} has been singing it since, and gets it right, which you did not.`,
+      (d) => `${d.who} asked how it went, the one that ${d.of} used to sing. You only had the beginning. ${d.who} has found the rest.`,
+      (d) => `There is singing from where ${d.who} is. Those who knew ${d.of} have stopped, with a bucket in each hand.`,
+    ] },
+    'told-why': { many: `evenings about somebody who ${WAS.why}`, say: [
+      (d) => `You told ${d.who} how ${d.of} lived, and what ${d.of} died of. “Why,” says ${d.who}. It has not stopped.`,
+      (d) => `${d.of} asked things that nobody had an answer to. You passed a few of them on to ${d.who}, who has added some.`,
+      (d) => `You had got as far as ${d.of}’s first question. ${d.who} would like to have that one answered before you go on.`,
+    ] },
+    'told-tells': { many: `evenings about somebody who ${WAS.tells}`, say: [
+      (d) => `You told ${d.who} about ${d.of}, in confidence. By breakfast everybody had it, with improvements.`,
+      (d) => `${d.who} promised to keep to themselves what you said about ${d.of}. ${d.of} used to promise that as well.`,
+      (d) => `You told ${d.who} one thing about ${d.of} that nobody was to know. Somebody has already asked you about it.`,
+    ] },
+    'told-restless': { many: `evenings about somebody who ${WAS.restless}`, say: [
+      (d) => `${d.who} got up in the middle of ${d.of}, and sat down, and got up. They have not sat down properly since.`,
+      (d) => `You told ${d.who} how far ${d.of} used to walk of an evening. ${d.who} left before the end, to see how far that is.`,
+      (d) => `${d.who} heard all about ${d.of} walking up and down, and is wearing a path in the same place.`,
+    ] },
+    'told-stubborn': { many: `evenings about somebody who ${WAS.stubborn}`, say: [
+      (d) => `You told ${d.who} about ${d.of}, all of it. ${d.who} says that it was not like that, and will hear no more about it.`,
+      (d) => `You told ${d.who} that ${d.of} never gave way. ${d.who} said that ${d.of} was right, and will not hear the other side.`,
+      (d) => `${d.of} once sat on a chair for two days to make a point. ${d.who} has asked which chair.`,
+    ] },
     'told-own': { many: 'evenings with somebody who had been there', say: [(d) => `${d.who} went home with ${d.of}, and knew all of it, and corrected you twice, and asked you to go on.`] },
     'told-love': { many: 'people who had been listening at the door', say: [(d) => `${d.with} went home with ${d.of} once, and had been listening at the door. ${d.with} came in and sat down next to ${d.who}, to hear the end of it.`] },
     'told-hate': { many: 'grudges told along with the rest', say: [(d) => `${d.with} never could stand ${d.of}, heard you through the wall, and is not speaking to ${d.who} now. You ought to have left out the bucket.`] },
