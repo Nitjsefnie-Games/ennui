@@ -32,7 +32,7 @@ const contrast = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 /** How much of a line in the narrator's voice there is, by the style sheet. */
-const share = (file: string, selector: string) => Number(new RegExp(`${selector.replace(/[[\]().*>+]/g, '\\$&')} \\{[^}]*opacity: ([\\d.]+)`).exec(file)![1]);
+const share = (file: string, selector: string) => Number(new RegExp(`${selector.replace(/[\\[\]().*>+]/g, '\\$&')} \\{[^}]*opacity: ([\\d.]+)`).exec(file)![1]);
 
 test('the measure is the one everybody uses', () => {
   expect(contrast(rgb('#000000'), rgb('#ffffff'))).toBeCloseTo(21);
@@ -78,6 +78,12 @@ describe.each(Object.entries(LIGHTS))('%s', (_, { names, grounds, more = [] }) =
     const least = share(shared, '.voice p');
     for (const ground of grounds) expect(contrast(over(rgb(names['--paper']!), least, ground), ground)).toBeGreaterThanOrEqual(ENOUGH);
   });
+});
+
+test('so can the names of the pages where they stand on something of their own', () => {
+  const header = /> header \{[^}]*--dim: (#\w+)/.exec(statute)![1]!;
+  for (const [ink, ground] of [[inks(bazaar, page('bazaar'))['--paper']!, '#5fb7ba'], [header, '#3b2a1c'], ['#eef0e4', '#3b2a1c']] as const)
+    expect(contrast(rgb(ink), rgb(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(ENOUGH);
 });
 
 test('the narrator is never paler than that where a page says so itself, nor in the room without a page', () => {
