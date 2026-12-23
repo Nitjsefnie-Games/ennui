@@ -1,13 +1,13 @@
 /* A market by a road: cut paper in full daylight. The candle is the sun here as well, and it goes out here as well. */
 [data-pastime='bazaar'] {
-  --ink-b: #2c1b3d; --paper: #2c1b3d; --dim: #6d5573; --light: #b32c1d; --edge: rgb(44 27 61 / 0.35);
+  --ink-b: #2c1b3d; --paper: #2c1b3d; --dim: #573f5e; --light: #9a2114; --edge: rgb(44 27 61 / 0.35);
   --sky: linear-gradient(#5fb7ba, #bfe3d3 52%, #fbe3bd 52.200%, #f3c190);
   --bubble: #fffaf0; --hill: #e79a86;
   display: flex; flex-direction: column; color: var(--paper); background: var(--sky);
   font-family: 'Gill Sans', 'Gill Sans MT', 'Trebuchet MS', 'Segoe UI', 'Noto Sans', sans-serif;
 }
 [data-pastime='bazaar'].dark {
-  --paper: #e6ddf2; --dim: #a79bbd; --light: #ffc24d; --edge: rgb(200 190 230 / 0.35);
+  --paper: #e6ddf2; --dim: #b3a8c8; --light: #ffc24d; --edge: rgb(200 190 230 / 0.35);
   --sky: linear-gradient(#141735, #2b2d5c 52%, #3c3358 52.200%, #29233f); --bubble: #3b3766; --hill: #38325f;
 }
 /* What opens over the market keeps the colours of the room. */
