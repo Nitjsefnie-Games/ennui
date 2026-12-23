@@ -33,7 +33,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   const game = createGame([{ ...spec, later: false }]);
 
   /** A hand that does something it can do, chosen by lot, every few seconds. */
-  function fidget(seed: number, steps: number): { life: Life; inputs: Input[] } {
+  function fidget(seed: number, steps: number, look?: (life: Life, step: number) => void): { life: Life; inputs: Input[] } {
     let life = game.begin(seed);
     const inputs: Input[] = [];
     const send = (input: Input) => {
@@ -45,6 +45,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       const offers = game.offers(life);
       const pick = offers[mix(seed, i, 1) % Math.max(1, offers.length)];
       if (pick) send({ do: 'deed', ...pick });
+      look?.(life, i);
     }
     return { life, inputs };
   }
@@ -126,12 +127,12 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       expect(JSON.stringify(life)).toBe(before);
       return said;
     };
-    for (const seed of [8, 9]) for (let steps = 0; steps <= 600; steps += 60) {
-      const { life } = fidget(seed, steps);
+    for (const seed of [8, 9]) fidget(seed, 600, (life, step) => {
+      if (step % 60 > 0) return;
       const place = life.pastimes[spec.id]!;
       const [open, done] = [false, true].map((folded) => ask({ ...life, pastimes: { [spec.id]: { ...place, folded } } }));
       expect(done).not.toBe(open);
-    }
+    });
   });
 
   test('what a habit does something to is named, with what is done to it, and asking changes nothing', () => {
