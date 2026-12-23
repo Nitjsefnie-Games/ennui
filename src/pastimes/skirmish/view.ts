@@ -1,4 +1,5 @@
 import './view.css';
+import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
@@ -98,6 +99,11 @@ export const skirmishView: View = {
       ...s.line.map((p, i) => `${s.people[i]!.name}: ${s.taken.goat && s.people[i]!.trait === 'goat' ? 'taken.' : p.on ? `${where(p)}. ${sayOrder(p.order)}.` : 'by the wall.'}`),
       'The candle is in row 6, place 3.', s.banner === 'light' && 'Theirs is in row 1, place 3.',
     ].filter(Boolean).join(' ');
+  },
+  left(life) {
+    const s = state(life);
+    if (isDone(life, 'skirmish')) return 'They have nothing left that you have not seen, and will come all the same.';
+    return s.relit ? 'A light has gone on over there, and nobody has seen who lit it.' : clanOf(s, 'light') ? 'There is a light over there, and it is not yours.' : 'Not everybody who wants your light has come for it yet.';
   },
 
   mount(stage, host) {

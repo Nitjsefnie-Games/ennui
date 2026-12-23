@@ -1,4 +1,5 @@
 import './view.css';
+import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
@@ -29,6 +30,11 @@ export const cipherView: View = {
     });
     const stone = !lit(s.yard) ? 'It is too dark to read.' : s.bed ? `The stone says: ${s.bed.row.map((x) => (s.gloss[x] ? WORD_SAY[s.gloss[x]!] : shapeOf(x))).join(', ')}.` : 'There is no stone in front of you.';
     return `In the yard: ${yard.join(', ') || 'nothing'}. ${stone}`;
+  },
+  left(life) {
+    const s = state(life);
+    if (isDone(life, 'cipher')) return 'Everything on the wall has been said, and whoever is behind it goes on talking.';
+    return s.door ? 'There is a door in the wall, and nobody has been through it.' : s.read ? 'You can read the whole of the wall, and it is still waiting.' : s.lines.length > 0 ? 'The wall has begun to give in, and has not said everything.' : 'There is writing on the wall that you cannot read yet.';
   },
 
   mount(stage, host) {

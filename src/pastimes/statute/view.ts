@@ -1,4 +1,5 @@
 import './view.css';
+import { isDone } from '../../core/lives.ts';
 import type { Args, Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
@@ -33,6 +34,11 @@ export const statuteView: View = {
       ...(s.last.still ? ['There is no law today, and everybody stands before the board.'] : []), ...(s.last.still ? [] : retold(s)).map((o, i) => `${sayWay(s.last.cast[i]!, o.way)}: ${{ wrong: 'and gets away with it', without: 'but the law stops them, and there was no harm in it', stuck: 'has to, and may not', turnips: 'but may not, and has turnips', fine: 'and nobody minds', back: 'and makes up for it' }[o.end]}.`),
       s.end >= 7 && 'Under everything there is a line in letters nobody can read.', s.petition && `${s.petition.by} has a petition: ${sayEdit(s, s.petition.edit)}.`,
     ].filter(Boolean).join(' ');
+  },
+  left(life) {
+    const s = state(life);
+    if (isDone(life, 'statute')) return 'Nobody here is waiting for a law, and they get round the old ones as well as they can.';
+    return s.end >= 7 ? 'There is still something on the board that nobody can read.' : s.end > 0 ? 'There is a line on the board that is not yours, and it has not had its last word.' : 'They have not got everything out of your words yet.';
   },
 
   mount(stage, host) {
@@ -321,12 +327,17 @@ export const statuteView: View = {
       const { better, worse } = effect(s, edit);
       const names = (all: number[]) => midway(` ${all.map((i) => s.last.cast[i]!.name).join(' and ')}`).trim();
       return [
-        h('p', { class: 'dim' }, idle ? `${by} would just like to know.` : `${by} asks for this:`), h('p', { class: 'did asks' }, `${sayEdit(s, edit)}.`),
+        h('p', { class: 'dim' }, `${by} would like a yes or a no${idle ? ', and gives no reason' : ''}. Nothing said for three days is a yes.${quicker()}`), h('p', { class: 'did asks' }, `${sayEdit(s, edit)}.`),
         h('p', {}, !valid(s, edit) ? 'The line it is about is gone.' : better.length + worse.length === 0 ? 'Yesterday would have been no different.'
-          : [better.length > 0 && `Yesterday ${names(better)} would have been better off.`, worse.length > 0 && `${better.length > 0 ? '' : 'Yesterday '}${names(worse)} would not.`].filter(Boolean).join(' ')),
+          : [better.length > 0 && `Yesterday ${names(better)} would have been better off.`, worse.length > 0 && (better.length > 0 ? `${names(worse)} would not.` : `Yesterday ${names(worse)} would have been worse off.`)].filter(Boolean).join(' ')),
         edit.do === 'law' && free(s) <= 0 && h('p', { class: 'dim' }, 'There is no room. It would take the place of the line that is least needed.'),
-        h('p', { class: 'dim' }, 'Whoever says nothing for three days has said yes.'),
       ].filter((x) => x !== false);
+    }
+
+    /** A habit may have answered before anybody has made up their mind. */
+    function quicker(): string {
+      const x = host.life().habits.find((y) => y.on && y.when.p === 'statute' && y.when.key === 'petition' && y.dos.some((d) => d.p === 'statute' && (d.key === 'grant' || d.key === 'refuse')));
+      return x ? ` Your habit “${x.name}” may be quicker than you.` : '';
     }
 
     function drawPanel(s: Statute) {

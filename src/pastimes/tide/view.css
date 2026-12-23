@@ -15,7 +15,7 @@
   order: 1; height: 5.2rem; font-size: 0.96rem; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
   width: min(44rem, 92%); text-shadow: none; line-height: 1.32; font-style: italic;
 }
-[data-pastime='tide'] > .voice p { opacity: 0.55; }
+[data-pastime='tide'] > .voice p { opacity: 0.85; }
 [data-pastime='tide'] > .voice p:last-child { opacity: 1; }
 [data-pastime='tide'] > .voice p:nth-last-child(n + 3) { display: none; }
 [data-pastime='tide'] > .voice p:last-child { margin-bottom: 0; }
@@ -32,7 +32,9 @@
 /* What there is to decide takes the place of what there is to read, so that the shore keeps its size under the hand. */
 [data-pastime='tide'] .slot { flex: none; height: 62px; display: grid; place-items: center; padding: 6px 8px 0; }
 [data-pastime='tide'] .says { margin: 0; padding: 0 6px; max-width: 40rem; text-align: center; font-size: 0.88rem; line-height: 1.25; color: var(--dim); }
-[data-pastime='tide'] .ask { display: flex; justify-content: center; gap: 6px; }
+[data-pastime='tide'] .ask { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+[data-pastime='tide'] .slot:has(.alone) { padding-top: 2px; }
+[data-pastime='tide'] .alone { flex: 0 0 100%; margin: 2px 0 0; text-align: center; font-size: 0.74rem; line-height: 1; font-style: italic; color: var(--dim); }
 [data-pastime='tide'] .ask:empty, [data-pastime='tide'] .slot:not(.asked) .ask:not(:empty) + .says, [data-pastime='tide'] .asked .ask { display: none; }
 [data-pastime='tide'] .ask button { color: var(--light); border-color: var(--light); font-size: 0.92rem; line-height: 1.1; padding: 0.2em 0.7em; }
 [data-pastime='tide'] .ask small { display: block; font-size: 0.76rem; line-height: 1.15; margin-top: 2px; color: var(--dim); }

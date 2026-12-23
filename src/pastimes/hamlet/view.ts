@@ -1,7 +1,9 @@
 import './view.css';
+import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
+import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
   age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, mayStand, passes, PLACE_SAY, POST, season, SLOW, soilSay, spared, stop, TRAIT_SAY, whyNot, wise, type Craft, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
@@ -164,8 +166,12 @@ function knowers(s: Hamlet, at: Place | ''): string {
   return craft && all.length > 0 ? `${some(all)} ${all.length === 1 ? 'knows' : 'know'} ${CRAFT_SAY[craft]}.` : '';
 }
 
-/** What there is to decide, for whoever looks up after the narrator has moved on. */
+/** What there is to decide, for whoever looks up after the narrator has moved on, and what becomes of it if nobody says anything. */
 function pending(s: Hamlet): string {
+  const [what, days] = [asking(s), s.until - s.day];
+  return what && `${what} If you say nothing, they settle it themselves ${days > 1 ? `in ${days} days` : 'tomorrow'}.`;
+}
+function asking(s: Hamlet): string {
   const name = (id: number) => s.people.find((p) => p.id === id)?.name;
   switch (s.choice) {
     case 'bees': return `There are bees at ${PLACE_SAY[s.spot]}.`;
@@ -235,6 +241,13 @@ export const hamletView: View = {
     return [weather(s), pending(s) || lately(s, long(life)), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
+  left(life) {
+    const s = state(life);
+    if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';
+    if (s.memory.granted >= 3) return 'Somebody here has asked you for something, and has not had an answer.';
+    if (s.way >= POST) return 'They have been as far as the post, and that was not the end of it.';
+    return s.open.includes('edge') ? 'There is another light out there, and nobody from here has been as far as that.' : 'They get by, and not everything that can happen to them has happened.';
+  },
 
   mount(stage, host) {
     const canvas = h('canvas', { 'aria-hidden': 'true' });
@@ -257,7 +270,9 @@ export const hamletView: View = {
     let refused = '';
     let last: Life | undefined;
     let light = 0.7;
-    let lit = 0.7;
+    /** The light as it is drawn, on its way to what it is. */
+    let lit = -1;
+    let drawnAt = 0;
     const bands = new Map<Place | '', { row: HTMLElement; mark: HTMLButtonElement; path: SVGPathElement; note: HTMLElement; folk: HTMLElement }>();
     const folk = new Map<number, HTMLButtonElement>();
 
@@ -330,8 +345,6 @@ export const hamletView: View = {
       light = host.world('light', 700) / 1000;
       const me = s.people.find((p) => p.id === chosen);
       if (!me) chosen = 0;
-      stage.classList.toggle('night', light < 0.15);
-      stage.closest<HTMLElement>('#game')!.classList.toggle('dark', light < 0.15);
       stage.classList.toggle('lanterns', s.customs.includes('lantern'));
       const focus = document.activeElement;
 
@@ -385,7 +398,7 @@ export const hamletView: View = {
 
     /** Snow, each flake where it would be at this moment. */
     function snow(t: number) {
-      g.fillStyle = light < 0.15 ? 'rgba(170, 180, 200, 0.35)' : 'rgba(255, 250, 238, 0.85)';
+      g.fillStyle = lit < DARK ? 'rgba(170, 180, 200, 0.35)' : 'rgba(255, 250, 238, 0.85)';
       for (let i = 0; i < 70; i++) {
         const y = ((i * 131 + t * (22 + (i % 5) * 6)) % (hgt + 20)) - 10;
         const x = (i * 89 + Math.sin(t * 0.6 + i) * 14 + w) % w;
@@ -397,22 +410,23 @@ export const hamletView: View = {
       draw(life, ms) {
         if (life !== last) update(life);
         const t = reduced() ? 0 : ms / 1000;
-        lit += (light - lit) * 0.05;
-        const flick = 1 + (t ? 0.015 * Math.sin(t * 7.3) + 0.012 * Math.sin(t * 12.1 + 1) : 0);
-        const k = lit < 0.15 ? lit * 1.4 : (0.62 + 0.38 * lit) * flick;
-        const tone = (r: number, gr: number, b: number) => `rgb(${Math.round(r * k)} ${Math.round(gr * k)} ${Math.round(b * k)})`;
+        lit = lit < 0 ? light : lit + (light - lit) * (1 - Math.exp((-3 * Math.max(0, ms - drawnAt)) / 1000));
+        drawnAt = ms;
+        // The ink turns at the same moment as the paper, or there would be pale letters on pale paper in between.
+        stage.classList.toggle('night', lit < DARK);
+        stage.closest<HTMLElement>('#game')!.classList.toggle('dark', lit < DARK);
+        const { tones, cover } = paper(lit, 1 + (t ? 0.015 * Math.sin(t * 7.3) + 0.012 * Math.sin(t * 12.1 + 1) : 0));
+        const css = (tone: Tone) => `rgb(${tone.join(' ')})`;
         // The light goes across once a day, so that a long one can be seen to pass.
         const { next } = life.pastimes.hamlet!;
         const day = long(life) ? DAY * SLOW : DAY;
         const x = w * (0.8 - 0.6 * Math.max(0, Math.min(1, (next - life.now) / day)));
-        const paper = g.createRadialGradient(x, hgt * 0.42, 10, x, hgt * 0.42, Math.max(w, hgt) * 0.75);
-        paper.addColorStop(0, tone(255, 232, 178));
-        paper.addColorStop(0.55, tone(244, 194, 122));
-        paper.addColorStop(1, tone(196, 122, 62));
-        g.fillStyle = '#12100f';
+        const sheet = g.createRadialGradient(x, hgt * 0.42, 10, x, hgt * 0.42, Math.max(w, hgt) * 0.75);
+        [0, 0.55, 1].forEach((at, i) => sheet.addColorStop(at, css(tones[i]!)));
+        g.fillStyle = css(BLACK);
         g.fillRect(0, 0, w, hgt);
-        g.fillStyle = paper;
-        g.globalAlpha = Math.min(1, k * 1.6);
+        g.fillStyle = sheet;
+        g.globalAlpha = cover;
         g.fillRect(0, 0, w, hgt);
         g.globalAlpha = 1;
         if (season(state(life).day) === 3) snow(t);
