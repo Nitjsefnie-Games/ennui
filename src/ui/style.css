@@ -87,7 +87,10 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 .offers .others { flex: none; padding-inline: 0.8em; }
 .offers small, .on-offer small { display: block; margin-top: 2px; font-size: 0.74rem; font-style: italic; color: var(--dim); }
 /* Whom it is about may be a long story, and is told in full among the others. */
-.offers small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.offers .newest { display: flex; flex-direction: column; justify-content: center; }
+.offers .newest span { flex: none; }
+/* Two lines at most, or the one there is room for: what does not fit goes on in a second column, which is out of sight. */
+.offers small { flex: 0 1 auto; min-height: 1lh; max-height: 2lh; columns: 1; column-fill: auto; orphans: 1; widows: 1; overflow: hidden; }
 .on-offer button { margin: 0 0 8px; padding-block: 0.7em; border: 1px dashed var(--light); text-align: left; line-height: 1.25; }
 .on-offer span { color: var(--light); }
 .on-offer small { font-size: 0.86rem; }
