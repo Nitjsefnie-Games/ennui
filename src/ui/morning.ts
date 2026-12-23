@@ -143,7 +143,9 @@ export function sayWhyHarm(game: Game, { x, w, asked: { did } }: Weighed, night 
   return [`By ${w.odds ? 'about ' : ''}${points(lastingBy(w))}: ${night} it ${did === 0 ? 'did nothing' : `acted ${times(did)}`}${less && `, with ${less}`}.`, wrong,
     w.odds && ` Most nights go better without it.${w.better > 0 && w.p ? '' : ` ${capital(night)} by itself did not.`}`].filter(Boolean).join('');
 }
-/** How many others there are that do harm, and what comes of leaving out all of them. Those that only did so on this one night had bad luck, and what nobody can say is no bad luck. */
+/** Whether each does harm by itself, and it is no better without all of them together, by the last night and by most. */
+const amends = (joint: Came & { odds?: Odds | undefined }): boolean => !isTorn(joint) && joint.better <= 0 && lasting(joint) <= 0;
+/** How many others there are that do harm, and what comes of leaving out all of them: nobody is told of harm and of a loss without it in one line, so where the nights do not agree the number stands behind it. Those that only did so on this one night had bad luck, and what nobody can say is no bad luck. */
 export function sayOthersHarm(all: readonly Pick<Worth, 'better' | 'p' | 'odds'>[], joint?: Came & { odds?: Odds | undefined }): [line: string, had: string] {
   const harm = all.filter((w) => lasting(w) > 0).length;
   const [unlucky, torn] = [all.filter((w) => w.p && w.better > 0 && !isTorn(w) && lasting(w) <= 0).length, all.filter(isTorn).length];
@@ -151,7 +153,7 @@ export function sayOthersHarm(all: readonly Pick<Worth, 'better' | 'p' | 'odds'>
   const had = unlucky + torn === 0 ? (harm > 0 ? 'None of the others had bad luck.' : 'Nor did any of them have bad luck.')
     : torn === 0 ? `${luck}.` : `${unlucky > 0 ? `${luck}, of` : 'Of'} ${torn} nobody can say.`;
   if (harm < 2) return [had, ''];
-  const so = !joint ? '' : ` Without ${harm === 2 ? 'both' : `all ${harm}`}: ${joint.better === 0 ? 'the same' : `${joint.better > 0 ? 'better' : 'worse'} by ${joint.p ? points(joint.by) : 'a hair'}`}.`;
+  const so = !joint ? '' : amends(joint) ? ' They make up for each other.' : joint.better > 0 && lasting(joint) > 0 ? ` Without ${harm === 2 ? 'both' : `all ${harm}`}: better by ${points(joint.by)}.` : '';
   return [`${harm - 1} more ${harm === 2 ? 'does' : 'do'}.${so}`, had];
 }
 /** Whether other nights say the same of leaving something out, in a line of its own. */
@@ -246,7 +248,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       reason.tell(`${sayWhyHarm(game, first, nightOf(night))}${costliest?.kept ? spaced(sayOtherwise(costliest.kept, first.w.odds)) : ''}`);
       others.replaceChildren(
         ...rest.map((y) => { const [less] = sayWith(game, y.w.odds?.changes ?? [], placeOf(y.x)); return h('p', {}, go(y, sayName(game, life, y.x)), `: by about ${points(lastingBy(y.w))}${less ? `, ${less}` : ''}.`); }),
-        joint?.odds ? h('p', {}, `${joint.better === 0 ? 'Without all of them it comes to the same.' : `Without all of them it goes ${joint.better > 0 ? 'better' : 'worse'}, by ${joint.p ? points(joint.by) : 'a hair'}.`} ${sayWithout(joint, joint.odds)}`) : '',
+        joint && !isOpen(joint) ? h('p', {}, `${amends(joint) ? 'Each does harm by itself, and together they make up for each other. ' : ''}${joint.better === 0 ? 'Without all of them it comes to the same.' : `Without all of them it goes ${joint.better > 0 ? 'better' : 'worse'}, by ${joint.p ? points(joint.by) : 'a hair'}.`} ${joint.odds ? sayWithout(joint, joint.odds) : 'One night is not much to go by.'}`) : '',
         // Those that can still be laid to rest, and it goes better without: that is where it is tried.
         joint && lasting(joint) > 0 && spared(session).some((x) => harm.some((y) => y.x.id === x.id)) ? h('div', { class: 'row' }, h('button', { onclick: without }, 'Leave out several, and see')) : '',
         had && h('p', {}, had));

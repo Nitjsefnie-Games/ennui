@@ -375,8 +375,13 @@ test('what a change came to is a line, and whether that was luck is the next one
 test('of those that do harm it is told how many there are and what comes of leaving them all out, and of those that had bad luck only how many', () => {
   const of = (better: -1 | 0 | 1, most: -1 | 0 | 1) => ({ better, p: 'ember', odds: { better: most, by: 40 * most, changes: [] } });
   const joint = { better: -1 as const, by: -280, p: 'ember' };
-  expect(sayOthersHarm([of(-1, -1), of(1, 1), of(1, 1), of(1, 0)], joint)).toEqual(['1 more does. Without both: worse by 28.', '1 other had bad luck.']);
-  expect(sayOthersHarm([of(1, 1), of(1, 1), of(1, 1)], { better: 0, by: 0 })).toEqual(['2 more do. Without all 3: the same.', 'None of the others had bad luck.']);
+  expect(sayOthersHarm([of(-1, -1), of(1, 1), of(1, 1), of(1, 0)], joint)).toEqual(['1 more does. They make up for each other.', '1 other had bad luck.']);
+  expect(sayOthersHarm([of(1, 1), of(1, 1), of(1, 1)], { better: 0, by: 0 })).toEqual(['2 more do. They make up for each other.', 'None of the others had bad luck.']);
+  const most = (by: number, torn = false) => ({ odds: { better: Math.sign(by) as 1, by, changes: [], ...(torn && { torn: true as const }) } });
+  const two = [of(1, 1), of(1, 1)];
+  expect(sayOthersHarm(two, { ...joint, better: 1, by: 80, ...most(50) })[0]).toBe('1 more does. Without both: better by 8.');
+  // Where the nights do not agree nothing is said in one line that could be taken for the opposite.
+  for (const so of [{ ...joint, ...most(50) }, { ...joint, better: 1 as const, by: 80, ...most(-50) }, { ...joint, ...most(0, true) }]) expect(sayOthersHarm(two, so)[0]).toBe('1 more does.');
   // With one alone there is nothing more to be opened.
   expect(sayOthersHarm([of(-1, -1), of(1, 1), of(1, 0), of(1, -1)])).toEqual(['2 others had bad luck.', '']);
   expect(sayOthersHarm([of(1, 0)])).toEqual(['1 had bad luck.', '']);
