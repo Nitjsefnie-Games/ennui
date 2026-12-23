@@ -37,6 +37,16 @@ export interface Save {
   stayedAt?: string;
   /** What each place lacked when somebody was last told of it, and when that was. */
   lacked?: Readonly<Record<string, Lacked>>;
+  /** What was found out this evening about each habit, so that nobody reads something else of it for having opened the page again. */
+  judged?: Judged;
+}
+/** The page knows what these are. They are of an evening that is over before long, and a save without them has them found out anew. */
+export interface Judged {
+  at: Tick;
+  worth: readonly (readonly [habit: string, worth: unknown])[];
+  words: readonly (readonly [habit: string, word: unknown])[];
+  /** The habits with which it was found out what to do. */
+  tried: string;
 }
 export interface Went {
   to: Tick;
@@ -142,7 +152,7 @@ interface Raw {
 }
 
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown; said?: unknown };
+  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown; said?: unknown; judged?: Partial<Judged> };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const isRecord = (x: unknown): x is Record<string, never> => typeof x === 'object' && x !== null && !Array.isArray(x);
   const isSaid = (x: unknown): x is Said | null => x === null || (isRecord(x) && typeof x.by === 'number' && typeof x.to === 'number');
@@ -161,7 +171,8 @@ export function read(text: string, pastimes: Known): Save {
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };
   };
-  return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
+  const isJudged = (x: Partial<Judged> | undefined): x is Judged => typeof x?.at === 'number' && Array.isArray(x.worth) && Array.isArray(x.words) && typeof x.tried === 'string';
+  return { wall: Number(raw.wall) || 0, ...one(raw), ...(isJudged(raw.judged) && { judged: raw.judged }), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
     ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}) };
 }
 

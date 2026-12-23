@@ -246,7 +246,7 @@ function turns(game: Game, life: Life, habit: Habit, move: (before: number) => v
 const HARM = 3;
 
 /** `own` is the pastime the player is looking at: what does something there comes first. With a `thing` it is only of those that have a hand in it. */
-export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number) => void, several: () => void, thing?: Thing): HTMLElement {
+export function habitList(game: Game, session: Session, own: string, redraw: () => void, edit: (h: HabitDraft, mark?: number, as?: HabitDraft) => void, several: () => void, thing?: Thing): HTMLElement {
   const { life } = session;
   const tell = (habit: Habit) => {
     if (habit.heard === 0) return habit.calls.length > 0 ? `It has not been asked for anything yet: ${sayBy(game, life, habit, habit.calls.at(-1)!)}.` : 'Nothing has asked it for anything yet.';
@@ -355,12 +355,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // One that says itself that it never does anything has said all there is to say.
     if (inVain(life, x, session) && v.word === 'leave') return;
     at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), sayVerdict(game, life, x, v));
-    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)));
+    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that')) : '');
   };
   /** What was asked of it in the last night, for whoever opens it. */
   const asked = (x: Habit, book?: Book) => {
     const [then, a] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
-    if (then && a) rows.get(x.id)!.last.textContent = `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}: ${sayAsked(game, life, then, a, book!.why).replace(/^./, (c) => c.toLowerCase())}`;
+    if (then && a) rows.get(x.id)!.last.textContent = `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}${x.made >= session.night()!.to ? ', as it was then' : ''}: ${sayAsked(game, life, then, a, book!.why).replace(/^./, (c) => c.toLowerCase())}`;
   };
   const tellAll = () => {
     so.textContent = sayAll(game, session);
@@ -665,11 +665,12 @@ export interface Offer {
 export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string => (ennui < cost ? `It takes ${cost} ennui, and you have ${ennui}.` : '');
 
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
- * `other` goes on with another habit about the same, and `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing. */
+ * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, and `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter: Matter) => void,
-  { cost, take }: Offer = { cost: BLANK_COST, take: (habit) => session.send({ do: 'write', habit }) }): HTMLElement {
+  { cost, take }: Offer = { cost: BLANK_COST, take: (habit) => session.send({ do: 'write', habit }) }, as?: HabitDraft): HTMLElement {
   const draft: HabitDraft = structuredClone({
     id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
+    ...(as && { when: as.when, ifs: as.ifs, dos: as.dos, name: titleOf(game.pastimes, from) === nameOf(game.pastimes, from) ? nameOf(game.pastimes, as) : from.name }),
   }) as HabitDraft;
   if (draft.id === undefined) delete draft.id;
   const box = h('div', { class: 'editor' });
@@ -700,7 +701,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   // Cards move about while they are rewritten, so what is known of one is kept by the card and not by its place.
   const all = [draft.when, ...draft.ifs, ...draft.dos];
   let marked: object | undefined = all[mark];
-  const notes = new Map<object, string>(all.map((c, at) => [c, record(from, at)]));
+  // What is known of a card is known of it as it was.
+  const notes = new Map<object, string>(as ? [] : all.map((c, at) => [c, record(from, at)]));
   /** What another word on a card would have come to is said on that card, for as long as no other card is changed. */
   const hints = all.map(() => h('small', { class: 'hint' }));
   const oneMore = h('p', { class: 'note' });

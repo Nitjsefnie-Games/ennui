@@ -630,8 +630,9 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     28 were not: hardly more than chance. Of 31 that do so on seven of eight it was 23 and 4, and over the nine nights after it 25 and 2.
   - *People before points.* A place says what is minded there more than any number (`dear`): births, who is there, who walks off into the dark, what they know, places that stand empty. What is clearly less without a habit is named first, “Leave it: births, 3 a night
     and none without it”, and such a habit is never told to rest, whatever its number. Nearly every habit moves births a little on some night, so it has to be so on each of them, and by half.
+  - *One press* leads from a verdict to the cards with the other word on them, where its number stands before anybody has kept it: “That is better than you had it (−4).”
   - *Another word* is tried on the three that do most harm and on the one that is worn the most: up to fourteen others, and the best of them again on eight nights, since the best of many is the luckiest as well.
-  - *It stays the same.* For half an hour an evening is taken for the same one, whatever a hand does in it, and a habit keeps its number while others are changed. Over a night one in forty of those that did good turns into one that does harm by 2 or more:
+  - *It stays the same.* For half an hour an evening is taken for the same one, whatever a hand does in it, and a habit keeps its number while others are changed, also when the page is opened again. Over a night one in forty of those that did good turns into one that does harm by 2 or more:
     that is the world moving on.
   - *What of it was better* is made of things that can be seen. The words are the parts of what a place fares by. Another place that has changed is one of them with all that it comes to, and goes by what weighs most in that: “more light in
     the Ember”. What had gone again when somebody came back is said to have been so “for a while”, since they go and look. What moved too little to be seen is not named, and what came to nothing against a limit is not

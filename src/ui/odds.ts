@@ -103,8 +103,10 @@ export function nightAhead(session: Session): Tick {
 /** For so many seconds the evening is taken for the same one, whatever a hand does in it, so that a habit is worth the same each time that somebody asks. */
 const SAME = 1800;
 const eves = new WeakMap<Session, Life>();
+/** Whether that moment is still of this evening: no night has been since, nor so long a while. */
+export const isEvening = (life: Life, at: Tick): boolean => life.now >= at && life.now - at <= SAME;
 /** Whether something is there by now that is there for good: another place, or what a hand has settled. */
-const isAnother = (game: Game, old: Life, now: Life): boolean => old.seed !== now.seed || old.no !== now.no || now.now < old.now || now.now - old.now > SAME
+const isAnother = (game: Game, old: Life, now: Life): boolean => old.seed !== now.seed || old.no !== now.no || !isEvening(now, old.now)
   || Object.entries(now.pastimes).some(([p, { s }]) => !old.pastimes[p] || game.pastimes.get(p)?.settled?.(old.pastimes[p].s, s) !== undefined);
 /** The life as somebody would leave it now: what a night can be expected to come to is asked of this one, and not of the last. */
 export function tonight(game: Game, session: Session): Life {
