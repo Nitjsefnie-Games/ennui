@@ -1,0 +1,79 @@
+import { awake, left } from './bazaar/nap.ts';
+import type { Bazaar } from './bazaar/rules.ts';
+import { costs as nextRound } from './bazaar/sale.ts';
+import { chalked, chiselled, DEAREST } from './cipher/chisel.ts';
+import type { Cipher } from './cipher/rules.ts';
+import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
+import type { Ember } from './ember/rules.ts';
+import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
+import { price as telling, promised, putBy, tellable, type Hamlet } from './hamlet/rules.ts';
+import type { Skirmish } from './skirmish/rules.ts';
+import { laid, thought, whole as supper } from './skirmish/supper.ts';
+import { heads, price as upending, tempts } from './statute/head.ts';
+import { HOURS, ready, rest as day } from './statute/keeping.ts';
+import type { Statute } from './statute/rules.ts';
+import { brink, settling } from './statute/sides.ts';
+import { wants as tired, whole as sea } from './tide/off.ts';
+import type { Tide } from './tide/rules.ts';
+import type { Understudy } from './understudy/rules.ts';
+import { GLUE, PAGES_OF, priceOf, YOU } from './understudy/sitters.ts';
+
+/** Something that ennui can be used up for in a pastime, beside habits, as it stands at this moment. */
+export interface Want {
+  /** What it takes, and the most where that depends on what is chosen. */
+  n: number;
+  most?: number;
+  /** What it is, for whoever has begun with it, has said that they will, or knows it from before. Without it nobody is told more than that there is something. */
+  say?: string;
+  /** It comes again and again, and does not have to be saved for. */
+  small?: true;
+}
+/** What there is, and whether something large is still to come of which nobody there has spoken yet. */
+export interface Wants {
+  all: Want[];
+  soon: boolean;
+}
+/** What anything large takes, wherever it is. */
+export const LARGE = [40, 65] as const;
+
+/** One that is only named once somebody knows what it is. */
+const one = (n: number, say: string, known: boolean): Want => ({ n, ...(known && { say }) });
+
+const WANTS: { readonly [id: string]: (s: never) => Wants } = {
+  ember: (s: Ember) => ({ soon: s.end.open === 0, all: ending(s) && s.end.told < CANDLE ? [one(candle(s), 'the end of the candle', s.end.put)] : [] }),
+  hamlet(s: Hamlet) {
+    const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
+    return { soon: m.open === 0, all: [
+      ...(matters(s) && m.told < BUCKET ? [one(bucket(s), 'the matter of the bucket', m.put)] : []),
+      ...(word ? [one(putBy(s), `your word to ${word.name}`, true)] : []),
+      ...(s.asks.ever && costs.length > 0 ? [{ n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
+    ] };
+  },
+  bazaar(s: Bazaar) {
+    const nap = awake(s);
+    return { soon: s.nap === null, all: [
+      ...(nap ? [one(left(nap), `${nap.name}, who cannot sleep`, nap.put)] : []),
+      ...(s.sale ? [{ ...one(nextRound(s.sale), 'a stool beside the table, and more each time that you stay', s.sales.held > 0 || s.sale.round > 0), small: true as const }] : []),
+    ] };
+  },
+  tide: (s: Tide) => ({ soon: s.off.open === 0, all: tired(s) && !s.off.begun ? [one(sea(s), 'a day off for the sea', s.off.put)] : [] }),
+  skirmish: (s: Skirmish) => ({ soon: s.supper.open === 0, all: thought(s) && !laid(s) ? [one(supper(s), 'a table for all of them', s.supper.put)] : [] }),
+  statute(s: Statute) {
+    const costs = tempts(s) ? heads(s).map((l) => upending(s, l)) : [];
+    return { soon: s.keep.open === 0, all: [
+      ...(ready(s) && s.keep.told < HOURS ? [one(day(s), 'a day by your own laws', s.keep.put || s.keep.told > 0)] : []),
+      ...(s.sides.open && (s.sides.open.put || brink(s)) ? [one(settling(s), `to sit between ${s.sides.open.a.who} and ${s.sides.open.b.who}${brink(s) ? '' : ', once both are nearly there'}`, true)] : []),
+      ...(costs.length > 0 ? [{ ...one(Math.min(...costs), 'a line can be stood on its head', s.head.at > 0), most: Math.max(...costs), small: true as const }] : []),
+    ] };
+  },
+  cipher: (s: Cipher) => ({ soon: s.cut.open === 0, all: chiselled(s) ? [one(chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put)] : [] }),
+  understudy({ folk: { sat, found } }: Understudy) {
+    const last = sat?.who === YOU;
+    return { soon: !last && !found.some((f) => f.who === YOU), all: [
+      ...(last && sat.open === 0 && sat.pages.length === PAGES_OF ? [one(GLUE, 'the last pages', false)] : []),
+      ...(sat && sat.open > 0 && sat.open < PAGES_OF ? [{ n: priceOf(sat), say: 'a page that does not go by your cards', small: true as const }] : []),
+    ] };
+  },
+};
+/** What there is to want in a pastime that is open. */
+export const wantsOf = (id: string, s: unknown): Wants => WANTS[id]?.(s as never) ?? { all: [], soon: false };
