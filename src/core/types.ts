@@ -146,7 +146,7 @@ export interface TaleSpec<S = unknown> {
   many?: string;
   /**
    * Whether what it tells of is there to be seen still: a wall that is empty, a custom, somebody who waits. When it has been told in an absence for the first time in a life, and it is, the
-   * morning begins with it, whatever the cards say of how a night is told.
+   * morning begins with it, whatever the cards say of how a night is told. What is not so any more when its turn comes to be said on the page is not said.
    */
   stays?(s: S): boolean;
   /**

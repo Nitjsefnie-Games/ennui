@@ -33,7 +33,7 @@ export function walk(host: Host): { el: HTMLElement; update(s: Statute, ennui: n
   const picture = h('div', { class: 'walk-picture', 'aria-hidden': 'true' });
   const words = h('div', { class: 'walk-told', role: 'status' });
   const answers = h('div', { class: 'walk-answers' });
-  const el = h('section', { class: 'walk', 'aria-label': 'A day by your own laws', hidden: true }, picture, words, answers);
+  const el = h('section', { class: 'walk', 'data-still': true, 'aria-label': 'A day by your own laws', hidden: true }, picture, words, answers);
   let before = '';
   /** Somebody has heard how the day went, and is about to say how the board is read. */
   let asked = false;

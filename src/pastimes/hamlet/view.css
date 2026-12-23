@@ -18,12 +18,12 @@
 [data-pastime='hamlet'] > header { order: 0; }
 [data-pastime='hamlet'] > .voice {
   order: 1; height: 6.2rem; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
-  width: min(40rem, 92%); text-shadow: none; line-height: 1.32; mask-image: linear-gradient(transparent, #000 26%);
+  width: min(40rem, 92%); text-shadow: none; line-height: 1.32;
 }
 [data-pastime='hamlet'] > .voice p { opacity: 0.85; }
-[data-pastime='hamlet'] > .voice p:last-child { opacity: 1; }
+[data-pastime='hamlet'] > .voice p:last-child { opacity: 1; margin-bottom: 0.15em; }
 [data-pastime='hamlet'] > .voice p:nth-last-child(n + 3) { display: none; }
-[data-pastime='hamlet'] > .voice.long { height: auto; min-height: 6.2rem; mask-image: none; }
+[data-pastime='hamlet'] > .voice.long { height: auto; min-height: 6.2rem; }
 [data-pastime='hamlet'] > .voice.long p:not(:last-child) { display: none; }
 [data-pastime='hamlet'] > .bar { order: 4; width: 100%; padding-top: 4px; flex-wrap: nowrap; }
 [data-pastime='hamlet'] > .bar .deed { flex: 1 1 0; }
@@ -203,7 +203,6 @@
 [data-pastime='hamlet'] .round .one { flex: 0 0 48px; height: 66px; }
 [data-pastime='hamlet'] .round .one svg { animation-duration: 6s; }
 [data-pastime='hamlet'] .round .one::before { left: 88%; bottom: calc(100% - 26px); }
-[data-pastime='hamlet']:has(.late) > .voice { mask-image: none; }
 [data-pastime='hamlet'] .round:has(.one:nth-child(9)) .one { flex-basis: 45px; height: 56px; }
 /* So many are behind it only on the Hill where the bucket has been. */
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) { flex-wrap: wrap; row-gap: 0; min-height: 112px; }

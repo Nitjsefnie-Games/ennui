@@ -32,7 +32,7 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
   const round = h('div', { class: 'round', role: 'group', 'aria-label': 'The table' });
   const words = h('div', { class: 'talk', role: 'status' });
   const buttons = h('div', { class: 'does' });
-  const el = h('section', { class: 'supper', 'aria-label': 'They are asked in', hidden: true }, round, h('div', { class: 'below' }, words, buttons));
+  const el = h('section', { class: 'supper', 'data-still': true, 'aria-label': 'They are asked in', hidden: true }, round, h('div', { class: 'below' }, words, buttons));
   /** The chair that a finger has been on once. Whoever sits, sits, so it is asked twice. */
   let meant = -1;
   /** They have been asked in, and come as soon as whoever is there for the candle has gone. */

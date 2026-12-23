@@ -1208,7 +1208,7 @@ export const bazaar: Pastime<Bazaar> = {
     bury(s, ctx);
     forget(s, ctx);
     if (!ctx.folded) ahead(s, ctx);
-    if (away && s.alone === NIGHT && s.traded > 2) tell(s, ctx, 'traded', 16, { n: roughly(s.traded), first: GOODS[s.began as Kind].say, last: GOODS[s.deals.findLast((d) => d.got.length > 0)?.got[0] ?? 'button'].say });
+    if (away && s.alone === NIGHT && s.traded > 2) tell(s, ctx, 'traded', 15, { n: roughly(s.traded), first: GOODS[s.began as Kind].say, last: GOODS[s.deals.findLast((d) => d.got.length > 0)?.got[0] ?? 'button'].say });
     if (away && ++s.alone === CARAVAN && s.caravan.length === 0 && done(s, 'cow')) caravan(s, ctx);
     leaving(s, ctx);
     mischief(s, ctx);
@@ -1456,7 +1456,7 @@ export const bazaar: Pastime<Bazaar> = {
         }
         ctx.first('rule', `gets-${x.key}`);
         // What became of somebody who was still sitting there last night is the first thing to be told in the morning.
-        say(s, ctx, `gets-${x.key}`, x.key in STORY || (x.seen && !watched(ctx)) ? 15 : 8, { who: x.name }, undefined, () => ({ ...so.last(s, ctx, x), ...(x.said && { sat: x.said.way }) }));
+        say(s, ctx, `gets-${x.key}`, x.key in STORY ? 16 : x.seen && !watched(ctx) ? 15 : 8, { who: x.name }, undefined, () => ({ ...so.last(s, ctx, x), ...(x.said && { sat: x.said.way }) }));
         s.before[x.key] = { who: x.name, how: 'got' };
         if (x.key === 'home') ctx.first('place', 'under');
         if (x.key === 'book' || x.key === 'post') {

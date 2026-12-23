@@ -332,6 +332,8 @@ export const cipherView: View = {
           id === 'own' && s.step > from('water') && s.signs.length < 9 && s.book.every((e) => e.by !== 'you') && h('small', { class: 'new' }, ' new'),
           id === 'wall' && chiselled(s) && page !== 'cut' ? h('small', { class: 'new' }, ' room') : id === 'wall' && whole > 0 ? h('small', {}, ` ${whole} of ${s.moonlit ? s.wall.length : s.wall.length - 1}`) : false);
         const main = word && !(night && page === 'stone') ? wordPage(s, word) : { stone: stonePage, own: ownPage, book: bookPage, wall: wallPage, cut: cutPage, below: () => belowPage(s, life, host, heaps, redraw) }[page](s);
+        // What was said, and whatever covers the stone, is read or written at leisure.
+        main.toggleAttribute('data-still', main.matches('.word-page, .book-page, .cut-page, .below-page'));
         // On a desk everything lies side by side.
         const side = h('div', { class: 'side' }, ...((page === 'wall' && !word) ? [bookPage(s)] : [wallPage(s), bookPage(s)]).map((x) => (x.classList.add('side'), x)));
         const more = main.classList.contains('stone-page') ? beyond(main, () => main.querySelectorAll('.stone, .shelf, .nail')) : undefined;

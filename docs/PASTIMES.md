@@ -112,12 +112,16 @@ smallest complete example.
 - **In a tale's data a name is a name and nothing else** (`{ who: 'Dov' }`): in a line about somewhere else, people are introduced.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
-  up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
+  up, an everyday one 2 to 5, and 12 or more what has to be said in any case.
+- **What is large weighs 16 or more,** and stands on the page until somebody has read it: something found that opens the way on, somebody lost whom a hand has placed, the end of what was worked towards for long. It is a handful in an hour, of all pastimes together, so
+  what is large the first time is mostly 12 or 14 after that. What is there to be answered in any case, and what comes of a hand that is looking on, need not be.
+- Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
   That name can also stand on a card of the player's, or before a number of its own where a change is tried on nights to come (“Births: 40 a night, and not 22”), and a line can be cut down to its first sentence, so both have to say by themselves what happened.
   Every telling has to be so at the moment at which it is told. One that is not always so (“nobody has taken the place yet”) gets a word in its data where it is not, and says something else then. A tale from an older save has no such
   word, so what was said without it stays as it was.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
   back, it stands on the first screen of the morning, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
+  On the page it keeps a question from being said once it has been answered: whatever asks for something has one.
 - **What went most wrong in a night, and what went best,** is chosen from the tales, and stands at the head of the morning with the habit behind it: a kind that is `bad` and was told much more often than the night before, or one that somebody looks after (`dear`) or a habit waits for (`shows`). So all signals of one thing
   name the same tales in `shows`, and a kind that can become fewer has its `many`. A tale of 8 or more that nobody was to blame for is what somebody would tell a friend, and is told there as well.
 - **`help` on a tale says where something can still be done** about what it tells of, by a name as in `touches`, or '' for the page itself, and nothing once it is too late or has been seen to. Whoever is on another page is led there by
@@ -261,6 +265,7 @@ life outside.
    to choose from, is marked `data-asks` on the element that holds the answers, for as long as that is not `hidden`. On a phone the page around it then folds what is on offer and what else there is to do into one line (`src/ui/fold.ts`).
    Where one deed of that row belongs to what is open, the mark names it by its key (`data-asks="morning"`), and it stays beside the line.
    Leave the mark out where the answers stand in the shared row of buttons, and where they open into room that is there in any case.
+9. **Time stands still behind what is there to be read.** Whatever covers the picture with something to read, and does not live by time itself, is marked `data-still` for as long as it is there. Nobody dies behind it, and each deed done on it takes a second. What does live by time says so.
 
 ## The sounds
 

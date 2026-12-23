@@ -434,7 +434,7 @@ export const hamletView: View = {
     /** What was promised can be taken back where it is said whom that is about, and not before it has been said what that means. */
     const back = h('button', { class: 'bed', onclick: () => takes(true) }, 'Take your word back');
     const choice = h('div', { class: 'choice' }, tell, bed, back);
-    const night = h('div', { class: 'evening', hidden: true }, hour, dead, flame, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), choice);
+    const night = h('div', { class: 'evening', hidden: true, 'data-still': true }, hour, dead, flame, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), choice);
     /** The night on which they tell about the bucket. */
     const hears = h('button', { class: 'situp', onclick: () => hear(true) });
     const matter = hearing(host, (p) => {

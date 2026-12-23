@@ -109,7 +109,7 @@ export const bazaarView: View = {
     const stools = h('button', { class: 'stools', hidden: true, onclick: () => choose({ what: 'sale' }) });
     const say = h('div', { class: 'say' });
     const deals = h('div', { class: 'deals', role: 'log', 'aria-label': 'What your rules traded' });
-    const book = h('div', { class: 'known-all', hidden: true });
+    const book = h('div', { class: 'known-all', hidden: true, 'data-still': true });
     stage.append(far, over, gifts, seats, queue, cloth, below, stools, asleep, deals, say, book);
     let how: 'want' | 'bring' = 'bring';
     let chosen: Chosen;
