@@ -53,6 +53,9 @@ export interface Found extends Effect {
   nays: number;
 }
 
+/** What it costs to take up an evening, in hours: to let the house grow old, and to see what there is to change. */
+const BEGIN = 12;
+
 /** What is looked for in an evening: a number that stands out, a thought that has not been had too often, that there is no answer, or anything. */
 export type Want = 'look' | 'thought' | 'nothing' | 'any';
 
@@ -66,26 +69,33 @@ export interface Sifting {
   found: Found[];
 }
 
-/** Goes through so many hours' worth of ways. `over`: that were all. `no`: this evening will not do. */
-export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: readonly Known[], hours: number): 'more' | 'over' | 'no' {
+/** How many hours next door can still be lived in this beat. */
+export interface Time {
+  left: number;
+}
+/** Goes through the ways for as long as there is time. `over`: that were all. `no`: this evening will not do. */
+export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: readonly Known[], time: Time): 'more' | 'over' | 'no' {
   const nights = [l.e, ...l.book].map((e) => live(beside, e, wall));
+  time.left -= BEGIN;
   const all = wall.flatMap((h) => {
     const rings = nights.map((n) => asked(n, h) as unknown as Record<string, number>[]);
     return waysOf(beside, l.e, wall, h).filter((w) => !known.some((k) => k.id === h.id && k.kind === w.kind)).map((w) => {
       // One more *if* changes nothing on an evening on which it never says no.
       const more = w.card === -1 ? w.draft.ifs.at(-1)! : undefined;
-      return { h, w, nays: rings.map((r) => (more ? r.filter((saw) => !passes(more, saw[more.key]!)).length : 1)) };
+      const says = rings.map((r) => (more ? r.filter((saw) => !passes(more, saw[more.key]!)).length : 1));
+      return { h, w, says, inBook: says.slice(1).reduce((a, b) => a + b, 0) };
     });
-  });
+  }).filter((x) => x.says[0]! > 0).sort((a, b) => Math.sign(a.inBook) - Math.sign(b.inBook));
+  // What says no tonight alone comes first: whether there is such a card decides about most evenings.
+  const plainly = all.findLastIndex((x) => x.inBook === 0);
   for (; l.at < all.length; l.at++) {
-    if (hours <= 0) return 'more';
-    const { h, w, nays: says } = all[l.at]!;
-    const inBook = says.slice(1).reduce((a, b) => a + b, 0);
-    if (says[0] === 0) continue;
+    if (l.want === 'look' && l.at > plainly && l.found.length === 0) return 'no';
+    if (time.left <= 0) return 'more';
+    const { h, w, says, inBook } = all[l.at]!;
     // What nobody can think through is no answer to a thought, and where nothing is wanted one more no is as good as none.
     if (l.want !== 'nothing' && w.card === -1 && inBook > FEW + 1) continue;
     const next = withWay(wall, h.id, w.draft);
-    hours--;
+    time.left--;
     const does = effect(nights[0]!, glance(beside, l.e, wall, next));
     const long = longest(does);
     if (l.kind === 'dark' ? long < DARK : l.kind === 'stay' ? long < DARK : l.kind === 'two' ? long < PASSING / STEP : long === 0 && does.outs.length === 0) continue;
@@ -93,7 +103,7 @@ export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: r
     let nays = w.card === -1 ? 0 : 1;
     for (const [i, e] of l.book.entries()) {
       if (says[i + 1] === 0) continue;
-      hours--;
+      time.left--;
       const night = glance(beside, e, wall, next);
       if (w.card !== 0) nays += night.calls.filter((c) => c.h === h.id && c.card === cardOf(w)).length;
       if (holds(nights[i + 1]!, night)) continue;

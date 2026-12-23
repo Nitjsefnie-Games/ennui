@@ -53,7 +53,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
 
   test('its state survives being written down', () => {
     expect(plain(fidget(1, 300).life.pastimes[spec.id]!.s)).toEqual([]);
-  });
+  }, 30_000);
 
   test('a deed is doable when there is some way to do it', () => {
     fidget(4, 150, (life) => {

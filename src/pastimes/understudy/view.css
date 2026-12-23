@@ -36,7 +36,7 @@
 .nextdoor .eve b { color: var(--ink); }
 .nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 1px var(--ink); }
 .nextdoor .eve.tonight canvas, .nextdoor .eve.mine canvas { box-shadow: 0 0 0 2px var(--ink); }
-.nextdoor[data-is='over'] .eves, .nextdoor[data-is='empty'] .eves { flex: 0 1 220px; }
+.nextdoor[data-is='over'] .eves, .nextdoor[data-is='empty'] .eves, .nextdoor[data-is='hole'] .eves { flex: 0 1 220px; }
 /* It gets dark while one looks on. */
 .nextdoor[data-is='over'] .eve.mine canvas, .nextdoor[data-is='empty'] .eve canvas { animation: goes 1.4s linear; }
 @keyframes goes { from { clip-path: inset(-3px 100% -3px -3px); } to { clip-path: inset(-3px); } }

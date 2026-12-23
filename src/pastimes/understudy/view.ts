@@ -350,7 +350,7 @@ const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d
         if (!host.beside()) return;
         const print = () => JSON.stringify([s.evenings, s.slipped, s.tonight, s.home?.done ?? !!s.home, s.wall, s.end, !!s.writing, page, at, open, tab, way, kept, strips.clientWidth, strips.clientHeight]);
         if (print() === drawn) return;
-        root.dataset.is = !s.tonight ? 'waiting' : s.home ? 'home' : s.end === 3 ? 'empty' : s.slipped ? 'over' : open > 0 ? 'writing' : 'before';
+        root.dataset.is = !s.tonight ? 'waiting' : s.home ? 'home' : s.end === 3 ? 'empty' : s.hole ? 'hole' : s.slipped ? 'over' : open > 0 ? 'writing' : 'before';
         if (!s.tonight) waiting(s);
         else if (s.home) here(s, s.tonight);
         else if (s.end === 3) empty(s, s.tonight);
