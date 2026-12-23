@@ -525,6 +525,7 @@ function askAbout(tale: Tale) {
 function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void) {
   // A long line is read alone.
   voice.classList.toggle('long', text.length > 130);
+  voice.classList.toggle('longest', text.length > 200);
   voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, of, ask ? h('button', { class: 'ask', onclick: ask }, text) : text));
   whose();
   quiet = performance.now() + long;
@@ -646,7 +647,9 @@ function tellHarm() {
   const { how, named, more } = sayBrought(game, session.life, now.harm);
   const key = (say: string, go: () => void) => h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); go(); } }, say);
   const keys = [...named.map(({ id, say }) => key(say, () => mend(lately, id))), ...(more > 0 ? [key(`${more} more`, () => showHarm(lately))] : [])];
-  harm.replaceChildren(h('b', {}, now.harm.say), ` ${how} `, ...keys.flatMap((x, i) => (i === 0 ? [x] : [i === keys.length - 1 ? ' and ' : ', ', x])), '.');
+  // What stands after a name goes with it, or it would begin the next line.
+  keys.forEach((x, i) => { if (i !== keys.length - 2) x.append(i === keys.length - 1 ? '.' : ','); });
+  harm.replaceChildren(h('b', {}, now.harm.say), ` ${how} `, ...keys.flatMap((x, i) => (i === 0 ? [x] : [i === keys.length - 1 ? ' and ' : ' ', x])));
 }
 /** One of those that had a hand in it is opened where it can be rewritten, with what it did there. */
 function mend(of: Harm, id: number, back = () => sheet.close()) {
