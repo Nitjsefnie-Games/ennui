@@ -453,6 +453,9 @@ test('whoever is told about one of the dead takes after them, with whom they lov
   expect(one(told, b.id).love).toBe(a.id);
   expect(one(told, c.id).hate).toBe(a.id);
   expect(village(told).asks).toMatchObject({ who: 0, ever: true });
+  // Whoever asks afterwards what a habit did there finds it with the one who heard it.
+  const { touches } = game.pastimes.get('hamlet')!.deeds.tell!;
+  expect(touches!(village(life), { who: `p${a.id}`, of: 'p901' }, game.look(life, 'hamlet'))).toEqual([{ what: `p${a.id}`, say: 'told them what Una was like' }]);
   // Whoever is like that already has nothing to hear.
   expect(tellOf(told, a.id, 901)).toBe(told);
 });

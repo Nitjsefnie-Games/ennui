@@ -1933,6 +1933,11 @@ export const hamlet: Pastime<Hamlet> = {
         return !!p && !!d && listens(s, p) && p.trait !== d.trait && ctx.ennui >= price(s, d);
       },
       because: untold,
+      touches(s, args, ctx) {
+        const p = who(s, args.who ?? '', ctx);
+        const d = ofWhom(s, args.of ?? '', ctx, p);
+        return p && d ? [{ what: `p${p.id}`, say: `told them what ${d.name} was like` }] : [];
+      },
       act(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx)!;
         const d = ofWhom(s, args.of ?? '', ctx, p)!;
