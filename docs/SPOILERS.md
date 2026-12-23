@@ -52,10 +52,11 @@ that everybody writes alike, and is what everything else sees by.
   | a thief | *pick it out*: a wick that is too long loses its burnt end, and is never cut too short | *a place at the wick*: a great deal of light for a while, and nearly half a dish of tallow at once | *if the tallow is at least 5 tenths*. Else it takes the light as well |
   | a fox | *a dog*, made with a hand: they all put a light in their windows | *the dark*: a hand before the flame, and they bolt their doors | *if the flame is at least 6 tenths*. By a lower one the dog is a thumb, a hen is gone, and a door is open for the next draught. The sixth dog without a night between them is seen through |
 
-  - In simulated nights of eight hours, at all times of the year, with the four plain habits: 492 of a thousand of light without any of them, 496 where nobody does anything, 558 with all three answered like that, and with one answer always the same for the thief 473. A better wall gains
-    as much: 573, and 619. For beeswax, which wants to be left alone, most answers do harm.
-- **What is said** of draughts, wicks and matches has about a hundred tellings, half of them for one occasion: the hand that was at the door with a moth, the match that is still warm. In the first minutes everything is said as it always was. After that nothing comes back within
-  an hour, and what a hand does and sees for itself is only counted once all of it has been heard.
+  - With nobody looking they come every ten minutes or so, only those that have been met, and a moth puts nothing out.
+  - In simulated nights of eight hours, at all times of the year, with the four plain habits: 492 of a thousand of light without any of them, 494 where nobody does anything, 544 with all three answered like that, and 472 with a place at the wick for every thief. A better wall gains as
+    much, from 573 to 616, and so does beeswax, from 560 to 589, though that wants to be left alone.
+- **What is said** of draughts, wicks and matches has some hundred and forty tellings, a third of them for one occasion: the hand that was at the door with a moth, the match that is still warm. In the first minutes everything is said as it always was. After that nothing comes back within
+  an hour, but for what a hand gets wrong: that has an answer each time.
 - **How a candle ends.** After an hour and five minutes of company (fifty minutes in a later life), once nobody has asked for anything that takes a great deal for eight minutes, it is noticed that nobody has ever sat down and let one burn to its end. It takes
   25 minutes at most until it is thought of all the same, but never while ennui is put by for anything else. Whoever lets it be for 25 minutes is asked for other such things as well.
   - It takes as much ennui as there is candle: 45 with an empty dish, 60 with a full one, so it is cheapest when the tallow is low. A scratch in it holds the price where it stands, and no habit spends what is put by. It can be rubbed out.

@@ -1,6 +1,6 @@
 import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
-import { attend } from '../tongue.ts';
-import { AHEAD, asks, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
+import { attend, hears } from '../tongue.ts';
+import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 import { everyday, occasion } from './tales.ts';
@@ -129,11 +129,12 @@ function setsOut(s: Ember, ctx: Ctx, force: number) {
   if (guests.ajar) {
     guests.ajar = false;
     s.force = Math.min(3, s.force + 1);
-    if (s.lit) tell(s, ctx, 'ajar', 3);
+    if (s.lit && hears(ctx)) tell(s, ctx, 'ajar', 3);
   }
   if (guests.held > 0 && --s.force === 0) {
     s.force = 1;
-    return tell(s, ctx, 'barred', 2);
+    if (hears(ctx)) tell(s, ctx, 'barred', 2);
+    return;
   }
   s.coming = far ? 7 : ctx.folded && s.warming ? 1 : 3;
   s.met.draught = true;
@@ -292,8 +293,9 @@ export const ember: Pastime<Ember> = {
     const pace = ctx.folded && !ctx.looked ? 10 : 2;
     // Nobody writes one while nobody is there, and asking takes time.
     if (ctx.now - ctx.here < 3600 && ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
-    attend(s.said, ctx, pace);
-    company(s, ctx, pace);
+    const there = ctx.now - ctx.here <= COMPANY;
+    if (there || s.said.company % 2 === 0) attend(s.said, ctx, pace);
+    if (there) company(s, ctx, pace);
     if (watching(s, ctx)) return pace;
     // It gets winter no sooner for being looked at.
     if (pace === 10 || !ctx.folded || ctx.now % 10 < 2) season(s, ctx);
@@ -309,7 +311,7 @@ export const ember: Pastime<Ember> = {
       if (s.steady % 20 === 0 || (ctx.again > 0 && ctx.now < 8 && s.steady === 2)) ctx.signal('dark');
     }
     wall(s, ctx);
-    speaks(s, ctx);
+    if (there) speaks(s, ctx);
     return pace;
   },
 

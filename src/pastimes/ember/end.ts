@@ -34,7 +34,7 @@ export const AHEAD = 900;
 const POLITE = 1500;
 const PAUSE = 480;
 /** Seconds without anybody about after which there is no company. */
-const COMPANY = 60;
+export const COMPANY = 60;
 /** For so long after the last of it somebody is taken to be watching still. */
 const WATCHING = 150;
 /** Seconds of company after which there is something to be seen of the next one. */
@@ -81,10 +81,9 @@ export const kept = (s: Ember): number => (ending(s) && s.end.put ? rest(s) : 0)
 /** Whether somebody sits there and does nothing, and every habit has been told. Nothing that takes time happens to it meanwhile. */
 export const watching = (s: Ember, ctx: Pick<Ctx, 'looked' | 'now'>): boolean => ending(s) && s.end.told > 0 && ctx.looked && ctx.now - s.end.at < WATCHING;
 
-/** One more beat with somebody there, or without. */
+/** One more beat with somebody there. */
 export function company(s: Ember, ctx: Ctx, ticks: number) {
   const { end } = s;
-  if (ctx.now - ctx.here > COMPANY) return;
   end.sat += ticks;
   if (s.kind !== '') {
     if (end.sat >= AFTER && ctx.first('rule', 'poured')) ctx.tell(`after-${s.kind}`, 12);
