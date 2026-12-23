@@ -50,6 +50,13 @@ export function sayCard(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs
   return deed ? sayDo(game, deed, life.pastimes[deed.p]?.s) : '';
 }
 
+/** What a card takes of ennui, for whoever has it before them: nobody should have to pay for it to know. */
+function sayCost(game: Game, life: Life, c: DoCard): HTMLElement | false {
+  const s = life.pastimes[c.p]?.s;
+  const costs = s !== undefined && game.pastimes.get(c.p)?.deeds[c.key]?.costs?.(s, c.args, game.look(life, c.p));
+  return !!costs && h('small', { class: 'costs' }, `It takes ${costs}.`);
+}
+
 export const kindOf = (habit: Pick<Habit, 'ifs'>, at: number): string => (at === 0 ? 'when' : at <= habit.ifs.length ? 'if' : 'do');
 
 /** A habit as cards to read. `mark` puts a finger on one of them. */
@@ -58,7 +65,8 @@ export function cards(game: Game, life: Life, habit: Pick<Habit, 'when' | 'ifs' 
   return h('ol', { class: 'cards' }, ...Array.from({ length: cardsIn(habit) }, (_, at) => {
     const worn = habit.wear?.[at - 1] ? fray({ ifs: habit.ifs, wear: habit.wear }, at - 1) : 0;
     const said = record(habit, at);
-    return h('li', { class: `card ${kindOf(habit, at)} worn${worn}${at === mark ? ' marked' : ''}` }, sayCard(game, life, habit, at),
+    const deed = habit.dos[at - habit.ifs.length - 1];
+    return h('li', { class: `card ${kindOf(habit, at)} worn${worn}${at === mark ? ' marked' : ''}` }, sayCard(game, life, habit, at), !!deed && sayCost(game, life, deed),
       lost.includes(at) && h('small', { class: 'lost' }, 'what this is about is not there now'), said !== '' && h('small', {}, said));
   }));
 }
@@ -70,8 +78,18 @@ function sayBy(game: Game, life: Life, h: Pick<Habit, 'id'>, { by, at, back }: C
   return `${who} ${life.here > at ? 'had left it be until somebody was back' : 'has left it be until somebody is back'}`;
 }
 
+/** Whether a habit has just done something that somebody would wonder about: what it was to do came to nothing, or went wrong. In a word what that was. */
+export function oddly(game: Game, life: Life, x: Habit): string | undefined {
+  const last = x.calls.at(-1);
+  if (!x.on || x.nature || !last || life.now - last.at > WONDERS) return undefined;
+  if (life.lately.some((t) => t.h === x.id && life.now - t.at <= WONDERS && game.pastimes.get(t.p)?.tales[t.kind]?.bad)) return 'something went wrong just now';
+  return last.card > x.ifs.length && !last.asked && last.by === undefined ? 'nothing came of it just now' : undefined;
+}
+/** Seconds for which somebody wonders. */
+const WONDERS = 90;
+
 /** The last times it was called, and what became of each. `reason` says why it did no good at a moment, if anybody was listening. */
-function why(game: Game, life: Life, habit: Habit, reason: (at: number) => string | undefined): HTMLElement {
+export function why(game: Game, life: Life, habit: Habit, reason: (at: number) => string | undefined, asked: () => void = () => {}): HTMLDetailsElement {
   const because = (call: Call) => (call.asked ? `It was asked out of turn. ${became(call)}` : became(call));
   const became = (call: Call) => {
     const { at, card, saw } = call;
@@ -85,7 +103,8 @@ function why(game: Game, life: Life, habit: Habit, reason: (at: number) => strin
   };
   const list = h('ul', { class: 'why' });
   // What an absence was like is worked out while somebody reads, and so it is asked when they want to know.
-  return h('details', { ontoggle: () => {
+  const el = h('details', { ontoggle: () => {
+    if (el.open) asked();
     const lines: { at: number; n: number; say: string }[] = [];
     for (const call of [...habit.calls].reverse()) {
       const say = because(call);
@@ -96,6 +115,7 @@ function why(game: Game, life: Life, habit: Habit, reason: (at: number) => strin
     list.replaceChildren(...lines.map(({ at, n, say }) =>
       h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - at)} ago${n > 1 ? `, and ${n === 2 ? 'once' : `${n - 1} times`} before that` : ''}. `), say)));
   } }, h('summary', {}, 'Ask it why'), list);
+  return el;
 }
 
 type Word = 'signal' | 'sense' | 'deed';
@@ -221,7 +241,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const newest = habit.calls.at(-1)!;
     const stopped = newest.by !== undefined ? ` The last time, ${sayBy(game, life, habit, newest)}.` : !last || last.card === 0 ? '' : ` The last time, the marked card ${last.card <= habit.ifs.length ? 'stopped it' : 'did no good'}.`;
     const times = (n: number) => (n === 1 ? 'once' : n === 0 ? 'never' : `${n} times`);
-    return `Called ${times(habit.heard)}, acted ${times(habit.done)}.${last ? ` Last called ${sayTime(life.now - last.at)} ago.` : ''}${stopped}`;
+    const spent = life.spent.findLast((x) => x.by === habit.id);
+    return `Called ${times(habit.heard)}, acted ${times(habit.done)}.${spent ? ` ${sayTime(life.now - spent.at)} ago it took ${spent.n} ennui ${spent.what}.` : ''}${last ? ` Last called ${sayTime(life.now - last.at)} ago.` : ''}${stopped}`;
   };
   /** What a habit does that was kept and has nowhere to do it yet. */
   const away = (habit: Habit) => {
@@ -396,7 +417,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
       h('span', { class: 'note' }, 'That is how you had written it.')),
     kin,
-    habit.on && habit.calls.some((c) => c.card > 0 || c.by !== undefined) && why(game, life, habit, (at) => session.why.at(habit.id, at) ?? book?.why.at(habit.id, at)),
+    habit.on && habit.calls.some((c) => c.card > 0 || c.by !== undefined) && why(game, life, habit, (at) => session.why.at(habit.id, at) ?? book?.why.at(habit.id, at), () => session.knows('why')),
     canBe(habit) && h('div', { class: 'row' },
       h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`)),
     habit.nature ? h('div', { class: 'row' }, habit.on ? h('button', { onclick: say(habit, false) }, 'Break the habit')
@@ -815,7 +836,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]?.s, true).map((o) => [o.value, o.say]),
         (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose')),
-      draft.dos.length > 1 && drop(draft.dos, i), note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
+      draft.dos.length > 1 && drop(draft.dos, i), sayCost(game, life, c), note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
   }
 
   function draw(at = (document.activeElement as HTMLElement | null)?.dataset?.at) {

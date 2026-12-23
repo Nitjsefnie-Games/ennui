@@ -16,7 +16,7 @@ import { callers, crowd } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
-import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
+import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, why } from './habits.ts';
 import { family } from './family.ts';
 import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
@@ -182,7 +182,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   const { ennui } = session.life;
   const before = session.life.lately.at(-1);
   if (session.send({ do: 'deed', p, key, args })) speaker.did(p, key);
-  if (session.life.ennui > ennui) bores(session.life.ennui - ennui, sayTired(felt(session.life, `${p}.${key}`)));
+  if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
   // What a hand does is answered at once, but only an answer cuts another line short.
   if (since(before).some((t) => t.p === p && tellers.hear(t, GRAVE).length > 0)) {
     waiting.splice(0, waiting.length, ...waiting.filter((t) => t.w >= GRAVE));
@@ -193,16 +193,26 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
 }
 
 let fading = 0;
+/** The last thing that ennui was used up for, as far as somebody has seen it go. */
+let paid = session.life.spent.at(-1);
+/** What a habit takes is seen to go, with whom and what it was for. */
+function tellSpent() {
+  const last = session.life.spent.at(-1);
+  if (last === paid || (last && paid && last.at === paid.at && last.what === paid.what)) return;
+  paid = last;
+  if (last && last.by !== 0 && session.away === 0) floats(`−${last.n} ${last.what}`, 6000);
+}
 /** Doing it once more is what makes ennui, and it is seen to: the word off the key goes up to where ennui is counted. */
-function bores(by: number, tired: string) {
+function floats(text: string, ms = 2200) {
   const gain = mood.querySelector<HTMLElement>('.gain')!;
-  gain.textContent = `+${by} ${tired}`;
+  gain.textContent = text;
+  gain.style.animationDuration = `${ms}ms`;
   gain.hidden = true;
   // Laid out anew, it begins again.
   void gain.offsetWidth;
   gain.hidden = false;
   clearTimeout(fading);
-  fading = window.setTimeout(() => { gain.hidden = true; }, 2200);
+  fading = window.setTimeout(() => { gain.hidden = true; }, ms);
 }
 
 // The page is redrawn only when what it says has changed.
@@ -235,6 +245,7 @@ function refresh() {
   }
   if (!mine.isOpen(shown)) show(latest);
   tellHarm();
+  tellSpent();
   speak();
   tellNames();
   speaker.hear(life, shown, sheet.open);
@@ -340,8 +351,24 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   // One that has only ever been called says so where it is meant to work, until somebody has asked it why.
   for (const x of life.habits) if (placeOf(x) === shown && inVain(life, x) && !heardOut.has(`${x.id} ${x.made}`))
     all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: `called ${x.heard} times, and it has never done anything`, go: () => showHurdle(x) });
+  // That a habit can be asked why is come upon with the first one that somebody would like to ask.
+  const wonder = (session.said.why ?? 0) < KNOWN && life.habits.findLast((x) => placeOf(x) === shown && oddly(game, life, x));
+  if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `“${nameIn(game, life, wonder)}”: ${oddly(game, life, wonder)}`, go: () => showWhy(wonder) });
   if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
+}
+
+/** What a habit was last called for, and what became of it. */
+function showWhy(x: Habit) {
+  session.knows('why');
+  const { life } = session;
+  const said = why(game, life, x, (at) => session.why.at(x.id, at));
+  said.open = true;
+  open(`“${nameIn(game, life, x)}”`, h('div', {}, cards(game, life, x, x.calls.at(-1)?.card || -1), said,
+    h('div', { class: 'row' },
+      h('button', { class: 'main', onclick: () => edit(x, x.calls.at(-1)?.card || -1, () => sheet.close()) }, 'Rewrite it'),
+      h('button', { onclick: () => sheet.close() }, 'Leave it as it is')),
+    h('p', { class: 'note' }, 'Every habit can be asked. It stands with each of them, on the page of habits.')));
 }
 
 /** Habits that have said, as they are written now, that they do nothing. */
@@ -366,12 +393,18 @@ function showEnnui() {
   const often = Object.keys(life.tired).map((id) => [id, felt(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
     const [p = '', key = ''] = id.split('.');
     const deed = game.pastimes.get(p)?.deeds[key];
-    return deed ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time.`)] : [];
+    // Nobody is bored by what they pay for.
+    return deed && !deed.costs ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
+  });
+  const went = life.spent.toReversed().map(({ n, what, by, at }) => {
+    const x = life.habits.find((y) => y.id === by);
+    return h('li', {}, `${n} ${what}${by === 0 ? '' : `, by ${x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'}`}, ${sayTime(life.now - at)} ago.`);
   });
   open('Ennui', h('div', {},
     h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
     h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
     often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
+    went.length > 0 && h('div', {}, h('h3', {}, 'Where it went, beside habits'), h('ul', {}, ...went)),
     h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.')));
 }
 

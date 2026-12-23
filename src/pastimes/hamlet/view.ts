@@ -318,6 +318,18 @@ export const hamletView: View = {
     /** Who was in hand before it, and is again after it, unless somebody was told: then it is they, who may want to be somewhere else now. */
     let held = 0;
     const seats = new Map<string, HTMLButtonElement>();
+    /** Who sits and stands where, for as long as the evening lasts: whoever comes is last, and whoever goes leaves a gap, so that nobody moves under a finger. */
+    const rows: Record<'d' | 'p', number[]> = { d: [], p: [] };
+    /** Everybody in a row in the place that they had, with a seat for each of `all`. */
+    function inPlace<T extends { id: number }>(row: 'd' | 'p', all: readonly T[], seated: (x: T) => HTMLButtonElement): HTMLButtonElement[] {
+      const ids = rows[row];
+      for (const { id } of all) if (!ids.includes(id)) ids.push(id);
+      return ids.flatMap((id) => {
+        const [one, el] = [all.find((x) => x.id === id), seats.get(`${row}${id}`)];
+        if (el) el.disabled = !one;
+        return one ? seated(one) : (el ?? []);
+      });
+    }
 
     function evening(on: boolean) {
       const s = state(host.life());
@@ -330,6 +342,8 @@ export const hamletView: View = {
         const old = s.people.find((p) => p.id === chosen && listens(s, p));
         chosen = (old ?? asker ?? s.people.findLast((p) => listens(s, p)))?.id ?? 0;
         subject = (all.find((d) => d.id === s.asks.of && chosen === s.asks.who) ?? all[0])?.id ?? 0;
+        [rows.d, rows.p] = [[], []];
+        seats.clear();
       }
       asked = undefined;
       refused = '';
@@ -364,7 +378,7 @@ export const hamletView: View = {
       const all = tellable(s);
       const me = folks.find((p) => p.id === chosen);
       const of = all.find((d) => d.id === subject);
-      fill(dead, all.map((d) => {
+      fill(dead, inPlace('d', all, (d) => {
         const el = seat(`d${d.id}`, d.name, d.trait!, () => { subject = d.id; update(host.life()); });
         el.className = `one${d === of ? ' chosen' : ''}`;
         write(el.lastElementChild!, String(price(s, d)));
@@ -372,7 +386,7 @@ export const hamletView: View = {
         put(el, 'aria-label', `${d.name}, who ${WAS[d.trait!]}, ${price(s, d)} ennui`);
         return el;
       }));
-      fill(living, folks.map((p) => {
+      fill(living, inPlace('p', folks, (p) => {
         const el = seat(`p${p.id}`, p.name, p.trait, () => { chosen = p.id; update(host.life()); });
         const tie = of && of.love === p.id ? ' loved' : of && of.hate === p.id ? ' hated' : '';
         el.className = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) ? '' : ' small'}`;
@@ -382,9 +396,9 @@ export const hamletView: View = {
         put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${p.id === s.asks.who ? ', who has asked' : ''}`);
         return el;
       }));
-      for (const [key] of seats) if (!(key[0] === 'd' ? all : folks).some((x) => `${key[0]}${x.id}` === key)) seats.delete(key);
-      write(hour, season(s.day) === 3 ? 'The evenings are long, and nobody has to be up.' : 'The evenings are short. You will have to tell most of it twice.');
-      write(spoken, of ? was(s, of, me) : '');
+      const left = 24 - (s.day % 24);
+      write(hour, season(s.day) === 3 ? `The evenings are long, ${left === 1 ? 'today for the last time' : `for ${left} more days`}, and nobody has to be up.` : 'The evenings are short. You will have to tell most of it twice.');
+      write(spoken, of ? was(s, of, me) : 'There is nothing left of them but a name, if that.');
       write(before, me ? is(s, me, of) : '');
       const cost = of ? price(s, of) : 0;
       // It can be reached all the same, so that whoever goes by keys stays where they are.
