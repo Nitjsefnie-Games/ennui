@@ -2,9 +2,11 @@ import { withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
+import { counts, type Odds } from '../core/odds.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offered, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, panel, points, sayVain } from './again.ts';
+import { ahead, canLookAhead } from './ahead.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
@@ -13,6 +15,7 @@ import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, s
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
+import { hasSlept, sayDecides, sayFished, whatDecides } from './odds.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
@@ -639,8 +642,8 @@ export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): 
 export const doesElsewhere = (life: Life, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>): Habit | undefined =>
   life.habits.find((x) => x.on && !(x.when.p === when.p && x.when.key === when.key) && dos.every((d) => x.dos.some((y) => JSON.stringify(y) === JSON.stringify(d))));
 
-/** Whether an absence can be, and has been, lived again. */
-export const canLookBack = (session: Session): boolean => 'rule:mind.again' in session.life.firsts && session.night() !== undefined;
+/** Whether an absence can be, and has been, lived again. A break in the first evening is not worth it, and the first night is still to be found. */
+export const canLookBack = (session: Session): boolean => 'rule:mind.again' in session.life.firsts && session.night() !== undefined && hasSlept(session.life);
 
 /** Whether one of its cards looks for somebody or something that may not be there. */
 const seeks = (h: Pick<HabitDraft, 'dos'>): boolean => h.dos.length > 1 && h.dos.some((d) => Object.values(d.args).some((v) => v.startsWith('@')));
@@ -654,6 +657,8 @@ const COUNTED = ' What you have changed in these minutes is counted in from thei
 const NAME = 60;
 /** So many words on a card have to have been tried in vain before the one that would have helped can be had. */
 const TRIED = 2;
+/** After so many words on one card of which none mattered on most nights somebody is told what would help them more. */
+const FISHED = 5;
 
 /** A habit that does what a hand could have done, for whoever finds out when. It says whom and what as a habit can. */
 function asHabit(game: Game, life: Life, { card, fits }: ByHand): HabitDraft {
@@ -701,6 +706,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const night = (canAsk || matter) && from.on !== false ? panel(game, session, true) : undefined;
   /** A night that has not been gone through again yet is not shown here, and has its own time to be found. */
   const shows = () => !!night && (asking || canAsk);
+  /** Before there is a night to go through again, a change is tried on the one to come. */
+  const eve = !canAsk && from.on !== false && canLookAhead(session) ? ahead(game, session) : undefined;
   const topic = h('div', { class: 'topic' });
   /** What is said while nothing has been changed. One that is written from nothing is a change as it stands. */
   let told = '';
@@ -748,6 +755,29 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const words = vain.get(at) ?? new Set<string>();
     vain.set(at, words.add(wordAt(draft, at)));
     sayHint(at);
+  }
+  /** The words on each card of which none has mattered, and the cards of which nothing of the kind is to be said: one word did, or it has been said. */
+  const [idle, settled] = [new Map<number, Set<string>>(), new Set<number>()];
+  /** What is said instead of one more number that does not matter, once for each card. */
+  function fished(odds: Odds): string | undefined {
+    const at = changedAt(from, draft);
+    if (at === undefined || settled.has(at)) return undefined;
+    if (counts(odds)) return void settled.add(at);
+    const words = (idle.get(at) ?? new Set<string>()).add(wordAt(draft, at));
+    idle.set(at, words);
+    if (words.size < FISHED) return undefined;
+    const said = sayFished(words.size, at < 0);
+    // Of one that is not there yet the number was that of the whole of it.
+    const { id } = from;
+    if (id === undefined) return settled.add(at) && `${said} It is the whole habit that comes to so little.`;
+    const [word, over] = [cardsOf(draft), eve ?? night!];
+    // Whoever goes on to another word before that is known has an idea, and is told the next time.
+    slowly(function* (): Generator<void, void> {
+      const decides = yield* whatDecides(game, session, { id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos });
+      settled.add(at);
+      over.say(said, sayDecides(decides, at, (i) => sayCard(game, session.life, from, i)));
+    }(), () => box.isConnected && !asking && cardsOf(draft) === word, () => over.busy(), () => {});
+    return said;
   }
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}` });
   const note = (c: object) => !!notes.get(c) && h('small', {}, notes.get(c));
@@ -868,7 +898,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     field.value = titleOf(game.pastimes, draft, life);
     box.replaceChildren(
       // Before anything else, and in sight whatever is changed below it.
-      shows() ? h('section', { class: 'last-night', 'aria-label': asking ? 'The last few minutes' : 'Your last absence' }, asking && topic, night!.sum) : '',
+      shows() ? h('section', { class: 'last-night', 'aria-label': asking ? 'The last few minutes' : 'Your last absence' }, asking && topic, night!.sum) : eve?.el ?? '',
       night && matter && !asking ? topic : '',
       asking && isPlain() ? further : '',
       h('ol', { class: 'cards' },
@@ -885,7 +915,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       h('p', { class: 'note', role: 'status' }, no || `${cardsIn(draft)} cards.${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
-      shows() ? night!.el : '',
+      shows() ? night!.el : eve?.note ?? '',
       (night && !asking && keepIt(session, draw)) || '',
       h('div', { class: 'row foot' },
         h('button', {
@@ -902,11 +932,12 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Tries it on the last absence, or on the last few minutes. */
   function ask(life: Life) {
     const habits = withDraft(life, structuredClone(draft));
-    if (!asking && shows()) night!.live({ habits, before: life.habits, p: placeOf(draft) });
+    if (!asking && shows()) night!.live({ habits, before: life.habits, p: placeOf(draft), instead: fished });
+    if (!asking) eve?.live(isPlain() || isOpen() ? undefined : habits, draft.id ?? life.nextHabit, placeOf(draft), fished);
     if (!matter || !night) return;
     const said = sayMatter(game, life, matter);
     topic.replaceChildren(h('p', {}, asking ? said : `Just now: ${said}`),
-      asking && !canAsk ? '' : h('button', { onclick: () => turnTo(!asking) }, asking ? 'That night' : 'Ask about it'));
+      asking && !canAsk && !eve ? '' : h('button', { onclick: () => turnTo(!asking) }, asking ? (canAsk ? 'That night' : 'Tonight') : 'Ask about it'));
     if (!asking) return;
     if (!('rule:mind.lately' in life.firsts)) session.send({ do: 'lookBack', lately: true });
     const { stretch, tale } = matter;
