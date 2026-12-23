@@ -552,8 +552,8 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   forgiven; whoever was on none has to see to that first. People make up for the least that counts, so a word that was widened
   for one line comes back as an egg in the other. Two lines can contradict each other, and then people stand
   before the board all day. And harmless people do harm because the board says so.
-- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. The page says that silence is a yes, and which habit may be quicker. Looking at one
-  shows yesterday as if it were granted. Nobody's answer is a yes after three days.
+- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one shows yesterday as if it were granted. Nobody's answer is a yes after three days, and the page counts them.
+  - Whoever has opened one has it to themselves while they stay on the page: no habit answers it, or calls for the next morning. Once they have turned to another page it is their habits' again.
 - **It waits for whoever is there.** A petition, the visitor, a line in another hand and the empty board keep the morning from coming, for a finger
   and for a habit, until somebody has seen them, and are then all there is to press. With nobody there it goes on, but for the empty board, which waits for them.
 - **Habits** are the clerk. *When somebody finds a way round, count what they did as the word they got past.* That habit makes words

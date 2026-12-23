@@ -8,7 +8,7 @@ import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { countsAs, edited, sayShort, type Board } from './law.ts';
 import {
-  bad, barred, effect, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, sayLaw, sayWay, slipOf, undecided, under, valid, waits, with_,
+  bad, barred, effect, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sayLaw, sayWay, slipOf, undecided, under, valid, waits, with_,
   type Edit, type Law, type Outcome, type Person, type Statute,
 } from './rules.ts';
 import { done, heads, helped, price, ROOM, tempts } from './head.ts';
@@ -403,22 +403,25 @@ export const statuteView: View = {
     }
 
     function aboutPetition(s: Statute): (Node | string)[] {
-      const { by, edit, idle } = s.petition!;
+      const { by, edit, idle, day: since } = s.petition!;
+      const left = since + SILENCE - s.day;
       const { better, worse } = effect(s, edit);
       const names = (all: number[]) => midway(` ${all.map((i) => s.last.cast[i]!.name).join(' and ')}`).trim();
       return [
-        h('p', { class: 'dim' }, `${by} would like a yes or a no${idle ? ', and gives no reason' : ''}${valid(s, edit) ? `. Nothing said for three days is a yes.${quicker()}` : ', and it does not matter any more.'}`), h('p', { class: 'did asks' }, `${sayEdit(s, edit)}.`),
+        h('p', { class: 'dim' }, `${by} would like a yes or a no${idle ? ', and gives no reason' : ''}${valid(s, edit) ? `. If you say nothing, that is a yes ${left > 1 ? `in ${NUM[left]} days` : 'tomorrow'}.${quicker()}` : ', and it does not matter any more.'}`), h('p', { class: 'did asks' }, `${sayEdit(s, edit)}.`),
         h('p', {}, !valid(s, edit) ? 'The line it is about is gone.' : better.length + worse.length === 0 ? 'Yesterday would have been no different.'
           : [better.length > 0 && `Yesterday ${names(better)} would have been better off.`, worse.length > 0 && (better.length > 0 ? `${names(worse)} would not.` : `Yesterday ${names(worse)} would have been worse off.`)].filter(Boolean).join(' ')),
         edit.do === 'law' && free(s) <= 0 && h('p', { class: 'dim' }, 'There is no room. It would take the place of the line that is least needed.'),
       ].filter((x) => x !== false);
     }
 
-    /** A habit may have answered before anybody has made up their mind. */
+    /** Whether a habit would answer it: not while somebody has it before them. */
     function quicker(): string {
       if (now().petition?.yours) return ' No habit touches it any more.';
+      const waits = !!now().petition?.open;
       const x = host.life().habits.find((y) => y.on && y.when.p === 'statute' && y.when.key === 'petition' && y.dos.some((d) => d.p === 'statute' && (d.key === 'grant' || d.key === 'refuse')));
-      return !x ? '' : x.name === UNNAMED ? ' One of your habits may be quicker than you.' : ` Your habit “${x.name}” may be quicker than you.`;
+      const says = waits ? 'leaves it to you for as long as you stay on this page.' : 'may be quicker than you.';
+      return !x ? '' : x.name === UNNAMED ? ` One of your habits ${says}` : ` Your habit “${x.name}” ${says}`;
     }
 
     function drawPanel(s: Statute) {
@@ -453,7 +456,7 @@ export const statuteView: View = {
         day = s.day;
         [began, told] = [performance.now(), fresh ? 0 : Infinity];
         // What a hand has opened stays open while it is being read.
-        if (performance.now() >= held || (chosen.at === 'who' && !s.last.cast[chosen.i])) [chosen, follows] = [{ at: 'who', i: fresh ? 0 : worst(s) }, fresh];
+        if ((performance.now() >= held && chosen.at !== 'petition') || (chosen.at === 'who' && !s.last.cast[chosen.i])) [chosen, follows] = [{ at: 'who', i: fresh ? 0 : worst(s) }, fresh];
       }
       const waiting = waits(s);
       // Pressed below, it opens here.
