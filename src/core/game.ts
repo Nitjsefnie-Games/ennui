@@ -391,7 +391,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           worded.add(h);
         }
         const { actor, card, astray, subject } = doing;
-        // Mostly nothing of it is any different, and to write it down all the same is not for nothing.
+        // Mostly nothing of it is any different, and to write down again what is there already takes time as well.
         if (actor) doing.actor = undefined;
         doing.card = 0;
         doing.astray = false;
@@ -545,7 +545,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       return good;
     }
 
-    /** What the cards of a habit are about. What they say never changes, and what has opened once is there for good. */
+    /** What the cards of a habit are about. What they say never changes, and what has opened once is there for good. It is read before the first card is done, so no deed of a habit may open anything. */
     function meaning(h: Habit): { ifs: Meant[]; dos: Meant[] } {
       const known = meant.get(h);
       if (known) return known;
@@ -725,7 +725,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       for (;;) {
         if (moved) nexts = going.map((home) => home.place.next);
         moved = false;
-        let first = 0;
+        let whose = 0;
         let least = nexts[0]!;
         let second = to;
         for (let i = 1; i < nexts.length; i++) {
@@ -733,12 +733,12 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           if (next < least) {
             if (least < second) second = least;
             least = next;
-            first = i;
+            whose = i;
           } else if (next < second) second = next;
         }
         if (least > to) break;
         soonest = second;
-        const { place, beat, ctx, slower } = going[first]!;
+        const { place, beat, ctx, slower } = going[whose]!;
         const { s } = place;
         const { here } = life;
         // The quickest beats many times before it is anybody else's turn, and nobody is asked whose it is meanwhile.
@@ -750,7 +750,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           place.next = at + (at - here > DESERTED ? slower * ticks : ticks);
           if (queued > 0) settle();
         } while (place.next < soonest);
-        nexts[first] = place.next;
+        nexts[whose] = place.next;
       }
       life.now = Math.max(life.now, to);
       passing = false;

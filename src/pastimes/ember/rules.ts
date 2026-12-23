@@ -66,6 +66,8 @@ const LENT = 36;
 const STEADY = 12;
 /** Beats of a steady flame, the shadow left alone, before it does something about that. */
 const UNSEEN = 40;
+/** The same for whoever has looked at it before. */
+const AGAIN = 30;
 export const WATCHED = 16;
 /** What whoever knows the wall has seen of it before they look. */
 const KNOWN = 11;
@@ -213,7 +215,7 @@ function wall(s: Ember, ctx: Ctx) {
   // Whoever has seen it all, or sits in the dark without looking, has nothing to see.
   if (!s.looking && (!s.lit || (s.met.shadow && s.seen >= WATCHED))) return;
   // Of whoever does not look, all that follows goes by how long it has burnt, and most beats are none of those.
-  if (!s.looking && s.met.shadow && s.steady !== STEADY && s.steady !== UNSEEN && s.steady !== 30 && s.steady % UNLOOKED !== 0) return;
+  if (!s.looking && s.met.shadow && s.steady !== STEADY && s.steady !== UNSEEN && s.steady !== AGAIN && s.steady % UNLOOKED !== 0) return;
   if (!s.met.shadow && s.lit && s.steady >= STEADY && s.met.draught && s.met.smoke) {
     s.met.shadow = true;
     ctx.tell('shadow', 9);
@@ -221,7 +223,7 @@ function wall(s: Ember, ctx: Ctx) {
   // Whoever lost sight of it is told that it is still there.
   if (s.seen > 0 && s.seen < WATCHED && !s.looking && s.lit && s.steady === STEADY && ctx.first('rule', 'moved')) ctx.tell('moved', 8);
   // Whoever does not look, although the light is good for it, hears of it.
-  if (s.met.shadow && s.seen < WATCHED && !s.looking && s.lit && s.steady === (s.seen === 0 ? UNSEEN : 30)) {
+  if (s.met.shadow && s.seen < WATCHED && !s.looking && s.lit && s.steady === (s.seen === 0 ? UNSEEN : AGAIN)) {
     // Nobody knocks again who has not knocked.
     if (ctx.again === 0 && ctx.first('rule', 'knocking')) ctx.tell('knocking', 8);
     else if (s.seen > 0 && ctx.first('rule', 'knockagain')) ctx.tell('knockagain', 8);
