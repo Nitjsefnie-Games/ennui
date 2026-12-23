@@ -1299,7 +1299,7 @@ export const listens = (s: Hamlet, p: Person): boolean => p.trait !== 'goat' && 
 function evening(s: Hamlet, ctx: Ctx) {
   const { asks } = s;
   if (asks.who !== 0 && !(s.people.some((p) => p.id === asks.who && listens(s, p)) && s.dead.some((d) => d.id === asks.of))) [asks.who, asks.of] = [0, 0];
-  if (s.waits !== '' || s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && season(s.day) !== 3)) return;
+  if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && season(s.day) !== 3)) return;
   // Whoever would rather have it quiet is asked once in a season, and whoever has answered may be asked again.
   if (asks.who !== 0 && s.day - asks.day < 5) return;
   const pairs = tellable(s).flatMap((d) => s.people.filter((p) => listens(s, p) && p.trait !== d.trait).map((p) => ({ p, d })));
@@ -1326,6 +1326,12 @@ export function listening(s: Hamlet, p: Person, d: Dead): { widow?: Person; foe?
     ...(widow && widow !== p && widow.love === 0 && p.love === 0 && widow.hate !== p.id && !kin(p, widow) && { widow }),
     ...(foe && foe !== p && foe.hate === 0 && p.hate === 0 && foe.love !== p.id && { foe }),
   };
+}
+
+/** Who is like the dead one already, beside whoever would be told, and what nobody knows any more that takes somebody like that to come up with. */
+export function wanting(s: Hamlet, d: Dead, p?: Person): { alike: Person[]; craft?: Craft } {
+  const craft = FINDINGS.find((f) => f.trait === d.trait && s.found[f.craft] !== undefined && !(known(s) & f.bit))?.craft;
+  return { alike: s.people.filter((x) => x !== p && x.trait === d.trait), ...(craft && { craft }) };
 }
 
 /** Whoever has heard all of somebody has something of them from then on, and with it the one they went home with and the one they could not stand. */

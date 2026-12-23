@@ -3,7 +3,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, season, SLOW, soilSay, spared, stop, tellable, TRAIT_SAY, WAS, whyNot, wise, WISH, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, season, SLOW, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -188,7 +188,10 @@ function question(s: Hamlet): string {
 /** What there is to tell of somebody, and who will hear it as well. */
 function was(s: Hamlet, d: Dead, p?: Person): string {
   const { widow, foe } = p ? listening(s, p, d) : {};
-  return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening as well.` : ''}`;
+  const { alike, craft } = wanting(s, d, p);
+  const now = alike.length > 0 ? `${some(alike.map((x) => x.name))} ${alike.length === 1 ? 'is' : 'are'} like that already, and people who are alike seldom get on.`
+    : craft ? `Nobody is like that now, and it took somebody like that to come up with ${CRAFT_SAY[craft]}, which is forgotten.` : 'Nobody is like that now.';
+  return `${d.name} ${WAS[d.trait!]}, for ${d.days} days${d.at === '' ? '' : `, and lay down at ${PLACE_SAY[d.at]}`}.${widow ? ` ${widow.name} went home with ${d.name}, and will be listening.` : ''}${foe ? ` ${foe.name} could not stand ${d.name}, and will be listening${widow ? ' as well' : ''}.` : ''} ${now}`;
 }
 /** Whoever is told, and what is lost and gained by it. */
 const is = (s: Hamlet, p: Person, d?: Dead): string => `${p.name} ${TRAIT_SAY[p.trait]}${s.people.some((x) => x !== p && x.trait === p.trait) ? '' : ', and is the last one like that'}.`

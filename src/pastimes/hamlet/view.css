@@ -99,7 +99,7 @@
 [data-pastime='hamlet'] .one.loved::before { content: '♥'; }
 [data-pastime='hamlet'] .one.hated::before { content: '×'; color: #2f4a5c; }
 /* The small lights they keep themselves. */
-[data-pastime='hamlet'] .night.lanterns .one:not(.small)::after {
+[data-pastime='hamlet'] .night.lanterns .one:not(.small, .gone .one)::after {
   content: ''; position: absolute; left: 50%; bottom: 34px; width: 7px; height: 7px; border-radius: 50%;
   background: #ffcf7a; box-shadow: 0 0 14px 7px rgb(255 180 80 / 0.45);
 }
@@ -145,9 +145,9 @@
 [data-pastime='hamlet'] .long { flex: none; margin: 0; color: var(--dim); font-size: 0.86rem; font-style: italic; }
 [data-pastime='hamlet'] .spoken p { margin: 0 0 2px; }
 [data-pastime='hamlet'] .spoken { flex: none; max-width: 36rem; min-height: 5.6em; margin: 6px 0 2px; text-align: center; font-size: 0.93rem; line-height: 1.32; }
-[data-pastime='hamlet'] .choice { flex: none; width: 100%; max-width: 30rem; display: flex; gap: 8px; margin: 2px 0 6px; }
-[data-pastime='hamlet'] .choice button { min-height: 46px; padding: 0 0.7em; background: rgb(255 238 205 / 0.4); line-height: 1.1; }
-[data-pastime='hamlet'].dark .choice button { background: rgb(40 36 34 / 0.6); }
+[data-pastime='hamlet'] .choice { position: sticky; bottom: 0; flex: none; width: 100%; max-width: 30rem; display: flex; gap: 8px; margin: 2px 0 6px; }
+[data-pastime='hamlet'] .choice button { min-height: 46px; padding: 0 0.7em; background: #e6c692; line-height: 1.1; }
+[data-pastime='hamlet'].dark .choice button { background: #1f1b19; }
 [data-pastime='hamlet'] .telling { flex: 1; color: var(--light); border-color: var(--light); }
 
 @media (min-width: 48rem) {

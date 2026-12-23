@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, POST, tellable, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, POST, tellable, wanting, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -455,6 +455,15 @@ test('whoever is told about one of the dead takes after them, with whom they lov
   expect(village(told).asks).toMatchObject({ who: 0, ever: true });
   // Whoever is like that already has nothing to hear.
   expect(tellOf(told, a.id, 901)).toBe(told);
+});
+
+test('what is said before somebody is told is what the village lacks', () => {
+  const { s, a, b } = asking();
+  s.found = { lullaby: 1 };
+  const una = s.dead[0]!;
+  expect(wanting(s, una, a)).toEqual({ alike: [], craft: 'lullaby' });
+  Object.assign(b, { trait: 'sings', knows: 32 });
+  expect(wanting(s, una, a)).toEqual({ alike: [b] });
 });
 
 test('it costs a day for each day they had, half of that in winter, and cannot be done with less', () => {
