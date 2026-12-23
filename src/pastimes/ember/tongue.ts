@@ -18,9 +18,9 @@ const { told, tell: speak } = tongue<Ember>({
 });
 export { told };
 
-/** Tells it in words that have not been heard for a while. `so` has been put together before anything changed. */
+/** Tells it in words that have not been heard for a while. `so` has been put together before anything changed, and the first time it is said plainly what happens. */
 export function tell(s: Ember, ctx: Ctx, kind: string, w: number, about?: string, so?: TaleData): void {
-  speak(s, ctx, kind, w, { ...so }, about);
+  speak(s, ctx, kind, w, s.said.told[kind] ? { ...so } : {}, about);
 }
 /** Whether anybody would notice what is only so at this moment. */
 export const notes = (ctx: Ctx): boolean => ctx.folded && hears(ctx);

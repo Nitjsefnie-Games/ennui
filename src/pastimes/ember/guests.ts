@@ -62,6 +62,8 @@ export const SEEN_THROUGH = 6;
 const LIT_WINDOWS = 26;
 /** Beats for which it is night. */
 const NIGHT = 3;
+/** From this cold on it is the middle of winter. */
+const WINTER = 600;
 /** Under this a flame is no match for a moth. */
 const SMALL = 450;
 
@@ -145,7 +147,7 @@ function unanswered(s: Ember, ctx: Ctx): string | undefined {
 export function around(s: Ember): TaleData {
   const g = s.guests;
   const all: Record<string, unknown> = {
-    slow: s.far, moving: s.coming > 0, full: s.wax >= 850, poor: s.wax < 300, two: !!s.two?.lit, bees: s.kind === 'bees', built: stage(s), windows: g.windows > 0, held: g.held > 0,
+    slow: s.far, winter: s.cold >= WINTER, moving: s.coming > 0, full: s.wax >= 850, poor: s.wax < 300, two: !!s.two?.lit, bees: s.kind === 'bees', built: stage(s), windows: g.windows > 0, held: g.held > 0,
   };
   return Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
 }
@@ -264,7 +266,7 @@ export const guestTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     last('let', () => 'Another moth. It has heard about the light from the last one, who had left out how it ended.'),
     last('catch', () => 'This moth has looked at the door first, and at who is sitting in it. Then it has come to the candle all the same.'),
     last('wave', () => 'It is the moth that you have waved away, or one who has been told about you.'),
-    has('slow', () => 'A moth, in the middle of winter. Somebody must have kept it in a drawer.'),
+    has('winter', () => 'A moth, in the middle of winter. Somebody must have kept it in a drawer.'),
     has('two', () => 'The moth flies from the one flame to the other, and cannot make up its mind which of them is the real one.'),
     works(3, 5, () => 'On the wall a moth is as large as the village. Somebody has gone up the ladder to have a word with it.'),
     from(8, () => 'You could not say any more how many moths that makes. They could not, either.'),
