@@ -24,17 +24,31 @@
 .nextdoor.editing .eves .eve canvas { height: 36px; }
 .nextdoor.editing .eves .eve.tonight canvas { height: 46px; }
 .nextdoor.editing .count { display: none; }
-.nextdoor.editing .cards { flex: 0 0 auto; display: grid; grid-template-columns: 3fr 2fr; }
-.nextdoor.editing .cards .back { grid-column: 1 / 3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nextdoor.editing .wall { flex: 0 0 auto; display: grid; grid-template-columns: 3fr 2fr; }
+.nextdoor.editing .wall .back { grid-column: 1 / 3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 [data-pastime='understudy']:has(.nextdoor.editing) > .voice { display: none; }
 .nextdoor .reads { flex: none; font-size: 0.78rem; line-height: 1.25; min-height: 2.5em; text-align: center; margin: 0; }
-.nextdoor .cards { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 4px; }
-.nextdoor .cards[hidden] { display: none; }
-.nextdoor .cards button { flex: none; min-height: 38px; font-size: 0.82rem; line-height: 1.15; padding: 3px 8px; text-align: left; }
-.nextdoor .cards em { color: var(--light); }
-.nextdoor .cards select { flex: none; min-height: 44px; width: 100%; font: inherit; font-size: 1rem; background: #fff; color: var(--paper); border: 1px solid var(--edge); border-radius: 4px; padding: 0 8px; }
+.nextdoor .wall { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 4px; }
+.nextdoor .wall button { flex: none; min-height: 38px; font-size: 0.82rem; line-height: 1.15; padding: 3px 8px; text-align: left; }
+.nextdoor .wall em { color: var(--light); }
+.nextdoor .wall select { flex: none; min-height: 44px; width: 100%; font: inherit; font-size: 1rem; background: #fff; color: var(--paper); border: 1px solid var(--edge); border-radius: 4px; padding: 0 8px; }
 .nextdoor .after { font-size: 0.9rem; line-height: 1.3; }
 .nextdoor .after p { margin: 0 0 4px; }
 .nextdoor .act { flex: none; min-height: 46px; font-size: 0.95rem; margin-top: auto; }
 .nextdoor .act:not(:disabled) { background: var(--light); color: #fff; }
 .nextdoor .count { flex: none; font-size: 0.75rem; color: var(--dim); text-align: center; }
+.nextdoor .wall small { display: block; font-size: 0.7rem; color: var(--dim); }
+.nextdoor .wall:empty { display: none; }
+.nextdoor .wall [aria-pressed='true'] { border-color: var(--light); }
+.nextdoor .arms { margin: 0; font-size: 0.8rem; }
+.nextdoor .acts { flex: none; display: flex; gap: 6px; margin-top: auto; }
+.nextdoor .acts .act { flex: 1; margin: 0; }
+.nextdoor .leave { font-size: 0.85rem; min-height: 46px; }
+.nextdoor .leave[hidden] { display: none; }
+.nextdoor .eve { position: relative; }
+.nextdoor .cross { position: absolute; right: 0; top: -2px; min-height: 0; height: 100%; min-width: 44px; padding: 0 4px; font-size: 0.72rem; }
+.nextdoor .cross[aria-pressed='true'] { background: var(--light); color: #fff; }
+.nextdoor.home .eves .eve canvas { height: 38px; width: calc(100% - 50px); }
+.nextdoor.home .wall { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+.nextdoor.home .wall button { min-height: 34px; font-size: 0.72rem; }
+.nextdoor.home .arms { grid-column: 1 / 3; }
