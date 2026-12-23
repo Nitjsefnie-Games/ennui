@@ -131,10 +131,10 @@ function sitDown() {
 }
 /** Of all that was told since then, the one thing that mattered most is said now, however long ago it was. */
 function tellMissed(since: number) {
-  // It is before them.
-  if (large || waiting.some(isLarge)) return;
-  const news = mostOf(session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0).flatMap(hear), (t) => earned.has(t));
-  if (news) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
+  const known = (t: Tale) => [...waiting, ...(large ? [large.tale] : [])].some((x) => isSame(x, t));
+  const news = mostOf(session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0 && !known(t)).flatMap(hear), (t) => earned.has(t));
+  // Beside what is large and before them already, only what they have worked for matters.
+  if (news && (earned.has(news) || !(large || waiting.some(isLarge)))) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
 }
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, though the page was there all the while. */
 const ELSEWHERE = 150_000;
@@ -142,16 +142,20 @@ let seen = { ms: performance.now(), at: session.life.now };
 /** Somebody moved. */
 function stirs() {
   const { ms, at } = seen;
-  if (large && !sheet.open) {
-    inSight();
-    if (large.stands.stirs(performance.now())) letGo();
-  }
+  inSight();
+  if (!sheet.open) large?.stands.stirs(performance.now());
   seen = { ms: performance.now(), at: session.life.now };
   if (seen.ms - ms < ELSEWHERE || sheet.open || resting() || session.away > 0) return;
   // It may have been said to nobody.
   hush();
   quiet = 0;
   tellMissed(at);
+}
+/** Somebody has pressed something. That is when what they have read goes, and only once the press is over and answered, or what they are pressing would move under their finger. */
+function pressed(on: Node) {
+  if (!large || sheet.open || large.el.contains(on)) return;
+  inSight();
+  if (large.stands.stirs(performance.now())) setTimeout(letGo, 20);
 }
 function getUp() {
   if (!resting()) return;
@@ -280,13 +284,14 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (session.held && !sheet.open) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: shown, still: 0 });
   takeIn();
   const { ennui } = session.life;
+  const about = session.touches({ do: 'deed', p, key, args }).map((x) => x.say).join(' ');
   did = session.send({ do: 'deed', p, key, args });
   if (did) pressing = false;
   if (did) speaker.did(p, key);
   else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
-  // What was still to be said of that place may not be so any more, now that a hand has been there.
-  if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p));
+  // What was still to be said of somebody may not be so any more, now that a hand has done something with them.
+  if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p || !Object.values(t.d).some((x) => typeof x === 'string' && x !== '' && about.includes(x))));
   // What a hand does is answered at once, but only an answer cuts another line short.
   const said = takeIn().filter((t) => t.p === p);
   if (said.length > 0) {
@@ -356,7 +361,7 @@ const earned = new WeakSet<Tale>();
 /** Those that are the answer to a press. */
 const answers = new WeakSet<Tale>();
 /** The large line that stands there until somebody has read it. */
-let large: { tale: Tale; el: HTMLElement; text: string; of: HTMLElement | false; long: number; stands: Standing } | undefined;
+let large: { tale: Tale; el: HTMLElement; text: string; of: HTMLElement | false; ask: (() => void) | undefined; long: number; stands: Standing } | undefined;
 /** The last of those that was said. */
 const unread = new Unread<{ text: string; long: number; of: HTMLElement | false; ask: (() => void) | undefined; until: number }>();
 /** What was told of other pages that something can still be done about, until somebody has been there. */
@@ -657,7 +662,7 @@ function speak() {
   // What is on screen is spoken of first, but for what somebody has worked for and what they can still help. The rest is spoken of when it is grave, or when there has been nothing else for a while.
   const turn = (t: Tale) => (resting() && !here(t) ? Infinity
     // One large thing after the other, and until there has been time to read it only what answers a press is said beside it.
-    : large && (isLarge(t) || !(large.stands.rested || answers.has(t) || earned.has(t))) ? Infinity
+    : large && !resting() && (isLarge(t) || !(large.stands.rested || answers.has(t) || earned.has(t))) ? Infinity
     : turnOf({ large: isLarge(t), earned: earned.has(t), help: !here(t) && !!helpOf(t), here: here(t), grave: t.w >= GRAVE, silent: performance.now() - lastSaid >= SILENT }));
   const { next: tale, rest = [] } = nextOf(waiting, turn, isDue) ?? {};
   if (!tale) return;
@@ -681,15 +686,17 @@ function stand(tale: Tale, text: string, of: HTMLElement | false, ask: (() => vo
   const long = readingTime(text.length, true, true);
   voice.replaceChildren();
   // From another page it leads to where it happened. Here a press is as good as having read it.
-  const goes = () => {
+  const goes = (e?: Event) => {
+    // What was said before it is had back beside it.
+    if ((e?.target as Element | undefined)?.closest('.before-that')) return;
     if (tale.p !== shown && session.life.pastimes[tale.p]) return ask ? ask() : goTo(tale.p);
     letGo();
     ask?.();
   };
-  const el = aloud(text, long, of, ask || tale.p !== shown ? goes : undefined);
+  const el = aloud(text, long, of, ask || tale.p !== shown ? () => goes() : undefined);
   el.classList.add('large');
   if (!el.querySelector('.ask')) el.addEventListener('click', goes);
-  large = { tale, el, text, of, long, stands: new Standing(performance.now(), long) };
+  large = { tale, el, text, of, ask: ask ?? (tale.p === shown ? undefined : () => goTo(tale.p)), long, stands: new Standing(performance.now(), long) };
   fitVoice();
 }
 /** For how long it could be seen. */
@@ -699,11 +706,11 @@ function inSight() {
 /** It has been read. For a while it can be had back beside whatever is said next. */
 function letGo() {
   if (!large) return;
-  const { el, text, of, long } = large;
+  const { el, text, of, ask, long } = large;
   large = undefined;
   if (voice.lastElementChild === el) quiet = 0;
   el.remove();
-  unread.said({ text, long, of, ask: undefined, until: performance.now() });
+  unread.said({ text, long, of, ask, until: performance.now() });
   fitVoice();
 }
 /** It is of another day, or of another life. */
@@ -713,7 +720,8 @@ function forgets() {
 }
 /** Nothing that was said is there any more, but for what is large and has not been read. */
 function hush() {
-  voice.replaceChildren(...(large ? [large.el] : []));
+  for (const x of [...voice.children]) if (x !== large?.el) x.remove();
+  if (large && !large.el.isConnected) voice.append(large.el);
   fitVoice();
 }
 /** What somebody has worked for is said once more, for whoever has looked up too late. */
@@ -1447,6 +1455,7 @@ addEventListener('wheel', () => getUp(), { passive: true });
 // A screen reader or a switch only ever clicks.
 for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove', 'click', 'input'])
   addEventListener(sign, () => { session.stir(); stirs(); }, { passive: true });
+addEventListener('click', (e) => pressed(e.target as Node), true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     session.catchUp();
@@ -1454,6 +1463,8 @@ document.addEventListener('visibilitychange', () => {
     session.page = '';
     session.keep();
   } else {
+    // Until now nobody could see it.
+    large?.stands.passes(performance.now(), false);
     tick();
     session.page = shown;
   }

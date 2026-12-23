@@ -1,11 +1,12 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { createGame } from '../src/core/game.ts';
-import type { Tale } from '../src/core/types.ts';
+import type { Pastime, Tale } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { LARGE, nextOf, Standing } from '../src/ui/large.ts';
+import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
 /** What is large is there until somebody has read it, what happened first is told first, and little is large. */
@@ -75,7 +76,7 @@ test('what has been answered is not asked any more', () => {
   Object.assign(s, { waits: 'road', holder: 1, word: { who: 7, given: false, till: 99 } });
   const asked = ['holds', 'outside', 'overdue', 'word-asked'];
   expect(asked.map((x) => tales[x]!.stays!(s))).toEqual(asked.map(() => true));
-  Object.assign(s, { waits: '', holder: 0, word: { ...s.word, given: true } });
+  Object.assign(s, { waits: '', holder: 0, soul: '', word: { ...s.word, given: true } });
   expect(asked.map((x) => tales[x]!.stays!(s))).toEqual(asked.map(() => false));
 });
 
@@ -92,4 +93,24 @@ test('a handful of things in an hour are large', () => {
   expect(large.size).toBeGreaterThanOrEqual(6);
   expect(large.size).toBeLessThanOrEqual(15);
   expect([...large.keys()].some((x) => x.startsWith('hamlet.found-road'))).toBe(true);
+});
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+test('what is large can be read again, whether a hand has brought it about, a habit or nobody', () => {
+  const says = (...all: string[]) => Object.fromEntries(all.map((x) => [x, { say: [() => x] }]));
+  const bell: Pastime<{ n: number }> = {
+    id: 'bell', no: 1, name: 'Bell', v: 1, begin: () => ({ n: 0 }), signals: {}, senses: {}, tales: says('struck', 'rung', 'fell', 'creaks'),
+    beat(s, ctx) {
+      if (++s.n === 2) ctx.tell('fell', LARGE);
+      if (s.n === 3) ctx.tell('creaks', LARGE - 1);
+      return 1;
+    },
+    deeds: Object.fromEntries((['struck', 'rung'] as const).map((x) => [x, { say: x, can: () => true, act: (_, __, ctx) => (ctx.tell(x, x === 'struck' ? LARGE : LARGE - 1), true) }])),
+  };
+  vi.useFakeTimers({ now: 1e12 });
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
+  const session = new Session(createGame([bell as Pastime]));
+  for (const key of ['struck', 'rung']) session.send({ do: 'deed', p: 'bell', key });
+  for (let i = 0; i < 4; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: 'bell' });
+  expect(session.earned.map((t) => t.kind)).toEqual(['struck', 'rung', 'fell']);
 });
