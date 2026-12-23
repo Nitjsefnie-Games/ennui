@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, Life, Pastime, Room } from '../src/core/types.ts';
+import type { Habit, Life, Pastime, Room, Tale } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { muffled, open, sitting, stateOf, still, UNTOUCHED } from '../src/still/rules.ts';
 import { twists } from '../src/twists/index.ts';
@@ -98,6 +98,64 @@ test('whoever is gone does not sit there, however long that is', () => {
   const back = game.step(game.step(sat, { do: 'pass', to: sat.now + NIGHT }), { do: 'return' });
   expect(sitting(back)).toBe(false);
   expect(stateOf(back)!.all).toBe(stateOf(sat)!.all);
+});
+
+test('whoever sits there for longer than the page believes in them is carried out, and what they had come to is not lost', () => {
+  const found = wait(playsWell(game, game.begin(4), 600), UNTOUCHED);
+  const sat = sit(found, 597);
+  const out = game.step(sat, { do: 'pass', to: sat.now + 20 });
+  expect(sitting(out)).toBe(false);
+  expect(stateOf(out)!.longest).toBeGreaterThanOrEqual(590);
+  expect(out.lately.some((t) => t.kind === 'asleep')).toBe(true);
+  // Whoever goes away after a minute has not nodded off.
+  const gone = game.step(sit(found, 60), { do: 'pass', to: found.now + 200 });
+  expect(gone.lately.some((t) => t.kind === 'asleep')).toBe(false);
+  // The room has asked, and it is left alone however somebody goes.
+  const asked = { ...sat, pastimes: { ...sat.pastimes, still: { ...sat.pastimes.still!, s: { ...stateOf(sat)!, asked: true, comes: null } } } };
+  expect(open(game.step(asked, { do: 'pass', to: sat.now + 20 }))).toBe(false);
+});
+
+test('where habits are at work, nobody sits there for long without a word', () => {
+  // Everything that comes in has been there, and the room has not asked yet.
+  const found = wait(playsWell(game, game.begin(2), 2400), UNTOUCHED);
+  let life = deed(found, 'sit');
+  let last = life.now;
+  let longest = 0;
+  for (let i = 1; i <= 500; i++) {
+    life = game.step(life, { do: 'pass', to: life.now + 1, here: true, still: i });
+    if (life.lately.some((t) => t.p === 'still' && t.at === life.now)) [longest, last] = [Math.max(longest, life.now - last), life.now];
+  }
+  expect(Math.max(longest, life.now - last)).toBeLessThan(150);
+});
+
+/** Everything that is told in there during some stays, between which somebody plays on. */
+function telling(start: Life, stays: number): Tale[] {
+  let life = start;
+  const told: Tale[] = [];
+  for (let n = 0; n < stays && open(life); n++) {
+    life = deed(life, 'sit');
+    for (let i = 1; i <= 240; i++) {
+      life = game.step(life, { do: 'pass', to: life.now + 1, here: true, still: i });
+      told.push(...life.lately.filter((t) => t.p === 'still' && t.at === life.now));
+    }
+    life = playsWell(game, deed(life, 'go'), life.now + 600);
+  }
+  return told;
+}
+
+test('no habit is behind what is told in there', () => {
+  const told = telling(wait(playsWell(game, game.begin(4), 900), UNTOUCHED), 4);
+  expect(told.length).toBeGreaterThan(5);
+  expect(told.every((t) => t.h === 0)).toBe(true);
+});
+
+test('whoever comes from the life before is nobody who is at work in this one', () => {
+  const evening = playsWell(game, game.begin(4), 600);
+  const [one, two] = evening.habits as [Habit, Habit];
+  const other: Habit = { ...two, id: 90, done: 5, dos: [{ p: 'ember', key: 'back', args: {} }] };
+  const before = (...all: Habit[]) => telling(wait({ ...evening, before: all }, UNTOUCHED), 9).filter((t) => t.kind === 'before').map((t) => t.d.n);
+  expect(before({ ...one, done: 900 }, other)).toEqual([5]);
+  expect(before({ ...one, done: 900 })).toEqual([]);
 });
 
 test('it ends: after some stays the room asks to be alone, and once somebody has gone there is no door any more', () => {
