@@ -209,7 +209,7 @@
 @media (max-width: 59.99rem) {
   .slate .left { flex: none; }
   .slate .left > .goes-on, .slate.many .left > .goes-on { flex: none; min-height: 0; height: auto; }
-  .slate .board { padding: 3px 6px; max-height: 17.5rem; }
+  .slate .board { padding: 3px 6px; min-height: 4.6rem; max-height: 17.5rem; }
   .slate .board:is([data-n='2'], [data-n='3'], [data-n='4'], [data-n='5'], [data-n='6']) li { font-size: 0.79rem; line-height: 1.5rem; }
   .slate .lines .blank { font-size: 0.76rem; line-height: 1.4rem; }
   .slate .word { padding-inline: 0; border-bottom-width: 1px; }
@@ -219,28 +219,29 @@
   .slate > .goes-on, .slate.words > .goes-on { flex: 1 1 0; height: auto; min-height: 3.6rem; }
   /* While a word is open their names are enough, in one row, and whatever else there is to read in another. */
   .slate.words .folk[data-n] { height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2px; }
-  .slate.words .folk .one { flex: none; height: 1.5rem; padding: 0 2px; }
-  .slate.words .folk .note { flex: 1 0 auto; flex-flow: row nowrap; justify-content: center; gap: 4px; border-color: rgb(244 163 184 / 0.4); }
-  .slate.words .folk .note small { display: inline; flex: none; font-size: 0.7rem; }
+  .slate.words .folk[data-n] .one { flex: none; height: 1.5rem; padding: 0 2px; }
+  .slate.words .folk[data-n] .note { flex: 1 0 auto; flex-flow: row nowrap; justify-content: center; gap: 4px; border-color: rgb(244 163 184 / 0.4); }
+  .slate.words .folk[data-n] .note small { display: inline; flex: none; font-size: 0.7rem; }
   .slate.words .folk .one b { font-size: 0.7rem; white-space: nowrap; }
 }
 @media (max-width: 59.99rem) and (max-height: 46rem) {
   .slate.tight .board[data-n] li { line-height: 1.24rem; }
   .slate.tight .board[data-n] .more { min-height: 18px; line-height: 1; }
   .slate.tight .board[data-n] .word { padding-block: 0; }
-  /* Each stands beside their name, four to a row. */
-  .slate:not(.words) .folk[data-n] { height: auto; grid-template-columns: repeat(4, auto); justify-content: space-between; grid-auto-rows: 2.3rem; gap: 0; padding: 0 1px 2px; }
-  .slate:not(.words) .folk[data-n='1'] { grid-template-columns: minmax(0, 9rem); justify-content: center; }
-  .slate:not(.words) .folk:is([data-n='2'], [data-n='3'], [data-n='4']) { grid-template-columns: repeat(auto-fit, minmax(0, 7rem)); justify-content: center; }
-  .slate .one { flex-direction: row; justify-content: center; gap: 2px; padding: 0; }
-  .slate .one .pic { flex: none; height: 100%; min-height: 0; align-items: center; }
-  .slate .pic svg, .slate.many .pic svg { max-height: 28px; }
-  .slate .pic .thing { max-height: 16px; margin-left: -3px; }
-  .slate .one b { font-size: 0.7rem; white-space: nowrap; }
-  .slate .one:not(.note) small { display: none; }
-  .slate .one.note { flex-wrap: wrap; align-content: center; column-gap: 3px; row-gap: 0; }
-  .slate .one.note .pic { display: none; }
-  .slate .one.note small { max-height: none; flex: 1 0 100%; font-size: 0.64rem; }
+  .slate .folk:is([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4']) { height: 7.3rem; }
+  /* More than four stand beside their names, four to a row. */
+  .slate:not(.words) .folk:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4']) { height: auto; grid-template-columns: repeat(4, auto); justify-content: space-between; grid-auto-rows: 2.3rem; gap: 0; padding: 0 1px 2px; }
+  .slate .folk:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4']) {
+    .one { flex-direction: row; justify-content: center; gap: 2px; padding: 0; }
+    .pic { flex: none; height: 100%; min-height: 0; align-items: center; }
+    .pic svg { max-height: 28px; }
+    .pic .thing { max-height: 16px; margin-left: -3px; }
+    .one b { font-size: 0.7rem; white-space: nowrap; }
+    .one:not(.note) small { display: none; }
+    .note { flex-wrap: wrap; align-content: center; column-gap: 3px; row-gap: 0; }
+    .note .pic { display: none; }
+    .note small { max-height: none; flex: 1 0 100%; font-size: 0.64rem; }
+  }
   /* What is under everything is to be seen once there is room for it. */
   .slate .board:not([data-n='0'], [data-n='1'], [data-n='2'], [data-n='3']) .old { display: none; }
 }
