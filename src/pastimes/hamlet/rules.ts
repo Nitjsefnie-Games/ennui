@@ -1,4 +1,5 @@
 import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
+import { putByElsewhere } from '../gifts.ts';
 import { asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { tales } from './tales.ts';
 import { ALONE, attend, tell, told } from './tongue.ts';
@@ -1644,7 +1645,7 @@ export function putBy(s: Hamlet): number {
 }
 /** All that no habit spends on anybody else, and whom or what the first of it is for. */
 function saved(s: Hamlet, ctx: Ctx): { n: number; say: string } {
-  const all = [{ n: putBy(s), say: `${midway(promised(s) ?? { name: '' })}, who had your word` }, { n: setBy(s), say: 'the bucket, which you had said that you would hear about' }, { n: ctx.world('saving', 0), say: 'whoever sat at the table and could not sleep' }, { n: ctx.world('kept', 0), say: 'the candle, which you had said that you would watch' }].filter((x) => x.n > 0);
+  const all = [{ n: putBy(s), say: `${midway(promised(s) ?? { name: '' })}, who had your word` }, { n: setBy(s), say: 'the bucket, which you had said that you would hear about' }, { n: ctx.world('saving', 0), say: 'whoever sat at the table and could not sleep' }, { n: ctx.world('kept', 0), say: 'the candle, which you had said that you would watch' }, { n: ctx.world('pledged', 0), say: 'a day by your own laws, which you had promised' }, { n: ctx.world('chalked', 0), say: 'the line that you had said you would cut into the wall' }].filter((x) => x.n > 0);
   return { n: all.reduce((n, x) => n + x.n, 0), say: all[0]?.say ?? '' };
 }
 /** What waits to be shown, and is an answer to something that was decided before: whoever has seen it may have nothing new to decide. */
@@ -1669,7 +1670,7 @@ function words(s: Hamlet, ctx: Ctx) {
     }
     return;
   }
-  if (!s.asks.ever || (matters(s) && s.bucket.put) || ctx.world('saving', 0) > 0 || ctx.world('kept', 0) > 0 || s.day < word.till || s.choice !== '' || (s.waits !== '' && (here || !answered(s.waits))) || (here ? season(s.day) === 3 || s.day % YEAR < 2 : ctx.now - ctx.here < HOUR || (s.waits === '' && s.story - s.seen < UNSEEN))) return;
+  if (!s.asks.ever || (matters(s) && s.bucket.put) || putByElsewhere(ctx, 'owed') > 0 || s.day < word.till || s.choice !== '' || (s.waits !== '' && (here || !answered(s.waits))) || (here ? season(s.day) === 3 || s.day % YEAR < 2 : ctx.now - ctx.here < HOUR || (s.waits === '' && s.story - s.seen < UNSEEN))) return;
   let who: Person | undefined;
   for (const p of s.people) if (grown(s, p) && listens(s, p) && p.till - s.day <= 8 && (!who || many(p.knows) > many(who.knows))) who = p;
   if (!who) return;
