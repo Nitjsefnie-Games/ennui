@@ -229,6 +229,10 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .pick .worth-number { flex: none; margin: 0 0 0 auto; }
 .to-do > p:first-child { margin-top: 4px; }
 .once-more { margin: 12px 0; }
+/* What the night would have been stands before the picture of it. */
+.once-more .sum { display: flex; flex-direction: column; }
+.once-more .sum > .most { order: 1; }
+.once-more .sum > p:not(.most) { order: -1; margin-bottom: 8px; }
 .habit.harm > summary .worth { color: #f08a6c; }
 .weighed { border: 1px solid var(--edge); border-radius: 10px; background: #0f0a06; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .weighed p { margin: 0; }

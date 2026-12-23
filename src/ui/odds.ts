@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
-import { purposeOf, sayPurpose, type Purpose } from './purpose.ts';
+import { headsIn, purposeOf, sayPurpose, type Purpose } from './purpose.ts';
 import { Reasons } from './why.ts';
 import { capital, sayIf, sayTime, sayWord } from './words.ts';
 import { times } from './worth.ts';
@@ -61,6 +61,13 @@ export function askedOn(seconds: Tick, { life, habits }: Eve, id: number): { ask
 /** What became on these nights of what a habit is for, with the first evening as it is without that habit and the second with it. */
 export const purposeSoFar = (game: Pick<Game, 'pastimes'>, seconds: Tick, was: Eve, now: Eve, habit: Pick<Habit, 'when' | 'dos'>, n = OTHERS): Purpose | undefined => purposeOf(game, habit, nightsSoFar(seconds, was, now, n));
 
+/** How often something is told on these nights, or how many there are of it, on average: `of` is as in `Minded`. */
+export function countOf(game: Pick<Game, 'pastimes'>, seconds: Tick, eve: Eve, of: string): number {
+  const [p, key] = [of.slice(0, of.indexOf('.')), of.slice(of.indexOf('.') + 1)];
+  const nights = nightsSoFar(seconds, eve, eve).map(([x]) => (game.pastimes.get(p)!.fares?.counted?.[key] ? headsIn(game, p, key, x.parts) : x.counts[of] ?? 0));
+  return Math.round(nights.reduce((sum, n) => sum + n, 0) / Math.max(1, nights.length));
+}
+
 /** How often a habit did something in a night, and how often another one took that back in the very moment, by the number of that one. */
 export interface Undone {
   n: number;
@@ -103,7 +110,7 @@ export function* undoneShare(game: Pick<Game, 'pastimes' | 'along'>, seconds: Ti
 export interface Minded {
   say: string;
   good: boolean;
-  /** What of it is counted, as `pastime.kind`, and how often, or what is said of the same part where there was less of it, or more: what somebody has who does without the change. */
+  /** What of it is counted, as `pastime.kind` or `pastime.part`, and how often, or what is said of the same part where there was less of it, or more: what somebody has who does without the change. */
   of?: string;
   often?: Often;
   else?: string;
@@ -131,8 +138,12 @@ export function mindedOf(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick
     if ('part' in x) {
       const by = nights.map(([a, b]) => (b.parts[p]?.[x.part]?.[0] ?? 0) - (a.parts[p]?.[x.part]?.[0] ?? 0));
       const good = by.every((y) => y >= PART);
-      const words = game.pastimes.get(p)!.fares!.words[x.part]!;
-      return good || by.every((y) => y <= -PART) ? [{ say: words[good ? 0 : 1], good, else: words[good ? 1 : 0] }] : [];
+      if (!good && !by.every((y) => y <= -PART)) return [];
+      const { words, counted } = game.pastimes.get(p)!.fares!;
+      const { many } = counted?.[x.part] ?? {};
+      if (many === undefined) return [{ say: words[x.part]![good ? 0 : 1], good, else: words[x.part]![good ? 1 : 0] }];
+      const [was, now] = [0, 1].map((k) => Math.round(nights.reduce((sum, pair) => sum + headsIn(game, p, x.part, pair[k]!.parts), 0) / nights.length)) as [number, number];
+      return [{ say: `${many}, ${now === 0 ? 'none' : now} and ${was === 0 ? 'none' : was} without it`, good, of: `${p}.${x.part}`, often: { say: many, was, now, there: true } }];
     }
     const key = `${p}.${x.tale}`;
     const more = `tale:${key}` in life.firsts ? moreOf(nights, (y) => y === key, HALF) : undefined;
@@ -197,6 +208,8 @@ export interface Often {
   say: string;
   was: number;
   now: number;
+  /** It is there, and is nothing that happens so often in a night. */
+  there?: true;
 }
 /** Whichever stands out the most on all of these nights, of what this player has met. */
 export function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick<Night, 'counts'>, Pick<Night, 'counts'>])[]): Often | undefined {
@@ -205,7 +218,7 @@ export function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick
   return more && { say: spec(more.key)!.many!, was: more.was, now: more.now };
 }
 /** `without` says what the other number is of, where that is no change. */
-export const sayOften = ({ say, was, now }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now} a night`}${without && ' with it'}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;
+export const sayOften = ({ say, was, now, there }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now}${there ? '' : ' a night'}`}${without && ' with it'}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;
 /** What happens more or less often on all of the other nights. */
 export const moreSoFar = (game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): Often | undefined => oftenOf(game, life, nightsSoFar(seconds, was, now));
 export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): string {

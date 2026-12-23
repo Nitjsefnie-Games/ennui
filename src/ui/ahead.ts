@@ -5,7 +5,7 @@ import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { h } from './dom.ts';
 import { asTold, hasSlept, justNow, nightAhead, oddsBetween, purposeSoFar, sayHeldUp, sayUntried, tonight, type Eve } from './odds.ts';
-import { helps, sayPurpose } from './purpose.ts';
+import { helps, isCounted, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { doesHarm, inFrames, isGood, judgeOne, judgeWhole, numberOf, sayBeside, sayLittle, sayUndoes, sayUndone, sayVerdict, verdictOf, WEIGHS, type Verdict } from './verdict.ts';
 
@@ -17,11 +17,14 @@ const TWICE = 2;
 /** What a mark is as high as it gets for, of 1000. */
 const HIGH = 200;
 
-/** Four nights as marks, up for the better and down for the worse, and a number. */
+/** Four nights as marks, up for the better and down for the worse, and a number. They are what the number is made of, and where there is none they are not there: nothing is said that they could be held against. */
 export function marks(): { el: HTMLElement; draw(gains: readonly number[], number: string): void } {
   const each = Array.from({ length: OTHERS }, () => h('i', {}));
   const much = h('b', {});
-  return { el: h('div', { class: 'nights-tried', 'aria-hidden': 'true' }, h('div', { class: 'tried-marks' }, ...each), much), draw(gains, number) {
+  const el = h('div', { class: 'nights-tried', 'aria-hidden': 'true' }, h('div', { class: 'tried-marks' }, ...each), much);
+  return { el, draw(gains, number) {
+    // Until something is known they stand there blank.
+    el.hidden = gains.length > 0 && number === '';
     each.forEach((x, i) => {
       const by = gains[i];
       x.className = by === undefined ? '' : Math.abs(by) < MOVED ? 'same' : by > 0 ? 'good' : 'harm';
@@ -63,8 +66,7 @@ export function ahead(game: Game, session: Session): Ahead {
     const alive = () => mine === turn && el.isConnected;
     const tell = (v: Verdict | undefined, ...all: (string | false | undefined)[]) => {
       const number = v ? numberOf(v) : '';
-      // Harm that nobody can act on is not told, and so it is not drawn either.
-      four.draw(v && (v.odds.better >= 0 || number) ? v.gains : [], number);
+      four.draw(v?.gains ?? [], number);
       said.replaceChildren(spoken(number), quoted(all.filter(Boolean).join(' ')));
     };
     // Whoever has had no night yet finds it with the first word that they change.
@@ -96,7 +98,7 @@ export function ahead(game: Game, session: Session): Ahead {
       const hooks = !first && worth.odds.better > 0 && (session.said.ahead ?? 0) < TWICE;
       if (hooks) session.saying('ahead');
       const say = (v: Verdict) => {
-        const mainly = v.purpose && (!untried || v.purpose.shows) && sayPurpose(game, life, v.purpose, other);
+        const mainly = v.purpose && (!untried || isCounted(v.purpose)) && sayPurpose(game, life, v.purpose, other);
         // What was asked first is what became of what it is for.
         const what = v.word !== 'leave' ? [sayVerdict(game, life, it, v, 2, other)] : [mainly, untried || (isGood(game, v) ? sayBeside(game, it, v, 1, 2) : !than && sayLittle(v)), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)];
         tell(v, first && FOUND, ...what, than, hooks && HOOK);

@@ -91,6 +91,30 @@ test('the number stays while somebody does something else, and other habits are 
   expect(all.map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(was);
 });
 
+test('in one evening the same thing has the same number beside every habit, whatever is written in between, and the number of a habit stays', () => {
+  const text = readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8');
+  vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
+  const session = new Session(game);
+  const puts = (key: string, who: string, to: string): HabitDraft => ({ name: `${key} ${to}`, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to } }] });
+  const write = (...all: HabitDraft[]) => { const { life } = session; session.life = { ...life, habits: [...life.habits, ...all.map((x, i) => fresh(x, life.nextHabit + i, life.now))], nextHabit: life.nextHabit + all.length }; };
+  session.life = { ...session.life, habits: session.life.habits.filter((x) => x.on && x.when.p === 'ember') };
+  write(puts('grown', '@idle', '@bare'), puts('died', '@from-hill', 'field'), puts('ending', '@youngest', 'field'));
+  /** With all of them, how often it is so that there is work left over: they are for that, all three. */
+  const counted = () => session.life.habits.flatMap((x) => { const p = verdictOf(game, session, x)!.purpose; return p?.shows?.[0] === 'undone' ? [p.now] : []; });
+  judge(session);
+  const [was, mine] = [counted(), session.life.habits.map((x) => verdictOf(game, session, x)!.odds.by)];
+  expect([was.length, new Set(was).size]).toEqual([3, 1]);
+  write(puts('grown', '@it', 'hill'));
+  judge(session);
+  const now = counted();
+  expect([now.length, new Set(now).size]).toEqual([4, 1]);
+  expect(now[0]).not.toBe(was[0]);
+  expect(session.life.habits.slice(0, -1).map((x) => verdictOf(game, session, x)!.odds.by)).toEqual(mine);
+  // Over its cards it is the same again.
+  for (const x of session.life.habits) { const { purpose } = whole(judgeOne(game, session, session.life.habits, x)); if (purpose?.shows?.[0] === 'undone') expect(purpose.now).toBe(now[0]); }
+});
+
 test('whichever does the most harm is the first that something is to be done about, in the morning and in the list', () => {
   const { habits } = page().life;
   const say = [['rest', -30], ['leave', -90], ['change', -60]] as const;
@@ -214,9 +238,9 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(52), purpose: { ...purpose, was: 2, now: 9 } }, 0)).toBe('+5 Keep it. Without it: less light, and that weighs more. Times that a draught put it out: 9 a night with it, and 2 without it.');
   expect(say({ odds: odds(-52), purpose }, 0)).toBe('It can stay. Times that a draught put it out: 2 a night with it, and 9 without it. All in all some nights are better with it, and some worse.');
   // And of one that makes a difference to it nobody is told that nothing hangs on it.
-  const smokes = { of: { p: 'ember', key: 'smoke' }, was: 18, now: 10, differs: true, steady: true, never: false };
-  expect(say({ purpose: smokes }, 0)).toBe('It can stay. “The wick smokes”: 10 times a night with it, and 18 times without it. All in all it changes little.');
-  expect([saysSomething(game, v({ purpose: smokes })), saysSomething(game, v({}))]).toEqual([true, false]);
+  const idle = { of: { p: 'hamlet', key: 'grown' }, shows: ['undone'], was: 18, now: 10, differs: true, steady: true, never: false };
+  expect(say({ purpose: idle }, 0)).toBe('It can stay. Days with an empty Field or Wood, or somebody idle: 10 a night with it, and 18 without it. All in all it changes little.');
+  expect([saysSomething(game, v({ purpose: idle })), saysSomething(game, v({}))]).toEqual([true, false]);
   expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('Nothing hangs on it. Times that a draught put it out: none, with it or without it. All in all it changes little.');
   const change = (at: number, draft: Partial<HabitDraft>) => say({ odds: odds(-52), word: 'change', way: { at, draft: { ...x, ...draft } } });
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”.');

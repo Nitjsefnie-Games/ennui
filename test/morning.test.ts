@@ -12,8 +12,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { points } from '../src/ui/again.ts';
-import { isAlike, sayCame, sayDeeds, sayName, sayPaid, sayPromised, tidings } from '../src/ui/morning.ts';
-import { subjectsOf } from '../src/ui/purpose.ts';
+import { sayCame, sayDeeds, sayName, sayPaid, sayPromised, tidings } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
 import { foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
@@ -290,13 +289,17 @@ test('the morning tells what has become well since the evening, and how those fa
   expect(say(now, now, { 'hamlet.born': 8 }, night({ 'hamlet.born': 1 }, 1))).toEqual([]);
 });
 
-test('what an evening promises says first what would be lost by it that somebody minds, and fits a phone with its number', () => {
+test('the closed line of an evening says what comes of it before anything else, and all of it fits a phone', () => {
   const odds = (by: number) => ({ better: Math.sign(by) as 1, by });
-  const [lost, won] = [{ say: 'births, 1 a night and 8 without it', good: false }, { say: 'more places in use', good: true }];
-  expect(sayPromiseShort(1, odds(40), [won, lost])).toBe('Your change: births, 1 a night and 8 without it, but +4.');
-  expect(sayPromiseShort(2, odds(40), [won])).toBe('Your changes: better by 4.');
-  expect(sayPromiseShort(2, odds(0), [won])).toBe('Your changes: more places in use.');
-  expect(sayPromiseShort(2, odds(40), [{ say: 'fewer places in use', good: false }])).toBe('Your changes: fewer places in use, but +4.');
+  const [lost, won] = [{ good: false }, { good: true }];
+  expect(sayPromiseShort(14, odds(930), [won, lost])).toBe('Your changes: better by 93, at a price.');
+  expect(sayPromiseShort(1, odds(40), [won])).toBe('Your change: better by 4.');
+  expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, but not in all.');
+  expect(sayPromiseShort(2, odds(0), [won])).toBe('Your changes: mostly the same, with a gain.');
+  // What the only one is for counts like anything else that somebody minds.
+  expect(sayPromiseShort(1, odds(40), [], -1)).toBe('Your change: better by 4, at a price.');
+  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [lost])).toBe('Your change: it goes either way.');
+  for (const by of [-1230, 0, 1230]) for (const all of [[], [won], [lost], [won, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(50);
 });
 
 test('what had been promised is said as it was said then, and where nobody had said anything that is said', () => {
@@ -410,13 +413,4 @@ test('what habits used up of the ennui in a night is known to the last bit, with
   expect(paid).toBe(5000 - later.ennui);
   expect(sayPaid(game, session.life, 518, new Map([[x.id, [{ n: 200 }, { n: 109 }]], [-7, [{ n: 26 }]]]))).toMatch(/^Your habits used up 335 of your 518 ennui, 309 of it by “.+”\.$/);
   expect(sayPaid(game, session.life, 518, new Map([[-7, [{ n: 26 }]]]))).toBe('Your habits used up 26 of your 518 ennui, all of it by a habit since forgotten.');
-});
-
-test('what became of something last night is said beside a habit only where most nights say the same of it', () => {
-  const [x] = subjectsOf(game, { when: { p: 'hamlet', key: 'quarrel' }, dos: [] });
-  const night = (n: number) => ({ counts: { 'hamlet.fight': n }, signals: {} });
-  const of = (was: number, now: number) => ({ ...x!, was, now, differs: was !== now, steady: was !== now, never: false });
-  expect(isAlike(of(19, 11), night(19), night(12))).toBe(true);
-  expect(isAlike(of(11, 11), night(19), night(12))).toBe(false);
-  expect(isAlike(of(11, 19), night(19), night(12))).toBe(false);
 });

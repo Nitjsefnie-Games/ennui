@@ -27,7 +27,7 @@ export interface SignalSpec<S = unknown> {
   quiet?: true;
   /**
    * The tales of this pastime that tell how it went with that, by their keys: whoever has a habit wait for it wants to know of these before anything else. They are counted together,
-   * by what a lot of the first is called (`many`), which has to be true of the others as well. Without them it goes by how often the signal came.
+   * by what a lot of the first is called (`many`), which has to be true of the others as well. Without them nothing is said of how it went: how often the signal came is no answer.
    */
   shows?: readonly string[];
   /** In the place of those the part of `fares` that tells it, by its key: how much of it there is on average. `fares.counted` says what one of them is. */

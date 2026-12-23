@@ -7,13 +7,15 @@ import { capital, sayWord } from './words.ts';
 /** What a habit was written for, by its cards, and what became of that: whatever is said of a habit begins with it, and with nothing else that has more to show for itself. */
 
 /** What a night is counted by. */
-export type Counted = Pick<Night, 'counts' | 'signals'>;
+export type Counted = Pick<Night, 'counts' | 'signals' | 'parts'>;
 /** Something that can be counted of what a habit is for. */
 export interface Subject {
   /** What it waits for, or what its deed is an answer to. */
   of: WhenCard;
-  /** The tales that show how it went with that. Where there are none, how often it came up is all that anybody counts. */
+  /** The tales that show how it went with that. */
   shows?: readonly string[];
+  /** Or how many there are of something, by the part of `fares` that says so. Where there is neither, nobody knows how it went: how often it came up is no answer, since what is left as it is comes up again and again. */
+  part?: string;
 }
 /** That subject on several nights: how often it was so on average without the habit, and with it. */
 export interface Purpose extends Subject {
@@ -28,77 +30,90 @@ export interface Purpose extends Subject {
 }
 
 const subject = (game: Pick<Game, 'pastimes'>, of: WhenCard): Subject => {
-  const shows = game.pastimes.get(of.p)?.signals[of.key]?.shows;
-  return { of, ...(shows && { shows }) };
+  const { shows, part } = game.pastimes.get(of.p)?.signals[of.key] ?? {};
+  return { of, ...(shows && { shows }), ...(part !== undefined && { part }) };
 };
+/** Whether anything tells how it went. */
+export const isCounted = ({ shows, part }: Subject): boolean => !!shows || part !== undefined;
+/** What it is counted by, as `pastime.key`, so that nothing else that is said is said of the same. */
+export const countedBy = ({ of, shows, part }: Subject): string[] => (part === undefined ? shows ?? [] : [part]).map((key) => `${of.p}.${key}`);
 /** What a habit is for: first what it waits for, and then what its deeds are an answer to. One that chooses among things can be meant for anything, and says nothing about that. */
 export const subjectsOf = (game: Pick<Game, 'pastimes'>, { when, dos }: Pick<Habit, 'when' | 'dos'>): Subject[] =>
   [when, ...dos.flatMap(({ p, key }) => { const deed = game.pastimes.get(p)?.deeds[key]; return deed?.answers && !deed.slots && (deed.answers !== when.key || p !== when.p) ? [{ p, key: deed.answers }] : []; })].map((of) => subject(game, of));
 
-export const timesOf = ({ of, shows }: Subject, { counts, signals }: Counted): number =>
-  (shows ? shows.reduce((n, key) => n + (counts[`${of.p}.${key}`] ?? 0), 0) : signals[`${of.p}.${of.key}`] ?? 0);
+/** Whether two of them are counted by the same, whatever each waits for. */
+export const isSameCount = (a: Subject, b: Subject): boolean => isCounted(a) && countedBy(a).join() === countedBy(b).join();
+/** How often it was so in a night, or how many there were on average. */
+export function timesOf(game: Pick<Game, 'pastimes'>, { of: { p }, shows = [], part }: Subject, { counts, parts }: Counted): number {
+  return part === undefined ? shows.reduce((n, key) => n + (counts[`${p}.${key}`] ?? 0), 0) : headsIn(game, p, part, parts);
+}
+/** How many there are of what a part counts, on average over a night. */
+export function headsIn(game: Pick<Game, 'pastimes'>, p: string, part: string, parts: Counted['parts']): number {
+  const all = parts[p]?.[part] ?? [];
+  return all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length) / game.pastimes.get(p)!.fares!.counted![part]!.each;
+}
+/** So many more or fewer of them are worth a word: one alone comes and goes. */
+const HEADS = 1.25;
 
 /** What became of what it is for on these nights, each without it and with it. */
 export function purposeOf(game: Pick<Game, 'pastimes'>, habit: Pick<Habit, 'when' | 'dos'>, nights: readonly (readonly [was: Counted, now: Counted])[]): Purpose | undefined {
   if (nights.length === 0) return undefined;
   const all = subjectsOf(game, habit).map((x): Purpose => {
-    const times = nights.map(([a, b]) => [timesOf(x, a), timesOf(x, b)] as const);
+    if (!isCounted(x)) return { ...x, was: 0, now: 0, differs: false, steady: false, never: nights.every((all) => all.every(({ signals }) => !signals[`${x.of.p}.${x.of.key}`])) };
+    const times = nights.map(([a, b]) => [timesOf(game, x, a), timesOf(game, x, b)] as const);
     const { was, now, much } = standsOut(times);
-    const steady = times.every(([a, b]) => b > a) || times.every(([a, b]) => b < a);
-    return { ...x, was, now, differs: much > 0, steady, never: times.every(([a, b]) => a + b === 0) };
+    const every = (least: number) => times.every(([a, b]) => b - a > least) || times.every(([a, b]) => a - b > least);
+    return { ...x, was, now, differs: x.part === undefined ? much > 0 : every(HEADS), steady: every(0), never: times.every(([a, b]) => a + b === 0) };
   });
   return all.find((x) => x.differs) ?? all[0];
 }
 
 /** What is counted, by its name: “Coughs passed on”, or in quotes what it waits for. */
-export const nameSubject = (game: Pick<Game, 'pastimes'>, life: Life | undefined, { of, shows }: Subject): string =>
-  (shows ? capital(game.pastimes.get(of.p)!.tales[shows[0]!]!.many!) : `“${capital(sayWord(game, 'signals', of, life) ?? 'something')}”`);
-/** Tales are counted, and what only comes up does so a number of times. */
-const often = ({ shows }: Subject, n: number): string => (shows ? (n === 0 ? 'none' : String(n)) : n === 0 ? 'never' : n === 1 ? 'once' : `${n} times`);
+export const nameSubject = (game: Pick<Game, 'pastimes'>, life: Life | undefined, { of, shows, part }: Subject): string =>
+  (shows ? capital(game.pastimes.get(of.p)!.tales[shows[0]!]!.many!) : part !== undefined ? capital(game.pastimes.get(of.p)!.fares!.counted![part]!.many) : `“${capital(sayWord(game, 'signals', of, life) ?? 'something')}”`);
+const often = (n: number): string => (n === 0 ? 'none' : String(n));
+/** What happens does so in a night, and what is there is there. */
+const each = ({ part }: Subject): string => (part === undefined ? ' a night' : '');
 /** Several of these numbers in a row, each with what it is of. The first that is one says that it is of a night. */
 const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]): string => {
   const first = all.findIndex(([n]) => n > 0);
-  return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(x, n)}${i === first ? ' a night' : ''} ${of}`).join(', ');
+  return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(n)}${i === first ? each(x) : ''} ${of}`).join(', ');
 };
-/** By such a share what only comes up differs. */
-const CLEAR = 0.25;
 /** “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. */
 export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
-  const [name, { was, now, differs, steady, never, shows }] = [nameSubject(game, life, x), x];
+  const [name, { was, now, differs, steady, never }] = [nameSubject(game, life, x), x];
+  if (!isCounted(x)) return never ? `${name} came up on none of these nights.` : '';
   // A few more or less than they had is what nights are like.
   const mine = had?.differs && had.of.p === x.of.p && had.of.key === x.of.key ? had.was : undefined;
   // Both numbers are said wherever there are two. What they are worth is for whoever reads them to say, but not that some nights go the other way.
   const worth = differs || was === now || steady ? '.' : ', but not on every night.';
   if (mine !== undefined) return `${name}: ${was === now ? `${listOf(x, [[mine, 'as you had it'], [now, 'like this']])}, which is no other than without it` : listOf(x, [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']])}${worth}`;
-  if (never) return shows ? `${name}: none, with it or without it.` : `${name} came up on none of these nights.`;
-  const uncounted = 'what comes of that is not counted';
-  // Of what only comes up a few more or less are not worth two numbers: it is said how often it does with the habit.
-  if (was !== now && (differs || shows || Math.abs(was - now) > Math.max(was, now) * CLEAR)) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}${worth}${differs || shows ? '' : ` ${capital(uncounted)}.`}`;
-  if (shows) return `${name}: ${now === 0 ? 'hardly any' : `${now} a night`}, with it or without it.`;
-  return `${name}, ${now === 0 ? 'hardly ever' : now === 1 ? 'once a night' : `${now} times a night`}: ${uncounted}.`;
+  if (never) return `${name}: none, with it or without it.`;
+  if (was !== now) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}${worth}`;
+  return `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}, with it or without it.`;
 }
-/** Whether there is less with the habit of something that goes wrong. Of what only comes up nobody can say whether less of it is any better. */
+/** Whether there is less with the habit of something that goes wrong. */
 export const eases = (game: Pick<Game, 'pastimes'>, { of, shows, was, now, differs }: Purpose): boolean => differs && now < was && !!shows?.every((key) => game.pastimes.get(of.p)!.tales[key]!.bad);
 /** Whether what it is for goes better with the habit (1) or worse (-1): 0 where some nights go the other way, or nobody has said which way is the better one. */
-export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], was, now, steady }: Purpose): -1 | 0 | 1 {
+export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was, now, steady }: Purpose): -1 | 0 | 1 {
   const { tales, fares } = game.pastimes.get(of.p)!;
-  const ways = new Set(shows.map((key) => { const dear = fares?.dear?.find((x) => 'tale' in x && x.tale === key); return tales[key]!.bad || (dear && 'bad' in dear) ? -1 : dear ? 1 : 0; }));
+  // More of a part is always better: that is what makes it one.
+  const ways = new Set(part !== undefined ? [1] : shows.map((key) => { const dear = fares?.dear?.find((x) => 'tale' in x && x.tale === key); return tales[key]!.bad || (dear && 'bad' in dear) ? -1 : dear ? 1 : 0; }));
   const [way = 0] = ways;
   return !steady || was === now || ways.size > 1 || way === 0 ? 0 : now > was === way > 0 ? 1 : -1;
 }
 /** The same of one night: how often it was so on the second of two, and on the first, each with what that night is called. */
-export const sayPurposeOnce = (game: Pick<Game, 'pastimes'>, life: Life, x: Subject, was: Counted, now: Counted, called: readonly [string, string]): string => `${nameSubject(game, life, x)}: ${sayTimes(x, was, now, called)}`;
-function sayTimes(x: Subject, was: Counted, now: Counted, [then, otherwise]: readonly [string, string]): string {
-  const [a, b] = [timesOf(x, was), timesOf(x, now)];
-  return a === b ? `${often(x, b)}, ${then} and ${otherwise}.` : `${often(x, b)} ${then}, and ${often(x, a)} ${otherwise}.`;
+export function sayPurposeOnce(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, was: Counted, now: Counted, [then, otherwise]: readonly [string, string]): string {
+  if (!isCounted(x)) return '';
+  const [a, b] = [was, now].map((night) => often(Math.round(timesOf(game, x, night)))) as [string, string];
+  return `${nameSubject(game, life, x)}: ${a === b ? `${b}, ${then} and ${otherwise}` : `${b} ${then}, and ${a} ${otherwise}`}.`;
 }
-/** What the last night is held against in the morning. */
-const LAST = ['last night', 'if you had changed nothing'] as const;
-/** What became of it last night, for whoever had changed something in the evening before, and with `worth` only where there is something to be read from it. */
-export function sayPurposeLast(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, undone: Counted, was: Counted, worth = false): string {
-  const [a, b] = [timesOf(x, undone), timesOf(x, was)];
-  // A few more or less of what only comes up say nothing.
-  if (worth && !x.shows && Math.abs(a - b) <= Math.max(a, b) * CLEAR) return '';
-  const said = a === b ? `${often(x, b)} ${LAST[0]}, as ${LAST[1]}.` : sayTimes(x, undone, was, LAST);
-  return `${nameSubject(game, life, x)}: ${said}`;
+/**
+ * What became of it last night. How it is without the habit called `name` stands beside that as most nights have it (`worth`), which is the number that it has everywhere. A night that went the other way
+ * is said as it was, and nothing beside it.
+ */
+export function sayPurposeLast(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, night: Counted, name: string, worth?: Purpose): string {
+  const n = Math.round(timesOf(game, x, night));
+  const alike = worth?.differs && isSameCount(worth, x) && Math.sign(worth.now - worth.was) === Math.sign(n - worth.was);
+  return `${nameSubject(game, life, x)}: ${often(n)} last night${alike ? `, and ${worth.was === 0 ? 'none' : `${worth.was}${each(x)}`} without ${name}` : ''}.`;
 }

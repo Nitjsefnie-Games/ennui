@@ -1,12 +1,12 @@
 import { latest, changed, type How, type Said } from '../core/evening.ts';
-import { MOVED, type Night } from '../core/again.ts';
+import { MOVED } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { titleOf } from '../core/habits.ts';
 import type { Habit, Life, Story } from '../core/types.ts';
 import { points } from './again.ts';
 import { h } from './dom.ts';
 import { lateDoor, lateFold, lateLine } from './late.ts';
-import { sayPurposeLast, subjectsOf, timesOf, type Counted, type Purpose } from './purpose.ts';
+import { isCounted, isSameCount, sayPurposeLast, subjectsOf, timesOf } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, numberOf, sayVerdict, toDo, verdictOf } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
@@ -102,8 +102,6 @@ export function spending(game: Game, session: Session, edit: (x: Habit) => void)
 /** What the numbers of a sheet are numbers of. It is said once on each, and on the first few only. */
 export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A place at its best is a hundred. All places add up.');
 
-/** Whether the last night has more of what a habit is for than if nothing had been changed, or less, just as most nights have for that habit alone. */
-export const isAlike = (x: Purpose, undone: Counted, was: Counted): boolean => x.differs && Math.sign(x.now - x.was) === Math.sign(timesOf(x, was) - timesOf(x, undone));
 /** What a morning says of the habits: what had been said of what the player had changed, and whether the night kept to it, and what is to be done now. What is known late has a line that is there from the beginning. `edit` leads to the cards of one, and `see` to what there is to do about it. */
 export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void): { deeds: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void } {
   const [left, night] = [session.left!, session.night()!];
@@ -121,11 +119,9 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     return at < 0 || !now ? [text] : [text.slice(0, at), way(name, () => edit(now)), text.slice(at + name.length)];
   };
   /** A habit, and what is said of it wherever it is spoken of. */
-  const verdict = (x: Habit, go: (x: Habit) => void, book?: Book) => {
+  const verdict = (x: Habit, go: (x: Habit) => void) => {
     const v = verdictOf(game, session, x);
-    // Of one that was changed it is known what became of it last night as well. That is the doing of all that was changed together, and so it is only said where this one goes the same way.
-    const last = v?.purpose && book?.undone && book.was && isAlike(v.purpose, book.undone, book.was) ? sayPurposeLast(game, life, v.purpose, book.undone, book.was, true) : '';
-    return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''} ${last}`.trimEnd());
+    return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''}`.trimEnd());
   };
   const one = names.length === 1 ? names[0]! : undefined;
   /** What had been promised is known at once. */
@@ -133,13 +129,21 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const came = names.length > 0 ? lateLine('You go through the night once more.') : undefined;
   const each = h('ul', {});
   const door = came && lateDoor('came-to', came.el, each);
-  /** What became of what the last of them is for: whoever went to bed over it wants to know that first. */
-  const main = came && lateFold('You look for what became of it.', 'came-for two');
   const last = latest(left.habits, session.tried ?? {}, names.map((x) => x.id));
-  /** What the last of them is for, or of those that are for nothing that came up last night the last one that is for something else. */
-  const aim = (undone: Night, was: Night) => {
-    const all = names.map((x) => x.id).sort((a, b) => Number(b === last) - Number(a === last)).map((id) => subjectsOf(game, old(id))[0]!);
-    return all.find((x) => timesOf(x, undone) + timesOf(x, was) > 0) ?? all[0]!;
+  /** What each of them is for, as far as anything tells how that went, the last one first. */
+  const aims = names.map((x) => x.id).sort((a, b) => Number(b === last) - Number(a === last)).flatMap((id) => { const [of] = subjectsOf(game, old(id)); return of && isCounted(of) ? [{ id, of }] : []; });
+  /** What became of what the last of them is for, or of those that are for nothing that came up last night the last one that is for something else: whoever went to bed over it wants to know that first. */
+  const main = came && aims.length > 0 && lateFold('You look for what became of it.', 'came-for two');
+  const tellMain = ({ undone, was }: Book) => {
+    if (!main || !undone || !was) return;
+    const { of } = aims.find((x) => timesOf(game, x.of, undone) + timesOf(game, x.of, was) > 0) ?? aims[0]!;
+    // Several may have been written for the same: whichever makes the difference is the one to name.
+    const [mine] = aims.flatMap(({ id, of: other }) => {
+      const x = life.habits.find((y) => y.id === id && y.on);
+      const worth = x && isSameCount(other, of) ? verdictOf(game, session, x)?.purpose : undefined;
+      return x && worth?.differs ? [{ x, worth }] : [];
+    });
+    main.tell(sayPurposeLast(game, life, of, was, one || !mine ? 'it' : `“${nameIn(game, life, mine.x)}”`, mine?.worth));
   };
   const count = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;
   const rest = h('ul', {});
@@ -148,7 +152,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   let [held, told] = [false, false];
   let through: Book | undefined;
   return {
-    deeds: !!door && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised)), door.el, main && last !== undefined && main.el),
+    deeds: !!door && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised)), door.el, main && main.el),
     count: count && h('section', { class: 'morning' }, line.el),
     tell(now) {
       // What is known of the habits comes later than that, and by itself.
@@ -156,13 +160,14 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       if (came && book?.came !== undefined && !held) {
         held = true;
         came.tell(sayCame(book.came, promised));
-        if (main && last !== undefined && book.undone && book.was) main.tell(sayPurposeLast(game, life, aim(book.undone, book.was), book.undone, book.was));
+        tellMain(book);
       }
       if (told || !allJudged(game, session)) return;
+      if (book) tellMain(book);
       told = true;
       // Whoever went to bed over the last change looks for that one first.
       const mine = names.flatMap(({ id }) => life.habits.filter((x) => x.id === id && x.on)).sort((a, b) => Number(b.id === last) - Number(a.id === last));
-      each.replaceChildren(...mine.map((x) => verdict(x, edit, book)));
+      each.replaceChildren(...mine.map((x) => verdict(x, edit)));
       door?.opens(mine.length > 0);
       const all = toDo(life.habits, (x) => verdictOf(game, session, x));
       const [first] = all;
