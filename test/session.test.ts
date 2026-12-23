@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -27,6 +28,34 @@ test('time stands still while somebody reads, but a page left like that lives on
   expect(session.away).toBe(3600);
   session.stir();
   expect(lived(900)).toBeGreaterThan(250);
+});
+
+/** A page that is opened with this save, so many seconds after it was left. */
+function opened(text: string, after: number): Session {
+  const kept = new Map([['ennui', text]]);
+  vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall + after * 1000 });
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+  return new Session(createGame(pastimes));
+}
+
+test('that nobody is bored by being away is said once in a first life, after a long absence that made no ennui', () => {
+  // A save from before anybody was told so, with a short absence behind it.
+  const old = readFileSync(new URL('./saves/v3-last-called.json', import.meta.url), 'utf8');
+  const session = opened(old, 8 * 3600);
+  // Hearing of what nobody answered has just made some.
+  const rich = JSON.stringify({ ...JSON.parse(old), life: { ...JSON.parse(old).life, ennui: 50 } });
+  expect(session.unbored).toBe(false);
+  const first = opened(rich, 120);
+  expect(first.unbored).toBe(false);
+  vi.advanceTimersByTime(8 * 3600 * 1000);
+  first.catchUp();
+  expect(first.unbored).toBe(true);
+  first.told();
+  first.keep();
+  vi.advanceTimersByTime(8 * 3600 * 1000);
+  first.catchUp();
+  expect(first.unbored).toBe(false);
+  expect(opened(first.text(), 8 * 3600).unbored).toBe(false);
 });
 
 test('a pastime written since the last visit opens when the player comes back, not when they went', () => {

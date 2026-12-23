@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { canLeave, fresh, guess, habitCost, inTurn, isLeave, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
+import { canLeave, fresh, forming, habitCost, inTurn, isLeave, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
@@ -562,10 +562,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const spec = pastimes.get(input.p);
         const id = `${input.p}.${input.key}`;
         const cost = habitCost(life, id, spec?.deeds[input.key]?.tires);
-        const draft = spec && guess(life, spec, input.key);
+        const draft = spec && forming(life, spec, input.key);
         if (!draft || cost > life.ennui || spec.deeds[input.key]?.handOnly) return old;
-        // A superstition is the first thing to go when the mind is full.
-        while (draft.ifs.length > 0 && cardsHeld(life) + roomFor(life, draft) > mind(life)) draft.ifs.pop();
         if (cardsHeld(life) + roomFor(life, draft) > mind(life)) return old;
         life.ennui -= cost;
         life.tired[id] = 0;

@@ -3,7 +3,7 @@ import type { Game } from '../core/game.ts';
 import type { Habit, HabitDraft } from '../core/types.ts';
 import { before, childOf, likeTheLast } from '../twists/children.ts';
 import { sides, type Sides } from '../core/again.ts';
-import { sayDifference, sayVerdict } from './again.ts';
+import { points, sayDifference, sayVerdict, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import { kindOf, sayCard } from './habits.ts';
 import type { Session } from './session.ts';
@@ -60,12 +60,11 @@ export function telling(session: Session, book: Book): Rival[] {
 }
 
 /** Both sides of a night that is better in one thing and worse in another. */
-export function sayBoth(game: Game, { up, down, more }: Sides): string {
+export function sayBoth(game: Game, { up, down, more, by: gain }: Sides): string {
   const by = (all: string[]) => `going by ${all.map((p) => game.pastimes.get(p)!.fares!.by).join(', and by ')}`;
-  const n = Math.abs(more);
-  const wrong = `${n} ${more > 0 ? 'more' : 'fewer'} ${n === 1 ? 'thing goes' : 'things go'} wrong in it`;
-  const say = up.length > 0 && down.length > 0 ? `${by(up)} it is the better night, and ${by(down)} the worse one.${n > 0 ? ` ${wrong}.` : ''}`
-    : `${by([...up, ...down])} it is the ${up.length > 0 ? 'better' : 'worse'} night, but ${wrong}.`;
+  const wrong = `${wrongs(more)} in it`;
+  const say = up.length > 0 && down.length > 0 ? `${by(up)} it is the better night, and ${by(down)} the worse one. All in all it is ${Math.abs(gain) < 5 ? 'much the same' : `${points(gain)} ${gain > 0 ? 'better' : 'worse'}`}.${more !== 0 ? ` ${wrong}.` : ''}`
+    : `${by([...up, ...down])} it is the ${up.length > 0 ? 'better' : 'worse'} night by ${points(gain)}, but ${wrong}.`;
   return capital(say);
 }
 

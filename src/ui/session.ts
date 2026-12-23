@@ -27,6 +27,9 @@ export class Session {
   ended: Ended | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
   away = 0;
+  /** Whether that was a long one that made no ennui, for as long as nobody has been told that it does not. */
+  unbored = false;
+  #told = false;
   /** Time stands still while somebody reads or writes, but not for a page that was left like that. */
   held = false;
   /** An unreadable save is kept aside, never overwritten in silence. */
@@ -58,6 +61,7 @@ export class Session {
     this.read = save.read;
     this.laid = save.laid ?? [];
     this.ended = save.ended;
+    this.#told = save.unbored === true;
     this.wall = save.wall || Date.now();
     this.catchUp();
   }
@@ -129,6 +133,7 @@ export class Session {
       this.wall += passed * 1000;
       return;
     }
+    const { ennui } = this.life;
     if (passed >= ABSENCE) {
       this.send({ do: 'leave' });
       this.left = this.life;
@@ -139,6 +144,13 @@ export class Session {
     if (passed < ABSENCE) return;
     // The absence is a story of its own, and what happens from here on another.
     this.send({ do: 'return' });
+    // What nobody answered can be tiresome to hear of, and then it is no time to say so.
+    this.unbored = !this.#told && this.life.no === 1 && passed >= 3600 && this.life.ennui === ennui;
+  }
+
+  /** The player has been told that being away bores nobody, and is not told again. */
+  told(): void {
+    [this.unbored, this.#told] = [false, true];
   }
 
   /** The last absence, for as long as the life it began with is kept. */
@@ -152,6 +164,7 @@ export class Session {
     if (this.read !== undefined) save.read = this.read;
     if (this.laid.length > 0) save.laid = this.laid;
     if (this.ended) save.ended = this.ended;
+    if (this.#told) save.unbored = true;
     return write(save);
   }
 
@@ -171,6 +184,7 @@ export class Session {
     this.read = undefined;
     this.laid = [];
     this.ended = undefined;
+    this.#told = false;
     this.wall = Date.now();
     this.keep();
   }

@@ -13,6 +13,8 @@ export interface Save {
   laid?: readonly (readonly number[])[];
   /** The life before, for as long as its end can be taken back. */
   ended?: Ended;
+  /** The player has been told that being away bores nobody. */
+  unbored?: true;
 }
 export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid'>;
 
@@ -71,13 +73,13 @@ interface Raw {
 }
 
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw };
+  const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const one = ({ life, left, read: looked, laid }: Raw): Ended => ({
     life: migrate(life!, pastimes), ...(left && { left: migrate(left, pastimes) }), ...(typeof looked === 'number' && { read: looked }),
     ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
   });
-  return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }) };
+  return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }) };
 }
 
 export const write = (save: Save): string => JSON.stringify(save);

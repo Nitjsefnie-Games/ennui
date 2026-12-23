@@ -135,7 +135,7 @@ export interface Pastime<S = unknown> {
   takes?: Readonly<Record<string, (s: S, n: number, ctx: Ctx) => void>>;
   /** How it goes here, so that one stretch of time can be held against another. */
   fares?: {
-    /** How well it goes at this moment, 0 … 1000. It never tells the player a number. */
+    /** How well it goes at this moment, 0 … 1000. The player is never told this number, only how far two nights are apart by it. */
     read(s: S): number;
     /** A sentence about a stretch of time that went this well on average. */
     say(mean: number): string;

@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { sayBoth } from './family.ts';
 import type { Session } from './session.ts';
 import { nameIn } from './words.ts';
-import { sayWhere, weighAll, type Book, type Worth } from './worth.ts';
+import { sayHow, weighAll, type Book, type Worth } from './worth.ts';
 
 /** Which habits are left out of the last absence together, for as long as it is the last. */
 const marked = new WeakMap<Life, Set<number>>();
@@ -74,10 +74,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const harmful = () => all.filter((x) => better(x.id) === 1).map((x) => x.id);
   const say = (x: Habit) => {
     const w = book?.worth.get(x.id);
-    if (!w) return 'still to be gone through';
-    if (w.better === 0) return 'the same without it';
-    const n = Math.abs(w.more);
-    return `${w.better > 0 ? 'better' : 'worse'} without it${sayWhere(game, x, w)}${n > 0 ? `, ${n} ${w.more > 0 ? 'more' : 'fewer'} ${n === 1 ? 'thing goes' : 'things go'} wrong` : ''}`;
+    return w ? `${x.made >= session.night()!.to ? 'as it was then, ' : ''}without it: ${sayHow(game, x, w)}` : 'still to be gone through';
   };
   const tell = (x: Habit) => {
     const { el, line } = rows.get(x.id)!;

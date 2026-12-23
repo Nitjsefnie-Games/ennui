@@ -127,7 +127,7 @@ export function sayIdle(game: Game, life: Life, draft: HabitDraft): string {
 }
 
 /** Whoever is named in a line about somewhere else need not be known here, and is introduced, once for each `met`. */
-const CERTAIN = ['a certain', 'somebody called', 'one'];
+const CERTAIN = ['a certain', 'somebody called'];
 export function introduced({ d, at }: Tale, text: string, met = new Set<string>()): string {
   let said = text;
   let n = at;

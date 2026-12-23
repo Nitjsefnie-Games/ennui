@@ -179,6 +179,13 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
   return { ...draft, name: nameOf(new Map([[p.id, p]]), draft) };
 }
 
+/** The habit a hand would get for a deed as things stand. A superstition is the first thing to go when the mind is full. */
+export function forming(life: Life, p: Pastime, deed: string): HabitDraft | undefined {
+  const draft = guess(life, p, deed);
+  while (draft && draft.ifs.length > 0 && cardsHeld(life) + roomFor(life, draft) > mind(life)) draft.ifs.pop();
+  return draft;
+}
+
 /** What a habit is called until somebody finds a better name for it: to be shown in this `life`, or without one to be kept. */
 export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>, life?: Life): string {
   const [first] = dos;
