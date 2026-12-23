@@ -87,6 +87,7 @@ export const understudyView: View = {
     return {
       draw(life) {
         const s = state(life);
+        strips.classList.toggle('many', !s.slipped && open > 0);
         const print = JSON.stringify([s, page, at, open, kind, way, strips.clientWidth]);
         if (print === drawn) return;
         const beside = host.beside()!;
@@ -157,7 +158,7 @@ export const understudyView: View = {
           const pick = (label: string, options: [string, string][], value: string, set: (v: string) => void) => h('select', { 'aria-label': label, onchange: (ev: Event) => { set((ev.target as HTMLSelectElement).value); again(); } },
             ...options.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
           wall.replaceChildren(
-            h('button', { class: 'back', onclick: () => { open = 0; again(); } }, '‹ ', `${beside.say(chosen.when)}, ${[...chosen.ifs, ...chosen.dos].map((c) => beside.say(c)).join(', ')}`),
+            h('button', { class: 'back', onclick: () => { [page, open, kind, way] = [-1, 0, '', -1]; again(); } }, '‹ ', `${beside.say(chosen.when)}, ${[...chosen.ifs, ...chosen.dos].map((c) => beside.say(c)).join(', ')}`),
             pick('What to change', [['', 'change one card …'], ...kinds], kind, (v) => { kind = v; way = ways.find((x) => kindOf(x)[0] === v)?.i ?? -1; }),
             ...(these.length > 1 ? [pick('To what', these.map((v) => [String(v.i), valueOf(v)]), String(way), (v) => { way = Number(v); })] : []));
         }

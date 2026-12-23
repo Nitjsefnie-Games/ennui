@@ -20,6 +20,8 @@
 .nextdoor .eve b { color: var(--paper); }
 .nextdoor .eves .eve canvas { position: static; display: block; width: 100%; height: 46px; touch-action: none; cursor: crosshair; border: 1px solid var(--edge); background: #fff; }
 .nextdoor .eves .eve.tonight canvas, .nextdoor .eves.two .eve canvas { height: 70px; }
+.nextdoor .eves.many .eve canvas { height: 38px; }
+.nextdoor .eves.many .eve.tonight canvas { height: 46px; }
 .nextdoor .reads { flex: none; font-size: 0.78rem; line-height: 1.25; min-height: 2.5em; text-align: center; margin: 0; }
 .nextdoor .cards { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 4px; }
 .nextdoor .cards[hidden] { display: none; }
