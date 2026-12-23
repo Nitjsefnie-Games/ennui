@@ -156,6 +156,7 @@ function knotted(s: Own, ctx: Ctx): boolean {
 
 const ASLEEP: Pick<Own, 'bored' | 'kept' | 'wait' | 'at' | 'hands' | 'stay'> = { bored: null, kept: [], wait: FIRST, at: 0, hands: {}, stay: false };
 
+const GONE = 'there was no such button';
 const each = <T>(of: (which: Which) => [string, T][]): Record<string, T> => Object.fromEntries(WHICH.flatMap(of));
 
 export const own: Room<Own> = {
@@ -205,6 +206,7 @@ export const own: Room<Own> = {
       called: ({ which = '' }, s) => `press ${sayButton(which as Which, s && at(s, which))}`,
       slots: [{ name: 'which', options: (s) => buttonsOf(s).map(([value, b]) => ({ value, say: sayButton(value, b) })) }],
       can: (s, { which }) => !!at(s, which),
+      because: () => GONE,
       act(s, { which }, ctx) {
         const b = at(s, which)!;
         if (knotted(s, ctx)) {
@@ -232,6 +234,7 @@ export const own: Room<Own> = {
       called: ({ which = '' }, s) => `let ${sayButton(which as Which, s && at(s, which))} up`,
       slots: [{ name: 'which', options: (s) => buttonsOf(s).filter(([, b]) => b.stays !== 0).map(([value, b]) => ({ value, say: sayButton(value, b) })) }],
       can: (s, { which }) => isDown(at(s, which)),
+      because: (s, { which }) => (at(s, which) ? 'it was up already' : GONE),
       act: (s, { which }, ctx) => (letUp(s, which as Which, ctx), true),
     },
     /** It is let go: the deed, or the page, is the habits' alone, and there is a button with nothing written on it. */
