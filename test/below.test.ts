@@ -6,7 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, Habit, HabitDraft, Life, Pastime, Tale } from '../src/core/types.ts';
 import { GOODS } from '../src/pastimes/bazaar/goods.ts';
 import { PLACES, sayCarved, sayFloor } from '../src/pastimes/cipher/below.ts';
-import { alike, inFewWords } from '../src/pastimes/cipher/carved.ts';
+import { alike, inFewWords, THEN, WHEN } from '../src/pastimes/cipher/carved.ts';
 import { hint } from '../src/pastimes/cipher/hint.ts';
 import { cipher, reading, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { clause, makeTongue, parse, wordOf, wordsOf, WORDS, type Clause, type Tongue, signOf } from '../src/pastimes/cipher/tongue.ts';
@@ -245,6 +245,10 @@ test('every habit there can be says on a wall what it is meant to say, whatever 
 test('habits that do different things are cut differently, where they choose among places or things', () => {
   const cut = (p: string, key: string, all: readonly Args[]) => new Set(all.map((args) => sayCarved(inFewWords({ when: { p: 'hamlet', key: 'grown' }, dos: [{ p, key, args }] }))));
   expect(cut('hamlet', 'put', Object.keys(PLACE_SAY).map((to) => ({ who: '@it', to }))).size).toBe(Object.keys(PLACE_SAY).length);
+  // Nothing that a habit can wait for or do is cut in words that stand for the whole of its place.
+  const places = [...whole.pastimes.values()];
+  expect(places.flatMap((p) => Object.keys(p.signals).map((k) => `${p.id}.${k}`)).filter((x) => !(x in WHEN))).toEqual([]);
+  expect(places.flatMap((p) => Object.entries(p.deeds).filter(([, d]) => !d.handOnly).map(([k]) => `${p.id}.${k}`)).filter((x) => !(x in THEN) && x !== 'cipher.speak')).toEqual([]);
   // Whom it is about tells apart those that send somebody to the same place.
   expect(cut('hamlet', 'put', SENDS.map((who) => ({ who, to: 'field' }))).size).toBe(SENDS.length);
   expect(new Set(HANDS.map((dos) => sayCarved(inFewWords({ when: { p: 'ember', key: 'hush' }, dos: [dos] })))).size).toBe(HANDS.length);

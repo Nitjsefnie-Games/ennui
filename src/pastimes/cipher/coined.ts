@@ -242,7 +242,7 @@ export function goesOnBelow(s: Cipher, ctx: Ctx, ticks: number): Clause | undefi
     if (since >= WAITS && ctx.first('rule', 'waits')) ctx.tell('waits', 14, { w: coined.name });
     return undefined;
   }
-  if (coined.want || coined.step < 2 || since < (coined.found === 0 ? SOON : PAUSE)) return undefined;
+  if (coined.want || coined.step < 2 || since < (coined.found === 0 || coined.nights > coined.night ? SOON : PAUSE)) return undefined;
   if (!coined.name && coined.found >= ENOUGH) {
     if (coined.nights === coined.night && since < LONG) return undefined;
     coined.want = { w: 'name', tries: [] };

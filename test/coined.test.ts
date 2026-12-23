@@ -209,8 +209,10 @@ test('whoever carves gets a word for themselves, comes when they are called, see
   expect(made.map((x) => x.w)).toContain(line!.says.when!.d);
   expect(reading(of(life), line!.row).sentence).toMatchObject({ when: line!.says.when, all: line!.says.all });
   // It is kept: whenever that happens they are there again.
-  life = say(altered(pass(life, 30), everybody), line!.says.when!);
-  expect(of(life).coined).toMatchObject({ visits: 2 });
+  life = altered(pass(life, 30), (s) => { everybody(s); s.coined.up = 0; });
+  const { visits } = of(life).coined;
+  life = say(life, line!.says.when!);
+  expect(of(life).coined.visits).toBe(visits + 1);
   expect(of(life).coined.up).toBeGreaterThan(life.now);
   expect(told(say(life, clause('moon+fire', 'go')))).toContain('home-again');
 });
