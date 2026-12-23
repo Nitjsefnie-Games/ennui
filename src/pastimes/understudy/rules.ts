@@ -326,7 +326,7 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
   };
   if (l.at === 0) {
     time.left -= BEGUN;
-    if (l.book.some((e) => same(e, l.e)) || (l.least > 0 && !glows(ctx.beside!, l.e, wall))) return pass();
+    if (l.book.some((e) => same(e, l.e)) || (!(l.want === 'any' && l.least === 0) && !glows(ctx.beside!, l.e, wall))) return pass();
   }
   const done = sift(ctx.beside!, l, wall, s.known, time);
   if (done === 'more') return;
@@ -573,7 +573,7 @@ function search(s: Understudy, ctx: Ctx): Pick<Understudy, 'writing' | 'looking'
 /** So many beats of searching are kept: the last few minutes can be lived again, dozens of times over. */
 const KEPT = 400;
 const searches = new Map<string, string>();
-/** The same, from memory where this very beat has been lived before. It all hangs on the state, the moment and the seed, so nobody can tell. */
+/** The same, from memory where this very beat has been lived before. It all hangs on the state, the moment and the seed, and on the words of this life, which stay the same: nobody can tell. */
 function remembered(s: Understudy, ctx: Ctx): ReturnType<typeof search> {
   const key = JSON.stringify([ctx.now, ctx.roll(1, 2 ** 31), ctx.roll(2, 2 ** 31), ctx.again, s]);
   const known = searches.get(key);

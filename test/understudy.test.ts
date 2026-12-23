@@ -291,7 +291,9 @@ describe('the end', () => {
     expect(understudy.memories!.offer(at(last))).toEqual([]);
     const there = deed(last, 'over');
     expect(there.pastimes.understudy!.folded).toBe(true);
-    const next = answered(on(there));
+    const after = on(there);
+    expect(darkest(live(beside(after), at(after).tonight!, at(after).wall))).toBeLessThan(4);
+    const next = answered(after);
     expect(at(next).slipped!.end).not.toBe('caught');
     const [them] = understudy.memories!.offer(at(there));
     const again = opened(9, { finished: { ember: 1, understudy: 1 } });
