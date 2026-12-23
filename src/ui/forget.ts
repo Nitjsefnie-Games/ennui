@@ -74,7 +74,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     // Whoever has just let go of one stays where they were.
     if (at >= 0) (places.children[at] as HTMLElement).matches('button') ? (places.children[at] as HTMLElement).focus() : go.focus();
     const those = (all: readonly { name: string }[]) => listed(all.map((p) => `to the ${p.name}`));
-    const { sure, others, room } = comesAgain([...game.pastimes.values()].filter((p) => p.no > 0), chosen, along);
+    const { sure, others, room } = comesAgain([...game.pastimes.values()].filter((p) => p.no > 0), life, chosen, along);
     status.textContent = [
       sure.length > 0 && `So you will come ${those(sure)} again${others.length > 0 ? `, and ${room ? 'perhaps' : 'not'} ${those(others)}` : ''}.`,
       chosen.length > MEMORIES && 'More than usual will not be as it was.',
@@ -131,15 +131,16 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
 
   /** There can be room for more, for whoever has learnt this life by heart. What has been chosen stays chosen. */
   const learn = h('details', { class: 'more-room' });
+  const heart = byHeart(game, session, () => {
+    life = session.life;
+    room();
+    show();
+  }, true);
+  const summary = h('span', {});
+  learn.append(h('summary', {}, summary), heart.el);
   function room() {
-    const heart = byHeart(game, session, () => {
-      life = session.life;
-      room();
-      show();
-      (learn.hidden ? go : learn.querySelector<HTMLElement>('[data-key="learn"]:enabled') ?? learn.querySelector('summary'))?.focus();
-    }, true);
-    learn.replaceChildren(h('summary', {}, h('span', {}, `Keep more than ${NUMBERS[placesIn(life)]!}`)), ...(heart ? [heart] : []));
-    learn.hidden = !heart || placesIn(life) >= NUMBERS.length - 1;
+    learn.hidden = !heart.draw();
+    summary.textContent = placesIn(life) < NUMBERS.length - 1 ? `Keep more than ${NUMBERS[placesIn(life)]!}` : 'What you know by heart';
   }
 
   /** What is not kept goes, and some of it says something. */

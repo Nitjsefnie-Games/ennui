@@ -4,7 +4,7 @@ import { again, judge } from '../src/core/again.ts';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { backFor, cardsHeld, cardsIn, habitCost, mind, NATURAL, REST, roomFor } from '../src/core/habits.ts';
-import { comesAgain, GOES, isOver, learning, MEMORIES, placesIn } from '../src/core/lives.ts';
+import { comesAgain, GOES, goneThrough, isOver, learning, MEMORIES, memoryOf, placesIn } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
 import { nameVariant, variants } from '../src/core/vary.ts';
@@ -69,36 +69,68 @@ test('nobody keeps more than three things', () => {
   expect(end(old, all.slice(0, MEMORIES))).toMatchObject({ no: 2 });
 });
 
-const learn = (life: Life, times: number): Life => Array.from({ length: times }).reduce<Life>((l) => game.step(l, { do: 'learn' }), life);
+/** A life in which something grave was told of each of these at this moment. */
+const happens = (life: Life, places: readonly string[], w = 14): Life => ({ ...life, now: life.now + 1, story: { ...life.story, best: places.map((p) => ({ at: life.now + 1, p, kind: Object.keys(pastimes.find((x) => x.id === p)!.tales)[0]!, d: {}, w, h: 0, card: 0 })) } });
+const learn = (life: Life, ...places: string[]): Life => places.reduce((l, p) => game.step(l, { do: 'learn', p }), life);
+/** Somebody who has gone through so much of it. */
+const known = (life: Life, times: number): Life => ({ ...life, learnt: { ember: { n: times, at: 0 } } });
 
 test('a life can be learnt by heart, so that a fourth thing can be kept of it, and for twice as much a fifth', () => {
-  const rich = { ...old, ennui: 1000 };
   const all = game.keepable(old);
-  expect(end(learn(rich, GOES - 1), all.slice(0, 4)).no).toBe(1);
-  const four = learn(rich, GOES);
+  const rich = happens({ ...old, ennui: 1000, past: [] }, old.deal);
+  expect(old.deal).toHaveLength(GOES);
+  expect(end(learn(rich, ...old.deal.slice(1)), all.slice(0, 4)).no).toBe(1);
+  const four = learn(rich, ...old.deal);
   expect([placesIn(four), four.ennui]).toEqual([4, 800]);
   expect(end(four, all.slice(0, 4)).kept).toHaveLength(4);
   expect(end(four, all.slice(0, 5))).toBe(four);
-  const five = learn(four, GOES);
+  const five = learn(happens(four, old.deal), ...old.deal);
   expect([placesIn(five), five.ennui]).toEqual([5, 400]);
   expect(end(five, all.slice(0, 5)).kept).toHaveLength(5);
   // After that there is nothing left in it, and nobody has to have learnt anything to go on.
-  expect(learn(five, 1)).toBe(five);
+  const more = happens(five, old.deal);
+  expect(learn(more, 'ember')).toBe(more);
   expect(end({ ...old, ennui: 0 }, all.slice(0, MEMORIES)).no).toBe(2);
-  expect(end(five).learnt).toBe(0);
+  expect(end(five).learnt).toEqual({});
+});
+
+test('a place that has been gone through has nothing more in it until something has happened there that is worth it', () => {
+  const rich = happens({ ...old, ennui: 1000, past: [] }, ['ember', 'hamlet']);
+  expect(memoryOf(rich, 'tide', game.pastimes)).toBeUndefined();
+  expect(learn(rich, 'tide')).toBe(rich);
+  const once = learn(rich, 'hamlet');
+  expect(once.learnt).toEqual({ hamlet: { n: 1, at: rich.now } });
+  expect(learn(once, 'hamlet')).toBe(once);
+  // Nor is it something that is told in passing, or that happened somewhere else.
+  for (const other of [happens(once, ['hamlet'], 5), happens(once, ['ember'])]) expect(learn(other, 'hamlet')).toBe(other);
+  expect(learn(happens(once, ['hamlet']), 'hamlet').learnt.hamlet!.n).toBe(2);
+});
+
+test('of the places that do not come in any case, the one that has been gone through most comes again, whatever is kept', () => {
+  const by = createGame(many.map((p) => ({ ...p, memories: { offer: () => [{ kind: 'thing' as const, key: p.id, say: p.id }], take() {} } })), twists);
+  for (let seed = 0; seed < 20; seed++) {
+    const life = { ...finish(by.begin(seed)), learnt: { ember: { n: 3, at: 9 }, d: { n: 1, at: 1 }, c: { n: 1, at: 2 } } };
+    const keep = ['a', 'b'].map((p) => by.keepable(life).find((k) => k.p === p)!);
+    expect(end(life, [], by).deal).toContain('c');
+    // Of several in one moment the last one counts.
+    const both = { ...life, learnt: goneThrough({ learnt: goneThrough({ learnt: life.learnt, now: 2 }, 'c'), now: 2 }, 'd') };
+    expect(end(both, keep, by).deal).toEqual(expect.arrayContaining(['a', 'd']));
+    // It takes the place of the last thing that one would have come again for.
+    expect(end(life, keep, by).deal).toEqual(expect.arrayContaining(['a', 'c']));
+  }
 });
 
 test('whoever has too little for it keeps what they have, and nobody hears of it in a first life before it can end', () => {
-  const poor = { ...old, ennui: 24 };
-  expect(game.step(poor, { do: 'learn' })).toBe(poor);
-  const young = { ...game.begin(1), ennui: 1000 };
+  const poor = happens({ ...old, ennui: 49 }, ['ember']);
+  expect(learn(poor, 'ember')).toBe(poor);
+  const young = happens({ ...game.begin(1), ennui: 1000 }, ['ember']);
   expect(learning(young)).toBeUndefined();
-  expect(game.step(young, { do: 'learn' })).toBe(young);
-  expect(learning(end(old))).toBe(25);
+  expect(learn(young, 'ember')).toBe(young);
+  expect(learning(end(old))).toBe(50);
 });
 
 test('for each thing beyond the third there is one more rule in the next life, and never two that are too much for one', () => {
-  const five = { ...old, learnt: 2 * GOES };
+  const five = known(old, 2 * GOES);
   const all = game.keepable(old).filter((k) => k.kind === 'habit');
   for (let seed = 0; seed < 30; seed++) for (const n of [0, 3, 4, 5]) {
     const { twists: rules } = end({ ...five, seed }, all.slice(0, n));
@@ -112,8 +144,8 @@ test('a life from before anything could be learnt by heart has learnt nothing ye
   expect((JSON.parse(before) as { life: object }).life).not.toHaveProperty('learnt');
   const whole = createGame(pastimes, twists, rooms);
   const { life } = read(before, whole.pastimes);
-  expect([life.learnt, placesIn(life)]).toEqual([0, MEMORIES]);
-  expect(whole.step({ ...life, ennui: 30 }, { do: 'learn' })).toMatchObject({ learnt: 1, ennui: 5 });
+  expect([life.learnt, placesIn(life)]).toEqual([{}, MEMORIES]);
+  expect(whole.step(happens({ ...life, ennui: 60 }, ['hamlet']), { do: 'learn', p: 'hamlet' })).toMatchObject({ learnt: { hamlet: { n: 1 } }, ennui: 10 });
 });
 
 test('a habit that gives its work back to the hand leaves some ennui behind, less each time until the hand has rested', () => {
@@ -187,7 +219,7 @@ test('of more places than can come again those come of which something was chose
   }
   // What every later life ends with comes in any case, and is counted among none of them.
   const [last, a, b, c, d] = ['end', 'a', 'b', 'c', 'd'].map((p) => ({ kind: 'thing' as const, key: p, p, say: p }));
-  const said = (kept: Keepsake[], along: Keepsake[]) => { const { sure, others, room } = comesAgain(many, kept, along); return [sure.map((p) => p.id), others.map((p) => p.id), room]; };
+  const said = (kept: Keepsake[], along: Keepsake[]) => { const { sure, others, room } = comesAgain(many, { learnt: {} }, kept, along); return [sure.map((p) => p.id), others.map((p) => p.id), room]; };
   expect(said([last!, a!, b!, c!], [])).toEqual([['a', 'b'], ['c'], true]);
   expect(said([a!, b!, c!], [d!])).toEqual([['a', 'b', 'd'], ['c'], false]);
 });

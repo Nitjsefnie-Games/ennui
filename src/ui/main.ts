@@ -412,7 +412,7 @@ function refresh() {
   const fresh = newWords(game, session, shown).length > 0;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   mine.draw();
-  const more = affordable(life).some((x) => !wanted.includes(x));
+  const more = affordable(life, game.pastimes).some((x) => !wanted.includes(x));
   const print = JSON.stringify([knowsNames(session.said), fresh, more, rows, doors.map((id) => [id, mine.leans(id)]), rows.map((r) => mine.leans(`${shown}.${r.key}`)), doors.filter(helpIn), shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return fold.tell();
   drawn = print;
@@ -588,7 +588,7 @@ function showVerdict(x: Habit, back: () => void) {
 let wanted: readonly string[] = [];
 function showEnnui() {
   session.catchUp();
-  wanted = affordable(session.life);
+  wanted = affordable(session.life, game.pastimes);
   open('Ennui', ennuiSheet(game, session, shown, (p) => { sheet.close(); if (p !== shown) goTo(p); }, refresh));
 }
 
