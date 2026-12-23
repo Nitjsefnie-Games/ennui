@@ -581,6 +581,32 @@ function asking(): { life: Life; s: Hamlet; a: Hamlet['people'][number]; b: Haml
 const tellOf = (life: Life, who: number, of: number) => game.step(life, { do: 'deed', p: 'hamlet', key: 'tell', args: { who: `p${who}`, of: `p${of}` } });
 const one = (life: Life, id: number) => village(life).people.find((p) => p.id === id)!;
 
+test('nobody is told the same story twice, by hand or by habit, nor asks for it, and a habit with nobody left to tell says so', () => {
+  const { life, a, s } = asking();
+  const told = tellOf({ ...life, ennui: 500 }, a.id, 901);
+  expect(one(told, a.id).stories).toEqual([901]);
+  // They take after somebody else since, and could be told of the first one once more.
+  const next = structuredClone(tellOf(told, a.id, 902));
+  expect(one(next, a.id)).toMatchObject({ trait: 'afraid', stories: [901, 902] });
+  expect(tellOf(next, a.id, 901)).toBe(next);
+  const ctx = Object.create(game.look(next, 'hamlet'), { habit: { value: 7 } });
+  const args = { who: `p${a.id}`, of: 'p901' };
+  const { can, because } = hamlet.deeds.tell!;
+  expect(can(village(next), args, ctx)).toBe(false);
+  expect(because!(village(next), args, ctx)).toBe(`${a.name} had heard all of Una already`);
+  for (const p of village(next).people) if (p.id !== a.id) p.trait = 'sings';
+  expect(because!(village(next), args, ctx)).toMatch(/^there was nobody left to tell about Una/);
+  // Nobody asks for what they have heard, however long that goes on.
+  let now = structuredClone(tellOf({ ...life, ennui: 500 }, a.id, 901));
+  for (const p of village(now).people) Object.assign(p, { stories: [901, 902], till: s.day + 400 });
+  Object.assign(village(now), { asks: { who: 0, of: 0, day: 0, ever: true }, grain: 9000, fuel: 9000 });
+  for (let i = 0; i < 48; i++) {
+    now = watch(now, 20);
+    const { who, of } = village(now).asks;
+    if (who !== 0) expect(village(now).people.find((p) => p.id === who)?.stories ?? []).not.toContain(of);
+  }
+});
+
 test('whoever is told about one of the dead takes after them, with whom they loved and whom they could not stand', () => {
   const { life, a, b, c } = asking();
   const told = tellOf(life, a.id, 901);
@@ -889,11 +915,25 @@ test('an absence neither lets a question for your word go by nor breaks one that
   expect(year.story.counts['hamlet.word-lost']).toBe(1);
   expect(village(year).word).toMatchObject({ who: 0, given: false });
   // Whoever says in time that it will come to nothing is asked again sooner.
-  const back = does(owed, 'release');
+  // That is not among what there is to do: it has to be said about whom.
+  expect(game.offers(owed).filter((o) => o.key === 'release')).toMatchObject([{ args: { of: `p${a.id}` } }]);
+  const back = game.step(owed, { do: 'deed', p: 'hamlet', key: 'release', args: { of: `p${a.id}` } });
   expect(village(back).word.who).toBe(0);
   expect(village(back).word.till).toBeLessThan(village(year).word.till);
   // Whoever says nothing is not asked by the same one for ever.
   expect(village(Array.from({ length: 9 }).reduce((l: Life) => watch(l, 20), life)).word.who).toBe(0);
+});
+
+test('a card from an older save that takes a word back says whose, and does it as before', () => {
+  const save = JSON.parse(readFileSync(new URL('./saves/v12-pastime-2.json', import.meta.url), 'utf8')) as { life: Life };
+  const card = { name: 'x', when: { p: 'hamlet', key: 'died' }, ifs: [], dos: [{ p: 'hamlet', key: 'release', args: {} }] };
+  Object.assign(save.life.habits[0]!, card);
+  const whole = createGame(pastimes, twists, rooms);
+  const { life } = read(JSON.stringify(save), whole.pastimes);
+  expect(life.habits[0]!.dos).toEqual([{ p: 'hamlet', key: 'release', args: { of: '@word' } }]);
+  const [d] = village(life).dead;
+  village(life).word = { who: d!.id, given: true, till: village(life).day + 9 };
+  expect(hamlet.deeds.release!.can(village(life), life.habits[0]!.dos[0]!.args, whole.look(life, 'hamlet'))).toBe(true);
 });
 
 test('whoever comes back to a village in which nothing else has waited is asked for something', () => {

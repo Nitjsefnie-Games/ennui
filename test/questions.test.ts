@@ -120,6 +120,34 @@ test('without grain there is always something that can be done about it, whoever
   expect(does(life, 'without', { who: '@all' })).toBe(life);
 });
 
+test('who goes without is asked on the page itself, until somebody has said it, and again once the snow has gone', () => {
+  const { life, old } = snowed();
+  const keys = (l: Life) => asks(l).map((x) => x.args.who ?? x.key);
+  expect(keys(life)).toEqual(['@oldest', '@all', '']);
+  for (const who of ['@oldest', '@all', `p${one(life, old.id)!.id + 1}`]) if (who[0] === '@' || one(life, Number(who.slice(1)))) expect(keys(does(life, 'without', { who }))).toEqual([]);
+  // Whoever is putting somebody somewhere needs the room, and whatever else is asked comes first.
+  expect(questions(village(life), undefined, 700, 0, true)).toEqual([]);
+  const odd = structuredClone(life);
+  Object.assign(village(odd), { choice: 'bees', until: village(odd).day + 5 });
+  expect(asks(odd).some((x) => x.key === 'without')).toBe(false);
+  // It costs the goat nothing.
+  const goat = structuredClone(life);
+  one(goat, old.id)!.trait = 'goat';
+  expect(keys(goat)).toEqual([]);
+  // What was said in the snow ends with it.
+  const all = does(life, 'without', { who: '@all' });
+  village(all).people.forEach((p) => Object.assign(p, { at: 'hill' }));
+  const last = watch(all, 5);
+  expect(village(last).without.who).toBe('all');
+  const spring = watch(last, 1);
+  expect(village(spring).day % 24).toBe(0);
+  expect(village(spring).without).toEqual({ who: '', days: 0, hand: false });
+  expect(spring.lately.some((t) => t.kind === 'without-thaw')).toBe(true);
+  // Whatever else is new by then comes first.
+  Object.assign(village(spring), { waits: '', holder: 0 });
+  expect(keys(spring)).toEqual(['@oldest', '@all', '']);
+});
+
 test('whoever is told to go without does so in the place of the oldest, is hungry ever after, and is let off when there is grain again', () => {
   const { life, old, young } = snowed();
   const told = watch(does(life, 'without', { who: `p${young.id}` }), 1);
@@ -184,7 +212,7 @@ test('before anybody is chosen to go without it is said whom that would cost mos
   expect(risks(fed.s, 700, 0)).toBe('');
 });
 
-test.each([['v11-pastime-2', 0], ['v2-pastime-2', 0], ['v4-finished', 0], ['v5-pastime-2', 0], ['v8-pastime-2', 2]] as const)('whoever is said to be the first who would not get through it does not, in an old village without grain (%s, %i days on)', (name, days) => {
+test.each([['v11-pastime-2', 0], ['v2-pastime-2', 0], ['v4-finished', 1], ['v5-pastime-2', 0], ['v8-pastime-2', 2]] as const)('whoever is said to be the first who would not get through it does not, in an old village without grain (%s, %i days on)', (name, days) => {
   const life = watch({ ...read(text(name), game.pastimes).life, ennui: 0 }, days);
   const s = village(life);
   expect(s.grain).toBeLessThan(s.people.length * 10);

@@ -399,6 +399,11 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => (d.goat ? 'The oldest is to go without, and they all looked at the goat. The goat looked at the sacks.' : 'The oldest is to go without after all. Somebody has gone to tell them, and is walking slowly.'),
     (d) => `As it always was, then: the oldest goes without. ${d.goat ? 'The goat has no objection. It was not listening.' : 'They say that they are not hungry at that age. They are.'}`,
   ] },
+  'without-thaw': { many: 'springs without grain', say: [
+    () => 'The snow has gone, and what you had said about going without was said about the snow. There is no more grain than there was. It is the oldest again, unless you say otherwise.',
+    has('all', () => 'It is spring, and they have taken the stone out of the soup. There is not much left in it. From now on it is the oldest who goes without, unless you say it again.'),
+    () => 'The winter is over, and nobody has any grain. They have kept to what you had said for as long as it was winter. Now they are looking at the oldest, and at you.',
+  ] },
   fasting: { say: [
     (d) => `${d.who} has gone without for three days, and is never quite full any more. ${d.who} ${d.was}, before that. It is all about dinner now.`,
     (d) => `It has been three days, and ${d.who} looks at everybody else’s plate. That will not go away. Nobody will be able to say of ${d.who} any more that they ${d.was}.`,

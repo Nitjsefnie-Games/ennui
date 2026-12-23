@@ -48,15 +48,23 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
 const SOON = 2;
 /** So many are not named as the first of all. */
 const FEW = 4;
+/** For how long it holds what was said about that. */
+const HOLDS = (s: Hamlet) => `That is until there is something over again${season(s.day) === 3 ? ', or the snow goes' : ''}.`;
+/** Who goes without if nobody says anything, while nobody has and it comes to that. The goat does not mind, and nobody has to be asked. */
+export function starves(s: Hamlet, light: number, bleak: number): Person | undefined {
+  if (s.grain >= s.people.length * 10 || s.without.who !== '' || s.without.hand) return undefined;
+  const p = eldest(s);
+  return p && p.trait !== 'goat' && (outlook(s, 'grain', light, bleak).out ?? Infinity) <= SOON ? p : undefined;
+}
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
   const told = faster(s);
   if (o.out === undefined || o.out > SOON) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
-  if (s.without.who === 'all') return 'They all go without, a little, and every evening each of them is two days older and not one. Nobody has a child.';
+  if (s.without.who === 'all') return `They all go without, a little, and every evening each of them is two days older and not one. ${HOLDS(s)} Nobody has a child.`;
   const p = told ?? eldest(s)!;
   // Who it is stands on the answers under it as well.
-  return `${p.trait === 'goat' ? 'The goat goes without.' : `${p.name} goes without${told ? `, ${s.without.hand ? 'because you said so' : 'out of habit'}` : ''}: a day of that is as long as five.`} Nobody has a child.`;
+  return `${p.trait === 'goat' ? 'The goat goes without.' : `${p.name} goes without${told ? `, ${s.without.hand ? 'because you said so' : 'out of habit'}` : ''}: a day of that is as long as five.${told ? ` ${HOLDS(s)}` : ''}`} Nobody has a child.`;
 }
 
 function wood(s: Hamlet, o: Outlook, none: boolean): string {
@@ -119,9 +127,9 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const old = eldest(s)!;
   const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
   return [...all,
-    { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who !== 'all' && !faster(s) && { on: true as const }),
+    { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who !== 'all' && !faster(s) && (s.without.hand || old.trait === 'goat') && { on: true as const }),
       guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. It would not take long${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
-    { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: 'Nobody dies of it at once. They all get old sooner.', ...(s.without.who === 'all' && { on: true as const }) },
+    { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: `Nobody dies of it at once. They all get old sooner, ${winter ? 'as long as the snow lies' : 'until there is some again'}.`, ...(s.without.who === 'all' && { on: true as const }) },
   ];
 }
 /** Whom it would cost more than the others, each of them by name, before anybody is told to go without: whoever is the last to know something, and whoever is not likely to get through it. */
