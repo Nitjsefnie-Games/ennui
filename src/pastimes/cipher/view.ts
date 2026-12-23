@@ -292,7 +292,7 @@ export const cipherView: View = {
         const scroll = root.querySelector('.page:not(.side)')?.scrollTop ?? 0;
         // What lies there to be cut stays under the finger, whatever is put on the wall above it.
         const scraps = () => root.querySelector<HTMLElement>('.scraps')?.offsetTop ?? 0;
-        const cards = () => [...root.querySelectorAll<HTMLElement>('.scrap')].filter((x) => x.offsetParent !== null);
+        const cards = () => [...root.querySelectorAll<HTMLElement>('.scrap')].filter((x) => !x.closest('details:not([open])'));
         const [lay, nth] = [scraps(), cards().findIndex((x) => x === document.activeElement)];
         const here = `${page} ${word}`;
         const whole = s.wall.filter((l, i) => lineSeen(s, i) && lineRead(s, l)).length;
