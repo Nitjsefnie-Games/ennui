@@ -12,7 +12,7 @@ A pastime is one folder, `src/pastimes/<id>/`:
   the DOM types.
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing. Its `left` answers whoever presses the
   name of the page they are on: one sentence, in the voice of the place, on what is still open there. It says that something is, and never how it is done, and names
-  only what this player has met. Of a finished place it says that nothing waits there.
+  only what this player has met. Of a finished place it says that nothing waits there. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.
   Its `kept` gives the Chronicle what was told of those whom a hand has done something with, for a pastime in which one line soon pushes another away.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
 - `sounds.ts`, if it is to be heard, exports `Sounds` from `src/ui/hearing.ts`: a few touches of one material for a deed that is

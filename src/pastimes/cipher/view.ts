@@ -32,6 +32,14 @@ export const cipherView: View = {
     const stone = !lit(s.yard) ? 'It is too dark to read.' : s.bed ? `The stone says: ${s.bed.row.map((x) => (s.gloss[x] ? WORD_SAY[s.gloss[x]!] : shapeOf(x))).join(', ')}.` : 'There is no stone in front of you.';
     return `In the yard: ${yard.join(', ') || 'nothing'}. ${stone}`;
   },
+  now(life) {
+    const s = state(life);
+    const there = YARD.filter((w) => s.yard[w].n > 0);
+    const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
+    const asleep = there.filter((w) => !s.yard[w].awake && w !== 'door').map((w) => `the ${w}`);
+    return `${!lit(s.yard) ? 'It is too dark to read.' : s.bed ? 'A stone lies in front of you.' : 'There is light to read by.'} ${there.length === 0 ? 'Nobody is left in the yard' : asleep.length === 0 ? 'Everybody in the yard is awake'
+      : asleep.length > 3 ? 'Most of the yard is asleep' : `${cap(list(asleep))} ${asleep.length === 1 ? 'is' : 'are'} asleep`}.`;
+  },
   left(life) {
     const s = state(life);
     if (isDone(life, 'cipher')) return 'Everything on the wall has been said, and whoever is behind it goes on talking.';

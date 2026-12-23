@@ -162,6 +162,18 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     });
   }, 30_000);
 
+  test('whoever comes back to where they spent the evening hears in a few words how it stands there, and nothing changes by it', () => {
+    const { now } = views[spec.id]!;
+    if (!now) return;
+    for (const seed of [8, 9]) fidget(seed, 600, (life, step) => {
+      if (step % 30 > 0) return;
+      const before = JSON.stringify(life);
+      expect(now(life)).toMatch(/^\p{Lu}.{8,118}\.$/u);
+      expect(now(life)).not.toMatch(/undefined|null|NaN|@/);
+      expect(JSON.stringify(life)).toBe(before);
+    });
+  }, 30_000);
+
   test('what a hand has arranged can be put back as it was, is said in words, and is short', () => {
     const { stands } = spec;
     if (!stands) return;

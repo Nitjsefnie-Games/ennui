@@ -42,5 +42,10 @@ export interface View {
   left?(life: Life): string;
   /** What was told of those whom the player has done something with, the oldest first. It can be read again in the Chronicle, whatever was said after it. */
   kept?(life: Life): readonly Pick<Tale, 'at' | 'p' | 'kind' | 'd'>[];
+  /**
+   * How it stands at this moment, in a sentence or two of no more than 120 letters, for whoever spent the evening here and comes back in the morning: first what they are waiting for, if there is
+   * anything, and nothing of what is still to be found.
+   */
+  now?(life: Life): string;
   mount(stage: HTMLElement, host: Host): Instance;
 }
