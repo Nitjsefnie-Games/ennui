@@ -13,7 +13,7 @@ import type { Session } from './session.ts';
 const ENOUGH = 5;
 export const canLookAhead = ({ life }: Pick<Session, 'life'>): boolean => life.habits.filter((x) => x.on).length >= ENOUGH;
 
-const FOUND = 'You are not in bed yet, and lie awake already, going through nights that begin like this one.';
+const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'Four nights that begin like this one. With one other word on a card they might be others.';
 /** Said of a habit with which every one of them goes as it does without it. */
 const IDLE = 'Like this it might as well be resting.';
@@ -76,11 +76,11 @@ export function ahead(game: Game, session: Session): Ahead {
       if (counts(odds)) say(value());
       yield* allOthers(game, seconds, [was, now, without]);
       draw(gainsSoFar(seconds, was, now));
-      // The number has its reasons with it already. Where there is none, what a change does is worth more than that it comes to little.
+      // There is room for five lines on a phone, so the first time that is left out. The number has its reasons with it already. Where there is none, what a change does is worth more than that it comes to little.
       const what = !counts(odds) && sayMoreOf(game, life, seconds, was, now);
       const hooks = !first && (counts(odds) || !!what) && (session.said.ahead ?? 0) < TWICE;
       if (hooks) session.saying('ahead');
-      say(what, value(), hooks ? HOOK : gainsSoFar(seconds, now, without).every((by) => by === 0) && IDLE);
+      say(what, value(), hooks ? HOOK : !first && gainsSoFar(seconds, now, without).every((by) => by === 0) && IDLE);
     };
     slowly(work(), () => mine === turn && el.isConnected, () => false, () => { if (over < mine) draw(gainsSoFar(seconds, was, now)); });
   }

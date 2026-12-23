@@ -538,7 +538,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - *How well it foresees,* over 550 changes in 109 evenings of 55 lives: the sign of what came was right in 74 of 100, and the opposite in 8. With the last night alone it was 41 and 16.
     For three in ten it says that it does not know. Six nights foresee no better than four.
   - *On a first evening* there is no last night, and the others need none. From five habits on a dark band stands over the cards, with four small marks and not a word. The first word that is changed under it, mostly
-    after some habit has done something odd, lights them: “You are not in bed yet, and lie awake already, going through nights that begin like this one.” Each mark is one of four nights of eight hours, up for the better and down for the worse.
+    after some habit has done something odd, lights them: “You are not in bed yet, and lie awake already over nights like this one.” Each mark is one of four nights of eight hours, up for the better and down for the worse.
     - *A number only for what stands out.* Over 1000 changes in the first evenings of 36 simulated lives, at minutes 15 to 50: what is said to come to 5 or more does so in the night to come in about nine of ten, and the opposite in three of a hundred
       with up to 16 habits, and in one of eight with more. Of anything smaller the sign is right half of the time, and nine of ten come to less than 5. So of that it is only said that no night is much better or worse for it.
     - *What it does* stands before that where there is no number: “Lessons, mostly in getting it wrong: 63 a night, and not 97.” It is whatever happens more often, or less, on all four of them and stands out the most, of what

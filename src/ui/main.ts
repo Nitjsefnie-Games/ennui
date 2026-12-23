@@ -44,7 +44,8 @@ import { bookOf, foresee, sayEach, sayHow, weighAll, type Book } from './worth.t
 
 const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
-session.foresee = (before, after) => foresee(game, session, before, after) ?? foreseenAhead(game, session, before, after);
+// Whoever has gone through no night again was told only what a change comes to on the night to come.
+session.foresee = (before, after) => (canLookBack(session) ? undefined : foreseenAhead(game, session, before, after)) ?? foresee(game, session, before, after);
 const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
 

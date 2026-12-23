@@ -178,12 +178,34 @@ export function* whatDecides(game: Game, session: Session, h: HabitDraft & { id:
   }
   return { without, ...(card && { card }) };
 }
+/** After so many words on one card of which none has mattered on most nights somebody is told what would help them more. */
+const FISHED = 5;
+/** The words that somebody has tried on each card of a habit. */
+export class Fishing {
+  readonly #idle = new Map<number, Set<string>>();
+  /** Of these nothing is to be said: a word on it did matter, or it has been said. */
+  readonly #settled = new Set<number>();
+  /** Whether that is to be said of this card, should this word not matter either. */
+  isDue(at: number | undefined, word: string): boolean {
+    return at !== undefined && !this.#settled.has(at) && new Set(this.#idle.get(at)).add(word).size >= FISHED;
+  }
+  /** Notes what came of a word, and gives back how many there are by now that did not matter, where that is to be said. */
+  note(at: number, word: string, odds: Odds): number | undefined {
+    if (counts(odds)) this.settle(at);
+    const due = this.isDue(at, word);
+    this.#idle.set(at, (this.#idle.get(at) ?? new Set<string>()).add(word));
+    return due ? this.#idle.get(at)!.size : undefined;
+  }
+  settle(at: number): void {
+    this.#settled.add(at);
+  }
+}
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 /** So many words on one card have come to nothing much. */
 export const sayFished = (n: number, more: boolean): string => `${NUMBERS[n] ?? n} words on ${more ? 'one more' : 'this'} card, and none of them matters much.`;
 /** What helps whoever has tried them: what the whole habit is worth, or what decides in it. `at` is the card they were tried on, and `say` says one. */
 export function sayDecides({ without, card, more }: Decides, at: number, say: (at: number) => string): string {
-  if (!counts(without)) return `${without.torn ? 'Whether the habit itself does is anybody’s guess.' : 'Nor does the habit itself.'} ${more ? `Leave it out, and this is what changes. ${more}` : 'Leave it out, and most nights come to about the same.'}`;
+  if (!counts(without)) return `${without.torn ? 'Whether the habit itself does is anybody’s guess.' : 'Nor does the habit itself.'} ${more ? `Without it, ${more[0]!.toLowerCase()}${more.slice(1)}` : 'Without it most nights come to about the same.'}`;
   if (without.better > 0) return `Nor would any other: without the whole habit most nights go better, by about ${points(without.by)}.`;
   const worth = `Without the whole habit most nights go worse, by about ${points(without.by)}`;
   if (!card) return `${worth}, whatever this card says.`;

@@ -11,7 +11,7 @@ import { twists } from '../src/twists/index.ts';
 import { canLookAhead } from '../src/ui/ahead.ts';
 import { canLookBack } from '../src/ui/habits.ts';
 import { sayPromised } from '../src/ui/morning.ts';
-import { allOthers, foreseenAhead, gainsSoFar, hasSlept, nightAhead, oddsBetween, sayAhead, sayDecides, tonight, whatDecides } from '../src/ui/odds.ts';
+import { allOthers, Fishing, foreseenAhead, gainsSoFar, hasSlept, nightAhead, oddsBetween, sayAhead, sayDecides, tonight, whatDecides } from '../src/ui/odds.ts';
 import { readyFor } from '../src/ui/ready.ts';
 import { Session } from '../src/ui/session.ts';
 import { foresee } from '../src/ui/worth.ts';
@@ -29,7 +29,7 @@ function page(text = write({ wall: 1e12, life: first })): Session {
   vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
   vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
   const session = new Session(game);
-  session.foresee = (a, b) => foresee(game, session, a, b) ?? foreseenAhead(game, session, a, b);
+  session.foresee = (a, b) => foreseenAhead(game, session, a, b) ?? foresee(game, session, a, b);
   return session;
 }
 function away(session: Session, seconds: number) {
@@ -100,6 +100,22 @@ test('a break in the first evening is no night: the first one is still to be gon
   expect(nightAhead(session)).toBe(NIGHT);
 });
 
+test('it is said of a card once, after five different words of which none mattered, and never where one did', () => {
+  const [little, much] = [{ better: 1 as const, by: COUNTS - 1, changes: [] }, { better: -1 as const, by: -COUNTS, changes: [] }];
+  const fishing = new Fishing();
+  // The same word over again is no other word.
+  for (const word of ['a', 'b', 'a', 'c', 'd']) expect(fishing.note(1, word, little)).toBeUndefined();
+  expect([fishing.isDue(1, 'd'), fishing.isDue(1, 'e'), fishing.isDue(2, 'e'), fishing.isDue(undefined, 'e')]).toEqual([false, true, false, false]);
+  expect(fishing.note(1, 'e', little)).toBe(5);
+  // Whoever went on before it was all known is told with the next word.
+  expect(fishing.note(1, 'f', little)).toBe(6);
+  fishing.settle(1);
+  expect(fishing.note(1, 'g', little)).toBeUndefined();
+  for (const word of ['a', 'b', 'c', 'd']) fishing.note(2, word, little);
+  expect(fishing.note(2, 'e', much)).toBeUndefined();
+  expect(fishing.note(2, 'f', little)).toBeUndefined();
+});
+
 test('whoever has tried enough words is told what the whole habit is worth, and which card of it decides', () => {
   const session = page();
   // It is held back by a card that lets everything through, and by nothing else.
@@ -112,7 +128,7 @@ test('whoever has tried enough words is told what the whole habit is worth, and 
   const card = { at: 1, odds: { ...without, by: -120 } };
   expect(sayDecides({ without: { ...without, by: -400 }, card }, 0, (at) => `card ${at}`)).toBe('Without the whole habit most nights go worse, by about 40. What decides in it is “card 1”.');
   expect(sayDecides({ without: { ...without, by: -400 }, card }, 1, () => '')).toBe('What matters is that there is such a card: without it most nights go worse, by about 12.');
-  expect(sayDecides({ without: { better: 0, by: 0, changes: [] }, more: 'Births: 4 a night, and not 2.' }, 0, () => '')).toBe('Nor does the habit itself. Leave it out, and this is what changes. Births: 4 a night, and not 2.');
+  expect(sayDecides({ without: { better: 0, by: 0, changes: [] }, more: 'Births: 4 a night, and not 2.' }, 0, () => '')).toBe('Nor does the habit itself. Without it, births: 4 a night, and not 2.');
   // One that nothing calls is worth nothing, and none of its cards is asked.
   const idle = { ...h, ifs: [{ p: 'ember', key: 'wax', op: 'under' as const, v: 100 }], when: { p: 'ember', key: 'low' } };
   session.send({ do: 'write', habit: idle });
