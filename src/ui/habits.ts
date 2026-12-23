@@ -258,13 +258,19 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const signal = name && sayWord(game, 'signals', { p: name.split('.')[0]!, key: name.split('.')[1]! }, life);
     return signal ? `Kept from the life before. Nothing here is what it knows, so it helps out when ${signal}.` : 'Kept from the life before. Nothing here is what it knows.';
   };
+  /** How often it has acted, and when it last did: one that no longer does anything is found without opening it. */
+  const acted = (habit: Habit) => {
+    if (habit.nature || inVain(life, habit)) return '';
+    const last = habit.calls.findLast((c) => c.by === undefined && (c.card === 0 || c.card > habit.ifs.length + 1));
+    return habit.done === 0 ? (habit.heard === 0 ? '. Never called yet' : '. Has not done anything yet') : `. Acted ${habit.done === 1 ? 'once' : `${habit.done} times`}${last ? `, ${sayTime(life.now - last.at)} ago` : habit.calls.length > 0 ? ', and not the last times it was called' : ''}`;
+  };
   /** Its cards in one line, without the one it is named after, unless that is one of several things it does. */
   const brief = (habit: Habit) => {
     if (!athome(life, habit)) return [away(habit)];
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => habit.dos.length > 1 || x.replace(/^when /, '').toLowerCase() !== nameIn(game, life, habit).toLowerCase());
     const worn = habit.wear.map((_, i) => ({ i, n: fray(habit, i) })).reduce((a, b) => (b.n > a.n ? b : a), { i: 0, n: 0 });
-    const more = (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${many ? FRAY[worn.n] : record(habit, worn.i + 1)}` : '');
+    const more = acted(habit) + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${many ? FRAY[worn.n] : record(habit, worn.i + 1)}` : '');
     if (!many) return [capital(said.join(', ')) + sayPlace(life, habit) + more];
     // Where all of them wait for the same thing that is said once, above them.
     const [when, ...rest] = [sayCard(game, life, habit, 0), ...said.filter((x) => !x.startsWith('when ')), nth(life, habit)].filter(Boolean);
