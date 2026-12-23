@@ -208,10 +208,12 @@ life outside.
 5. **Failing is a line worth reading** and teaches the thing that failed.
 6. **It finishes.** The crack shows itself, is followed by playing well, and the pastime then becomes something the next
    ones feel: it gives or sends an amount they can read, and it can still go wrong.
-7. **It looks like nothing before it.** Its own palette, type and layout, made for a thumb at 390 px first, then for
-   a desk. Working with a keyboard and a screen reader is part of done: real buttons, `describe`, focus that stays put. What does not fit at 390 by 664, a phone with the bars of its browser, goes into `beyond` (`src/ui/beyond.ts`), which says how much more there is. Small text has a contrast
-   of 4.5 to 1 in every light its page can stand in, and `test/contrast.test.ts` works that out from the colours: a new page, or a new ground on
-   an old one, gets its line there. Where ink and paper change with the light, they change at the same moment.
+7. **It looks like nothing before it.** Its own palette, type and layout, made for a thumb at 390 px first, then for a
+   desk. Working with a keyboard and a screen reader is part of done: real buttons, `describe`, focus that stays put.
+   What does not fit at 390 by 664, a phone with the bars of its browser, goes into `beyond` (`src/ui/beyond.ts`),
+   which says how much more there is. Small text has a contrast of 4.5 to 1 in every light its page can stand in, and
+   `test/contrast.test.ts` works that out from the colours: a new page, or a new ground on an old one, gets its line
+   there. Where ink and paper change with the light, they change at the same moment.
 8. **A question says that it is one,** and what comes of saying nothing, on the page and for as long as it can be answered.
 
 ## The sounds

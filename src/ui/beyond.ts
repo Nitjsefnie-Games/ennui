@@ -20,7 +20,7 @@ export function cutOff({ top, bottom }: Box, boxes: readonly Box[], uncut: reado
 
 /** Puts something that scrolls into a window that says how much there is above and below, and goes there. What is `uncut` is there or it is not, and never cut through at its foot. */
 export function beyond(of: HTMLElement, items: () => Iterable<Element>, uncut = items): { el: HTMLElement; look(): void } {
-  const go = (by: 1 | -1) => h('button', { class: by < 0 ? 'over' : 'under', hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
+  const go = (by: 1 | -1) => h('button', { class: by < 0 ? 'over' : 'under', 'data-at': by < 0 ? 'over' : 'under', hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
   const [up, down] = [go(-1), go(1)];
   const look = () => {
     const boxes = (all: Iterable<Element>) => [...all].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);

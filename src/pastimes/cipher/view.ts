@@ -209,8 +209,8 @@ export const cipherView: View = {
         const main = word && !(night && page === 'stone') ? wordPage(s, word) : { stone: stonePage, own: ownPage, book: bookPage, wall: wallPage }[page](s);
         // On a desk everything lies side by side.
         const side = h('div', { class: 'side' }, ...(page === 'wall' && !word ? [bookPage(s)] : [wallPage(s), bookPage(s)]).map((x) => (x.classList.add('side'), x)));
-        const below = () => main.querySelectorAll('.stone, .shelf, .nail');
-        root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.map(tab)), main.classList.contains('stone-page') ? beyond(main, below).el : main, side);
+        const more = main.classList.contains('stone-page') ? beyond(main, () => main.querySelectorAll('.stone, .shelf, .nail')) : undefined;
+        root.replaceChildren(frieze(s), h('nav', { class: 'leaves', 'aria-label': 'What to look at' }, ...PAGES.map(tab)), more?.el ?? main, side);
         places.set(before, scroll);
         // Whoever has written a word goes on where they were.
         if (here === before || before.startsWith(`${page} s`)) main.scrollTop = places.get(here) ?? 0;
@@ -219,6 +219,8 @@ export const cipherView: View = {
           const line = main.children[s.lines.at(-1) ?? 0] as HTMLElement | undefined;
           if (line) main.scrollTop = line.offsetTop - main.offsetTop - (main.clientHeight - line.offsetHeight) / 2;
         }
+        // What it says is there before the focus goes back to it.
+        more?.look();
         before = here;
         // What lies beside it on a desk is there on a phone as well, but not to be seen.
         const shown = (x: string) => [...root.querySelectorAll<HTMLElement>(`[data-at="${x}"]`)].find((el) => el.offsetParent !== null);
