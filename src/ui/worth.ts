@@ -1,4 +1,5 @@
 import { again, changes as changesOf, gain, judge, parting, type Change, type Night } from '../core/again.ts';
+import { standing, without } from '../core/byhand.ts';
 import { changed, undo, undoAll, wasNight, type How, type Said } from '../core/evening.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { inTurn, isLeave, leaves, livedWith, placeOf, waitsLike, written } from '../core/habits.ts';
@@ -52,6 +53,13 @@ export interface Deed {
   /** What the absence before had promised of it. */
   said?: Said | undefined;
 }
+/** What a hand had arranged in one place, and what the absence would have been without it. */
+export interface Hand {
+  p: string;
+  worth: Worth;
+  /** Nothing of it was there any more in the morning. */
+  over: boolean;
+}
 /** What was asked of a habit in an absence. */
 export interface Asked {
   n: number;
@@ -89,6 +97,8 @@ export interface Book {
   joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes' | 'odds'> };
   /** What the player had changed, whatever mattered most first, once it is known of all of it, and what all of that came to together. */
   tried?: { all: Worth; each: readonly Deed[] };
+  /** What the player's own hands had arranged, whatever mattered most first. */
+  hands?: readonly Hand[];
   /** What all of it came to, which is known before that, and to what in the night that was `kept`, where one was. */
   together?: { now: Worth; kept?: Worth | undefined };
   /** The life of the night that was kept when that was worked out. Once another one is kept, or none, all of it is worked out anew. */
@@ -183,10 +193,11 @@ function ask(was: Night, habit: Habit): Asked {
 /** Whether there was another in its place before. */
 export const replaces = ({ how }: Pick<Deed, 'how'>): boolean => how === 'rewritten' || how === 'instead';
 
-function weigh(was: Night, night: Night, habit: Habit): Worth {
+/** `of` is the habit that makes the difference, or the place in which something does. */
+function weigh(was: Night, night: Night, about: Habit | string): Worth {
   const { better, p } = judge(was, night);
   const parted = parting(was, night);
-  const of = p ?? placeOf(habit);
+  const of = p ?? (typeof about === 'string' ? about : placeOf(about));
   return {
     better, p, by: gain(was, night), changes: changesOf(was, night), more: night.wrongs.length - was.wrongs.length, of, was: only(was, of), without: only(night, of),
     parts: parted && { share: (parted.at - was.from) / (was.to - was.from), after: parted.at - was.from },
@@ -305,6 +316,16 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       // What took the place of something is told apart from the old one being gone.
       for (const d of each) if (replaces(d) && !book.worth.has(d.id)) settle(d.h, yield* live(habits.filter((x) => x.id !== d.id)));
       book.tried = { all: book.together.now, each };
+      then(book);
+    }
+    if (!book.hands) {
+      const [all, { pastimes }] = [[] as Hand[], game];
+      for (const [p, was] of Object.entries(session.stood)) {
+        const [other] = (yield* nightsOf(game, without(left!, pastimes, p, was), night!.to, [habits])) as [Night];
+        const mine = { [p]: Object.fromEntries(Object.entries(pastimes.get(p)!.stands!.read(left!.pastimes[p]!.s) ?? {}).filter(([thing]) => thing in was).map(([thing, is]) => [thing, ['', is] as const])) };
+        all.push({ p, worth: weigh(book.was!, other, p), over: Object.keys(standing(mine, pastimes, session.life)).length === 0 });
+      }
+      book.hands = all.sort((a, b) => Math.abs(b.worth.by) - Math.abs(a.worth.by));
       then(book);
     }
     if (tried && tried !== true) yield* tried;

@@ -999,7 +999,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
  * A deep copy of plain data. Unlike `structuredClone` it shares the strings, so comparing them stays a comparison of
  * pointers, and thirty days away stay cheap.
  */
-function copy<T>(value: T): T {
+export function copy<T>(value: T): T {
   if (typeof value !== 'object' || value === null) return value;
   if (Array.isArray(value)) return value.map(copy) as T;
   const twin = { ...value };
