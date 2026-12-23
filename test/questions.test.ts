@@ -4,6 +4,7 @@ import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
+import { risks } from '../src/pastimes/hamlet/short.ts';
 import { FINGER, lay } from '../src/pastimes/hamlet/rows.ts';
 import { age, grown, hamlet, HUNGERED, lived, mayStand, PLACES, price, tooSmall, type Hamlet, type Person } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -138,6 +139,44 @@ test('whoever is told to go without does so in the place of the oldest, is hungr
   // Shared among all of them it is more, and less for each.
   const shared = watch(does(life, 'without', { who: '@all' }), 1);
   for (const p of village(life).people) expect(one(shared, p.id)!.till).toBe(p.till - 1);
+});
+
+test('before anybody is chosen to go without it is said whom that would cost most: whoever is the last to know something, and whoever would not get through it', () => {
+  const { life, s, old, young } = snowed();
+  const [, other] = s.people as [Person, Person];
+  expect(risks(s, 700, 0)).toBe('');
+  young.knows = 1;
+  old.till = s.day + 4;
+  expect(risks(s, 700, 0)).toBe(`Nobody else knows what ${young.name} knows. ${old.name} would hardly get through it.`);
+  // What two of them know is lost with neither.
+  other.knows = 1;
+  expect(risks(s, 700, 0)).toBe(`${old.name} would hardly get through it.`);
+  // The shorter of the two lists is the one that is read out.
+  const weak = structuredClone(s);
+  for (const p of weak.people) if (p.id !== young.id) p.till = s.day + 4;
+  expect(risks(weak, 700, 0)).toBe(`Only ${young.name} would be likely to get through it.`);
+  weak.people.at(-1)!.till = s.day + 4;
+  expect(risks(weak, 700, 0)).toBe('Nobody is likely to get through it.');
+  // It is so: whoever is named dies of it, and whoever is not lives.
+  for (const [p, lives] of [[old, false], [young, true]] as const) {
+    const then = watch(does(life, 'without', { who: `p${p.id}` }), HUNGERED);
+    expect(!!one(then, p.id), p.name).toBe(lives);
+  }
+});
+
+test('whoever dies of what was said about going without is told of before what was lost with them, also when it takes a day longer', () => {
+  for (const habit of [false, true]) for (const days of [1, 4, 5, 6]) {
+    const { life, s, young } = snowed();
+    Object.assign(young, { knows: 1, till: s.day + days });
+    const said = does(life, 'without', { who: `p${young.id}` });
+    village(said).without.hand = !habit;
+    const then = watch(said, 3);
+    expect(one(then, young.id), `${days} days`).toBeUndefined();
+    const told = then.lately.filter((t) => t.p === 'hamlet' && t.d.who === young.name && /^(fasted|died|yours|starved|lost)/.test(t.kind));
+    // With a day left they had come to the end of it before anybody went hungry.
+    expect(told.map((t) => t.kind.replace(/^lost.*/, 'lost')), `${days} days`).toEqual([days === 1 ? 'died' : habit ? 'fasted-habit' : 'fasted', 'lost']);
+    if (days > 1) expect(told[0]!.w).toBeGreaterThan(told[1]!.w);
+  }
 });
 
 test('a habit can say who goes without, and says why it could not', () => {

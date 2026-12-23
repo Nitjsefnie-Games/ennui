@@ -1,4 +1,4 @@
-import { CRAFT_SAY, crafts, eldest, faster, goatAt, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, season, soilSay, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
@@ -119,6 +119,18 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
       guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. It would not take long${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
     { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: 'Nobody dies of it at once. They all get old sooner.', ...(s.without.who === 'all' && { on: true as const }) },
   ];
+}
+/** Whom it would cost more than the others, each of them by name, before anybody is told to go without: whoever is the last to know something, and whoever is not likely to get through it. */
+export function risks(s: Hamlet, light: number, bleak: number): string {
+  const all = s.people.filter((p) => fasts(s, p));
+  const last = all.filter((p) => crafts(p.knows).some((c) => s.people.every((x) => x === p || !crafts(x.knows).includes(c))));
+  // Nobody can tell how long it goes on where there is no end to be seen.
+  const days = Math.max(1, Math.min(HUNGERED, outlook(s, 'grain', light, bleak).over ?? HUNGERED));
+  const weak = s.people.length > 3 ? all.filter((p) => spent(s, p, days)) : [];
+  const others = all.filter((p) => !weak.includes(p));
+  const names = (who: readonly Person[]) => listed(who.map((p) => p.name));
+  return [last.length > 0 && `Nobody else knows what ${names(last)} ${last.length === 1 ? 'knows' : 'know'}.`, weak.length > 0 && (others.length === 0 ? 'Nobody is likely to get through it.'
+    : others.length < weak.length ? `Only ${names(others)} would be likely to get through it.` : `${names(weak)} would hardly get through it.`)].filter(Boolean).join(' ');
 }
 /** What is to be guessed about whoever is told to go without. */
 export const FASTING = `After ${NUMBER[HUNGERED]} days of it nobody is ever quite full again.`;
