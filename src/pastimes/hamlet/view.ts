@@ -442,8 +442,9 @@ export const hamletView: View = {
       write(tell, !me || !of ? 'Choose whom to tell, and of whom' : me.trait === of.trait ? `${me.name} is like that already` : cost > ennui ? `You are not bored enough (${cost} ennui)` : `Tell ${me.name} about ${of.name} (${cost} ennui)`);
     }
 
+    /** Whoever is pressed is in hand, also when they were from before: the next press on a place is about them. They are let go where they stand. */
     const pick = (id: number) => {
-      chosen = chosen === id ? 0 : id;
+      chosen = id;
       asked = undefined;
       refused = '';
       update(host.life());
@@ -458,6 +459,7 @@ export const hamletView: View = {
       const s = state(host.life());
       const p = s.people.find((x) => x.id === chosen);
       if (!p) return ask(to);
+      if (to === p.at) return pick(0);
       if (to === '') return;
       asked = undefined;
       refused = '';
@@ -474,7 +476,7 @@ export const hamletView: View = {
     const drop = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (late) evening(false);
-      else if (chosen) pick(chosen);
+      else if (chosen) pick(0);
     };
     stage.addEventListener('keydown', drop);
 
@@ -568,8 +570,8 @@ export const hamletView: View = {
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}`;
-        put(b.mark, 'aria-disabled', String(!!me && !can));
-        put(b.mark, 'aria-label', can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
+        put(b.mark, 'aria-disabled', String(!!me && !can && me.at !== at));
+        put(b.mark, 'aria-label', me?.at === at ? `Leave ${me.name} ${at === '' ? 'by the doors' : `at ${PLACE_SAY[at]}`}` : can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
         put(b.folk, 'style', `--n:${there.length}`);
         there.forEach((p, i) => {
           const el = figure(p);
