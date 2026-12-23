@@ -57,19 +57,19 @@ export function without(s: Hamlet, light?: number): Set<Person> {
 export function laid(s: Hamlet, light?: number): [string, string] {
   const { full, mouths, field, wood, barn } = table(s, light);
   const [n, over] = [spelt, full - mouths];
-  const first = full === 0 ? 'The bowls are out. As they stand now none of them would be filled, taken over a whole year.'
-    : over < 0 ? `The bowls are out. As they stand now ${full === 1 ? 'one is' : `${n(full)} are`} filled, taken over a whole year, and ${over === -1 ? 'one stays' : `${n(-over)} stay`} empty: the oldest go without.`
-      : over === 0 ? 'The bowls are out. As they stand now each of them is filled, taken over a whole year, and there is none over for a child.'
-        : `The bowls are out. As they stand now all of them are filled, taken over a whole year, and ${over === 1 ? 'one is' : `${n(over)} are`} over. That is when somebody thinks of a child.`;
+  const first = full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'
+    : over < 0 ? `As they stand now ${full === 1 ? 'one bowl is' : `${n(full)} bowls are`} filled, year in, year out, and ${over === -1 ? 'one stays' : `${n(-over)} stay`} empty.`
+      : over === 0 ? 'As they stand now every bowl is filled, year in, year out, and none is over for a child.'
+        : `As they stand now every bowl is filled, year in, year out, and ${over === 1 ? 'one is' : `${n(over)} are`} over. That is when somebody thinks of a child.`;
   const at = (x: Place) => s.people.filter((p) => p.at === x && isAble(s, p)).length;
   const [up, there] = [at('field'), s.people.filter((p) => p.at === 'field' && p.trait !== 'goat').length];
-  const by = [there === 0 ? 'Nobody is in the Field' : up === 0 ? 'Nobody in the Field is well enough to dig' : `${there > up ? `Of the ${n(there)} in the Field ${n(up)} can dig, and` : up === 1 ? 'The one in the Field' : `The ${n(up)} in the Field`} ${up === 1 ? 'fills' : 'fill'} ${field === 0 ? 'none' : n(field)}`, wood > 0 && `what is found in the Wood fills ${n(wood)}`].filter(Boolean).join(', and ');
+  const by = [there === 0 ? 'Nobody is in the Field' : up === 0 ? 'Nobody in the Field is well enough to dig' : `${there > up ? `Of the ${n(there)} in the Field ${n(up)} can dig, and` : up === 1 ? 'The one in the Field' : `The ${n(up)} in the Field`} ${up === 1 ? 'fills' : 'fill'} ${field === 0 ? 'none' : n(field)}`, wood > 0 && `the Wood ${n(wood)}`].filter(Boolean).join(', and ');
   // What makes it less than it could be is to be seen as well, and is said where the bowls are.
-  const less = field === 0 || barn ? '' : (light ?? 700) < 200 && !custom(s, 'lantern') ? ' Their sky is out, and in the dark the Field gives half.' : s.soil < THIN ? ` The soil is ${soilSay(s.soil)}. Black, it would fill ${n(Math.max(field + 1, Math.floor((field * 1000) / s.soil)))}.` : '';
-  return [first, `${by}.${less}${barn ? ' The Field would give more. It is the barn that is full, and in winter they have to live on what is in there.' : ''}`];
+  const less = field === 0 || barn ? '' : (light ?? 700) < 200 && !custom(s, 'lantern') ? ' Their sky is out, and that is half of what it would be.' : s.soil < THIN ? ` The soil is ${soilSay(s.soil)}. If it were black, they would fill ${n(Math.max(field + 1, Math.floor((field * 1000) / s.soil)))}.` : '';
+  return [first, `${by}.${less}${barn && over < 2 ? ' It would be more, but no more than that fits into the barn, and the winter is eaten out of it.' : ''}`];
 }
-/** How many there are, for whoever looks, and how many there were not long ago where that was many more. */
-export function heads(s: Hamlet): string {
+/** How many there are, for whoever looks, and how many there were not long ago where that was many more, unless something else has to be read there (`brief`). */
+export function heads(s: Hamlet, brief = false): string {
   const [n, big] = [folk(s), spelt(folk(s)).replace(/^./, (x) => x.toUpperCase())];
-  return n * 4 <= s.most.n * 3 && s.most.n > 4 ? `${big} of them, and there were ${spelt(s.most.n)}` : `${big} of them`;
+  return !brief && n * 4 <= s.most.n * 3 && s.most.n > 4 ? `${big} of them, and there were ${spelt(s.most.n)}` : `${big} of them`;
 }

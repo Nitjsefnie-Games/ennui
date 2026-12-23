@@ -110,6 +110,8 @@
   content: ''; position: absolute; left: calc(50% + min(15px, 32cqw)); bottom: calc(var(--under) + 3px); translate: -50%; box-sizing: border-box; width: 17px; height: 10px; border: 2px solid var(--light); border-radius: 2px 2px 9px 9px;
   background: var(--light); box-shadow: 0 0 0 1.5px var(--halo); pointer-events: none;
 }
+/* Nothing else hangs beside anybody meanwhile: one thing is looked at. */
+[data-pastime='hamlet'] .bowls .band .one:not(.loved, .hated)::before { display: none; }
 [data-pastime='hamlet'] .bowls .band .one.unfed::after { background: none; border-top-width: 0; box-shadow: none; filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)); }
 [data-pastime='hamlet'] .who .much { display: inline; }
 /* The small lights they keep themselves. */

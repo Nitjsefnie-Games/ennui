@@ -1325,3 +1325,13 @@ test('a day on which work is left undone is counted: nobody in the Wood, nobody 
   expect(counted((s) => { Object.assign(s.people[0]!, { at: '', born: 25 }); })).toBe(false);
   expect(counted((s) => { all('field')(s); s.day = 12; for (const p of s.people) p.born = 0; })).toBe(false);
 });
+
+test('whoever was told about somebody and took after them is remembered as that, and with whom it was', () => {
+  const life = structuredClone(settled());
+  const s = plain(life);
+  const [a] = s.people as [Person];
+  Object.assign(a, { trait: 'restless', till: s.day + 1 });
+  Object.assign(s, { asks: { ...s.asks, ever: true }, dead: [{ id: 9001, name: 'Osk', at: 'field', trait: 'why', days: 3, love: 0, hate: 0 }] });
+  const told = game.step({ ...life, habits: [], ennui: 50 }, { do: 'deed', p: 'hamlet', key: 'tell', args: { who: `p${a.id}`, of: 'p9001' } });
+  expect(village(watch(told, 40)).dead.find((d) => d.id === a.id)).toMatchObject({ trait: 'why', after: 'Osk' });
+});

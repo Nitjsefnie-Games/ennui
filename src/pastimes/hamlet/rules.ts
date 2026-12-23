@@ -955,7 +955,6 @@ function comesAgain(s: Hamlet, ctx: Ctx) {
   const p = (what === 'why' && askers.find((x) => x.trait === 'why')) || askers.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
   if (!p) return;
   [s.choice, s.until, s.about] = [what, s.day + CHOOSING, p.id];
-  ctx.first('rule', `hunger-${what}`);
   tell(s, ctx, what, 14, { who: p.name, temper: p.trait, ...(h.why !== '' && { was: saidWhy(h.why) }) });
 }
 /** A year with a winter in it in which nobody has gone without, and it is over with that. What they were told they go on living by. */
@@ -965,7 +964,6 @@ function fed(s: Hamlet, ctx: Ctx) {
   Object.assign(h, { times: 0, due: '', fed: 0 });
   const p = s.people.find((x) => able(s, x) && x.name !== s.soul);
   if (!p) return;
-  ctx.first('rule', 'fed');
   tell(s, ctx, 'fed', 14, { who: p.name });
 }
 /** What they have been told it comes from, and live by, on the day on which the snow comes or goes. */
@@ -1278,7 +1276,6 @@ function rocks(s: Hamlet, ctx: Ctx) {
     const p = idle.find((x) => x.at === 'wood') ?? idle[0];
     if (!p || idle.length < 2) return;
     c.made = true;
-    ctx.first('rule', 'cradle');
     // It can be decided on from now on.
     ctx.first('deed', 'cradle');
     return tell(s, ctx, 'cradle-made', 14, { who: p.name });
@@ -1297,7 +1294,6 @@ function rocks(s: Hamlet, ctx: Ctx) {
   const child = join(s, ctx, p.trait === 'looks' ? 'gentle' : p.trait, s.day, [p, other], 110);
   const what = FINDINGS.filter((f) => p.knows & f.bit).map((f) => ({ f, n: s.people.filter((x) => x.knows & f.bit).length })).sort((a, b) => a.n - b.n)[0]?.f;
   if (what) child.knows = what.bit;
-  ctx.first('rule', 'cradle-born');
   tell(s, ctx, 'cradle-born', 12, { who: child.name, a: p.name, b: other.name, trait: TRAIT_SAY[child.trait], ...(what && { what: CRAFT_SAY[what.craft] }), ...(s.grain < s.people.length * 10 && { bare: 1 }) });
 }
 /** Whether they could have the cradle. */
@@ -1630,7 +1626,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
   ],
   seed: [
     {
-      key: 'seed-keep', say: 'leave it where it is',
+      key: 'seed-keep', say: 'leave it there',
       guess: 'It is for the spring. More would come up than they have ever seen, for whoever is there by then.',
       go(s, ctx) {
         sow(s, 15);
@@ -2430,6 +2426,8 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
     },
   },
 };
+/** Those there is a word for. That somebody is missed somewhere is one for whoever has seen that it is not where there is most room. */
+const wheres = (s: Hamlet): string[] => Object.keys(WHERE).filter((x) => x !== '@missed' || s.told.thinly);
 /** The signals that are about somebody who can still be told where to stand. */
 const ABOUT_ONE = ['grown', 'quarrel', 'wish', 'strike', 'last', 'cough', 'ending', 'shows'];
 const sayWho = (who: string): string => WHO[who]?.say
@@ -2896,8 +2894,7 @@ export const hamlet: Pastime<Hamlet> = {
           options: (s, forHabit): readonly Option[] => [
             // On the Hill also what is on a stone at this moment.
             ...s.open.flatMap((x) => [x, ...(forHabit && x === 'hill' ? FINDINGS.filter((f) => s.lost.includes(f.craft)).map((f) => `hill.${f.craft}`) : [])]).map((value) => ({ value, say: sayWhere(value) })),
-            // Where they are missed is a word for whoever has seen that it is not where there is most room.
-            ...(forHabit ? Object.entries(WHERE).filter(([value]) => value !== '@missed' || s.told.thinly).map(([value, { say }]) => ({ value, say })) : []),
+            ...(forHabit ? wheres(s).map((value) => ({ value, say: WHERE[value]!.say })) : []),
           ],
         },
       ],
@@ -2910,7 +2907,7 @@ export const hamlet: Pastime<Hamlet> = {
           `who=@is-${p.trait}`,
           ...(p.at !== '' && from(s, p.at) === p ? [`who=@from-${p.at}`] : []),
           `to=${args.to}`, ...(at !== args.to ? [`to=${at}`] : []),
-          ...Object.keys(WHERE).filter((k) => WHERE[k]!.pick(s, ctx, p) === at).map((k) => `to=${k}`),
+          ...wheres(s).filter((k) => WHERE[k]!.pick(s, ctx, p) === at).map((k) => `to=${k}`),
         ];
       },
       can(s, args: Args, ctx) {
@@ -2988,7 +2985,6 @@ export const hamlet: Pastime<Hamlet> = {
         // It was the emptiest place, and they are missed where the bread is made: that card was written for fewer places.
         const spread = ctx.habit > 0 && args.to === '@bare' && to !== 'field' && s.open.length > SPREAD && p.trait !== 'goat' && starved(s, ctx.world('light', 700));
         if (spread) {
-          ctx.first('rule', 'thinly');
           tell(s, ctx, 'thinly', s.told.thinly ? 5 : 12, { who: p.name, at: PLACE_SAY[to], places: spelt(s.open.length - Number(s.open.includes('edge'))) });
         }
         const rule = `${args.who}|${args.to}`;
