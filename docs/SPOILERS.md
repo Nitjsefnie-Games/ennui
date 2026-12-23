@@ -1115,7 +1115,7 @@ and until something has been done in the next one the end can be taken back.
   - It is the long want. In simulated lives somebody who does the least they can makes about 280 ennui in an hour, and between 1100 and 1700 in a whole later life, and somebody greedy twice that. So both places take a third to a half of what a life has, beside all that is
     asked for in the places themselves, and 240 are one of the two and nothing else.
   - *It does not go unnoticed.* For each thing beyond the third the next life has one more rule, so somebody who comes with five has four rules and not two. What makes it easier at the start is what makes it another life, and whether to take a fourth thing along stays a question when it has long been paid for.
-  - The places that something was kept of are dealt by what was chosen first: two of them for certain, and the page says of any other that it is “perhaps”.
+  - The places that something was kept of are dealt by what was chosen first: two of them for certain, and the page says of any other “perhaps”, or that it does not come where a third one goes along by itself.
 - **What is left behind** says something as it goes, the one that did most first.
 - **The deal.** Pastimes 1 and 2, then three others by the seed: up to two that something was kept of, then whatever was never
   played, never the same three twice running, and in another order while there are only three.

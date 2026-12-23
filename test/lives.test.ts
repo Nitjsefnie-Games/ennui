@@ -4,7 +4,7 @@ import { again, judge } from '../src/core/again.ts';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { backFor, cardsHeld, cardsIn, habitCost, mind, NATURAL, REST, roomFor } from '../src/core/habits.ts';
-import { GOES, isOver, learning, MEMORIES, placesIn } from '../src/core/lives.ts';
+import { comesAgain, GOES, isOver, learning, MEMORIES, placesIn } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
 import { nameVariant, variants } from '../src/core/vary.ts';
@@ -185,6 +185,11 @@ test('of more places than can come again those come of which something was chose
     const of = (p: string) => by.keepable(life).find((k) => k.p === p)!;
     for (const [a, b, c] of [['a', 'b', 'e'], ['e', 'c', 'a']] as const) expect(end(life, [of(a), of(b), of(c)], by).deal).toEqual(expect.arrayContaining([a, b]));
   }
+  // What every later life ends with comes in any case, and is counted among none of them.
+  const [last, a, b, c, d] = ['end', 'a', 'b', 'c', 'd'].map((p) => ({ kind: 'thing' as const, key: p, p, say: p }));
+  const said = (kept: Keepsake[], along: Keepsake[]) => { const { sure, others, room } = comesAgain(many, kept, along); return [sure.map((p) => p.id), others.map((p) => p.id), room]; };
+  expect(said([last!, a!, b!, c!], [])).toEqual([['a', 'b'], ['c'], true]);
+  expect(said([a!, b!, c!], [d!])).toEqual([['a', 'b', 'd'], ['c'], false]);
 });
 
 test('a second life with nothing else to be dealt has the same pastimes in another order, and coming back does not change that', () => {

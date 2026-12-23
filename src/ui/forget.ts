@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { MIND, OWN, placeOf } from '../core/habits.ts';
-import { CHOSEN, goesAlong, MEMORIES, placesIn } from '../core/lives.ts';
+import { comesAgain, goesAlong, MEMORIES, placesIn } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Habit, Keepsake } from '../core/types.ts';
 import { buttonsOf, ownOf } from '../twists/own.ts';
@@ -9,7 +9,7 @@ import { byHeart, NUMBERS } from './ennui.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
 import { inFrames, judgeOne, numberOf, reasons, sayLittle, type Worth } from './verdict.ts';
-import { sayTime } from './words.ts';
+import { listed, sayTime } from './words.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
   ['Habits', ['habit']], ['People', ['person']], ['Words', ['word']], ['Rest', ['law', 'thing']],
@@ -73,14 +73,11 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     }));
     // Whoever has just let go of one stays where they were.
     if (at >= 0) (places.children[at] as HTMLElement).matches('button') ? (places.children[at] as HTMLElement).focus() : go.focus();
-    const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].filter((p) => life.deal.indexOf(p) > 1);
-    const those = (all: readonly string[]) => all.map((p) => `to the ${game.pastimes.get(p)!.name}`).join(' and ');
-    const from = [...new Set([...of(chosen).slice(0, CHOSEN), ...of(along)])];
-    // Only so many places come again for what was kept of them, in the order in which it was chosen.
-    const doubted = of(chosen).filter((p) => !from.includes(p));
+    const those = (all: readonly { name: string }[]) => listed(all.map((p) => `to the ${p.name}`));
+    const { sure, others, room } = comesAgain([...game.pastimes.values()].filter((p) => p.no > 0), chosen, along);
     const more = chosen.length - MEMORIES;
     status.textContent = [
-      from.length > 0 && `So you will come ${those(from)} again${doubted.length > 0 ? `, and perhaps ${those(doubted)}` : ''}.`,
+      sure.length > 0 && `So you will come ${those(sure)} again${others.length > 0 ? `, and ${room ? 'perhaps' : 'not'} ${those(others)}` : ''}.`,
       more > 0 && `${more === 1 ? 'One more thing' : 'Two more things'} will not be as ${more === 1 ? 'it was' : 'they were'}.`,
     ].filter(Boolean).join(' ');
     go.classList.toggle('main', chosen.length > 0);
