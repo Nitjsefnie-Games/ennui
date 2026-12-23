@@ -272,7 +272,7 @@ A pastime that is watched for hours remembers what it has said, by `src/pastimes
 tells through the `tell` of its own `tongue(…)`, which has `told` of all its tales. No telling then comes back within an hour of somebody being there, and once all of them have been heard the thing is only counted.
 A telling can be so on some occasions only (`when`, `is`, `has`, `from`), a joke for one time in a life (`once`), or one part of a story in instalments (`serial`). What is true of this moment alone comes first,
 so most of them should be of that kind, and each kind of tale has at least one that is always true, for a night and for older saves. What else is so is worked out in the last argument of `tell`, which is
-asked for only when somebody is there to hear it. Tellings that open alike sound like the same one: let the first words differ as well.
+asked for only when somebody is there to hear it. Whatever a hand has done is answered each time, where the deeds go through `noticed`. Tellings that open alike sound like the same one: let the first words differ as well.
 To the core it hands `how` with each tale: `way` is the telling, and `quiet` says that it is counted and never said aloud. Of the others each is said, however often its like has happened.
 The pastime on screen is heard first. Another one is heard when its line is grave (12 or more), or when it has been quiet for a while.
 

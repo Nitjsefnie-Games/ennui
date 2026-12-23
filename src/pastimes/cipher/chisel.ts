@@ -1,6 +1,7 @@
 import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import type { Cipher } from './rules.ts';
+import { speak } from './voice.ts';
 import { isThing, parse, saySentence, shapeOf, the, wordOf, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
 import { isBody, lit } from './yard.ts';
 
@@ -93,13 +94,13 @@ const idle = (says: Sentence): boolean => !says.when && says.all.every((c) => c.
 /** It has been kept once more. True when whoever does it has grown too large for that. */
 export function keeps(s: Cipher, ctx: Ctx): boolean {
   const own = s.own!;
-  ctx.tell('kept-line', s.told['kept-line'] ? 2 : 9, { w: own.keeper });
+  speak(s, ctx, 'kept-line', s.told['kept-line'] ? 2 : 9, { w: own.keeper });
   s.told['kept-line'] = true;
   own.n += 1;
   if (own.keeper === 'me' && own.n >= DULL) {
     Object.assign(own, { n: 0, till: ctx.now + DULLED });
     ctx.first('failure', 'dulled');
-    ctx.tell('dulled', 7);
+    speak(s, ctx, 'dulled', 7);
   }
   if (!isBody(own.keeper) || own.n < PROUD) return false;
   own.n = 0;
@@ -107,7 +108,7 @@ export function keeps(s: Cipher, ctx: Ctx): boolean {
   it.big = Math.min(2, it.big + 1);
   if (it.big < 2) return false;
   ctx.first('failure', 'grand');
-  ctx.tell('grand', 7, { w: own.keeper });
+  speak(s, ctx, 'grand', 7, { w: own.keeper });
   ctx.signal('grand', own.keeper);
   return true;
 }

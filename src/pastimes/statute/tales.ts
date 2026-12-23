@@ -1,4 +1,6 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
+import { from, has, is, serial, when, type Telling } from '../tongue.ts';
+import { STOPPED, TRICKS } from './more.ts';
 import type { Statute } from './rules.ts';
 import { cap, midway } from './words.ts';
 import { WANTS } from './wants.ts';
@@ -59,9 +61,9 @@ export const FOUND: Readonly<Record<string, (d: TaleData) => string>> = {
   'thing:bed': (d) => `A bed is not a chair. ${d.of} was in it at the time, and could be asked.`,
   'thing:diary': (d) => `A diary is not a letter, ${d.who} says. Nobody has sent it. That is what is so interesting about it.`,
   'who:two': (d) => `Nobody did it. Two people did, both at once, and ${d.who} was only ever half of them.`,
-  'who:child': (d) => `A child did it. ${d.who} was standing behind the child, giving directions.`,
+  'who:child': (d) => (d.self ? `A child did it. ${d.who} was the child, and gave the directions as well.` : `A child did it. ${d.who} was standing behind the child, giving directions.`),
   'who:asleep': (d) => `${d.who} was asleep at the time, and has witnesses, and had put out slippers.`,
-  'who:goat': (d) => `It was a goat. The goat got ${d.x}, and ${d.who} got the goat.`,
+  'who:goat': (d) => (d.self ? `It was a goat. It has got ${d.x}, and it has got past the board, which is about people.` : `It was a goat. The goat got ${d.x}, and ${d.who} got the goat.`),
   'when:dusk': (d) => `It was not after dark when ${d.who} began. It was only dark by the time it stopped.`,
   'when:dawn': (d) => `${d.who} was up before breakfast, when nothing counts yet.`,
   'when:night': (d) => `By day there is a law. ${d.who} can wait. ${d.who} waited until it was dark.`,
@@ -102,9 +104,9 @@ export const AGAIN: Readonly<Record<string, (d: TaleData) => string>> = {
   'thing:cake': (d) => `${d.who} looked for a lid, and there was none. So it was a cake.`,
   'thing:diary': (d) => `${d.who} has got as far as spring in ${d.of}’s diary. ${d.of} comes out of it quite well.`,
   'who:two': (d) => `${d.who} has done half of something again. The other half is somebody else’s, and is not saying where ${d.who} is.`,
-  'who:child': (d) => `${d.who} has sent a child again. It is another child. The first one has begun to charge for it.`,
+  'who:child': (d) => d.self ? `It was a child again. It was the same one, ${d.who}, who would like to know when somebody is going to say something.` : `${d.who} has sent a child again. It is another child. The first one has begun to charge for it.`,
   'who:asleep': (d) => `${d.who} was asleep again. It took a ladder this time.`,
-  'who:goat': (d) => `The goat was sent for ${d.x}, and has kept some of it.`,
+  'who:goat': (d) => (d.self ? `The goat has seen to ${d.x}. It had not been sent.` : `The goat was sent for ${d.x}, and has kept some of it.`),
   'when:dusk': (d) => `${d.who} was early. It is said that dusk begins at lunch.`,
   'when:dawn': (d) => `${d.who} got up before breakfast, and has put off breakfast.`,
   'why:claim': (d) => `“Mine,” said ${d.who}. ${d.of} said the same, but later.`,
@@ -117,64 +119,178 @@ const X = (text: string, d: TaleData) => text.replaceAll('X', String(d.who));
 const said = (text: string): TaleSpec => ({ say: [() => text] });
 
 const all: Record<string, TaleSpec<Statute>> = {
-  ...Object.fromEntries(Object.entries(FOUND).map(([atom, say]) => [`way-${atom.replace(':', '-')}`, { bad: true, many: 'old tricks', say: [(d: TaleData) => (d.again && AGAIN[atom] ? AGAIN[atom](d) : say(d))] }])),
-  ...Object.fromEntries(Object.entries(WANTS).map(([id, w]) => [`not-${id}`, { bad: true, say: [(d: TaleData) => X(w.without, d)] }])),
+  ...Object.fromEntries(Object.entries(FOUND).map(([atom, say]) => [`way-${atom.replace(':', '-')}`, { bad: true, many: 'old tricks', say: [(d: TaleData) => (d.again && AGAIN[atom] ? AGAIN[atom](d) : say(d)), ...(TRICKS[atom] ?? [])] }])),
+  ...Object.fromEntries(Object.entries(WANTS).map(([id, w]) => [`not-${id}`, { bad: true, many: 'people who had meant no harm', say: [(d: TaleData) => X(w.without, d)] }])),
   begin: { say: [(d) => `They have put up a board and asked you for laws, since you have the time. The first took all morning. It is about ${d.who}, but it would be rude to say so.`] },
   again: said('They have put up a board. They ask whether you have ever done this before, and do not wait for the answer.'),
   kept: { say: [(d) => `There is a law on the board already. Nobody knows who wrote it. “${d.law}.” Everybody says it has always been like that.`] },
-  wrong: { bad: true, many: 'ways round the law', say: [(d) => `${d.what}.`, (d) => `${d.what}. It says nothing about that.`, (d) => `${d.what}. The board was consulted first.`] },
+  wrong: { bad: true, many: 'ways round the law', say: [
+    (d) => `${d.what}.`, (d) => `${d.what}. It says nothing about that.`, (d) => `${d.what}. The board was consulted first.`,
+    (d) => `${d.what}. Everybody has looked at the board, and the board has looked straight ahead.`,
+    (d) => `${d.what}, and would do it again, and may.`,
+    has('hurt', (d) => `${d.what}. ${d.of} has been to the board and back, and there was nothing there to help.`),
+    has('hurt', (d) => `“But that is not right,” says ${d.of}. ${d.what}. It is only not forbidden.`),
+    from(6, (d) => `${d.what}. They have stopped being ashamed of it, and do it with the door open.`),
+    ...serial(
+      (d) => `${d.what}. Somebody has begun to write down what there is no law about. It is going to be a long list.`,
+      (d) => `${d.what}. It was number nine on the list of what there is no law about.`,
+      (d) => `${d.what}. The list of what there is no law about has been lent out, and there are fingermarks on it.`,
+    ),
+  ] },
   night: { bad: true, many: 'things people still talk about', say: [
     (d) => `${d.what}. There was nobody there to say anything about it, so everybody else has.`,
     (d) => `${d.what}. It is all anybody talks about. Half of them think that it was rather well done.`,
     (d) => `${d.what}. The board was read out twice, slowly, and it does not say that one may not.`,
+    (d) => `${d.what}. They have been keeping it for you, and all begin to tell it at once.`,
+    (d) => `${d.what}. It has been acted out for those who had missed it. It gets better each time.`,
   ] },
-  without: { bad: true, many: 'harmless people, stopped by the law', say: [(d) => X(String(d.text), d)] },
+  without: { bad: true, many: 'harmless people, stopped by the law', say: [
+    // One from an older save has its words with it.
+    (d) => (d.nice ? `${d.who} ${d.does}, or would have. The board was in the way.` : d.does ? `Everybody knows that ${d.who} ${d.does}. This time there was nothing wrong with it, and it was forbidden.` : X(String(d.text), d)),
+    (d) => (d.does ? `The law has caught somebody. It was ${d.who}, who ${d.does}.` : X(String(d.text), d)),
+    (d) => (d.nice ? `Nobody had anything against it: ${d.who} ${d.does}. Only the board had.` : d.does ? `${d.who} ${d.does}, and had been going to do it properly for once. The board does not ask how.` : X(String(d.text), d)),
+    ...Object.entries(WANTS).flatMap(([id, w]) => [when((d) => d.want === id && !!d.long, (d) => X(w.without, d)), ...STOPPED[id]!.map((say) => is('want', id, say))]),
+  ] },
   turnips: { many: 'evenings of turnips', say: [
     (d) => `${d.who} has read the board from top to bottom, and is having turnips.`,
     (d) => `${d.who} can think of nothing. ${d.who} goes to bed, and can be heard thinking.`,
     (d) => `Turnips again. ${d.who} chews, and looks at the board, and chews.`,
+    (d) => `${d.who} has asked whether there is anything on the board about turnips. There is not. It was worth a try.`,
+    (d) => `${d.who} is having turnips, and has told them that they are a goose. It works for about one bite.`,
+    has('two', (d) => `${d.who} and ${d.two} are both having turnips, and can see each other doing it.`),
+    ...serial(
+      (d) => `${d.who} has cut one of the turnips into the shape of a pie.`,
+      (d) => `${d.who} sits before a turnip in the shape of a pie. Somebody has put it on a windowsill, to cool, and it is being watched.`,
+      (d) => `The turnip in the shape of a pie has gone from the windowsill. ${d.who} has read the whole board, and there is no law about turnips.`,
+    ),
   ] },
   asks: { many: 'people who simply asked', say: [
     (d) => `${d.who} has run out of ideas, and asked. ${d.of} said yes before the end of the sentence.`,
     (d) => `${d.who} asked for it. It had not occurred to anybody that this was possible.`,
+    (d) => `${d.who} has asked ${d.of}, and was given it, and stood there for a while, waiting for the rest of it.`,
+    (d) => `“Of course,” said ${d.of}. ${d.who} had prepared an answer to everything but that.`,
+    from(3, (d) => `${d.who} has asked. ${d.of} says that it is almost quicker than the other way, and that they get to see each other.`),
+    ...serial(
+      (d) => `${d.who} has asked, and has said please, and has gone home with it by the front way, and was not recognised.`,
+      (d) => `${d.who} came to ask, and ${d.of} had put it out already, with a plate over it.`,
+    ),
   ] },
   stuck: { bad: true, many: 'days spent in front of the board', say: [
     (d) => `${d.who} has been standing before the board since morning. One line says that ${d.who} has to, and another that ${d.who} may not.`,
     (d) => `${d.who} has to and may not. ${d.who} has decided to stand very still, and hopes that this is legal.`,
+    (d) => `${d.who} went up to the board to do as it says, and got as far as the second line that says so, which says the opposite.`,
+    from(3, (d) => `${d.who} must, and must not. Somebody has brought a blanket. It is known by now how long this takes.`),
   ] },
   made: { bad: true, many: 'things done because the law says so', say: [
     (d) => `${d.what}. ${d.who} did not even want to. It is the law.`,
     (d) => `${d.what}, and apologises, and points at the board.`,
+    (d) => `${d.what}, as everybody has to, and has asked for it to be signed.`,
+    from(3, (d) => `${d.what}. ${d.who} got it over with before breakfast. One is told to, and then one has the day to oneself.`),
   ] },
-  gave: { bad: true, say: [(d) => `${d.who} has been at ${d.of}’s ${d.thing}, and makes up for ${d.gave}. That is a ${d.as} too, as you will remember saying.`] },
+  gave: { bad: true, many: 'things made up for with something else', say: [
+    (d) => `${d.who} has been at ${d.of}’s ${d.thing}, and makes up for ${d.gave}. That is a ${d.as} too, as you will remember saying.`,
+    from(2, (d) => `It was ${d.of}’s ${d.thing}, and what ${d.who} has made up for is ${d.gave}. It is all the same, says the board, and it was the cheapest.`),
+    from(3, (d) => `${d.who} came to put things right about the ${d.thing}, and has brought ${d.of} something in return for ${d.gave}. They have both looked it up, and it counts.`),
+  ] },
   back: { many: 'things made up for', say: [
     (d) => `${d.who} was at ${d.of}’s ${d.thing} again, and has made up for it, with a pot of jam. Both of them look the better for it.`,
     (d) => `${d.who} has made up for ${d.of}’s ${d.thing}. ${d.of} says that it need not have been so soon, and leaves the door open.`,
+    (d) => `${d.who} has been to ${d.of}’s, about the ${d.thing}, and has mended something else while there.`,
+    from(4, (d) => `${d.of} has so much jam by now that ${d.who} was given a pot of it back, for the ${d.thing}.`),
   ] },
   fetched: { say: [(d) => `Everybody has to make up for ${d.gave}. ${d.who} had never done anything to one, and had to go and see to that first.`] },
   wise: { bad: true, many: 'evenings on which everybody knew what you would write', say: [
     () => 'They have noticed that the board changes every evening, and always in the same way. They have begun to think two words ahead.',
     () => 'Nobody reads the board any more. They know what is going to be on it, and have begun to forget what it said.',
+    ...serial(
+      () => 'They have made a bet about what is going to be on the board tomorrow. All of them have bet on the same thing.',
+      () => 'Nobody takes any more bets about the board. It has been copied out for the whole week, and hangs in the kitchens.',
+      () => 'There was a mistake in the board that hangs in the kitchens. It has been corrected, before you had made it.',
+    ),
+    () => 'They know what you are going to write before you have found the chalk. One of them had been keeping it warm for you.',
+    has('habits', () => 'Your habits write, and the others say it along with them, a word or two ahead. From outside it sounds like singing.'),
+    from(9, () => 'Somebody was asked what the law is, and said, “The usual.”'),
   ] },
-  dark: { bad: true, many: 'nights without a law', say: [() => 'The candle was out, and nobody could read the board. After dark there was no law, so there were no crimes either, only noises.'] },
-  room: { many: 'lines that had to make room', say: [(d) => `“${d.law}.” It had to make room: “${d.other}.”`] },
-  scrawl: { bad: true, say: [
+  dark: { bad: true, many: 'nights without a law', say: [
+    () => 'The candle was out, and nobody could read the board. After dark there was no law, so there were no crimes either, only noises.',
+    from(2, () => 'There was no light to read the board by. Everybody had put something aside for just such a night.'),
+    from(2, () => 'It was dark, and somebody tried to read the board with one finger. They got as far as “Nobody”, and took it personally.'),
+    from(3, () => 'The candle was out again, and so was everybody else. They met in the middle of the road, each of them carrying something.'),
+  ] },
+  room: { many: 'lines that had to make room', say: [
+    (d) => `“${d.law}.” It had to make room: “${d.other}.”`,
+    (d) => `The board was full. “${d.law}” has had to go, so that there is somewhere to say this: “${d.other}.”`,
+    (d) => `Where it said “${d.law}”, it now says “${d.other}”. One can still see the one through the other, if one knows.`,
+    from(3, (d) => `“${d.other}.” For that it took a sleeve, and all of this: “${d.law}.”`),
+  ] },
+  scrawl: { bad: true, many: 'things written on the board by nobody', say: [
     (d) => `Somebody has written on the board in the night. “${d.what}.” Nobody knows who it was. Everybody has kept to it since, to the letter.`,
     (d) => `“${d.what}.” It was on the board one morning, in very small letters. They have all been living by it, and would rather not talk about it.`,
+    from(2, (d) => `There was chalk on the board that was not yours. “${d.what}.” They have compared hands, and all of them had washed.`),
+    from(2, (d) => `“${d.what}.” Somebody must have thought that this was missing. They have kept it for you, and themselves to it.`),
+    from(3, (d) => `It has happened again. “${d.what},” says the board, and nobody was near it, and everybody can say where everybody else was.`),
   ] },
-  forgot: { many: 'things nobody remembers deciding', say: [(d) => `“${d.what}.” Nobody has needed that for days. By now nobody remembers it.`] },
-  faded: { say: [(d) => `“${d.law}.” Nobody has wanted to for so long that nobody knows what it was against. The chalk has gone.`] },
-  clerk: { many: 'words changed by habit', say: [(d) => `It has been put on the board: ${d.what}.`] },
-  law: { many: 'laws written by habit', say: [(d) => `There is a new line on the board, and it is as you would have written it. “${d.law}.”`] },
-  struck: { many: 'laws struck out by habit', say: [(d) => `“${d.law}.” It has been struck out. Nobody had to be told twice.`] },
-  morning: { many: 'times you were told what you had missed', say: [(d) => `While you were gone there were ${d.days} days. ${d.how}`] },
+  forgot: { many: 'things nobody remembers deciding', say: [
+    (d) => `“${d.what}.” Nobody has needed that for days. By now nobody remembers it.`,
+    (d) => `“${d.what}.” There was a time when everybody knew that. It has passed.`,
+    has('off', (d) => `“${d.what}.” That had to be said at one time. It has gone quiet since, and now it could be otherwise again.`),
+    has('unread', (d) => `“${d.what}.” It was said only the other day, and has been forgotten already. They had not been listening.`),
+    has('before', (d) => `“${d.what}.” They have forgotten that before. They were quicker about it this time.`),
+    ...serial(
+      (d) => `Somebody has asked what “${d.what}” had been about. They have all tried to look as though they were just about to say.`,
+      (d) => `“${d.what}.” Two of them still remember that, and they remember it differently, and so it is as good as gone.`,
+      (d) => `Somebody woke up in the night and knew that there had been something. It was “${d.what}”, and by morning that had gone as well.`,
+    ),
+  ] },
+  faded: { many: 'lines that nobody had needed', say: [
+    (d) => `“${d.law}.” Nobody has wanted to for so long that nobody knows what it was against. The chalk has gone.`,
+    (d) => `Nobody had noticed that the board said “${d.law}”, until it did not.`,
+    (d) => `“${d.law}.” It has gone from the board by itself. There is a line there now that is a little cleaner than the rest.`,
+    from(3, (d) => `“${d.law}.” It stood there for weeks, and had nothing to do, and has not said goodbye.`),
+  ] },
+  clerk: { many: 'words changed by habit', say: [
+    (d) => `It has been put on the board: ${d.what}.`,
+    (d) => `One of your habits has been at the board. “${d.what},” it says now.`,
+    (d) => `“${d.what}.” It is in the hand of a habit: small, and very sure of itself.`,
+    has('before', (d) => `“${d.what}.” Your habit has said so before. Some of them move their lips along with it.`),
+    ...serial(
+      (d) => `Your habit has settled something: “${d.what}.” It has blown the dust off its fingers, although nobody was looking.`,
+      (d) => `“${d.what}.” After that your habit stepped back from the board, with its head to one side.`,
+      (d) => `“${d.what}.” The chalk is getting short. Your habit has asked nobody in particular for a longer piece.`,
+    ),
+    from(9, (d) => `It says “${d.what}” now, and yesterday it did not. Your habit does not see what one has to do with the other.`),
+  ] },
+  law: { many: 'laws written by habit', say: [
+    (d) => `There is a new line on the board, and it is as you would have written it. “${d.law}.”`,
+    (d) => `“${d.law}.” Your habit has thought of that by itself, and has looked round to see whether you saw.`,
+    (d) => `A habit of yours has written a law: “${d.law}.” They have stood in front of it for a while, and one of them has said, “Aha.”`,
+    has('before', (d) => `“${d.law}.” That has stood there before. Your habit has a feeling that it had left it somewhere.`),
+  ] },
+  struck: { many: 'laws struck out by habit', say: [
+    (d) => `“${d.law}.” It has been struck out. Nobody had to be told twice.`,
+    (d) => `Your habit has drawn a line through “${d.law}”. It used a ruler.`,
+    (d) => `“${d.law}.” It does not hold any more, says your habit. Somebody has begun to run.`,
+  ] },
+  morning: { many: 'times you were told what you had missed', say: [
+    (d) => (d.how ? `While you were gone there were ${d.days} days. ${d.how}` : `While you were gone there were ${d.days} days, and they had to do without anybody to blame.`),
+    is('held', 'all', (d) => `There have been ${d.days} days since you were here. The board held. They look a little bored themselves.`),
+    is('held', 'all', (d) => `You were gone for ${d.days} days, and nothing has come of it. They had expected more of themselves.`),
+    is('held', 'most', (d) => `There have been ${d.days} days without you. The board held, mostly.`),
+    is('held', 'most', (d) => `It has been ${d.days} days. By and large they have kept to it. There is a small pile of things that they would rather explain in person.`),
+    is('held', 'half', (d) => `They have had ${d.days} days to themselves. About half of what happened was legal, and that was not the better half.`),
+    is('held', 'half', (d) => `You were away for ${d.days} days. They have kept every other one of your laws, and would like to know which ones you had meant.`),
+    is('held', 'none', (d) => `There have been ${d.days} days. Whatever the board says, that is not what has been going on.`),
+    is('held', 'none', (d) => `You had been gone for ${d.days} days, and then you came round the corner. They have all put something down.`),
+  ] },
 
   overheard: { many: 'words said in their sleep', say: [
     (d) => `They have had time to think. ${d.who} was heard saying something in their sleep. It was “${d.word}”.`,
     (d) => `Somebody has been practising a word behind the shed. “${d.word}.” ${d.who} says it was nobody.`,
     (d) => `${d.who} asks, for no reason, whether there is anything on the board about “${d.word}”.`,
+    from(2, (d) => `There is a word going round. It is “${d.word}”. It stops whenever you come in, and ${d.who} begins to whistle.`),
+    from(2, (d) => `“${d.word},” somebody had scratched into the bench, quite small. ${d.who} is sitting on it.`),
+    from(3, (d) => `${d.who} has had an idea, and has gone about all morning being careful not to look at the board. It has to do with “${d.word}”.`),
   ] },
-  counts: said('It can also be said what a word means. Nobody has thought of that before. They had assumed it was known.'),
   own: { say: [(d) => `${d.who} has read the board as well. ${d.who} has a goose. It is ${d.who}’s goose, and up to now it has come in at night.`] },
   why: said('You could write down when a law does not apply. They look at the empty end of the line as if it had always been there.'),
   pie: { say: [(d) => `${d.who} has not touched a goose in years, and would like that noted. There was a pie. There is room for a second line.`] },
@@ -197,31 +313,87 @@ const all: Record<string, TaleSpec<Statute>> = {
   pies: { say: [(d) => `${d.who} bakes. ${d.who} has a petition, and has brought a pie along, so that you know what it is about.`] },
   'dark-in': { say: [(d) => `${d.who} cannot sleep, because of a light. It is a small one, a long way off. You know which.`] },
   ill: { say: [(d) => `${d.who} knows somebody who is ill. The law, it turns out, can take that into account. Several people have begun to clear their throats.`] },
-  petitioned: { many: 'petitions', say: [(d) => `${d.who} has brought a petition. “${d.what}.”`] },
+  petitioned: { many: 'petitions', say: [
+    (d) => `${d.who} has brought a petition. “${d.what}.”`,
+    (d) => `There is a petition under your door. “${d.what},” it says, and under that it says ${d.who}, and under the door are the feet.`,
+    (d) => `“${d.what}.” ${d.who} holds it up with both hands, and looks round the side of it to see how you take it.`,
+    has('refused', (d) => `${d.who} was told no the last time, and has thought about it. Now it is this: “${d.what}.”`),
+    has('granted', (d) => `It worked the last time, says ${d.who}, and here is another one: “${d.what}.”`),
+    has('same', (d) => `It is the petition that you know already, “${d.what}”. ${d.who} has written “please” under it.`),
+    has('same', (d) => `“${d.what}.” ${d.who} says that it is not the same petition. It only says the same.`),
+    is('do', 'strike', (d) => `${d.who} would like something off the board, and has put it in writing: “${d.what}.”`),
+    is('do', 'law', (d) => `${d.who} has gone over the whole board, and this is not on it: “${d.what}.” There is a petition about that now.`),
+    is('do', 'count', (d) => `It is a matter of one word, says ${d.who}, and has brought it along: “${d.what}.”`),
+    is('do', 'word', (d) => `${d.who} has nothing against that law of yours, only against how it goes. It could go like this: “${d.what}.”`),
+    from(12, (d) => `${d.who} has a petition: “${d.what}.” They have begun to put a number in the corner, so as not to lose count.`),
+  ] },
   turned: { say: [(d) => `${d.who} has been wondering what it would be like the other way round. It would only take one word. The rest of the line would be quite used to it.`] },
-  question: { many: 'petitions', say: [(d) => `${d.who} would like it settled, once and for all, and gives no reason: “${d.what}.”`] },
+  question: { many: 'petitions', say: [
+    (d) => `${d.who} would like it settled, once and for all, and gives no reason: “${d.what}.”`,
+    (d) => `Nothing is wrong, says ${d.who}. It has only been going round and round: “${d.what}.” Could somebody say?`,
+    (d) => `Two of them have been arguing since supper, and have sent ${d.who}. “${d.what}.” Yes or no?`,
+  ] },
   off: { many: 'days off', say: [
     (d) => `“${d.law}.” It has the day off. Nobody has said anything about that. They have only all got up earlier.`,
     (d) => `“${d.law}.” Not today.`,
     (d) => `It is the day off of “${d.law}”. There was somebody at the door before it was light.`,
+    (d) => `Somebody has hung a cloth over “${d.law}”, until tomorrow. It is one of the good cloths.`,
+    ...serial(
+      (d) => `“${d.law}.” It is having its day off, and does not quite know what to do with it. It is still hanging there.`,
+      (d) => `They have baked something, as “${d.law}” has the day off. Nobody has asked where the things for it came from.`,
+      (d) => `“${d.law}” has the day off, and one can hear them being late for everything else.`,
+    ),
+    from(8, (d) => `“${d.law}.” Its day has come round again. They have a song for it by now.`),
   ] },
   'on-day-off': { bad: true, many: 'things done on a day off', say: [
     (d) => `${d.what}. It is the day off. ${d.who} had it in the calendar.`,
     (d) => `${d.what}. ${d.who} has been waiting for this day, and thinking of nothing else, which is what it was for.`,
     (d) => `${d.what}, and says good morning to you. It is allowed today.`,
+    (d) => `${d.what}, slowly, as one does on a holiday.`,
+    from(3, (d) => `${d.what}, and has not enjoyed it as much as on other days, and cannot say why.`),
+    from(5, (d) => `${d.what}. It has to be done today, says ${d.who}, like the washing.`),
   ] },
   unnamed: { bad: true, many: 'things that only others may not do', say: [
     (d) => (d.names ? `${d.what}. There is a line about that, and it is about ${d.names}.` : `${d.what}. There is a line about that, and it is about nobody.`),
     (d) => `${d.what}. ${d.who} has looked through all the names, twice, and is a little hurt.`,
+    has('names', (d) => `${d.what}, and has sent a card to ${d.names}, with greetings.`),
+    from(3, (d) => `${d.what}. “Is that me?” says ${d.who}, before the board, and reads every name out loud, and shakes the head at each.`),
+    from(5, (d) => `${d.what}. It would have to be somebody else, for that to be forbidden, says ${d.who}, and has no plans to be.`),
   ] },
   named: { many: 'names written on the board', say: [
     (d) => `“${d.law}.” It is about ${d.who} now. ${d.who} came by to look at it, and has had it read out to the family.`,
     (d) => `${d.who} stands on the board. ${d.who} says that it is spelt right, at least.`,
+    (d) => `“${d.law}.” There is a name beside it now. Somebody has congratulated ${d.who}, and it was not clear how it was meant.`,
+    from(4, (d) => `${d.who} has been written on the board, and has asked how large the others were written.`),
   ] },
-  granted: { many: 'petitions granted', say: [(d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'} ${d.who} reads it on the board three times, moving both lips.`] },
-  refused: { many: 'petitions refused', say: [(d) => `${d.habit ? 'One of your habits has said no. ' : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`] },
-  silence: { many: 'petitions nobody answered', say: [(d) => `Nobody said no, so ${d.who} took it for a yes. “${d.what}.” It is on the board now, in ${d.who}’s writing.`] },
-  snuffed: { bad: true, many: 'times the candle was put out so that somebody could sleep', say: [(d) => `It is dark. ${d.who} put out your candle, and is asleep. The law had nothing against it.`] },
+  granted: { many: 'petitions granted', say: [
+    (d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'} ${d.who} reads it on the board three times, moving both lips.`,
+    has('habit', (d) => `One of your habits has said yes. ${d.who} had only come to practise asking, and stands there now with a law.`),
+    has('yours', (d) => `You have said yes. ${d.who} had brought four reasons along, and would like to give them to you all the same.`),
+    has('yours', (d) => `${d.who} has been given what was on the paper, and has thanked you, and has thanked the paper.`),
+    from(3, (d) => `It is on the board as ${d.who} wanted it. ${d.who} has fetched the family, and stands beside it, for scale.`),
+  ] },
+  refused: { many: 'petitions refused', say: [
+    (d) => `${d.habit ? 'One of your habits has said no. ' : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`,
+    has('yours', (d) => `You have said no. ${d.who} asks whether that is your last word, and looks at the board, where all the others are.`),
+    has('habit', (d) => `“No,” said one of your habits, before ${d.who} had unfolded it. ${d.who} has asked it how it is, otherwise.`),
+    has('same', (d) => `${d.who} has been told no about that once more, and is keeping the paper. It is still good, they say.`),
+    ...serial(
+      (d) => `${d.who} has been refused, and has folded the petition into a hat. It suits them.`,
+      (d) => `The petition was refused, and ${d.who} has made a hat of it. There are several about by now.`,
+      (d) => `${d.who} had brought the petition folded into a hat already, and only had to put it on again.`,
+    ),
+  ] },
+  silence: { many: 'petitions nobody answered', say: [
+    (d) => `Nobody said no, so ${d.who} took it for a yes. “${d.what}.” It is on the board now, in ${d.who}’s writing.`,
+    (d) => `${d.who} has waited three days for an answer, and has then given it, in a slightly lower voice. “${d.what}.”`,
+    from(2, (d) => `“${d.what}.” Nobody had been there to say anything against it, says ${d.who}, who had come at night.`),
+  ] },
+  snuffed: { bad: true, many: 'times the candle was put out so that somebody could sleep', say: [
+    (d) => `It is dark. ${d.who} put out your candle, and is asleep. The law had nothing against it.`,
+    from(2, (d) => `Your candle is out. It was ${d.who}, who sleeps very well, and cannot be asked before morning.`),
+    from(3, (d) => `${d.who} came for the candle, and has wished it a good night.`),
+  ] },
 
   hand1: { stays: (s) => s.theirs > 0, say: [(d) => `There is one more line on the board this morning. “${d.law}.” It is quite a sensible law. It is not your writing.`] },
   returned: said('You struck it out last night. This morning it is back. Somebody gets up earlier than you do.'),
@@ -243,4 +415,8 @@ const all: Record<string, TaleSpec<Statute>> = {
   line: said('One line does not come off. It was under all the others, and it is not chalk. Nobody here can read it. They have all been keeping it, to the letter, for as long as anybody can remember.'),
 };
 
-export const tales: Readonly<Record<string, TaleSpec>> = Object.fromEntries(Object.entries(all).map(([kind, spec]) => [kind, { ...spec, say: spec.say.map((say) => (d: TaleData) => midway(say(d))) }]));
+/** Each of them with the goat as it is called in the middle of a sentence, and with what is known about it. */
+const fitted = new Map<Telling, Telling>();
+for (const { say } of Object.values(all)) for (const x of say as readonly Telling[]) fitted.set(x, Object.assign((d: TaleData) => midway(x(d)), { ...x }));
+for (const x of fitted.values()) if (x.after) x.after = fitted.get(x.after)!;
+export const tales: Readonly<Record<string, TaleSpec<Statute>>> = Object.fromEntries(Object.entries(all).map(([kind, spec]) => [kind, { ...spec, say: (spec.say as readonly Telling[]).map((x) => fitted.get(x)!) }]));

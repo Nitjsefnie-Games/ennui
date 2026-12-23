@@ -1,4 +1,5 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
+import { from, has, is, serial, when } from '../tongue.ts';
 import { sayOut, type Out } from './tongue.ts';
 
 /** What is told the first time each thing is said and happens. The key is who and what, `all` being everybody and `name` a name alone. */
@@ -146,14 +147,25 @@ const LINES: Readonly<Record<string, string>> = {
 };
 
 /** What is said of one that becomes another, or eats it, when there is no line for just these two. */
-const BECAME: Readonly<Record<string, string>> = {
-  fire: 'It is warm at once, and rather sorry about it.', water: 'It looks for the lowest place and lies down there.', tree: 'It puts its feet in the ground and says that it had been tired of walking.',
-  bird: 'It tries out one wing, and then, with less conviction, the other.', wind: 'There is a coat of it left over, turning round and round.', door: 'It stands ajar, and does not know on which side it is.',
-  cat: 'It washes, as if it had never been anything else.', moon: 'It goes up a little, out of habit, though it has none.',
+const BECAME: Readonly<Record<string, readonly string[]>> = {
+  fire: ['It is warm at once, and rather sorry about it.', 'Nobody had thought that it would catch so easily.', 'There is still a smell of what it was.', 'It crackles, and one can nearly make out what it used to say.'],
+  water: ['It looks for the lowest place and lies down there.', 'It had only wanted to sit down, and has gone on sitting down.', 'It runs off in three directions, to be on the safe side.', 'When it is quite still one can see in it what it was.'],
+  tree: ['It puts its feet in the ground and says that it had been tired of walking.', 'There is a knot where its face was, and it is looking out of that.', 'A few leaves come out, and are surprised.', 'It has asked how long this is for, and has been told about the rings.'],
+  bird: ['It tries out one wing, and then, with less conviction, the other.', 'It has flown once round the yard, and into the wall, and once round the yard.', 'It keeps looking under its wing for something that it had with it.', 'It says something. It is still in its old language.'],
+  wind: ['There is a coat of it left over, turning round and round.', 'Where it stood there is a draught.', 'It has gone through itself once, to see what that is like.', 'One can only tell by the slips of paper where it is.'],
+  door: ['It stands ajar, and does not know on which side it is.', 'One can hear it behind itself, moving about.', 'It has a handle where one would not have expected one.', 'It is waiting for somebody to knock.'],
+  cat: ['It washes, as if it had never been anything else.', 'It looks at you as though it were you who had changed.', 'It has gone back to where it was lying before, and the place is much too large.', 'It denies everything.'],
+  moon: ['It goes up a little, out of habit, though it has none.', 'It has not found out yet which side one is supposed to show.', 'It had not known how far one can see from there.', 'It has gone rather pale, as was to be expected.'],
 };
-const ATE: Readonly<Record<string, string>> = {
-  fire: 'It was over quickly, and it is warmer now.', water: 'There were a few bubbles.', tree: 'It did it very slowly and from below.', bird: 'It had to put its head back.',
-  wind: 'You could hear it go round for a while.', door: 'It opened, and then it closed.', cat: 'It does not see what there is to look at.', moon: 'It was done from above, without a sound.',
+const ATE: Readonly<Record<string, readonly string[]>> = {
+  fire: ['It was over quickly, and it is warmer now.', 'There was a crack, and a spark, and then nobody said anything.', 'It has looked round to see whether there is any more of that.'],
+  water: ['There were a few bubbles.', 'It closed over it, and there were rings, and then there were none.', 'It is as flat as before, and a little prouder.'],
+  tree: ['It did it very slowly and from below.', 'There is a bulge in the bark now.', 'Later on it will be in one of the rings.'],
+  bird: ['It had to put its head back.', 'It hopped twice, so that it would go down.', 'It sits a good deal lower than before.'],
+  wind: ['You could hear it go round for a while.', 'It has the hiccups now, and all the slips of paper have them as well.', 'There is something rattling about in it.'],
+  door: ['It opened, and then it closed.', 'It has closed rather quickly, for a door.', 'A bit of it is still sticking out at the bottom.'],
+  cat: ['It does not see what there is to look at.', 'It washes, and begins with the evidence.', 'It has asked what there is afterwards.'],
+  moon: ['It was done from above, without a sound.', 'It has filled out a little on that side.', 'It looks as though it had always been that full.'],
 };
 
 /** Under which name something that was done is remembered, and the kind of line there is for it. */
@@ -167,8 +179,11 @@ export function lineOf({ w, d, o, many }: Pick<Out, 'w' | 'd' | 'o' | 'many'>): 
 const plain = (d: TaleData): string => sayOut({ w: d.w, d: d.d, o: d.o, r: 'did' } as Out);
 const said = (d: TaleData): string => {
   const [, kind] = lineOf(d as unknown as Out);
-  return LINES[String(d.k)] ?? (kind === 'done' ? plain(d) : `${plain(d)} ${kind.startsWith('became') ? BECAME[String(d.o)] : ATE[String(d.w)]}`);
+  return LINES[String(d.k)] ?? (kind === 'done' ? plain(d) : `${plain(d)} ${(kind.startsWith('became') ? BECAME[String(d.o)] : ATE[String(d.w)])![0]}`);
 };
+/** The same for one kind, with each of the things that can be said after it. */
+const tails = (all: readonly string[]) => all.map((tail) => (d: TaleData) => `${plain(d)} ${tail}`);
+const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
 /** How each odd thing in the yard ends when nobody sees to it. */
 const LAPSES: Readonly<Record<string, string>> = {
   bird: 'The bird has slept it off and fits into its tree again.', still: 'The fire has woken up by itself, and has forgotten what it was dreaming.', cat: 'The cat has come down from the wall, when nobody was looking.',
@@ -181,48 +196,231 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   'begin-again': { say: [() => 'The wall again. They have changed what every sign on it means. Somebody has left you a few slips of paper. They are in your hand.'] },
   slot: { say: [() => 'There is a slot in the wall. A stone comes through it, and stops in front of you as if it had been asked for.'] },
   ...Object.fromEntries(Object.entries(LINES).map(([k, line]) => [`said-${k}`, { say: [() => line], many: 'things that were said and so happened' }])),
-  ...Object.fromEntries([...Object.keys(BECAME).map((k) => `became-${k}`), ...Object.keys(ATE).map((k) => `ate-${k}`)].map((k) => [k, { say: [said], many: 'things that were said and so happened' }])),
+  ...Object.fromEntries([...Object.entries(BECAME).map(([k, all]) => [`became-${k}`, all] as const), ...Object.entries(ATE).map(([k, all]) => [`ate-${k}`, all] as const)].map(([k, all]) => [k, { say: tails(all), many: 'things that were said and so happened' }])),
   done: { say: [said], many: 'things that were said and so happened' },
   'by-night': { say: [(d) => `Nobody was in the yard when it was said, and so nobody stopped it. ${said(d)}`] },
-  'night-dark': { bad: true, say: [() => 'The fire in the yard went out in the night, and nobody who was awake knew the word for it. The stones went on coming, and lay there in the dark like letters to somebody who has moved.'] },
-  'night-empty': { bad: true, say: [() => 'One after another they all left the yard in the night. Whatever was said after that was said to a wall.'] },
-  'night-left': { bad: true, say: [(d) => `They have been leaving the yard, one at a time and without a word. ${String(d.who).replace(/^./, (x) => x.toUpperCase())} were gone before the night was. Still there: ${d.rest}.`] },
-  'night-worn': { bad: true, say: [(d) => `“${d.row}.” It was said in the yard all night, in the same words, and long before morning it was only a noise that comes out of you.`] },
-  'night-back': { say: [() => 'All night the stones came through the slot, and all night they were pushed back. Towards morning whoever is behind the wall had stopped sighing, and was cutting deeper.'] },
-  'night-quiet': { say: [(d) => `It was a quiet night in the yard. Stones came, were read and were done as they said. ${d.rest === '' ? 'There was nobody else there to hear them, and they did not seem to mind.' : `What there was of the light fell on ${d.rest}, and nobody asked where you were.`}`] },
-  'night-shelf': { bad: true, say: [() => 'Stones came all night, and there was nobody to read them. When the shelf was full the oldest read themselves out, one after another, and the yard did as it was told.'] },
-  blink: { say: [() => 'It was dark for about as long as a blink. Somebody had the word for it ready.'], many: 'times it was dark for a blink' },
-  absent: { say: [() => 'You say it, and wait. It was meant for somebody who is not here.', () => 'Nobody answers to that. Nobody is here who could.'], many: 'orders to somebody who was not there' },
+  'night-dark': { bad: true, many: 'nights in the dark', say: [
+    () => 'The fire in the yard went out in the night, and nobody who was awake knew the word for it. The stones went on coming, and lay there in the dark like letters to somebody who has moved.',
+    () => 'It got dark in the yard while you were gone. They have been taking turns at saying words into it, in case one of them was the one for the fire.',
+    from(2, () => 'There was no light in the yard again, for most of the night. The stones that came have been read with the elbows.'),
+  ] },
+  'night-empty': { bad: true, many: 'nights on which they all left', say: [
+    () => 'One after another they all left the yard in the night. Whatever was said after that was said to a wall.',
+    () => 'By morning there was nobody left in the yard to say anything to. It was said all the same, and it has an echo now.',
+    from(2, () => 'They have all gone from the yard again. Somebody must have been the last, and has left it quite tidy.'),
+  ] },
+  'night-left': { bad: true, many: 'nights on which some of them left', say: [
+    (d) => `They have been leaving the yard, one at a time and without a word. ${cap(d.who)} were gone before the night was. Still there: ${d.rest}.`,
+    (d) => `There is more room in the yard than there was. It had been taken up by ${d.who}. What is left of the company is ${d.rest}.`,
+    from(2, (d) => `Some more of them have slipped out of the yard in the night: ${d.who}. Nobody had told them to stay, and they had waited for that.`),
+  ] },
+  'night-worn': { bad: true, many: 'nights of saying the same', say: [
+    (d) => `“${d.row}.” It was said in the yard all night, in the same words, and long before morning it was only a noise that comes out of you.`,
+    (d) => `All night it was “${d.row}” in the yard, and then once more. Towards morning they had put something in their ears, and one of them has no ears.`,
+    from(2, (d) => `“${d.row}.” Whoever slept in the yard has dreamt of it, and in the dream nobody listened either.`),
+  ] },
+  'night-back': { many: 'nights on which every stone was sent back', say: [
+    () => 'All night the stones came through the slot, and all night they were pushed back. Towards morning whoever is behind the wall had stopped sighing, and was cutting deeper.',
+    () => 'The slot has not been shut all night. The same stones went in and out of it, and by morning both sides knew them by heart.',
+    from(2, () => 'Whatever came through the slot last night went back through it. There is a groove now, and they hardly need pushing.'),
+  ] },
+  'night-quiet': { many: 'quiet nights', say: [
+    (d) => `It was a quiet night in the yard. Stones came, were read and were done as they said. ${d.rest === '' ? 'There was nobody else there to hear them, and they did not seem to mind.' : `What there was of the light fell on ${d.rest}, and nobody asked where you were.`}`,
+    (d) => `Nothing happened in the yard that had not been written on a stone first. ${d.rest === '' ? 'It was said to nobody, and nobody did it.' : `Of those who were asked there were ${d.rest}, and they have no complaints.`}`,
+    from(2, (d) => `The yard has got through the night by itself, one stone after the other. ${d.rest === '' ? 'There was nobody there to be told.' : `They were read out to ${d.rest}, by nobody in particular.`}`),
+  ] },
+  'night-shelf': { bad: true, many: 'nights on which the shelf was too full', say: [
+    () => 'Stones came all night, and there was nobody to read them. When the shelf was full the oldest read themselves out, one after another, and the yard did as it was told.',
+    () => 'Nobody has read a stone all night. They fell from the shelf one by one, and each of them had its say on the way down, and was obeyed.',
+    from(2, () => 'The shelf has run over again in the night. It is a kind of reading as well, only without anybody.'),
+  ] },
+  blink: { many: 'times it was dark for a blink', say: [
+    () => 'It was dark for about as long as a blink. Somebody had the word for it ready.',
+    () => 'The light went, and was back before the dark had sat down.',
+    () => 'For a moment there was no wall and no yard. Then somebody said the word, and you were all still there.',
+    has('cat', () => 'It was dark, for one breath. In that time the cat has changed places, and it looks as though it had always sat there.'),
+    from(3, () => 'Dark, and light again. The one who has the word for it has not even looked up.'),
+    from(5, () => 'The light has only been to the door and back. Nobody asks any more what it wants there.'),
+    ...serial(
+      () => 'Somebody was in the middle of a yawn when the light went. When it came back they had finished, and were looking round for whoever had seen it.',
+      () => 'The light went out and came back, and somebody has asked whether it could be left out for a little longer the next time. It is about a yawn.',
+    ),
+  ] },
+  absent: { many: 'orders to somebody who was not there', say: [() => 'You say it, and wait. It was meant for somebody who is not here.', () => 'Nobody answers to that. Nobody is here who could.'] },
   told: { say: [() => 'Nothing moves. Somebody has been told not to, and is rather pleased about it.', () => 'It has had other instructions.'], many: 'orders that met another order' },
-  stray: { say: [() => 'One of the signs was left over. It leant on nothing, and nobody took any notice of it.'], many: 'signs that were left over' },
+  stray: { many: 'signs that were left over', say: [
+    () => 'One of the signs was left over. It leant on nothing, and nobody took any notice of it.',
+    () => 'There was a sign too many. It has stood about at the end of the sentence for a while, and has then gone home.',
+    () => 'It has all happened, but for one word. Nobody knew where to put that, and they have stepped round it.',
+    from(3, () => 'Another sign was left over. There is a small heap of them by now, and from the side it nearly says something.'),
+  ] },
   dark: { bad: true, many: 'times it was too dark to read', say: [
     () => 'It is dark. The signs are still there. You can feel them, and that is not the same as reading.',
     () => 'The light is gone, and with it everything that is written.',
+    () => 'The fire is out, and the wall has gone back to being only a wall.',
+    () => 'All that was written is still there, as far as anybody can tell. That is not far.',
+    from(2, () => 'You know by now where the wall is, in the dark. You know it by the forehead.'),
+    ...serial(
+      () => 'There is no light. Somebody in the yard coughs, so that nobody steps on them.',
+      () => 'There is no light again, and everybody in the yard has begun to cough. It is quite crowded.',
+    ),
   ] },
   'dark-heart': { say: [() => 'It is too dark to read. It is not too dark to say something you know by heart.'] },
-  light: { say: [() => 'It can be read again. It says what it said.', () => 'Light. The wall is where it was.'], many: 'times the light came back' },
-  drowned: { bad: true, many: 'fires put out by the water', say: [() => 'The water has reached the fire. It was not even in a hurry.', () => 'The water got to the fire. They had never been introduced.'] },
-  blown: { bad: true, many: 'fires blown out', say: [() => 'The wind has been through and has taken the fire off its feet.', () => 'The wind wanted to see what the fire would do. It went out.'] },
-  burnt: { bad: true, many: 'trees burnt down', say: [() => 'The fire has had the tree. It had been looking at it for some time.', () => 'There is no tree any more. The fire is very bright and says nothing.'] },
-  eaten: { bad: true, many: 'birds the cat had', say: [() => 'The cat has had the bird. Nobody had told it anything.', () => 'There is a feather. The cat looks at it with you.'] },
-  withered: { bad: true, many: 'trees that dried up', say: [() => 'The tree had nothing to drink. It has gone in at the edges, and then altogether.'] },
-  left: { bad: true, many: 'who got up and left', say: [(d) => `The ${d.who} had been asleep for so long that it has gone to do it somewhere else.`] },
-  tired: { say: [(d) => `The ${d.who} has dozed off. Nobody had said anything to it for a while.`], many: 'who dozed off' },
+  light: { many: 'times the light came back', say: [
+    () => 'It can be read again. It says what it said.',
+    () => 'Light. The wall is where it was.',
+    () => 'There is light again, and you are standing rather closer to the wall than you had thought.',
+    () => 'It is light. The signs look as though they had been up to something.',
+    from(2, () => 'The light is back. Everybody blinks, and each of them is holding on to somebody else than they had supposed.'),
+  ] },
+  drowned: { bad: true, many: 'fires put out by the water', say: [
+    () => 'The water has reached the fire. It was not even in a hurry.', () => 'The water got to the fire. They had never been introduced.',
+    from(2, () => 'The water has been to see the fire again. There was not much left to say, and it was said with a hiss.'),
+  ] },
+  blown: { bad: true, many: 'fires blown out', say: [
+    () => 'The wind has been through and has taken the fire off its feet.', () => 'The wind wanted to see what the fire would do. It went out.',
+    from(2, () => 'The wind has blown out the fire once more, and has gone round the yard to be congratulated.'),
+  ] },
+  burnt: { bad: true, many: 'trees burnt down', say: [
+    () => 'The fire has had the tree. It had been looking at it for some time.', () => 'There is no tree any more. The fire is very bright and says nothing.',
+    from(2, () => 'That was the tree. The fire says that it had only wanted to lean on something.'),
+  ] },
+  eaten: { bad: true, many: 'birds the cat had', say: [
+    () => 'The cat has had the bird. Nobody had told it anything.', () => 'There is a feather. The cat looks at it with you.',
+    from(2, () => 'There was a bird, and there was a cat, and nobody said the one word that would have kept them apart. The cat had noticed that as well.'),
+  ] },
+  withered: { bad: true, many: 'trees that dried up', say: [
+    () => 'The tree had nothing to drink. It has gone in at the edges, and then altogether.',
+    from(2, () => 'There was no water for the tree. It has got thinner from the outside in, until there was only the inside.'),
+    from(3, () => 'The tree has dried up, very quietly. It had said “water” once, in autumn, and it had been taken for the wind.'),
+  ] },
+  left: { bad: true, many: 'who got up and left', say: [
+    (d) => `The ${d.who} had been asleep for so long that it has gone to do it somewhere else.`,
+    is('who', 'cat', () => 'The cat has gone. The place where it slept is still warm, and nobody is to sit there.'),
+    is('who', 'cat', () => 'The cat has got up in its sleep and left, by way of the wall. It did not put a foot wrong.'),
+    is('who', 'bird', () => 'The bird has flown off in its sleep. For a while one could hear it snore, higher and higher.'),
+    is('who', 'bird', () => 'The bird has gone south without waking up. It is going to be surprised.'),
+    is('who', 'tree', () => 'The tree has walked off in its sleep. It dragged one foot, by the look of the ground.'),
+    is('who', 'tree', () => 'Where the tree was there is a view now. The tree had been asleep for a long time, and had always wanted to lie down.'),
+    is('who', 'water', () => 'Nobody had woken the water, and so it has gone on sleeping, downhill.'),
+    is('who', 'water', () => 'The water has seeped away in its sleep. It is somebody else’s by now, further down.'),
+    is('who', 'wind', () => 'There is no wind any more. It had been asleep for so long that nobody can say since when.'),
+    is('who', 'wind', () => 'The wind has blown over, and has not woken up for it.'),
+    when((d) => d.who === 'moon' && !!d.up, () => 'The moon has set in its sleep, a little to the left of where it usually does.'),
+    when((d) => d.who === 'moon' && !!d.up, () => 'The moon has gone down without having been told to. It had its eye shut, and has missed the step.'),
+  ] },
+  tired: { many: 'who dozed off', say: [
+    (d) => `The ${d.who} has dozed off. Nobody had said anything to it for a while.`,
+    is('who', 'cat', () => 'The cat has gone to sleep. It had nothing against being awake, either.'),
+    is('who', 'cat', () => 'Somebody ought to have said something to the cat. It has curled up round the place where that would have gone.'),
+    is('who', 'bird', () => 'The bird has fallen asleep in the middle of a note, and is keeping the rest of it for later.'),
+    is('who', 'bird', () => 'The bird had one eye on you. Now it has neither.'),
+    is('who', 'tree', () => 'The tree has fallen asleep standing up. It knows no other way.'),
+    is('who', 'tree', () => 'A leaf has come down, and then another. The tree has nodded.'),
+    is('who', 'water', () => 'There was nobody to talk to the water, and so it has talked itself to sleep.'),
+    is('who', 'water', () => 'The water has gone quite flat. That is it asleep.'),
+    is('who', 'wind', () => 'The wind has dropped. That is what one calls it when it sleeps.'),
+    is('who', 'wind', () => 'The wind has lain down on your slips of paper, to keep them warm.'),
+    is('who', 'door', () => 'The door has fallen shut. It had been keeping itself open with some difficulty.'),
+    is('who', 'door', () => 'Nobody has gone through the door for so long that it has nodded off. It creaks a little with each breath.'),
+    is('who', 'moon', () => 'The moon has nodded off. It does that about once a month.'),
+    is('who', 'moon', () => 'The moon had been waiting for somebody to say something, and has pulled a cloud over itself.'),
+  ] },
   worn: { bad: true, many: 'times nobody listened any more', say: [
     (d) => `“${d.row}.” Nobody even turns round. They have heard it so often that it has stopped being a word.`,
     (d) => `“${d.row}.” It has been said too often. They wait to see whether you know any others.`,
+    (d) => `“${d.row}.” It is like the sound of the chisel by now. One would only notice if it stopped.`,
+    (d) => `“${d.row},” says your habit, and looks round, and says it again a little more slowly, as one does abroad.`,
+    is('there', 'cat', (d) => `“${d.row}.” The cat had heard it the first time.`),
+    is('there', 'fire', (d) => `“${d.row}.” The fire nods. It nods at everything.`),
+    is('there', 'moon', (d) => `“${d.row}.” The moon has further to listen than the others, and is no more interested than they are.`),
+    is('there', 'bird', (d) => `“${d.row}.” The bird knows it by heart, and has put a tune to it, and still does not do it.`),
+    is('there', 'water', (d) => `“${d.row}.” It has run off the water like water.`),
+    is('there', 'wind', (d) => `“${d.row}.” The wind has carried it out, and has brought it back, as nobody out there wanted it.`),
+    is('there', 'tree', (d) => `“${d.row}.” The tree is going to think about it, once it is through with the first time.`),
+    is('there', 'door', (d) => `“${d.row}.” The door has closed, quite softly, somewhere in the middle of that.`),
+    ...serial(
+      (d) => `“${d.row}.” Somebody in the yard has said it along with your habit, half a word ahead.`,
+      (d) => `“${d.row}.” They have agreed to take turns, so that not all of them have to listen.`,
+      (d) => `“${d.row}.” Today it was the turn of one of them to listen, and that one was asleep.`,
+    ),
   ] },
-  shelf: { bad: true, many: 'stones that fell off the shelf', say: [() => 'The shelf was full. The oldest stone has fallen off it, and has said itself on the way down.', () => 'There was no room for one more stone. The one at the end made room, aloud.'] },
+  shelf: { bad: true, many: 'stones that fell off the shelf', say: [
+    () => 'The shelf was full. The oldest stone has fallen off it, and has said itself on the way down.', () => 'There was no room for one more stone. The one at the end made room, aloud.',
+    () => 'Four stones is what the shelf holds. There were five of them.',
+    has('row', (d) => `“${d.row},” something has said at the end of the shelf, and has then hit the ground.`),
+    from(3, () => 'Another one has come down off the shelf. The next in line has moved up to the edge, and is looking over.'),
+    ...serial(
+      () => 'A stone had been waiting on the shelf for its turn, and has taken it.',
+      () => 'What is pushed on to the shelf at the one end comes down at the other, and talks. Somebody has put a cushion there.',
+      () => 'The stone fell off the shelf and on to the cushion. What it had to say was hard to make out, and has been done all the same.',
+    ),
+  ] },
   'for-you': { say: [() => 'Whoever is behind the wall has heard you come back, and has cut this one for you. Nobody else is going to touch it, for a minute or so.'] },
-  waited: { say: [() => 'You let the stone lie until it was put on the shelf. It is not clear by whom.'], many: 'stones left lying' },
-  back: { say: [() => 'You push the stone back through the slot. There is a pause, of the kind that has a face.', () => 'It goes back. Behind the wall something is put down harder than it needs to be.'], many: 'stones sent back' },
+  waited: { many: 'stones left lying', say: [
+    () => 'You let the stone lie until it was put on the shelf. It is not clear by whom.',
+    () => 'The stone lay there for quite some time. In the end it was taken away, like a plate.',
+    () => 'Nobody has read the stone. It is on the shelf now, with its face to the wall, so as not to see who does not.',
+    from(4, () => 'That is one more for the shelf. The stone had looked up at you the whole time.'),
+  ] },
+  back: { many: 'stones sent back', say: [
+    () => 'You push the stone back through the slot. There is a pause, of the kind that has a face.', () => 'It goes back. Behind the wall something is put down harder than it needs to be.',
+    has('hard', () => 'It was cut so deep that it got stuck in the slot, on its way back. Somebody pulled from the other side, and one could feel how.'),
+    is('hand', 'old', () => 'That stone had been on its way for some hundred years, and it has been sent back. It will be a while before anybody is offended.'),
+    is('hand', 'small', () => 'That one was cut by somebody small, and it has gone back to them. There is no sound at all behind the wall.'),
+    has('put', () => 'The stone has gone back, and something has been thrown against the other side of the wall. It was probably that.'),
+    from(6, () => 'Through the slot, and back through the slot. The edges of them are getting quite round.'),
+    ...serial(
+      () => 'The stone has gone back. Behind the wall it is being read out once more, to see what there could be wrong with it.',
+      () => 'Behind the wall somebody says, about the stone that has come back, that one does not return a present. Somebody small says that it was a stone.',
+      () => 'The stone has gone back through the slot, and small hands have taken it in. They have been given a stool for that.',
+    ),
+  ] },
   harder: { say: [() => 'The next stones are cut deeper. Whoever is behind the wall is leaning on the chisel.'] },
-  misread: { bad: true, many: 'stones that were not said as they were meant', say: [() => 'Behind the wall somebody small says that this is not what they wrote.', () => 'A long breath, behind the wall. That was not what was meant.'] },
-  fell: { bad: true, many: 'signs that fell off an order', say: [(d) => `A sign has worn off one of the orders on the nail. It now says: ${d.now} It has been said so often that nobody notices the difference, except by what happens.`] },
-  law: { say: [() => 'It does not happen. It goes on not happening. You hang the words on a nail, and from now on they are so.'] },
-  order: { say: [() => 'That is not something that happens. It is something that is going to, each time. You hang it on a nail, and it starts to listen.'] },
-  off: { say: [() => 'There was no nail left, so the oldest order came down. Nobody is told.'], many: 'orders taken down' },
-  knot: { bad: true, many: 'orders that chased each other', say: [() => 'One order set off another, and that one the first. They kept it up until they had to sit down.'] },
+  misread: { bad: true, many: 'stones that were not said as they were meant', say: [
+    () => 'Behind the wall somebody small says that this is not what they wrote.', () => 'A long breath, behind the wall. That was not what was meant.',
+    is('hand', 'small', () => 'Somebody small had mixed up two of the signs, and it was said as it stood there. “There,” says somebody behind the wall, who had been waiting for that.'),
+    is('hand', 'old', () => 'It was an old stone, and has come out the wrong way round. Whoever cut it has been dead for so long that they have only turned over.'),
+    has('hard', () => 'It had been cut nearly right through the stone, so that nobody could get it wrong. It has been got wrong.'),
+    has('meant', (d) => `“${d.meant},” somebody says behind the wall, very clearly. That is what it was meant to say.`),
+    from(8, () => 'Behind the wall they have stopped counting how often it comes out as something else. They write it down now, and read it to each other in the evening.'),
+    ...serial(
+      () => 'It has come out as something else. Behind the wall somebody is explaining to somebody small how that can happen, and is taking a long time over it.',
+      () => 'Somebody small asks behind the wall whether it could not have been meant like that, then. It is quiet for a moment.',
+      () => 'It was wrong enough this time for somebody small to laugh, behind the wall. They were told not to, and then there were two of them.',
+      () => 'They have begun to guess, behind the wall, what you will make of it. Somebody small has won.',
+    ),
+  ] },
+  fell: { bad: true, many: 'signs that fell off an order', say: [
+    (d) => `A sign has worn off one of the orders on the nail. It now says: ${d.now} It has been said so often that nobody notices the difference, except by what happens.`,
+    from(2, (d) => `One of the orders has lost a sign. It has been done as it says there ever since, and it says there: ${d.now}`),
+  ] },
+  law: { many: 'things that are so since you have said it', say: [
+    () => 'It does not happen. It goes on not happening. You hang the words on a nail, and from now on they are so.',
+    (d) => (d.row ? `“${d.row}.” That is how it is now. One would not know that it had ever been a matter of opinion.` : 'That is how it is now. One would not know that it had ever been a matter of opinion.'),
+    () => 'There is a new law on its nail. They have looked at it from below, and have begun to keep it, from the left.',
+    from(4, () => 'It hangs on the nail, and is so. That is one more thing that nobody has to think about.'),
+  ] },
+  order: { many: 'orders hung on a nail', say: [
+    () => 'That is not something that happens. It is something that is going to, each time. You hang it on a nail, and it starts to listen.',
+    (d) => (d.row ? `“${d.row}.” It hangs there until it is needed, like an umbrella.` : 'It hangs there until it is needed, like an umbrella.'),
+    () => 'There is another order on the wall. It has not got anything to do yet, and is leaning forward a little.',
+    from(4, () => 'It is up on the nail, and somewhere it says “when” on it. So now they are all waiting for that.'),
+  ] },
+  off: { many: 'orders taken down', say: [
+    () => 'There was no nail left, so the oldest order came down. Nobody is told.',
+    has('row', (d) => `“${d.row}.” That has come down from its nail, to make room. It had been so for so long that they are going to need a moment.`),
+    has('row', (d) => `It used to say “${d.row}” here. There is something else on that nail now.`),
+    ...serial(
+      () => 'The oldest order has had to come off its nail. There is a pale place on the wall where it hung.',
+      () => 'Another order has come down. They lie on top of one another below the nails, and the lowest is still muttering.',
+    ),
+    from(5, () => 'There are more orders than nails. The one that had hung there longest had just begun to feel at home.'),
+  ] },
+  knot: { bad: true, many: 'orders that chased each other', say: [
+    () => 'One order set off another, and that one the first. They kept it up until they had to sit down.',
+    from(2, () => 'Two of the orders have been at it again, each because of the other. They are not speaking now, and that is a relief to everybody.'),
+  ] },
   'word-first': { say: [() => 'You write it on a slip of paper and hang the slip under the sign. It looks as if it had been waiting for one.'] },
 
   'new-grow': { say: [() => 'The next stone has two signs on it, and you know one of them.'] },

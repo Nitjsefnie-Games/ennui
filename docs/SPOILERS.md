@@ -476,7 +476,13 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   needed, until some habit is written anew.
 - **After an absence** somebody has written on the board themselves, whatever stops most people, and everybody has kept to it since. Somebody
   else has said a word in their sleep: one that is going to get past a law.
-- **Tricks** that come again are told in other words. When three things go wrong on a day, nobody turns to anything that no line speaks of.
+- **When three things go wrong** on a day, nobody turns to anything that no line speaks of.
+- **What is said** about it is not said again in the same words within an hour of anybody being there, nor in the morning after it was said in the evening.
+  - *A trick that is an old one goes on.* The judge of pies has a second entry, a spoon, and in the end the jury is full, and so is the judge. Whoever asks the thing itself puts it in such a way that it only has to say nothing. A child of seven who is let past as a child, and
+    the goat, have words of their own for it.
+  - *Whoever meant no harm* is stopped in three ways for each of the things that people want: “Rook has made a soup by ear.”
+  - *A petition is remembered,* with what came of it, for twelve of them. Whoever was told no has thought about it, and the same one comes back with “please” under it. Some of those that are refused become hats.
+  - *What is the same as before* has nothing to add: what was forgotten, put on the board by a habit or brought in writing for the third time of late, and what somebody does once more that no line speaks of, is only counted.
 - **Without light** nobody can read the board after dark, about once in six weeks when the candle is out.
 - **Crack:** a line in another hand, and it comes back when it is struck out. Then *Nobody wipes out a word*. The player is not on
   the list of who is somebody, and by the next morning is. To say what counts is not wiping out, until it is. A goat can hold the chalk,
@@ -562,6 +568,9 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   - Over twelve days with two visits a day, in two saves, a cat was at it a fifth of the time by the habits there were, and too important for nearly half. With two more habits it was at it half to two thirds of the time. The yard fared neither much better nor much worse for any of fifteen lines: what it changes is what happens there.
 - **A night** is told by what it was like: nobody knew the word for the fire, or they left one after another, or somebody said the same thing until it
   was a noise, or it was quiet.
+- **What is told** of the yard is not told again in the same words within an hour of anybody being there. What somebody says for the first time has a line of its own, once in a life, and what the yard does by itself, and what becomes of the stones, has one for each occasion.
+  - *Nobody listens any more* in as many ways as there are things in the yard: “The cat had heard it the first time.”
+  - *Behind the wall* there are two of them, and one is small. What is said wrong is explained to the small one, who then laughs, and in the end bets on it and wins. What is sent back is taken in by small hands, on a stool.
 - **The end** waits for whoever is there: a door in the wall, and nobody goes through it but the player.
 - **Pace** in simulated lives: a first at least every three minutes, the first order on a nail after minute 12, and the crack between minutes 40 and 75, or 100 for
   whoever lets every other thing go by. In

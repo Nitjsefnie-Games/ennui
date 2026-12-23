@@ -5,7 +5,7 @@ import {
 import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Card, type Over } from './over.ts';
 import { awake, comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
 import * as so from './occasion.ts';
-import { attend, hears, newVoice, type Voice } from '../tongue.ts';
+import { attend, hears, newVoice, noticed, type Voice } from '../tongue.ts';
 import { tales } from './tales.ts';
 import { ASKED, tell, told } from './tongue.ts';
 
@@ -1225,7 +1225,7 @@ export const bazaar: Pastime<Bazaar> = {
     }])),
   },
 
-  deeds: {
+  deeds: noticed({
     swap: {
       say: 'give {give} to {who}', chore: 'swapping one thing for another', tires: 5, answers: 'comes', about: ['has', 'want'],
       // As long as nobody knows what comes of a thing, giving it away is not what was done before.
@@ -1535,7 +1535,7 @@ export const bazaar: Pastime<Bazaar> = {
       },
     },
     ...napDeeds,
-  },
+  }),
 
   gives: {
     saving,
@@ -1566,11 +1566,3 @@ export const bazaar: Pastime<Bazaar> = {
 
   tales: told({ ...tales, ...napTales }),
 };
-// Whatever a hand has done has an answer.
-for (const deed of Object.values(bazaar.deeds)) {
-  const { act } = deed;
-  deed.act = (s, args, ctx) => {
-    if (ctx.habit === 0) s.hand = ctx.now;
-    return act(s, args, ctx);
-  };
-}
