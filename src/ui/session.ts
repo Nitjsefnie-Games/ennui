@@ -12,6 +12,8 @@ const STILL = 600;
 /** Nobody is made to wait for more than this to be worked out. */
 const LONGEST = 60 * 86_400;
 
+/** Of so many absences it is remembered how each place went: the night before is still among them after a few short breaks. */
+const WENT = 6;
 /** More often than anything is said. */
 export const KNOWN = 99;
 
@@ -210,11 +212,10 @@ export class Session {
     this.said = { ...this.said, [what]: KNOWN };
   }
 
-  /** Remembers how each place went in an absence, and gives back how it went in the one before, as far as somebody was told. */
-  went(to: Tick, said: Readonly<Record<string, string>>): Readonly<Record<string, string>> {
-    const before = this.#went.filter((x) => x.to < to);
-    this.#went = [...before, { to, said }].slice(-2);
-    return before.at(-1)?.said ?? {};
+  /** Remembers how each place went in an absence, and gives back how it went in the one that ended at `than`, as far as somebody was told. */
+  went(to: Tick, said: Readonly<Record<string, string>>, than?: Tick): Readonly<Record<string, string>> {
+    this.#went = [...this.#went.filter((x) => x.to < to), { to, said }].slice(-WENT);
+    return this.#went.find((x) => x.to === than)?.said ?? {};
   }
 
   /** The last absence, for as long as the life it began with is kept. */

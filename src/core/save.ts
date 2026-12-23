@@ -19,7 +19,7 @@ export interface Save {
   unbored?: true;
   /** How often the player has been told of something that is said only once or twice. */
   said?: Readonly<Record<string, number>>;
-  /** How each place was said to have gone, in the last two absences, by when they ended. */
+  /** How each place was said to have gone, in the last few absences, by when they ended. */
   went?: readonly Went[];
 }
 export interface Went {

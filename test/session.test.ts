@@ -98,13 +98,13 @@ test('that the name of a place answers is told to whoever comes back to one that
   expect(opened(session.text(), 60).said).toEqual({ names: 1 });
 });
 
-test('how the places went is remembered for as long as the next absence is held against it', () => {
+test('how the places went is held against the night before, whatever short breaks came between', () => {
   const session = opened(readFileSync(new URL('./saves/v3-last-called.json', import.meta.url), 'utf8'), 60);
   expect(session.went(100, { ember: 'Dark.' })).toEqual({});
   // The sheet is drawn again each time somebody comes back to it.
-  expect(session.went(100, { ember: 'Dark.' })).toEqual({});
-  expect(session.went(200, { ember: 'Light.' })).toEqual({ ember: 'Dark.' });
+  expect(session.went(100, { ember: 'Dark.' }, 50)).toEqual({});
+  session.went(200, { ember: 'Light.' }, 100);
   const later = opened(session.text(), 60);
-  expect(later.went(200, { ember: 'Light.' })).toEqual({ ember: 'Dark.' });
-  expect(later.went(300, { ember: 'Light.' })).toEqual({ ember: 'Light.' });
+  expect(later.went(300, { ember: 'Light.' }, 100)).toEqual({ ember: 'Dark.' });
+  expect(later.went(300, { ember: 'Light.' }, 200)).toEqual({ ember: 'Light.' });
 });

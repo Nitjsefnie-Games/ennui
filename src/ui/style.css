@@ -388,5 +388,7 @@ textarea { font: 12px/1.3 ui-monospace, monospace; }
 .sheet:has(.telling) { max-height: 97dvh; height: 97dvh; scroll-padding: 300px 0 80px; }
 .brief > summary { text-decoration: none; min-height: 40px; padding: 4px 0; }
 .brief[open] > summary { color: var(--light); }
+/* What was told the night before as well: one line, dotted as whatever tells more when it is pressed. */
+.heard > summary { min-height: 40px; padding: 4px 0; text-decoration-color: var(--dim); }
 .sheet .differently { display: block; background: none; border: none; padding: 0; margin: -0.6em 0 0 auto; min-height: 36px; color: var(--dim); font-size: 0.86rem; text-decoration: underline dotted; text-underline-offset: 4px; }
 .who-tells button { margin-top: 6px; }
