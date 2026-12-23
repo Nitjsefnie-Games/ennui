@@ -130,8 +130,8 @@ export function risks(s: Hamlet, light: number, bleak: number): string {
   const last = all.filter((p) => crafts(p.knows).some((c) => s.people.every((x) => x === p || !crafts(x.knows).includes(c))));
   const names = (who: readonly Person[]) => listed(who.map((p) => p.name));
   const o = outlook(s, 'grain', light, bleak);
-  // Where nobody goes without yet there is nothing to get through.
-  const ends = o.bare[0] === undefined || o.bare[0] > SOON ? [] : all.map((p) => ({ p, in: spent(s, p, o) }));
+  // What somebody is told holds until there is something over again, also when nobody goes without for some days yet. Whoever does not live to see that is not asked.
+  const ends = all.filter((p) => p.till - s.day > (o.bare[0] ?? Infinity)).map((p) => ({ p, in: spent(s, p, o) }));
   const weak = ends.filter((x) => x.in !== undefined);
   const first = weak.filter((x) => x.in === Math.min(...weak.map((y) => y.in!))).map((x) => x.p);
   // Nobody is promised that they would: whoever is born or comes along meanwhile eats as well.
