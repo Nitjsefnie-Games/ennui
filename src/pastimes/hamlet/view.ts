@@ -70,9 +70,9 @@ function write(el: Element, text: string) {
 }
 
 /** The amount as a habit counts it, and what it means to so many people. */
-function enough(amount: number, unit: string, days: number): string {
+function enough(amount: number, unit: string, days: number, brief = false): string {
   if (days < 1) return `no ${unit}`;
-  return `${Math.floor(amount / 10)} ${unit}, ${days < 4 ? 'a few days' : days < 12 ? 'enough' : 'plenty'}`;
+  return `${Math.floor(amount / 10)}${brief ? '' : ` ${unit}`}, ${days < 4 ? 'a few days' : days < 12 ? 'enough' : 'plenty'}`;
 }
 
 /** Whether what a place is for is forgotten. There is always something to read on the Hill. */
@@ -112,11 +112,12 @@ function lately(s: Hamlet, folded: boolean): string {
   return [...died.slice(0, 2).map((d) => `${d.who} died ${d.at === '' ? 'by the doors' : `at ${PLACE_SAY[d.at]}`}.`), to.length > 0 && `${to.join(', ')}, out of habit.`].filter(Boolean).join(' ');
 }
 
-function caption(s: Hamlet, at: Place): string {
+/** `brief` where two places share a row. */
+function caption(s: Hamlet, at: Place, brief = false): string {
   const n = Math.max(1, s.people.length);
   if (at === 'field') return enough(s.grain, 'sacks', s.grain / (n * 10));
-  if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7));
-  if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? (spared(s) ? 'gone to look' : 'gone to look, and nobody else can be spared') : BEYOND[s.way]!;
+  if (at === 'wood') return enough(s.fuel, 'armfuls', s.fuel / (n * 7), brief);
+  if (at === 'edge') return s.thing ? 'something on the post' : s.people.some((p) => p.at === at) ? (spared(s) ? 'gone to look' : 'nobody else can be spared') : BEYOND[s.way]!;
   if (at === 'hill' && s.lost.length > 0) return `remembers ${s.lost.length === 1 ? 'one thing' : `${s.lost.length} things`}`;
   if (lostAt(s, at)) return 'nobody knows how';
   return s.holy === at ? 'holy, some days' : '';
@@ -321,7 +322,7 @@ export const hamletView: View = {
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
         put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? GROUND : LANDMARK[at]);
         const note = at === '' ? '' : caption(s, at);
-        write(b.note, note);
+        write(b.note, at === '' ? '' : caption(s, at, rows.length > 6));
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && s.way < POST ? ' beyond' : ''}`;

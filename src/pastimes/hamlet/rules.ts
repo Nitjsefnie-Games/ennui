@@ -206,7 +206,7 @@ const WISH: Record<Trait, Place> = {
 };
 const GOAT_DAY = 44;
 /** The day of the story on which the last return comes even to a village that has not found the post. */
-const LATE = 150;
+const LATE = 130;
 /** Traits a child can have. */
 const BORN = TRAITS.filter((t) => t !== 'looks' && t !== 'goat');
 const FIRST_COMERS: readonly [number, Trait][] = [[2, 'thrifty'], [3, 'hungry'], [5, 'counts'], [6, 'afraid'], [8, 'gentle'], [10, 'sings']];
