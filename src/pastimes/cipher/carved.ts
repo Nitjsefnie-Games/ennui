@@ -46,7 +46,20 @@ const THEN: Readonly<Record<string, string>> = {
   'statute.count': 'cat become bird', 'statute.uncount': 'cat !become bird', 'statute.change': 'stone grow', 'statute.forbid': 'cat !come', 'statute.strike': 'stone go', 'statute.grant': 'door come', 'statute.refuse': 'door sleep', 'statute.dayoff': 'stone sleep', 'statute.name': 'stone come',
   'statute.unname': 'stone shrink', 'statute.upend': 'stone fall', 'statute.custom': 'cat come', 'statute.object': 'cat go', 'statute.morning': 'moon go',
   'cipher.say': 'me sing', 'cipher.aside': 'stone sleep', 'cipher.back': 'stone go', 'cipher.turn': 'stone fall', 'cipher.swap': 'bird become cat', 'cipher.take': 'stone rise', 'cipher.off': 'stone !sing', 'cipher.gloss': 'stone come', 'cipher.ask': 'stone grow',
-  'understudy.slip': 'cat come', 'understudy.leave': 'me sleep', 'understudy.keep': 'moon !go', 'mind.leave': 'me sleep', 'own.press': 'me fall',
+  'understudy.slip': 'cat come', 'understudy.leave': 'me sleep', 'understudy.keep': 'moon !go', 'children.let': 'bird go', 'children.back': 'bird come', 'children.home': 'bird sleep', 'mind.leave': 'me sleep', 'own.press': 'me fall',
+};
+/** Where a deed chooses among things, that choice is most of what it does, and has words of its own: where somebody is put, and what is given away. */
+const CHOSEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'hamlet.put': {
+    field: 'tree grow', wood: 'tree fall', chandlery: 'fire grow', watch: 'bird !sleep', hill: 'stone sing', school: 'bird sing', shrine: 'moon come', edge: 'bird go', '@wish': 'bird rise', '@bare': 'bird come', '@there': 'bird come', '@parent': 'bird come',
+  },
+  'bazaar.swap': {
+    hen: 'bird go', goose: 'bird rise', egg: 'bird shrink', cat: 'cat go', cow: 'cat shrink', goat: 'cat !come', fish: 'water shrink', jar: 'water go', milk: 'water fall', mud: 'water come', shell: 'water sing', candle: 'fire go', wool: 'fire grow', blanket: 'fire !sleep', coat: 'fire !go',
+    grain: 'tree go', bread: 'tree sleep', cake: 'tree rise', honey: 'tree sing', flowers: 'tree come', thread: 'tree shrink', needle: 'stone shrink', knife: 'stone fall', boot: 'stone go', letter: 'stone come', bell: 'stone sing', drum: 'door sing', lock: 'door sleep', secret: 'door !sing',
+    coin: 'moon shrink', mirror: 'moon go', ring: 'moon come', button: 'moon fall', cheese: 'moon sleep', smell: 'wind go', '@spare': 'stone rise', '@two': 'stone !grow',
+  },
+  'bazaar.cry': { want: 'cat sing' },
+  'ember.moth': { catch: 'bird !go' },
 };
 function toClause(said: string): Clause {
   const [w, d, o = ''] = said.split(' ') as [Thing, string, Thing?];
@@ -65,6 +78,8 @@ export function inFewWords({ when, dos }: Pick<Habit, 'when' | 'dos'>): Pick<Car
     if (isThing(w as Thing)) return { when: waits, then: clause(w as Thing, isDoing(d as Doing) ? (d as Doing) : '', takesTwo(d as Doing) && isThing(whom as Thing) ? (whom as Thing) : '', does.startsWith('!') ? { not: true } : {}) };
     return { when: waits, then: clause('me', 'sing') };
   }
+  const choice = CHOSEN[`${first.p}.${first.key}`];
+  for (const x of Object.values(choice ? first.args : {})) if (choice?.[x]) return { when: waits, then: toClause(choice[x]) };
   return { when: waits, then: toClause(THEN[`${first.p}.${first.key}`] ?? (first.p !== 'own' && first.p in WHO ? `${WHO[first.p]} come` : 'me sing')) };
 }
 
