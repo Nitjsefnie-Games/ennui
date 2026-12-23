@@ -70,7 +70,7 @@ export const keepIt = (session: Session, redraw?: () => void): HTMLElement | fal
 export function withNight(session: Session, redraw?: () => void, another: HTMLElement | false = false): HTMLElement | false {
   const key = keepKey(session, redraw);
   // Whoever has kept one knows what for.
-  return (another || key) && h('div', { class: 'row' }, another, key, key && !session.kept && h('span', { class: 'note' }, 'Whatever you change after the next absence is tried on it as well.'));
+  return (another || key) && h('div', { class: 'row' }, another, key, key && !session.kept && h('span', { class: 'note' }, 'What you change later is tried on it as well.'));
 }
 
 /** What it says when it has been beaten. */
