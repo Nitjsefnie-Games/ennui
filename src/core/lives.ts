@@ -7,7 +7,7 @@ export const MEMORIES = 3;
 /** The pastimes every life begins with, and how many follow them in a later one. */
 const OPENING = 2;
 const DEALT = 3;
-/** Pastimes that are dealt because something of theirs was kept. The seed has the last word. */
+/** Pastimes that are dealt because something of theirs was kept. The seed has the last word, unless something else goes along by itself. */
 const CHOSEN = 2;
 const TWISTS = 2;
 
@@ -59,20 +59,27 @@ export function keepable(life: Life, pastimes: ReadonlyMap<string, Pastime>): Ke
   ];
 }
 
+/** What goes along whatever is chosen. */
+export const goesAlong = (life: Life, pastimes: ReadonlyMap<string, Pastime>): Keepsake[] =>
+  life.deal.filter((id) => life.pastimes[id]).flatMap((id) => (pastimes.get(id)?.memories?.along?.(life.pastimes[id]!.s) ?? []).map((m): Keepsake => ({ ...m, p: id })));
+
 const bySeed = (seed: number, salt: number) => (a: { no: number }, b: { no: number }) => mix(seed, a.no, salt) - mix(seed, b.no, salt);
 
 /** The pastimes of the next life, those that every later life ends with after three that the seed deals. What was never played comes first, and never are they the same three as the last time, once there are more than three. */
-export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[]): string[] {
+export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[], along: readonly Keepsake[] = []): string[] {
   const pool = list.slice(OPENING).filter((p) => !p.last);
   const last = old.deal.filter((id) => pool.some((p) => p.id === id));
-  const chosen = pool.filter((p) => kept.some((k) => k.p === p.id)).sort(bySeed(seed, 1)).slice(0, CHOSEN);
+  const of = (all: readonly Keepsake[]) => pool.filter((p) => all.some((k) => k.p === p.id)).sort(bySeed(seed, 1));
+  // Nobody has chosen what goes along, so it takes the place of nothing that was.
+  const chosen = [...new Set([...of(kept).slice(0, CHOSEN), ...of(along)])].slice(0, DEALT);
   const isNew = (p: Pastime) => Number(!!old.pastimes[p.id] || (old.finished[p.id] ?? 0) > 0);
   const rest = pool.filter((p) => !chosen.includes(p)).sort((a, b) => isNew(a) - isNew(b) || bySeed(seed, 2)(a, b));
   const next = [...chosen, ...rest];
   const three = next.slice(0, DEALT);
-  if (next.length > DEALT && three.every((p) => last.slice(-DEALT).includes(p.id))) three[DEALT - 1] = next[DEALT]!;
+  // Unless something waits for each of them.
+  if (next.length > DEALT && chosen.length < DEALT && three.every((p) => last.slice(-DEALT).includes(p.id))) three[DEALT - 1] = next[DEALT]!;
   // Where a person, a law or a thing is waited for comes first, or it would be long before it is felt.
-  const waits = (p: Pastime) => Number(!kept.some((k) => k.p === p.id && k.kind !== 'habit' && k.kind !== 'word'));
+  const waits = (p: Pastime) => Number(![...kept, ...along].some((k) => k.p === p.id && k.kind !== 'habit' && k.kind !== 'word'));
   three.sort((a, b) => waits(a) - waits(b) || bySeed(seed, 3)(a, b));
   if (three.length > 1 && three.map((p) => p.id).join() === last.join()) three.splice(-2, 2, three.at(-1)!, three.at(-2)!);
   return [...list.slice(0, OPENING), ...three, ...list.slice(OPENING).filter((p) => p.last)].map((p) => p.id);

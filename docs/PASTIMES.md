@@ -144,7 +144,8 @@ smallest complete example.
   seed deals, also of one that began before there was such a pastime. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
   at once. `ctx.again` counts the lives that have finished this pastime before: whoever has does not want its first hour
-  again. `ctx.before` holds the habits of the life before.
+  again. `ctx.before` holds the habits of the life before, and `ctx.habits` those of this one, to be read and never changed. `along` in `memories` names what goes into the next life by itself: it takes none of the
+  places there are for what is kept, has everything in its `data` that it needs there, and brings its pastime into the deal.
 - **A change to released state raises `v` and adds a migration,** with a save from before it in `test/saves/`.
 
 ## What belongs to no pastime

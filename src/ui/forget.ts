@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import { MIND, OWN, placeOf } from '../core/habits.ts';
-import { MEMORIES } from '../core/lives.ts';
+import { goesAlong, MEMORIES } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Habit, Keepsake } from '../core/types.ts';
 import { buttonsOf, ownOf } from '../twists/own.ts';
@@ -34,6 +34,7 @@ export function sayKept(game: Game, x: Habit, worth: Worth): string {
 export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) => void, close: () => void): HTMLElement {
   const { life } = session;
   const all = game.keepable(life);
+  const along = goesAlong(life, game.pastimes);
   const chosen: Keepsake[] = [];
   const box = h('div', { class: 'forget' });
   const list = h('div', { class: 'keepsakes' });
@@ -71,7 +72,8 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     }));
     // Whoever has just let go of one stays where they were.
     if (at >= 0) (places.children[at] as HTMLElement).matches('button') ? (places.children[at] as HTMLElement).focus() : go.focus();
-    const from = [...new Set(chosen.map((k) => k.p))].filter((p) => life.deal.indexOf(p) > 1).slice(0, 2).map((p) => game.pastimes.get(p)!.name);
+    const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].filter((p) => life.deal.indexOf(p) > 1);
+    const from = [...new Set([...of(chosen).slice(0, 2), ...of(along)])].map((p) => game.pastimes.get(p)!.name);
     status.textContent = from.length > 0 ? `So you will come to the ${from.join(' and the ')} again.` : '';
     go.classList.toggle('main', chosen.length > 0);
     go.textContent = chosen.length === 0 ? 'Keep nothing' : chosen.length === 1 ? 'Keep only this' : `Keep these ${chosen.length === 2 ? 'two' : 'three'}`;
@@ -113,6 +115,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
       }, `${x.name} ${x.all.length}`))),
       h('p', {}, 'You keep three things. Everything else goes: what you wrote, everybody, and every place as it stands. Until you have done something in the next life, you can take it back.'),
       ...(buttonsOf(ownOf(life)).length > 0 ? [h('p', {}, 'The buttons that are your own stay yours, with what is written on them.')] : []),
+      ...along.map((k) => h('p', {}, k.more ?? `${k.say} goes along by itself.`)),
       h('p', { class: 'note' }, ABOUT[kind ?? ''] ?? ''),
       ...order.flatMap((p) => [
         h('h3', {}, game.pastimes.get(p)!.name),

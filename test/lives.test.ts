@@ -177,6 +177,38 @@ test('a habit that was left behind turns up again with one card changed, and is 
   expect(cardsHeld(inside)).toBeLessThanOrEqual(mind(inside));
 });
 
+test('what goes along by itself takes none of the places there are, arrives in the next life, and brings its pastime with it', () => {
+  const taken: unknown[] = [];
+  const tide = pastimes.find((p) => p.id === 'tide')!;
+  const memories = { ...tide.memories!, along: () => [{ kind: 'thing' as const, key: 'map', say: 'A map', data: { of: 'the shore' } }], take: (_: unknown, { data }: { data?: unknown }) => { taken.push(data); } };
+  const other = createGame(pastimes.map((p) => (p === tide ? { ...tide, memories } : p)), twists);
+  const all = other.keepable(old);
+  expect(all.map((k) => k.key)).not.toContain('map');
+  // As much is kept as can be, one of it of another pastime.
+  const keep = all.filter((k) => k.p === 'ember').slice(0, MEMORIES - 1).concat(all.find((k) => k.p === 'bazaar' && k.kind === 'habit')!);
+  for (let seed = 1; seed <= 20; seed++) {
+    const next = end({ ...old, seed }, keep, other);
+    expect(next.no, `${seed}`).toBe(2);
+    expect(next.deal, `${seed}`).toContain('bazaar');
+    expect(next.deal[2], `${seed}`).toBe('tide');
+    expect(end({ ...old, seed }, [], other).deal, `${seed}`).toContain('tide');
+  }
+  // It is taken in when the pastime opens, and until then it lies about.
+  let life = pass(end(old, [], other), 10, true, other);
+  expect(taken).toEqual([]);
+  for (let i = 0; i < 2; i++) {
+    const past = { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: life.deal.findLast((id) => life.pastimes[id])! } };
+    life = pass(other.step({ ...life, pastimes: { ...life.pastimes, past } }, { do: 'deed', p: 'past', key: 'go' }), 5, true, other);
+  }
+  expect(life.pastimes).toHaveProperty('tide');
+  expect(taken).toEqual([{ of: 'the shore' }]);
+});
+
+test('a pastime can read the habits there are now', () => {
+  const life = pass(end(old, [habit(old, 'Strike a match')]), 10);
+  expect(game.look(life, 'ember').habits).toEqual(life.habits);
+});
+
 test('those who knew a pastime come when it opens again, and one of them stays as it was', () => {
   // One that the life before never had has nobody to come, and one of which something was kept is dealt first.
   let life = end(old, [game.keepable(old).find((k) => k.p === 'tide' && k.kind === 'thing')!]);

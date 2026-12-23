@@ -1,7 +1,7 @@
 import { createBeside, withoutPast } from './beside.ts';
 import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
-import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
+import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
@@ -150,6 +150,7 @@ class Moment {
   get now() { return this.life.now; }
   get here() { return this.life.here; }
   get written() { return this.life.habits.reduce((at, h) => Math.max(at, h.made), -1); }
+  get habits() { return this.life.habits; }
   get folded() { return this.place!.folded; }
   get looked() { return this.life.at === this.id; }
   get subject() { return this.doing.subject; }
@@ -847,9 +848,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   }
 
   /** The life after this one, which keeps so much of it. */
-  function follow(old: Life, kept: Keepsake[]): Life {
+  function follow(old: Life, chosen: Keepsake[]): Life {
     const seed = mix(old.seed, old.no, old.now);
-    const life = blank(seed, dealAfter(list, seed, old, kept));
+    const along = goesAlong(old, pastimes);
+    const kept = [...chosen, ...along];
+    const life = blank(seed, dealAfter(list, seed, old, chosen, along));
     life.no = old.no + 1;
     life.twists = twistsAfter(twists, seed, old, kept);
     life.known = { ...old.known, ...Object.fromEntries(Object.keys(old.firsts).map((k) => [k, true as const])) };
