@@ -265,7 +265,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     redraw();
   };
   /** Where habits nudge each other, a whole place can be told to stop it for a while. */
-  const calm = (p: string) => !!life.pastimes.nudge && game.offers(life).some((o) => o.p === 'nudge' && o.key === 'calm' && o.args.where === `@${p}`)
+  const calm = (p: string) => !!life.pastimes.nudge && game.offers(life, (x, key) => x === 'nudge' && key === 'calm').some((o) => o.args.where === `@${p}`)
     && h('div', { class: 'row' }, h('button', { onclick: act('nudge', 'calm', { where: `@${p}` }) }, 'Have them keep their elbows in'));
   const visitors = callers(life).map((c, i) => h('article', { class: 'caller' },
     h('p', {}, `“${titleOf(game.pastimes, c.draft, life)}” is at the door.${c.done > 0 ? ` You had it do this ${c.done} times, in the life before.` : ''}`),

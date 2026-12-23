@@ -63,6 +63,13 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     });
   });
 
+  test('whoever asks about some deeds is told of them what is said when all are asked about', () => {
+    fidget(5, 60, (life) => {
+      const all = game.offers(life);
+      for (const key of Object.keys(spec.deeds)) expect(game.offers(life, (p, k) => p === spec.id && k === key)).toEqual(all.filter((o) => o.p === spec.id && o.key === key));
+    });
+  });
+
   test('watching and being away come to the same', () => {
     const { life } = fidget(2, 120);
     const to = life.now + 2500;
