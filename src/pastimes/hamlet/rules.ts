@@ -2336,10 +2336,13 @@ export const soilSay = (soil: number): string => (soil >= 900 ? 'black' : soil >
 const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800];
 
 const GIFTS: readonly Option[] = [{ value: 'grain', say: 'grain' }, { value: 'wood', say: 'wood' }, { value: 'goat', say: 'the goat' }];
+/** What every deed of one of these kinds needs. */
+const chooses = (s: Hamlet): boolean => s.choice !== '';
+const posted = (s: Hamlet): boolean => s.thing;
 /** Something of theirs for the thing on the post. What comes of it depends on what it was, and nobody wants the same twice. */
 const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (s: Hamlet) => string, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
   say: `leave ${what}`, answers: 'post', about: ['gave'],
-  can: (s) => s.thing && can(s),
+  needs: posted, can: (s) => s.thing && can(s),
   because: (s) => (s.thing ? short(s) : 'there was nothing on the post'),
   touches: (s) => [{ what: 'edge', say: `left ${what.replace(/ (on|at) the post$/, '')} there` },
     ...(gift === 'goat' ? [] : [{ what: gift === 'grain' ? 'field' : 'wood', say: `took ${what}`.replace(/ on the post$/, ' to leave them on the post'), less: String(s.day) }])],
@@ -2869,7 +2872,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     // A choice that comes once in a life has nothing for a habit to repeat.
     ...Object.fromEntries(Object.entries(CHOICES).flatMap(([odd, ways]) => ways.map((way): [string, DeedSpec<Hamlet>] => [way.key, {
-      say: way.say, handOnly: true, light: true,
+      say: way.say, handOnly: true, light: true, needs: chooses,
       can: (s) => s.choice === odd,
       act(s, _, ctx) {
         s.hand = ctx.now;

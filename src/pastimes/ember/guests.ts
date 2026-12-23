@@ -1,4 +1,5 @@
 import type { Ctx, DeedSpec, Option, SignalSpec, TaleData, TaleSpec } from '../../core/types.ts';
+import { unusual } from './end.ts';
 import { disturbed, flame, longest, startle, WAYS as BURNING } from './kinds.ts';
 import type { Ember } from './rules.ts';
 import { byThis, notes, tell } from './tongue.ts';
@@ -262,7 +263,7 @@ export const guestDeeds = (out: (s: Ember, ctx: Ctx, how: string) => void): Read
   return [who, {
     say, chore: chore!, about: about!, answers: who,
     // They come now and then, and not every few seconds.
-    tires: 2,
+    tires: 2, needs: unusual,
     slots: [{ name: 'how', options: (s, forHabit) => (forHabit || s.guests.who === who ? options : NONE) }],
     called: ({ how }) => { const way = ways.find((x) => x.value === how); return way ? name(way) : ''; },
     can: (s, { how }) => s.lit && s.guests.who === who && ways.some((x) => x.value === how),

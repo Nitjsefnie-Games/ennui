@@ -61,8 +61,8 @@ const called = (h: Readonly<Habit>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, 
 /** What the one with this number is called, or this one when it has gone. */
 const nameOf = (id: number, h: Readonly<Habit>, ctx: Ctx) => called(ctx.mind!.life.habits.find((x) => x.id === id) ?? h, ctx);
 const didAlready = (s: Nudge, life: Life, when: WhenCard, about: string) => life.habits.some((h) => waitsLike(h, { when }) && s.fell.includes(meOf(h.id, about)));
-/** Whether a habit stands in the row of a place: it is awake, and at home. */
-const stands = (life: Life, x: Readonly<Habit>, p: string) => x.on && placeOf(x) === p && !!life.pastimes[p] && (x.when.p === p || !!life.pastimes[x.when.p]);
+/** Whether a habit stands in the row of a place that is open: it is awake, and at home. */
+const stands = (life: Life, x: Readonly<Habit>, p: string) => x.on && placeOf(x) === p && (x.when.p === p || !!life.pastimes[x.when.p]);
 /** Whether a card of it says that it nudges nobody. */
 export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
   for (const c of dos) if (c.key === 'stay' && c.p === 'nudge') return true;
@@ -73,6 +73,7 @@ export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
   if (keeps(h) || leaves(h)) return undefined;
   const p = placeOf(h);
   // It is asked a hundred thousand times in a month.
+  if (!life.pastimes[p]) return undefined;
   let after = false;
   for (const x of life.habits) {
     if (after && stands(life, x, p)) return x;
@@ -264,10 +265,11 @@ const placesIn = (life: Life, pastimes: ReadonlyMap<string, Pastime>): Option[] 
 
 /** Whoever does nothing about it stops whatever is going on there. */
 function push(s: Nudge, h: Habit, about: string, ctx: Ctx): boolean {
-  s.often[h.id] = (s.often[h.id] ?? 0) + 1;
+  const often = s.often[h.id];
+  s.often[h.id] = (often ?? 0) + 1;
   const was = s.pushed;
   s.pushed = true;
-  ctx.first('sense', 'by');
+  if (often === undefined) ctx.first('sense', 'by');
   const did = ctx.mind!.ask(h.id, about);
   s.pushed = was;
   if (did) return true;
@@ -294,7 +296,7 @@ function isAwaited({ habits }: Life): boolean {
 
 function whomOf(s: Nudge, whom: string, ctx: Ctx): Habit | undefined {
   const { life } = ctx.mind!;
-  if (whom !== '@after') return whom.startsWith('h') ? life.habits.find((h) => h.on && `h${h.id}` === whom) : life.habits.find((h) => stands(life, h, whom.slice(1)));
+  if (whom !== '@after') return whom.startsWith('h') ? life.habits.find((h) => h.on && `h${h.id}` === whom) : life.pastimes[whom.slice(1)] && life.habits.find((h) => stands(life, h, whom.slice(1)));
   const wall = s.at === ctx.now && ctx.subject in s.walls && life.habits.find((h) => `h${h.id}` === ctx.subject);
   return wall ? nextTo(life, wall) : undefined;
 }

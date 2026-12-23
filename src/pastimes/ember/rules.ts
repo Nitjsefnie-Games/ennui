@@ -1,6 +1,6 @@
 import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
 import { attend, hears } from '../tongue.ts';
-import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
+import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, unusual, watching } from './end.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 import { everyday, occasion } from './tales.ts';
@@ -440,7 +440,7 @@ export const ember: Pastime<Ember> = {
       },
     },
     kindle: {
-      say: 'light one at the other', answers: 'half', about: ['wick', 'flame'],
+      say: 'light one at the other', answers: 'half', about: ['wick', 'flame'], needs: unusual,
       can: (s, _, ctx) => s.lit && !!s.two && !s.two.lit && s.wick >= REACH && handsFree(s, ctx),
       because: (s) => (!s.two ? 'it had only one wick' : !s.lit ? 'neither of them was burning' : s.two.lit ? 'both of them were burning' : 'the one that burnt was too short to reach over'),
       act: (s, _, ctx) => {
@@ -458,7 +458,7 @@ export const ember: Pastime<Ember> = {
       },
     },
     back: {
-      say: 'look back at the candle', handOnly: true, light: true,
+      say: 'look back at the candle', handOnly: true, light: true, needs: unusual,
       can: (s) => s.looking,
       act: (s) => {
         s.looking = false;
