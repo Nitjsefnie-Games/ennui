@@ -2,6 +2,7 @@ import { fray, type Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
 import type { Ctx, Habit } from '../core/types.ts';
 import { points } from './again.ts';
+import { MANY } from './kept.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import type { Did } from './why.ts';
@@ -83,6 +84,25 @@ export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, '
     const did = lately && lately.at >= back ? lately : then?.get(x.id);
     return did || would(x) ? [{ x, did }] : [];
   });
+}
+/** A habit that has a hand in a thing. */
+export type Hand = ReturnType<typeof handsIn>[number];
+/** Whoever did something to it last. */
+export const latestOf = (all: readonly Hand[]): Hand | undefined => all.reduce<Hand | undefined>((a, b) => (b.did && b.did.at >= (a?.did?.at ?? 0) ? b : a), undefined);
+/** So many of them are seen at once. */
+const HANDS = 4;
+/**
+ * Of many, those with the most to answer for, in the order in which they are asked: whoever did something to it last, whoever has the last word of those who
+ * wait for the same, and then by turns whoever did the most to it and without whom the last absence would have been the most different.
+ */
+export function theHands(all: readonly Hand[], book: Book | undefined): readonly Hand[] {
+  if (all.length < MANY) return all;
+  const by = (of: (y: Hand) => number) => all.filter((y) => of(y) > 0).sort((a, b) => of(b) - of(a));
+  const [busy, missed] = [by((y) => y.did?.n ?? 0), by((y) => Math.abs(book?.worth.get(y.x.id)?.by ?? 0))];
+  const latest = latestOf(all);
+  const few = new Set([latest, latest && all.findLast((y) => y.x.on && waitsLike(y.x, latest.x)), ...busy.flatMap((y, i) => [y, missed[i]]), ...missed, ...all].filter((y) => y !== undefined));
+  const chosen = [...few].slice(0, HANDS);
+  return all.filter((y) => chosen.includes(y));
 }
 /** How long ago it was, or how long before somebody was back. */
 export function sayWhenDid(session: Session, { at }: Did): string {

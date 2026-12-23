@@ -9,7 +9,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, sayAnew, sayHand, sayOthers, theFew } from '../src/ui/many.ts';
+import { byOccasion, handsIn, latestOf, sayAnew, sayHand, sayOthers, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import { bookOf, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -245,5 +245,13 @@ test('from a thing one gets to the habits that had a hand in it, in the order in
     if (did) expect(sayHand(session, { made: session.life.now }, did)).toMatch(/^As it was written then, it (put|took) /);
   }
   expect(field.some(({ did }) => did)).toBe(true);
+  // Of many the few with the most to answer for are seen at once, and whoever did something last is always one of them.
+  const few = theHands(field, bookOf(session));
+  expect(field.length).toBeGreaterThanOrEqual(MANY);
+  expect(few).toHaveLength(4);
+  expect(few).toContain(latestOf(field));
+  expect(few).toContain(field.reduce((a, b) => ((b.did?.n ?? 0) > (a.did?.n ?? 0) ? b : a)));
+  expect(few).toEqual(field.filter((y) => few.includes(y)));
+  expect(theHands(field.slice(0, MANY - 1), undefined)).toHaveLength(MANY - 1);
   expect(handsIn(game, session, { p: 'hamlet', what: 'nowhere' })).toEqual([]);
 });
