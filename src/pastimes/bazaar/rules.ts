@@ -3,6 +3,7 @@ import {
   CARRIED, errand, GOODS, KINDS, NAMES, ORDERS, QUALITIES, QUALITY_SAY, ROAD_SAY, sayWant, STORY, type Kind, type Quality, type Road, type Want,
 } from './goods.ts';
 import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Card, type Over } from './over.ts';
+import { comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
 import { tales } from './tales.ts';
 
 /** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded and not looked at. */
@@ -184,6 +185,8 @@ export interface Bazaar {
   season: string;
   /** The table across the road, in a later life. */
   over: Over | null;
+  /** Whoever cannot sleep, or sleeps under the table. */
+  nap: Nap | null;
 }
 
 const watched = (ctx: Ctx) => ctx.now - ctx.here < LOOKING;
@@ -298,7 +301,7 @@ function ready(s: Bazaar, ctx: Ctx) {
 
 function named(s: Bazaar, ctx: Ctx, road: Road, salt: number): string {
   const folk = road === 'village' ? ctx.world('people', [] as readonly { name: string; trait: string }[]) : [];
-  const taken = (x: string) => s.late.includes(x) || s.went.includes(x) || s.guests.some((g) => g.name === x) || s.sitters.some((g) => g.name === x) || s.due.some((g) => g.name === x);
+  const taken = (x: string) => s.late.includes(x) || s.went.includes(x) || s.guests.some((g) => g.name === x) || s.sitters.some((g) => g.name === x) || s.due.some((g) => g.name === x) || s.nap?.name === x || s.nap?.soon?.name === x;
   // A village can be too small to have a name for everybody who comes: then they are from somewhere past it.
   const pool = [folk.length > 3 ? folk.map((p) => p.name) : [], NAMES[road], Object.values(NAMES).flat()]
     .map((all) => all.filter((x) => !taken(x))).find((all) => all.length > 0) ?? NAMES[road];
@@ -313,7 +316,7 @@ function bury(s: Bazaar, ctx: Ctx) {
   if (deaths === s.buried) return;
   s.buried = deaths;
   const alive = new Set(ctx.world('people', [] as readonly { name: string }[]).map((p) => p.name));
-  for (const x of [...s.guests, ...s.sitters, ...s.due])
+  for (const x of [...s.guests, ...s.sitters, ...s.due, ...(s.nap?.soon ? [s.nap.soon] : [])])
     if (x.road === 'village' && !alive.has(x.name) && !x.name.endsWith(HEIR) && !outsider(x.name)) {
       keepLast(s.late, x.name);
       x.name = eldest(x.name);
@@ -552,10 +555,13 @@ function arrivals(s: Bazaar, ctx: Ctx): number {
   // The last place is left for whoever is on the way back.
   if (at < 0 && !dead && s.guests.length === STANDING - 1 && s.due.some((d) => d.at < s.n + 4 && told(d))) return 0;
   // Habits can see to everybody by then, in the moment they come, and whoever goes back there has come to do something.
+  /** Whoever has been talked about in somebody's sleep comes before those who wait at the bend. */
+  const said = dead && s.nap?.soon && !easy(s, s.nap.soon) ? undefined : s.nap?.soon;
   const wish = ctx.folded && ctx.looked && s.n - (s.sought ?? -SOUGHT) >= SOUGHT ? wished(s, ctx) : undefined;
   // It is a stranger who asks. Whoever comes back has something else on their mind, and waits at the bend.
-  if (wish) at = -1;
-  const g = at < 0 ? stranger(s, ctx) : comesBack(s, ctx, s.due.splice(at, 1)[0]!);
+  if (wish || said) at = -1;
+  const g = said && !wish ? { ...said, till: s.n + PATIENCE } : at < 0 ? stranger(s, ctx) : comesBack(s, ctx, s.due.splice(at, 1)[0]!);
+  if (said && !wish) s.nap!.soon = null;
   s.guests.push(g);
   if (wish && !['goat', 'mud', 'smell'].includes(g.has)) {
     Object.assign(g, { yours: wish, want: 'any', more: '', till: s.n + PATIENCE });
@@ -574,6 +580,42 @@ function arrivals(s: Bazaar, ctx: Ctx): number {
   if (at >= 0) ctx.signal('back', `g${g.id}`);
   return g.id;
 }
+
+/** Whoever sleeps under the table says who comes next, or what the next to sit down will come for. By then it is settled. `fresh`: nobody new has been thought of in this moment, whose chances are the same. */
+function talks(s: Bazaar, ctx: Ctx, fresh: boolean) {
+  const { nap } = s;
+  if (!nap || nap.over === '') return;
+  if (nap.over === 'stopped') {
+    if (nap.soon) {
+      // The table has changed since. They want something else, and that is said before they are there.
+      if (!easy(s, nap.soon) && s.guests.length > 0 && !s.guests.some((g) => !g.yours && easy(s, g))) nap.soon = { ...nap.soon, want: modest(s, ctx, nap.soon.has) };
+      return;
+    }
+    if (!fresh) return;
+    nap.soon = stranger(s, ctx);
+  } else {
+    const bench = onTheWay(s, ctx);
+    if (bench === nap.bench) return;
+    nap.bench = bench;
+    if (bench === '') return;
+  }
+  ctx.signal('mumbles');
+}
+/** Who sits down next, by the name of what they come for. */
+function onTheWay(s: Bazaar, ctx: Ctx): string {
+  if (s.waits.startsWith('sits-')) return s.waits.slice(5);
+  const near = (e: (typeof AHEAD)[number]) => s.waits === e.key || (!done(s, e.key) && (EARLY.includes(e.key) || s.seen >= (e.minute - 3) * MINUTE) && e.when?.({ ...s, sitters: [] }) !== false);
+  const story = ctx.folded ? undefined : AHEAD.find((e) => (e.key === 'pair' || e.key.endsWith('-sits')) && near(e));
+  if (story) return story.key.replace(/-sits$/, '');
+  const all = [...newOrders(s, ctx), ...oldOrders(s, ctx)];
+  const { bench } = s.nap!;
+  if (all.includes(bench)) return bench;
+  const some = newOrders(s, ctx).length > 0 ? newOrders(s, ctx) : all.filter((k) => k !== s.order);
+  return some[ctx.roll(49, Math.max(1, some.length))] ?? '';
+}
+/** Those who have never been here, and would come now, and those who come again. */
+const newOrders = (s: Bazaar, ctx: Ctx): string[] => (ctx.folded || !done(s, 'orders') ? [] : Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3));
+const oldOrders = (s: Bazaar, ctx: Ctx): string[] => Object.keys(ORDERS).filter((k) => done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0));
 
 /** Asks the habits again about everybody who could now be served, whenever something else lies on the table. */
 function ask(s: Bazaar, ctx: Ctx, come: number) {
@@ -728,10 +770,12 @@ function sitters(s: Bazaar, ctx: Ctx) {
   }
   // Those who have been before come back by themselves.
   if (s.sitters.length > 1 || s.sitters.some((x) => x.till > 0 && !(x.seen && !watched(ctx))) || s.n - s.sat < 2 * MINUTE || crowded(s)) return;
-  const again = Object.keys(ORDERS).filter((k) => done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0));
-  if (again.length === 0) return;
+  const again = oldOrders(s, ctx);
+  const bench = s.nap?.bench ?? '';
+  // Somebody else has been spoken of, and waits only for whoever is there to look up.
+  if (again.length === 0 || (bench !== '' && !again.includes(bench) && watched(ctx) && !ctx.folded)) return;
   const other = again.filter((k) => k !== s.order);
-  s.order = again.includes(s.season) && ctx.roll(45, 10) < 7 ? s.season : (other.length > 0 ? other : again)[ctx.roll(19, Math.max(1, other.length))]!;
+  s.order = again.includes(bench) ? bench : again.includes(s.season) && ctx.roll(45, 10) < 7 ? s.season : (other.length > 0 ? other : again)[ctx.roll(19, Math.max(1, other.length))]!;
   sits(s, ctx, s.order);
 }
 
@@ -894,8 +938,8 @@ function ahead(s: Bazaar, ctx: Ctx) {
     if (early) return wait(s, ctx, early.key);
   } else if (!done(s, 'orders')) return;
   if (s.sitters.length > 1 || !since(s, 'fresh', 2) || crowded(s)) return;
-  const fresh = Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3);
-  if (fresh.length > 0) wait(s, ctx, `sits-${fresh[ctx.roll(28, fresh.length)]}`);
+  const [fresh, bench] = [newOrders(s, ctx), s.nap?.bench ?? ''];
+  if (fresh.length > 0) wait(s, ctx, `sits-${fresh.includes(bench) ? bench : fresh[ctx.roll(28, fresh.length)]}`);
 }
 function wait(s: Bazaar, ctx: Ctx, what: string) {
   s.waits = what;
@@ -917,6 +961,7 @@ const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: nu
   '@fit': { say: 'whatever they will take', from: 'town', ok: () => true },
   '@spare': { say: 'something nobody sitting needs', from: 'home-sits', ok: (s, i) => !kept(s, i) },
   '@two': { say: 'something you have two of', from: 'rumour', ok: (s, i) => count(s, s.table[i]!.kind) > 1 },
+  '@keep': { say: 'something whoever comes next will not need', from: 'asleep', ok: (s, i) => covered(s, foreseen(s), i) === covered(s, foreseen(s)) },
   '@old': { say: 'whatever has lain there longest', from: 'sea', ok: (s, i) => !s.table.some((t) => t && t.since < s.table[i]!.since) },
 };
 /** What a habit can pin up without naming it. */
@@ -965,7 +1010,7 @@ function mismatch(s: Bazaar, { give = '', who = '' }: Args, ctx: Ctx): string {
   const there = s.guests.filter((g) => reaches(who, g, ctx));
   if (there.length === 0) return notThere(s, who, ctx);
   const things = s.table.flatMap((t, i) => (t && (GIVES[give] ? GIVES[give].ok(s, i) : t.kind === give) ? [t.kind] : []));
-  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : lacks(give);
+  if (things.length === 0) return lying(s).length === 0 ? 'the table was empty' : give === '@two' ? 'no two things on the table were alike' : give === '@spare' ? 'whoever sat there was waiting for all that was on the table' : give === '@keep' ? 'whoever comes next would need all that was on the table' : lacks(give);
   // Somebody would have taken it, had it not gone out of fashion.
   if (s.dud !== '' && things.includes(s.dud) && there.some((g) => GOODS[s.dud as Kind].is.includes(g.want as Quality))) return `nobody wanted ${GOODS[s.dud].say} any more`;
   if (held(s, ctx).some((i) => (GIVES[give] ? GIVES[give].ok(s, i) : s.table[i]!.kind === give) && there.some((g) => fits(s, s.table[i]!.kind, g.want)))) return UP_TO_YOU;
@@ -991,14 +1036,14 @@ export const bazaar: Pastime<Bazaar> = {
   id: 'bazaar',
   no: 3,
   name: 'Bazaar',
-  v: 2,
-  migrations: { 1: (s) => ({ ...(s as object), over: null }) },
+  v: 3,
+  migrations: { 1: (s) => ({ ...(s as object), over: null }), 2: (s) => ({ ...(s as object), nap: null }) },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', memory: 0, season: '', over: null,
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', memory: 0, season: '', over: null, nap: null,
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1039,7 +1084,10 @@ export const bazaar: Pastime<Bazaar> = {
     }
     sitters(s, ctx);
     across(s, ctx, watched(ctx));
-    ask(s, ctx, arrivals(s, ctx));
+    comes(s, ctx, watched(ctx), () => { const road = s.roads[ctx.roll(50, s.roads.length)]!; return { name: named(s, ctx, road, 51), road }; });
+    const come = arrivals(s, ctx);
+    ask(s, ctx, come);
+    talks(s, ctx, come === 0);
     // Nobody is ever left with nothing that they could give away.
     if (s.n % 4 === 0 && spare(s).length === 0) {
       if (s.dud === 'button') s.dud = '';
@@ -1085,6 +1133,7 @@ export const bazaar: Pastime<Bazaar> = {
     card: { say: 'another card is up across the road' },
     lured: { say: 'someone goes to the other table' },
     idle: { say: 'the other card has nothing to do' },
+    mumbles: { say: 'someone talks in their sleep', quiet: true },
   },
 
   senses: {
@@ -1110,6 +1159,10 @@ export const bazaar: Pastime<Bazaar> = {
     },
     'over-use': {
       say: 'the other card, for whoever sits,', read: (s) => (s.over && s.over.left > 0 && lacking(s, s.over.card.gives) ? 'yes' : 'no'),
+      show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
+    },
+    soon: {
+      say: 'what they bring, for whoever comes next,', read: (s, ctx) => { const [g, all] = [guest(s, ctx), foreseen(s)]; return g && g.has !== '' && covered(s, all, -1, g.has) > covered(s, all) ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },
@@ -1404,6 +1457,7 @@ export const bazaar: Pastime<Bazaar> = {
       .map(([key, cast, say]): [string, DeedSpec<Bazaar>] => [key, {
         say, handOnly: true, light: true, can: (s) => !!s.over?.asks && s.over.cast === cast, act: (s, _, ctx) => (settles(s, ctx, key), true),
       }])),
+    ...napDeeds,
     look: {
       say: 'look up the road', answers: 'dust', handOnly: true, light: true,
       can: (s) => s.waits !== '',
@@ -1424,6 +1478,7 @@ export const bazaar: Pastime<Bazaar> = {
   },
 
   gives: {
+    saving,
     wanted: (s) => (s.cries > 0 && s.how === 'want' && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
     word: (s) => s.word,
     goat: (s) => has(s, 'goat') || s.under?.kind === 'goat' || s.guests.some((g) => g.has === 'goat'),
@@ -1448,5 +1503,5 @@ export const bazaar: Pastime<Bazaar> = {
       : mean < 700 ? 'People spoke well of the table, on the whole.' : 'They came a long way round to stop at the table.'),
   },
 
-  tales,
+  tales: { ...tales, ...napTales },
 };
