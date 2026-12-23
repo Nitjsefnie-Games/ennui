@@ -142,21 +142,26 @@ export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefi
   return { ...draft, name: nameOf(new Map([[p.id, p]]), draft) };
 }
 
-/** What a habit is called until somebody finds a better name for it. */
-export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>): string {
+/** What a habit is called until somebody finds a better name for it: to be shown in this `life`, or without one to be kept. */
+export function nameOf(pastimes: ReadonlyMap<string, Pastime>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>, life?: Life): string {
   const [first] = dos;
   const deed = first && pastimes.get(first.p)?.deeds[first.key];
-  const say = first && deed?.called?.(first.args) || (deed && !deed.slots ? deed.say : pastimes.get(when.p)?.signals[when.key]?.say) || deed?.say || '';
+  const say = first && deed?.called?.(first.args, life?.pastimes[first.p]?.s) || (deed && !deed.slots ? deed.say : pastimes.get(when.p)?.signals[when.key]?.say) || deed?.say || '';
   return say.charAt(0).toUpperCase() + say.slice(1);
 }
 
 /** What a habit is called while it is written from nothing. */
 export const UNNAMED = 'A new habit';
 
-/** What to call it among others: one that goes by what it waits for shares that with many, so it goes by what it does. */
-export function titleOf(pastimes: ReadonlyMap<string, Pastime>, h: Pick<HabitDraft, 'name' | 'when' | 'dos'>): string {
+/**
+ * What to call it among others: one that goes by what it waits for shares that with many, so it goes by what it does. A name that
+ * nobody chose, and what was added to one, goes by those who are there in this `life`.
+ */
+export function titleOf(pastimes: ReadonlyMap<string, Pastime>, h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, life?: Life): string {
   const waits = pastimes.get(h.when.p)?.signals[h.when.key]?.say ?? '';
-  return h.name === UNNAMED || h.name.toLowerCase() === waits.toLowerCase() ? nameOf(pastimes, h) : h.name;
+  const kept = nameOf(pastimes, h);
+  if (h.name === UNNAMED || h.name.toLowerCase() === waits.toLowerCase()) return nameOf(pastimes, h, life);
+  return h.name.startsWith(kept) ? nameOf(pastimes, h, life) + h.name.slice(kept.length) : h.name;
 }
 
 /** The narrowest thing that happened to be true every time. */

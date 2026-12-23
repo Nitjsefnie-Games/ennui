@@ -82,7 +82,7 @@ function differing(game: Game, session: Session, r: Rival): HTMLElement {
 /** Two ways to have done the last absence, the card between them, and one press to choose. `done` hears of the press. */
 export function duel(game: Game, session: Session, r: Rival, book: Book | undefined, done: (said: string) => void, leave?: () => void): HTMLElement {
   const { life } = session;
-  const [mine, theirs] = [titleOf(game.pastimes, r.h), r.name];
+  const [mine, theirs] = [titleOf(game.pastimes, r.h, life), titleOf(game.pastimes, { ...r, when: r.h.when }, life)];
   const tried = book?.ways.get(keyOf(r));
   const [was, way] = tried?.worth.parts ? [book!.was, tried] : [];
   const card = differing(game, session, r);
@@ -107,7 +107,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
         h('button', { class: lit(-1), onclick: send('back', `“${theirs}” has gone to bed. Everything stays as you wrote it.`) }, 'Send it to bed')]),
     !r.parent && !offered('let') && h('span', { class: 'note' }, 'There is no room in your mind for its way.')),
     // What can be done about it comes before how it came about: on a small screen there is room for one of them.
-    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map(way.night.habits.map((x) => [x.id, titleOf(game.pastimes, x)])), big)),
+    way && h('p', { class: 'note' }, sayDifference(game, life, was!, way.night, new Map(way.night.habits.map((x) => [x.id, titleOf(game.pastimes, x, life)])), big)),
   );
 }
 

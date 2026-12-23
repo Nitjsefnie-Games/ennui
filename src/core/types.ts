@@ -49,8 +49,11 @@ export interface DeedSpec<S> {
   tires?: number;
   /** Done over and over in one go, as a finger drawn along does: the whole go tires, and is remembered, once. */
   goes?: boolean;
-  /** What a habit that does this is called, when many of them would otherwise be named after the same signal. */
-  called?(args: Args): string;
+  /**
+   * What a habit that does this is called, when many of them would otherwise be named after the same signal. With the state it goes by
+   * the names of those it is about, as they are now. Without one it says what stays so whoever they are: that is the name that is kept.
+   */
+  called?(args: Args, s?: S): string;
   /** The signal a hand usually answers with this deed. */
   answers?: string;
   /** Senses this deed is plainly about: a new habit does not take them for a superstition, and one that could not do it tells what they were. */

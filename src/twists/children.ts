@@ -107,7 +107,7 @@ export const children: Twist<Children> = {
     if (!y) {
       l.n += 1;
       const parent = l.n === WATCHED && before(ctx.mind!.life, h);
-      if (parent && ctx.first('rule', 'watched')) ctx.tell('watched', 9, { who: h.name, parent: parent.name });
+      if (parent && ctx.first('rule', 'watched')) ctx.tell('watched', 9, { who: called(h, ctx), parent: called(parent, ctx) });
       // The first of all does not keep anybody waiting.
       if (l.n >= ('rule:children.born' in ctx.mind!.life.firsts ? l.at : SOON) && l.no.length < ENOUGH && !full(s)) conceive(s, l, h, ctx);
     } else if (y.born < 0) grow(s, l, h, y, ctx);
@@ -160,10 +160,10 @@ export const children: Twist<Children> = {
         s.after[child.id] = { parent: parent.id, cards: cardsOf(child) };
         // One that has a name of its own begins a family of its own.
         if (nameOf(ctx.mind!.pastimes, child) !== child.name) s.names[child.id] = s.names[parent.id] ?? titleOf(ctx.mind!.pastimes, parent);
-        if (generation > 1 && ctx.first('rule', 'third')) ctx.tell('third', 10, { who: child.name });
+        if (generation > 1 && ctx.first('rule', 'third')) ctx.tell('third', 10, { who: called(child, ctx) });
         else {
           ctx.first('rule', 'better');
-          ctx.tell('better', 6, { who: child.name, parent: parent.name });
+          ctx.tell('better', 6, { who: called(child, ctx), parent: called(parent, ctx) });
         }
         return true;
       },
@@ -178,7 +178,7 @@ export const children: Twist<Children> = {
       act(s, args, ctx) {
         const y = youngOf(s, args.which, ctx)!;
         answered(s, y);
-        refused(s, parentOf(ctx.mind!.life, y)!, y.name, 'bed', ctx);
+        refused(s, parentOf(ctx.mind!.life, y)!, y, 'bed', ctx);
         return true;
       },
     },
@@ -193,7 +193,7 @@ export const children: Twist<Children> = {
         s.young = s.young.filter((y) => y.parent !== child.id);
         ctx.mind!.forget(child.id);
         ctx.mind!.rest(parent.id, true);
-        refused(s, parent, child.name, 'sent', ctx);
+        refused(s, parent, child, 'sent', ctx);
         return true;
       },
     },
@@ -224,6 +224,7 @@ const WHAT: readonly { value: What; say: string }[] = [
   { value: 'number', say: 'to ask it a little differently' }, { value: 'other', say: 'to do it to somebody or something else' },
 ];
 
+const called = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
 const idOf = (which = '', ctx: Ctx) => Number((which === '@it' ? ctx.subject : which).slice(1));
 const youngOf = (s: Children, which: string | undefined, ctx: Ctx) => s.young.find((y) => y.parent === idOf(which, ctx) && y.born >= 0 && parentOf(ctx.mind!.life, y));
 
@@ -241,14 +242,14 @@ function answered(s: Children, y: Young) {
 }
 
 /** One more way that the player does not want, and after a few of them it is asked no more. */
-function refused(s: Children, parent: Habit, who: string, how: 'bed' | 'sent', ctx: Ctx) {
+function refused(s: Children, parent: Habit, child: Pick<HabitDraft, 'name' | 'dos'>, how: 'bed' | 'sent', ctx: Ctx) {
   const l = (s.lines[parent.id] ??= line(parent));
-  l.no.push(who);
+  l.no.push(child.name);
   l.n = 0;
   const settled = l.no.length === ENOUGH;
   ctx.first('rule', settled ? 'settled' : how);
-  if (settled) ctx.tell('settled', 12, { who: parent.name });
-  else ctx.tell(how, 5, { who, parent: parent.name });
+  if (settled) ctx.tell('settled', 12, { who: called(parent, ctx) });
+  else ctx.tell(how, 5, { who: called({ ...child, when: parent.when }, ctx), parent: called(parent, ctx) });
 }
 
 /** Thinks of a child. Nobody hears of it until it has shown what it can do. */
@@ -298,7 +299,7 @@ function grow(s: Children, l: Line, h: Habit, y: Young, ctx: Ctx) {
   y.born = ctx.now;
   l.n = 0;
   ctx.first('sense', 'what');
-  const names = { who: y.name, parent: titleOf(pastimes, h) };
+  const names = { who: called({ ...y, when: h.when }, ctx), parent: called(h, ctx) };
   // The first is news. The others are heard of when their night is.
   if (ctx.first('rule', 'born')) ctx.tell('first', 12, names);
   else ctx.tell('born', 1, names);

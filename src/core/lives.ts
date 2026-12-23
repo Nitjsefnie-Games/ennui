@@ -48,7 +48,7 @@ export function keepable(life: Life, pastimes: ReadonlyMap<string, Pastime>): Ke
     return (spec?.deeds[key]?.say ?? '…').replace(/( ?\{\w+\})+/g, ' …');
   };
   return [
-    ...life.habits.map((h): Keepsake => ({ kind: 'habit', p: h.dos[0]!.p, key: String(h.id), say: titleOf(pastimes, h), parting: parting(h, life) })),
+    ...life.habits.map((h): Keepsake => ({ kind: 'habit', p: h.dos[0]!.p, key: String(h.id), say: titleOf(pastimes, h, life), parting: parting(h, life) })),
     ...life.deal.filter((id) => life.pastimes[id]).flatMap((id) =>
       (pastimes.get(id)?.memories?.offer(life.pastimes[id]!.s) ?? []).map((m): Keepsake => ({ ...m, p: id }))),
     ...[...words].filter(([key]) => (pastimes.get(key.split(/[:.]/)[1]!)?.no ?? 0) > 0).sort((a, b) => b[1] - a[1]).map(([key, n]): Keepsake => {
