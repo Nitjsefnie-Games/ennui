@@ -93,6 +93,10 @@ export const cardsHeld = (life: Life): number =>
 /** How often a habit has to have acted, as it stands, before it can become second nature. */
 export const NATURAL = 30;
 
+/** The one that has acted most of those that could become second nature now. */
+export const natural = (life: Life): Habit | undefined =>
+  life.habits.reduce<Habit | undefined>((a, h) => (h.on && !h.nature && h.done >= NATURAL && h.done > (a?.done ?? 0) ? h : a), undefined);
+
 /** Each one that is second nature already makes the next twice as dear. */
 export const natureCost = (life: Life): number =>
   50 * 2 ** life.habits.filter((h) => h.nature && !life.kept.some((k) => k.kind === 'habit' && k.data === h.id)).length;

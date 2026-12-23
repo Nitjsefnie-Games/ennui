@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
-import { cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natureCost, tedium, titleOf } from '../src/core/habits.ts';
+import { cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natural, natureCost, tedium, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
@@ -455,4 +455,12 @@ test('a habit is worth asking why for a while after nothing came of it, or somet
   expect(wonders(1, 10)).toBeUndefined();
   expect(wonders(0, 10)).toBeUndefined();
   expect(wonders(0, 10, [{ at: 490, p: 'ember', kind: 'drowned', d: {}, w: 5, h: 1, card: 2 }])).toBeDefined();
+});
+
+test('what can become second nature is the habit that has acted most, of those that act and are not it already', () => {
+  const life = game.begin(1);
+  const h = (id: number, done: number, more: object = {}) => ({ ...fresh({ name: `h${id}`, when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] }, id, 0), done, ...more });
+  const habits = [h(1, NATURAL), h(2, NATURAL + 5), h(3, 200, { on: false }), h(4, 200, { nature: true as const })];
+  expect(natural({ ...life, habits })?.id).toBe(2);
+  expect(natural({ ...life, habits: [h(1, NATURAL - 1)] })).toBeUndefined();
 });
