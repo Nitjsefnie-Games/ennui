@@ -262,6 +262,17 @@ test('it leads on: more chairs, a sign, a hand that answers, and a chair for who
   expect(does(life, 'sit', { whom: 'them' })).toBe(life);
 });
 
+test('whoever has seen it in a life before hears of it in other words', () => {
+  const told = (again: number) => {
+    const life = open({ open: false });
+    Object.assign(life.finished, { ember: again });
+    candle(life).met.people = true;
+    candle(life).end.sat = 4000;
+    return watch(life, 4).lately.filter((t) => t.kind.startsWith('hall')).map((t) => t.kind);
+  };
+  expect([told(0), told(1)]).toEqual([['hall'], ['hall-again']]);
+});
+
 test('there are words for every picture, and none of them says anything twice in a row', () => {
   const shapes: Shape[] = ['dog', 'hen', 'fox', 'goat', 'goose', 'boot', 'boat', 'crab', 'helmet', 'clerk', 'cat'];
   for (const a of shapes) {
