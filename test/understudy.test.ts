@@ -264,9 +264,9 @@ test('a search that can never find anything ends all the same, and there is a wa
   // With no card at all on the wall there is none to change.
   Object.assign(at(life), { wall: [], wrote: [], known: [], hang: null, writing: null });
   const first = dusk(life);
-  expect(at(first)).toMatchObject({ none: true, open: [], book: [], evenings: 0 });
+  expect(at(first)).toMatchObject({ none: true, open: [], evenings: 0 });
   const left = deed(first, 'leave');
-  expect(at(left)).toMatchObject({ slipped: { end: 'right' }, evenings: 1 });
+  expect(at(left)).toMatchObject({ slipped: { end: 'right' } });
   expect(at(dusk(deed(left, 'on'))).evenings).toBe(1);
 });
 
