@@ -75,6 +75,7 @@ const migrations: Record<number, (life: Old) => Old> = {
   5: (life) => ({ ...life, quiet: [] }),
   6: (life) => ({ ...life, at: '' }),
   7: (life) => ({ ...life, rested: {} }),
+  8: (life) => ({ ...life, spent: [] }),
 };
 
 export function migrate(life: Old, pastimes: Known): Life {

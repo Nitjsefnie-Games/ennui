@@ -74,6 +74,15 @@ export interface DeedSpec<S> {
   /** Doing it again is not tiresome, so it earns no Ennui and forms no habit. */
   light?: boolean;
   /**
+   * Whether it is more of the same to do it like this, asked just before a hand does it. What has something new in it bores nobody, and does not count towards
+   * its habit. Without it every time counts.
+   */
+  dull?(s: S, args: Args, ctx: Ctx): boolean;
+  /**
+   * What ennui it takes, for whoever writes it on a card or reads it there: as things stand now, and what that depends on. Completes “It takes …”. Nothing where it takes none.
+   */
+  costs?(s: S, args: Args, ctx: Ctx): string | undefined;
+  /**
    * Which selectors the hand's choice would also have answered to, best first, as "slot=selector": a hand says "p12",
    * a habit has to say "@youngest". Asked before the deed is done.
    */
@@ -374,8 +383,11 @@ export interface Ctx {
   readonly subject: string;
   /** How much ennui the player has. */
   readonly ennui: number;
-  /** Ennui is used up, by a deed whose `can` has seen that there is enough of it. A hand is not bored by what it pays for, and gets none for it. */
-  spend(n: number): void;
+  /**
+   * Ennui is used up, by a deed whose `can` has seen that there is enough of it. A hand is not bored by what it pays for, and gets none for it.
+   * `what` says on whom and for what, so that it can be read afterwards. Completes “12 ennui …”: “to tell Rook about Corrie”.
+   */
+  spend(n: number, what: string): void;
   /** The habit doing this, 0 for a hand or the world itself, or -1 for a hand that nobody told to. */
   readonly habit: number;
   /** Chance: 0 … n-1, the same for the same life, moment and salt whatever the player did. */
@@ -470,6 +482,16 @@ export interface Hush extends WhenCard {
   by: number;
 }
 
+/** Ennui that was used up by a deed. */
+export interface Spent {
+  at: Tick;
+  n: number;
+  /** As in `Ctx.spend`. */
+  what: string;
+  /** The habit that did it, or 0 for a hand. */
+  by: number;
+}
+
 export interface Tale {
   at: Tick;
   p: string;
@@ -547,6 +569,8 @@ export interface Life {
   firsts: Record<string, Tick>;
   wonder: number;
   ennui: number;
+  /** The last few times that a deed has used some of it up, the oldest first. What habits were bought with is not among them. */
+  spent: Spent[];
   /** How often a hand has done each deed since it last became a habit. */
   tired: Record<string, number>;
   /** How many of those times a long absence has made a hand forget. What a habit costs goes by all of them. */

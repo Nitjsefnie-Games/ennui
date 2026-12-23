@@ -62,7 +62,10 @@ smallest complete example.
   first option of every slot; where that can do nothing about a signal, `starts` names one that can. On a phone a
   choice of more than 35 letters is cut off in the editor.
 - **A deed may cost ennui,** a hand and a habit alike: `can` asks whether `ctx.ennui` is enough, `because` says so when it is not, and `act` takes it with
-  `ctx.spend`. It then competes with habits, and nobody is paid for being bored by it. A habit can empty the purse in a night, so give it a sense of what is left.
+  `ctx.spend`, with whom and what it is for (“to tell Rook about Corrie”), which can be read afterwards. It then competes with habits, and nobody is paid for being bored by it.
+  A habit can empty the purse in a night, so give it a sense of what is left, and say in `costs` what it takes, which stands on the card before anybody has paid for it.
+- **Not every time is the same thing again.** Where a deed has thirty things to choose from, `dull` says whether it is more of the same to do it like this. What has something
+  new in it makes no ennui, and does not bring its habit nearer.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
   hesitate.
