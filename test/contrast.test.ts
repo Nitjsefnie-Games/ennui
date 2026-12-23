@@ -54,6 +54,8 @@ const all = (...colors: string[]) => colors.map(rgb);
 const LIGHTS: Record<string, Light> = {
   // The room itself, and the glow around a tall flame where the names are.
   'pastime 1': { names: inks(shared, ':root'), grounds: all('#0b0806', '#2e1a10') },
+  // Below the wall, while somebody holds up their hands: what is said, what they felt, and what they know already.
+  'pastime 1 with hands up': { names: inks(shared, ':root'), grounds: all('#0b0806'), more: ['#b09c82', '#ecd6b6', '#9c8a72'] },
   'pastime 2 by day': { names: inks(hamlet, page('hamlet')), grounds: [1, 0.775, 0.4, DARK].flatMap(lit) },
   'pastime 2 in the dark': { names: inks(hamlet, page('hamlet'), `${page('hamlet')}.dark`), grounds: [0, 0.07, DARK - 0.001].flatMap(lit) },
   'pastime 3 by day': { names: inks(bazaar, page('bazaar')), grounds: all('#bfe3d3', '#fbe3bd', '#f3c190', '#fffaf0') },
