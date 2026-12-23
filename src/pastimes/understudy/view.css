@@ -11,7 +11,7 @@
 [data-pastime='understudy'] > header { order: 0; background: var(--plum); --dim: #c9bfd2; --paper: var(--cream); --light: #ffc46b; border-bottom: 3px solid #d9a441; }
 [data-pastime='understudy'] > header .mood { color: #e6d3a8; }
 [data-pastime='understudy'] > header [aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
-[data-pastime='understudy'] > .voice { order: 1; flex: none; height: 2.9rem; margin: 5px auto 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; text-shadow: none; font-size: 0.9rem; line-height: 1.22; font-style: italic; width: min(44rem, 94%); }
+[data-pastime='understudy'] > .voice { order: 1; flex: none; height: 3.4rem; margin: 5px auto 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; text-shadow: none; font-size: 0.9rem; line-height: 1.22; font-style: italic; width: min(44rem, 94%); }
 [data-pastime='understudy'] > .voice.long { font-size: 0.78rem; line-height: 1.18; }
 [data-pastime='understudy'] > .voice p { margin: 0; }
 [data-pastime='understudy'] > .voice p:not(:last-child) { display: none; }
