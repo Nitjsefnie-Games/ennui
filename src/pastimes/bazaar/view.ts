@@ -308,7 +308,8 @@ export const bazaarView: View = {
         const x = s.sitters.find((q) => q.id === c.id)!;
         const hidden = s.under && x.wants.some((w, i) => !ticks(s, x)[i] && fits(s, s.under!.kind, w));
         const [first, again] = [`sits-${x.key}`, `sits-${x.key}-again`];
-        return [h('p', {}, tales[(s.told[first] ?? 0) > 1 && again in tales ? again : first]!.say[0]!({ who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
+        const { kind, way, d } = x.said ?? { kind: (s.told[first] ?? 0) > 1 && again in tales ? again : first, way: 0, d: {} };
+        return [h('p', {}, tales[kind]!.say[way]!({ ...d, who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
           complete(s, x) ? h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, 'Give them all of it') : ''];
       }
       if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);

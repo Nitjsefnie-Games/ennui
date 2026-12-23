@@ -2,6 +2,7 @@ import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import { GOODS, ROAD_SAY, sayWant, errand, type Road, type Want } from './goods.ts';
 import type { Bazaar, Guest } from './rules.ts';
+import { tell } from './tongue.ts';
 
 /**
  * Somebody who cannot sleep, and wants nothing that lies on the table. They want to be bored. Whatever they have heard last they go on about in their sleep,
@@ -129,7 +130,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
       Object.assign(nap, { put: false, over: what, at: ctx.now, soon: null, bench: '' });
       s.past.asleep = s.seen;
       ctx.first('sense', 'soon');
-      ctx.tell(`asleep-${what}`, 15, { who: nap.name });
+      tell(s, ctx, `asleep-${what}`, 15, { who: nap.name });
       return true;
     },
   },
@@ -140,7 +141,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     because: () => 'nobody was asleep under the table',
     act(s, _, ctx) {
       Object.assign(s.nap!, { over: '', told: [], nights: FEWEST, soon: null, bench: '' });
-      ctx.tell('roused', 10, { who: s.nap!.name });
+      tell(s, ctx, 'roused', 10, { who: s.nap!.name });
       ctx.signal('wakeful');
       return true;
     },
