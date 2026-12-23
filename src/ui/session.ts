@@ -1,6 +1,6 @@
 import type { Game, Witness } from '../core/game.ts';
 import { read, write, type Ended, type Save } from '../core/save.ts';
-import type { Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
+import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Reasons } from './why.ts';
 
 const KEY = 'ennui';
@@ -34,6 +34,8 @@ export class Session {
   held = false;
   /** An unreadable save is kept aside, never overwritten in silence. */
   trouble = '';
+  /** Who was called when something was last done, and which of their deeds could be done. */
+  called: { h: Habit; did: readonly DoCard[] }[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
   readonly why: Reasons;
   private wall = Date.now();
@@ -69,7 +71,8 @@ export class Session {
   send(input: Input): boolean {
     // An absence is looked into only if somebody asks.
     const alone = input.do === 'pass' && !input.here;
-    const witness: Witness = { call() {}, tale: (t) => this.why.tale(t), stuck: (...at) => this.why.stuck(...at) };
+    this.called = [];
+    const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t) => this.why.tale(t), stuck: (...at) => this.why.stuck(...at) };
     const next = this.#game.step(this.life, input, alone ? undefined : witness);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;

@@ -65,7 +65,7 @@ const elsewhere = () => (habitsButton.hidden ? bar.querySelector('button') : hab
 const offers = new Offers((body) => open('On offer', body), () => sheet.close(), elsewhere);
 const mine = new Mine({
   game, session, shown: () => shown, open, close: () => sheet.close(), deed: (key, args) => doDeed('own', key, args ?? {}),
-  edit: (draft, back) => edit(draft, -1, back),
+  edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.el.prepend(mine.el);
@@ -334,15 +334,20 @@ function speak() {
   const [tale] = waiting.splice(next, 1);
   const text = tale ? sayHere(tale) : '';
   if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
-  // A long line is read alone.
-  voice.classList.toggle('long', text.length > 130);
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
   const long = (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
-  voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `), text));
-  whose();
+  aloud(text, long, no > 0 && h('small', { 'data-of': tale.p }, `${name}: `));
   // An absence makes no sound, and what has just happened is heard before it is written down.
   if (tale.w >= GRAVE && session.away === 0) speaker.say(own.said, 0.8);
+}
+
+/** Puts a line on the page, and lets it have the silence for as long as it takes to read. */
+function aloud(text: string, long: number, of: HTMLElement | false = false) {
+  // A long line is read alone.
+  voice.classList.toggle('long', text.length > 130);
+  voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, of, text));
+  whose();
   quiet = performance.now() + long;
   lastSaid = quiet;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();

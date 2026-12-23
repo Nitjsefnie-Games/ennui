@@ -6,7 +6,7 @@ import { sayIf, sayWhen } from '../src/core/say.ts';
 import type { HabitDraft, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
-import { follow } from '../src/ui/own.ts';
+import { follow, sayPress } from '../src/ui/own.ts';
 import { twists } from '../src/twists/index.ts';
 import { FAST, own, ownOf, type Button, type Own, type Which } from '../src/twists/own.ts';
 
@@ -244,4 +244,13 @@ test('nothing on the page moves by itself while somebody touches it', () => {
   expect(follow('a.b 1', 'a.b 2', 4.9)).toBe('a.b 1');
   expect(follow('a.b 1', 'a.b 2', 5)).toBe('a.b 2');
   expect(follow('a.b 4', '', 0)).toBe('');
+});
+
+test('a hand hears what came of its press, whoever did it', () => {
+  const l = life({ one: button({ name: 'Rounds' }), two: button() }, habit('own.one', [press('two'), ['gate.let']]), habit('own.two', [['gate.ring']]));
+  const called: Parameters<typeof sayPress>[3] = [];
+  game.step(l, { do: 'deed', p: 'own', key: 'press', args: { which: 'one' } }, { call: (h, _, did) => { called.push({ h, did }); }, tale() {} });
+  expect(sayPress(game, l, '“Rounds”', called)).toBe('“Rounds”: ring. There was nothing in the rest of it just now.');
+  expect(sayPress(game, l, '“Rounds”', called.slice(0, 1).map((c) => ({ ...c, did: [] })))).toMatch(/nothing in it to do/);
+  expect(sayPress(game, l, '“Rounds”', [])).toBe('');
 });

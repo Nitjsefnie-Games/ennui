@@ -308,7 +308,7 @@ export const own: Room<Own> = {
   },
 
   tales: {
-    deed1: { say: [(d) => `Nobody has pressed ${d.what} for a long time now. Your habit does that. The button is where it always was, and leans a little.`] },
+    deed1: { say: [(d) => `Nobody has pressed ${d.what} for a long time now. Your habit does that. The button is where it always was, and leans a little.`, (d) => `${d.what} is leaning. Your habit does what it is for, and nobody else has asked for it in ages. It has begun to read the other buttons.`] },
     deed2: { say: [(d) => `${d.what} has turned up here. It has no business here. It has nowhere else to be, either.`] },
     deed3: { say: [(d) => `${d.what} has just pressed itself. Nothing came of it. It says that it was only trying to help.`] },
     deed4: { say: [(d) => `${d.what} would like a word with you. It has been going over it under its breath for some time.`] },

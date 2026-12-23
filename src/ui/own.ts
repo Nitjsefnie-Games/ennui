@@ -1,11 +1,12 @@
 import type { Game } from '../core/game.ts';
-import type { HabitDraft, Life } from '../core/types.ts';
+import { OWN } from '../core/habits.ts';
+import type { DoCard, HabitDraft, Life } from '../core/types.ts';
 import { buttonsOf, FAST, isDown, isGone, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
 import { h, reduced } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
-import { nameIn } from './words.ts';
+import { nameIn, sayDo } from './words.ts';
 
 /** Seconds for which nobody has touched the page before anything on it moves by itself. */
 const UNTOUCHED = 5;
@@ -23,6 +24,8 @@ export interface Around {
   close(): void;
   /** Opens the editor, and what the player came from after that. */
   edit(draft: HabitDraft, back: () => void): void;
+  /** Says something on the page. */
+  say(text: string): void;
 }
 
 /**
@@ -30,6 +33,19 @@ export interface Around {
  * until nobody has touched the page for a while. What has been answered goes at once.
  */
 export const follow = (shown: string, now: string, untouched: number): string => (now === '' || untouched >= UNTOUCHED ? now : shown);
+
+/** So many of the things that were done are named, and the rest counted. */
+const NAMED = 4;
+/** What came of a press: what habits did, those included that they called by pressing in turn. */
+export function sayPress(game: Pick<Game, 'pastimes'>, life: Life, name: string, called: Session['called']): string {
+  if (called.length === 0) return '';
+  const deeds = (all: readonly DoCard[]) => all.filter((d) => d.p !== OWN);
+  const did = called.flatMap((c) => deeds(c.did));
+  const all = called.reduce((n, c) => n + deeds(c.h.dos).length, 0);
+  if (did.length === 0) return `${name} was pressed, and just now there was nothing in it to do.`;
+  const said = did.slice(0, NAMED).map((d) => sayDo(game, d, life.pastimes[d.p]?.s));
+  return `${name}: ${said.join(', ')}${did.length > NAMED ? `, and ${did.length - NAMED} more` : ''}.${did.length < all ? ' There was nothing in the rest of it just now.' : ''}`;
+}
 
 /** The buttons that are the player's own, and what becomes of the others on the way there. */
 export class Mine {
@@ -134,6 +150,7 @@ export class Mine {
         h('p', { class: 'note' }, all.length === 0 ? 'When it is pressed, nothing happens yet.' : `It is on the cards of ${all.map((x) => `“${nameIn(game, life, x)}”`).join(', ')}.`),
         h('div', { class: 'row' },
           h('button', { class: waits.length === 0 ? 'main' : undefined, onclick: () => this.#to.edit(blank(game, session.life, this.#to.shown(), { p: 'own', key: which }), again) }, waits.length === 0 ? 'Say what happens when it is pressed' : 'Say what else happens'),
+          waits.length > 0 && h('button', { onclick: () => this.#to.edit({ ...blank(game, session.life, this.#to.shown()), dos: [{ p: OWN, key: 'press', args: { which } }] }, again) }, 'Have a habit press it'),
           all.length === 0 && h('button', { onclick: () => { this.#to.deed('back', { which }); if (buttonsOf(ownOf(this.#life)).length > 0) again(); else this.#to.close(); } }, b.was === '' ? 'Throw it away' : `Have ${sayWas(game.pastimes, b.was)} back`)));
     };
     this.#to.open('Your own', h('div', { class: 'owned' },
@@ -174,7 +191,10 @@ export class Mine {
     const { el } = this.#keys.get(which)!;
     // A hand takes back what it has pressed.
     this.#to.deed(isDown(b) ? 'up' : 'press', { which });
+    const { called } = this.#to.session;
     if (!reduced()) el.animate([{ translate: '0 3px' }, {}], 180);
+    const said = sayPress(this.#to.game, this.#life, sayButton(which, b), called);
+    if (said) this.#to.say(said);
     if (users(this.#life, which).length === 0) this.write();
   }
 }
