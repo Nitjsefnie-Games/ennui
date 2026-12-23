@@ -90,6 +90,8 @@
 [data-pastime='bazaar'] .has svg { width: 46px; height: 46px; filter: drop-shadow(0 0 1px #fff4da) drop-shadow(0 0 1px #fff4da) drop-shadow(0 1px 1px rgb(44 27 61 / 0.5)); }
 [data-pastime='bazaar'] .name { font-size: 0.76rem; line-height: 18px; height: 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-pastime='bazaar'] .again .name::before { content: '↩ '; }
+[data-pastime='bazaar'] .guest.yours { outline: 2px solid var(--paper); outline-offset: 1px; background: rgb(255 250 240 / 0.28); }
+[data-pastime='bazaar'] .guest.yours .name::after { content: ', for you'; }
 [data-pastime='bazaar'] .going .who { translate: 12px 0; opacity: 0.55; }
 [data-pastime='bazaar'] .guest.chosen, [data-pastime='bazaar'] .guest.open { background: rgb(255 250 240 / 0.5); }
 [data-pastime='bazaar'].dark .guest.chosen, [data-pastime='bazaar'].dark .guest.open { background: rgb(255 250 240 / 0.12); }

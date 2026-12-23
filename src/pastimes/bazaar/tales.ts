@@ -161,6 +161,31 @@ export const tales: Readonly<Record<string, TaleSpec>> = {
   'gets-book': { say: [(d) => `${d.who} has torn out your page and given it to you. It says who owes you, and for what. Those who are reminded pay sooner. Those who are not pay more.`] },
   'sits-post': { say: [(d) => `${d.who} is mending the signpost, and has been for years. They want something sharp, something old, and something to keep the screws in.`] },
   'gets-post': { say: [(d) => `The post turns now. It was only ever pointing the way it had rusted. ${d.who} asks you not to tell anyone how much of the world comes down to that.`] },
+  'for-you': { say: [(d) => `${d.who} has walked past everything that you have arranged, and is looking at you. They would like to come back with something in particular, and do not know what one has to be given for that. You might.`] },
+  'sought-yes': {
+    many: 'people who came back with what they had wanted',
+    say: [
+      (d) => `${d.who} is back, with ${d.back}, and holds it up so that you can see it from there. They have left you ${d.gift}, and would not hear of anything for it.`,
+      (d) => `“Exactly that,” says ${d.who}, and means ${d.back}. And you have ${d.gift} now, which you had not asked for.`,
+      (d) => `${d.who} has come all the way back to show you ${d.back}. Your habits have looked at it as well, politely. You are to have ${d.gift}.`,
+    ],
+  },
+  'sought-no': {
+    many: 'people who came back with something else',
+    say: [
+      (d) => `${d.who} is back, with ${d.back}. It is not ${d.want}. They have tried it from both sides.`,
+      (d) => `What came of it is ${d.back}. ${d.who} had thought of ${d.want}, and says that it was a nice walk.`,
+      (d) => `${d.who} has come back with ${d.back}, and looks at it, and at you. It is nobody’s fault. It is very much ${d.back}.`,
+    ],
+  },
+  'sought-full': {
+    many: 'presents there was no room for',
+    say: [
+      (d) => `“Exactly that,” says ${d.who}, and means ${d.back}. They would have left you ${d.gift}, and could not find a place to put it down.`,
+      (d) => `${d.who} is back with ${d.back}, and is delighted. There was ${d.gift} in it for you. There was no room on the table for it.`,
+    ],
+  },
+  'sought-left': { many: 'people who thought of something', say: [(d) => `${d.who} has had an idea, and has gone to see about it.`, (d) => `${d.who} has looked at everything on the table, thanked you, and gone on.`] },
   pair: { say: [() => 'They know each other, these two. Neither will still be here if you see to the other one first. It is about something that was said at a wedding.'] },
   offended: { say: [(d) => `${d.who} saw who you helped first, and has gone. They will be back. They want you to have some time to think about it.`] },
   'sits-apology': { many: 'apologies in preparation', say: [(d) => `${d.who} has done something. They will not say what. It is going to take flowers, and something sweet.`] },

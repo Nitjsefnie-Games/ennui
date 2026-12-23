@@ -37,7 +37,11 @@ comes every four hours, a stone every hour. While somebody looks at its page it 
 does not go on, and it falls asleep again when they turn away. The others notice nothing of it: the tallow, and the candle that is blown
 out, are as much as if nobody had looked. The raiders who get in while somebody looks light the candle again on their way out, the
 law-breaker leaves it alone, and what is said to the fire in the yard of the seventh does not always reach it. Every two minutes or so
-a stone there is cut for whoever is looking, and no habit touches it. What a hand has asked for counts in full, and habits may do as they like.
+a stone there is cut for whoever is looking, and no habit touches it. At the table habits see to
+most people in the moment they come, so all that is to be seen is an empty road: every minute and a half somebody comes who deals with nobody but
+the player and says what they would like to *come back* with. Anything can be given to them, and what lies there and is like that itself usually
+leads elsewhere. They are back within twenty seconds, and if it was right they leave what somebody who sits there lacks. The road says nothing about
+them, good or bad, and nobody of the kind stands there when nobody looks. What a hand has asked for counts in full, and habits may do as they like.
 
 ### 2, Hamlet
 
