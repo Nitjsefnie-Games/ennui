@@ -537,6 +537,16 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     night best. The number beside the strips is lit only when they agree. The chances of the coming night itself are never tried.
   - *How well it foresees,* over 550 changes in 109 evenings of 55 lives: the sign of what came was right in 74 of 100, and the opposite in 8. With the last night alone it was 41 and 16.
     For three in ten it says that it does not know. Six nights foresee no better than four.
+  - *On a first evening* there is no last night, and the others need none. From five habits on a dark band stands over the cards, with four small marks and not a word. The first word that is changed under it, mostly
+    after some habit has done something odd, lights them: “You are not in bed yet, and lie awake already, going through nights that begin like this one.” Each mark is one of four nights of eight hours, up for the better and down for the worse.
+    - *A number only for what stands out.* Over 1000 changes in the first evenings of 36 simulated lives, at minutes 15 to 50: what is said to come to 5 or more does so in the night to come in about nine of ten, and the opposite in three of a hundred
+      with up to 16 habits, and in one of eight with more. Of anything smaller the sign is right half of the time, and nine of ten come to less than 5. So of that it is only said that no night is much better or worse for it.
+    - *What it does* stands before that where there is no number: “Lessons, mostly in getting it wrong: 63 a night, and not 97.” It is whatever happens more often, or less, on all four of them and stands out the most, of what
+      this player has met. The night to come agreed in 80 of 100 changes, and said the opposite in 11. A habit that does nothing the way it is written “might as well be resting”.
+    - *It sends them to bed.* Twice it ends with “Which of them tonight will be, nobody finds out by sitting here”, and the morning says what had been promised and what came of it. The night that was, gone through once more, is still the find of that morning.
+      A break of a few minutes is no night, and gives neither away.
+  - *Fishing.* Whoever has tried five words on one card, of which none came to 5 on most nights, is told that once, in the place of the fifth number: what the whole habit is worth, and which card decides that, or, where the habit does not matter either, what changes without it.
+    The next word has its number again, and a card on which one word did matter is never spoken of like that. Whoever goes on before it is known has an idea and is left to it.
   - *Whatever was luck is neither good nor bad.* It is not counted, does not stand out, and is not among those that are offered to be laid to rest. What nobody can say is told apart from what makes no difference.
 - **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says
   of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread

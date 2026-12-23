@@ -106,7 +106,7 @@ smallest complete example.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
   up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
-  That name can also stand on a card of the player's, and a line can be cut down to its first sentence, so both have to say by themselves what happened.
+  That name can also stand on a card of the player's, or before a number of its own where a change is tried on nights to come (“Births: 40 a night, and not 22”), and a line can be cut down to its first sentence, so both have to say by themselves what happened.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
   back, it is what the morning begins with, before what came of any habit, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
