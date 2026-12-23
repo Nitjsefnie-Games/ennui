@@ -2,8 +2,8 @@ import type { Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
-import { placeOfMatter, stops, tryOut, type Matter, type Wording } from './moment.ts';
-import { sayDo, saySeen, sayTime, sayWord } from './words.ts';
+import { NO_COST_THEN, placeOfMatter, stops, tryOut, type Held, type Matter, type Search, type Wording } from './moment.ts';
+import { sayDo, sayIf, saySeen, sayTime, sayWord } from './words.ts';
 
 /** Where to look when no word of the habit that did it would have stopped something. */
 
@@ -50,7 +50,7 @@ function inReach(game: Game, life: Readonly<Life>, p: string, about: readonly st
 }
 
 /** The last moment at which a hand could have stopped it, and how. `late` says that it has taken long enough. */
-export function* byHand(game: Game, matter: Matter, was: Night, habits: readonly Habit[], id: number, late: () => boolean): Generator<Hands, Hands> {
+export function* byHand(game: Game, matter: Matter, held: Held, habits: readonly Habit[], id: number, late: () => boolean): Generator<Hands, Hands> {
   const found: Hands = {};
   const { stretch, tale } = matter;
   if (!tale) return found;
@@ -70,7 +70,7 @@ export function* byHand(game: Game, matter: Matter, was: Night, habits: readonly
       yield found;
       // Nothing is said of what costs more than the doing. Each is asked in its turn, since there may be hundreds.
       if (game.step(life, { do: 'deed', ...card }).ennui < life.ennui) continue;
-      const { how, instead } = yield* tryOut(game, matter, was, habits, found, [...stretch.hands, { input: { do: 'deed', ...card }, after: then - before }]);
+      const { how, instead } = yield* tryOut(game, matter, held, habits, found, [...stretch.hands, { input: { do: 'deed', ...card }, after: then - before }]);
       if (how !== 'gone' || (best && instead)) continue;
       best = { card, brings: instead };
       // One that brings on something else will do only where there is none that does not.
@@ -119,15 +119,15 @@ export interface Others {
   short?: boolean;
 }
 /** Goes through the other habits that were called before it, whoever did something last first, and whoever was held back after them. */
-export function* byOthers(game: Game, matter: Matter, was: Night, habits: readonly Habit[], id: number, wordsOf: (h: Habit) => readonly Wording[], as: (draft: HabitDraft) => readonly Habit[], late: () => boolean): Generator<Others, Others> {
+export function* byOthers(game: Game, matter: Matter, held: Held, habits: readonly Habit[], id: number, wordsOf: (h: Habit) => readonly Wording[], as: (draft: HabitDraft) => readonly Habit[], late: () => boolean): Generator<Others, Others> {
   const { stretch, tale } = matter;
   const [acted, called] = [new Map<number, Tick>(), new Map<number, Tick>()];
-  for (const c of was.calls) if (c.at <= (tale?.at ?? stretch.to)) (c.did.length > 0 ? acted : called).set(c.h, c.at);
+  for (const c of held.now.calls) if (c.at <= (tale?.at ?? stretch.to)) (c.did.length > 0 ? acted : called).set(c.h, c.at);
   const those = (of: ReadonlyMap<number, Tick>) => habits.filter((h) => h.on && h.id !== id && of.has(h.id)).sort((a, b) => of.get(b.id)! - of.get(a.id)!);
   const did = those(acted);
   let best: Others | undefined;
   for (const h of did) {
-    const { how, instead } = yield* tryOut(game, matter, was, habits.filter((x) => x !== h), {});
+    const { how, instead } = yield* tryOut(game, matter, held, habits.filter((x) => x !== h), {});
     if (how !== 'gone' || (best && instead)) continue;
     best = { rests: h, brings: instead };
     if (!instead) return best;
@@ -136,7 +136,7 @@ export function* byOthers(game: Game, matter: Matter, was: Night, habits: readon
   for (const h of [...did, ...those(called).filter((x) => !acted.has(x.id))]) {
     for (const { draft } of wordsOf(h)) {
       if (late()) return best ?? { short: true };
-      const { how, instead } = yield* tryOut(game, matter, was, as(draft), {});
+      const { how, instead } = yield* tryOut(game, matter, held, as(draft), {});
       if (how !== 'gone' || (best && instead)) continue;
       best = { worded: h, brings: instead };
       if (!instead) return best;
@@ -147,15 +147,17 @@ export function* byOthers(game: Game, matter: Matter, was: Night, habits: readon
 }
 
 const last = (before: Tick) => (before < 54 ? 'a moment before' : `as late as ${sayTime(before)} before`);
-const broughtOn = (game: Game, brings: Tale | undefined) => (brings ? `, and brought on this: “${sayTale(brings, game.pastimes)}”` : '.');
-/** What came of the habit's own words, before anything else is looked at. `without` says that it does not happen without the habit. */
-export const sayNone = (matter: Matter, without: boolean | undefined): string =>
-  without ? `Only resting it would have ${stops(matter)}` : `This habit could not have ${stops(matter)}`;
-/** What came of trying a hand, in one sentence with that. */
-export function sayHands(game: Game, matter: Matter, without: boolean | undefined, { hand, short, began }: Hands): string {
-  const none = sayNone(matter, without);
-  if (hand) return `${none}${without ? ', or a hand' : ', but a hand could have'}, ${last(hand.before)}: “${hand.say}”${broughtOn(game, hand.brings)}`;
-  const nor = `${none}${without ? ', and no hand could have' : ', nor could a hand'}`;
+const broughtOn = (game: Game, brings: Tale | undefined) => (brings ? `, and brought on this: “${sayTale(brings, game.pastimes)}”` : `${NO_COST_THEN}.`);
+/** What came of the habit's own words, and of resting it, before anything else is looked at. */
+export const sayNone = (game: Game, matter: Matter, { without, withoutBrings }: Pick<Search, 'without' | 'withoutBrings'>): string =>
+  without ? `Only resting it would have ${stops(matter)}${broughtOn(game, withoutBrings)}` : `This habit could not have ${stops(matter)}.`;
+/** What came of trying a hand, with that. When it would have had to be is of use only where a habit can be had that does it: `habit`. */
+export function sayHands(game: Game, matter: Matter, rested: Pick<Search, 'without' | 'withoutBrings'>, { hand, short, began }: Hands, habit = true): string {
+  const none = sayNone(game, matter, rested);
+  // What resting it costs is said before anything is said of a hand.
+  const so = rested.without ? `${none} ` : `${none.slice(0, -1)}, `;
+  if (hand) return `${so}${rested.without ? 'A hand could have as well' : 'but a hand could have'}${habit ? `, ${last(hand.before)}` : ''}: “${hand.say}”${broughtOn(game, hand.brings)}`;
+  const nor = `${so}${rested.without ? 'No hand could have' : 'nor could a hand'}`;
   return short ? `${nor}, as far as you got.` : `${nor}: it was too late already when these minutes began${began ? `, and ${began}` : ''}.`;
 }
 export const sayAnother = (game: Game, matter: Matter, name: (h: Habit) => string, { rests, worded, brings, short }: Others): string => {
@@ -163,3 +165,20 @@ export const sayAnother = (game: Game, matter: Matter, name: (h: Habit) => strin
   return rests ? `“${name(rests)}” would have ${did} by resting${broughtOn(game, brings)}` : worded ? `“${name(worded)}” would have ${did} with one other word${broughtOn(game, brings)}`
     : `None of your other habits that were called in those minutes would have ${did}${short ? ', as far as you got' : ''}.`;
 };
+
+/** The habit there is already that does this, if there is one: one that is awake before one that rests. */
+export const doesIt = (life: Life, card: DoCard): Habit | undefined =>
+  life.habits.filter((h) => h.dos.some((d) => d.p === card.p && d.key === card.key && JSON.stringify(Object.entries(d.args).sort()) === JSON.stringify(Object.entries(card.args).sort()))).sort((a, b) => Number(b.on) - Number(a.on))[0];
+
+/** That it is there, and why it did not do it in time, where those minutes say so. `now` is how they go with the habits as they are. */
+export function sayThere(game: Game, life: Life, { tale }: Matter, now: Night | undefined, h: Habit, name: (h: Pick<Habit, 'id' | 'name'>) => string): string {
+  const does = `“${name(h)}” does that`;
+  if (!h.on) return `${does}, and is resting.`;
+  if (!tale || !now) return `${does} already.`;
+  const last = now.calls.filter((c) => c.h === h.id && c.at < tale.at).at(-1);
+  if (!last) return `${does} already, and was not asked in these minutes before it happened.`;
+  const by = last.by !== undefined && last.by !== h.id && life.habits.find((x) => x.id === last.by);
+  if (by) return `${does} already, and “${name(by)}” had left it be.`;
+  const held = last.did.length === 0 && h.ifs[last.card - 1];
+  return held ? `${does} already, and “${sayIf(game, held, life)}” held it back.` : `${does} already.`;
+}

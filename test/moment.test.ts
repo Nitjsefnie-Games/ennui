@@ -3,14 +3,14 @@ import { again, onlyAt, withDraft, type Night } from '../src/core/again.ts';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { write } from '../src/core/save.ts';
-import type { Done, Habit, HabitDraft, Life } from '../src/core/types.ts';
+import type { Done, Habit, HabitDraft, Life, Tale } from '../src/core/types.ts';
 import { variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { byHand, byOthers, sayAnother, sayHands } from '../src/ui/elsewhere.ts';
+import { byHand, byOthers, doesIt, sayAnother, sayHands, sayThere } from '../src/ui/elsewhere.ts';
 import type { Stretch } from '../src/ui/minutes.ts';
-import { matterOf, matters, outcome, sayOutcome, search, type Matter } from '../src/ui/moment.ts';
+import { matterOf, matters, outcome, sayOutcome, sayTried, search, type Matter } from '../src/ui/moment.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
 
@@ -64,7 +64,7 @@ test('nothing is asked about before a habit has done something wrong with somebo
   const now = lived(stretch, withDraft(session.life, { name: 'x', when: match.when, ifs: [], dos: match.dos }), stretch.hands);
   expect(outcome(was, was, matter).how).toBe('same');
   expect(outcome(was, now, matter).how).toBe('gone');
-  expect(sayOutcome(game, session.life, was, now, matter)).toMatch(/^This time it is seen to\./);
+  expect(sayOutcome(game, session.life, was, now, matter)).toMatch(/^This time it is seen to(, and nothing else goes wrong there for it\.|\. But this does: “)/);
 });
 
 test('a hand that lights the candle has answered, and nobody is told that a habit is missing', () => {
@@ -98,6 +98,8 @@ test('the other words that would have stopped it are found, by the card they are
   expect(outcome(was, lived(stretch, as(cut), stretch.hands), matter).how).toBe('gone');
   const found = whole(search(game, matter, was, session.life.habits, h.id, variants(game.pastimes, session.life, h), as));
   expect(found.tried).toBe(found.of);
+  // Nothing has been changed since.
+  expect([found.since?.how, found.counted]).toEqual(['same', false]);
   expect(found.without).toBe(false);
   expect(found.cards.get(1)?.stops).toBe(true);
   // In their first hour, and before any night, it is not shown to anybody.
@@ -129,7 +131,7 @@ test('what goes wrong instead is said, and so is what only goes wrong at another
   expect(Object.keys({ ...here.fared, ...here.counts })).toEqual(['ember', 'ember.starved']);
   // A hand that a changed habit got there before says so, and for what.
   const late = { ...night(), late: [{ at: 100, card: { p: 'ember', key: 'light', args: {} }, because: 'it was burning already' }] };
-  expect(sayOutcome(game, life, was, late, matter)).toBe('This time it does not happen. This time your own hand could not strike a match: it was burning already.');
+  expect(sayOutcome(game, life, was, late, matter)).toBe('This time it does not happen, and nothing else goes wrong there for it. This time your own hand could not strike a match: it was burning already.');
 });
 
 test('where no word of a habit would have stopped it, a hand could have up to some moment, or another habit would have', () => {
@@ -141,16 +143,20 @@ test('where no word of a habit would have stopped it, a hand could have up to so
   const stretch = session.minutes.upTo(session.life)!;
   const matter: Matter = { stretch, tale };
   const was = lived(stretch, stretch.left.habits, stretch.did);
-  const { hand } = whole(byHand(game, matter, was, session.life.habits, shield.id, () => false));
+  const { hand } = whole(byHand(game, matter, { was, now: was }, session.life.habits, shield.id, () => false));
   expect(hand).toMatchObject({ card: { p: 'ember', key: 'shield' }, say: 'cup a hand round it' });
-  expect(sayHands(game, matter, false, { hand: hand! })).toBe('This habit could not have stopped it, but a hand could have, a moment before: “cup a hand round it”.');
-  expect(sayHands(game, matter, true, { hand: hand! })).toBe('Only resting it would have stopped it, or a hand, a moment before: “cup a hand round it”.');
+  expect(sayHands(game, matter, {}, { hand: hand! })).toBe('This habit could not have stopped it, but a hand could have, a moment before: “cup a hand round it”, and nothing else would have gone wrong there.');
+  // Where no habit can be had that does it, nobody is told when it would have had to be.
+  expect(sayHands(game, matter, {}, { hand: hand! }, false)).toBe('This habit could not have stopped it, but a hand could have: “cup a hand round it”, and nothing else would have gone wrong there.');
+  expect(sayHands(game, matter, { without: true }, { hand: hand! })).toBe('Only resting it would have stopped it, and nothing else would have gone wrong there. A hand could have as well, a moment before: “cup a hand round it”, and nothing else would have gone wrong there.');
+  // Each of the two has a price of its own.
+  expect(sayHands(game, matter, { without: true, withoutBrings: tale }, { hand: hand! })).toMatch(/^Only resting it would have stopped it, and brought on this: “.+” A hand could have as well, .+, and nothing else would have gone wrong there\.$/);
   // Somebody who is out of patience is told so, and not that there is nothing.
-  expect(whole(byHand(game, matter, was, session.life.habits, shield.id, () => true))).toMatchObject({ short: true });
+  expect(whole(byHand(game, matter, { was, now: was }, session.life.habits, shield.id, () => true))).toMatchObject({ short: true });
   const match = session.life.habits.find((h) => h.dos[0]!.key === 'light')!;
-  const found = whole(byOthers(game, matter, was, session.life.habits, shield.id, () => [], () => [], () => false));
+  const found = whole(byOthers(game, matter, { was, now: was }, session.life.habits, shield.id, () => [], () => [], () => false));
   expect(found.rests?.id).toBe(match.id);
-  expect(sayAnother(game, matter, (h) => h.name, found)).toBe(`“${match.name}” would have stopped it by resting${found.brings ? `, and brought on this: “${sayTale(found.brings, game.pastimes)}”` : '.'}`);
+  expect(sayAnother(game, matter, (h) => h.name, found)).toBe(`“${match.name}” would have stopped it by resting${found.brings ? `, and brought on this: “${sayTale(found.brings, game.pastimes)}”` : ', and nothing else would have gone wrong there.'}`);
 });
 
 test('one that was called and held back is tried with other words as well, and what was so is no reason unless it lasted', () => {
@@ -161,12 +167,74 @@ test('one that was called and held back is tried with other words as well, and w
   const { stretch } = matter;
   const was = lived(stretch, stretch.left.habits, stretch.did);
   const others = session.life.habits.filter((h) => h.dos[0]!.key !== 'light');
-  const found = whole(byOthers(game, matter, was, others, -1, (h) => (h.id === shield.id ? [{ card: 1, draft: { ...h, ifs: [] } }] : []), (draft) => withDraft({ ...session.life, habits: others }, draft), () => false));
+  const found = whole(byOthers(game, matter, { was, now: was }, others, -1, (h) => (h.id === shield.id ? [{ card: 1, draft: { ...h, ifs: [] } }] : []), (draft) => withDraft({ ...session.life, habits: others }, draft), () => false));
   expect(found.worded?.id).toBe(shield.id);
   // With nothing in reach of a hand it was too late, and the calm before it is not given as the reason.
   const mute = createGame(pastimes.map((x) => (x.id === 'ember' ? { ...x, deeds: Object.fromEntries(Object.entries(x.deeds).map(([key, d]) => [key, { ...d, handOnly: true }])) } : x)), twists, rooms);
-  const late = whole(byHand(mute, matter, was, session.life.habits, shield.id, () => false));
+  const late = whole(byHand(mute, matter, { was, now: was }, session.life.habits, shield.id, () => false));
   expect(late.hand).toBeUndefined();
   expect(late.began).not.toMatch(/draught/);
-  expect(sayHands(game, matter, false, late)).toMatch(/^This habit could not have stopped it, nor could a hand: it was too late already when these minutes began/);
+  expect(sayHands(game, matter, {}, late)).toMatch(/^This habit could not have stopped it, nor could a hand: it was too late already when these minutes began/);
+});
+
+test('what was changed since is looked at first: where that has stopped it nothing is looked for, and else it is counted in', () => {
+  const held = fresh({ ...shield, ifs: [{ p: 'ember', key: 'stale', op: 'atLeast', v: 10 }] }, shield.id, shield.made);
+  const session = watched(swap(shield, held), (s) => s.minutes.wrongs.some((t) => t.kind === 'blown' && t.h === shield.id));
+  const tale = session.minutes.wrongs.find((t) => t.kind === 'blown' && t.h === shield.id)!;
+  const ask = () => {
+    const matter: Matter = { stretch: session.minutes.upTo(session.life)!, tale };
+    const { stretch } = matter;
+    const h = session.life.habits.find((x) => x.id === shield.id)!;
+    const as = (x: HabitDraft) => withDraft(session.life, x);
+    const found = whole(search(game, matter, lived(stretch, stretch.left.habits, stretch.did), session.life.habits, h.id, variants(game.pastimes, session.life, h).slice(0, 5), as));
+    return { found, said: sayTried(game, matter, found, true) };
+  };
+  // Another habit now does something at every draught: it happens all the same, and those minutes are other ones.
+  const other = session.life.habits.find((h) => h.dos[0]!.key === 'trim')!;
+  session.send({ do: 'write', habit: { ...other, when: { p: 'ember', key: 'draught' } } });
+  const still = ask().found;
+  expect([still.since?.how, still.counted, still.tried]).toEqual(['same', true, still.of]);
+  // The card that held it back is thrown away: now it does not happen, and that is all there is to say.
+  session.send({ do: 'write', habit: { ...held, ifs: [] } });
+  const { found, said } = ask();
+  expect([found.since?.how, found.tried, found.cards.size]).toEqual(['gone', 0, 0]);
+  expect(said).toMatch(/^You have seen to that\. With what you have changed since, it does not happen any more(, and nothing else goes wrong there for it\.|, but this does: “.+”)$/);
+});
+
+test('a habit that is there already is named and not offered, with why it did not do it in time where that is known', () => {
+  const card = { p: 'ember', key: 'shield', args: {} };
+  expect(doesIt(life, { ...card, key: 'nothing' })).toBeUndefined();
+  expect(doesIt({ ...life, habits: [{ ...shield, id: 77, on: false }, ...life.habits] }, card)?.id).toBe(shield.id);
+  const matter = { tale: { at: life.now + 100, p: 'ember', kind: 'blown', d: {}, w: 5, h: 1, card: 0 } } as unknown as Matter;
+  const say = (h: Habit, ...calls: Partial<Night['calls'][number]>[]) => sayThere(game, life, matter, { calls: calls.map((c, i) => ({ at: life.now + i, h: h.id, card: 0, did: [], ...c })) } as unknown as Night, h, (x) => x.name);
+  const held = { ...shield, ifs: [{ p: 'ember', key: 'lit', op: 'is' as const, v: 'out' }] };
+  expect(say({ ...shield, on: false })).toBe(`“${shield.name}” does that, and is resting.`);
+  expect(say(shield)).toBe(`“${shield.name}” does that already, and was not asked in these minutes before it happened.`);
+  expect(say(shield, { did: [card] })).toBe(`“${shield.name}” does that already.`);
+  expect(say(held, { card: 1 })).toBe(`“${shield.name}” does that already, and “if the candle is out” held it back.`);
+  const match = life.habits.find((h) => h.dos[0]!.key === 'light')!;
+  expect(say(shield, { by: match.id })).toBe(`“${shield.name}” does that already, and “${match.name}” had left it be.`);
+});
+
+test('what was written before it happened has not seen to it, and says so', () => {
+  const session = watched(without(shield), ({ minutes, life: now }) => minutes.upTo(now) !== undefined && now.now > life.now + 5);
+  session.life = { ...session.life, ennui: 50, habits: session.life.habits.slice(0, 2) };
+  // It is written while they sit there, and does something wrong soon after.
+  expect(session.send({ do: 'write', habit: { name: 'late', when: { p: 'ember', key: 'draught' }, ifs: [], dos: shield.dos } })).toBe(true);
+  const stretch = session.minutes.upTo(session.life)!;
+  const at = session.life.now;
+  const say = (tale: Partial<Tale>, instead?: Tale) => sayTried(game, { stretch, tale: { at, p: 'ember', kind: 'blown', d: {}, w: 5, h: 1, card: 0, ...tale } }, { tried: 0, of: 5, cards: new Map(), since: { how: 'gone', by: 0, instead } }, true);
+  expect(say({ at: at + 20 })).toBe('It would not have happened, had your habits been as they are now from the beginning of these minutes, and nothing else would have gone wrong there.');
+  expect(say({ at })).toBe('You have seen to that. With what you have changed since, it does not happen any more, and nothing else goes wrong there for it.');
+  expect(say({ at: at - 1 }, { at, p: 'ember', kind: 'night', d: {}, w: 5, h: 0, card: 0 })).toMatch(/it does not happen any more, but this does: “.+”$/);
+});
+
+test('what a change since brought on anyway is not put down to a cure', () => {
+  const tale = (kind: string, at: number) => ({ at, p: 'ember', kind, d: {}, w: 5, h: 1, card: 0 });
+  const night = (...wrongs: Tale[]) => ({ wrongs, unanswered: {}, late: [] }) as unknown as Night;
+  const matter = { tale: tale('blown', 100) } as unknown as Matter;
+  const [was, now, cured] = [night(tale('blown', 100)), night(tale('blown', 130), tale('drowned', 50)), night(tale('drowned', 50))];
+  expect(outcome(was, cured, matter)).toMatchObject({ how: 'gone', instead: { kind: 'drowned' } });
+  expect(outcome(was, cured, matter, now)).toEqual({ how: 'gone', by: 0, instead: undefined });
+  expect(sayOutcome(game, life, was, cured, matter, now)).toBe('This time it does not happen, and nothing else goes wrong there for it.');
 });
