@@ -9,7 +9,7 @@ import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
+import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { inOrder } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
@@ -468,7 +468,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const lots = (those: readonly Hand[]) => those.flatMap((y, i) => {
       const row = rowOf(y.x);
       row.classList.add('same-occasion');
-      row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), h('small', { class: 'last-word' }, word(y)));
+      row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), y.yielded ? h('small', { class: 'did-here' }, sayYielded(session, y.yielded)) : '', h('small', { class: 'last-word' }, word(y)));
       return [i === 0 || !waitsLike(y.x, those[i - 1]!.x) ? h('h4', {}, sayWhen(game, y.x.when, life)) : '', row];
     });
     /** Those who wait for the same stand together, in the order of the first of them. */

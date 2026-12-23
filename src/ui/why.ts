@@ -71,6 +71,8 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   readonly #often = new Map<string, Map<string, { n: number; say: string }>>();
   /** For each thing of a pastime, by the habits that did something to it. */
   readonly #things = new Map<string, Map<number, Did>>();
+  /** The same of what a habit would have done to it if it had been a hand: what the player has decided kept it from that. */
+  readonly #yielded = new Map<string, Map<number, { at: Tick; say: string }>>();
   #deeds = 0;
   constructor(game: Game, of?: ReadonlySet<number>) {
     this.#game = game;
@@ -87,6 +89,7 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
     if (this.of && !this.of.has(h.id)) return;
     const tale = tried ? this.#tales.findLast((t) => t.at === ctx.now && t.h === h.id && t.card === card && (t.w >= REASON || this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad)) : undefined;
     const say = tale ? sayTale(tale, this.#game.pastimes) : tried ? IN_VAIN : sayStuck(this.#game, h.dos[card - h.ifs.length - 1]!, s, ctx);
+    if (!tried) this.#yields(h, h.dos[card - h.ifs.length - 1]!, s, ctx);
     const last = this.#last.get(h.id) ?? [];
     this.#last.set(h.id, [...last.filter((x) => x.at !== ctx.now), { at: ctx.now, say }].slice(this.of ? 0 : -LAST));
     // What differs only in whom it names is the same reason.
@@ -95,6 +98,17 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
     const often = this.#often.get(of) ?? new Map<string, { n: number; say: string }>();
     often.set(kind, { n: (often.get(kind)?.n ?? 0) + 1, say });
     this.#often.set(of, often);
+  }
+
+  #yields(h: Habit, { p, key, args }: DoCard, s: unknown, ctx: Ctx): void {
+    const deed = this.#game.pastimes.get(p)?.deeds[key];
+    if (!deed?.touches || !deed.because || s === undefined || !deed.can(s, args, Object.create(ctx, { habit: { value: 0 } }) as Ctx)) return;
+    const why = deed.because(s, args, ctx);
+    for (const { what, say } of deed.touches(s, args, ctx)) {
+      const thing = this.#yielded.get(`${p} ${what}`) ?? new Map<number, { at: Tick; say: string }>();
+      thing.set(h.id, { at: ctx.now, say: `${say}, but ${why}` });
+      this.#yielded.set(`${p} ${what}`, thing);
+    }
   }
 
   touched(h: Habit, at: Tick, p: string, all: readonly Touch[]): void {
@@ -111,6 +125,10 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   /** What each habit did to a thing, by its number. */
   did(p: string, what: string): ReadonlyMap<number, Did> | undefined {
     return this.#things.get(`${p} ${what}`);
+  }
+  /** What each would have done to it, but for what a hand had decided. */
+  yielded(p: string, what: string): ReadonlyMap<number, { at: Tick; say: string }> | undefined {
+    return this.#yielded.get(`${p} ${what}`);
   }
   /** Whether it has listened to all of these, or to everybody where nobody is named. */
   covers(those?: ReadonlySet<number>): boolean {

@@ -64,6 +64,8 @@ export interface Person {
   moved: number;
   /** Put where they are by a hand, and moved by nothing since. A habit that wants just anybody takes somebody else first. */
   kept: boolean;
+  /** The day until which habits leave them where a hand has put them, or 0. */
+  held: number;
   /** Where they stood before they went to the Edge. */
   left?: Place | '';
   /** Of how many of the dead they have been told, all of it. */
@@ -248,8 +250,8 @@ const WAITING: readonly Trait[] = ['thrifty', 'hungry', 'counts', 'afraid'];
 const HURRY = 3;
 /** Days somebody with nothing to do waits to be told before they read what is written. */
 const HEED = 3;
-/** Days for which a hand that does things by itself does not touch what a hand has done on purpose. */
-const HANDS_OFF = 6;
+/** Days for which no habit undoes what a hand has done on purpose, nor does a hand that does things by itself: as long as it takes to read a stone on the Hill. */
+export const HELD = 8;
 
 const NAMES = [
   'Oda', 'Bram', 'Wen', 'Tilda', 'Osk', 'Mirre', 'Jory', 'Pell', 'Anselm', 'Ibb', 'Sunniva', 'Dov', 'Marl', 'Hesper',
@@ -307,6 +309,7 @@ export const elsewhere = (s: Hamlet, p: Person): boolean => p.hurt > s.day + AWA
 function leaves(s: Hamlet, p: Person) {
   p.at = '';
   p.kept = false;
+  p.held = 0;
   p.hurt = s.day + AWAY;
 }
 export function goatAt(s: Hamlet): Place | '' {
@@ -489,7 +492,7 @@ function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Perso
   for (let i = 0; i < NAMES.length && taken(NAMES[n]!); i++) n = (n + 1) % NAMES.length;
   const person: Person = {
     id: s.next++, name: name ?? NAMES[n]!, born: bornDay, till: bornDay + 26 + ctx.roll(salt + 1, 10), trait, at: '',
-    since: s.day, parents: parents.map((p) => p.id), love: 0, hate: 0, knows: 0, lesson: 0, wish: WISH[trait], hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false,
+    since: s.day, parents: parents.map((p) => p.id), love: 0, hate: 0, knows: 0, lesson: 0, wish: WISH[trait], hurt: 0, ill: 0, had: -99, asked: 0, sulks: false, moved: 0, kept: false, held: 0,
   };
   s.people.push(person);
   ctx.first('sense', `is-${trait}`);
@@ -754,6 +757,7 @@ function scripture(s: Hamlet, ctx: Ctx) {
     p.at = to;
     p.since = s.day;
     p.kept = false;
+    p.held = 0;
     if (ctx.first('rule', 'written')) ctx.tell('written', 12, { who: p.name, to: sayWhere(s.written) });
     else ctx.tell('heeds', 2, { who: p.name, at: PLACE_SAY[to] });
   }
@@ -1100,6 +1104,7 @@ function procession(s: Hamlet, ctx: Ctx) {
     p.at = to;
     p.since = s.day;
     p.kept = false;
+    p.held = 0;
     p.lesson = 0;
   });
   if (was) ctx.tell('procession-kept', 8, was);
@@ -1683,6 +1688,17 @@ function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
   }
   return find(s, said(arg));
 }
+/** Whether they stand where a hand has put them only some days ago. */
+export const isHeld = (s: Hamlet, p: Person): boolean => p.held > s.day;
+/** Whom a card means that says where to stand. For whoever is not told by a hand, those whom one has just put somewhere are not there, unless it is about them. */
+function whom(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
+  const free = ctx.habit === 0 || arg === '@it' || arg.startsWith('p') || !s.people.some((p) => isHeld(s, p));
+  return who(free ? s : { ...s, people: s.people.filter((p) => !isHeld(s, p)) }, arg, ctx);
+}
+/** Whether something is wrong with them there that the hand can hardly have meant: a cough, or somebody beside them whom they cannot stand. */
+const amiss = (s: Hamlet, p: Person): boolean => p.ill > s.day || (p.hate !== 0 && find(s, p.hate)?.at === p.at);
+/** Whether they are left there, also by a card that is about them. */
+const leftThere = (s: Hamlet, p: Person, ctx: Ctx): boolean => ctx.habit !== 0 && isHeld(s, p) && !amiss(s, p);
 function where(s: Hamlet, arg: string, ctx: Ctx, person: Person): Place | '' {
   return WHERE[arg]?.pick(s, ctx, person) ?? (s.open.includes(arg as Place) ? (arg as Place) : '');
 }
@@ -1809,7 +1825,7 @@ export const hamlet: Pastime<Hamlet> = {
   id: 'hamlet',
   no: 2,
   name: 'Hamlet',
-  v: 8,
+  v: 9,
   migrations: {
     1: (old) => ({ ...(old as Hamlet), story: (old as Hamlet).day, waits: '', holder: 0, customs: [], left: 0, news: (old as Hamlet).day, odd: [],
       people: (old as Hamlet).people.map((p) => ({ ...p, kept: false })) }),
@@ -1822,6 +1838,7 @@ export const hamlet: Pastime<Hamlet> = {
       just: { day: -9, moved: [], died: [] } }),
     6: (old) => ({ ...(old as Hamlet), asks: { who: 0, of: 0, day: 0, ever: false } }),
     7: (old) => ({ ...(old as Hamlet), word: { who: 0, given: false, till: 0 } }),
+    8: (old) => ({ ...(old as Hamlet), people: (old as Hamlet).people.map((p) => ({ ...p, held: p.kept ? p.since + HELD : 0 })) }),
   },
 
   begin(ctx) {
@@ -2009,21 +2026,22 @@ export const hamlet: Pastime<Hamlet> = {
       },
       can(s, args: Args, ctx) {
         meant = undefined;
-        const p = who(s, args.who ?? '', ctx);
+        const p = whom(s, args.who ?? '', ctx);
         const to = p && where(s, args.to ?? '', ctx, p);
-        // A hand that does things by itself leaves alone whoever was put there on purpose a moment ago.
-        if (ctx.habit < 0 && p?.kept && s.day - p.since < HANDS_OFF) return false;
-        if (!p || !to || !mayStand(s, p, to)) return false;
+        if (!p || !to || !mayStand(s, p, to) || leftThere(s, p, ctx)) return false;
         meant = { s, args, subject: ctx.subject, p, to };
         return true;
       },
       because(s, args, ctx) {
-        const p = who(s, args.who ?? '', ctx);
-        return p ? hindered(s, p, args.to ?? '', where(s, args.to ?? '', ctx, p), ctx) : nobody(s, args.who ?? '', ctx);
+        // Where nobody else would do it is one of those who are left where they are.
+        const p = whom(s, args.who ?? '', ctx) ?? who(s, args.who ?? '', ctx);
+        const to = p && where(s, args.to ?? '', ctx, p);
+        if (p && to && mayStand(s, p, to) && isHeld(s, p)) return `you had put ${midway(p)} at ${PLACE_SAY[p.at as Place]} yourself, and no habit undoes that for some days`;
+        return p ? hindered(s, p, args.to ?? '', to ?? '', ctx) : nobody(s, args.who ?? '', ctx);
       },
       touches(s, args, ctx) {
         const just = justMeant(s, args, ctx);
-        const p = just?.p ?? who(s, args.who ?? '', ctx);
+        const p = just?.p ?? whom(s, args.who ?? '', ctx) ?? who(s, args.who ?? '', ctx);
         const to = just?.to ?? (p ? where(s, args.to ?? '', ctx, p) : args.to?.startsWith('@') ? '' : (args.to ?? ''));
         const from = p?.at ?? (args.who?.startsWith('@from-') ? args.who.slice(6) : '');
         if (to === '' || (p && rooted(p))) return [];
@@ -2034,7 +2052,7 @@ export const hamlet: Pastime<Hamlet> = {
       act(s, args, ctx) {
         const just = justMeant(s, args, ctx);
         meant = undefined;
-        const p = just?.p ?? who(s, args.who ?? '', ctx)!;
+        const p = just?.p ?? whom(s, args.who ?? '', ctx)!;
         const to = just?.to ?? (where(s, args.to ?? '', ctx, p) as Place);
         if (ctx.habit === 0) s.hand = ctx.now;
         if (rooted(p)) {
@@ -2059,7 +2077,7 @@ export const hamlet: Pastime<Hamlet> = {
         p.sulks = false;
         p.moved += 1;
         // Where they are at home is still where they were put before.
-        if (to !== 'edge') p.kept = ctx.habit === 0;
+        if (to !== 'edge') [p.kept, p.held] = [ctx.habit === 0, ctx.habit === 0 ? s.day + HELD : 0];
         const rule = `${args.who}|${args.to}`;
         if (ctx.habit !== 0 && p.trait !== 'goat') s.uses[rule] = (s.uses[rule] ?? 0) + 1;
         const stale = ctx.habit !== 0 && p.trait !== 'goat' && wise(s) && s.rule === rule;
@@ -2198,10 +2216,10 @@ export const hamlet: Pastime<Hamlet> = {
       ctx.tell('leave-wood', 6);
     }, (s) => { s.fuel -= 100; }),
     'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), goatless, (s, ctx) => {
-      Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false });
+      Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false, held: 0 });
       s.grain = Math.min(FULL, s.grain + 50);
       ctx.tell('leave-goat', 6);
-    }, (s) => { Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false }); }),
+    }, (s) => { Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false, held: 0 }); }),
     unwrite: {
       say: 'have the stone by the doors turned round', handOnly: true, light: true,
       can: (s, _, ctx) => s.written !== '' && s.people.some((p) => p.at !== '' && p.name !== s.soul) && s.day > 2 && ctx.again > 0,

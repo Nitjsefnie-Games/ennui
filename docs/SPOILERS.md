@@ -53,8 +53,12 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **The verb** is *put this person there*. Love, feuds, fights, children, teaching and coughs all come from who stands
   next to whom. Two people in love have children wherever they work.
 - **People** have one of ten traits, a place they wish for, one person they love, one they cannot stand, and what they know.
-  Whether two take to each other follows from their traits, so it can be learnt. Whoever a hand has placed is the last
-  one a habit takes when it wants just anybody.
+  Whether two take to each other follows from their traits, so it can be learnt.
+- **What a hand has decided stands** for eight days, as long as it takes to read a stone on the Hill. “Whoever …” passes them over as if they were not there, and a card about exactly that person
+  leaves them where they are. “Ask it why” and “Whose doing is this?” name them. They stand on a piece of firm ground that gets shorter every day, once there is a habit that puts anybody anywhere, and whoever touches them reads for how
+  long yet. After that they are only the last ones whom a habit takes when it wants just anybody.
+  - A card that is about them moves them all the same while they cough, or while somebody whom they cannot stand is beside them: the hand can hardly have meant that. No place is more dangerous than another in any other way.
+  - It is a rule of the place and stands on no card. Habits go on quarrelling with each other over everybody else, and the procession in spring takes everybody along. Without a hand nothing is different by it.
 - **The other light** is what the player wants. Some days after they have made candles, about eight minutes in, somebody has seen a light
   far out, going up and down, and from then on the Edge is a dark row at the foot of the page with that light in it. People can be put
   there. They are gone for four days, and come back with what stopped them: they could not see their own feet (candles), they fell asleep

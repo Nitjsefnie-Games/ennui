@@ -79,6 +79,8 @@ export interface Thing {
 export interface Hand {
   x: Habit;
   did?: Did | undefined;
+  /** What it would have done after that, but for what the player had decided. */
+  yielded?: { at: Tick; say: string } | undefined;
   still: boolean;
 }
 /** What each habit did to a thing with somebody there, by its number, as far as the life itself remembers: also from before the page was opened. */
@@ -100,7 +102,9 @@ export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, '
     const lately = since?.get(x.id) ?? before.get(x.id);
     const did = lately && lately.at >= back ? lately : then?.get(x.id);
     const still = (!!did && x.on && x.made <= did.at) || would(x);
-    return did || still ? [{ x, did, still }] : [];
+    const last = session.why.yielded(p, what)?.get(x.id);
+    const yielded = last && last.at >= Math.max(back, x.made, did?.at ?? 0) ? last : undefined;
+    return did || still || yielded ? [{ x, did, still, yielded }] : [];
   });
 }
 /** Whether it is known who did what in the last absence. It has to be lived again for that. */
@@ -118,7 +122,7 @@ export function theHands(all: readonly Hand[], book: Book | undefined): readonly
   const by = (of: (y: Hand) => number) => all.filter((y) => of(y) > 0).sort((a, b) => of(b) - of(a));
   const [busy, missed] = [by((y) => y.did?.n ?? 0), by((y) => Math.abs(book?.worth.get(y.x.id)?.by ?? 0))];
   const latest = latestOf(all);
-  const few = new Set([latest, latest && all.findLast((y) => y.still && waitsLike(y.x, latest.x)), ...busy.flatMap((y, i) => [y, missed[i]]), ...missed, ...all].filter((y) => y !== undefined));
+  const few = new Set([...all.filter((y) => y.yielded).sort((a, b) => b.yielded!.at - a.yielded!.at).slice(0, 1), latest, latest && all.findLast((y) => y.still && waitsLike(y.x, latest.x)), ...busy.flatMap((y, i) => [y, missed[i]]), ...missed, ...all].filter((y) => y !== undefined));
   const chosen = [...few].slice(0, HANDS);
   return all.filter((y) => chosen.includes(y));
 }
@@ -143,6 +147,8 @@ export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | und
   const often = night && did.at < night.to && did.n > 1 ? `, the last of ${did.n} times it had a hand in this` : '';
   return `${x.made > did.at ? `As it was written then, it ${did.say}` : capital(did.say)}${often}.`;
 }
+/** What one of them would have done to it, and why it did not. */
+export const sayYielded = ({ life }: Session, { at, say }: NonNullable<Hand['yielded']>): string => `${sayTime(life.now - at)} ago it would have ${say}.`;
 /** Who did something to it last, before their name. What happened between the last absence and the opening of this page is not known any more. */
 export function sayLatest(session: Session, latest: Hand | undefined): string {
   const night = session.night();

@@ -4,11 +4,12 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, listening, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, HELD, listening, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { Reasons } from '../src/ui/why.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -822,4 +823,89 @@ test('a village from before anybody asked for a word goes on, and somebody asks 
   expect(village(life).word).toEqual({ who: 0, given: false, till: 0 });
   const later = Array.from({ length: 120 }).reduce((l: Life) => all.step(l, { do: 'pass', to: l.now + 20, here: true }), life);
   expect(later.story.counts['hamlet.word-asked']).toBeGreaterThan(0);
+});
+
+/** A village with a habit, in which a hand has just put the youngest who knows nothing at the Watch. */
+function justPut(args: Record<string, string>, key = 'lost') {
+  const { life, s, a, b, c } = asking();
+  // Nobody asks to be anywhere else, and nobody has anything against anybody.
+  for (const p of s.people) Object.assign(p, { wish: 'field', trait: 'hungry' });
+  a.born = s.day - 5;
+  const met = { ...life.firsts, [`signal:hamlet.${key}`]: 0 };
+  const wrote = game.step({ ...life, firsts: met, wonder: 1000 }, { do: 'write', habit: { name: 'x', when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args }] } });
+  const put = game.step(wrote, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'watch' } });
+  /** Whether a habit could do that at this moment, or else why not. */
+  const asked = (l: Life, who: string, to: string, subject = `p${a.id}`) => {
+    const ctx = Object.create(game.look(l, 'hamlet'), { habit: { value: 1 }, subject: { value: subject } }) as Ctx;
+    return hamlet.deeds.put!.can(village(l), { who, to }, ctx) || hamlet.deeds.put!.because!(village(l), { who, to }, ctx);
+  };
+  return { life: put, a, b, c, asked };
+}
+
+test('whoever a hand has just put somewhere is passed over by “whoever”, and a card about them leaves them there and says so', () => {
+  const { life, a, asked } = justPut({ who: '@pupil', to: 'hill' });
+  const why = `you had put ${a.name} at the Watch yourself, and no habit undoes that for some days`;
+  expect(asked(life, '@it', 'hill')).toBe(why);
+  // Somebody else is as good, and is taken instead.
+  expect(asked(life, '@pupil', 'hill')).toBe(true);
+  for (const p of village(life).people) if (p.id !== a.id) p.knows = 1;
+  expect(asked(life, '@pupil', 'hill')).toBe(why);
+  // Where they stand already that is what is in the way.
+  expect(asked(life, '@it', 'watch')).toBe(`${a.name} stood at the Watch already`);
+  // They can be told about somebody all the same.
+  expect(hamlet.deeds.tell!.can(village(life), { who: '@pupil', of: '@last' }, Object.create(game.look(life, 'hamlet'), { habit: { value: 1 } }) as Ctx)).toBe(true);
+  // A hand can do as it likes, and what it decides last is what counts.
+  expect(one(game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'wood' } }), a.id).at).toBe('wood');
+});
+
+test('what a hand has decided stands for some days, and no longer', () => {
+  const { life, a, asked } = justPut({ who: '@pupil', to: 'hill' });
+  let now = life;
+  let days = 0;
+  while (asked(now, '@it', 'hill') !== true) {
+    now = watch(now, 20);
+    Object.assign(one(now, a.id), { hate: 0, ill: 0, hurt: 0 });
+    days += 1;
+  }
+  expect(days).toBe(HELD);
+  expect(one(now, a.id).at).toBe('watch');
+});
+
+test('nobody is left beside somebody they cannot stand, or with a cough, by a card that is about them', () => {
+  const { life, a, b, asked } = justPut({ who: '@it', to: 'hill' });
+  Object.assign(one(life, a.id), { hate: b.id });
+  expect(asked(life, '@it', 'hill')).not.toBe(true);
+  one(life, b.id).at = 'watch';
+  expect(asked(life, '@it', 'hill')).toBe(true);
+  Object.assign(one(life, a.id), { hate: 0, ill: village(life).day + 3 });
+  expect(asked(life, '@it', 'hill')).toBe(true);
+});
+
+test('whoever asks about somebody a hand has placed hears which habit would have moved them, and that it did not', () => {
+  const { life, a } = justPut({ who: '@it', to: 'hill' }, 'asked');
+  const why = new Reasons(game);
+  Object.assign(village(life).asks, { who: 0, day: -9 });
+  Object.assign(village(life), { story: 40, seen: 40, day: village(life).day + 18 - (village(life).day % 24) });
+  one(life, a.id).held = village(life).day + 8;
+  let now = life;
+  // Until it is they who ask.
+  for (let i = 0; i < 12 && !why.yielded('hamlet', `p${a.id}`); i++) {
+    for (const p of village(now).people) if (p.id !== a.id) p.trait = 'goat';
+    one(now, a.id).held = village(now).day + 8;
+    now = game.step(now, { do: 'pass', to: now.now + 20, here: true }, { call() {}, tale: (t) => why.tale(t), stuck: (...x) => why.stuck(...x), touched: (...x) => why.touched(...x) });
+  }
+  expect([...why.yielded('hamlet', `p${a.id}`)!.values()][0]!.say).toBe(`put them at the Hill, but you had put ${a.name} at the Watch yourself, and no habit undoes that for some days`);
+  expect(why.did('hamlet', `p${a.id}`)).toBeUndefined();
+});
+
+test('a village from before a hand counted for some days goes on, and whom a hand had just put somewhere counts', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v9-pastime-2.json', import.meta.url), 'utf8');
+  const old = JSON.parse(text).life.pastimes.hamlet;
+  expect(old.v).toBe(8);
+  const { life } = read(text, all.pastimes);
+  const s = village(life);
+  expect(s.people.map((p) => p.held)).toEqual(old.s.people.map((p: Person) => (p.kept ? p.since + HELD : 0)));
+  expect(s.people.some((p) => p.held > s.day)).toBe(true);
+  expect(village(all.step(life, { do: 'pass', to: life.now + 3600 })).day).toBeGreaterThan(s.day);
 });
