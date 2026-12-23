@@ -19,7 +19,7 @@ const brings = (g: Guest) => (g.has === '' ? 'nothing' : list([GOODS[g.has].say,
 function about(s: Bazaar, kind: Kind): string {
   const { is, then } = GOODS[kind];
   const out = kind === s.dud ? ' Out of fashion.' : kind === s.rage ? ' All the fashion.' : '';
-  const back = then && s.known.includes(kind) ? ` Whoever gets it comes back with ${GOODS[then[0]].say}, wanting ${sayWant(then[1])}.` : '';
+  const back = then && s.known.includes(kind) ? ` Whoever gets it comes back with ${GOODS[then[0]].say}, wanting ${sayWant(then[1])}.` : then ? ' Nobody knows yet what comes of giving it to somebody.' : '';
   return `${is.length > 0 ? capital(list(is.map((q) => QUALITY_IS[q]))) : 'Of no use to anybody'}.${out}${back}`;
 }
 /** The lying things that answer each want of somebody who sits, as far as they go round. */

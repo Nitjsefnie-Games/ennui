@@ -39,6 +39,16 @@ test('what is given away comes back as what became of it', () => {
   expect(at(after).guests.find((g) => g.because === 'egg')).toMatchObject({ name: 'Oda', has: 'cake', want: 'bright' });
 });
 
+test('giving something away is tiresome only once it is known what comes of it', () => {
+  const swap = (known: Kind[]) => {
+    const life = table(['egg'], (s) => { stands('hen', 'food')(s); s.known = known; });
+    const after = game.step({ ...life, tired: { 'bazaar.swap': 4 } }, { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'egg', who: 'g90' } });
+    return [after.ennui - life.ennui, after.tired['bazaar.swap']];
+  };
+  expect(swap([])).toEqual([0, 4]);
+  expect(swap(['egg'])).toEqual([4, 5]);
+});
+
 test('nobody takes what they did not come for', () => {
   const life = table(['egg'], stands('hen', 'loud'));
   expect(game.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'egg', who: 'g90' } })).toBe(life);
