@@ -604,17 +604,17 @@ function talks(s: Bazaar, ctx: Ctx, fresh: boolean) {
 /** Who sits down next, by the name of what they come for. */
 function onTheWay(s: Bazaar, ctx: Ctx): string {
   if (s.waits.startsWith('sits-')) return s.waits.slice(5);
-  const near = (e: (typeof AHEAD)[number]) => s.waits === e.key || (!done(s, e.key) && (EARLY.includes(e.key) || s.seen >= (e.minute - 3) * MINUTE) && e.when?.({ ...s, sitters: [] }) !== false);
+  const near = (e: (typeof AHEAD)[number]) => s.waits === e.key || (!done(s, e.key) && !barred(s, e.key) && (EARLY.includes(e.key) || s.seen >= (e.minute - 3) * MINUTE) && e.when?.({ ...s, sitters: [] }) !== false);
   const story = ctx.folded ? undefined : AHEAD.find((e) => (e.key === 'pair' || e.key.endsWith('-sits')) && near(e));
   if (story) return story.key.replace(/-sits$/, '');
-  const all = [...newOrders(s, ctx), ...oldOrders(s, ctx)];
+  const [fresh, again] = [newOrders(s, ctx), oldOrders(s, ctx)];
   const { bench } = s.nap!;
-  if (all.includes(bench)) return bench;
-  const some = newOrders(s, ctx).length > 0 ? newOrders(s, ctx) : all.filter((k) => k !== s.order);
+  if (fresh.includes(bench) || again.includes(bench)) return bench;
+  const some = fresh.length > 0 ? fresh : again.filter((k) => k !== s.order);
   return some[ctx.roll(49, Math.max(1, some.length))] ?? '';
 }
-/** Those who have never been here, and would come now, and those who come again. */
-const newOrders = (s: Bazaar, ctx: Ctx): string[] => (ctx.folded || !done(s, 'orders') ? [] : Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3));
+/** Those who have never been here, and come as soon as errands do, and those who come again. */
+const newOrders = (s: Bazaar, ctx: Ctx): string[] => (ctx.folded ? [] : Object.keys(ORDERS).filter((k) => !done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0) && (ORDERS[k]!.word ?? 0) <= s.word).slice(0, 3));
 const oldOrders = (s: Bazaar, ctx: Ctx): string[] => Object.keys(ORDERS).filter((k) => done(s, `sits-${k}`) && (k !== 'ghost' || ghosts(s, ctx).length > 0));
 
 /** Asks the habits again about everybody who could now be served, whenever something else lies on the table. */
@@ -748,6 +748,8 @@ function sits(s: Bazaar, ctx: Ctx, key: string) {
   s.past[`sits-${key}`] ??= s.seen;
   s.sitters.push({ id, key, name, road, since: s.n, seen: false, wants: [...wants], till: story ? 0 : s.n + Math.floor((7 * MINUTE) / 2), ready: false });
   s.sat = s.n;
+  // That was the one who had been spoken of.
+  if (s.nap?.bench === key || (s.nap?.bench === 'pair' && key === 'post')) s.nap.bench = '';
   ctx.first('rule', `sits-${key}`);
   ctx.first('sense', 'lacking');
   say(s, ctx, `sits-${key}`, story ? 14 : 8, { who: name });
@@ -879,8 +881,10 @@ const AHEAD: readonly { key: string; minute: number; when?(s: Bazaar): boolean; 
 ];
 /** Those with a story who come before their time if there is nobody else. The one with wet shoes does not. */
 const EARLY = ['voice-sits', 'home-sits', 'pair', 'post-sits', 'book-sits'];
+/** Whoever has been spoken of in somebody's sleep comes first, once there are errands: also before those with a story. */
+const barred = (s: Bazaar, key: string): boolean => { const bench = s.nap?.bench ?? ''; return bench in ORDERS && done(s, 'orders') && key.endsWith('-sits'); };
 /** Whether somebody with a story waits only for a seat. */
-const crowded = (s: Bazaar) => AHEAD.some((e) => e.go && !done(s, e.key) && s.seen >= e.minute * MINUTE && e.when?.({ ...s, sitters: [] }) === true);
+const crowded = (s: Bazaar) => AHEAD.some((e) => e.go && !done(s, e.key) && !barred(s, e.key) && s.seen >= e.minute * MINUTE && e.when?.({ ...s, sitters: [] }) === true);
 /** Whether one of the two who do not get on is still owed a visit of their own. */
 const owed = (s: Bazaar, key: string) => done(s, 'pair') && since(s, 'pair', 8) && !done(s, key) && s.sitters.length < 2
   && !s.sitters.some((x) => x.key === 'book' || x.key === 'post');
@@ -928,7 +932,7 @@ function ahead(s: Bazaar, ctx: Ctx) {
     ctx.tell(`hint-${stuck.key}`, 8);
   }
   for (const e of AHEAD) {
-    if (done(s, e.key) || s.seen < e.minute * MINUTE || (e.when && !e.when(s))) continue;
+    if (done(s, e.key) || barred(s, e.key) || s.seen < e.minute * MINUTE || (e.when && !e.when(s))) continue;
     if (e.go) return wait(s, ctx, e.key);
     s.past[e.key] = s.seen;
   }

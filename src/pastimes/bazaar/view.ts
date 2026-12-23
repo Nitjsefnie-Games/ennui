@@ -259,7 +259,7 @@ export const bazaarView: View = {
     function napping(nap: Nap, ennui: number): (Node | string)[] {
       const eyes = h('div', { class: `eyes at${nap.over === '' ? nap.told.length : TOPICS.length}`, 'aria-hidden': 'true' }, h('i'), h('i'));
       const away = chip('Put it off', false, () => choose(undefined));
-      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}, since that is what they heard last. It has always been right. Whoever wakes them has somebody there who has not slept for forty nights.`),
+      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}, since that is what they heard last. Whoever wakes them has somebody there who has not slept for forty nights.`),
         h('div', { class: 'chips' }, chip(`Wake ${nap.name}`, false, () => act('rouse', { who: `n${nap.id}` })), chip('Let them lie', false, () => choose(undefined)))];
       const [ready, last] = [enough(nap, ennui), nap.told.length === TOPICS.length - 1];
       const ways = TOPICS[nap.told.length]!.map(({ key, say }) => h('button', { class: 'chip on', disabled: !ready, onclick: () => { host.deed('bore', { what: key }); update(host.life()); } }, say));

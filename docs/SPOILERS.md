@@ -184,10 +184,10 @@ the daylight is still the candle.
   can be, one of them soon gives up. A call for the same thing three times over empties the road of it for a while.
 - **The edge of the table.** Anything can be left on the road. Somebody finds it, brings it back and will take anything for
   their trouble: junk is moved on, not destroyed.
-- **Somebody who cannot sleep** sits down at the end of the table after eight minutes or more, once the ring has been given away and nothing else that takes as much waits to be settled in the village. They want nothing that lies there. They want to be bored, by the greatest authority there is.
+- **Somebody who cannot sleep** sits down at the end of the table after six minutes, or as soon after that as nothing else that takes as much waits to be settled in the village, for twenty minutes at most. They want nothing that lies there. They want to be bored, by the greatest authority there is.
   - It takes one ennui for each night they have been awake: 40 when they come, and one more every two minutes that somebody is there, up to 60. It can be put by like what the bucket takes.
   - They are told four things, each one of two, and the last is the decision, since they go on about it in their sleep: everybody who has stopped here, and then they say who comes next, with what they bring and what they want, or everybody who has sat there, and then they say
-    what the next one to sit down will come for. By then it is settled, and it is always right.
+    what the next one to sit down will come for. By then it is settled, and whoever has been spoken of comes before anybody else who would sit down.
   - From then on a card can ask whether what somebody brings is just the thing for the next one, a habit can give away what the next one will not need, and it can wait for somebody to talk in their sleep.
   - Whoever wants to hear about the other can wake them. They have then been awake for forty nights again.
 - **What bores you there** is giving away a thing of which it is known already what comes of it. The first times cost nothing and give nothing, and the thing itself says that nobody knows yet.

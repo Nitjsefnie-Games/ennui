@@ -31,7 +31,7 @@ export const MOST_NIGHTS = 60;
 /** Beats in which it becomes one night more, with somebody there. */
 const NIGHT = 30;
 /** Minutes of the road before they come, and beats for which they let something else be settled first. */
-const FROM = 8;
+const FROM = 6;
 const POLITE = 300;
 const PAUSE = 40;
 
@@ -85,7 +85,7 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
     return;
   }
   // Nor in the very moment in which that was settled.
-  if (!there || s.past.cow === undefined || s.seen < FROM * 15 || s.n % PAUSE !== 0) return;
+  if (!there || s.seen < FROM * 15 || s.n % PAUSE !== 0) return;
   s.past.yawn ??= s.n;
   if (ctx.world('asking', false) && s.n - s.past.yawn < POLITE) return;
   s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', at: 0, soon: null, bench: '' };

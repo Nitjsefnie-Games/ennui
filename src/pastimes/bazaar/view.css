@@ -66,8 +66,8 @@
 [data-pastime='bazaar'] .eyes.at3 i:first-child, [data-pastime='bazaar'] .eyes.at4 { --lid: 96%; }
 [data-pastime='bazaar'] .say .dim { color: var(--dim); }
 [data-pastime='bazaar'].dark .say .dim { color: #c4b9d8; }
-[data-pastime='bazaar'] .asleep { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 14px; min-height: 44px; padding: 2px 10px; background: linear-gradient(#44202a, #2c1b3d); color: #f6dcc0; border: 0; border-radius: 0 0 4px 4px; text-align: left; font-size: 0.86rem; line-height: 1.2; font-style: italic; }
-[data-pastime='bazaar'] .asleep[hidden] { display: none; }
+[data-pastime='bazaar'] .stage button.asleep { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 14px; min-height: 44px; padding: 2px 10px; background: linear-gradient(#44202a, #2c1b3d); color: #f6dcc0; border: 0; border-radius: 0 0 4px 4px; text-align: left; font-size: 0.86rem; line-height: 1.2; font-style: italic; }
+[data-pastime='bazaar'] .stage button.asleep[hidden] { display: none; }
 [data-pastime='bazaar'] .asleep i { flex: none; width: 34px; height: 15px; border-radius: 17px 17px 3px 3px; background: #8f7fb8; border-bottom: 4px solid #6c5c9c; animation: breath 3.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes breath { to { transform: scale(1.04, 0.84); } }
 
