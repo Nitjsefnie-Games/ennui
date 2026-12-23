@@ -35,9 +35,14 @@ test('nothing new is shown to nobody: it waits, whoever has it lives until it is
 });
 
 test('whoever only watches is shown what is new, and the story goes on for them', () => {
-  const left = tended(game.begin(4), 12);
-  const s = village(watch(left, 40 * 20));
-  expect(s.waits).toBe('');
+  const left = tended(game.begin(4), 10);
+  // What a day brings is there to be seen on that day.
+  let seen = left;
+  for (let i = 0; i < 40; i++) {
+    seen = watch(seen, 20);
+    expect(village(seen).waits).toBe('');
+  }
+  const s = village(seen);
   expect(s.story).toBe(village(left).story + 40);
 });
 
@@ -156,7 +161,11 @@ test('they see through a card that has said the same for years, and one other wo
   const told = game.step({ ...life, ennui: 100, wonder: 1000 }, { do: 'write', habit: put('field') });
   const years = (n: number) => n * 24 * 120;
   expect(wise(village(pass(told, years(5))))).toBe(false);
-  const bored = pass(told, years(14));
+  // The song is heard some time before it makes a difference, and longer before than a night.
+  const sung = pass(told, years(11));
+  expect(sung.story.counts['hamlet.seen']).toBe(1);
+  expect(wise(village(sung))).toBe(false);
+  const bored = pass(told, years(20));
   expect(wise(village(bored))).toBe(true);
   expect(bored.story.counts['hamlet.seen']).toBe(1);
   const habit = bored.habits[0]!;
