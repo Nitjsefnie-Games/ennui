@@ -137,7 +137,7 @@ export const PASSES: Readonly<Record<string, readonly string[]>> = { 'why:own': 
 export const kindOf = (atom: string): Kind => atom.slice(0, atom.indexOf(':')) as Kind;
 export const keyOf = (atom: string): string => atom.slice(atom.indexOf(':') + 1);
 /** The goat has a name like anybody else, but for the middle of a sentence. */
-export const midway = (text: string): string => text.replace(/(?<=[a-z,’”:] )The goat/g, 'the goat');
+export const midway = (text: string): string => text.replace(/(?<=[a-z,’:] |(?<![.!?])” )The goat/g, 'the goat');
 export const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** “takes”, “sits on”: an act as a law has it, before this thing. */

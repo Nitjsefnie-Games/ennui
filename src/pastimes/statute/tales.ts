@@ -140,7 +140,7 @@ const all: Record<string, TaleSpec<Statute>> = {
   night: { bad: true, many: 'things people still talk about', say: [
     (d) => `${d.what}. There was nobody there to say anything about it, so everybody else has.`,
     (d) => `${d.what}. It is all anybody talks about. Half of them think that it was rather well done.`,
-    (d) => `${d.what}. The board was read out twice, slowly, and it does not say that one may not.`,
+    (d) => `${d.what}. The board was read out twice, slowly, and then they all looked at one another.`,
     (d) => `${d.what}. They have been keeping it for you, and all begin to tell it at once.`,
     (d) => `${d.what}. It has been acted out for those who had missed it. It gets better each time.`,
   ] },
@@ -171,8 +171,8 @@ const all: Record<string, TaleSpec<Statute>> = {
     (d) => `“Of course,” said ${d.of}. ${d.who} had prepared an answer to everything but that.`,
     from(3, (d) => `${d.who} has asked. ${d.of} says that it is almost quicker than the other way, and that they get to see each other.`),
     ...serial(
-      (d) => `${d.who} has asked, and has said please, and has gone home with it by the front way, and was not recognised.`,
-      (d) => `${d.who} came to ask, and ${d.of} had put it out already, with a plate over it.`,
+      (d) => `${d.who} has asked, and has said please, and has gone up to the front door for it, and was not recognised.`,
+      (d) => `${d.who} came to ask, and ${d.of} had said yes already, through the closed door.`,
     ),
   ] },
   stuck: { bad: true, many: 'days spent in front of the board', say: [
@@ -185,7 +185,7 @@ const all: Record<string, TaleSpec<Statute>> = {
     (d) => `${d.what}. ${d.who} did not even want to. It is the law.`,
     (d) => `${d.what}, and apologises, and points at the board.`,
     (d) => `${d.what}, as everybody has to, and has asked for it to be signed.`,
-    from(3, (d) => `${d.what}. ${d.who} got it over with before breakfast. One is told to, and then one has the day to oneself.`),
+    from(3, (d) => `${d.what}. ${d.who} gets it over with as soon as it is time. One is told to, and then one has the rest of the day to oneself.`),
   ] },
   gave: { bad: true, many: 'things made up for with something else', say: [
     (d) => `${d.who} has been at ${d.of}’s ${d.thing}, and makes up for ${d.gave}. That is a ${d.as} too, as you will remember saying.`,
@@ -234,7 +234,7 @@ const all: Record<string, TaleSpec<Statute>> = {
     (d) => `“${d.what}.” Nobody has needed that for days. By now nobody remembers it.`,
     (d) => `“${d.what}.” There was a time when everybody knew that. It has passed.`,
     has('off', (d) => `“${d.what}.” That had to be said at one time. It has gone quiet since, and now it could be otherwise again.`),
-    has('unread', (d) => `“${d.what}.” It was said only the other day, and has been forgotten already. They had not been listening.`),
+    has('unread', (d) => `“${d.what}.” Nobody has been reading the board, and so that is gone as well. It had not even got dusty.`),
     has('before', (d) => `“${d.what}.” They have forgotten that before. They were quicker about it this time.`),
     ...serial(
       (d) => `Somebody has asked what “${d.what}” had been about. They have all tried to look as though they were just about to say.`,
@@ -258,7 +258,7 @@ const all: Record<string, TaleSpec<Statute>> = {
       (d) => `“${d.what}.” After that your habit stepped back from the board, with its head to one side.`,
       (d) => `“${d.what}.” The chalk is getting short. Your habit has asked nobody in particular for a longer piece.`,
     ),
-    from(9, (d) => `It says “${d.what}” now, and yesterday it did not. Your habit does not see what one has to do with the other.`),
+    from(9, (d) => `It says “${d.what}” now. Your habit has looked at that from close by, and from further off, and has found it good both times.`),
   ] },
   law: { many: 'laws written by habit', say: [
     (d) => `There is a new line on the board, and it is as you would have written it. “${d.law}.”`,
@@ -298,6 +298,7 @@ const all: Record<string, TaleSpec<Statute>> = {
   noise: { say: [(d) => `${d.who} has moved in, near the bell. ${d.who} does not sleep well, and does not see why that should be private. There is room for a third line.`] },
   when: { say: [(d) => `${d.who} rings the same bell, for school, at eight in the morning. A line can say what time it is about.`] },
   seat: { say: [(d) => `${d.who} walked past an open door today, and in it was a chair, and nobody was on it. There is no more room on the board, only in the words.`] },
+  counts: said('It can also be said what a word means. Nobody has thought of that before. They had assumed it was known.'),
   petition: said('They have begun to write as well. It is all in cards, like yours, and it has been folded and unfolded all night. All it needs is a yes.'),
   kid: { say: [(d) => `${d.who} is seven, and can read. ${d.who} has read that nobody may, and then looked up who counts as somebody.`] },
   window: { say: [(d) => `${d.who} takes a walk every evening. It is not a long walk. It goes past ${d.of}’s window eleven times.`] },
@@ -368,10 +369,10 @@ const all: Record<string, TaleSpec<Statute>> = {
   ] },
   granted: { many: 'petitions granted', say: [
     (d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'} ${d.who} reads it on the board three times, moving both lips.`,
-    has('habit', (d) => `One of your habits has said yes. ${d.who} had only come to practise asking, and stands there now with a law.`),
+    has('habit', (d) => `One of your habits has said yes. ${d.who} had only come to practise asking, and does not know what to do with the rest of the day.`),
     has('yours', (d) => `You have said yes. ${d.who} had brought four reasons along, and would like to give them to you all the same.`),
     has('yours', (d) => `${d.who} has been given what was on the paper, and has thanked you, and has thanked the paper.`),
-    from(3, (d) => `It is on the board as ${d.who} wanted it. ${d.who} has fetched the family, and stands beside it, for scale.`),
+    has('line', (d) => `It is on the board as ${d.who} wanted it. ${d.who} has fetched the family, and stands beside it, for scale.`),
   ] },
   refused: { many: 'petitions refused', say: [
     (d) => `${d.habit ? 'One of your habits has said no. ' : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`,

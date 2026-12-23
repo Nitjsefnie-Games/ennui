@@ -1,9 +1,10 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
+import { yes } from '../tongue.ts';
 import { GOODS, type Kind, type Road } from './goods.ts';
 import { complete, covered, fits, kept, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
 
-/** What else is so at the moment at which something is told, for whoever is there to hear it. A word that is not so is left out. */
-export const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
+/** What else is so at the moment at which something is told, for whoever is there to hear it. */
+
 const has = (s: Bazaar, kind: Kind) => s.table.some((t) => t?.kind === kind);
 const alive = (kind: Kind) => GOODS[kind].is.includes('alive') || kind === 'goat';
 const NTH = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
