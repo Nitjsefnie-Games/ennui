@@ -88,7 +88,7 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
   // Nor in the very moment in which that was settled.
   if (!there || s.seen < FROM * 15 || s.n % PAUSE !== 0) return;
   s.past.yawn ??= s.n;
-  if (ctx.world('asking', false) && s.n - s.past.yawn < POLITE) return;
+  if ((ctx.world('asking', false) || ctx.world('ending', false)) && s.n - s.past.yawn < POLITE) return;
   s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', at: 0, soon: null, bench: '' };
   ctx.tell(ctx.again > 0 ? 'nap-again' : 'nap', 14, { who: s.nap.name });
   ctx.signal('wakeful');
@@ -116,7 +116,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     slots: [{ name: 'what', options: (s, forHabit) => (forHabit ? (s.past.asleep === undefined ? [] : DREAMS) : awake(s) ? TOPICS[s.nap!.told.length]!.map(({ key, say }) => ({ value: key, say })) : []) }],
     can: (s, { what }, ctx) => {
       const nap = awake(s);
-      return !!nap && (ctx.habit === 0 ? TOPICS[nap.told.length]!.some((x) => x.key === what) && enough(nap, ctx.ennui) : DREAMS.some((x) => x.value === what) && ctx.ennui >= left(nap) + ctx.world('owed', 0));
+      return !!nap && (ctx.habit === 0 ? TOPICS[nap.told.length]!.some((x) => x.key === what) && enough(nap, ctx.ennui) : DREAMS.some((x) => x.value === what) && ctx.ennui >= left(nap) + ctx.world('owed', 0) + ctx.world('kept', 0));
     },
     because: (s, _, ctx) => { const nap = awake(s); return !nap ? 'nobody there was awake who wanted to sleep' : ctx.ennui < left(nap) ? `it takes ${left(nap)} ennui to bore ${nap.name} to sleep, and there was less than that` : 'what there was had been put by for something else'; },
     act(s, { what = '' }, ctx) {

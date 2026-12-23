@@ -1,0 +1,136 @@
+import type { Ctx } from '../../core/types.ts';
+import type { Ember } from './rules.ts';
+
+/**
+ * What kind of candle it is, and so how it burns. There is only the plain one ('') until somebody has watched it to its end and has poured the next. `same` is the plain one
+ * once more, for whoever has asked for it.
+ */
+export type Kind = '' | 'same' | 'two' | 'bees' | 'thick';
+
+/** The second wick, for a candle that has one. `wick` in the state is the other, which burns whenever any of it does. */
+export interface Second {
+  lit: boolean;
+  wick: number;
+  /** Whether it is the one on the right. */
+  right: boolean;
+}
+
+interface Way {
+  /** What each wick takes in a beat, and what it takes once it is too long. */
+  eats: number;
+  greedy: number;
+  /** How much a wick grows in a beat, and from what length on it smokes. */
+  grows: number;
+  long: number;
+}
+const PLAIN: Way = { eats: 20, greedy: 36, grows: 22, long: 700 };
+export const WAYS: Readonly<Record<Kind, Way>> = {
+  '': PLAIN,
+  same: PLAIN,
+  two: PLAIN,
+  bees: { eats: 8, greedy: 12, grows: 8, long: 900 },
+  thick: { eats: 45, greedy: 70, grows: 45, long: 700 },
+};
+
+/** How long a wick has to be for its flame to reach over to the other. */
+export const REACH = 350;
+/** Beats a thick wick takes until all of it burns. */
+const CATCHES = 12;
+/** What melts of a thick candle in a beat, and how much of that a handful of cold tallow sets again. */
+const MELTS = 30;
+const SETS = 700;
+/** The least and the most light there is of beeswax, and what each beat adds in which nobody has done anything to it. */
+const SHY = 330;
+const PROUD = 920;
+const PEACE = 15;
+/** Beats for which a flame lies flat after a sigh, and after a gust. */
+const FLAT = [0, 2, 4] as const;
+
+const tall = (wick: number): number => (wick < 700 ? 250 + Math.floor((wick * 3) / 4) : 775 - Math.floor(((wick - 700) * 3) / 2));
+
+/** The longest of what burns. */
+export const longest = (s: Ember): number => (s.two?.lit ? Math.max(s.wick, s.two.wick) : s.wick);
+export const smokes = (s: Ember): boolean => longest(s) >= WAYS[s.kind].long;
+
+function height(s: Ember): number {
+  switch (s.kind) {
+    case 'two': return Math.floor(((tall(s.wick) + (s.two!.lit ? tall(s.two!.wick) : 0)) * 5) / 8);
+    case 'bees': return s.flat > 0 ? 160 : Math.min(PROUD, SHY + s.calm * PEACE) - Math.max(0, s.wick - 900) * 4;
+    case 'thick': return Math.floor((Math.min(1000, Math.floor((tall(s.wick) * 5) / 4)) * Math.min(CATCHES, s.steady + 1)) / CATCHES);
+    default: return tall(s.wick);
+  }
+}
+export function flame(s: Ember): number {
+  if (!s.lit) return 0;
+  // A long wick burns badly: more smoke than flame.
+  return s.wax < 150 ? Math.floor((height(s) * (s.wax + 50)) / 200) : height(s);
+}
+
+/** Each flame that there is, for whoever draws them: how long its wick is, and how tall it stands, 0 where it is out. The one on the left is first. */
+export function flames(s: Ember): { wick: number; tall: number }[] {
+  if (!s.two) return [{ wick: s.wick, tall: flame(s) }];
+  const each = (lit: boolean, wick: number) => ({ wick, tall: lit ? Math.floor((tall(wick) * Math.min(200, s.wax + 50)) / 200) : 0 });
+  const both = [each(s.lit, s.wick), each(s.two.lit, s.two.wick)];
+  return s.two.right ? both : both.reverse();
+}
+
+/** One of two has gone out: the first, if so it says, and then the other takes its place. */
+export function oneOut(s: Ember, ctx: Ctx, first: boolean, how: string, about?: string) {
+  const two = s.two!;
+  if (first) [s.wick, two.wick, two.right] = [two.wick, s.wick, !two.right];
+  two.lit = false;
+  s.stale = 0;
+  ctx.first('failure', how);
+  ctx.tell(how, 5, {}, about);
+  if (s.wick >= REACH) ctx.signal('half');
+}
+
+/** What a beat does to it beyond what it does to any candle. Says whether it has gone out over it, and how. */
+export function goesOn(s: Ember, ctx: Ctx, wick: number): string | undefined {
+  if (s.two?.lit) s.two.wick = Math.min(1000, s.two.wick + WAYS.two.grows);
+  // Whoever could light it is told when they can.
+  else if (s.two && ((wick < REACH && s.wick >= REACH) || (s.wick >= REACH && s.steady % 12 === 0))) ctx.signal('half');
+  if (s.kind === 'bees') {
+    s.calm = Math.min(200, s.calm + 1);
+    s.flat = Math.max(0, s.flat - 1);
+  }
+  if (s.kind === 'thick') {
+    s.pool = Math.min(1050, s.pool + MELTS);
+    if (s.pool > s.wick) return 'sunk';
+  }
+  return undefined;
+}
+
+/** A draught arrives at a flame that nobody shields. True where that was all that came of it. */
+export function leans(s: Ember, ctx: Ctx): boolean {
+  if (s.two?.lit) {
+    const first = ctx.roll(3, 2) === 0;
+    if (s.force === 1 && tall(first ? s.wick : s.two.wick) >= 400) ctx.tell('weathered', 3, {}, 'draught');
+    else oneOut(s, ctx, first, 'halved', 'draught');
+    return true;
+  }
+  if (s.kind === 'thick' && flame(s) >= 800) {
+    ctx.tell('weathered', 3, {}, 'draught');
+    return true;
+  }
+  if (s.kind !== 'bees' || s.force > 2) return false;
+  s.flat = FLAT[s.force as 1 | 2];
+  ctx.tell('flat', 3, {}, 'draught');
+  return true;
+}
+
+/** Somebody has done something to it, or means to. */
+export function disturbed(s: Ember) {
+  s.calm = Math.floor(s.calm / 2);
+}
+/** So long it has to have been left alone before it minds. */
+const TRUSTS = 20;
+/** A hand is put round it. */
+export function startle(s: Ember, ctx: Ctx) {
+  if (s.kind === 'bees' && s.calm >= TRUSTS) ctx.tell('shy', 4);
+  disturbed(s);
+}
+/** Cold tallow has been put in. */
+export function sets(s: Ember, n: number) {
+  if (s.kind === 'thick') s.pool = Math.max(0, s.pool - Math.floor((n * SETS) / 500));
+}

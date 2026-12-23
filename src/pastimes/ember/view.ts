@@ -1,8 +1,12 @@
+import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
-import { reduced } from '../../ui/dom.ts';
+import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { flame, WATCHED, type Ember } from './rules.ts';
+import { ending, PARTS, whole } from './end.ts';
+import { flame, flames, smokes } from './kinds.ts';
+import { WATCHED, type Ember } from './rules.ts';
+import { called, overnight, owing, vigil } from './vigil.ts';
 
 const state = (life: Life) => life.pastimes.ember!.s as Ember;
 
@@ -19,24 +23,29 @@ export const emberView: View = {
     if (s.looking) return 'You are looking at the wall, away from the candle.';
     if (!s.lit) return 'The candle is out. It is dark.';
     const parts = [flame(s) > 750 ? 'The flame is tall' : flame(s) > 500 ? 'The flame is steady' : 'The flame is low'];
-    if (s.wick >= 700) parts.push('the wick is long and smoking');
+    if (s.two) parts.push(s.two.lit ? 'both wicks burn' : 'one of the two wicks is out');
+    if (s.flat > 0) parts.push('it lies flat');
+    if (s.kind === 'thick' && s.pool >= s.wick - 200) parts.push('the puddle stands nearly as high as the wick');
+    if (smokes(s)) parts.push('the wick is long and smoking');
     if (s.wax < 300) parts.push('there is little tallow left');
     if (s.shield > 0) parts.push('your hand is round it');
     else if (s.coming > 0) parts.push('it leans in a draught');
     return parts.join(', ') + '.';
   },
-  now: (life) => emberView.describe(life),
+  now: (life) => owing(state(life)) || emberView.describe(life),
+  became: (_, life, since) => overnight(state(life), since),
   nothing: [
     'It makes no difference to the candle.',
     'Nothing comes of it. It would have been the same without you.',
     'Everything is where it was, the wax included.',
   ],
   left(life) {
+    if (ending(state(life))) return 'It is burning, and nobody has ever seen how that ends.';
     if (isDone(life, 'ember')) return 'Nothing here is waiting for you, except perhaps the wick.';
     return state(life).met.shadow ? 'There is something on the wall that you have not seen to the end.' : 'You keep it burning, and that is not all there is to it.';
   },
 
-  mount(stage) {
+  mount(stage, host) {
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     stage.append(canvas);
@@ -52,21 +61,48 @@ export const emberView: View = {
     // The candle stands on whatever there is to press, however much that is, and on what is offered above it.
     const [bar, offers] = ['.bar', '.offers'].map((x) => stage.parentElement?.querySelector<HTMLElement>(x));
     let ground = 1;
+    /** Somebody has sat down to watch it. */
+    let sits = false;
+    const sit = (on: boolean) => {
+      sits = on;
+      show(host.life());
+      if (on) watch.focus();
+      else if (!way.hidden) way.focus({ preventScroll: true });
+    };
+    const watch = vigil(host, () => sit(false));
+    const way = h('button', { class: 'ends', hidden: true, onclick: () => sit(true) });
+    stage.append(way, watch.el);
+    function show(life: Life) {
+      const s = state(life);
+      sits &&= ending(s);
+      watch.el.hidden = !sits;
+      if (sits) watch.update(s, life.ennui);
+      way.hidden = sits || !ending(s);
+      const say = called(s, life.ennui);
+      if (way.textContent !== say) way.textContent = say;
+      way.classList.toggle('called', s.end.told > 0 || (s.end.put && life.ennui >= whole(s)));
+    }
     // What is said stands above the flame, however long it is and however tall that is. For two lines there is always room.
     const voice = stage.parentElement?.querySelector<HTMLElement>('.voice');
     let ceiling = 0;
     const watcher = new ResizeObserver(() => {
       fit();
       ceiling = voice ? voice.offsetTop + Math.max(TWO_LINES, voice.offsetHeight) : 0;
-      ground = 1 - ((bar?.offsetHeight ?? 0) + (offers?.offsetHeight ?? 0)) / Math.max(1, hgt) - 0.03;
+      const keys = (bar?.offsetHeight ?? 0) + (offers?.offsetHeight ?? 0);
+      stage.style.setProperty('--keys', `${keys}px`);
+      ground = 1 - (watch.el.offsetHeight || keys + (way.offsetHeight && way.offsetHeight + 8)) / Math.max(1, hgt) - 0.03;
     });
     watcher.observe(stage);
     if (bar) watcher.observe(bar);
     if (voice) watcher.observe(voice);
+    watcher.observe(watch.el);
+    watcher.observe(way);
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0, sits: 0, gone: 0 };
+    /** The same for each flame, from the left. */
+    const fires = [0, 1].map(() => ({ wick: 0.4, tall: 0.6, glow: 1 }));
     let last = 0;
     const toward = (key: keyof typeof eye, goal: number, rate: number, dt: number) => {
       eye[key] += (goal - eye[key]) * Math.min(1, rate * dt);
@@ -75,37 +111,50 @@ export const emberView: View = {
     return {
       draw(life, ms) {
         const s = state(life);
+        show(life);
         const dt = Math.min(0.1, (ms - last) / 1000);
         last = ms;
         const t = ms / 1000;
         const calm = reduced() ? 0.15 : 1;
-        toward('tall', flame(s) / 1000, 6, dt);
-        toward('wax', s.wax / 1000, 3, dt);
-        toward('wick', s.wick / 1000, 3, dt);
-        toward('hand', s.shield > 0 ? 1 : 0, 5, dt);
-        toward('lean', s.lit && s.coming > 0 && s.shield === 0 ? (s.force * Math.max(0, 4 - s.coming)) / 9 : 0, 3, dt);
-        toward('glow', s.lit ? 1 : 0, s.lit ? 4 : 9, dt);
+        // As low as it has been watched down, and as it burns by itself for whoever does not sit there.
+        const low = sits && s.end.told > 0 ? (PARTS - s.end.told) / PARTS : undefined;
+        const lit = low === undefined ? s.lit : low > 0;
+        const seen = low === undefined ? flames(s) : [{ wick: low === 0 ? 40 : 650, tall: low === 0 ? 0 : low < 0.2 ? 130 : 380 + low * 380 }];
+        toward('tall', low === undefined ? flame(s) / 1000 : seen[0]!.tall / 1000, 6, dt);
+        toward('wax', low === undefined ? s.wax / 1000 : low * 0.9 - 0.38, low === undefined ? 3 : 1.2, dt);
+        toward('hand', s.shield > 0 && low === undefined ? 1 : 0, 5, dt);
+        toward('lean', !lit || low !== undefined ? 0 : s.flat > 0 ? 1.5 : s.coming > 0 && s.shield === 0 ? (s.force * Math.max(0, 4 - s.coming)) / 9 : 0, s.flat > 0 ? 9 : 3, dt);
+        toward('glow', lit ? 1 : 0, lit ? 4 : 9, dt);
         toward('turn', s.looking ? 1 : 0, 1.6, dt);
         toward('seen', s.met.shadow ? 0.12 + (0.88 * s.seen) / WATCHED : 0, 1, dt);
         toward('foot', Math.min(0.78, ground), 4, dt);
-        toward('dark', s.lit ? 0 : 1, 0.4, dt);
+        toward('dark', lit ? 0 : 1, 0.4, dt);
+        toward('sits', sits ? 1 : 0, 2, dt);
+        toward('gone', low === undefined ? 0 : 1 - low, 1.2, dt);
+        fires.forEach((f, i) => {
+          const goal = seen[i];
+          f.wick += ((goal?.wick ?? 0) / 1000 - f.wick) * Math.min(1, 3 * dt);
+          f.tall += ((goal?.tall ?? 0) / 1000 - f.tall) * Math.min(1, 6 * dt);
+          f.glow += ((goal && goal.tall > 0 ? 1 : 0) - f.glow) * Math.min(1, (goal && goal.tall > 0 ? 4 : 9) * dt);
+        });
 
         const flicker = 1 + calm * (0.03 * Math.sin(t * 9.1) + 0.025 * Math.sin(t * 14.7 + 1) + 0.03 * Math.sin(t * 5.3));
         const sway = calm * (0.05 * Math.sin(t * 2.1) + 0.03 * Math.sin(t * 5.7)) + eye.lean * (1 + 0.15 * calm * Math.sin(t * 21));
         // All of it, from the dish to the tip, in parts of its size, and as tall as a flicker makes it.
-        const whole = 0.16 + 0.36 * eye.wax + 0.06 * eye.wick + 0.36 * eye.tall * 1.09;
+        const whole = 0.16 + 0.36 * eye.wax + 0.06 * Math.max(...fires.map((f) => f.wick)) + 0.36 * Math.max(...fires.map((f) => f.tall)) * 1.09;
         const wide = Math.min(w, hgt * 0.75);
-        const fits = Math.min(wide, Math.max(wide * 0.35, (hgt * eye.foot - ceiling - 6) / whole));
+        // It is watched from one and the same place, however low it gets.
+        const room = low === undefined ? whole : 0.98;
+        const fits = Math.min(wide, Math.max(sits ? 60 : wide * 0.35, (hgt * eye.foot - (low === undefined ? ceiling : hgt * 0.14) - 6) / room));
         // It gives way before the words are there, and takes its time about coming back.
         if (eye.size === 0) eye.size = fits;
         toward('size', fits, fits < eye.size ? 12 : 1.5, dt);
         const { size } = eye;
         const x = w / 2;
         const foot = hgt * eye.foot + eye.turn * hgt * 0.42;
-        const thick = size * 0.13;
+        const thick = size * (s.kind === 'thick' ? 0.24 : s.kind === 'two' ? 0.17 : 0.13);
         const body = size * (0.14 + 0.36 * eye.wax);
         const top = foot - body;
-        const wick = size * (0.02 + 0.06 * eye.wick);
         const tall = size * 0.36 * eye.tall * flicker;
         const light = eye.glow * (0.35 + 0.65 * eye.tall) * flicker;
 
@@ -130,9 +179,10 @@ export const emberView: View = {
         g.fillStyle = shade(70, 44, 26, light);
         ellipse(x, foot, thick * 1.5, thick * 0.3);
         const side = g.createLinearGradient(x - thick / 2, 0, x + thick / 2, 0);
-        side.addColorStop(0, shade(150, 112, 74, light));
-        side.addColorStop(0.45, shade(242, 214, 168, light));
-        side.addColorStop(1, shade(120, 82, 52, light));
+        const bees = s.kind === 'bees';
+        side.addColorStop(0, bees ? shade(158, 98, 30, light) : shade(150, 112, 74, light));
+        side.addColorStop(0.45, bees ? shade(246, 184, 74, light) : shade(242, 214, 168, light));
+        side.addColorStop(1, bees ? shade(122, 70, 18, light) : shade(120, 82, 52, light));
         g.fillStyle = side;
         g.beginPath();
         g.moveTo(x - thick / 2, top);
@@ -140,33 +190,48 @@ export const emberView: View = {
         g.quadraticCurveTo(x, foot + thick * 0.24, x + thick / 2 + 3, foot);
         g.lineTo(x + thick / 2, top);
         g.fill();
-        g.fillStyle = shade(255, 226, 176, light);
+        g.fillStyle = bees ? shade(255, 206, 110, light) : shade(255, 226, 176, light);
         ellipse(x, top, thick / 2, thick * 0.13);
-
-        const tip = { x: x + sway * wick * 0.6, y: top - wick };
-        g.strokeStyle = light > 0.05 ? '#2a1710' : '#15100d';
-        g.lineWidth = Math.max(2, size * 0.008);
-        g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(x, top);
-        g.quadraticCurveTo(x, top - wick * 0.6, tip.x, tip.y);
-        g.stroke();
-
-        if (eye.glow > 0.05) fire(tip.x, tip.y + wick * 0.35, tall * eye.glow, sway);
-        else if (s.steady < 6) {
-          g.fillStyle = `rgba(255, 96, 32, ${0.9 - s.steady * 0.14})`;
-          dot(tip.x, tip.y, 2.2);
+        // What has melted of a thick one shines, and stands higher the more there is.
+        if (s.kind === 'thick' && s.pool > 0) {
+          g.fillStyle = shade(255, 244, 214, light);
+          const much = Math.min(1, s.pool / 700);
+          ellipse(x, top, thick * (0.12 + 0.34 * much), thick * (0.03 + 0.085 * much));
         }
-        if (s.wick >= 700 || (!s.lit && s.steady < 4)) smoke(tip.x + sway * tall, tip.y - tall * 0.9, t * calm);
+
+        seen.forEach((_, i) => {
+          const f = fires[i]!;
+          const at = x + (seen.length > 1 ? (i === 0 ? -1 : 1) * thick * 0.27 : 0);
+          const wick = size * (0.02 + 0.06 * f.wick);
+          const high = size * 0.36 * f.tall * flicker;
+          const tip = { x: at + sway * wick * 0.6, y: top - wick };
+          g.strokeStyle = light > 0.05 ? '#2a1710' : '#15100d';
+          g.lineWidth = Math.max(2, size * 0.008);
+          g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(at, top);
+          g.quadraticCurveTo(at, top - wick * 0.6, tip.x, tip.y);
+          g.stroke();
+
+          // Two flames lean away from each other.
+          if (f.glow > 0.05) fire(tip.x, tip.y + wick * 0.35, high * f.glow, sway + (seen.length > 1 ? (i === 0 ? -0.12 : 0.12) : 0));
+          else if (!lit && s.steady < 6 && low === undefined) {
+            g.fillStyle = `rgba(255, 96, 32, ${0.9 - s.steady * 0.14})`;
+            dot(tip.x, tip.y, 2.2);
+          }
+          if (low === undefined ? (f.wick * 1000 >= (bees ? 900 : 700) && f.glow > 0.5) || (!s.lit && s.steady < 4) : low > 0.6 && low < 0.8) smoke(tip.x + sway * high, tip.y - high * 0.9, t * calm);
+        });
         if (eye.hand > 0.02) hand(x, top - tall * 0.35, size * 0.3);
-        if (s.coming > 0 && calm === 1) dust(t);
+        if (s.coming > 0 && calm === 1 && !sits) dust(t);
 
         function wall(bright: number, lean: number) {
           const zoom = 1 + eye.turn * 0.9;
           const wide = Math.min(w, 640) * zoom;
           const left = w / 2 - wide / 2;
-          const floor = hgt * (0.4 + 0.28 * eye.turn);
-          const strength = Math.min(1, bright * (0.3 + 1.1 * eye.turn));
+          // Whoever sits there sees both, and the lower the light, the taller whatever stands before it.
+          const floor = hgt * (0.4 + 0.28 * eye.turn) * (1 - eye.sits) + foot * eye.sits;
+          const rise = 1 + 2.6 * eye.gone;
+          const strength = Math.min(1, bright * (0.3 + 1.1 * eye.turn + 0.8 * eye.sits));
           if (eye.turn > 0.02) {
             const lit = g.createRadialGradient(w / 2, floor, 4, w / 2, floor, Math.max(w, hgt) * 0.62);
             lit.addColorStop(0, `rgba(236, 150, 78, ${0.62 * bright * eye.turn})`);
@@ -181,7 +246,7 @@ export const emberView: View = {
             const shown = Math.max(0, Math.min(1, eye.seen * HOUSES.length * 1.3 - ((i * 3) % 7)));
             if (shown <= 0) return;
             const tilt = lean * hh * u * 0.5;
-            const roof = hh * u * shown;
+            const roof = hh * u * shown * rise;
             g.fillStyle = ink;
             g.beginPath();
             g.moveTo(left + hx * u, floor);
@@ -200,13 +265,14 @@ export const emberView: View = {
           FOLK.forEach((fx, i) => {
             const walk = alone ? 0 : Math.sin(t * (0.25 + i * 0.05) * calm + i * 2) * 26;
             const px = left + (fx + walk) * u;
-            const tallness = (24 + (i % 3) * 5) * u;
+            const tallness = (24 + (i % 3) * 5) * u * (1 + 0.5 * eye.sits) * rise;
             g.fillStyle = `rgba(14, 7, 4, ${strength * Math.min(1, (eye.seen - 0.45) * 5)})`;
-            dot(px, floor - tallness, 5 * u);
+            const broad = tallness / (24 + (i % 3) * 5);
+            dot(px, floor - tallness, 5 * broad);
             g.beginPath();
-            g.moveTo(px, floor - tallness + 3 * u);
-            g.lineTo(px + 8 * u, floor + 1);
-            g.lineTo(px - 8 * u, floor + 1);
+            g.moveTo(px, floor - tallness + 3 * broad);
+            g.lineTo(px + 8 * broad, floor + 1);
+            g.lineTo(px - 8 * broad, floor + 1);
             g.fill();
             if (alone && i === 3) {
               g.strokeStyle = g.fillStyle;
