@@ -64,6 +64,8 @@ export const PARTS = WATCHED.length;
 export const ending = (s: Ember): boolean => s.end.open > 0 && s.kind === '';
 /** What all of it takes: as much as there is candle, up to the scratch if there is one. */
 export const whole = ({ end, wax }: Ember): number => (end.put ? end.takes : LEAST + Math.floor((Math.min(FULL, wax) * (MOST - LEAST)) / FULL));
+/** How high up the scratch is, as a share of the tallest that it can be. */
+export const scratch = ({ end }: Ember): number => (end.takes - LEAST) / (MOST - LEAST);
 const upTo = (s: Ember, parts: number): number => Math.floor((whole(s) * parts) / PARTS);
 /** What the next of it takes, and all that is still to come. */
 export const share = (s: Ember): number => upTo(s, s.end.told + 1) - upTo(s, s.end.told);

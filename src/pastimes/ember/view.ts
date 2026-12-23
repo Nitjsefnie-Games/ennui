@@ -3,7 +3,7 @@ import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { ending, PARTS, whole } from './end.ts';
+import { ending, PARTS, scratch, whole } from './end.ts';
 import { flame, flames, smokes } from './kinds.ts';
 import { WATCHED, type Ember } from './rules.ts';
 import { called, overnight, owing, vigil } from './vigil.ts';
@@ -67,7 +67,7 @@ export const emberView: View = {
       sits = on;
       show(host.life());
       if (on) watch.focus();
-      else if (!way.hidden) way.focus({ preventScroll: true });
+      else (way.hidden ? bar?.querySelector('button') : way)?.focus({ preventScroll: true });
     };
     const watch = vigil(host, () => sit(false));
     const way = h('button', { class: 'ends', hidden: true, onclick: () => sit(true) });
@@ -192,6 +192,18 @@ export const emberView: View = {
         g.fill();
         g.fillStyle = bees ? shade(255, 206, 110, light) : shade(255, 226, 176, light);
         ellipse(x, top, thick / 2, thick * 0.13);
+        // The scratch, for as long as there is more candle than that.
+        if (s.end.put && low === undefined) {
+          const at = foot - size * (0.14 + 0.36 * scratch(s));
+          if (at > top + thick * 0.1) {
+            g.strokeStyle = shade(96, 58, 34, light);
+            g.lineWidth = Math.max(1.5, size * 0.006);
+            g.beginPath();
+            g.moveTo(x - thick * 0.42, at);
+            g.lineTo(x + thick * 0.2, at + thick * 0.05);
+            g.stroke();
+          }
+        }
         // What has melted of a thick one shines, and stands higher the more there is.
         if (s.kind === 'thick' && s.pool > 0) {
           g.fillStyle = shade(255, 244, 214, light);

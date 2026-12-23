@@ -214,8 +214,8 @@ const lives = (ctx: Ctx): boolean => !!ctx.beside;
  * dark for much of an ordinary evening has anybody's instead: there would be nothing left to make dark.
  */
 function wallOf(beside: Beside, habits: Parameters<typeof plainly>[0]): Card[] {
-  // What rests does nothing, and what cannot be read off a strip nobody could see through.
-  const own = habits.filter((h) => (!('on' in h) || h.on) && h.when.p === 'ember' && h.ifs.every(isRead) && h.dos.every((d) => d.p === 'ember' || d.p === 'mind'));
+  // What rests does nothing, what cannot be read off a strip nobody could see through, and next door the candle has one wick.
+  const own = habits.filter((h) => (!('on' in h) || h.on) && h.when.p === 'ember' && h.when.key !== 'half' && h.ifs.every(isRead) && h.dos.every((d) => d.p === 'ember' || d.p === 'mind'));
   const most = own.toSorted((a, b) => ('done' in b ? b.done : 0) - ('done' in a ? a.done : 0));
   const four = ANYBODY.map((a) => {
     const waits = most.filter((h) => h.when.key === a.when.key);

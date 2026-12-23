@@ -29,7 +29,7 @@ export const WAYS: Readonly<Record<Kind, Way>> = {
   same: PLAIN,
   two: PLAIN,
   bees: { eats: 8, greedy: 12, grows: 8, long: 900 },
-  thick: { eats: 45, greedy: 70, grows: 45, long: 700 },
+  thick: { eats: 38, greedy: 58, grows: 45, long: 700 },
 };
 
 /** How long a wick has to be for its flame to reach over to the other. */
@@ -41,9 +41,10 @@ const AT_FIRST = 40;
 /** So tall a flame of it no draught puts out. */
 const STANDS = 700;
 /** What melts of a thick candle in a beat, and how much of that a handful of cold tallow sets again. */
-const MELTS = 30;
+const MELTS = 38;
 const SETS = 700;
-/** The least and the most light there is of beeswax, and what each beat adds in which nobody has done anything to it. */
+/** The light of beeswax when it lies flat, the least and the most there is of it otherwise, and what each beat adds in which nobody has done anything to it. */
+const LOW = 160;
 const SHY = 330;
 const PROUD = 920;
 const PEACE = 15;
@@ -62,7 +63,7 @@ export const smokes = (s: Ember): boolean => longest(s) >= WAYS[s.kind].long;
 function height(s: Ember): number {
   switch (s.kind) {
     case 'two': return Math.floor(((tall(s.wick) + (s.two!.lit ? tall(s.two!.wick) : 0)) * 5) / 8);
-    case 'bees': return s.flat > 0 ? 160 : Math.min(PROUD, SHY + s.calm * PEACE) - Math.max(0, s.wick - 900) * 4;
+    case 'bees': return s.flat > 0 ? LOW : Math.max(LOW, Math.min(PROUD, SHY + s.calm * PEACE) - Math.max(0, s.wick - 900) * 4);
     case 'thick': {
       const slow = s.wet ? DRIES : CATCHES;
       const burns = AT_FIRST + Math.floor(((100 - AT_FIRST) * Math.min(slow, s.steady)) / slow);

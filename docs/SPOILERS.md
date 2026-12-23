@@ -42,12 +42,12 @@ that everybody writes alike, and is what everything else sees by.
   25 minutes at most until it is thought of all the same, but never while ennui is put by for anything else.
   - It takes as much ennui as there is candle: 45 with an empty dish, 60 with a full one, so it is cheapest when the tallow is low. A scratch in it holds the price where it stands, and no habit spends what is put by. It can be rubbed out.
   - Somebody sits there and does nothing, seven times, each paid for as it is watched. The candle gets lower, the roofs on the wall grow, and everybody down there comes out to look. Nothing happens to the real one meanwhile, and whoever gets up goes on later and pays no more.
-- **The next one** is poured in the dark, and what kind it is lasts for the life. What each does is said beforehand. The four habits go on with each of them, and give less light than they did. None of them is ever dark for longer than half a minute because of it.
+- **The next one** is poured in the dark, and what kind it is lasts for the life. What each does is said beforehand. The four habits go on with each of them, and give less light than they did.
   - *Two wicks.* A draught takes one of them. *When one of the two wicks is out, light one at the other*, which can be done once the one that burns is long enough to reach over (*half*, *kindle*). It eats for two, two breathe for two in a hand, and one cut is for both: a wick that has
     only just been lit is too short for it. It is about being quick.
   - *Beeswax.* It gets brighter with every moment in which nobody does anything to it, and a hand, scissors and tallow each take half of that away (*if the time nobody has touched it*). At a sigh or a gust it lies flat and gets up again: only a gale puts it out. It takes so little tallow that a
     staffed Chandlery drowns it. It is about leaving it alone.
-  - *A thick one.* It smokes after half the time and eats more than twice as much. It melts faster than it burns, and a wick that is cut to below what has melted goes under and is long about burning again (*if what has melted*). Cold tallow sets it, so whoever feeds it before they cut
+  - *A thick one.* It smokes after half the time and eats nearly twice as much. It melts faster than it burns, and a wick that is cut to below what has melted goes under and is long about burning again (*if what has melted*). Cold tallow sets it, so whoever feeds it before they cut
     has no trouble. Once it burns well no draught puts it out. It is about the order of things.
   - *The same again* burns as the first did.
   - How much light there is, of a thousand, in ten nights of eight hours in six saves:
@@ -57,9 +57,9 @@ that everybody writes alike, and is what everything else sees by.
     | the first candle | 490 to 570 | 570 |
     | two wicks | 310 to 350 | 660 |
     | beeswax | 430 to 580 | 630 to 660 |
-    | a thick one | 400 to 510 | 610 to 730 |
+    | a thick one | 380 to 480 | 600 to 690 |
 
-    Rewritten means one or two habits changed, and one more for two wicks. The village has as many people in it either way.
+    Rewritten means one or two habits changed, and one more for two wicks and for a thick one. It was dark in none of those nights, and the village has as many people in it either way.
   - The last night is gone through again with the new candle in it from the moment it is poured (`settled`), so what a card would have done is known on the same evening.
 - **Going back.** While somebody looks at it a beat takes two seconds and not ten, as before it was finished. The winter comes no sooner for that.
 - **Next door** they have a plain one, and so does the next life.

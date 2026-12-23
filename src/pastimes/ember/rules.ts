@@ -2,7 +2,7 @@ import type { Ctx, Pastime, Value } from '../../core/types.ts';
 import { company, type End, endDeeds, ending, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 
-/** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded. */
+/** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded and with nobody looking. */
 export interface Ember {
   lit: boolean;
   wax: number;
@@ -486,7 +486,7 @@ export const ember: Pastime<Ember> = {
     matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
     weathered: { say: [() => 'The flame lay flat, thought about it, and stood up again.'] },
-...endTales,
+    ...endTales,
     night: { say: [() => 'It is very dark. Something near the wall stops moving a moment after you do.'] },
     winter: { say: [() => 'The draughts come closer together now. Somewhere it has become winter.'] },
     slow: { say: [() => 'The draughts are slower now. You can hear them on the stairs, and your hand gets tired before they arrive.'] },
