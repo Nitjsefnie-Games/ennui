@@ -84,7 +84,7 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
       const free = s.phase !== 'fight' && s.rush.length === 0 && !s.relit;
       return [[`They come through the door one after the other, ${COUNT[n] ?? 'all'} of them, theirs and yours, and you say on which chair each of them sits. In the end somebody has to put the candle out, and you say who. That holds for as long as this life lasts.`,
         x.put ? `It takes ${all} ennui. No habit spends what is put by for it, and it does not run out.` : `It takes ${all} ennui just now, more the more bands there are, and never more than ${DEAREST}. Nothing comes of saying nothing.`], [
-        ...(enough || x.put ? [press('go', enough ? `Ask them in (${all} ennui)` : `You are not bored enough (${all} ennui)`, () => (!enough ? host.hinder(`It takes ${all} ennui to have them all sit down, and there is less than that.`) : !free ? host.hinder('Some of them are on their way to the candle just now. One can ask them when they have been.') : host.deed('lay', { what: 'all' })), !enough || !free)] : []),
+        ...(enough || x.put ? [press('go', enough ? (free ? `Ask them in (${all} ennui)` : 'Once these have gone again') : `You are not bored enough (${all} ennui)`, () => (!enough ? host.hinder(`It takes ${all} ennui to have them all sit down, and there is less than that.`) : !free ? host.hinder('Some of them are on their way to the candle just now. One can ask them when they have been.') : host.deed('lay', { what: 'all' })), !enough || !free)] : []),
         ...(x.put ? [press('', 'Not this week', () => host.deed('uninvite', { what: 'all' }))] : enough ? [] : [press('go', `Say that they will be asked, for ${all}`, () => host.deed('invite', { what: 'all' }))]),
         press('', 'Not now', close),
       ]];
@@ -123,7 +123,7 @@ export function table(host: Host, close: () => void): { el: HTMLElement; update(
       return;
     }
     if (meant >= 0 && x.chairs[meant] !== -1) meant = -1;
-    const print = JSON.stringify([x.guests.length, x.chairs, x.no, x.course, x.put, meant, laid(s) ? 0 : [whole(s), ennui >= whole(s), s.phase === 'fight']]);
+    const print = JSON.stringify([x.guests.length, x.chairs, x.no, x.course, x.put, meant, laid(s) ? 0 : [whole(s), ennui >= whole(s), s.phase === 'fight', s.rush.length > 0, s.relit]]);
     if (print === said) return;
     said = print;
     round.hidden = !laid(s);

@@ -299,6 +299,8 @@ export function arranged(s: Skirmish, line: readonly Spot[]): Spot[] {
   });
   return all;
 }
+/** The same for whoever only wants to look at it: as long as nobody has stayed it is the night itself. */
+const called = (s: Skirmish, line: readonly Spot[]): readonly Spot[] => (s.supper.friend === '' || s.supper.friend === 'nobody' ? line : arranged(s, line));
 const clone = (line: readonly Spot[]): Spot[] => line.map((p) => ({ ...p, order: { ...p.order } }));
 
 /** Whether whoever is at the edge of the light does whatever ours do. */
@@ -388,7 +390,7 @@ function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
     ctx.first('failure', 'wise');
     tell(s, ctx, 'wise', 6, { banner: BANNER_SAY[clan.banner] }, 'edge');
   }
-  const stood = arranged(s, night.line);
+  const stood = called(s, night.line);
   let best: Foe[] | undefined;
   let close = 99;
   const tries = foreseen ? KNOWING : here(ctx) ? TRIES : TRIES / 4;
@@ -1269,7 +1271,7 @@ export const skirmish: Pastime<Skirmish> = {
       can(s, args, ctx) {
         const night = nightOf(s, args.as ?? '');
         // A habit that finds everybody standing as they should has seen to it all the same.
-        return (s.nights.length > 1 || args.as === '@draft') && !!night && !busy(s, ctx) && (!same(arranged(s, night.line), s.line) || (ctx.habit !== 0 && s.phase === 'edge'));
+        return (s.nights.length > 1 || args.as === '@draft') && !!night && !busy(s, ctx) && (!same(called(s, night.line), s.line) || (ctx.habit !== 0 && s.phase === 'edge'));
       },
       because(s, { as = '' }, ctx) {
         if (busy(s, ctx)) return BUSY_SAY;
