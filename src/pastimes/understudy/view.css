@@ -15,20 +15,20 @@
 [data-pastime='understudy'] > header [aria-current] { text-decoration: underline; }
 
 .nextdoor { height: 100%; display: flex; flex-direction: column; gap: 5px; padding-bottom: 4px; }
-.nextdoor .eves { flex: none; display: flex; flex-direction: column; gap: 3px; }
-.nextdoor .eve span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; line-height: 1.25; color: var(--light); }
+.nextdoor .eves { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
+.nextdoor .eve { flex: 1 1 0; min-height: 0; max-height: 78px; display: flex; flex-direction: column; position: relative; }
+.nextdoor .eve span { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; line-height: 1.25; color: var(--light); }
 .nextdoor .eve b { color: var(--paper); }
-.nextdoor .eves .eve canvas { position: static; display: block; width: 100%; height: 46px; touch-action: none; cursor: crosshair; border: 1px solid var(--edge); background: #fff; }
-.nextdoor .eves .eve.tonight canvas, .nextdoor .eves.two .eve canvas { height: 70px; }
-/* Whoever writes a card needs all the strips and both lists in sight. */
-.nextdoor.editing .eves .eve canvas { height: 36px; }
-.nextdoor.editing .eves .eve.tonight canvas { height: 46px; }
+.nextdoor .eves .eve canvas { position: static; display: block; flex: 1; min-height: 0; width: 100%; height: auto; touch-action: none; cursor: crosshair; border: 1px solid var(--edge); background: #fff; }
+.nextdoor .eves.two { flex: none; }
+.nextdoor .eves.two .eve { flex: none; height: 88px; max-height: none; }
+/* Whoever writes a card needs both lists in sight. */
 .nextdoor.editing .count { display: none; }
 .nextdoor.editing .wall { flex: 0 0 auto; display: grid; grid-template-columns: 3fr 2fr; }
 .nextdoor.editing .wall .back { grid-column: 1 / 3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 [data-pastime='understudy']:has(.nextdoor.editing) > .voice { display: none; }
 .nextdoor .reads { flex: none; font-size: 0.78rem; line-height: 1.25; min-height: 2.5em; text-align: center; margin: 0; }
-.nextdoor .wall { flex: 1; min-height: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: 4px; }
+.nextdoor .wall { flex: none; display: flex; flex-direction: column; gap: 4px; }
 .nextdoor .wall button { flex: none; min-height: 38px; font-size: 0.82rem; line-height: 1.15; padding: 3px 8px; text-align: left; }
 .nextdoor .wall em { color: var(--light); }
 .nextdoor .wall select { flex: none; min-height: 44px; width: 100%; font: inherit; font-size: 1rem; background: #fff; color: var(--paper); border: 1px solid var(--edge); border-radius: 4px; padding: 0 8px; }
@@ -45,10 +45,9 @@
 .nextdoor .acts .act { flex: 1; margin: 0; }
 .nextdoor .leave { font-size: 0.85rem; min-height: 46px; }
 .nextdoor .leave[hidden] { display: none; }
-.nextdoor .eve { position: relative; }
 .nextdoor .cross { position: absolute; right: 0; top: -2px; min-height: 0; height: 100%; min-width: 44px; padding: 0 4px; font-size: 0.72rem; }
 .nextdoor .cross[aria-pressed='true'] { background: var(--light); color: #fff; }
-.nextdoor.home .eves .eve canvas { height: 38px; width: calc(100% - 50px); }
+.nextdoor.home .eves .eve canvas { width: calc(100% - 50px); }
 .nextdoor.home .wall { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
 .nextdoor.home .wall button { min-height: 34px; font-size: 0.72rem; }
 .nextdoor.home .arms { grid-column: 1 / 3; }

@@ -1,5 +1,5 @@
 import type { Beside, Ctx, Pastime } from '../../core/types.ts';
-import { change, needs, place, search, standsOut, theirs, waysOf, type Found, type Try, type Want } from './deal.ts';
+import { change, FEW, needs, nightsOf, place, search, standsOut, theirs, waysOf, type Found, type Try, type Want } from './deal.ts';
 import { blame, DARK, darker, darkFor, holds, live, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
 
 /** Looks for an evening worth having, a little in each beat. */
@@ -66,13 +66,13 @@ export const SAY: Readonly<Record<string, string>> = {
 /** So many evenings are in a book, theirs and the player's. */
 export const PAGES = 3;
 /** So many kinds of card they remember. */
-const KNOWN = 4;
+const KNOWN = 6;
 /** So many kinds they have at hand to try over here. */
 const ARMS = 8;
 /** With so many of them they begin to try the same here. */
 const ARMED = 3;
 /** How many evenings are looked at for one of the kind that is wanted. */
-const TRIES = 20;
+const TRIES = 30;
 /** With more ways than that to do it, anything would. */
 const PLENTY = 8;
 
@@ -84,7 +84,6 @@ const AGES = [300, 900, 1500, 2700];
 /** Who comes, at first one at a time. */
 const GUESTS = [
   [['blow'], ['tallow'], ['gale']],
-  [['matches'], ['matches'], ['blow'], ['tallow']],
   [['matches', 'blow'], ['matches', 'tallow'], ['blow', 'tallow'], ['matches', 'gale'], ['matches'], ['blow', 'gale'], ['blow'], ['tallow']],
 ];
 
@@ -105,7 +104,7 @@ export const wallHere = (beside: Beside): Card[] => wallOf(beside, beside.live({
 
 /** An evening that has never been. */
 function another(ctx: Ctx, n: number, wall: Card[], salt = 0): Evening {
-  const sets = GUESTS[n < 3 ? 0 : n < 5 ? 1 : 2]!;
+  const sets = GUESTS[n < 3 ? 0 : 1]!;
   let e: Evening = { n, seed: 1 + ctx.roll(salt + 10, 100_000), age: AGES[ctx.roll(salt + 11, AGES.length)]!, sent: [] };
   for (const [i, what] of sets[ctx.roll(salt + 12, sets.length)]!.entries()) e = place(ctx.beside!, e, wall, what, (k, m) => ctx.roll(salt + 20 + i * 5 + k, m));
   return e;
@@ -149,15 +148,16 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number) {
     l.e = (l.want === 'any' && l.spare) || next(l, ctx, s.wall, salt);
     [l.tried, l.spare] = [0, null];
   };
+  if (l.at === 0 && l.book.some((e) => same(e, l.e))) return pass();
+  const nights = nightsOf(beside, l.e, l.book, s.wall);
   if (l.at === 0) {
-    if (l.book.some((e) => same(e, l.e))) return pass();
-    if (l.want === 'thought' && standsOut(beside, l.e, l.book, s.wall, s.known)) {
+    if (l.want === 'thought' && standsOut(beside, nights, l.e, s.wall, s.known)) {
       l.spare ??= l.e;
       return pass();
     }
   }
   for (const h of wall.slice(l.at, l.at + 2)) {
-    const found = search(beside, l.e, l.book, s.wall, h, s.known, l.want === 'look' ? 'any' : l.want);
+    const found = search(beside, nights, l.e, l.book, s.wall, h, s.known, l.want === 'look' ? 'any' : l.want);
     if (!found) return pass();
     l.found.push(...found);
   }
@@ -170,8 +170,8 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number) {
     if (page < 0) return pass();
     s.still = l.n;
   } else {
-    if (l.want === 'look' && open.every((f) => f.thought)) return pass();
-    if (l.want === 'thought' && l.found.length > PLENTY) return pass();
+    if (l.want === 'look' && open.every((f) => f.nays > 0)) return pass();
+    if (l.want === 'thought' && (l.found.length > PLENTY || open.every((f) => f.nays > FEW))) return pass();
     // Whoever has nothing to do with it does not come.
     const all = open.map((f) => needs(beside, l.e, s.wall, f));
     const idle = l.e.sent.findIndex((_, i) => !all.some((x) => x[i]));
@@ -182,15 +182,16 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number) {
       if (sent.length > 0) l.e = fewer;
       return;
     }
-    if (open.some((f) => !f.thought)) s.plain = l.n;
+    if (open.some((f) => f.nays === 0)) s.plain = l.n;
   }
   s.coming = { e: l.e, book: l.book, open, page };
   s.looking = null;
 }
 
 /** It gets dark, once there is an evening for it. */
-function evening(s: Understudy) {
+function evening(s: Understudy, ctx: Ctx) {
   if (!s.coming || s.tonight) return;
+  if (s.coming.book.length < Math.min(PAGES, s.evenings + 1)) ctx.tell('loose', 8);
   [s.tonight, s.book, s.open, s.page] = [s.coming.e, s.coming.book, s.coming.open, s.coming.page];
   s.coming = null;
 }
@@ -200,10 +201,10 @@ function over(s: Understudy, ctx: Ctx, slipped: NonNullable<Understudy['slipped'
   s.slipped = slipped;
   look(s, ctx, s.evenings + 1, [...s.book, s.tonight!].slice(-PAGES));
 }
-function morning(s: Understudy) {
+function morning(s: Understudy, ctx: Ctx) {
   [s.slipped, s.tonight] = [null, null];
   s.evenings += 1;
-  evening(s);
+  evening(s, ctx);
 }
 
 export const understudy: Pastime<Understudy> = {
@@ -220,8 +221,8 @@ export const understudy: Pastime<Understudy> = {
   },
   beat(s, ctx) {
     if (ctx.now - ctx.here > 60 || !lives(ctx)) return 60;
-    for (let i = 0; i < 2 && s.looking; i++) goOn(s, ctx, s.looking, i * 100);
-    evening(s);
+    for (let i = 0; i < 4 && s.looking; i++) goOn(s, ctx, s.looking, i * 100);
+    evening(s, ctx);
     return 1;
   },
   signals: {},
@@ -249,7 +250,7 @@ export const understudy: Pastime<Understudy> = {
           s.known = [...s.known, way.kind].slice(-KNOWN);
           s.learnt = [...s.learnt.filter((k) => k !== way.kind), way.kind].slice(-ARMS);
         }
-        over(s, ctx, { id: h.id, key: way.key, end, page, dark, long, why: end === 'idle' ? [] : blame(without, night, 0, wall) });
+        over(s, ctx, { id: h.id, key: way.key, end, page, dark, long: long * STEP, why: end === 'idle' ? [] : blame(without, night, 0, wall) });
         ctx.tell(end, 8);
         return end === 'dark';
       },
@@ -274,7 +275,7 @@ export const understudy: Pastime<Understudy> = {
           ctx.tell('here', 9);
         }
         if (!s.here) {
-          morning(s);
+          morning(s, ctx);
           return true;
         }
         const t = s.here.tried = theirs(ctx.beside!, s.tonight!, s.here.book, wallHere(ctx.beside!), s.learnt, s.here.gone);
@@ -288,7 +289,7 @@ export const understudy: Pastime<Understudy> = {
       say: 'keep this evening', handOnly: true, light: true,
       slots: [{ name: 'out', options: () => [] }],
       can: (s, { out }) => !!s.here?.tried && !!out,
-      act(s, { out }) {
+      act(s, { out }, ctx) {
         const h = s.here!;
         const all = [...h.book, s.tonight!];
         // Whoever has room keeps everything.
@@ -296,7 +297,7 @@ export const understudy: Pastime<Understudy> = {
         h.book = all.filter((e) => e !== gone);
         if (gone) h.gone = [...h.gone, gone].slice(-6);
         h.tried = null;
-        morning(s);
+        morning(s, ctx);
         return true;
       },
     },
@@ -308,6 +309,7 @@ export const understudy: Pastime<Understudy> = {
     idle: { say: [() => 'Nobody has noticed anything, and there was nothing to notice. You fetch it back.'] },
     right: { say: [() => 'You leave them alone tonight. They sleep very well, and so do you, which is new.'] },
     wrong: { say: [() => 'You leave them alone tonight. It would have been a good night for it.'] },
+    loose: { say: [() => 'A page has come out of their book. It is lying in the yard, and says that it was a quiet evening.', () => 'One evening is missing from their book. They have not missed it yet.'] },
     here: { say: [() => 'There is a card on your own wall that is not in your hand. It says what you have been telling them.'] },
     'here-past': { bad: true, say: [() => 'It is dark over here. It was fine on every evening you had kept.', () => 'You sit in the dark, and it had always worked.'] },
     'here-held': { say: [() => 'You find it before the evening does, and slip it back under their door.', () => 'They have tried again. You hand it back over the wall without a word.'] },

@@ -36,7 +36,6 @@ export const planOf = ({ seed, age, sent }: Evening, wall: readonly Card[], habi
   doings: [{ p: 'ember', key: 'light', args: {}, after: 0 }, ...sent.map(({ what, at }) => ({ p: 'ember', visit: what, after: at }))],
 });
 
-const at = (night: Lived, key: string): readonly Value[] => night.seen![`ember.${key}`]!;
 /** The look at which something could be seen that happened at this moment. */
 export const lookAt = (night: Lived, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.ceil((t - night.from) / STEP) - 1));
 
@@ -62,7 +61,7 @@ export interface Blame {
   at: Tick;
   /** What the card that refused saw. */
   saw?: Value;
-  /** What nobody minded. */
+  /** What nobody minded, or what the card asked about. */
   key?: string;
 }
 
@@ -73,7 +72,7 @@ export function blame(without: Lived, night: Lived, sent: Tick, habits: readonly
   const add = (b: Blame) => { if (!found.some((x) => x.finger === b.finger)) found.push(b); };
   const refused = (h: number, card: number, t: Tick): Blame => {
     const c = habits.find((x) => x.id === h)!.ifs[card - 1]!;
-    return { finger: finger(h, card), why: 'refused', at: t - night.from, saw: at(night, c.key)[lookAt(night, t)]! };
+    return { finger: finger(h, card), why: 'refused', at: t - night.from, key: c.key, saw: night.heard!.find((x) => x.at === t && x.key === habits.find((y) => y.id === h)!.when.key)!.saw[c.key]! };
   };
   const last = (key: string, t: Tick) => night.calls.findLast((c) => c.at <= t && habits.find((x) => x.id === c.h)?.when.key === key);
   const isIf = (h: number, card: number) => card > 0 && card <= habits.find((x) => x.id === h)!.ifs.length;
@@ -82,7 +81,7 @@ export function blame(without: Lived, night: Lived, sent: Tick, habits: readonly
   if (fault) {
     const { h, card, kind } = fault;
     const key = kind === 'starved' ? 'low' : 'draught';
-    const call = night.calls.findLast((c) => c.h === h && c.at <= fault.at);
+    const call = night.calls.findLast((c) => c.h === h && c.at <= fault.at && (!isIf(h, card) || c.card === card));
     if (h === 0 || !call) add({ finger: NAIL, why: 'nobody', at: fault.at - night.from, key });
     else if (isIf(h, card)) add(refused(h, card, call.at));
     else add({ finger: finger(h, 0), why: kind === 'smothered' ? 'air' : kind === 'starved' ? 'late' : card > 0 ? 'full' : 'early', at: call.at - night.from });
