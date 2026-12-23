@@ -108,8 +108,8 @@ export const skirmishView: View = {
     const lost = THINGS.filter((t) => s.taken[t]).map((t) => THING_SAY[t]);
     const count = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n);
     return [
-      been.length === 0 ? 'Nobody has got as far as the candle yet.' : been.length === 1 ? `As they stand now, the only ones who have been here ${kept ? 'would not get through' : 'would get through'}.`
-        : kept === 0 ? 'As they stand now, everybody who has been here would get through.' : kept === been.length ? 'As they stand now, nobody who has been here would get through.' : `As they stand now, ${count(been.length - kept)} of the ${count(been.length)} who have been here would get through.`,
+      been.length === 0 ? 'Nobody has got as far as the candle yet.' : been.length === 1 ? `The only ones who have been here ${kept ? 'would not get through' : 'would get through'} as they stand now.`
+        : kept === 0 ? 'Everybody who has been here would get through as they stand now.' : kept === been.length ? 'Nobody who has been here would get through as they stand now.' : `${capital(count(been.length - kept))} of the ${count(been.length)} who have been here would get through as they stand now.`,
       lost.length > 0 && `They still have ${lost.length === 1 ? lost[0] : `${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}`}.`,
     ].filter(Boolean).join(' ');
   },

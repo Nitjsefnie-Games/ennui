@@ -123,7 +123,7 @@ export function sayMost(game: Game, life: Life, { all, each }: NonNullable<Book[
     : all.p ? 'One by one that made hardly any difference.' : `None of it made ${each.some((x) => x.worth.better !== 0) ? 'much of a' : 'a'} difference by itself.`;
 }
 
-/** What the numbers of a sheet are numbers of. It is said once. */
+/** What the numbers of a sheet are numbers of. It is said once on each, and on the first few only. */
 export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A place at its best is a hundred. All places add up.');
 
 /** Of the habits that do harm on most nights, what comes of leaving out all of them, and whether that was luck, a line for each. Those that only did so on this one had bad luck. */
@@ -182,8 +182,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   /** Each is said once: nobody loses the place that they have come to. */
   let [summed, held, listed, told] = [false, false, false, false];
   return {
-    deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised, on(promised))), ...(door ? [door.el] : verdict), scale(), most && most.el),
-    count: count && h('section', { class: 'morning' }, harm.el, torn.el, names.length === 0 && !kept && scale(), cost.el),
+    deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised, on(promised))), ...(door ? [door.el] : verdict), most && most.el),
+    count: count && h('section', { class: 'morning' }, harm.el, torn.el, cost.el),
     tell(book) {
       if (came && book.together && !summed) {
         summed = true;

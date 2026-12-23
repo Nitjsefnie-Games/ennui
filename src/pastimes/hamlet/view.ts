@@ -331,8 +331,10 @@ export const hamletView: View = {
     const [d, days, p] = [s.word.given && s.dead.find((x) => x.id === s.word.who), s.word.till - s.day, s.people.find((x) => x.id === s.word.who)];
     // Nothing has run out while nobody was there, and whoever had lain down over it would not have known.
     const waits = d ? `You gave ${d.name} your word, and it has waited for you: ${days > 1 ? `${days} days are left` : 'one day is left'}.` : asking(s) || (p && !s.word.given ? `${p.name} would like your word that somebody will be told about them.` : '');
+    const short = lacks(s).map((x) => x.say);
+    if (short.length > 0) return [waits, ...(waits ? short.slice(0, 1) : short)].filter(Boolean).join(' ');
     const [grain, fuel] = [s.grain, s.fuel].map((x) => Math.floor(x / 10)) as [number, number];
-    return `${waits} ${waits ? 'They have' : s.people.length === 1 ? 'There is one of them, with' : `There are ${s.people.length} of them, with`} ${grain === 0 ? 'no grain' : `${grain} ${grain === 1 ? 'sack' : 'sacks'}`} and ${fuel === 0 ? 'no wood' : `${fuel} ${fuel === 1 ? 'armful' : 'armfuls'} of wood`}.`.trim();
+    return `${waits} ${waits ? 'They have' : s.people.length === 1 ? 'There is one of them, with' : `There are ${s.people.length} of them, with`} ${grain === 1 ? 'one sack' : `${grain || 'no'} sacks`} and ${fuel === 1 ? 'one armful' : `${fuel || 'no'} armfuls`} of wood.`.trim();
   },
   kept: (life) => state(life).yours.map(({ at, kind, d }) => ({ at, p: 'hamlet', kind, d })),
   nothing: [
