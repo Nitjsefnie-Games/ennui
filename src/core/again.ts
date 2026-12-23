@@ -1,6 +1,6 @@
 import type { Game, Witness } from './game.ts';
 import { fresh, isLeave, written } from './habits.ts';
-import type { Call, DoCard, Doing, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
+import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Life, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
 /** How many looks are taken at an absence while it is lived. */
 export const LOOKS = 120;
@@ -33,6 +33,8 @@ export interface Night {
   /** The first of each kind, by `pastime.kind`: it has names in it to tell the rest by. */
   told: Record<string, Tale>;
   wrongs: Tale[];
+  /** What a hand had done that could not be done this time, and what was in the way. */
+  late: { at: Tick; card: DoCard; because?: string | undefined }[];
 }
 
 /**
@@ -47,15 +49,19 @@ function setBack(left: Life, habits: readonly Habit[]): Habit[] {
   });
 }
 
+const added = (was: Readonly<Record<string, number>>, is: Readonly<Record<string, number>>): Readonly<Record<string, number>> =>
+  Object.keys(was).length === 0 ? is : Object.fromEntries(Object.entries(is).map(([key, n]) => [key, n - (was[key] ?? 0)] as const).filter(([, n]) => n > 0));
+
 /**
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
  * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
- * what is told, and why a card did no good. `doings` are done or sent on the way, in a night that is not one of the player's.
+ * what is told, and why a card did no good. `doings` are done or sent on the way: in a night that is not one of the player's, or as somebody
+ * who was there did them.
  */
 export function* again(
-  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>, doings?: readonly Doing[],
+  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck'>, doings?: readonly (Doing | Done)[],
 ): Generator<Night, Night> {
-  const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [] };
+  const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [], late: [] };
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     call: (h: Habit, { at, card, by }: Call, did: readonly DoCard[]) => {
@@ -63,6 +69,7 @@ export function* again(
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
       if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
     },
+    late: (at, card, because) => { night.late.push({ at, card, because }); },
     tale: (t: Tale) => {
       also?.tale(t);
       night.told[`${t.p}.${t.kind}`] ??= t;
@@ -71,6 +78,7 @@ export function* again(
       (night.wrong[t.p] ??= [])[look - 1] = (night.wrong[t.p]![look - 1] ?? 0) + 1;
     },
   };
+  const attended = doings?.some((x) => 'input' in x);
   const stops = Array.from({ length: LOOKS }, (_, i) => left.now + Math.floor(((to - left.now) * (i + 1)) / LOOKS));
   let look = 1;
   // Whoever comes into being on the way is nobody who was written since.
@@ -81,8 +89,9 @@ export function* again(
       // One that opened on the way fared like nothing until then.
       if (well !== undefined) (night.fared[id] ??= Array<number>(look - 1).fill(0)).push(well);
     }
-    night.counts = life.story.counts;
-    night.unanswered = life.story.unanswered;
+    const { counts, unanswered } = life.story;
+    // Where somebody was there it is part of a story that had begun before, and only what was added counts, which is told at the end.
+    [night.counts, night.unanswered] = look < LOOKS || !attended ? [counts, unanswered] : [added(left.story.counts, counts), added(left.story.unanswered, unanswered)];
     look += 1;
     yield night;
   }

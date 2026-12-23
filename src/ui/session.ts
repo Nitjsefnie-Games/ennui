@@ -1,6 +1,7 @@
 import type { Game, Witness } from '../core/game.ts';
 import { read, write, type Ended, type Kept, type Save } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
+import { Minutes } from './minutes.ts';
 import { Reasons } from './why.ts';
 
 const KEY = 'ennui';
@@ -46,6 +47,8 @@ export class Session {
   called: { h: Habit; did: readonly DoCard[] }[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
   readonly why: Reasons;
+  /** What has just been lived, for as long as the page is open and somebody is there. */
+  readonly minutes = new Minutes();
   private wall = Date.now();
   #stirred = Date.now();
   readonly #game: Game;
@@ -66,6 +69,7 @@ export class Session {
   }
 
   #take(save: Save) {
+    this.minutes.forget();
     this.life = save.life;
     this.left = save.left;
     this.kept = save.kept;
@@ -83,10 +87,14 @@ export class Session {
     // An absence is looked into only if somebody asks.
     const alone = input.do === 'pass' && !input.here;
     this.called = [];
-    const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t) => this.why.tale(t), stuck: (...at) => this.why.stuck(...at) };
+    const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t) => {
+      this.why.tale(t);
+      if (this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad) this.minutes.tell(t);
+    }, stuck: (...at) => this.why.stuck(...at) };
     const next = this.#game.step(this.life, input, alone ? undefined : witness);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
+    if (changed) this.minutes.note(this.life, input, next);
     this.life = next;
     return changed;
   }
@@ -126,6 +134,7 @@ export class Session {
     if (!this.ended) return;
     ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid } = { left: undefined, kept: undefined, read: undefined, laid: [], ...this.ended });
     this.ended = undefined;
+    this.minutes.forget();
     this.keep();
   }
 
@@ -222,6 +231,7 @@ export class Session {
   }
 
   restart(): void {
+    this.minutes.forget();
     this.life = this.#game.begin((Math.random() * 2 ** 32) >>> 0);
     this.left = undefined;
     this.kept = undefined;

@@ -187,6 +187,9 @@ export interface Visit {
 /** Something done by hand, or sent, so many seconds into a night that is only looked at. */
 export type Doing = (DoCard | Visit) & { after: Tick };
 
+/** An input that was given so many seconds into a stretch of time that is lived again, or in its place only the ennui that it took. */
+export type Done = ({ input: Input } | { cost: number }) & { after: Tick };
+
 /** A small life: what is dealt to it is all open from its first moment, and was finished in a life before. */
 export interface House {
   seed: number;
@@ -521,9 +524,9 @@ export type Input =
   | { do: 'nature'; id: number; on: boolean }
   /**
    * An absence is lived again: the first time, that is something new. Once it has been lived to its end, `unanswered` is
-   * what was left so in it, as in `Story`.
+   * what was left so in it, as in `Story`. With `lately` it is the last few minutes and no absence, and that is something new of its own.
    */
-  | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>> }
+  | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>>; lately?: true }
   /** The player goes: what happens from here on is another story. */
   | { do: 'leave' }
   /** A finished life ends, and the next one begins with what is kept of it. */
