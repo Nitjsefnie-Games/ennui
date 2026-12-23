@@ -80,7 +80,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **What is new waits.** With nobody there the story goes on for twelve days at most, and stops at the first thing that brings
   a decision; whoever has it to show does not die before they have. What is only to be read does not happen to an empty room.
 - **A night sets nobody back.** With nobody there the last who knows something puts off dying until they have taught it, or until the player is
-  back and has some days to see to it, and strangers come until there are as many as there were.
+  back and has some days to see to it, and strangers come until there are as many as there were. After twelve hours neglect counts again.
 - **Whom a hand has put somewhere** is missed by name when they die, in six ways, each told once. The last six names stand on the Hill. The page
   says who has died today and whom a habit has moved: *Agnes to the Field, out of habit*.
 - **What goes wrong:** hunger (the oldest go without), cold, people walking off into the dark, fights, feuds left to the

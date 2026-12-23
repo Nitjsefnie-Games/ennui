@@ -3,8 +3,9 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { FINDINGS, hamlet, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, POST, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { twists } from '../src/twists/index.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -255,17 +256,52 @@ test('no more go to the Edge than the others can do without', () => {
   expect(village(out).people.filter((p) => p.at === 'edge').length).toBeLessThanOrEqual(1 + s.people.length / 4);
 });
 
-test('what they knew when somebody left they still know when somebody comes back, and there is time to hand it on', () => {
-  const life = { ...settled(), habits: [] };
+test.each(['v2-pastime-2', 'v5-pastime-2'])('a night takes nothing from the village of %s, and the first day back does not either', (name) => {
+  const all = createGame(pastimes, twists);
+  const { life } = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), all.pastimes);
+  const knows = (l: Life) => crafts(village(l).people.reduce((n, p) => n | p.knows, 0));
+  const left = all.step(life, { do: 'pass', to: life.now + 20, here: true });
+  const back = all.step(left, { do: 'pass', to: left.now + 8 * 3600 });
+  expect(knows(back)).toEqual(expect.arrayContaining(knows(left)));
+  expect(village(back).people.length).toBeGreaterThanOrEqual(village(left).people.length - 2);
+  const day = village(back).day;
+  let later = back;
+  while (village(later).day < day + 4) later = all.step(later, { do: 'pass', to: later.now + 20, here: true });
+  expect(knows(later)).toEqual(expect.arrayContaining(knows(back)));
+});
+
+test('two who cannot stand each other do not get anywhere together', () => {
+  const life = settled();
   const s = plain(life);
-  s.people.slice(0, 3).forEach((p, i) => Object.assign(p, { knows: 1 << i, till: s.day + 5 }));
-  life.here = life.now;
-  const back = village(pass(life, 8 * 3600));
-  for (const bit of [1, 2, 4]) {
-    const all = back.people.filter((p) => p.knows & bit);
-    expect(all.length).toBeGreaterThan(0);
-    expect(Math.max(...all.map((p) => p.till - back.day))).toBeGreaterThan(0);
-  }
+  const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+  [a.hate, b.hate, a.hurt, b.hurt] = [b.id, a.id, 0, 0];
+  const both = [a, b].reduce((l, p) => game.step(l, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: 'edge' } }), life);
+  const after = Array.from({ length: 9 }).reduce((l: Life) => watch(l, 20), both);
+  expect(village(after).way).toBe(0);
+  expect(after.firsts).toHaveProperty(['tale:hamlet.way-quarrel']);
+});
+
+test('in a small village whoever goes to the Edge comes back with somebody', () => {
+  const life = settled();
+  const s = plain(life);
+  Object.assign(s, { way: POST, left: 4 });
+  s.people = s.people.slice(0, 5);
+  const [a] = s.people as [Hamlet['people'][number]];
+  let after = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } });
+  for (let i = 0; i < 5; i++) after = watch(after, 20);
+  expect(after.firsts).toHaveProperty(['tale:hamlet.met']);
+  expect(village(after).people.find((p) => p.id === a.id)!.at).toBe('field');
+});
+
+test('whoever has got further than anybody waits at the Edge, alive, until there is somebody to tell', () => {
+  const life = settled();
+  const s = plain(life);
+  const [a] = s.people as [Hamlet['people'][number]];
+  const out = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } });
+  const back = pass(out, 60_000);
+  expect(village(back)).toMatchObject({ way: 0, waits: 'way-1', holder: a.id });
+  expect(village(back).people.find((p) => p.id === a.id)!.at).toBe('edge');
+  expect(village(game.step(back, { do: 'deed', p: 'hamlet', key: 'see' })).way).toBe(1);
 });
 
 test('those whom the next thing needs come, whoever else stands in the wrong place', () => {

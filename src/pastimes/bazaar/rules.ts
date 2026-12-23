@@ -934,13 +934,8 @@ export const bazaar: Pastime<Bazaar> = {
     leaving(s, ctx);
     mischief(s, ctx);
     // A habit that has just been written hears of those who were there before it.
-    if (ctx.written >= Math.max(0, ctx.now - (ctx.folded ? FOLDED : BEAT))) {
-      s.asked = '';
-      for (const x of s.sitters) {
-        x.ready = false;
-        ctx.signal('sits', `s${x.id}`);
-      }
-    }
+    const fresh = ctx.written >= Math.max(0, ctx.now - (ctx.folded ? FOLDED : BEAT));
+    if (fresh) s.asked = '';
     if (done(s, 'orders')) {
       const deaths = ctx.world('deaths', 0);
       if (deaths > s.deaths && s.n % 40 === 0 && s.fads === 0) {
@@ -966,6 +961,10 @@ export const bazaar: Pastime<Bazaar> = {
       }
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
+    if (fresh) for (const x of s.sitters) {
+      x.ready = false;
+      ctx.signal('sits', `s${x.id}`);
+    }
     ready(s, ctx);
     return ctx.folded ? FOLDED : away ? IDLE : BEAT;
   },
