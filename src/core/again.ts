@@ -48,7 +48,7 @@ export interface Night {
  * one that was not is taken to have been there for as long as the last of the others: whatever waits calls once more after a habit has just been written, all
  * who wait for it would do something, and that would be put down to this one.
  */
-function setBack(left: Life, habits: readonly Habit[]): Habit[] {
+export function setBack(left: Life, habits: readonly Habit[]): Habit[] {
   const cards = ({ when, ifs, dos }: Habit) => JSON.stringify([when, ifs, dos]);
   const last = left.habits.reduce((at, h) => Math.max(at, h.made), 0);
   return habits.map((h) => {

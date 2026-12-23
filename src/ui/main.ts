@@ -23,7 +23,7 @@ import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { called, Nothing } from './nothing.ts';
-import { Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
+import { guilty, Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keptNight, withNight } from './kept.ts';
 import { handsIn, isKnown, type Thing } from './many.ts';
 import { ofTonight } from './promise.ts';
@@ -707,7 +707,10 @@ function showHands(thing: Thing, at = 0) {
 }
 
 const harm = h('p', { class: 'brought', role: 'status', hidden: true });
-const harms = new Harms();
+const harms = new Harms((of, tell) => {
+  const stretch = session.minutes.upTo(session.life);
+  if (stretch) slowly(guilty(game, stretch, session.life.habits, of), () => true, () => sheet.open, (found, over) => { if (over) tell(found); });
+});
 /** What it is about, as it is by now: which habits those are changes less often than what each has done. */
 let lately: Harm;
 /** What habits have brought about here together is there for as long as it is so. Under a finger nothing is put anew that has not changed. */

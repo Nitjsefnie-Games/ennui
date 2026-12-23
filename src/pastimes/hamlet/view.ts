@@ -10,10 +10,10 @@ import { writeNames } from './names.ts';
 import { BROKEN, questions, WAITS, type Answer } from './questions.ts';
 import { lay, PAD, type Cell } from './rows.ts';
 import { risks, shortAt, some } from './short.ts';
-import { ASKS, GROUND, HATES, LOVES, signOf, type Said } from './signs.ts';
+import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, askerOf, became, CRAFT_SAY, crafts, DAY, eldest, elsewhere, faster, fasts, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, askerOf, became, CRAFT_SAY, crafts, DAY, eldest, elsewhere, ending, faster, fasts, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, lived, mayStand, NUMBER, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stoneOf, stop, tellable, tooSmall, TRAIT_SAY, WAITED, wanting, WAS, whyNot, wise, WISH, WORN, YEAR, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -315,6 +315,8 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
   if (wise(s) && !p.kept && p.at !== '' && p.at !== 'edge') more.push(KNOWS[p.id % KNOWS.length]!);
   if (p.id === s.word.who && s.word.given) more.push(`${capital(HAS_WORD)}`);
   if (p.knows) more.push(knowing(s, p));
+  const last = lasts(s, p);
+  if (last) more.push(last);
   if (s.customs.includes('reckoning') && grown(s, p)) more.push(p.till - s.day < 2 ? 'Has a day left, if that.' : `Has ${p.till - s.day} days left.`);
   const lesson = learning(s, p);
   if (lesson) more.push(`${lesson.done < 5 ? 'Has started to learn' : lesson.done < 9 ? 'Is halfway to knowing' : 'Nearly knows'} ${CRAFT_SAY[lesson.what]}, from ${lesson.from}.`);
@@ -353,7 +355,7 @@ export const hamletView: View = {
   describe(life) {
     const s = state(life);
     const at = (x: Place | '') => s.people.filter((p) => p.at === x && !elsewhere(s, p)).map((p) => p.name).join(', ');
-    return [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s), ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
+    return [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s), ending(s)?.say, ...s.open.filter((x) => at(x)).map((x) => `At ${PLACE_SAY[x]}: ${at(x)}.`), at('') && `Waiting: ${at('')}.`]
       .filter(Boolean).join(' ');
   },
   now(life) {
@@ -865,17 +867,26 @@ export const hamletView: View = {
       who.classList.toggle('lacks', harm);
       for (const [at, { note }] of bands) note.classList.toggle('lacking', !hidden && what === at);
       // What is short says so by itself, and leads to where it says what comes of it.
-      const [lack] = me || pail || asked !== undefined ? [] : lacks(s);
+      const short = me || pail || asked !== undefined ? [] : lacks(s);
+      // What somebody had a hand in stands by itself before that is said. Everything else that is lacking in one place is said in one go.
+      const blamed = harm ? short.find((x) => x.say === host.harm.querySelector('b')?.textContent) : undefined;
+      const lack = blamed ?? short[0];
+      const others = short.filter((x) => x !== lack && x.what === lack!.what).map((x) => x.say);
+      const lacking = lack && [lack.say, ...(blamed ? [] : others)].join(' ');
+      // What is about to be is said where nothing is lacking.
+      const soon = me || pail || asked !== undefined || naming ? undefined : ending(s);
       const more = typeof rest === 'string' ? [{ says: rest }] : rest!;
-      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lack?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${!!hands}|${harm}|${lacking ?? ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       let told = false;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
-        const leads = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lack.say);
-        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
+        const about = soon?.of;
+        const lacks = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lacking!);
+        const next = about && h('button', { class: 'who-did', onclick: () => (typeof about === 'string' ? ask(about) : pick(about.id)) }, soon!.say);
+        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, lacks ?? '', host.harm), others.length > 0 && lack ? h('p', {}, h('button', { class: 'who-did', onclick: () => ask(lack.what as Place) }, others.join(' '))) : '', asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
-        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, lacks ? ' ' : '', lacks, next ? ' ' : '', next), h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
         who.scrollTop = 0;
         told = true;
       }

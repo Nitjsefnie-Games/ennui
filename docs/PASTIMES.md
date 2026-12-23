@@ -132,9 +132,9 @@ smallest complete example.
 - **`lacks` says what there is none of** although it is needed, such as grain, where `fares` can be content all the same. Whoever comes back is told of it once in a while, and goes
   and looks, so it is there only when the page shows the same at that moment. `what` is where on the page it is lacking, by the name that `touches` has for that. A
   deed that leaves a thing with less says in its touch which it was that it took (`less`), by a name of the pastime's own, and `still` tells by that name whether it is missing
-  still: whoever was sent away from the Field is, until they are back there or dead. So the habits that brought it about together can be named, and no other. While that is so for two
-  or more of them `host.harm` says it, and the view of a pastime that can lack something puts that where the eye is, into room that is there in any case. What one habit does by
-  itself, or what is over in the moment in which it happens, is no lack: a tale names the habit for it.
+  still: whoever was sent away from the Field is, until they are back there or dead, and only once they would have brought something in. The habits that took what is missing are asked about: the page lives the last few minutes again without
+  each of them, and `host.harm` names those without which it would not be lacking, or several where it takes them together. The view of a pastime that can lack something puts that where the eye is, into room that is there in any case. Whatever was taken before those minutes, and what is over
+  in the moment in which it happens, names nobody there: a tale names the habit for it.
 - **`dear` says what somebody who looks after it minds more than any number,** the dearest first: how often a tale is told in a night (births), or a part that `fares` is made of
   (what they know). A habit without which less is good of that is never said to do harm, whatever all the rest comes to, so it holds only what a player would be sorry for in a bargain.
 - **`mended` says what has become well** between an evening and a morning, in a sentence each that is true of the morning: “Nothing is forgotten any more.” It is told as readily as what went wrong, once, when it is new.

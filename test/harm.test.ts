@@ -8,11 +8,13 @@ import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { harmIn, Harms, sayBrought } from '../src/ui/harm.ts';
+import { Harms, harmsIn, sayBrought } from '../src/ui/harm.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 type Person = Hamlet['people'][number];
+/** The first thing lacking of which any habit has taken something. */
+const harmIn = (life: Life) => harmsIn(game, life, 'hamlet')[0];
 const day = (life: Life) => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
 const put = (key: string, who: string, to: string): HabitDraft => ({ name: key, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to } }] });
 const inField = (life: Life) => village(life).people.filter((p) => p.at === 'field').length;
@@ -44,7 +46,7 @@ test('three habits that are each good empty the Field together, and are named fo
     for (let i = 0; i < 6; i++) {
       life = day(life);
       expect(inField(life)).toBeGreaterThan(0);
-      expect(harmIn(game, life, 'hamlet')).toBeUndefined();
+      expect(harmIn(life)).toBeUndefined();
     }
     expect(life.habits[0]!.done).toBeGreaterThan(0);
   }
@@ -52,7 +54,7 @@ test('three habits that are each good empty the Field together, and are named fo
   let harm;
   for (let i = 0; i < 6 && !harm; i++) {
     life = day(life);
-    harm = harmIn(game, life, 'hamlet');
+    harm = harmIn(life);
     if (!harm) expect(inField(life)).toBeGreaterThan(0);
   }
   expect(inField(life)).toBe(0);
@@ -64,13 +66,13 @@ test('three habits that are each good empty the Field together, and are named fo
 test('what is said goes when it is no longer so or once a habit has been seen to, and comes back only when it was well for a while', () => {
   let life = having(autumn(), [...GOOD, OTHER]);
   while (inField(life) > 0) life = day(life);
-  const harms = new Harms();
+  const harms = new Harms(({ all }, tell) => tell(all));
   const said = (x: Life) => { const now = harms.now(game, x, 'hamlet'); return now && `${now.harm.key}${now.aloud ? '' : ', quietly'}`; };
   expect(said(life)).toBe('hands');
   // One that has been rewritten, or rests, is not what it was then.
-  const [one, two] = life.habits;
-  expect(harmIn(game, { ...life, habits: life.habits.map((h) => (h === one ? { ...h, made: life.now + 1 } : h)) }, 'hamlet')!.all).toHaveLength(2);
-  expect(harmIn(game, { ...life, habits: life.habits.map((h) => (h === one || h === two ? { ...h, on: false } : h)) }, 'hamlet')).toBeUndefined();
+  const [one] = life.habits;
+  expect(harmIn({ ...life, habits: life.habits.map((h) => (h === one ? { ...h, made: life.now + 1 } : h)) })!.all).toHaveLength(2);
+  expect(harmIn({ ...life, habits: life.habits.map((h) => (h.name !== 'grown' ? { ...h, on: false } : h)) })).toBeUndefined();
 
   const field = (x: Life, to: 'field' | 'wood', later: number): Life => {
     const next = structuredClone({ ...x, now: x.now + later });
