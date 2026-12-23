@@ -516,7 +516,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **The morning after a change.** The sheet that greets somebody begins with what they changed before they left, by name, and what came of it, where they have changed anything: “Before you left you
   rewrote “Cup a hand round it”. Tried on the night before, it was better by 9 (more light). This time it did good as well, by 11, but harm on the night you kept, by 3.” It is the last absence held against the same absence without that change, and the
   kept one likewise, so the numbers are those of the editor and the page of habits. What had been promised stands beside what came of it, and where two nights disagree the sentence turns on that: “But this time”, “but harm”.
-  - *What the numbers are of* is said once, under the first of them: a hundred is one place at its best the whole time.
+  - *What the numbers are of* is said once, under the first of them: a place at its best the whole time is a hundred, and all places are added up.
   - *Several changes.* What had been promised of all of them together and what they came to is said first, then the name of the one that mattered most. One press says of each what it had promised and what came of it, on both nights in one sentence.
   - *The kept night* follows in one line: whether all that the player has now beats it. That is about every change since, and begins with “All in all”.
   - *The old one being gone.* What a rewritten habit does by itself is told from what comes of the old one not being there any more: “By itself it does harm by 5, but the old one did more.”

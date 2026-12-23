@@ -128,7 +128,7 @@ export function sayMost(game: Game, life: Life, { all, each }: NonNullable<Book[
 }
 
 /** What the numbers of a sheet are numbers of. It is said once. */
-export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A hundred is one place at its best the whole time.');
+export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A place at its best is a hundred. All places add up.');
 
 /** Of the habits that did harm, what comes of leaving out all of them, and what those did the night before, a line for each. `was` is what every habit there was then had been worth, more than nothing where it did good. */
 export function sayHarm(all: readonly Pick<Worth, 'better' | 'then'>[], joint?: Came, was: Went['worth'] = {}): [string, string] {
