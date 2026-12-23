@@ -20,10 +20,12 @@ import { GLUE, PAGES_OF, priceOf, YOU } from './understudy/sitters.ts';
 
 /** Something that ennui can be used up for in a pastime, beside habits, as it stands at this moment. */
 export interface Want {
+  /** Tells it from everything else there. */
+  key: string;
   /** What it takes, and the most where that depends on what is chosen. */
   n: number;
   most?: number;
-  /** What it is, for whoever has begun with it, has said that they will, or knows it from before. Without it nobody is told more than that there is something. */
+  /** What it is, for whoever has begun with it or has said that they will, and of what comes again for whoever has seen it before. Without it nobody is told more than that there is something. */
   say?: string;
   /** It comes again and again, and does not have to be saved for. */
   small?: true;
@@ -33,45 +35,45 @@ export interface Wants {
   all: Want[];
   soon: boolean;
 }
-/** What anything large takes, wherever it is. */
+/** What anything large takes that is still to come, wherever it is. */
 export const LARGE = [40, 65] as const;
 
 /** One that is only named once somebody knows what it is. */
-const one = (n: number, say: string, known: boolean): Want => ({ n, ...(known && { say }) });
+const one = (key: string, n: number, say: string, known: boolean): Want => ({ key, n, ...(known && { say }) });
 
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
-  ember: (s: Ember) => ({ soon: s.end.open === 0, all: ending(s) && s.end.told < CANDLE ? [one(candle(s), 'the end of the candle', s.end.put)] : [] }),
+  ember: (s: Ember) => ({ soon: s.end.open === 0, all: ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : [] }),
   hamlet(s: Hamlet) {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
     return { soon: m.open === 0, all: [
-      ...(matters(s) && m.told < BUCKET ? [one(bucket(s), 'the matter of the bucket', m.put)] : []),
-      ...(word ? [one(putBy(s), `your word to ${word.name}`, true)] : []),
-      ...(s.asks.ever && costs.length > 0 ? [{ n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
+      ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
+      ...(word ? [one('word', putBy(s), `your word to ${word.name}`, true)] : []),
+      ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };
   },
   bazaar(s: Bazaar) {
     const nap = awake(s);
     return { soon: s.nap === null, all: [
-      ...(nap ? [one(left(nap), `${nap.name}, who cannot sleep`, nap.put)] : []),
-      ...(s.sale ? [{ ...one(nextRound(s.sale), 'a stool beside the table, and more each time that you stay', s.sales.held > 0 || s.sale.round > 0), small: true as const }] : []),
+      ...(nap ? [one('nap', left(nap), `${nap.name}, who cannot sleep`, nap.put)] : []),
+      ...(s.sale ? [{ ...one('stool', nextRound(s.sale), 'a stool beside the table, and more each time that you stay', s.sales.held > 0 || s.sale.round > 0), small: true as const }] : []),
     ] };
   },
-  tide: (s: Tide) => ({ soon: s.off.open === 0, all: tired(s) && !s.off.begun ? [one(sea(s), 'a day off for the sea', s.off.put)] : [] }),
-  skirmish: (s: Skirmish) => ({ soon: s.supper.open === 0, all: thought(s) && !laid(s) ? [one(supper(s), 'a table for all of them', s.supper.put)] : [] }),
+  tide: (s: Tide) => ({ soon: s.off.open === 0, all: tired(s) && !s.off.begun ? [one('sea', sea(s), 'a day off for the sea', s.off.put)] : [] }),
+  skirmish: (s: Skirmish) => ({ soon: s.supper.open === 0, all: thought(s) && !laid(s) ? [one('table', supper(s), 'a table for all of them', s.supper.put)] : [] }),
   statute(s: Statute) {
     const costs = tempts(s) ? heads(s).map((l) => upending(s, l)) : [];
     return { soon: s.keep.open === 0, all: [
-      ...(ready(s) && s.keep.told < HOURS ? [one(day(s), 'a day by your own laws', s.keep.put || s.keep.told > 0)] : []),
-      ...(s.sides.open && (s.sides.open.put || brink(s)) ? [one(settling(s), `to sit between ${s.sides.open.a.who} and ${s.sides.open.b.who}${brink(s) ? '' : ', once both are nearly there'}`, true)] : []),
-      ...(costs.length > 0 ? [{ ...one(Math.min(...costs), 'a line can be stood on its head', s.head.at > 0), most: Math.max(...costs), small: true as const }] : []),
+      ...(ready(s) && s.keep.told < HOURS ? [one('day', day(s), 'a day by your own laws', s.keep.put || s.keep.told > 0)] : []),
+      ...(s.sides.open && (s.sides.open.put || brink(s)) ? [one('sides', settling(s), `to sit between ${s.sides.open.a.who} and ${s.sides.open.b.who}${brink(s) ? '' : ', once both are nearly there'}`, true)] : []),
+      ...(costs.length > 0 ? [{ ...one('head', Math.min(...costs), 'a line can be stood on its head', s.head.at > 0), most: Math.max(...costs), small: true as const }] : []),
     ] };
   },
-  cipher: (s: Cipher) => ({ soon: s.cut.open === 0, all: chiselled(s) ? [one(chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put)] : [] }),
+  cipher: (s: Cipher) => ({ soon: s.cut.open === 0, all: chiselled(s) ? [one('line', chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put)] : [] }),
   understudy({ folk: { sat, found } }: Understudy) {
     const last = sat?.who === YOU;
     return { soon: !last && !found.some((f) => f.who === YOU), all: [
-      ...(last && sat.open === 0 && sat.pages.length === PAGES_OF ? [one(GLUE, 'the last pages', false)] : []),
-      ...(sat && sat.open > 0 && sat.open < PAGES_OF ? [{ n: priceOf(sat), say: 'a page that does not go by your cards', small: true as const }] : []),
+      ...(last && sat.open === 0 && sat.pages.length === PAGES_OF ? [one('glue', GLUE, 'the last pages', false)] : []),
+      ...(sat && sat.open > 0 && sat.open < PAGES_OF ? [{ key: 'page', n: priceOf(sat), say: 'a page that does not go by your cards', small: true as const }] : []),
     ] };
   },
 };

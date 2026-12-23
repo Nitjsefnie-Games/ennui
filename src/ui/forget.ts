@@ -75,10 +75,9 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
     if (at >= 0) (places.children[at] as HTMLElement).matches('button') ? (places.children[at] as HTMLElement).focus() : go.focus();
     const those = (all: readonly { name: string }[]) => listed(all.map((p) => `to the ${p.name}`));
     const { sure, others, room } = comesAgain([...game.pastimes.values()].filter((p) => p.no > 0), chosen, along);
-    const more = chosen.length - MEMORIES;
     status.textContent = [
       sure.length > 0 && `So you will come ${those(sure)} again${others.length > 0 ? `, and ${room ? 'perhaps' : 'not'} ${those(others)}` : ''}.`,
-      more > 0 && `${more === 1 ? 'One more thing' : 'Two more things'} will not be as ${more === 1 ? 'it was' : 'they were'}.`,
+      chosen.length > MEMORIES && 'More than usual will not be as it was.',
     ].filter(Boolean).join(' ');
     go.classList.toggle('main', chosen.length > 0);
     go.textContent = chosen.length === 0 ? 'Keep nothing' : chosen.length === 1 ? 'Keep only this' : `Keep these ${NUMBERS[chosen.length]!}`;
