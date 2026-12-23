@@ -301,6 +301,8 @@ export const grown = (s: Hamlet, p: Person): boolean => age(s, p) >= GROWN;
 export const season = (day: number): number => Math.floor((day % YEAR) / 6);
 const able = (s: Hamlet, p: Person) =>
   grown(s, p) && p.hurt <= s.day && p.ill <= s.day && !p.sulks && p.trait !== 'goat' && p.wish !== 'edge';
+/** For whoever says who is at work. */
+export const isAble = able;
 /** Days of being away that no blow accounts for. */
 const AWAY = 99;
 /** Whether they are at some other pastime, and so not here. */
@@ -371,7 +373,7 @@ function parts(s: Hamlet): Part[] {
 /** Days for which what was taken out of a store is still felt. */
 const FELT = 6;
 /** What there is none of in the village, as the places say it to whoever asks there. */
-function lacks(s: Hamlet): Lack[] {
+export function lacks(s: Hamlet): Lack[] {
   const n = s.people.length;
   const winter = season(s.day) === 3;
   const nobody = !winter && !s.people.some((p) => p.at === 'field' && p.trait !== 'goat');
@@ -569,9 +571,77 @@ export function soilGoes(s: Hamlet): { dug: boolean; day: number; six: number } 
   return { dug: farmers > 0, day, six: 5 * day + (s.holy === 'field' && staffed(s, 'shrine') ? turns(false, 0) : day) };
 }
 
+/** So many at work on a day, in tenths. */
+interface Hands { farmers: number; cutters: number }
+/** Who is at work in the Field and in the Wood on this day of the year. Nobody is where it is too holy for it. */
+function hands(s: Hamlet, day: number): Hands {
+  const holy = s.holy !== '' && day % 6 === 0 && staffed(s, 'shrine') ? s.holy : '';
+  const dull = wise(s);
+  const all = { farmers: 0, cutters: 0 };
+  for (const p of s.people) {
+    if (p.at === holy || !able(s, p)) continue;
+    if (p.at === 'field') all.farmers += effort(p, dull);
+    else if (p.at === 'wood') all.cutters += effort(p, dull);
+  }
+  return all;
+}
+/** What is in store, and how the soil is. */
+interface Store { grain: number; fuel: number; soil: number }
+/** What a day makes of that. Below 0 somebody has gone without. `light` is that of the sky, and `bleak` how much more a cold day burns. */
+function aDay(s: Hamlet, was: Store, day: number, { farmers, cutters }: Hands, light: number, bleak: number): Store {
+  const winter = season(day) === 3;
+  const crop = winter ? 0 : Math.floor((farmers * 40 * was.soil) / 10_000);
+  const barn = Math.min(FULL, was.grain + (light < 200 && !custom(s, 'lantern') ? crop >> 1 : crop));
+  return {
+    grain: (goatAt(s) === 'field' ? Math.max(0, barn - 15) : barn) + Math.floor(cutters / 3) - s.people.length * 10,
+    fuel: Math.min(FULL, was.fuel + Math.floor(cutters * 3)) - (winter ? s.people.length * (7 + Math.floor(bleak / 3)) : 0),
+    soil: Math.max(WORN, Math.min(RICH, was.soil + turns(winter, farmers))),
+  };
+}
+
+/** Of a store that has run out, or soon will have: what those who are at it now make of it, as long as nobody comes or goes. */
+export interface Outlook {
+  /** Whether it is winter now. */
+  winter: boolean;
+  /** Days until the season changes in which that can be otherwise: until the snow goes, or until it comes. */
+  till: number;
+  /** What they bring in on a day on which they can, in hundredths of what goes in a day: 100 is enough. */
+  share: number;
+  /** Days until there is something over again, or until there is nothing left. Nothing where that is further off than a year. */
+  over?: number;
+  out?: number;
+  /** Whether it will have run out again by the end of the next winter. */
+  again: boolean;
+}
+export function outlook(s: Hamlet, of: 'grain' | 'fuel', light = 700, bleak = 0): Outlook {
+  const n = Math.max(1, s.people.length);
+  const winter = season(s.day) === 3;
+  const day = s.day % YEAR;
+  const enough = n * (of === 'grain' ? 10 : 7);
+  let store: Store = { grain: s.grain, fuel: s.fuel, soil: s.soil };
+  let [made, days, over, out, again]: [number, number, number | undefined, number | undefined, boolean] = [0, 0, undefined, undefined, false];
+  for (let i = 1; i <= YEAR; i++) {
+    const at = hands(s, s.day + i);
+    const next = aDay(s, store, s.day + i, at, light, bleak);
+    // Six days of the season in which something can be done about it: one of them may be holy.
+    if (days < 6 && (of === 'fuel' || season(s.day + i) !== 3)) {
+      const none = aDay(s, store, s.day + i, { farmers: 0, cutters: 0 }, light, bleak);
+      made += next[of] - none[of];
+      days += 1;
+    }
+    store = { ...next, grain: Math.max(0, next.grain), fuel: Math.max(0, next.fuel) };
+    if (over === undefined && store[of] >= enough) over = i;
+    if (out === undefined && next[of] < 0) out = i;
+    else if (over !== undefined && next[of] < 0) again = true;
+  }
+  return { winter, till: winter ? YEAR - day : 18 - day, share: Math.round((100 * made) / Math.max(1, days) / (n * (of === 'grain' ? 10 : 7 + Math.floor(bleak / 3)))), ...(over !== undefined && { over }), ...(out !== undefined && { out }), again };
+}
+/** Who goes without when there is no grain. Nobody asked them to. */
+export const eldest = (s: Hamlet): Person | undefined => s.people.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
+
 /** What becomes of them without grain is said once in a life, to whoever is there, on the day before the first of them goes without. */
 function hunger(s: Hamlet, ctx: Ctx) {
-  if (s.grain < s.people.length * 10 && ctx.now - ctx.here <= ALONE && ctx.first('rule', 'hunger')) ctx.tell('hunger', 14);
+  if (s.grain < s.people.length * 10 && ctx.now - ctx.here <= ALONE && ctx.first('rule', 'hunger')) ctx.tell('hunger', 14, eldest(s)!.trait === 'goat' ? { goat: 1 } : {});
 }
 
 /** `counts`: whether anything of this day leaves the village. */
@@ -579,47 +649,25 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   // After an absence that day may have come already.
   hunger(s, ctx);
   const winter = season(s.day) === 3;
-  const goat = goatAt(s);
-  const light = ctx.world('light', 700);
-  const bleak = Math.floor(ctx.world('cold', 0) / 60);
-  const holy = s.holy !== '' && s.day % 6 === 0 && staffed(s, 'shrine') ? s.holy : '';
-  const dull = wise(s);
-  let [farmers, cutters, chandlers] = [0, 0, 0];
-  const candles = alive(s, 'candles');
-  for (const p of s.people) {
-    if (p.at === '' || !able(s, p) || p.at === holy) continue;
-    if (p.at === 'field') farmers += effort(p, dull);
-    else if (p.at === 'wood') cutters += effort(p, dull);
-    else if (p.at === 'chandlery' && candles) chandlers += 1;
-  }
-  if (!winter) {
-    const crop = Math.floor((farmers * 40 * s.soil) / 10_000);
-    s.grain = Math.min(FULL, s.grain + (light < 200 && !custom(s, 'lantern') ? crop >> 1 : crop));
-  }
-  s.soil = Math.max(WORN, Math.min(RICH, s.soil + turns(winter, farmers)));
+  const holy = s.holy === 'chandlery' && s.day % 6 === 0 && staffed(s, 'shrine');
+  const chandlers = holy || !alive(s, 'candles') ? 0 : working(s, 'chandlery');
+  const after = aDay(s, s, s.day, hands(s, s.day), ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60));
+  s.soil = after.soil;
   if (s.soil < 600 && !s.tired) {
     s.tired = true;
     ctx.first('sense', 'soil');
     ctx.tell('tired', 6);
     ctx.signal('tired');
   } else if (s.soil > 800) s.tired = false;
-  if (goat === 'field') s.grain = Math.max(0, s.grain - 15);
-  s.fuel = Math.min(FULL, s.fuel + Math.floor(cutters * 3));
-  s.grain += Math.floor(cutters / 3);
-  if (counts && chandlers > 0 && goat !== 'chandlery') ctx.send('tallow', chandlers * 50);
+  if (counts && chandlers > 0 && goatAt(s) !== 'chandlery') ctx.send('tallow', chandlers * 50);
 
-  s.grain -= s.people.length * 10;
-  const starving = s.grain < 0;
-  s.grain = Math.max(0, s.grain);
-  const need = winter ? s.people.length * (7 + Math.floor(bleak / 3)) : 0;
-  s.fuel -= need;
-  const freezing = s.fuel < 0;
-  s.fuel = Math.max(0, s.fuel);
+  const [starving, freezing] = [after.grain < 0, after.fuel < 0];
+  s.grain = Math.max(0, after.grain);
+  s.fuel = Math.max(0, after.fuel);
   if (starving) {
-    // The oldest go without first. Nobody asked them to.
-    const eldest = s.people.reduce((a, b) => (a.born <= b.born ? a : b));
-    eldest.till -= 4;
-    if (eldest.till <= s.day && s.people.length > 3 && !stays(s, eldest) && !needed(s, eldest)) die(s, ctx, eldest, 'starved', 'hungry');
+    const p = eldest(s)!;
+    p.till -= 4;
+    if (p.till <= s.day && s.people.length > 3 && !stays(s, p) && !needed(s, p)) die(s, ctx, p, 'starved', 'hungry');
   }
   if (freezing) {
     for (const p of s.people) p.till -= 1;
@@ -2512,7 +2560,7 @@ export const hamlet: Pastime<Hamlet> = {
       (d) => `${d.who} did not find the light. ${d.who} found ${d.guest}, sitting on a sack, and brought back both. ${d.guest} ${d.trait}.`,
       (d) => `${d.who} came back with somebody who had been looking for a light as well, and had taken yours for it. ${d.guest} ${d.trait}.`,
     ] },
-    hunger: { say: [() => 'The last sack is empty. From now on the oldest goes without, so that the others need not. The oldest never go without for long.'] },
+    hunger: { say: [(d) => `The last sack is empty. From now on the oldest goes without, so that the others need not. ${d.goat ? 'The oldest is the goat. It has eaten the sack.' : 'The oldest never go without for long.'}`] },
     starved: { many: 'people who said they had already eaten', bad: true, say: [
       (d) => `${d.who} said they had already eaten. They had not.`,
       (d) => `There was no grain, and ${d.who} was the oldest. They have a rule about that.`,

@@ -4,9 +4,10 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { writeNames } from './names.ts';
+import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -101,8 +102,6 @@ function tried(s: Hamlet): string {
 const HAS = [['has a candle', 'have a candle', 'Nobody has a candle to take along'], ['can stay awake', 'can stay awake', 'Nobody can stay awake'], ['counts the days', 'count the days', 'Nobody counts the days'], ['knows a song for bad nights', 'know a song for bad nights', 'Nobody knows a song for bad nights']] as const;
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
-/** A few names, and how many more there are. */
-const some = (all: readonly string[]) => listed(all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} others`] : all);
 const whoKnows = (s: Hamlet, craft: Craft) => s.people.filter((p) => crafts(p.knows).includes(craft));
 
 /** Who would get past what stopped the last who went. */
@@ -151,7 +150,7 @@ function about(life: Life, at: Place | ''): string {
   if (at !== '' && lostAt(s, at)) return `${at === 'hill' ? `${names(s)} ` : ''}Nobody knows how to do this any more.${s.open.includes('hill') && at !== 'hill' ? ' It is on a stone on the Hill.' : ''}`;
   switch (at) {
     case '': return 'Children, and whoever has not been told what to do.';
-    case 'field': return s.grain < s.people.length * 10 ? 'There is no grain. The oldest say that they have already eaten.' : 'Grain, except in winter. Too many hands wear it out. With grain to spare, couples have children.';
+    case 'field': return 'Grain, except in winter. Too many hands wear it out. With grain to spare, couples have children.';
     case 'wood': return 'Wood for the winter. Without it they burn the chairs, and then get old quickly.';
     case 'chandlery': return 'Tallow for your candle. It is possible to send too much.';
     case 'watch': return 'While somebody stands here, nobody walks off when the sky goes out.';
@@ -599,18 +598,21 @@ export const hamletView: View = {
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || wanted(s) || lately(s, long(life)) || question(s)];
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : asked !== undefined ? shortAt(s, asked, host.world('light', 700), Math.floor(host.world('cold', 0) / 60)) ?? [about(life, asked), knowers(s, asked)] : [weather(s), pending(s) || wanted(s) || lately(s, long(life)) || question(s) || (life.pastimes.hamlet!.folded ? 'The days go by while you look. Otherwise they are long here now.' : '')];
       const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
       const { hidden, dataset: { what, quiet } } = host.harm;
       const harm = !hidden && (asked === undefined ? !me && quiet === undefined : asked === what);
       who.classList.toggle('lacks', harm);
       for (const [at, { note }] of bands) note.classList.toggle('lacking', !hidden && what === at);
-      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}`;
+      // What is short says so by itself, and leads to where it says what comes of it.
+      const [lack] = me || asked !== undefined ? [] : lacks(s);
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}|${harm}|${lack?.say ?? ''}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
-        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, first), host.harm, asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
-        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
+        const leads = lack && h('button', { class: 'who-did lack', onclick: () => ask(lack.what as Place) }, lack.say);
+        if (harm) who.replaceChildren(asked === undefined ? '' : h('p', {}, `${first} ${rest}`), h('div', {}, leads ?? '', host.harm), asked === undefined ? h('p', { class: pending(s) || wanted(s) ? 'rest' : 'rest sky' }, pending(s) || wanted(s) || weather(s)) : '');
+        else who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, leads ? ' ' : '', leads), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
       }
     }
 

@@ -923,7 +923,7 @@ function welcomeBack() {
   };
   const tell = () => {
     // After what happened, and before how each place went.
-    const story = tellStory(session.night()!, tell, [], [...lacks.map(({ p, say }) => h('p', {}, h('small', { class: 'of' }, `${game.pastimes.get(p)!.name}: `), say)), hint() || false]);
+    const story = tellStory(session.night()!, tell, [], [...lacks.map(({ p, say }) => h('p', {}, h('small', { class: 'of' }, `${game.pastimes.get(p)!.name}: `), h('button', { class: 'who-did', onclick: () => { sheet.close(); show(p); refresh(); } }, say))), hint() || false]);
     if (unbored) story.prepend(h('p', { class: 'note' }, 'You have not been bored once in all that time. It is being here that does it.'));
     open(`You were gone for ${sayTime(away)}`, story);
   };
