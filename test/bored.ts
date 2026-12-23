@@ -164,6 +164,7 @@ const HELP = `npm run bored -- [options]
   --pastime N   a life of pastime N alone
   --player P    one of: ${MANNERS.map((m) => m.name).join(', ')}
   --seed N      this seed alone
+  --rules A,B   these are the only rules that a later life can be dealt, by their ids
   --life N      1 for first lives alone, 2 for those after them alone
   --firsts      when every first arrived, for every life played
   --edits       what the best edit of each card does to habits that were left alone (slow)
@@ -180,7 +181,9 @@ function main(args: string[]): number {
   const lives = option('--life') === undefined ? (only === undefined ? [1, 2] : [1]) : [Number(option('--life'))];
   if (list.length === 0 || players.length === 0 || seeds.some(Number.isNaN) || lives.some((n) => n !== 1 && n !== 2)) return console.log(HELP), 2;
 
-  const game = createGame(list, twists, rooms);
+  const rules = option('--rules')?.split(',');
+  if (rules?.some((id) => !twists.slice(1).some((t) => t.id === id))) return console.log(HELP), 2;
+  const game = createGame(list, rules ? twists.filter((t, i) => i === 0 || rules.includes(t.id)) : twists, rooms);
   const bored: string[] = [];
   const spent = () => process.cpuUsage().user / 1e6;
 
