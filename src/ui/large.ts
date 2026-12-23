@@ -22,11 +22,11 @@ export class Standing {
     if (inSight) this.#seen += now - this.#at;
     this.#at = now;
   }
-  /** Somebody has moved. Whether they have read it. */
-  stirs(now: number): boolean {
+  /** Somebody has moved. Whether they have read it, or could have so many times over. */
+  stirs(now: number, times = 1): boolean {
     if (this.#from === undefined || now - this.#moved > AWAY) this.#from = this.#seen;
     this.#moved = now;
-    return this.#seen - this.#from >= this.#long;
+    return this.#seen - this.#from >= times * this.#long;
   }
   /** It has stood for as long as it takes to read. If nobody has moved it goes on standing, and other things are said meanwhile. */
   get rested(): boolean { return this.#seen >= this.#long; }

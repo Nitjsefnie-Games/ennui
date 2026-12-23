@@ -676,7 +676,7 @@ function occasion(s: Hamlet, p: Person): TaleData {
   };
 }
 /** Whoever has said that somebody is to go without hears what came of it before anything else, also before what was lost with them. */
-const HEAVY = 16;
+const HEAVY = 17;
 /** What somebody has worked towards for long, or will not forget: a handful in an hour (docs/PASTIMES.md). */
 const LARGE = 16;
 function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
