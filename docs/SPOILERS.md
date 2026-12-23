@@ -108,7 +108,12 @@ two minutes, so that a night away is a dozen generations and not fifty.
   nobody has the temper for is the next to come, so one thing left undone does not hold up the others.
 - **What is known is carried by people** and dies with them unless someone stands beside them long enough: twelve days at
   the place, three at the School. Whoever was the last to know several things takes them along in one sentence. This is the reason to automate: somebody is always the last who knows how to make
-  candles. Whoever reads the stones on the Hill for eight days works out something that was lost, as long as nobody beside them has anything else to explain: the Hill says so, and how far whoever reads there has got.
+  candles. Whoever reads the stones on the Hill for eight days works out something that was lost.
+  - There is a stone for each thing that is forgotten. Whoever is in hand is said to be going to read a certain one, and the Hill shows all of them: a press chooses another, for them or for whoever is put there next. A card says it as well:
+    *put the youngest at the Hill, to read when winter comes*, which does nothing while nobody has forgotten that.
+  - Where nobody has chosen it is what is most missed: what has stopped the last who went to look for the other light, then what a village needs first, and never what somebody else there is reading. What was said when they were put there holds,
+    whatever is forgotten meanwhile.
+  - Whoever was told which one reads that and nothing else. The others learn first from whoever beside them has anything to explain. Another stone is begun from the beginning.
 - **The way back up.** The Hill says how many things its stones remember, and which. In a village of fewer than nine whoever is put at the
   Edge comes back with somebody, and with a sack. Both are signalled for as long as they last (*when something is forgotten*, *when there are
   hardly any of them left*), so a habit can do it.
@@ -140,6 +145,14 @@ two minutes, so that a night away is a dozen generations and not fifty.
       nobody is there.
     - Once in a life somebody has it without asking: the first who has been told by hand about three of the dead while nobody else has it.
   - The one who comes back is never told about: it is not over with them. Nor is the goat, whom nobody has understood.
+- **What they say** is not said twice in the same words within an hour of anybody being there, nor in the morning after it was said in the evening. The village remembers when each telling was last heard.
+  - *What is so just now comes first.* Most tellings are for one occasion: somebody who counted everything dies otherwise than somebody who sang, on the Watch otherwise than on the Hill, and otherwise again where there is somebody at home who lays two places. What is lost for the
+    second time is told as that, and so is the third winter, the next goat, and a quarrel about a bucket that is older than both of them.
+  - *Some are told once in a life*, such as the first quarrel that is about a ladder.
+  - *What has few tellings* is told seldom, and once all of it has been heard it is only counted. What a hand has done always has an answer.
+  - *Of a night* everything of a kind is told in the same words, since one of each is read, and those are not used in the evening after it.
+  - Over five old saves, an hour, a night and the morning each, 1117 of 1705 sentences came back within the hour before this, and none of 1282 with it.
+  - *Whoever has put off dying longest* while nobody was there says so once somebody is back, with their age and with what they have kept.
 - **What was told of those whom a hand has put somewhere** can be read again in the Chronicle: the last dozen things, and among them what came of the last four errands to the Edge on which a hand had sent somebody. Talk about wishes,
   love and grudges is not kept.
 - **The bucket.** Quarrels are about a bucket, and nobody ever says why. From the 66th day of the story on, once there have been at least two and the evenings have begun, all of it can be heard: from the beginning, by both sides, for as much

@@ -259,8 +259,14 @@ export const bucketSense = (say: () => Readonly<Record<Place, string>>): SenseSp
 export const bucketTales: Readonly<Record<string, TaleSpec>> = {
   bucket: { say: [(d) => `They are not speaking again, and it is about the bucket. It has been about the bucket since ${d.a} and ${d.b}, and nobody has ever heard all of it. It would take somebody who has the time. They have all looked up.`] },
   'bucket-again': { say: [(d) => `They are not speaking again, and it is about the bucket. It is always about a bucket, in every life. They say that this is another one. It has been about this one since ${d.a} and ${d.b}, and they have all looked up.`] },
-  'bucket-put': { say: [() => 'You have said that you will hear it, all of it, from the beginning, by both sides. They have gone to fetch those who know how it begins. There are a good many of those, and they do not agree on it.'] },
-  'bucket-later': { say: [() => 'You have said that the bucket will have to wait. It has waited before, they say. It is a patient bucket.'] },
+  'bucket-put': { say: [
+    () => 'You have said that you will hear it, all of it, from the beginning, by both sides. They have gone to fetch those who know how it begins. There are a good many of those, and they do not agree on it.',
+    from(2, () => 'You will hear it after all. Those who know how it begins have been fetched again, and have had time to disagree about something else.'),
+  ] },
+  'bucket-later': { say: [
+    () => 'You have said that the bucket will have to wait. It has waited before, they say. It is a patient bucket.',
+    from(2, () => 'The bucket has to wait again. Those who know how it begins had only just sat down.'),
+  ] },
   'bucket-heard': { say: [(d) => `You have heard the whole matter of the bucket. ${d.a}’s people and ${d.b}’s people are standing side by side, which has not happened before.`] },
   'bucket-heard-again': { say: [(d) => `You have heard all of it. By the last verse your lips were moving. ${d.a}’s people and ${d.b}’s people have both noticed, and are standing closer together than they were.`] },
   'whose-first': { say: [(d) => `“${d.a}’s,” you said. ${d.a}’s people have taken it home and put it on a shelf, where nobody can use it. ${d.b}’s people have nodded, very slowly. They are not going to ask you where to stand again.`] },
