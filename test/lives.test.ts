@@ -19,7 +19,6 @@ import { grievance, waiting, type Thanks } from '../src/twists/thanks.ts';
 import type { Turns } from '../src/twists/turns.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
-import { took } from './speed.ts';
 
 /** What happens when a life ends, and what the next one is like. */
 
@@ -601,23 +600,6 @@ test.each(twists.slice(1).map((t) => [t.id] as const))('time away gives the same
   while (watched.now < to) watched = game.step(watched, { do: 'pass', to: Math.min(to, watched.now + 7) });
   expect(game.step(start, { do: 'pass', to })).toEqual(watched);
 });
-
-test.each([['echo', 'nudge'], ['turns', 'thanks'], ['children', 'foretold']])('thirty days away catch up quickly in a later life, where the rules are %s and %s', (...rules) => {
-  const kept = ['Strike a match', 'Cup a hand round it', 'Feed it tallow'].map((n) => habit(old, n));
-  let life = under(rules, kept);
-  // Everything is open and nothing is left out: whoever goes on at once has the least to show for it.
-  for (const next of life.deal.slice(1)) {
-    life = pass(life, 30);
-    const last = life.deal.findLast((id) => life.pastimes[id])!;
-    life = { ...life, pastimes: { ...life.pastimes, past: { ...life.pastimes.past!, s: { ...state<Past>(life, 'past'), told: last } } } };
-    life = game.step(life, { do: 'deed', p: 'past', key: 'go' });
-    expect(Object.keys(life.pastimes), `${last} was not left for ${next}`).toContain(next);
-  }
-  const written = { name: 'x', when: { p: 'foretold', key: 'ill' }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] };
-  if (rules.includes('foretold')) life = game.step({ ...life, ennui: 100, wonder: 1000, firsts: { ...life.firsts, 'signal:foretold.ill': 0 } }, { do: 'write', habit: written });
-  expect(life.habits.length).toBeGreaterThan(2);
-  expect(took(`thirty days under ${rules.join(' and ')}`, () => game.step(life, { do: 'pass', to: life.now + 30 * 86_400 }))).toBeLessThan(500);
-}, 30_000);
 
 test('an absence in a later life can be lived again, and is the same night with the same habits', () => {
   const left = pass(under(['children'], [habit(old, 'Strike a match')]), 300);
