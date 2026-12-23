@@ -17,13 +17,16 @@ export interface Still {
   /** What has gone on outside since the last one came, one thing a moment, and when that was counted last. */
   n: number;
   counted: number;
-  /** All of that, and how often something called and nobody went. */
+  /** All of that, how much of it there had been when something was last said, and how often something called and nobody went. */
   all: number;
+  said: number;
   left: number;
   /** Who and what has come, in that order. */
   came: string[];
-  /** The habits that sit there as well. */
-  beside: number[];
+  /** The habits that sit there as well, and since when. */
+  beside: { id: number; at: number }[];
+  /** Who or what is at the door, to be told of at the next beat: a line that is told while a habit does something would be that habit's doing. */
+  comes: { key: string; d: TaleData } | null;
   /** What was last heard through the wall: what a habit is called, or as much of a story as comes through. */
   heard: { at: number; say: string };
   /** It has asked to be left alone, and then it was. */
@@ -36,8 +39,11 @@ export const UNTOUCHED = 180;
 /** Seconds that are one moment, however much goes on in them. */
 const MOMENT = 8;
 const BEAT = 5;
-/** Moments before the first of them comes. Everybody after that takes one more than the last. */
+/** Moments before the first of them comes. Everybody after that takes one more than the last, up to so many. */
 const FIRST = 2;
+const LONGEST = 7;
+/** Moments without a word after which somebody at least goes by. */
+const SILENT = 4;
 /** How often something has to call in vain before it is seen that it can be left be, and how much has to go on where nothing does. */
 const LEFT = 2;
 const ENOUGH = 7;
@@ -47,6 +53,9 @@ const UNASKED = 300;
 const FULL = 8;
 const FEW = 5;
 const NOBODY = 20;
+
+/** Seconds in the chair after which somebody who has not moved since is taken to be asleep: the page takes them for gone a moment later. */
+const ASLEEP = 590;
 
 const LEAVE: DoCard = { p: 'mind', key: 'leave', args: { long: 'now' } };
 
@@ -59,6 +68,8 @@ export const sitting = (life: Life): boolean => (stateOf(life)?.since ?? -1) >= 
 interface Event {
   how: 'did' | 'left' | 'wrong' | 'told';
   h?: Readonly<Habit> | undefined;
+  /** The story that was told. */
+  text?: string;
 }
 interface Comer {
   key: string;
@@ -89,8 +100,13 @@ const COMERS: readonly Comer[] = [
   { key: 'worn', who: (_, __, life) => life.habits.find((h) => h.on && h.wear.some((_, i) => fray(h, i) > 0)) },
   { key: 'oldest', who: ({ h }, _, life) => (h && life.habits.length > 3 && life.habits.every((x) => x.id >= h.id) ? h : undefined) },
   { key: 'newest', who: ({ h }, _, life) => (h && life.habits.length > 3 && life.habits.every((x) => x.id <= h.id) ? h : undefined) },
-  { key: 'before', who: (_, __, life) => life.before.reduce<Habit | undefined>((a, b) => (a && a.done >= b.done ? a : b), undefined) },
+  // Whoever was kept or has been let in again is not waiting anywhere.
+  {
+    key: 'before', who: (_, __, life) => life.before.filter((h) => !life.kept.some((k) => k.kind === 'habit' && k.key === String(h.id)) && !life.habits.some((x) => cardsOf(x) === cardsOf(h)))
+      .reduce<Habit | undefined>((a, b) => (a && a.done >= b.done ? a : b), undefined),
+  },
 ];
+const cardsOf = ({ when, ifs, dos }: Readonly<Habit>) => JSON.stringify([when, ifs, dos]);
 
 /** Whether the last thing that happened to a habit since then is that one of its own cards held it back. */
 const stoppedBy = ({ calls, ifs }: Readonly<Habit>, since: number): boolean => {
@@ -113,32 +129,44 @@ function hears(s: Still, e: Event, ctx: Ctx, say?: string) {
   if (say) s.heard = { at: ctx.now, say };
   if (e.how === 'left') s.left += 1;
   if (ctx.now - s.counted >= MOMENT) [s.n, s.all, s.counted] = [s.n + 1, s.all + 1, ctx.now];
-  if (s.asked || s.n < FIRST + s.came.length) return;
+  if (s.asked || s.comes) return;
+  const at = (key: string, d: TaleData = {}) => {
+    s.comes = { key, d };
+    s.said = s.all;
+    ctx.mind!.wake(ctx.now + 1);
+  };
+  /** Nobody comes in, and there is somebody to be heard all the same. */
+  const passes = () => {
+    if (s.all - s.said < SILENT) return;
+    if (e.h) at('passes', { who: titleOf(pastimes, e.h, life) });
+    else if (e.text) at('clear', { text: e.text });
+  };
+  if (s.n < Math.min(LONGEST, FIRST + s.came.length)) return passes();
   for (const { key, who, sits, more } of COMERS) {
     if (s.came.includes(key) || (key.startsWith('card') && s.came.some((x) => x.startsWith('card')))) continue;
     const it = who(e, s, life);
     if (!it) continue;
-    comes(s, key);
+    s.came.push(key);
+    s.n = 0;
     const h = it === true ? undefined : it;
-    if (h && sits) s.beside.push(h.id);
-    if (key.startsWith('card')) ctx.mind!.meet(LEAVE);
-    return ctx.tell(key, 12, h && { who: titleOf(pastimes, h, life), n: h.done, ...more?.(h, pastimes) });
+    if (h && sits) s.beside.push({ id: h.id, at: ctx.now });
+    return at(key, h && { who: titleOf(pastimes, h, life), n: h.done, ...more?.(h, pastimes) });
   }
-  if (s.came.length < (s.n < NOBODY ? FULL : FEW)) return;
+  if (s.came.length < (s.n < NOBODY ? FULL : FEW)) return passes();
   s.asked = true;
-  ctx.tell('alone', 14);
-}
-
-function comes(s: Still, key: string) {
-  s.came.push(key);
-  s.n = 0;
+  at('alone');
 }
 
 /** Ends a stay. Nothing goes with it: whoever was on the way still is. */
-function gets(s: Still, until: number): number {
-  const sat = until - s.since;
+function ends(s: Still, until: number, ctx: Ctx) {
+  const [sat, longest] = [until - s.since, s.longest];
   s.since = -1;
-  return sat;
+  s.longest = Math.max(longest, sat);
+  if (s.asked && !s.comes) {
+    s.shut = true;
+    ctx.tell('shut', 13);
+  } else if (sat >= ASLEEP) ctx.tell('asleep', 6);
+  else if (longest >= 60 && minutes(sat) !== minutes(longest) && sat > longest) ctx.tell('longest', 5, { time: minutes(sat) });
 }
 
 const minutes = (seconds: number) => ['', 'One minute', 'Two minutes', 'Three minutes', 'Four minutes', 'Five minutes', 'Six minutes', 'Seven minutes', 'Eight minutes', 'Nine minutes', 'Ten minutes'][Math.min(10, Math.floor(seconds / 60))]!;
@@ -147,20 +175,27 @@ export const still: Room<Still> = {
   id: 'still', no: -9, name: 'Room', v: 1, rule: '',
   found: (seconds) => seconds >= UNTOUCHED,
 
-  begin: () => ({ since: -1, longest: 0, n: 0, counted: 0, all: 0, left: 0, came: [], beside: [], heard: { at: -1, say: '' }, asked: false, shut: false }),
+  begin: () => ({ since: -1, longest: 0, n: 0, counted: 0, all: 0, said: 0, left: 0, came: [], beside: [], comes: null, heard: { at: -1, say: '' }, asked: false, shut: false }),
 
   beat(s, ctx) {
     if (s.since < 0) return 60;
     // Whoever has gone away without a word is not sitting there.
     if (ctx.now > ctx.here) {
-      gets(s, ctx.here);
+      ends(s, ctx.here, ctx);
       return 60;
     }
     const { life, pastimes } = ctx.mind!;
-    for (const id of s.beside) {
-      const h = life.habits.find((x) => x.id === id);
-      if (h && (!h.on || !h.calls.some((c) => c.by === undefined && c.at >= s.since))) continue;
-      s.beside = s.beside.filter((x) => x !== id);
+    if (s.comes) {
+      const { key, d } = s.comes;
+      s.comes = null;
+      if (key.startsWith('card')) ctx.mind!.meet(LEAVE);
+      ctx.tell(key, key === 'alone' ? 14 : key === 'passes' || key === 'clear' ? 5 : 12, d);
+      return BEAT;
+    }
+    for (const it of s.beside) {
+      const h = life.habits.find((x) => x.id === it.id);
+      if (h && (!h.on || !h.calls.some((c) => c.by === undefined && c.at > it.at))) continue;
+      s.beside = s.beside.filter((x) => x !== it);
       if (h) ctx.tell('called', 6, { who: titleOf(pastimes, h, life) });
       break;
     }
@@ -170,10 +205,12 @@ export const still: Room<Still> = {
   did(s, { h }, ctx) {
     if (h && there(s, ctx)) hears(s, { how: 'did', h }, ctx, titleOf(ctx.mind!.pastimes, h, ctx.mind!.life));
   },
-  unanswered(s, _, __, ctx) { hears(s, { how: 'left' }, ctx); },
+  unanswered(s, { p, key }, _, ctx) {
+    if (there(s, ctx)) hears(s, { how: 'left' }, ctx, muffled(ctx.mind!.pastimes.get(p)?.signals[key]?.say ?? '', ctx.now));
+  },
   told(s, tale: Readonly<Tale>, text, ctx) {
     if (tale.w < ALOUD || !there(s, ctx)) return true;
-    hears(s, { how: ctx.mind!.pastimes.get(tale.p)?.tales[tale.kind]?.bad ? 'wrong' : 'told' }, ctx, muffled(text(), ctx.now));
+    hears(s, { how: ctx.mind!.pastimes.get(tale.p)?.tales[tale.kind]?.bad ? 'wrong' : 'told', text: text() }, ctx, muffled(text(), ctx.now));
     return true;
   },
 
@@ -191,12 +228,7 @@ export const still: Room<Still> = {
     go: {
       say: 'get up', handOnly: true, light: true, can: (s) => s.since >= 0,
       act(s, _, ctx) {
-        const [sat, longest] = [gets(s, ctx.now), s.longest];
-        s.longest = Math.max(longest, sat);
-        if (s.asked) {
-          s.shut = true;
-          ctx.tell('shut', 13);
-        } else if (longest >= 60 && minutes(sat) !== minutes(longest) && sat > longest) ctx.tell('longest', 5, { time: minutes(sat) });
+        ends(s, ctx.now, ctx);
         return true;
       },
     },
@@ -222,6 +254,19 @@ export const still: Room<Still> = {
     before: { say: [(d) => `There is somebody in the corner. It is “${d.who}”, from the life before. It says that it was told to wait, and that it is not in a hurry.`] },
     called: { say: [(d) => `“${d.who}” is being called. It looks at you, to see whether you have heard it too, and goes.`] },
     longest: { say: [(d) => `${d.time}. You have never sat still for as long as that. Nobody was counting but the chair.`] },
+    passes: { many: 'habits that went by outside', say: [
+      (d) => `“${d.who}” goes by outside, on the tips of its toes. The floor gives it away.`,
+      (d) => `“${d.who}” has stopped at the door and listened. It has heard you doing nothing, and goes on.`,
+      (d) => `Out there somebody tells “${d.who}” not to make such a noise. It had not been making any.`,
+      (d) => `“${d.who}” is done, and does not come to say so. You hear it wait for a moment, in case you ask.`,
+      (d) => `Something is put down very gently on the other side of the wall. That will have been “${d.who}”.`,
+    ] },
+    clear: { many: 'things that came through the wall', say: [
+      (d) => `The wall is thinner than it looks. “${d.text}”`,
+      (d) => `For once every word of it comes through: “${d.text}”`,
+      (d) => `Somebody out there says it right against the wall: “${d.text}”`,
+    ] },
+    asleep: { say: [() => 'You have nodded off in the chair. Somebody has carried you back out, and has put you down exactly where you were.'] },
     alone: { say: [() => 'The room would like to be alone for a while. It is nothing that you have done. You have not done anything.'] },
     shut: { say: [() => 'You have shut the door behind you, quietly. There is only a wall there now. It is a very calm wall.'] },
   },

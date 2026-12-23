@@ -72,22 +72,32 @@ const opened = (life: Life) => life.deal.filter((id) => life.pastimes[id]);
 const pages: Readonly<Record<string, View>> = { ...views, [still.id]: stillView(game.pastimes, () => getUp()) };
 /** Where somebody was who sat down in the room, and goes back to. */
 let from = '';
+let satDown = 0;
 const resting = () => shown === still.id;
+/** A phone goes dark by itself, and nobody sits in the dark by themselves. Not every browser can be asked to leave it on. */
+let awake: Promise<WakeLockSentinel | undefined> | undefined;
 function sitDown() {
   from = shown;
+  satDown = session.life.now;
   if (!session.send({ do: 'deed', p: still.id, key: 'sit' })) return;
   // Whatever was being said is said out there.
   voice.replaceChildren();
   [waiting.length, quiet] = [0, 0];
   show(still.id);
   refresh();
+  awake = navigator.wakeLock?.request('screen').catch(() => undefined);
 }
 function getUp() {
   if (!resting()) return;
+  void awake?.then((lock) => lock?.release());
+  awake = undefined;
   session.catchUp();
   session.send({ do: 'deed', p: still.id, key: 'go' });
   voice.replaceChildren();
   quiet = 0;
+  // Of what was told out there meanwhile, the one thing that mattered most is said now, however long ago it was.
+  const [news] = session.life.lately.filter((t) => t.at >= satDown && t.w >= ALOUD && game.pastimes.get(t.p)!.no > 0).sort((a, b) => b.w - a.w);
+  if (news) waiting.push({ ...news, w: Math.max(news.w, GRAVE) });
   show(from || opened(session.life).at(-1)!);
   refresh();
   (tabs.querySelector<HTMLElement>(`[data-p="${still.id}"]`) ?? tabs.querySelector<HTMLElement>('[aria-current]'))?.focus({ preventScroll: true });
@@ -143,7 +153,9 @@ function refresh() {
   const latest = open.at(-1)!;
   if (latest !== newest) {
     newest = latest;
-    show(latest);
+    // What has opened meanwhile is there when somebody gets up.
+    if (resting()) from = latest;
+    else show(latest);
   }
   speak();
   speaker.hear(life, shown, sheet.open);
@@ -559,8 +571,6 @@ function showStory() {
 
 function welcomeBack() {
   if (session.away === 0) return;
-  // Whoever was gone has not been sitting there.
-  getUp();
   const away = session.away;
   session.away = 0;
   spoken = session.life.lately.at(-1);
@@ -627,8 +637,8 @@ function showLife() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (resting() && !e.repeat && !['Shift', 'Control', 'Alt', 'Meta', 'Enter', ' '].includes(e.key)) {
-    // Enter and the space bar press the way out themselves.
+  // Enter and the space bar press the way out themselves, and what is meant for the browser is not meant for the chair.
+  if (resting() && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(Shift|Control|Alt|Meta|AltGraph|Enter| |F\d+)$/.test(e.key)) {
     e.preventDefault();
     return getUp();
   }
@@ -648,6 +658,8 @@ addEventListener('pagehide', () => session.keep());
 
 function tick() {
   session.catchUp();
+  // Whoever has nodded off or was gone is not sitting there any more.
+  if (resting() && !sitting(session.life)) getUp();
   refresh();
   welcomeBack();
 }

@@ -507,16 +507,19 @@ controls.
   - **In there** nothing can be pressed but the way out, which is all of the page: any key or touch. The habits work on by the same rules. What
     they do goes by as a shadow under the door, with its name, and what is told out there comes through the wall with words missing:
     “Bees have come to the Field, and … already honey.”
-  - **Who comes,** each once, comes because of what goes on outside just then, and each takes a little more of that than the one before. Something
+  - **Who comes,** each once, comes because of what goes on outside just then, and takes a little more of that than the one before, up to a point. Something
     calls in vain, and calls again: that is the card, *leave it be*. Whoever has habits that see to everything has it from that. Then
     habits: one that nobody has ever asked for anything sits down until it is called, one that its own card has turned back at the door reads
     that card out, one that was held back by the new card does not know what to do with its hands, and there are the one that does most, the
     first, the newest, one that is worn, one that rests, one that nobody notices any more, and in a later life one from the life before.
+  - **When nobody comes in** for a while, somebody goes by on the tips of their toes, or one story comes through the wall with every word in it. Whoever
+    gets up is told the one thing that mattered most of what happened meanwhile.
   - **It ends.** When eight have been, or when five have been and nobody else comes for long, the room would like to be alone. Whoever gets up then shuts
     the door, and there is only a wall for the rest of that life.
-  - **What it measures** is said only when somebody has sat still for longer than ever. An absence does not count, and neither does
-    whoever has not moved for ten minutes. Getting up in the middle loses nothing.
-  - **Pace** in simulated lives: the card after two to eight minutes of sitting there, and all of it in five to eight stays of four minutes.
+  - **What it measures** is said only when somebody has sat still for longer than ever. An absence does not count. Whoever has not
+    moved for ten minutes has nodded off, and is carried back out. Getting up in the middle loses nothing.
+  - **Pace** in simulated lives: the card after two to eight minutes of sitting there, something to hear or read every minute or two, and all of
+    it in five to eight stays of four minutes.
 - **The visitor.** With an exported save, another player's Understudy can be invited in. No server; it is a line of
   text to paste.
 - **The ending.** There is one. After enough lives the immortal can choose to stop being one. The game then plays
