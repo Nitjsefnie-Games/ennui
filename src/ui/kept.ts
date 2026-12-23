@@ -8,7 +8,7 @@ import { goingBy, nightsOf, points, sayChanges, sayChangesShort, sayDifference, 
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import type { Session } from './session.ts';
-import { capital, nameIn, sayTime } from './words.ts';
+import { nameIn, sayTime } from './words.ts';
 
 /** From so many habits on there is something to find one's way in, and a night to keep. */
 export const MANY = 8;
@@ -55,7 +55,7 @@ const again = (redraw: () => void) => {
 export function keepKey(session: Session, redraw?: () => void): HTMLElement | false {
   if (!hasMany(session) || !session.night()) return false;
   const isKept = () => session.kept?.life === session.left;
-  const name = () => (isKept() ? 'Kept. Let it go' : session.kept ? 'Keep this night instead' : 'Keep this night');
+  const name = () => (isKept() ? 'Kept. Let it go' : session.kept ? 'Keep this instead' : 'Keep this night');
   const el = h('button', { class: 'keep-night', onclick: () => {
     if (isKept()) session.letGo();
     else session.keepNight();
@@ -65,16 +65,19 @@ export function keepKey(session: Session, redraw?: () => void): HTMLElement | fa
   return el;
 }
 /** The same, where a night is told of and nobody has said yet what it is good for. */
-export function keepIt(session: Session, redraw?: () => void): HTMLElement | false {
+export const keepIt = (session: Session, redraw?: () => void): HTMLElement | false => withNight(session, redraw);
+/** The same, beside `another` thing that can be done with that night. */
+export function withNight(session: Session, redraw?: () => void, another: HTMLElement | false = false): HTMLElement | false {
   const key = keepKey(session, redraw);
-  return key && h('div', { class: 'row' }, key, h('span', { class: 'note' }, 'After the next absence, whatever you change is tried on this night as well.'));
+  // Whoever has kept one knows what for.
+  return (another || key) && h('div', { class: 'row' }, another, key, key && !session.kept && h('span', { class: 'note' }, 'Whatever you change after the next absence is tried on it as well.'));
 }
 
 /** What it says when it has been beaten. */
 const BEATEN = ['It takes it well.', 'It was only a night, and did not know that it was being kept.', 'Nobody saw you do it. You were there, though.', 'It had been so sure of itself.'];
 
-/** The night that was kept, in one line that opens. `ready` lives it, and has to be gone on with until it is through. `after` says that something has been said of it already, that is not about all there is now. */
-export function keptNight(game: Game, session: Session, redraw: () => void, after = false): { el: HTMLElement; ready: Generator<void, void> } | undefined {
+/** The night that was kept, in one line that opens. `ready` lives it, and has to be gone on with until it is through. */
+export function keptNight(game: Game, session: Session, redraw: () => void): { el: HTMLElement; ready: Generator<void, void> } | undefined {
   const { life } = session;
   const kept = keptApart(session);
   if (!kept) return undefined;
@@ -98,8 +101,9 @@ export function keptNight(game: Game, session: Session, redraw: () => void, afte
     // The line is about whichever of the two is the better one, and so is its morning.
     const [worse, best] = better < 0 ? [now, was] : [was, now];
     what.textContent = p ? sayChanges(game, whole(changes(worse, best), sayMorning(worse, best, p, 1) !== ''), 1) : '';
-    const [much, you] = [p ? points(gain(was, now)) : 'a hair', after ? 'All in all ' : ''];
-    line.tell(capital(better > 0 ? `${you}you beat the night you kept by ${much}.` : better < 0 ? `${you}the night you kept was better, by ${much}.` : `${you}it equals the night you kept.`));
+    const much = p ? points(gain(was, now)) : 'a hair';
+    // It is about all that they have now, and not about what they changed last.
+    line.tell(`Now ${better > 0 ? `you beat the night you kept by ${much}` : better < 0 ? `the night you kept is better by ${much}` : 'you equal the night you kept'}.`);
     el.classList.toggle('beaten', better > 0);
     said.textContent = better > 0 ? `You have beaten it ${by(game, was, now, true)}. ${BEATEN[kept.to % BEATEN.length]}`
       : better < 0 ? `As you are now it goes worse ${by(game, was, now, true)}.` : 'As you are now it comes to the same.';
