@@ -4,10 +4,12 @@ import type { Life } from '../../core/types.ts';
 import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { double, emblem, person, sampler, stranger, svg, WOOL } from './art.ts';
+import { double, emblem, person, sampler, stranger, svg, wool } from './art.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { against, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { against, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { foes, laid, thought, whole } from './supper.ts';
+import { overnight, owing, table } from './table.ts';
 import { ACT_SAY, BANNER_SAY, BENT_SAY, CHECK_SAY, THEY_ASK, THING_SAY, THINGS, type Banner } from './words.ts';
 
 const state = (life: Life) => life.pastimes.skirmish!.s as Skirmish;
@@ -27,7 +29,10 @@ const standing = (a: readonly Spot[], b: readonly Spot[]) => JSON.stringify(a.fi
   && a.every((p, i) => p.on === (b[i]?.on ?? false));
 
 /** All of a state that the cloth and what is beside it are drawn from. */
-const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready, s.plan]);
+const said = (s: Skirmish) => JSON.stringify([s.phase, lastOf(s)?.id, s.line, s.people, s.nights.map((n) => n.id), s.acts, s.checks, s.clans, s.taken, s.offer, s.also, s.dark, s.ready, s.plan, s.supper.open, s.supper.friend, s.supper.put, s.supper.chairs, s.supper.course]);
+
+/** One of ours. Those who have stayed look as they always have. */
+const figureOf = (s: Skirmish, trait: string, seat: number): SVGElement => (trait === 'guest' ? stranger(s.supper.friend as Banner, []) : person(trait, wool(seat)));
 
 /** While there is only one band, both sides are shown card against card. */
 const first = (s: Skirmish) => s.clans.length < 2;
@@ -101,16 +106,18 @@ export const skirmishView: View = {
       'The candle is in row 6, place 3.', s.banner === 'light' && 'Theirs is in row 1, place 3.',
     ].filter(Boolean).join(' ');
   },
+  became: (_, life, since) => overnight(state(life), since),
   now(life) {
     const s = state(life);
-    const been = s.clans.flatMap((c) => (c.past && !c.past.far ? [c.past] : []));
+    if (owing(s)) return owing(s);
+    const been = foes(s).flatMap((c) => (c.past && !c.past.far ? [c.past] : []));
     const kept = been.filter((p) => against(s, p)).length;
     const lost = THINGS.filter((t) => s.taken[t]).map((t) => THING_SAY[t]);
     const count = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n);
     return [
       been.length === 0 ? 'Nobody has got as far as the candle yet.' : been.length === 1 ? `The only ones who have been here ${kept ? 'would not get through' : 'would get through'} as they stand now.`
         : kept === 0 ? 'Everybody who has been here would get through as they stand now.' : kept === been.length ? 'Nobody who has been here would get through as they stand now.' : `${capital(count(been.length - kept))} of the ${count(been.length)} who have been here would get through as they stand now.`,
-      lost.length > 0 && `They still have ${lost.length === 1 ? lost[0] : `${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}`}.`,
+      lost.length > 0 && `They still have ${lost.length > 2 ? `${count(lost.length)} things of yours` : lost.length === 1 ? lost[0] : `${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}`}.`,
     ].filter(Boolean).join(' ');
   },
   nothing: [
@@ -120,6 +127,8 @@ export const skirmishView: View = {
   ],
   left(life) {
     const s = state(life);
+    if (thought(s)) return isDone(life, 'skirmish') ? 'Nothing here waits for you but a table, and they have all looked at it.' : 'They have been here so often, and nobody has ever asked them to sit down.';
+    if (s.supper.hints > 0 && s.supper.friend === '' && !isDone(life, 'skirmish')) return 'One of them has counted your chairs.';
     if (isDone(life, 'skirmish')) return 'They have nothing left that you have not seen, and will come all the same.';
     return s.relit ? 'A light has gone on over there, and nobody has seen who lit it.' : clanOf(s, 'light') ? 'There is a light over there, and it is not yours.' : 'Not everybody who wants your light has come for it yet.';
   },
@@ -148,6 +157,11 @@ export const skirmishView: View = {
     const below = () => side.querySelectorAll('.clause, .nights:not([hidden])');
     const overSide = beyond(side, below, () => (asking === '' ? below() : []));
     stage.append(h('div', { class: 'frame' }, cloth), flags, thread, overSide.el);
+
+    /** Somebody is at the table, or looks at what it would take. */
+    let atTable = laid(state(host.life()));
+    const dinner = table(host, () => { atTable = false; update(host.life()); });
+    stage.append(dinner.el);
 
     let last: Life | undefined;
     let scene: Scene | undefined;
@@ -337,8 +351,8 @@ export const skirmishView: View = {
         if (old?.dataset.is === key) return;
         const mine = i < seats.length;
         const el = h('button', { class: `one ${mine ? 'ours' : band[i - seats.length]!.bent === 'large' ? 'theirs large' : 'theirs'}`, 'data-is': key, onclick: () => pick(i) });
-        el.append(mine ? person(people[seats[i]!]!.trait, WOOL[seats[i]!]!) : band[i - seats.length]!.bent === 'goat' ? person('goat', '') : banner === 'match' ? double(i - seats.length, i === seats.length ? loot : []) : banner === 'light' ? person('', '#7681a8') : stranger(banner, i === seats.length ? loot : []));
-        if (mine) el.append(h('span', {}, people[seats[i]!]!.name));
+        el.append(mine ? figureOf(s, people[seats[i]!]!.trait, seats[i]!) : band[i - seats.length]!.bent === 'goat' ? person('goat', '') : banner === 'match' ? double(i - seats.length, i === seats.length ? loot : []) : banner === 'light' ? person('', '#7681a8') : stranger(banner, i === seats.length ? loot : []));
+        if (mine) el.append(h('span', {}, people[seats[i]!]!.name.replace(/^The /, '')));
         if (old) old.replaceWith(el);
         else folk.append(el);
         bodies[i] = el;
@@ -351,7 +365,7 @@ export const skirmishView: View = {
         put(el, 'aria-label', i < seats.length ? `${nameOf(i)}, ${BENT_SAY[people[seats[i]!]!.trait]}` : `${capital(nameOf(i))}, number ${i - seats.length + 1} on their side`);
       });
       lines.replaceChildren(...bodies.flatMap((_, k) => {
-        const colour = k < seats.length ? WOOL[seats[k]!]! : '#2b3352';
+        const colour = k < seats.length ? wool(seats[k]!) : '#2b3352';
         const far = trail(k, max());
         return [svg('path', { d: far, class: 'yet', stroke: colour }), svg('path', { d: '', class: 'done', stroke: colour, 'data-who': k })];
       }));
@@ -406,7 +420,7 @@ export const skirmishView: View = {
         title = first(s) ? `${p.name} has been told:` : `${p.name} ${BENT_SAY[p.trait]}.`;
         if (!s.line[seat]!.on) note = 'By the wall, watching.';
         else if (turn) note = `${turn.bent ? 'Never mind the card: ' : ''}${p.name} ${didWhat(turn, nameOf, false, friends(turn))}.`;
-        sentence(s.line[seat]!.order, turn, !locked);
+        sentence(s.line[seat]!.order, turn, !locked && !(willful(p) && p.trait !== 'goat'));
       }
       function sentence(o: Order, turn: Turn | undefined, can: boolean, ask = CHECK_SAY) {
         const real = turn && turn.act !== 'fallen' && turn.act !== 'rise' && turn.act !== 'bored' && !turn.bent;
@@ -418,7 +432,7 @@ export const skirmishView: View = {
         // What there is no other word for yet is not worth saying.
         if (s.acts.length > 2 || o.else !== 'wait') clause('Otherwise ', word('else', ACT_SAY[o.else], lit('else'), can), '. ', more || '');
       }
-      const able = 'seat' in chosen && !locked && s.people.length > 2 && s.people[chosen.seat]?.trait !== 'goat';
+      const able = 'seat' in chosen && !locked && s.people.length > 2 && !willful(s.people[chosen.seat]!);
       const on = 'seat' in chosen && s.line[chosen.seat]?.on;
       const tools = able ? h('span', { class: 'tools' },
         on && h('button', { class: 'word', 'data-key': 'sit', onclick: () => place('wall') }, 'sit down'),
@@ -463,10 +477,10 @@ export const skirmishView: View = {
 
     /** Every band is a question about how they stand now. */
     function drawFlags(s: Skirmish) {
-      const all = s.clans.filter((c) => c.past && !(c.past.id === lastOf(s)?.id && s.phase === 'fight'));
-      flags.hidden = s.clans.length < 2;
+      const all = foes(s).filter((c) => c.past && !(c.past.id === lastOf(s)?.id && s.phase === 'fight'));
+      flags.hidden = s.clans.length < 2 && !thought(s) && !laid(s);
       const shown = pinned ?? '';
-      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, against(s, c.past!)]), pinned, s.phase, s.banner, s.plan]);
+      const say = JSON.stringify([all.map((c) => [c.banner, c.past!.id, against(s, c.past!)]), pinned, s.phase, s.banner, s.plan, thought(s) && [laid(s), whole(s), Math.min(whole(s), last?.ennui ?? 0)]]);
       if (flags.dataset.say === say) return;
       flags.dataset.say = say;
       const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
@@ -482,7 +496,7 @@ export const skirmishView: View = {
         ...all.map((c) => {
           const ok = against(s, c.past!);
           return flag(c.banner, ok ? 'holds' : 'fails', `${capital(BANNER_SAY[c.banner])}: as you stand now, ${ok ? 'that visit would come to nothing' : 'that visit would go badly'}`, emblem(c.banner));
-        }));
+        }), ...(thought(s) ? [h('button', { class: 'ask-in', 'data-key': 'flag-table', 'aria-label': `They could all be asked in, to sit down: ${Math.min(whole(s), last?.ennui ?? 0)} of ${whole(s)} ennui`, onclick: () => { atTable = true; update(host.life()); } }, svg('svg', { viewBox: '0 0 24 18', class: 'flag' }, svg('path', { d: 'M1 6h22M4 6v11M20 6v11M12 6V1M8 6V3M16 6V3', class: 'legs' })), laid(s) ? '' : `${Math.min(whole(s), last?.ennui ?? 0)}/${whole(s)}`)] : []));
       if (focus?.startsWith('flag-')) flags.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
     }
 
@@ -496,6 +510,11 @@ export const skirmishView: View = {
       last = life;
       hand = minded(life);
       const s = state(life);
+      if (!thought(s) && !dinner.stays()) atTable = false;
+      stage.classList.toggle('at-table', atTable);
+      stage.classList.toggle('sitting', atTable && (laid(s) || dinner.stays()));
+      dinner.el.hidden = !atTable;
+      if (atTable) dinner.update(s, life.ennui);
       const past = lastOf(s);
       if (past && past.id !== fightSeen) {
         fightSeen = past.id;
@@ -533,7 +552,7 @@ export const skirmishView: View = {
       verdict.classList.toggle('good', !live(s) && !!pastOf(s) && !pastOf(s)!.far && scene.held);
       drawFlags(s);
       const seat = 'seat' in chosen ? chosen.seat : 0;
-      const offer = s.offer && s.people[seat]?.trait !== 'goat' ? s.offer.name : '';
+      const offer = s.offer && !willful(s.people[seat]!) ? s.offer.name : '';
       // Until there is a second band, the other card is what to look at, and there is room for one of the two.
       const show = s.nights.length > 1 && !first(s);
       const draft = s.draft && s.draft.length === s.line.length && !standing(s.draft, s.line) && s.phase !== 'fight' ? s.draft : undefined;
@@ -544,7 +563,7 @@ export const skirmishView: View = {
         nights.dataset.say = say;
         const away = sitting.map((i) => {
           const el = h('button', { class: 'sits', 'aria-pressed': String('seat' in chosen && seat === i), onclick: () => { [chosen, asking, copying] = [{ seat: i }, '', false]; t = 0; update(host.life()); } });
-          el.append(person(s.people[i]!.trait, WOOL[i]!), h('span', {}, `${s.people[i]!.name}, by the wall`));
+          el.append(figureOf(s, s.people[i]!.trait, i), h('span', {}, `${s.people[i]!.name}, by the wall`));
           return el;
         });
         nights.replaceChildren(...away, offer && h('button', { class: 'offer', onclick: () => { host.deed('relieve', { new: offer, who: `s${seat}` }); update(host.life()); } },
@@ -565,7 +584,7 @@ export const skirmishView: View = {
           const old = last && state(last);
           const s = state(life);
           // Every second is a new life. Only what is on the cloth has to be laid out again.
-          if (!old || said(old) !== said(s) || hand !== minded(life)) update(life);
+          if (!old || said(old) !== said(s) || hand !== minded(life) || (thought(s) && old && last!.ennui !== life.ennui)) update(life);
           else last = life;
         }
         if (running) {

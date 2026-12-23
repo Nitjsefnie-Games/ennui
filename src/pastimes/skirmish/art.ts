@@ -12,11 +12,14 @@ const path = (d: string, cls = '') => svg('path', { d, class: cls });
 /** Wool, one colour for each seat. */
 export const WOOL = ['#b4472e', '#2f6f73', '#c08a2b', '#5d7a3a', '#7d4a78', '#8a7a5c'] as const;
 
+/** There are more seats than colours, once somebody has stayed. */
+export const wool = (seat: number): string => WOOL[seat % WOOL.length]!;
+
 /** What tells one temper from another at a glance, over a head at 22, 14. */
 const HAT: Record<string, string> = {
   looks: 'M15 12c0-9 14-9 14 0l5-7-7-5H17l-6 5z', stubborn: 'M13 13V4h18v9z', afraid: 'M12 19C9 2 35 2 32 19l-3-6H15z', restless: 'M13 12l18-4 7-6-12 1c-8 0-12 3-13 9z',
   gentle: 'M12 20c-1-20 21-20 20 0l-3-8H15z', thrifty: 'M9 12h26l-6-3c-2-6-12-6-14 0z', hungry: 'M13 12c-3-10 21-10 18 0z', why: 'M13 12h18L28-1c-2-3-7-1-6 2z',
-  sings: 'M14 11c1-6 13-7 16-1l7-9-15 1c-5 1-8 4-8 9z', counts: 'M13 11h18V9h-3V1H16v8h-3z', tells: 'M8 12h28v-2h-7c0-6-14-6-14 0H8z', goat: '',
+  sings: 'M14 11c1-6 13-7 16-1l7-9-15 1c-5 1-8 4-8 9z', counts: 'M13 11h18V9h-3V1H16v8h-3z', tells: 'M8 12h28v-2h-7c0-6-14-6-14 0H8z', goat: '', aunt: 'M12 12c-2-8 4-10 10-10s12 2 10 10l-3-4H15zM18 2c0-5 8-5 8 0z',
 };
 const EMBLEM: Record<Banner, string> = {
   onion: 'M0-7c1 3 6 5 6 9 0 4-3 6-6 6s-6-2-6-6c0-4 5-6 6-9z', boot: 'M-4-7h5v8c3 1 6 2 6 6H-4z', ladle: 'M-1.500-8h3v9a4.500 4 0 1 1-3 0z',

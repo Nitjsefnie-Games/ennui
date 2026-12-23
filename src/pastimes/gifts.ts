@@ -50,16 +50,18 @@ export interface Gifts {
   /** The same two of pastime 7. */
   carving: boolean;
   chalked: number;
-  /** The same two of pastime 4. */
+  /** The same two of pastime 4, and of pastime 5. */
   drying: boolean;
   ebbed: number;
+  laying: boolean;
+  served: number;
   /** The dead language of pastime 7 in this life: which sign is which word, and the slips the player has hung under them. */
   tongue: { signs: Readonly<Record<string, string>>; gloss: Readonly<Record<string, string>> };
 }
 
 /** What there is in each pastime that takes a great deal of ennui, for as long as it is not settled, and what is put by for it. */
-const OPEN = ['asking', 'ending', 'wakeful', 'wondering', 'carving', 'drying'] as const;
-const PUT_BY = ['owed', 'kept', 'saving', 'pledged', 'chalked', 'ebbed'] as const;
+const OPEN = ['asking', 'ending', 'wakeful', 'wondering', 'carving', 'drying', 'laying'] as const;
+const PUT_BY = ['owed', 'kept', 'saving', 'pledged', 'chalked', 'ebbed', 'served'] as const;
 /** Whether another pastime has something open that takes a great deal. `mine` is what this one gives itself. */
 export const busyElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof OPEN)[number]): boolean => OPEN.some((x) => x !== mine && ctx.world(x, false));
 /** How much ennui is put by in other pastimes. No habit spends it. */

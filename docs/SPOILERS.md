@@ -428,6 +428,30 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **Whoever has died or gone** in pastime 2 goes on standing here, and has asked that nobody bring it up.
 - **They remember** how their last visit ended, and say so, and what they hold of yours comes along in what is told: the soup wanted salt, the goat has told them where everything is. Whoever ended up in the candle
   last moves up on the bench for the next. They say good night, and are hurt when nobody says it back. The goat packs from the third time on. No sentence comes back within an hour of somebody being there.
+- **They are asked in.** After eight minutes of company one of them counts the chairs, after sixteen another asks what one does here on the other evenings, and after twenty-five, when nothing else that takes a great deal is open, somebody says that one could ask
+  them all to sit down. One person and one band are enough.
+  - It takes 36 ennui and 3 for each guest: 48 for one band, 60 for five. It can be promised, and is put by.
+  - The cloth is turned over and becomes a tablecloth. Up to five of theirs and three of ours come through the door one after the other, in no order that anybody knows, and the player says who sits on which chair. *Whoever sits, sits:* here nothing can be wound back.
+  - Each has the last visit still on it, as it really went: the shoe that hit it, whom it pushed into the candle, who showed it out, who lay there when it fell. Those two had better not sit side by side. Nor had one that got in the last time and one that did not, since the
+    one talks of nothing else. The two bands that have put the candle out oftenest have both kept count. Of a single band the cousins come, who have heard all about it.
+  - There is a chair too many, and it is for the aunt, whom nobody has asked. Whoever sits beside her has their mouth full, and no quarrel. So the gap that somebody left where they did not dare to put anybody is the place that is saved.
+  - Whoever chooses the best chair each time has two and a half to three of three bands content, and four to five of five, and whoever takes the next free one between one and four.
+  - In the end it is late, and they all look at the candle. Somebody has to put it out, so that they can go home. *The player asks one of them.* Only a band that has had a good evening says yes.
+- **Whoever was asked stays:** two of them stand on the player's side for the rest of the life, and their kind does not come any more. They can be put anywhere and told nothing, and have cards of their own, which they change when a visit has gone badly (*when somebody on your
+  side has thought again*). The onions shove, the boots throw, and hit whoever stands in between, the ladles hold on, the geese step aside, and the pillows lie down. The aunt can be asked as well: there is one of her, and she counts for two. Or nobody: the candle burns on, and
+  whoever has had a good evening leaves one at home. What a content band had of ours is by the wall in the morning.
+  - A night that is called does not know them: they stay where they are, or make room.
+  - Of all visits in eight nights of eight hours, by the habits there were, so many of a hundred came to nothing:
+
+    | save | before | onion | boot | ladle | goose | pillow | aunt |
+    |---|---|---|---|---|---|---|---|
+    | one who stands alone by habit | 0 | 35 | 11 | 28 | | | 18 |
+    | three people, one habit | 20 | 49 | 54 | 22 | | | 52 |
+    | five and a goat, folded, few nights | 39 | 53 | 18 | 50 | 17 | 22 | 35 |
+    | five and a goat, folded | 59 | 98 | 80 | 98 | 94 | 98 | 100 |
+    | five and a goat, well looked after | 92 | 95 | 94 | 96 | 79 | 99 | 79 |
+  - *With one person* and nobody to touch it an hour used to have three kinds of things in it, over and over. Now somebody else comes up to help after a quarter of an hour of the same band getting in, and the story goes on: 47 visits, and nearly forty kinds of things.
+    If the band is asked in and stays, another one sees the light at once.
 - **Failing** costs something silly that is seen on them the next time and won back by sending them home: the left shoes (one shoe each to
   throw), the soup, the door (the last of them comes in where it was, unless somebody stands there), the goat (it is theirs
   now). And the candle of the first pastime goes out. With no light, only their eyes can be seen.
