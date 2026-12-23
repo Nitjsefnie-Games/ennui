@@ -1,7 +1,7 @@
 import { h } from './dom.ts';
 import { ON_ITS_WAY } from './offers.ts';
 
-/** What on a page is open and waits for the player. It may name the one thing to do that belongs to it, by its key: that stays, beside the line. */
+/** What on a page is open and waits for the player. It may name what there is to do that belongs to it, one or two things by their keys, with a space between: those stay, beside the line. */
 const ASKS = '[data-asks]:not([hidden], [hidden] *)';
 /** Where there is room nothing has to go. */
 const NARROW = '(max-width: 40rem)';
@@ -31,9 +31,10 @@ export function unsettled(now: number, press: { at: number; moves: boolean }): n
   return now - press.at < AT_ONCE && !press.moves ? 0 : now + ON_ITS_WAY;
 }
 
-/** What can be done and gives way: all but the one that belongs to what is open. */
+const isKept = (keeps: string, key: string): boolean => keeps.split(' ').includes(key);
+/** What can be done and gives way: all but what belongs to what is open. */
 export function givesWay<T extends { key: string }>(deeds: readonly T[], keeps: string): T[] {
-  return deeds.filter((x) => x.key !== keeps);
+  return deeds.filter((x) => !isKept(keeps, x.key));
 }
 
 /** What the one line says, of so many things of which so many have not been seen yet. */
@@ -53,7 +54,7 @@ export class Fold {
   /** The last press, and whether it was on something that comes and goes with a question. */
   #press = { at: -AT_ONCE, moves: false };
   #until = 0;
-  /** What stays, by its key. */
+  /** What stays, by its keys. */
   #keeps = '';
   /** What can be done that has been there to be seen, each by its page and its key. */
   readonly #seen = new Set<string>();
@@ -89,7 +90,7 @@ export class Fold {
     const keeps = open?.dataset.asks ?? '';
     const other = keeps !== this.#keeps;
     this.#keeps = keeps;
-    for (const { key, name } of this.#deeds()) if (!this.is || key === keeps) this.#seen.add(name);
+    for (const { key, name } of this.#deeds()) if (!this.is || isKept(keeps, key)) this.#seen.add(name);
     if (!turned) {
       if (other) this.tell();
       return;
@@ -114,7 +115,8 @@ export class Fold {
     // Only what nobody has seen yet comes in as new when they are back.
     for (const { el, name } of here) if (this.#seen.has(name)) el.classList.remove('new');
     this.root.classList.toggle('keeps', this.#keeps !== '');
-    for (const { el, key } of here) el.classList.toggle('kept', key === this.#keeps);
+    this.root.classList.toggle('keeps-two', this.#keeps.includes(' '));
+    for (const { el, key } of here) el.classList.toggle('kept', isKept(this.#keeps, key));
     const deeds = givesWay(here, this.#keeps);
     const n = all + deeds.length;
     this.#line.hidden = !this.is || n === 0;
