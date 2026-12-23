@@ -3,7 +3,7 @@ import {
   CARRIED, errand, GOODS, KINDS, NAMES, ORDERS, QUALITIES, QUALITY_SAY, ROAD_SAY, sayWant, STORY, type Kind, type Quality, type Road, type Want,
 } from './goods.ts';
 import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type Card, type Over } from './over.ts';
-import { comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
+import { awake, comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
 import { tales } from './tales.ts';
 
 /** A beat is four seconds, two and a half minutes when nobody has been here for an hour, and three once folded and not looked at. */
@@ -527,6 +527,7 @@ function shows(s: Bazaar, ctx: Ctx, { name: who, because, sought }: Due) {
   if (lay(s, ctx, gift, place)) s.table[place]!.gift = true;
 }
 
+const tellable = (s: Bazaar, d: Due, ctx: Ctx): boolean => (d.because === '' && d.found === '') || (d.because !== '' && s.known.includes(d.because)) || ctx.folded || watched(ctx);
 /** Says who has come, or 0. */
 function arrivals(s: Bazaar, ctx: Ctx): number {
   const seeker = s.due.find((d) => d.sought && d.at <= s.n);
@@ -547,7 +548,7 @@ function arrivals(s: Bazaar, ctx: Ctx): number {
   }
   let at = -1;
   // What nobody has heard yet is not told to an empty road.
-  const told = (d: Due) => (d.because === '' && d.found === '') || (d.because !== '' && s.known.includes(d.because)) || ctx.folded || watched(ctx);
+  const told = (d: Due) => tellable(s, d, ctx);
   for (let i = 0; i < s.due.length; i++) if (s.due[i]!.at <= s.n && !s.due[i]!.sought && told(s.due[i]!) && (at < 0 || s.due[i]!.at < s.due[at]!.at)) at = i;
   // With nobody there who can be served, somebody has to come who can: the others wait at the bend.
   const dead = s.guests.some((g) => !g.yours) && !s.guests.some((g) => !g.yours && easy(s, g));
@@ -555,13 +556,13 @@ function arrivals(s: Bazaar, ctx: Ctx): number {
   // The last place is left for whoever is on the way back.
   if (at < 0 && !dead && s.guests.length === STANDING - 1 && s.due.some((d) => d.at < s.n + 4 && told(d))) return 0;
   // Habits can see to everybody by then, in the moment they come, and whoever goes back there has come to do something.
-  /** Whoever has been talked about in somebody's sleep comes before those who wait at the bend. */
+  /** Whoever has been talked about in somebody's sleep comes before those who have reached the bend since, also when it is somebody who asks for the player. */
   const said = dead && s.nap?.soon && !easy(s, s.nap.soon) ? undefined : s.nap?.soon;
   const wish = ctx.folded && ctx.looked && s.n - (s.sought ?? -SOUGHT) >= SOUGHT ? wished(s, ctx) : undefined;
   // It is a stranger who asks. Whoever comes back has something else on their mind, and waits at the bend.
   if (wish || said) at = -1;
-  const g = said && !wish ? { ...said, till: s.n + PATIENCE } : at < 0 ? stranger(s, ctx) : comesBack(s, ctx, s.due.splice(at, 1)[0]!);
-  if (said && !wish) s.nap!.soon = null;
+  const g = said ? { ...said, till: s.n + PATIENCE } : at < 0 ? stranger(s, ctx) : comesBack(s, ctx, s.due.splice(at, 1)[0]!);
+  if (said) s.nap!.soon = null;
   s.guests.push(g);
   if (wish && !['goat', 'mud', 'smell'].includes(g.has)) {
     Object.assign(g, { yours: wish, want: 'any', more: '', till: s.n + PATIENCE });
@@ -591,7 +592,8 @@ function talks(s: Bazaar, ctx: Ctx, fresh: boolean) {
       if (!easy(s, nap.soon) && s.guests.length > 0 && !s.guests.some((g) => !g.yours && easy(s, g))) nap.soon = { ...nap.soon, want: modest(s, ctx, nap.soon.has) };
       return;
     }
-    if (!fresh) return;
+    // Those who are on their way back are nobody's to think of.
+    if (!fresh || s.due.some((d) => d.at <= s.n && !d.sought && tellable(s, d, ctx))) return;
     nap.soon = stranger(s, ctx);
   } else {
     const bench = onTheWay(s, ctx);
@@ -938,11 +940,13 @@ function ahead(s: Bazaar, ctx: Ctx) {
   }
   // There is always somebody to do something for: the next one comes early when nobody has sat there for a while.
   if (s.sitters.length === 0 && s.n - s.sat >= 2 * MINUTE && done(s, 'cow')) {
-    const early = AHEAD.find((e) => EARLY.includes(e.key) && !done(s, e.key) && (!e.when || e.when(s)));
+    const early = AHEAD.find((e) => EARLY.includes(e.key) && !done(s, e.key) && !barred(s, e.key) && (!e.when || e.when(s)));
     if (early) return wait(s, ctx, early.key);
   } else if (!done(s, 'orders')) return;
   if (s.sitters.length > 1 || !since(s, 'fresh', 2) || crowded(s)) return;
   const [fresh, bench] = [newOrders(s, ctx), s.nap?.bench ?? ''];
+  // Somebody with a story has been spoken of, and is nearly there.
+  if (bench !== '' && !(bench in ORDERS)) return;
   if (fresh.length > 0) wait(s, ctx, `sits-${fresh.includes(bench) ? bench : fresh[ctx.roll(28, fresh.length)]}`);
 }
 function wait(s: Bazaar, ctx: Ctx, what: string) {
@@ -1102,6 +1106,7 @@ export const bazaar: Pastime<Bazaar> = {
       }
     }
     if (free(s) > 0 && s.n % 8 === 0 && s.swaps > 8) ctx.signal('bare');
+    if (fresh && awake(s)) ctx.signal('wakeful');
     if (fresh) for (const x of s.sitters) {
       x.ready = false;
       ctx.signal('sits', `s${x.id}`);
@@ -1137,6 +1142,7 @@ export const bazaar: Pastime<Bazaar> = {
     card: { say: 'another card is up across the road' },
     lured: { say: 'someone goes to the other table' },
     idle: { say: 'the other card has nothing to do' },
+    wakeful: { say: 'someone cannot sleep', quiet: true },
     mumbles: { say: 'someone talks in their sleep', quiet: true },
   },
 
@@ -1483,6 +1489,7 @@ export const bazaar: Pastime<Bazaar> = {
 
   gives: {
     saving,
+    wakeful: (s) => awake(s) !== undefined,
     wanted: (s) => (s.cries > 0 && s.how === 'want' && s.cry !== '' ? s.cry : s.rage !== '' ? GOODS[s.rage].is[0]! : 'food'),
     word: (s) => s.word,
     goat: (s) => has(s, 'goat') || s.under?.kind === 'goat' || s.guests.some((g) => g.has === 'goat'),

@@ -2096,7 +2096,7 @@ export const hamlet: Pastime<Hamlet> = {
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
     // It is one long night on which they tell about the bucket, and nobody grows older or goes hungry over it as long as somebody listens.
-    if (matters(s) && s.bucket.told > 0 && ctx.now - s.hand <= LOOKING) return DAY;
+    if (matters(s) && s.bucket.told > 0 && ctx.now - s.bucket.when <= LOOKING) return DAY;
     if (ctx.now - ctx.here < HOUR && ctx.written >= s.dawn) waiting(s, ctx);
     s.dawn = ctx.now;
     const counts = ctx.counts(DAY * SLOW);
@@ -2542,6 +2542,7 @@ export const hamlet: Pastime<Hamlet> = {
 
   gives: {
     asking,
+    owed: (s) => putBy(s) + setBy(s),
     people: (s) => s.people.filter((p) => p.trait !== 'goat').map((p) => ({ id: p.id, name: p.name, trait: p.trait, at: p.at })),
     deaths: (s) => s.deaths,
     winter: (s) => season(s.day) === 3,

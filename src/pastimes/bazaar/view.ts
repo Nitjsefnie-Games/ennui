@@ -5,7 +5,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { icon, person } from './art.ts';
 import { GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
-import { awake, enough, heard, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
+import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
 import { complete, debtors, doubted, fits, PLACES, sayWish, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
 import { tales } from './tales.ts';
@@ -66,7 +66,7 @@ export const bazaarView: View = {
   now(life) {
     const s = state(life);
     const [first, ...more] = s.sitters;
-    if (s.nap?.put && s.nap.over === '') return `${s.nap.name} is still awake, and you have said that you would see to that. It takes ${s.nap.nights} ennui.`;
+    if (s.nap?.put && s.nap.over === '') return `${s.nap.name} is still awake, and you have said that you would see to that. It takes ${left(s.nap)} ennui.`;
     const lying = s.table.flatMap((t) => (t ? [GOODS[t.kind].say] : []));
     return first ? `${first.name} sits at the table${more.length > 0 ? `, not alone,` : ''} and is waiting for ${list(first.wants.map(sayWant))}.`
       : `Nobody sits at the table. On it: ${lying.length === 0 ? 'nothing' : list(lying.length > 3 ? [...lying.slice(0, 2), 'more'] : lying)}.`;
@@ -74,7 +74,7 @@ export const bazaarView: View = {
   became(_, life, since) {
     const { nap } = state(life);
     if (!nap || (nap.over === '' ? !nap.put : nap.at < since)) return undefined;
-    return nap.over === '' ? `${nap.name} is still awake. You have said that you will see to that, and it takes ${nap.nights} ennui by now.` : `${nap.name} has slept the whole night through, under the table, and is still talking.`;
+    return nap.over === '' ? `${nap.name} is still awake. You have said that you will see to that, and it takes ${left(nap)} ennui by now.` : `${nap.name} has slept the whole night through, under the table, and is still talking.`;
   },
   nothing: [
     'Nothing changes hands.',

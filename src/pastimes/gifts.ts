@@ -15,10 +15,14 @@ export interface Gifts {
   deaths: number;
   /** Whether it is winter there. */
   winter: boolean;
-  /** Whether somebody there waits for an answer of the player’s that takes ennui, or is saved for: nobody else asks for such a thing meanwhile. */
+  /** Whether somebody there waits for an answer of the player’s that takes ennui, or something that takes a great deal is not settled yet: nobody else asks for such a thing meanwhile. */
   asking: boolean;
+  /** How much ennui is put by there. No habit spends it on anything else. */
+  owed: number;
   /** What pastime 3 is asked for most just now: a quality from its `goods.ts`. */
   wanted: string;
+  /** Whether somebody there cannot sleep. */
+  wakeful: boolean;
   /** How much ennui is put by there for something that the player has said they will do. No habit spends it on anything else. */
   saving: number;
   /** 0 … 1000: how well the road there speaks of whoever keeps the table. */

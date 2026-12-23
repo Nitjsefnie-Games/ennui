@@ -52,13 +52,14 @@ interface Topic {
   then: string;
 }
 const STEPS = TOPICS.length;
+const DREAMS = [{ value: 'stopped', say: 'everybody who has stopped here' }, { value: 'sat', say: 'everybody who has sat there' }];
 const TOPIC = new Map(TOPICS.flat().map((x) => [x.key, x]));
 export const heard = (nap: Nap): string => TOPIC.get(nap.told.at(-1) ?? '')?.then ?? '';
 
 export const awake = (s: Bazaar): Nap | undefined => (s.nap && s.nap.over === '' ? s.nap : undefined);
 /** What the next thing they are told takes. */
 export const costs = (nap: Nap): number => Math.floor((nap.nights * (nap.told.length + 1)) / STEPS) - Math.floor((nap.nights * nap.told.length) / STEPS);
-const left = (nap: Nap): number => nap.nights - Math.floor((nap.nights * nap.told.length) / STEPS);
+export const left = (nap: Nap): number => nap.nights - Math.floor((nap.nights * nap.told.length) / STEPS);
 export const enough = (nap: Nap, ennui: number): boolean => ennui >= (nap.told.length === 0 ? left(nap) : costs(nap));
 /** What no habit touches. */
 export const saving = (s: Bazaar): number => { const nap = awake(s); return nap?.put ? left(nap) : 0; };
@@ -74,10 +75,10 @@ const wantsOf = (key: string): readonly Want[] => (key === 'pair' ? ['book', 'po
 export function mumble({ nap }: Bazaar): string {
   const all = nap?.over === 'stopped' ? nap.soon && [nap.soon.name, `from ${ROAD_SAY[nap.soon.road]}`, nap.soon.has === '' ? 'empty hands' : GOODS[nap.soon.has].say, ...(nap.soon.more ? [`and ${GOODS[nap.soon.more].say}`] : []), nap.soon.want === 'any' ? 'does not mind what' : `wants ${sayWant(nap.soon.want)}`]
     : nap?.bench ? [nap.bench === 'pair' ? 'two will sit down' : 'somebody will sit down', ...wantsOf(nap.bench).map(sayWant)] : null;
-  return all ? `… ${all.join(' … ')} …` : '… nobody … nobody …';
+  return all ? `… ${all.join(' … ')} …` : nap?.over === 'stopped' ? '… somebody who has been here before …' : '… nobody … nobody …';
 }
 
-/** Whoever is there finds them sitting at the end of the table, once nothing else that takes as much is open, or when that has gone on for long. */
+/** Whoever is there finds them sitting at the end of the table, once nothing else that takes as much is open. Whoever will not settle that for twenty minutes has both. */
 export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { name: string; road: Road }) {
   const { nap } = s;
   if (nap) {
@@ -90,6 +91,7 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
   if (ctx.world('asking', false) && s.n - s.past.yawn < POLITE) return;
   s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', at: 0, soon: null, bench: '' };
   ctx.tell(ctx.again > 0 ? 'nap-again' : 'nap', 14, { who: s.nap.name });
+  ctx.signal('wakeful');
 }
 
 export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
@@ -107,16 +109,22 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     }];
   })),
   bore: {
-    say: 'bore them with {what}', handOnly: true, light: true,
-    costs: (s) => (awake(s) ? `${costs(s.nap!)} ennui` : undefined),
-    slots: [{ name: 'what', options: (s) => (awake(s) ? TOPICS[s.nap!.told.length]!.map(({ key, say }) => ({ value: key, say })) : []) }],
-    can: (s, { what }, ctx) => !!awake(s) && TOPICS[s.nap!.told.length]!.some((x) => x.key === what) && enough(s.nap!, ctx.ennui),
+    say: 'bore whoever cannot sleep with {what}', answers: 'wakeful', light: true,
+    called: ({ what = '' }) => `bore them with ${DREAMS.find((x) => x.value === what)?.say ?? 'something'}`,
+    costs: (s, _, ctx) => { const nap = awake(s); return `${nap ? (ctx.habit === 0 ? costs(nap) : left(nap)) : 'about 40'} ennui`; },
+    // A habit does all of it in one go, and is only asked how it is to end.
+    slots: [{ name: 'what', options: (s, forHabit) => (forHabit ? (s.past.asleep === undefined ? [] : DREAMS) : awake(s) ? TOPICS[s.nap!.told.length]!.map(({ key, say }) => ({ value: key, say })) : []) }],
+    can: (s, { what }, ctx) => {
+      const nap = awake(s);
+      return !!nap && (ctx.habit === 0 ? TOPICS[nap.told.length]!.some((x) => x.key === what) && enough(nap, ctx.ennui) : DREAMS.some((x) => x.value === what) && ctx.ennui >= left(nap) + ctx.world('owed', 0));
+    },
+    because: (s, _, ctx) => { const nap = awake(s); return !nap ? 'nobody there was awake who wanted to sleep' : ctx.ennui < left(nap) ? `it takes ${left(nap)} ennui to bore ${nap.name} to sleep, and there was less than that` : 'what there was had been put by for something else'; },
     act(s, { what = '' }, ctx) {
       const nap = s.nap!;
-      ctx.spend(costs(nap), `to bore ${nap.name}`);
+      ctx.spend(ctx.habit === 0 ? costs(nap) : left(nap), `to bore ${nap.name}`);
       nap.told.push(what);
       nap.put = true;
-      if (nap.told.length < STEPS) return true;
+      if (ctx.habit === 0 && nap.told.length < STEPS) return true;
       Object.assign(nap, { put: false, over: what, at: ctx.now, soon: null, bench: '' });
       s.past.asleep = s.seen;
       ctx.first('sense', 'soon');
@@ -125,12 +133,14 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
   rouse: {
-    say: 'wake {who}', handOnly: true, light: true,
-    slots: [{ name: 'who', options: (s) => (s.nap && s.nap.over !== '' ? [{ value: `n${s.nap.id}`, say: s.nap.name }] : []) }],
-    can: (s, { who }) => !!s.nap && s.nap.over !== '' && who === `n${s.nap.id}`,
+    say: 'wake {who}', light: true,
+    slots: [{ name: 'who', options: (s, forHabit) => (forHabit ? (s.past.asleep === undefined ? [] : [{ value: '@any', say: 'whoever sleeps under the table' }]) : s.nap && s.nap.over !== '' ? [{ value: `n${s.nap.id}`, say: s.nap.name }] : []) }],
+    can: (s, { who }) => !!s.nap && s.nap.over !== '' && (who === '@any' || who === `n${s.nap.id}`),
+    because: () => 'nobody was asleep under the table',
     act(s, _, ctx) {
       Object.assign(s.nap!, { over: '', told: [], nights: FEWEST, soon: null, bench: '' });
       ctx.tell('roused', 10, { who: s.nap!.name });
+      ctx.signal('wakeful');
       return true;
     },
   },

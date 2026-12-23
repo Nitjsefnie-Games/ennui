@@ -4,7 +4,7 @@ import type { Life } from '../../core/types.ts';
 import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { matters, sideOf, STANDS, whole } from './bucket.ts';
+import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { writeNames } from './names.ts';
 import { shortAt, some } from './short.ts';
@@ -311,7 +311,7 @@ function portrait(s: Hamlet, p: Person, told: boolean): string[] {
   const side = matters(s) ? s.bucket.sides.find((x) => x.trait === p.trait) : undefined;
   if (side) more.push(side.name === p.name ? 'It is said that the matter of the bucket began with them.' : `Holds with ${side.name}, about the bucket.`);
   const party = sideOf(s, p);
-  if (party) more.push(party === 'theirs' ? 'It is their bucket, and nobody hits them.' : 'Asks you for nothing any more.');
+  if (party) more.push(party === 'theirs' ? 'It is their bucket, and nobody hits them.' : 'Never asks you for another place.');
   const idea = itch(s, p);
   if (idea) more.push(idea.there ? 'Is on to something.' : ITCH[idea.craft]);
   if (p.wish === 'edge') more.push('Is looking past the post at the Edge. Nobody goes there unless you let them.');
@@ -652,7 +652,8 @@ export const hamletView: View = {
       if (heard) matter.update(s, life.ennui);
       // It is there from the first question on, whether or not anybody asks, so that nothing moves for it.
       sitUp.hidden = late || heard || !s.asks.ever || tellable(s).length === 0;
-      hears.hidden = late || heard || !matters(s);
+      // Whoever has been asked for their word is asked for nothing else meanwhile.
+      hears.hidden = late || heard || !matters(s) || (asksWord(s) && !s.bucket.put);
       write(hears, called(s, life.ennui));
       hears.classList.toggle('called', s.bucket.told > 0 || (s.bucket.put && life.ennui >= whole(s)));
       const asker = askerOf(s);
