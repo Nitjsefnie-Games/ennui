@@ -119,6 +119,8 @@ export interface Understudy {
 
 /** So many evenings are in their book. */
 export const PAGES = 3;
+/** So many evenings the player remembers, tonight among them: with fewer there is hardly ever a choice over here. */
+const REMEMBERED = 12;
 /** Cards that may come back on one evening before it is over, and on the very first. */
 const BACKS = 2;
 const FIRST_BACKS = 4;
@@ -158,8 +160,8 @@ interface Act {
   twin?: true;
   /** Whoever is fooled on it, or next after it, writes a card. */
   writes?: true;
-  /** They are over here after it, if there is something to choose. */
-  home?: true;
+  /** They are over here after it, if there is something to choose, unless they have been so often. */
+  home?: number;
 }
 const ANY = [['blow'], ['tallow'], ['matches'], ['matches', 'blow'], ['matches', 'tallow'], ['matches', 'gale'], ['blow', 'tallow'], ['blow', 'gale']];
 const QUIET = [[], [], ['gale'], ['tallow'], ['matches']];
@@ -173,12 +175,12 @@ const ACTS: readonly Act[] = [
   { goal: 'seen', want: 'look', who: [[]] },
   { goal: 'dark', want: 'thought', who: ANY, writes: true },
   { goal: 'seen', want: 'thought', who: QUIET },
-  { goal: 'dark', want: 'thought', who: ANY, home: true },
-  { goal: 'seen', want: 'thought', who: QUIET },
-  { goal: 'stay', want: 'thought', who: ANY, writes: true },
-  { goal: 'seen', want: 'nothing', who: QUIET, home: true },
-  { goal: 'seen', want: 'thought', who: QUIET, writes: true },
-  { goal: 'two', want: 'thought', who: ANY },
+  { goal: 'dark', want: 'thought', who: ANY, home: 1 },
+  { goal: 'seen', want: 'thought', who: QUIET, home: 1 },
+  { goal: 'stay', want: 'thought', who: ANY, writes: true, home: 1 },
+  { goal: 'seen', want: 'nothing', who: QUIET, home: 2 },
+  { goal: 'seen', want: 'thought', who: QUIET, writes: true, home: 2 },
+  { goal: 'two', want: 'thought', who: ANY, home: 2 },
 ];
 /** Whoever has been here before knows what a match does, and that somebody can pass. */
 const AGAIN: readonly Act[] = [ACTS[6]!, ACTS[7]!, ACTS[8]!, ACTS[11]!, ACTS[12]!, ACTS[13]!, ACTS[14]!];
@@ -446,7 +448,7 @@ function over(s: Understudy, ctx: Ctx, slipped: Omit<NonNullable<Understudy['sli
   s.slipped = { ...slipped, at: ctx.now, by: Math.max(0, ctx.habit), due };
   ctx.signal('done');
   const e = s.tonight!;
-  s.past = [...s.past, e].slice(-7);
+  s.past = [...s.past, e].slice(-REMEMBERED);
   const book = [...s.book, e].slice(-PAGES);
   if (due) writes(s, ctx, slipped.id, book);
   if (due || !still(s, ctx)) {
@@ -491,13 +493,13 @@ function hangUp(s: Understudy, ctx: Ctx) {
 
 /** The evening is over next door. If there is something to choose over here, it is not over yet. */
 function goHome(s: Understudy, ctx: Ctx): boolean {
-  return !s.home && !!actOf(s, ctx, s.evenings).home && ends(s, ctx, s.evenings) === 0 && theyAsk(s, ctx);
+  return !s.home && s.here.past + s.here.held < (actOf(s, ctx, s.evenings).home ?? 0) && ends(s, ctx, s.evenings) === 0 && theyAsk(s, ctx);
 }
 /** They ask about the player's own cards, if there is something to choose. */
 function theyAsk(s: Understudy, ctx: Ctx): boolean {
   if (s.learnt.length < ARMED) return false;
   const beside = ctx.beside!;
-  s.home = asks(beside, s.tonight!, s.past.filter((e) => e.n !== s.tonight!.n), wallHere(beside), [...s.tries, ...s.learnt.filter((k) => !s.tries.includes(k))]);
+  s.home = asks(beside, s.tonight!, s.past.filter((e) => e.n !== s.tonight!.n), wallHere(beside), s.learnt, s.tries, (i, n) => ctx.roll(900 + i, n));
   if (!s.home) return false;
   s.tries = [...s.home.kinds, ...s.tries.filter((k) => !s.home!.kinds.includes(k))];
   if (ctx.first('rule', 'home')) ctx.tell('here', 9);
