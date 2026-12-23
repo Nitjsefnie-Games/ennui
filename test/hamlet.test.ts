@@ -120,6 +120,33 @@ test('what is left on the post brings back something that depends on what it was
   expect(leave('leave-wood').thing).toBe(false);
 });
 
+test('a habit that sends everybody to the Edge fills the village and no more, and a village with every name in it goes on', () => {
+  const life = settled();
+  const s = village(life);
+  s.customs = ['post'];
+  if (!s.open.includes('edge')) s.open.push('edge');
+  life.habits = [];
+  const told = game.step({ ...life, ennui: 100, wonder: 1000 }, {
+    do: 'write', habit: { name: 'Out', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'edge' } }] },
+  });
+  let [most, now] = [0, told];
+  for (let i = 0; i < 240; i++) {
+    now = pass(now, 120);
+    // Whoever walks out at once has somewhere to eat, and nobody dies of it.
+    Object.assign(village(now), { grain: 900, fuel: 900 });
+    most = Math.max(most, village(now).people.length);
+  }
+  expect(now.story.counts['hamlet.brought']).toBeGreaterThan(0);
+  expect(most).toBeLessThanOrEqual(22);
+  // As many as there were in lives that this has already happened to.
+  const crowd = village(told);
+  while (crowd.people.length < 60) crowd.people.push({ ...crowd.people[0]!, id: crowd.next++, name: `Somebody ${crowd.next}`, at: 'edge', since: crowd.day });
+  const names = ['Oda', 'Bram', 'Wen', 'Tilda', 'Osk', 'Mirre', 'Jory', 'Pell', 'Anselm', 'Ibb', 'Sunniva', 'Dov', 'Marl', 'Hesper', 'Quill', 'Rook', 'Tamsin', 'Ulf', 'Vesna', 'Yarrow',
+    'Zeb', 'Corrie', 'Edda', 'Finch', 'Greta', 'Hob', 'Isolde', 'Kit', 'Lorn', 'Moss', 'Nell', 'Orrin', 'Posy', 'Reed', 'Sorrel', 'Thane', 'Una', 'Wick', 'Agnes', 'Tobit'];
+  names.forEach((name, i) => { crowd.people[i]!.name = name; });
+  expect(village(pass(told, 28_800)).people.length).toBeLessThanOrEqual(22);
+});
+
 test('they see through a card that has said the same for years, and one other word on it cures them', () => {
   const life = settled();
   const put = (to: string) => ({ id: 1, name: 'Work', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to } }] });
