@@ -1,5 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
-import type { Hamlet, Trait } from './rules.ts';
+import { ebbs, scant, urgent, type Hamlet, type Trait } from './rules.ts';
 import { either, from, has, is, once, when } from './tongue.ts';
 
 /** At the beginning of a sentence. */
@@ -234,7 +234,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `You had only good things to say about ${d.of}. ${d.with} was behind the door, and could have added something, and has stopped greeting ${d.who} instead.`,
   ] },
   'told-thrice': { many: 'people who asked whether they would be told about', say: [(d) => `${d.who} has heard about a good many people by now, and asks whether anybody will be told about ${d.who}. You said that you would see to it. You have said so out loud, and it counts.`] },
-  'word-asked': { many: 'people who wanted to know whether they would be told about', say: [
+  'word-asked': { many: 'people who wanted to know whether they would be told about', help: (s) => (s.word.who !== 0 && !s.word.given ? '' : undefined), say: [
     (d) => `${d.who} has not many days left, and has been counting who will remember them. Would you tell somebody about ${d.who}, when it is over? They would like to have your word.`,
     (d) => `“When I am ${d.bare ? 'dead' : 'on the Hill'},” says ${d.who}, to the light, “will you tell one of them? All of it?” ${d.who} is waiting for an answer.`,
     (d) => `${d.who} has tidied up, and sat down where you can see them. It is about being told about, afterwards. They would like you to say it out loud.`,
@@ -264,6 +264,11 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `You have said that nobody will be told about ${d.of} after all. Somebody down there said that it was decent of you to say so. Nobody else said anything.`,
     (d) => `You have taken it back, about ${d.of}. ${d.bare ? 'They have talked about something else since, and a little louder than they need to.' : 'They have turned the stone a little, so that it does not face you.'}`,
     (d) => `You will not be telling anybody about ${d.of}. You had said that you would, and now you have said this. They have written down neither.`,
+  ] },
+  'word-soon': { many: 'words that were nearly forgotten', help: (s, { of }) => (s.word.given && s.dead.some((x) => x.id === s.word.who && x.name === of) ? '' : undefined), say: [
+    (d) => `You gave ${d.of} your word, and ${d.days} days are left for it. Nobody has said anything. They have only stopped talking when your name comes up.`,
+    (d) => `Nobody has been told about ${d.of} yet. There are ${d.days} days left in which somebody could be. You had said that somebody would.`,
+    (d) => `They have kept a chair free for the evening on which they hear about ${d.of}. It will stand there for ${d.days} days more. It was your word.`,
   ] },
   'word-lost': { many: 'words that were not kept', bad: true, say: [
     (d) => `It has been a year, and nobody was told about ${d.of}. Nobody has said anything to you about it. They have only stopped asking for your word.`,
@@ -460,7 +465,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     from(2, () => 'Snow again. The old ones say that it used to be whiter.'),
     () => 'It has snowed on what they had left lying about. By now nobody can say who it was.',
   ] },
-  ebb: { many: 'times that nobody dared to have a child', bad: true, say: [
+  ebb: { many: 'times that nobody dared to have a child', bad: true, help: (s) => (ebbs(s) === 'bread' ? 'field' : undefined), say: [
     (d) => `Somebody has got the cradle down, looked at the sacks, and put it back up. ${cap(d.old)} of them will not be here for much longer, and nobody is coming after them.`,
     (d) => `It has got quiet in the evenings. Nobody has a child while there is not bread enough for two days, and ${d.old} of them have begun to give away their things.`,
     (d) => `They counted themselves this morning, and it was enough. Then they counted those who will be there in a week, without the ${d.old}. Nobody wants a child, with a barn like that.`,
@@ -475,6 +480,16 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     has('young', (d) => `The youngest of them is ${d.young}, who is grown up. There has been no child since, for want of bread, and ${d.old} of the others are looking for somewhere to sit down.`),
     has('goat', (d) => `The small shoes have been tried on the goat. Nobody else is going to need them, on so little bread. ${cap(d.old)} pairs of large ones will be free soon.`),
     from(4, (d) => `It has got quiet again, and it is the bread again. They know how this goes: ${d.old} will go, and then some strangers come, if they come.`),
+  ] },
+  scant: { many: 'winters that could be seen coming', help: (s) => (scant(s) ? 'field' : undefined), say: [
+    () => 'Somebody has counted the sacks, and then the people, and then the sacks again. The grain will not last the winter. The snow is not here yet.',
+    () => 'They have gone through the winter with a pencil. The grain ends in the middle of it. In the Field something still grows, for now.',
+    () => 'The barn has begun to answer when somebody calls into it. What is in there will be eaten long before the snow goes, and it has not even come.',
+    () => 'There is enough to eat, everybody says, and then somebody says until when. That is before the end of the winter. Nobody has gone back to the Field over it yet.',
+    has('autumn', () => 'The leaves are coming down, and the grain is not going to last until there are new ones. A few days are left in which the Field would still give something.'),
+    has('idle', () => 'There is nobody in the Field, and not grain enough for the winter. As long as there is no snow one could still say something about the first of these.'),
+    has('at', (d) => `There are ${d.n} of them at ${d.at} and ${d.few} in the Field, and the grain will not last the winter. It is not snowing yet.`),
+    from(3, () => 'It is the old sum again: the sacks, by the mouths, by the days until the snow goes. It does not come out. There are still some days before it begins.'),
   ] },
   'ebb-apart': { many: 'times that nobody went home with anybody', bad: true, say: [
     (d) => `There is bread enough for a child, and nobody to have one with. No two of them go home together, and ${d.old} of them have not much time left to begin.`,
@@ -568,7 +583,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `${d.who} ${d.away ? 'was gone' : 'died'} in the middle of explaining things to ${d.pupil}, who ${d.far}. That was the last of ${d.what}.`,
     (d) => `${d.pupil} had asked ${d.who} to begin at the beginning, and ${d.far} with that. The rest was ${d.what}.`,
   ] },
-  last: { many: 'people who were the last to know something', say: [
+  last: { many: 'people who were the last to know something', help: (s, { who }) => { const p = s.people.find((x) => x.name === who); return p && urgent(s, p) ? `p${p.id}` : undefined; }, say: [
     (d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`,
     (d) => `If anything happens to ${d.who}, nobody will know ${d.what}. Things do happen to ${d.who}.`,
     (d) => `Only ${d.who} knows ${d.what}, and explains it every evening to a chair.`,

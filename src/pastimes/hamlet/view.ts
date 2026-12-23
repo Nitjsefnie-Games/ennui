@@ -454,9 +454,11 @@ export const hamletView: View = {
     const watcher = new ResizeObserver(fit);
     for (const x of [canvas, stage, replies, nights]) watcher.observe(x);
 
-    let chosen = 0;
+    // Whoever comes about somebody has them in hand, and whoever comes about a place has asked about that.
+    const come = host.about ?? '';
+    let chosen = /^p\d+$/.test(come) ? Number(come.slice(1)) : 0;
     /** The place that was asked about. */
-    let asked: Place | '' | undefined;
+    let asked: Place | '' | undefined = come in PLACE_SAY ? (come as Place) : undefined;
     /** Which stone whoever is put on the Hill next is to read, if somebody has said that. */
     let stone: Craft | undefined;
     /** Whether the next one who is touched is to go without. */

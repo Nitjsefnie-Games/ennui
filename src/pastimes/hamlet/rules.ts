@@ -290,6 +290,8 @@ const WAITING: readonly Trait[] = ['thrifty', 'hungry', 'counts', 'afraid'];
 const HURRY = 3;
 /** Days somebody with nothing to do waits to be told before they read what is written. */
 const HEED = 3;
+/** So many days are left at most to keep a word when somebody who is on another page is told of it. */
+const HASTE = 6;
 /** Days that it takes to read off a stone what was forgotten. */
 export const READING = 8;
 /** Days for which no habit undoes what a hand has done on purpose, nor does a hand that does things by itself: enough for the longest thing that can be waited for in one place, beside a lesson. */
@@ -844,6 +846,34 @@ export function outlook(s: Hamlet, of: 'grain' | 'fuel', light = 700, bleak = 0)
     else if (over !== undefined && next[of] < 0) again = true;
   }
   return { winter, till: winter ? YEAR - day : 18 - day, share: Math.round((100 * made) / Math.max(1, needed)), ...(over !== undefined && { over }), ...(out !== undefined && { out }), again, bare, ...(fed !== undefined && { fed }) };
+}
+/** The day of the year from which on it can be seen what the winter will be like, and the one on which the snow comes: until then there is something to be done about it in the Field. */
+const [HARVEST, SNOW] = [10, 18];
+/** For so many days they have to go without, and so many of those have to be spared them by a few more hands, or it is not worth a word. */
+const [WANTING, SPARED] = [3, 2];
+/** Days on which somebody goes without before the snow has gone. */
+const bareDays = (s: Hamlet): number => { const [{ out }, left] = [outlook(s, 'grain'), YEAR - (s.day % YEAR)]; return out === undefined ? 0 : Math.max(0, left - out + 1); };
+/** Whether the grain will not last until the snow goes, and would last longer if a few more of them went to the Field now. */
+export function scant(s: Hamlet): boolean {
+  const day = s.day % YEAR;
+  if (day < HARVEST || day >= SNOW) return false;
+  const bare = bareDays(s);
+  if (bare < WANTING) return false;
+  const few = s.people.filter((p) => p.at !== 'field' && able(s, p) && !rooted(p) && mayStand(s, p, 'field')).slice(0, Math.max(2, Math.ceil(s.people.length / 4)));
+  return bare - bareDays({ ...s, people: s.people.map((p) => (few.includes(p) ? { ...p, at: 'field' as const } : p)) }) >= SPARED;
+}
+/** Whoever is on another page hears of it once, while something can still be done about it. Whoever looks sees the barn. */
+function foreseen(s: Hamlet, ctx: Ctx) {
+  if (ctx.looked || ctx.now - ctx.here > ALONE) return;
+  const { word } = s;
+  const left = word.till - s.day;
+  // Whoever has only just turned away hears of it as well, once for each word.
+  const d = word.given && left > 1 && left <= HASTE && (s.told['word-soon']?.[1] ?? -YEAR) < word.till - HASTE && s.dead.find((x) => x.id === word.who);
+  if (d) tell(s, ctx, 'word-soon', 12, { of: d.name, days: NUMBER[left]! });
+  if (s.day - (s.told.scant?.[1] ?? -YEAR) < YEAR / 2 || !scant(s)) return;
+  const at = (x: Place) => working(s, x);
+  const most = s.open.filter((x) => x !== 'field' && x !== 'wood' && x !== 'edge').reduce<Place | undefined>((a, b) => (a && at(a) >= at(b) ? a : b), undefined);
+  tell(s, ctx, 'scant', 14, { ...(season(s.day) === 2 && { autumn: 1 }), ...(at('field') === 0 ? { idle: 1 } : most && at(most) > at('field') && { n: NUMBER[at(most)] ?? 'a good many', at: PLACE_SAY[most], few: NUMBER[at('field')]! }) });
 }
 /** Who goes without when there is no grain. Nobody asked them to. */
 export const eldest = (s: Hamlet): Person | undefined => s.people.reduce<Person | undefined>((a, b) => (a && a.born <= b.born ? a : b), undefined);
@@ -2541,6 +2571,7 @@ export const hamlet: Pastime<Hamlet> = {
     scripture(s, ctx);
     for (let turn = 0; turn <= s.people.length >> 3; turn++) company(s, ctx, turn);
     quiet(s, ctx);
+    foreseen(s, ctx);
     omens(s, ctx);
     goat(s, ctx);
     cough(s, ctx);
