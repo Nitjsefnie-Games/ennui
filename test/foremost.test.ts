@@ -48,20 +48,58 @@ function vainly(said?: number): { session: Session; id: number } {
   return { session, id: x.id };
 }
 
-test('a morning begins with what somebody changed and that did nothing all night, and what had been said of it is taken back', () => {
-  const { session, id } = vainly(60);
+/** What the evening had said of a habit by itself, as it was written then. */
+const number = (x: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>, by: number): readonly [string, unknown] => [keyOf(x), { odds: { better: Math.sign(by), by, changes: [] }, gains: [], minded: [], idle: by === 0 }];
+const judged = (session: Session, ...worth: (readonly [string, unknown])[]) => { session.judged = { at: session.left!.now, tried: '', words: [], worth }; };
+
+test('a morning begins with what somebody changed, had been told was good for something, and did nothing all night, and that is taken back', () => {
+  const { session, id } = vainly();
+  judged(session, number(session.left!.habits.find((y) => y.id === id)!, 60));
   const [first] = foremost(game, session).worst;
   expect(first).toMatchObject({ p: 'hamlet', promised: 60, card: 1 });
   expect(first!.h!.id).toBe(id);
   expect(first!.vain).toBeGreaterThan(8);
   expect(sayVainly('“X”', first!)).toBe(`“X” was called ${first!.vain} times and did nothing. You had been told that it would make most nights better by about 6. That is taken back.`);
-  // One that was changed more than once has only the number that stood beside it in the evening.
-  const twice = vainly();
-  const x = twice.session.left!.habits.find((y) => y.id === twice.id)!;
-  twice.session.judged = { at: twice.session.left!.now, tried: '', words: [], worth: [[keyOf(x), { odds: { better: 1, by: 30, changes: [] }, gains: [], minded: [], idle: false }]] };
-  expect(foremost(game, twice.session).worst[0]).toMatchObject({ promised: 30 });
-  // Where nobody had said anything of it there is nothing to be taken back.
-  expect(foremost(game, vainly().session).worst[0]).not.toHaveProperty('promised');
+});
+
+test('where the good of a change was that a habit does no more harm, that it did nothing is no failure and nothing is taken back', () => {
+  const vain = (session: Session, id: number) => foremost(game, session).worst.filter((x) => x.h?.id === id && x.vain !== undefined);
+  const { session, id } = vainly(60);
+  const old_ = { id, ...session.tried![id]!.was! };
+  judged(session, number(old_, -70), number(session.left!.habits.find((y) => y.id === id)!, 0));
+  expect(vain(session, id)).toEqual([]);
+  // The same where only the change had a number, and that was held against the habit as it was.
+  const other = vainly(60);
+  expect(vain(other.session, other.id)).toEqual([]);
+});
+
+test('a change of which nobody had said anything comes after what went wrong, and first only where nothing did', () => {
+  const { session, id } = vainly();
+  const { worst } = foremost(game, session);
+  const at = worst.findIndex((x) => x.h!.id === id && x.vain !== undefined);
+  expect(worst[at]).not.toHaveProperty('promised');
+  expect(worst.length).toBeGreaterThan(1);
+  // Where something went wrong for its doing nothing it has the place of that.
+  if (worst[at]!.kinds.length === 0) expect(at).toBe(worst.length - 1);
+  const quiet = vainly();
+  const [was, night] = [before(quiet.session.life, quiet.session.night()!)!, quiet.session.night()!];
+  Object.assign(night, { counts: { ...was.counts } });
+  expect(foremost(game, quiet.session).worst[0]).toMatchObject({ h: { id: quiet.id }, kinds: [] });
+});
+
+test('one grave thing weighs more than what goes wrong all night', () => {
+  const session = page();
+  sleep(session);
+  look(session);
+  sleep(session);
+  const [night, last] = [session.night()!, before(session.life, session.night()!)!];
+  const [draught, loss] = ['ember.blown', 'hamlet.lost-many'];
+  const { habits } = session.life;
+  const tale = (p: string, kind: string, w: number) => ({ at: night.from + 60, p, kind, d: { who: 'Quill', what: 'letters' }, w, h: habits[0]!.id, card: 0 });
+  const [blown, lost] = [tale('ember', 'blown', 10), tale('hamlet', 'lost-many', 12)];
+  Object.assign(last, { counts: { [draught]: 12 } });
+  Object.assign(night, { counts: { [draught]: 30, [loss]: 1 }, best: [blown, lost] });
+  expect(foremost(game, session).worst.flatMap((x) => x.kinds).slice(0, 2)).toEqual([loss, draught]);
 });
 
 test('what went most wrong and what went best is what was not so the night before, each with a habit to go to, and nothing is said twice', () => {
