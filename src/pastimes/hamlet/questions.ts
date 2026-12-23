@@ -1,0 +1,40 @@
+import type { Ctx } from '../../core/types.ts';
+import { asked } from './bucket.ts';
+import { answers, faster, hamlet, SORRY, span, NUMBER, YEAR, type Hamlet } from './rules.ts';
+import { FASTING, remedies, type Remedy } from './short.ts';
+
+/** Something to say to what is asked, and what anybody there could guess would come of it. Without a deed it is the page that goes on asking. */
+export type Answer = Remedy;
+
+/** No word runs out while nobody is there to keep it. */
+export const WAITS = ', not counting those when you are away.';
+/** What comes of a word that is not kept. */
+export const BROKEN = `If you break it, nobody asks again for ${NUMBER[SORRY / YEAR]} years.`;
+
+const plain = (key: string, say: string, guess: string): Answer => ({ key, args: {}, say, guess });
+/** None of these asks for more than the state. */
+const can = (s: Hamlet, key: string) => hamlet.deeds[key]!.can(s, {}, {} as Ctx);
+const GIFTS = {
+  grain: ['leave ten sacks', 'Whoever is out there eats. Somebody might rather eat here.'],
+  wood: ['leave ten armfuls', 'It must be cold out there. They seem to have a garden.'],
+  goat: ['leave the goat', 'For one night. It is felt that they would give it back.'],
+} as const;
+
+/** What they wait to be told by whoever is there. `at` is the place that somebody has asked about, which may have a question of its own. */
+export function questions(s: Hamlet, at: string | undefined, light: number, bleak: number): Answer[] {
+  if (at === 'edge' && s.thing) return (['grain', 'wood', 'goat'] as const).filter((x) => can(s, `leave-${x}`))
+    .map((x) => plain(`leave-${x}`, GIFTS[x][0], s.gave === x ? 'It is what was left the last time, and nobody wants the same twice.' : GIFTS[x][1]));
+  const short = at === undefined ? [] : remedies(s, at, light, bleak);
+  if (short.length > 0) {
+    const told = faster(s);
+    return at === 'wood' ? short : [...short, { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: FASTING, ...(told && { on: true as const }) }];
+  }
+  const who = asked(s) ? s.people.find((p) => p.id === s.word.who) : undefined;
+  return [
+    ...answers(s).map(({ key, say, guess }) => plain(key, say, guess)),
+    ...(who ? [plain('promise', 'give them your word', `It takes about ${span(who)} ennui, within ${YEAR} days of their death${WAITS} ${BROKEN}`)] : []),
+    ...(can(s, 'see') ? [plain('see', 'see what it is', 'They will not say beforehand. They would like you to look.')] : []),
+    ...(can(s, 'let') ? [plain('let', 'let them walk past the post', 'There is nothing out there that anybody knows of. They know that as well.')] : []),
+    ...(can(s, 'nod') ? [plain('nod', 'nod to the one who came back', 'Whoever has been seen by you holds out for some days longer, it is said.')] : []),
+  ];
+}

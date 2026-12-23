@@ -83,6 +83,7 @@
 @keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
 [data-pastime='hamlet'] .one.small { --size: 0.58; }
 [data-pastime='hamlet'] .one.small svg { transform: scale(0.58); }
+[data-pastime='hamlet'] .one.crawls svg { transform: scale(0.62); }
 [data-pastime='hamlet'] .one.bent svg { transform: scale(0.88) skewX(-9deg); }
 [data-pastime='hamlet'] .one.sits { --size: 0.68; }
 [data-pastime='hamlet'] .one.sits svg { transform: scale(0.95, 0.68); }
@@ -109,6 +110,10 @@
 [data-pastime='hamlet'] .one.waits::before { animation: call 1.1s ease-in-out infinite alternate; }
 @keyframes call { to { transform: translateY(-5px); } }
 
+/* So many that a finger could not tell them apart in one row stand in two. */
+[data-pastime='hamlet'] .many .tall .folk { flex-wrap: wrap; }
+[data-pastime='hamlet'] .many .tall .one { flex: 0 0 min(46px, 100% / var(--each)); height: 50%; }
+
 /* Where the light stops, and what is out there. */
 [data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent 40%, rgb(18 11 7 / 0.82) 68%); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - var(--under)), 0 0; }
 [data-pastime='hamlet'] .band[data-at='edge'] > small { color: #cdb28b; padding-right: 8px; text-shadow: 0 0 3px #120b07, 0 0 5px #120b07; }
@@ -131,6 +136,20 @@
 [data-pastime='hamlet'] .lacks .brought b { display: none; }
 [data-pastime='hamlet'] .lacks .brought { display: inline; }
 [data-pastime='hamlet'] .who.lacks { font-size: 0.86rem; line-height: 1.3; }
+
+/* What they are waiting to be told, and under each answer what anybody there could guess about it. */
+[data-pastime='hamlet'] .answers { box-sizing: border-box; flex: none; align-self: center; width: 100%; max-width: 46rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 2px 6px 4px; animation: arrive 0.8s ease-out; }
+[data-pastime='hamlet'] .answers[hidden] { display: none; }
+[data-pastime='hamlet'] .answers button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 3px 7px 4px; background: rgb(255 238 205 / 0.55); border-color: var(--light); line-height: 1.12; }
+[data-pastime='hamlet'].dark .answers button { background: rgb(40 36 34 / 0.75); }
+[data-pastime='hamlet'] .answers button:only-child { flex-basis: 100%; }
+[data-pastime='hamlet'] .answers:has(> :nth-child(4)) button { flex-basis: 40%; }
+[data-pastime='hamlet'] .answers b { display: block; font-weight: normal; font-size: 0.95rem; }
+[data-pastime='hamlet'] .answers small { display: block; margin-top: 1px; color: var(--dim); font-size: 0.78rem; font-style: italic; line-height: 1.14; }
+[data-pastime='hamlet'] .answers [aria-pressed='true'] { color: var(--light); box-shadow: inset 0 0 0 1px var(--light); }
+[data-pastime='hamlet'] .answers [aria-pressed='true'] b { font-weight: bold; }
+/* They stand up there with what they are about, and not among everything else that there is to do. */
+[data-pastime='hamlet'] > .bar .deed:has(> :is([data-key^='bees-'], [data-key^='flood-'], [data-key^='stone-'], [data-key^='theatre-'], [data-key^='twins-'], [data-key^='choir-'], [data-key^='beloved-'], [data-key^='statue-'], [data-key^='leave-'], [data-key='promise'], [data-key='see'], [data-key='let'], [data-key='nod'])) { display: none; }
 
 /* What was forgotten, on a stone for each. The one that is read stands in the light. */
 [data-pastime='hamlet'] .graves { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; margin: 0 auto 2px; }
@@ -211,13 +230,16 @@
   [data-pastime='hamlet'] .band { max-height: none; }
   [data-pastime='hamlet'] .band[data-at='edge'] { grid-column: 1 / -1; }
   [data-pastime='hamlet'] > .voice { height: 6rem; }
+  /* What is asked, and all that can be said to it, takes its room from between the places and not from the last of them. */
+  [data-pastime='hamlet'] .asks .places { grid-auto-rows: minmax(46px, 128px); row-gap: 3px; padding-block: 10px 6px; }
+  [data-pastime='hamlet'] .asks .who { font-size: 0.88rem; line-height: 1.25; }
 }
 /* On a phone all places can be seen at once: two in a row, but for those where most people stand. */
 @media (max-width: 47.99rem) {
-  [data-pastime='hamlet'] .places.many { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(42px, 1fr); gap: 0 10px; align-content: safe center; padding: 6px 8px 0; mask-image: linear-gradient(#000 calc(100% - 3px), transparent); }
-  [data-pastime='hamlet'] .many .band { min-height: 42px; max-height: 118px; min-width: 0; }
-  [data-pastime='hamlet'] .many :is([data-at='doors'], [data-at='field'], [data-at='edge']) { grid-column: 1 / -1; }
-  [data-pastime='hamlet'] .many .band:not([data-at='doors'], [data-at='field'], [data-at='edge']) .site { flex-basis: 62px; }
+  [data-pastime='hamlet'] .places.many { display: grid; grid-template-columns: repeat(100, minmax(0, 1fr)); grid-auto-rows: minmax(42px, 1fr); gap: 0; align-content: safe center; padding: 6px 8px 0; mask-image: linear-gradient(#000 calc(100% - 3px), transparent); }
+  [data-pastime='hamlet'] .many .band { grid-column: var(--across); grid-row: var(--row); min-height: 42px; max-height: 118px; min-width: 0; }
+  [data-pastime='hamlet'] .many .band.tall { max-height: none; }
+  [data-pastime='hamlet'] .many .band:not([data-at='edge']) .site { flex-basis: 62px; }
   /* The two short names leave room for the two longest captions. */
   [data-pastime='hamlet'] .many .band:is([data-at='wood'], [data-at='hill']) .site { flex-basis: 50px; }
   [data-pastime='hamlet'] .many .band > small { font-size: 0.64rem; }
@@ -234,9 +256,12 @@
   [data-pastime='hamlet']:has(.late) > :is(.bar, .offers) { display: none; }
   [data-pastime='hamlet'] .evening { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   [data-pastime='hamlet'] .round:has(.one:nth-child(19)) { flex: 0 0 158px; overflow: hidden auto; }
+  [data-pastime='hamlet'] .nights:has(> :nth-child(3):not([hidden])) { gap: 5px; padding-inline: 4px; }
+  [data-pastime='hamlet'] .nights:has(> :nth-child(3):not([hidden])) .situp { padding-inline: 0.6em; font-size: 0.8rem; white-space: nowrap; }
+  [data-pastime='hamlet'] .answers b { font-size: 0.86rem; }
   /* So few fill half a row. */
-  [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(.one:nth-child(3)) > small { position: absolute; top: 0; right: 0; padding-block: 0; line-height: 10px; }
-  [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 12px; }
+  [data-pastime='hamlet'] .many .half:has(.one:nth-child(3)) > small { position: absolute; top: 0; right: 0; padding-block: 0; line-height: 10px; }
+  [data-pastime='hamlet'] .many .half:has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 12px; }
 }
 /* With two rows of buttons under it as well, everything gives a little, so that the dark stays in sight. */
 @media (max-width: 47.99rem) and (max-height: 46rem) {
@@ -249,8 +274,20 @@
   /* Whoever stands there is to be told apart and pressed, however much there is to do beside that: what there is to do is written smaller first. */
   [data-pastime='hamlet'] > .bar[data-n='4'] { grid-template-rows: auto; }
   [data-pastime='hamlet'] > .bar[data-rows='2'] .deed button { min-height: 40px; padding-block: 0; font-size: 0.75rem; line-height: 1.08; }
-  [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .band:not([data-at='field'], [data-at='edge']):has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 11px; }
+  [data-pastime='hamlet'] .band:has(> small:not(:empty)) .folk:has(.one:nth-child(5)), [data-pastime='hamlet'] .many .half:has(> small:not(:empty)) .folk:has(.one:nth-child(3)) { padding-top: 11px; }
   /* As easy to press as elsewhere, and a good deal lower. */
+  [data-pastime='hamlet'] .answers { padding-block: 1px 3px; }
+  [data-pastime='hamlet'] .answers button { min-height: 44px; padding: 2px 5px 3px; }
+  [data-pastime='hamlet'] .answers b { font-size: 0.84rem; }
+  [data-pastime='hamlet'] .answers small { font-size: 0.72rem; line-height: 1.1; }
+  /* Whoever is asked something is asked for nothing else meanwhile. */
+  [data-pastime='hamlet'] .answers:not([hidden]) + .nights { display: none; }
+  [data-pastime='hamlet'] .asks .places.many + .goes-on { min-height: 2.4rem; }
+  [data-pastime='hamlet'] .asks .places.many + .goes-on > .who { min-height: 2.4rem; }
+  [data-pastime='hamlet'] .asks .many + .goes-on > .who:not(.tight) { padding-inline: 8px; font-size: 0.86rem; line-height: 1.24; }
+  [data-pastime='hamlet'] .asks:has(.answers > :nth-child(4)) .many + .goes-on > .who:not(.tight) { font-size: 0.78rem; line-height: 1.2; }
+  [data-pastime='hamlet'] .asks .many + .goes-on > .who > p { display: inline; }
+  [data-pastime='hamlet'] .asks .many + .goes-on > .who > p::after { content: ' '; }
   [data-pastime='hamlet'] .situp { position: relative; min-height: 30px; margin: 0; font-size: 0.84rem; }
   [data-pastime='hamlet'] .situp::after { content: ''; position: absolute; inset: -2px 0 -7px; }
   [data-pastime='hamlet'] .evening { gap: 0; }

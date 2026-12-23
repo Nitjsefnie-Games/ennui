@@ -1,4 +1,4 @@
-import { eldest, goatAt, isAble, outlook, season, soilSay, type Hamlet, type Outlook } from './rules.ts';
+import { CRAFT_SAY, crafts, eldest, faster, goatAt, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, PLACE_SAY, rooted, season, soilSay, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
 const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
@@ -9,6 +9,7 @@ const inDays = (n: number): string => (n <= 2 ? 'in a day or two' : n <= 5 ? 'in
 /** How many of them something is enough for that is not enough for all. */
 const part = (share: number): string => (share < 12 ? 'hardly any of them' : share < 29 ? 'about a quarter of them' : share < 42 ? 'about a third of them' : share < 59 ? 'about half of them' : share < 71 ? 'about two thirds of them' : share < 88 ? 'most of them' : 'nearly all of them');
 
+const working = (s: Hamlet, at: Place): number => s.people.filter((p) => p.at === at && isAble(s, p)).length;
 /** Who is at work there, by name, and what there is to say where nobody is. */
 function workers(s: Hamlet, at: 'field' | 'wood'): { all: string[]; one: boolean; nobody: string } {
   const there = s.people.filter((p) => p.at === at && p.trait !== 'goat');
@@ -17,6 +18,13 @@ function workers(s: Hamlet, at: 'field' | 'wood'): { all: string[]; one: boolean
   return { all, one: all.length === 1, nobody: there.length > 0 ? `${some(there.map((p) => p.name))} ${there.length === 1 ? 'is' : 'are'} ${place}, and in no state to work.` : goatAt(s) === at ? `Only the goat is ${place}.` : `Nobody is ${place}.` };
 }
 
+/** What those in the Wood find to eat there, also in winter. */
+function foraged(s: Hamlet): string {
+  const { all } = workers(s, 'wood');
+  if (all.length === 0) return '';
+  const fed = Math.floor(all.length / 3);
+  return `What ${some(all)} ${all.length === 1 ? 'finds' : 'find'} in the Wood feeds ${fed === 0 ? 'hardly anybody' : NUMBER[fed]}. `;
+}
 /** Whether what is brought in is enough, and until when it goes on like that. */
 function grain(s: Hamlet, o: Outlook, none: boolean): string {
   const { all, one, nobody } = workers(s, 'field');
@@ -26,8 +34,9 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
   if (o.winter) {
     const goes = `the snow goes, ${inDays(o.till)}`;
     const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : `What there is lasts until ${goes}.`;
-    if (all.length === 0) return `${now} ${nobody}`;
-    return `${now} Then ${enough ? `${some(all)} will bring in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}` : `what ${some(all)} ${one ? 'brings' : 'bring'} in will feed ${part(o.share)}`}.`;
+    const found = none ? foraged(s) : '';
+    if (all.length === 0) return `${now} ${found}${nobody}`;
+    return `${now} ${found}Then ${enough ? `${some(all)} will bring in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}` : `what ${some(all)} ${one ? 'brings' : 'bring'} in will feed ${part(o.share)}`}.`;
   }
   if (all.length === 0) return `${nobody} Next to nothing comes in${none ? '' : `, and what there is ${gone}`}.`;
   const soon = o.over !== undefined && o.over < o.till ? `there is something over again ${inDays(o.over)}` : undefined;
@@ -38,7 +47,10 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
+  const told = faster(s);
   if (o.out === undefined || o.out > 2) return `Nobody goes without ${o.share >= 100 ? 'meanwhile' : 'yet'}, but nobody has a child either.`;
+  if (s.without.who === 'all') return 'They all go without, a little, and every evening each of them is two days older and not one. Nobody has a child.';
+  if (told) return `${told.name} goes without, because you said so: a day of that is as long as five. Nobody has a child.`;
   const p = eldest(s)!;
   return `${p.trait === 'goat' ? 'The goat is the oldest, so it is the goat that goes without. It eats the sacks.' : `${p.name} is the oldest and goes without, and is not getting any younger by it: a day of that is as long as five.`} Nobody has a child.`;
 }
@@ -56,8 +68,6 @@ function wood(s: Hamlet, o: Outlook, none: boolean): string {
 /** Whether somebody will be cold before the snow goes. */
 const runsOut = (o: Outlook) => o.out !== undefined && o.out < o.till;
 
-/** Days for which there has to be something before nobody asks how long it lasts. */
-const LOW = 3;
 /** What a place says of itself that has run out of what everybody needs, or soon will have: whether what is done there is enough, until when, and what the lack does to whom. */
 export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [string, string] | undefined {
   const n = Math.max(1, s.people.length);
@@ -71,3 +81,44 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
   }
   return undefined;
 }
+
+/** Something that can be done now about what a place has run out of: a deed, what it is called, and what anybody there could guess about it. */
+export interface Remedy {
+  key: string;
+  args: Record<string, string>;
+  say: string;
+  guess: string;
+  /** It is so already. */
+  on?: true;
+}
+/** Somebody who could go and see to it: whoever has nothing to do where they are, and then one of where there are most of them. */
+function hand(s: Hamlet, to: Place, from: readonly (Place | '')[]): Person | undefined {
+  const can = (p: Person) => isAble(s, p) && !rooted(p) && p.name !== s.soul && mayStand(s, p, to);
+  for (const at of from) {
+    const all = s.people.filter((p) => p.at === at && can(p)).sort((a, b) => Number(a.kept) - Number(b.kept) || a.since - b.since || a.id - b.id);
+    if (all[0]) return all[0];
+  }
+  return undefined;
+}
+/** What can be done about it by hand at this moment. Without grain that is never nothing: somebody goes without, and it can be said who. */
+export function remedies(s: Hamlet, at: string, light: number, bleak: number): Remedy[] {
+  if (!shortAt(s, at, light, bleak)) return [];
+  const winter = season(s.day) === 3;
+  const most = s.open.filter((x) => x !== 'edge' && x !== 'field' && x !== 'wood').sort((a, b) => working(s, b) - working(s, a)).filter((x) => working(s, x) > 1);
+  const to: Place = at === 'wood' || winter ? 'wood' : 'field';
+  const enough = at === 'field' && !winter && outlook(s, 'grain', light, bleak).share >= 115;
+  const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
+  const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;
+  const all: Remedy[] = p ? [{ key: 'put', args: { who: `p${p.id}`, to }, say: `send ${p.name} to ${PLACE_SAY[to]}`,
+    guess: `${at === 'wood' ? 'What is cut today is burnt today.' : winter ? 'Where nothing grows, three who look find enough for one.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
+  if (at !== 'field') return all;
+  const old = eldest(s)!;
+  const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
+  return [...all,
+    { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who === '' && { on: true as const }),
+      guess: old.trait === 'goat' ? 'It is the oldest, and has found the sacks.' : `The oldest. It would not take long${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
+    { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: 'Nobody dies of it at once. They all get old sooner.', ...(s.without.who === 'all' && { on: true as const }) },
+  ];
+}
+/** What is to be guessed about whoever is told to go without. */
+export const FASTING = `After ${NUMBER[HUNGERED]} days of it nobody is ever quite full again.`;
