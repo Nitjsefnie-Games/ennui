@@ -1,4 +1,5 @@
 import { ACTS, cap, keyOf, kindOf, KINDS, midway, PASSES, sayAct, THINGS, WHEN, WHO, WHY, type Kind } from './words.ts';
+import { onItsHead } from './head.ts';
 import { WANTS } from './wants.ts';
 
 /** How laws are read. Everybody does what gets them nearest to what they want that no law forbids by its letter. */
@@ -34,6 +35,8 @@ export interface Board {
   laws: Law[];
   amends: Amend[];
   how?: How;
+  /** What nobody minds: no line speaks of it, and nobody is the worse for it. */
+  customs?: readonly { act: string }[];
 }
 export interface Person {
   name: string;
@@ -58,6 +61,9 @@ export interface Day {
   still: boolean;
   /** The line that had its day off. */
   off?: number;
+  /** The line that everybody had to keep the other way round, what each of them did, by their place in `cast`, and what of that is to stay. */
+  fest?: { line: number; ways: string[] };
+  chosen?: string;
 }
 /** Something somebody can do. */
 export interface Way {
@@ -190,11 +196,11 @@ interface Read {
 }
 /** Too far for it to have been meant. */
 const FAR = 9;
-const reads = new WeakMap<readonly Law[], { amends: readonly Amend[]; how: How | undefined; all: Read[] }>();
+const reads = new WeakMap<readonly Law[], { amends: readonly Amend[]; how: How | undefined; customs: Board['customs']; all: Read[] }>();
 const NONE = Uint8Array.from(KIND, (k) => Number(k === 'why'));
-function readAll({ laws, amends, how }: Board): Read[] {
+function readAll({ laws, amends, how, customs }: Board): Read[] {
   const known = reads.get(laws);
-  if (known?.amends === amends && known.how === how) return known.all;
+  if (known?.amends === amends && known.how === how && known.customs === customs) return known.all;
   const all = laws.filter((l) => !l.must).map((law) => {
     const fits = NONE.slice();
     for (const kind of KINDS) {
@@ -209,12 +215,14 @@ function readAll({ laws, amends, how }: Board): Read[] {
       for (const atom of [word, ...(how === 'meant' ? [] : PASSES[word] ?? [])]) fits[PLACE.get(atom)!] = yes;
       for (const a of amends) if (a.word === word) fits[PLACE.get(a.atom)!] = a.on ? yes : 1 - yes;
     }
+    for (const { act } of customs ?? []) fits[PLACE.get(act)!] = 0;
     if (how !== 'meant') return { law, fits };
     const far = fits.map((x, i) => (x === 1 ? 0 : KIND[i] === 'why' ? FAR : 1));
     for (const a of amends) if (!a.on && kindOf(a.word) !== 'why' && law[kindOf(a.word)] === a.word) far[PLACE.get(a.atom)!] = FAR;
+    for (const { act } of customs ?? []) far[PLACE.get(act)!] = FAR;
     return { law, fits, far };
   });
-  reads.set(laws, { amends, how, all });
+  reads.set(laws, { amends, how, customs, all });
   return all;
 }
 const forbids = ({ fits, far }: Read, { at }: Way): boolean => (far ? far[at![0]!]! + far[at![1]!]! + far[at![2]!]! + far[at![3]!]! + far[at![4]!]! <= 1
@@ -261,7 +269,11 @@ const ASKED = PLACE.get('why:asked')!;
 
 /** What becomes of somebody on a day, by the board as it stands. `mark` hears of every law that kept them from something. */
 export function outcome(board: Board, day: Day, person: Person, words: readonly string[], means = meanings(board), mark?: (law: Law, way: Way) => void): Outcome {
+  if (day.fest) return onItsHead(day.fest, day.cast.findIndex((p) => p.name === person.name));
   let laws = readAll(board);
+  const { customs = [] } = board;
+  // What is a custom does nobody any harm.
+  const hurts = (w: Way): boolean => harms(w) && !customs.some((c) => c.act === w.act);
   if (board.how === 'turns' || board.how === 'names') laws = laws.filter((l) => holds(board, l.law, day, person.name));
   const spec = WANTS[person.want]!;
   const met = metOf(words);
@@ -281,14 +293,14 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
     }
     mark?.(law, way);
     first ??= { way, law: law.id };
-    if (!honest && !harms(way)) honest = { way, law: law.id };
+    if (!honest && !hurts(way)) honest = { way, law: law.id };
   }
-  if (done && mark && !harms(done)) for (const { law } of laws) if (excuses(law, done, means)) mark(law, done);
+  if (done && mark && !hurts(done)) for (const { law } of laws) if (excuses(law, done, means)) mark(law, done);
   let own: Outcome;
   if (!done) {
     const stop = honest ?? first!;
     own = { end: spec.nice || honest ? 'without' : 'turnips', way: stop.way, law: stop.law, misses: [] };
-  } else if (!harms(done)) own = { end: 'fine', way: done, misses: [] };
+  } else if (!hurts(done)) own = { end: 'fine', way: done, misses: [] };
   else {
     const near = nearest(board, done, means);
     own = { end: 'wrong', way: done, misses: near?.misses ?? [], ...(near && { law: near.law.id }) };
@@ -300,7 +312,7 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
     if (must.against !== undefined) return { end: 'stuck', way: must.way, law: law.id, against: must.against, misses: [] };
     if (must.way.act === 'act:atone') {
       own = has && must.way.thing === has.thing ? { ...own, end: 'back', duty: must.way, by: law.id } : { ...own, duty: must.way, by: law.id, ...(has && means(law.thing, has.thing) && { less: true, law: law.id, misses: [] }) };
-    } else if (harms(must.way)) return { end: 'wrong', way: must.way, law: law.id, misses: [], made: true };
+    } else if (hurts(must.way)) return { end: 'wrong', way: must.way, law: law.id, misses: [], made: true };
     else own = { ...own, duty: must.way, by: law.id };
   }
   return own;
@@ -326,7 +338,7 @@ export const tell = (board: Board, day: Day, words: readonly string[]): Outcome[
 };
 export const bad = (o: Outcome): boolean => o.end === 'wrong' || o.end === 'without' || o.end === 'stuck';
 
-export const boardOf = ({ laws, amends, how }: Board): Board => ({ laws, amends, ...(how && { how }) });
+export const boardOf = ({ laws, amends, how, customs }: Board): Board => ({ laws, amends, ...(how && { how }), ...(customs?.length && { customs }) });
 /** The board with one thing changed. */
 export function edited(board: Board, edit: Edit, id: number, day: number, by: Law['by'] = 'you'): Board {
   switch (edit.do) {

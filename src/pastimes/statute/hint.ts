@@ -1,5 +1,6 @@
 import type { Hint } from '../hint.ts';
 import { bad, effect, free, holders, lawOf, looseOf, offers, passFor, rested, retold, slipOf, under, used, valid, waits, type Edit, type Statute } from './rules.ts';
+import { done, heads, price } from './head.ts';
 import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
 import { edited, forbidder, wayOf, type Board } from './law.ts';
 import { WANTS } from './wants.ts';
@@ -31,6 +32,9 @@ export const hint: Hint<Statute> = {
       return { key: better.length > worse.length ? 'grant' : 'refuse' };
     }
     if (s.told > 0) return undefined;
+    if (s.last.fest && !s.last.chosen && done(s).length > 0 && !call) return { key: 'custom', args: { what: done(s)[0]! } };
+    const line = call ? undefined : heads(s).find((l) => price(s, l) * 2 <= ctx.ennui);
+    if (line && s.head.calm > 2) return { key: 'upend', args: { line: `L${line.id}` } };
     const all = retold(s);
     const i = call?.subject.startsWith('p') ? Number(call.subject.slice(1)) : all.findIndex(bad);
     const o = all[i];

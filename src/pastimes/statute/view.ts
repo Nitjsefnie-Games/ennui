@@ -11,12 +11,15 @@ import {
   bad, barred, effect, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, sayLaw, sayWay, slipOf, under, valid, waits, with_,
   type Edit, type Law, type Outcome, type Person, type Statute,
 } from './rules.ts';
+import { done, heads, helped, price, ROOM, tempts } from './head.ts';
 import { NAMES, ready, timeOf, turned } from './keeping.ts';
 import { FOUND, tales } from './tales.ts';
 import { aboutDay, invited, overnight, owing, walk } from './walk.ts';
 import { WANTS } from './wants.ts';
 import { cap, keyOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
 
+const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const state = (life: Life) => life.pastimes.statute!.s as Statute;
 /** Milliseconds for which what a hand has opened is not taken away by a new day: somebody, or a word. */
 const READING = 15_000;
@@ -24,11 +27,11 @@ const WRITING = 45_000;
 /** Milliseconds between one of them and the next while a day is told. */
 const EACH = 600;
 
-type Chosen = { at: 'who'; i: number } | { at: 'word'; law: number; kind: Kind; other?: boolean } | { at: 'more'; law: number } | { at: 'petition' } | { at: 'day' };
+type Chosen = { at: 'who'; i: number } | { at: 'word'; law: number; kind: Kind; other?: boolean } | { at: 'more'; law: number } | { at: 'petition' } | { at: 'day' } | { at: 'answered' } | { at: 'head' } | { at: 'customs' };
 
 const SHORT: Record<Outcome['end'], string> = { wrong: 'got round it', without: 'is stopped', stuck: 'is stuck', turnips: 'has turnips', fine: '', back: 'made up for it' };
 /** All of a state that is drawn. */
-const said = (s: Statute) => JSON.stringify([s.day, s.last, s.laws, s.amends, s.words.length, s.petition, s.room, s.can, s.counts, s.end, s.chalk, s.reader, s.told > 0, s.unread, s.asis, s.keep, s.how, s.off]);
+const said = (s: Statute) => JSON.stringify([s.day, s.last, s.laws, s.amends, s.words.length, s.petition, s.room, s.can, s.counts, s.end, s.chalk, s.reader, s.told > 0, s.unread, s.asis, s.keep, s.how, s.off, s.head, s.customs, s.answered]);
 
 export const statuteView: View = {
   describe(life) {
@@ -38,6 +41,7 @@ export const statuteView: View = {
       `On the board: ${s.laws.map((l) => `${sayLaw(l)}${s.how === 'names' ? ` (about ${(l.names ?? []).join(', ') || 'nobody'})` : ''}${l.id === s.last.off ? ' (has the day off)' : ''}.`).join(' ') || 'nothing.'}`,
       ready(s) && `${s.keep.by} has asked whether you keep them as well.`,
       ...(s.last.still ? ['There is no law today, and everybody stands before the board.'] : []), ...(s.last.still ? [] : retold(s)).map((o, i) => `${sayWay(s.last.cast[i]!, o.way)}: ${{ wrong: 'and gets away with it', without: 'but the law stops them, and there was no harm in it', stuck: 'has to, and may not', turnips: 'but may not, and has turnips', fine: 'and nobody minds', back: 'and makes up for it' }[o.end]}.`),
+      s.last.fest && 'A line stands on its head today, and everybody has to do what it forbids.', s.customs.length > 0 && `Nobody minds ${list(s.customs.map((c) => sayAtom(c.act)))}.`,
       s.end >= 7 && 'Under everything there is a line in letters nobody can read.', s.petition && `${s.petition.by} has a petition: ${sayEdit(s, s.petition.edit)}.`,
     ].filter(Boolean).join(' ');
   },
@@ -138,7 +142,8 @@ export const statuteView: View = {
         const about = o && !(s.last.dark && o.way.when === 'when:night') && (o.law === l.id || o.against === l.id) && (o.end !== 'fine' && o.end !== 'back');
         const off = l.id === s.last.off;
         const real = lawOf(s, l.id);
-        const words = lawWords(l, draft.laws.length > 1).map((w, n, line) => {
+        const upside = l.id === s.last.fest?.line;
+        const words = lawWords(upside ? { ...l, must: true } : l, draft.laws.length > 1).map((w, n, line) => {
           const slip = about && o.end === 'wrong' && !o.made && o.misses.includes(w.kind);
           const means = countsAs(draft, l[w.kind]).length;
           const open = chosen.at === 'word' && chosen.law === l.id && chosen.kind === w.kind;
@@ -152,10 +157,10 @@ export const statuteView: View = {
         });
         const last = words.at(-1)!;
         const more = real && (s.how === 'names' || s.how === 'turns' || (s.can.when && !l.when) || (s.can.why && !l.why) || s.room > 1);
-        return h('li', { class: [l.by === 'them' ? 'theirs' : l.must ? 'must' : '', !real && 'other', off && 'rests'].filter(Boolean).join(' ') || undefined }, ...words.slice(0, -1), h('span', { class: 'whole' }, last, '.',
+        return h('li', { class: [l.by === 'them' ? 'theirs' : l.must ? 'must' : '', !real && 'other', off && 'rests', upside && 'upside'].filter(Boolean).join(' ') || undefined }, ...words.slice(0, -1), h('span', { class: 'whole' }, last, '.',
           s.how === 'names' && h('span', { class: 'beside' }, ` ${midway(`about ${(l.names ?? []).join(', ') || 'nobody'}`)}`), off && h('span', { class: 'beside' }, ' day off'),
           more && h('button', { class: `more${chosen.at === 'more' && chosen.law === l.id ? ' open' : ''}`, 'data-key': `m-${l.id}`, 'aria-label': `More about this line: ${sayLaw(l)}`, onclick: () => pick({ at: 'more', law: l.id }) }, '…')));
-      }), ...(s.room > 1 && free(s) > 0 && !s.kept && draft === s ? [h('li', { class: 'blank' }, free(s) === 1 ? 'room for one more' : 'room for more')] : []));
+      }), ...(s.room > 1 && free(s) > 0 && !s.kept && draft === s ? [h('li', { class: 'blank' }, free(s) === 1 ? 'room for one more' : 'room for more')] : []), ...(s.customs.length > 0 && !s.last.still ? [h('li', { class: 'blank' }, h('button', { class: 'passing', 'data-key': 'customs', 'aria-pressed': String(chosen.at === 'customs'), onclick: () => pick({ at: 'customs' }) }, `Nobody minds ${list(s.customs.map((c) => sayAtom(c.act)))}.`))] : []));
       board.classList.toggle('washed', s.end === 6 || s.last.still);
       old.textContent = s.end >= 7 ? 'ᚼ ᛅ ᛬ ᛋ ᛁ ᛏ ᛬ ᚦ ᛅ ᛚ ᛬ ᚢ ᛁ ᚾ ᛏ ᛅ' : '';
       board.dataset.n = String(draft.laws.length);
@@ -175,7 +180,9 @@ export const statuteView: View = {
       const all = retold(s, draft);
       const plain = draft && retold(s);
       const you = invited(s, host.life().ennui);
-      folk.dataset.n = String(all.length + (s.petition ? 1 : 0) + Number(you !== ''));
+      const note = s.answered && !s.petition ? (s.answered.how === 'refused' ? 'refused' : 'granted') : '';
+      const turn = chosen.at === 'head' || tempts(s);
+      folk.dataset.n = String(all.length + (s.petition ? 1 : 0) + Number(you !== '') + Number(note !== '') + Number(turn));
       folk.replaceChildren(...all.map((o, i) => {
         const p = s.last.cast[i]!;
         const seen = i < told;
@@ -191,11 +198,16 @@ export const statuteView: View = {
         return el;
       }), s.petition ? h('button', { class: `one note${chosen.at === 'petition' ? ' chosen' : ''}`, 'data-key': 'petition', 'aria-pressed': String(chosen.at === 'petition'), onclick: () => pick({ at: 'petition' }) },
         h('span', { class: 'pic' }, thing('letter')), h('b', {}, 'A petition'), h('small', {}, `from ${s.petition.by}`)) : '',
+      note === '' ? '' : h('button', { class: `one note${chosen.at === 'answered' ? ' chosen' : ''}`, 'data-key': 'answered', 'aria-pressed': String(chosen.at === 'answered'), 'aria-label': `A petition that a habit has ${note}`, onclick: () => pick({ at: 'answered' }) },
+        h('span', { class: 'pic' }, thing('letter')), h('b', {}, note === 'refused' ? 'Refused' : 'Granted'), h('small', {}, 'by a habit')),
+      !turn ? '' : h('button', { class: `one note upside${chosen.at === 'head' ? ' chosen' : ''}`, 'data-key': 'head', 'aria-pressed': String(chosen.at === 'head'), 'aria-label': 'A line on its head, for a day', onclick: () => pick({ at: 'head' }) },
+        h('span', { class: 'pic' }, person(5, undefined, 'out')), h('b', {}, 'A line'), h('small', {}, 'on its head')),
       you === '' ? '' : h('button', { class: `one note you${chosen.at === 'day' ? ' chosen' : ''}`, 'data-key': 'day', 'aria-pressed': String(chosen.at === 'day'), 'aria-label': `You, by your own laws, ${you}`, onclick: () => pick({ at: 'day' }) },
         h('span', { class: 'pic' }, person(6, undefined, 'out')), h('b', {}, 'You'), h('small', {}, you)));
       const n = all.filter((o, i) => i < told && bad(o)).length;
+      const fed = all.filter((o, i) => i < told && o.end === 'turnips').length;
       when.textContent = s.day === 0 ? 'It is the first evening. Nobody has read it yet.' : s.last.still ? 'No law, and nothing has happened.' : s.end === 6 ? 'Nobody is thinking about yesterday any more.'
-        : told < all.length ? 'What they did about it:' : draft ? 'Yesterday, if it were granted:' : `${s.asis ? 'Yesterday' : 'Yesterday, by this board'}: ${n === 0 ? 'all well' : n === 1 ? 'one matter for the law' : `${n} matters for the law`}.`;
+        : s.last.fest ? 'A line stands on its head, and everybody has to:' : told < all.length ? 'What they did about it:' : draft ? 'Yesterday, if it were granted:' : `${s.asis ? 'Yesterday' : 'Yesterday, by this board'}: ${n === 0 ? `all well${fed > 0 ? `, and ${NUM[fed]} had turnips` : ''}` : n === 1 ? 'one matter for the law' : `${n} matters for the law`}.`;
       when.classList.toggle('good', n === 0 && told >= all.length && s.day > 0);
     }
 
@@ -216,6 +228,15 @@ export const statuteView: View = {
       const did = (text: string, cls = '') => h('p', { class: `did ${cls}` }, text);
       const ahead = s.reader === 'here' ? next(s, i) : undefined;
       const soon = ahead && h('p', { class: 'soon' }, `“Next,” says the one by the board, “${sayWay(ahead.p, ahead.way)}.”`);
+      if (s.last.fest) {
+        const act = o.way.act;
+        const help = helped(s, act);
+        const gone = s.customs.length >= ROOM ? s.customs[0]!.act : '';
+        return [did(`${sayWay(p, o.way)}.`, 'good'),
+          h('div', { class: 'acts' }, !s.last.chosen && done(s).includes(act) ? h('button', { 'data-key': `custom-${act}`, class: 'main', onclick: () => does('custom', { what: act }) }, `Let nobody mind ${sayAtom(act)} any more`) : ''),
+          h('p', {}, `It is the law, for one day, and nobody is the worse for it.${s.last.chosen ? ` Of all that was done nobody minds ${sayAtom(s.last.chosen)} any more.` : ' One thing that somebody has done can stay for good.'}`),
+          s.last.chosen ? wants : h('p', { class: 'dim' }, midway(`${help.length > 0 ? `${list(help)} could get what they are after like that.` : 'None of those who are here is after anything that one gets like that.'}${gone ? ` There is room for two customs, so ${sayAtom(gone)} would be minded again.` : ''}`))];
+      }
       const buttons = (...all: (Node | string | false | undefined)[]) => h('div', { class: 'acts' }, ...all.filter((x) => !!x));
       const strike = (l: Law | undefined, say = 'Strike the line out') => l && s.room > 1 && l.by === 'you' && offer(s, { do: 'strike', law: l.id }, say);
       switch (o.end) {
@@ -269,7 +290,7 @@ export const statuteView: View = {
         }
         case 'turnips': return [did(`${sayWay(p, o.way)}, or would have. It is forbidden.`), h('p', {}, s.how === 'turns' ? `${p.name} is having turnips, and counting the days.` : law?.names?.includes(p.name) ? `${p.name} is having turnips, upright, like somebody who is being looked at.` : `${p.name} is having turnips, and thinking.`), nextOff(s), soon ?? wants];
         case 'back': return [did(`${sayWay(p, o.way)}, and makes up for it, as the board says.`, 'good'), wants];
-        case 'fine': return [did(`${sayWay(p, o.way)}.`, 'good'), h('p', {}, o.duty ? `Before that, ${p.name} has seen to what everybody has to do.` : WANTS[p.want]!.nice ? 'Nobody minds. It is worth keeping it that way.' : 'It turns out that one can simply do it like that.'), soon ?? wants];
+        case 'fine': return [did(`${sayWay(p, o.way)}.`, 'good'), h('p', {}, s.customs.some((c) => c.act === o.way.act) ? `Nobody minds ${sayAtom(o.way.act)} any more. It has been like that since a day on its head.` : o.duty ? `Before that, ${p.name} has seen to what everybody has to do.` : WANTS[p.want]!.nice ? 'Nobody minds. It is worth keeping it that way.' : 'It turns out that one can simply do it like that.'), soon ?? wants];
       }
     }
 
@@ -353,9 +374,32 @@ export const statuteView: View = {
       return [
         said ? h('p', { class: 'theirs' }, said) : h('p', { class: 'did' }, `${sayLaw(law)}.`), nextOff(s, law),
         s.how === 'names' && h('div', { class: 'means' }, ...s.last.cast.map((p, i) => { const on = !!law.names?.includes(p.name); return h('button', { 'data-key': `n-${i}`, 'aria-pressed': String(on), onclick: () => (on ? does('unname', { who: `p${i}` }) : does('name', { who: `p${i}`, line: `L${law.id}` })) }, h('i', { 'aria-hidden': 'true' }, on ? '✓' : '+'), p.name); })), add('when'), add('why'),
-        h('div', { class: 'acts' }, s.room > 1 && offer(s, { do: 'strike', law: law.id }, 'Strike it out')),
+        h('div', { class: 'acts' }, s.room > 1 && offer(s, { do: 'strike', law: law.id }, 'Strike it out'), heads(s).includes(law) && upend(s, law, 'Stand it on its head for a day')),
         !said && h('p', { class: 'dim' }, law.by === 'them' ? 'It is not your writing.' : s.day - law.used > 3 ? 'It has not kept anybody from anything for days.' : stops(s, law), ' ', hands(law)),
       ].filter((x) => x !== false);
+    }
+
+    /** The way to a day on which a line stands on its head. */
+    function upend(s: Statute, law: Law, say: string): HTMLElement {
+      const [n, ennui] = [price(s, law), host.life().ennui];
+      return h('button', { 'data-key': `upend-${law.id}`, 'aria-disabled': String(ennui < n), onclick: () => { if (ennui < n) return host.hinder(`It takes ${n} ennui to stand that line on its head, and there is less than that.`); held = 0; host.deed('upend', { line: `L${law.id}` }); [chosen, held] = [{ at: 'who', i: 0 }, 0]; update(host.life()); } }, `${say} (${n} ennui)`);
+    }
+    function aboutHead(s: Statute): (Node | string)[] {
+      return [h('p', {}, 'For one day everybody has to do what a line forbids, in every sense that its words have by now.'),
+        h('div', { class: 'acts' }, ...heads(s).map((l) => upend(s, l, `“${sayLaw({ ...l, when: '', why: '' })}”`))),
+        h('p', {}, 'What is done that day cannot well be forbidden on the next: the words of the line lose it. One thing that somebody did may stay for good, if you say so, and nobody minds it any more.'),
+        h('p', { class: 'dim' }, 'It takes more, the more a line has come to mean. It takes half as much again each time, until they have forgotten the last one, and less for every day with turnips. Nothing comes of saying nothing.')];
+    }
+    function aboutCustoms(s: Statute): (Node | string)[] {
+      return [h('p', { class: 'did' }, `Nobody minds ${list(s.customs.map((c) => sayAtom(c.act)))}.`), h('p', {}, 'No line speaks of it, whatever its words mean, and nobody is the worse for it. What nobody does for long enough is minded again by itself.'),
+        h('div', { class: 'acts' }, ...s.customs.map((c) => h('button', { 'data-key': `mind-${c.act}`, onclick: () => does('object', { what: c.act }) }, `Mind ${sayAtom(c.act)} again`)))];
+    }
+    /** What a habit has answered before anybody had read it. */
+    function aboutAnswered(s: Statute): (Node | string)[] {
+      const { petition: { by, edit }, how, habit } = s.answered!;
+      const x = host.life().habits.find((y) => y.id === habit);
+      return [h('p', { class: 'dim' }, `${by} asked for this, and ${!x || x.name === UNNAMED ? 'one of your habits' : `your habit “${x.name}”`} has ${how} it before you had read it.`), h('p', { class: 'did asks' }, `${sayEdit(s, edit)}.`),
+        how === 'refused' ? h('div', { class: 'acts' }, h('button', { 'data-key': 'reopen', class: 'main', onclick: () => { host.deed('reopen', { what: 'petition' }); pick({ at: 'petition' }); } }, 'Have it back')) : h('p', {}, 'It stands on the board by now, and any word there can be changed.')];
     }
 
     function aboutPetition(s: Statute): (Node | string)[] {
@@ -372,6 +416,7 @@ export const statuteView: View = {
 
     /** A habit may have answered before anybody has made up their mind. */
     function quicker(): string {
+      if (now().petition?.yours) return ' No habit touches it any more.';
       const x = host.life().habits.find((y) => y.on && y.when.p === 'statute' && y.when.key === 'petition' && y.dos.some((d) => d.p === 'statute' && (d.key === 'grant' || d.key === 'refuse')));
       return !x ? '' : x.name === UNNAMED ? ' One of your habits may be quicker than you.' : ` Your habit “${x.name}” may be quicker than you.`;
     }
@@ -380,13 +425,13 @@ export const statuteView: View = {
       const law = 'law' in chosen ? lawOf(s, chosen.law) : undefined;
       const body = s.last.still ? [h('p', {}, s.end === 7 ? 'They have all put down what they were carrying. Nobody says anything. There is something left on the board.' : 'Nobody wrote it, and everybody has kept it. It will be morning when you say so.')]
         : s.end === 6 ? [h('p', {}, 'The board is wet. It will be dry in the morning.')]
-          : told !== Infinity && chosen.at === 'who' ? aboutWho(s, chosen.i).slice(0, 1) : chosen.at === 'petition' && s.petition ? aboutPetition(s) : chosen.at === 'day' && invited(s, 0) ? aboutDay(host, s, host.life().ennui) : chosen.at === 'word' && law && law[chosen.kind] ? aboutWord(s, law, chosen.kind) : chosen.at === 'more' && law ? aboutLine(s, law) : aboutWho(s, chosen.at === 'who' ? chosen.i : worst(s));
+          : told !== Infinity && chosen.at === 'who' ? aboutWho(s, chosen.i).slice(0, 1) : chosen.at === 'petition' && s.petition ? aboutPetition(s) : chosen.at === 'answered' && s.answered ? aboutAnswered(s) : chosen.at === 'head' && heads(s).length > 0 ? aboutHead(s) : chosen.at === 'customs' && s.customs.length > 0 ? aboutCustoms(s) : chosen.at === 'day' && invited(s, 0) ? aboutDay(host, s, host.life().ennui) : chosen.at === 'word' && law && law[chosen.kind] ? aboutWord(s, law, chosen.kind) : chosen.at === 'more' && law ? aboutLine(s, law) : aboutWho(s, chosen.at === 'who' ? chosen.i : worst(s));
       // Once a word has been touched, what can be done about it needs the room.
       const adding = chosen.at === 'word' && !chosen.other && !barred(s, 'add');
       const note = (s.end === 2 && chosen.at !== 'word') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
       panel.replaceChildren(...(note ? [note] : []), ...body);
       slate.classList.toggle('invites', chosen.at === 'day' && !s.last.still);
-      slate.classList.toggle('words', ((chosen.at === 'word' && !!law) || chosen.at === 'day') && !s.last.still);
+      slate.classList.toggle('words', ((chosen.at === 'word' && !!law) || chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       overPanel.look();
     }
 
@@ -409,7 +454,7 @@ export const statuteView: View = {
       if (waited === 'petition' && waiting !== 'petition' && s.petition) [chosen, follows, held] = [{ at: 'petition' }, false, performance.now() + WRITING];
       if (waited === 'line' && waiting !== 'line' && lawOf(s, s.theirs) && !('law' in chosen)) [chosen, follows, held] = [{ at: 'more', law: s.theirs }, false, performance.now() + WRITING];
       waited = waiting;
-      if ((chosen.at === 'petition' && !s.petition) || (chosen.at === 'day' && !invited(s, 0))) chosen = { at: 'who', i: worst(s) };
+      if ((chosen.at === 'petition' && !s.petition) || (chosen.at === 'day' && !invited(s, 0)) || (chosen.at === 'answered' && !s.answered) || (chosen.at === 'head' && heads(s).length === 0) || (chosen.at === 'customs' && s.customs.length === 0)) chosen = { at: 'who', i: worst(s) };
       if ((chosen.at === 'word' && !lawOf(s, chosen.law)?.[chosen.kind]) || (chosen.at === 'more' && !lawOf(s, chosen.law))) chosen = { at: 'who', i: worst(s) };
       // Whoever has been seen to is left for the next one, once nothing is wrong with them any more.
       const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
@@ -427,7 +472,7 @@ export const statuteView: View = {
       draw(life) {
         const s = state(life);
         if (life !== last) {
-          if (said(s) !== before || (ready(s) && life.ennui !== purse)) update(life);
+          if (said(s) !== before || ((ready(s) || s.head.open) && life.ennui !== purse)) update(life);
           else last = life;
           purse = life.ennui;
         }

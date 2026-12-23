@@ -1,7 +1,7 @@
 import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
 import { atomsOf, boardOf, countsAs, forbidder, meanings, misses, sayLaw, sayWay, wayOf, waysOf, type Board, type How, type Law, type Way } from './law.ts';
-import { keyOf, KINDS, sayCount, WHEN } from './words.ts';
+import { cap, keyOf, KINDS, sayAtom, sayCount, WHEN } from './words.ts';
 import type { Statute } from './rules.ts';
 import { WANTS } from './wants.ts';
 
@@ -243,7 +243,9 @@ function next(s: Statute, ctx: Ctx): Hour {
 /** What a line has to say to somebody who has broken it: itself, and what its words have come to mean. */
 function readOut(law: Law, way: Way): string {
   const said = KINDS.filter((k) => k !== 'why' && law[k] !== '' && law[k] !== way[k]).map((k) => `${sayCount(way[k], law[k], true)}.`);
-  return `“${sayLaw(law)}.”${said.length > 0 ? ` ${said.join(' ')} That is what it says by now.` : ''}`;
+  // Whoever had something to say for themselves would like to know why that was not enough.
+  const why = way.why === 'why:none' ? '' : ` ${cap(sayAtom(way.why))} ${law.why === '' ? 'is no excuse, since the line has none' : `is not ${sayAtom(law.why)}, and that is the only excuse there is`}.`;
+  return `“${sayLaw(law)}.”${said.length > 0 ? ` ${said.join(' ')} That is what it says by now.` : ''}${why}`;
 }
 /** What came of an hour. */
 export function came(s: Statute): string {
