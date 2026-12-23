@@ -195,6 +195,8 @@ function show(id: string, about?: string) {
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
     habits: (what, name) => handKey({ p: id, what, name }), harm, hinder: (why) => { hindered = why; },
     beside: () => game.look(session.life, id).beside, write: (draft) => edit({ ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close()) });
+  // Whatever it shows is there from the first moment, and not a frame later: on a slow phone that would be an empty page.
+  instance.draw(session.life, performance.now());
   drawn = '';
 }
 
