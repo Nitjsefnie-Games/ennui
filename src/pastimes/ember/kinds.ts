@@ -48,6 +48,9 @@ const FLAT = [0, 2, 4] as const;
 
 const tall = (wick: number): number => (wick < 700 ? 250 + Math.floor((wick * 3) / 4) : 775 - Math.floor(((wick - 700) * 3) / 2));
 
+/** What there is only of a kind, as it is when nothing has happened to it yet. */
+export const freshly = (kind: Kind): Pick<Ember, 'kind' | 'two' | 'pool' | 'calm' | 'flat'> => ({ kind, two: kind === 'two' ? { lit: true, wick: 300, right: true } : null, pool: 0, calm: 0, flat: 0 });
+
 /** The longest of what burns. */
 export const longest = (s: Ember): number => (s.two?.lit ? Math.max(s.wick, s.two.wick) : s.wick);
 export const smokes = (s: Ember): boolean => longest(s) >= WAYS[s.kind].long;

@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import type { Kind } from './kinds.ts';
+import { freshly, type Kind } from './kinds.ts';
 import type { Ember } from './rules.ts';
 
 /**
@@ -132,11 +132,12 @@ export const endDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
     can: (s, { what }) => ending(s) && s.end.told >= PARTS && KINDS.some((x) => x.value === what),
     act(s, { what }, ctx) {
       const kind = what as Exclude<Kind, ''>;
-      Object.assign(s, { kind, lit: true, wax: 700, wick: 300, shield: 0, stale: 0, steady: 0, pool: 0, calm: 0, flat: 0, two: kind === 'two' ? { lit: true, wick: 300, right: true } : null });
+      Object.assign(s, freshly(kind), { lit: true, wax: 700, wick: 300, shield: 0, stale: 0, steady: 0 });
       Object.assign(s.end, { put: false, sat: 0, at: ctx.now });
       if (kind === 'bees') ctx.first('sense', 'calm');
       if (kind === 'thick') ctx.first('sense', 'pool');
       ctx.tell(`poured-${kind}`, 16);
+      if (kind !== 'same') ctx.tell('by-its-light', 9);
       return true;
     },
   },
@@ -151,6 +152,7 @@ export const endTales: Readonly<Record<string, TaleSpec>> = {
   'poured-bees': { say: [() => 'You have poured one of beeswax. It smells of a summer that nobody here has been to. Your habits stand round it with their hands behind their backs, and nobody knows for how long.'] },
   'poured-thick': { say: [() => 'You have poured a thick one. It has taken all the tallow that there was, and is looking round for more.'] },
   'poured-same': { say: [() => 'You have poured the same one again. Your habits have looked at it, and then at you, and have gone back to work. Nothing has been said.'] },
+  'by-its-light': { say: [() => 'Whatever you go through again from now on when you cannot sleep, you go through by the light of the new one.'] },
   'after-two': { say: [() => 'Everybody on the wall has two shadows now. They have noticed. Each of them says that the other one is not theirs, and has only been following them.'] },
   'after-bees': { say: [() => 'There is a bee in the room. There is no window in the room. It has flown round the flame once, and has gone to tell the others that it was not worth it.'] },
   'after-thick': { say: [() => 'It is so bright on the wall now that they can see their own houses from outside. There was a silence. Then somebody went to get some paint.'] },

@@ -1,6 +1,6 @@
 import type { Ctx, Pastime, Value } from '../../core/types.ts';
 import { company, type End, endDeeds, ending, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
-import { disturbed, flame, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
+import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 
 /** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded. */
 export interface Ember {
@@ -240,14 +240,14 @@ export const ember: Pastime<Ember> = {
     2: (old) => ({ ...(old as Ember), struck: 3 }),
     3: (old, life) => {
       const s = old as Ember;
-      return { ...s, kind: '', two: null, pool: 0, calm: 0, flat: 0, end: lateEnd(life.now), met: { ...s.met, people: s.seen >= 10 } };
+      return { ...s, ...freshly(''), end: lateEnd(life.now), met: { ...s.met, people: s.seen >= 10 } };
     },
   },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', ctx.again > 0 ? 9 : 2), {
     lit: ctx.again === 0, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, kind: '', two: null, pool: 0, calm: 0, flat: 0, end: noEnd(),
+    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(),
     // Whoever has done this before knows what everything is for.
     met: { draught: ctx.again > 0, smoke: ctx.again > 0, low: ctx.again > 0, dark: ctx.again > 0, shadow: ctx.again > 0, people: ctx.again > 0 },
   }),
@@ -413,6 +413,14 @@ export const ember: Pastime<Ember> = {
       },
     },
     ...endDeeds,
+  },
+
+  /** What a night would have been with the candle there is now. */
+  settled(then, now) {
+    if (then.kind === now.kind) return undefined;
+    const s = { ...then, ...freshly(now.kind) };
+    if (s.two) s.two.lit = s.lit;
+    return s;
   },
 
   gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending, kept },
