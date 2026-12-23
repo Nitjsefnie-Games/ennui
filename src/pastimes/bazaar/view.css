@@ -192,6 +192,12 @@
   [data-pastime='bazaar'] .deals { height: 1.3rem; }
   [data-pastime='bazaar'] .has svg { width: 38px; height: 38px; }
   [data-pastime='bazaar'] .say { min-height: 3.4rem; font-size: 0.86rem; padding-top: 4px; }
+  [data-pastime='bazaar'] .crowded .deals { display: none; }
+  [data-pastime='bazaar'] .crowded .queue { min-height: 104px; }
+  [data-pastime='bazaar'] .crowded .sitter { min-height: 44px; }
+  [data-pastime='bazaar'] .crowded .sitter .who { height: 42px; }
+  [data-pastime='bazaar'] .crowded .below button { min-height: 36px; }
+  [data-pastime='bazaar'] .crowded .say:not(.over) { min-height: 0; padding: 2px 8px 0; font-size: 0.8rem; line-height: 1.2; }
   [data-pastime='bazaar'] > .bar { padding-bottom: 6px; }
   [data-pastime='bazaar'] > .bar .deed button { min-height: 44px; padding-block: 2px; }
 }

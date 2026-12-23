@@ -332,6 +332,13 @@ export const bazaarView: View = {
         s.known.length > 1 && chip('What comes of what', false, () => choose({ what: 'known' })))];
     }
     let said = '';
+    /** What is said is there to the end. Where there is no room for that, everything else on the page gives a little. */
+    const fit = () => {
+      stage.classList.remove('crowded');
+      if (stage.scrollHeight > stage.clientHeight + 1) stage.classList.add('crowded');
+    };
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(stage);
 
     function update(life: Life) {
       last = life;
@@ -441,6 +448,7 @@ export const bazaarView: View = {
         mark(say, 'over', (chosen?.what === 'over' && choice(s).length > 0) || chosen?.what === 'nap' || chosen?.what === 'cry' || chosen?.what === 'turn' || chosen?.what === 'book');
         if (at >= 0 && !open) say.querySelectorAll('button')[at]?.focus();
       }
+      fit();
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
       if (place >= 0 && !focus!.isConnected && document.activeElement === document.body) {
         const near = [...(box!.isConnected ? box!.children : [])].slice(0, place + 1).reverse();
@@ -453,6 +461,8 @@ export const bazaarView: View = {
         if (life !== last && !dragged) update(life);
       },
       destroy() {
+        watcher.disconnect();
+        stage.classList.remove('crowded');
         stage.removeEventListener('keydown', drop);
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
