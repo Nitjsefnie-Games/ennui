@@ -65,6 +65,10 @@ test('a word is held against the one that somebody had, by what most nights say 
   expect(sayBefore(change(0, true), '+3')).toBe('All in all some nights are better than as you had it (+3), and some worse.');
   // One that has no number in the list has none here.
   expect(sayBefore(change(120), '')).toBe('All in all most nights are better than as you had it.');
+  // Two numbers that do not say the same as the nights on which one was held against the other: nobody is told to believe either.
+  expect(sayBefore(change(20), '+4', false, -1)).toBe('All in all it comes to much the same as you had it (+4).');
+  expect(sayBefore(change(20), '+15', false, 0)).toBe('All in all it comes to much the same as you had it (+15).');
+  expect(sayBefore(change(20), '+3', false, 2)).toBe('All in all most nights are better than as you had it (+3).');
 });
 
 test('what happens more often on every one of the nights is said, and neither what does so on most of them nor what the player has not met', () => {

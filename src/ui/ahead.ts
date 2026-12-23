@@ -3,6 +3,7 @@ import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
+import { points } from './again.ts';
 import { h } from './dom.ts';
 import { asTold, hasSlept, justNow, nightAhead, oddsBetween, purposeSoFar, sayHeldUp, sayUntried, tonight, type Eve } from './odds.ts';
 import { helps, isCounted, sayPurpose } from './purpose.ts';
@@ -37,13 +38,17 @@ export function marks(): { el: HTMLElement; draw(gains: readonly number[], numbe
 /** The number for whoever cannot see it beside the marks. */
 export const spoken = (number: string): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
 
-/** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, and `against` that what it is for has gone the other way. */
-export function sayBefore(change: Odds, had: string, against = false): string {
+/** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, `against` that what it is for has gone the other way, and `more` by how much its own number is larger than that one: the two are of other nights, and where they do not say the same nobody is told to believe one of them. */
+export function sayBefore(change: Odds, had: string, against = false, more?: number): string {
   const was = had && ` (${had})`;
+  if (!change.torn && change.better !== 0 && more !== undefined && Math.sign(more) !== change.better) return `All in all it comes to much the same as you had it${was}.`;
   // It is about the whole night, whatever has become of the one thing that the habit is for.
   if (change.torn) return `All in all some nights are better than as you had it${was}, and some worse.`;
   return change.better === 0 ? `All in all most nights come to the same as you had it${was}.` : `All in all most nights are ${change.better > 0 ? 'better' : 'worse'} than as you had it${was}${against ? WEIGHS : '.'}`;
 }
+
+/** Its number, as it is read. */
+const worthIn = ({ better, by }: Odds): number => (better === 0 ? 0 : better * points(by));
 
 export interface Ahead {
   el: HTMLElement;
@@ -93,7 +98,7 @@ export function ahead(game: Game, session: Session): Ahead {
       const before = had && (verdictOf(game, session, had) ?? (yield* judgeOne(game, session, life.habits, had)));
       /** What becomes of what it is for with these words, and not with those that they had. */
       const other = before && purposeSoFar(game, seconds, was, now, it);
-      const than = before ? sayBefore(change, numberOf(before), !!other?.differs && helps(game, other) === -change.better) : '';
+      const than = before ? sayBefore(change, numberOf(before), !!other?.differs && helps(game, other) === -change.better, worthIn(worth.odds) - worthIn(before.odds)) : '';
       const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
       const hooks = !first && worth.odds.better > 0 && (session.said.ahead ?? 0) < TWICE;
       if (hooks) session.saying('ahead');

@@ -53,9 +53,15 @@ export function* oddsBetween(game: Pick<Game, 'pastimes' | 'along'>, seconds: Ti
 /** By how much each of the other nights goes better or worse for it. */
 export const gainsOf = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): number[] => nightsSoFar(seconds, was, now, n).map(([a, b]) => gain(a, b));
 /** How often a habit was asked on all of them together, and how often it did something. Undefined where none of them has been lived. */
-export function askedOn(seconds: Tick, { life, habits }: Eve, id: number): { asked: number; did: number; nights: number } | undefined {
-  const all = Array.from({ length: OTHERS }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))?.calls).filter((x) => x !== undefined).map((x) => x[id] ?? [0, 0] as const);
-  return all.length === 0 ? undefined : { asked: all.reduce((n, x) => n + x[0], 0), did: all.reduce((n, x) => n + x[1], 0), nights: all.length };
+export function askedOn(seconds: Tick, { life, habits }: Eve, id: number, n = OTHERS): { asked: number; did: number; nights: number; idle: number } | undefined {
+  const all = Array.from({ length: n }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))?.calls).filter((x) => x !== undefined).map((x) => x[id] ?? [0, 0] as const);
+  return all.length === 0 ? undefined : { asked: all.reduce((n, x) => n + x[0], 0), did: all.reduce((n, x) => n + x[1], 0), nights: all.length, idle: all.filter((x) => x[1] === 0).length };
+}
+
+/** Whether a habit does nothing on most of these nights. However much better they go for it, it is no way to do anything. */
+export function isMostlyIdle(seconds: Tick, eve: Eve, id: number, n = OTHERS): boolean {
+  const on = askedOn(seconds, eve, id, n);
+  return !!on && on.idle * 2 > on.nights;
 }
 
 /** What became on these nights of what a habit is for, with the first evening as it is without that habit and the second with it. */
@@ -286,9 +292,9 @@ export interface Cure {
   draft: HabitDraft;
   /** It is one that rests, and would be woken. */
   wakes?: true;
-  /** Hears what most nights say of it, and what becomes of what it is for, or, where that makes no difference and there is no number, what else happens more often for it. */
-  tell(odds: Odds, what: string): void;
-  /** Hears of one that has helped, where the first one does harm, or that none has. */
+  /** Hears what most nights say of it, and what becomes of what it is for, or, where that makes no difference and there is no number, what else happens more often for it. One that is `idle` does nothing on most of them. */
+  tell(odds: Odds, what: string, idle: boolean): void;
+  /** Hears of one that has helped, where the first one does harm or nothing, or that none has. */
   other(found?: { draft: HabitDraft; odds: Odds }): void;
   harms?: boolean;
 }
@@ -300,9 +306,10 @@ export function* tryCures(game: Game, session: Session, cures: readonly Cure[]):
     const then = cure.wakes ? habits.map((x) => (x.id === cure.draft.id ? { ...x, on: true } : x)) : withDraft(session.life, cure.draft);
     const [was, now]: [Eve, Eve] = [{ life, habits }, { life, habits: then }];
     const odds = asTold(session.life, yield* oddsBetween(game, seconds, was, now));
-    cure.harms = odds.better < 0;
+    const idle = !cure.wakes && isMostlyIdle(seconds, now, session.life.nextHabit);
+    cure.harms = odds.better < 0 || idle;
     const mainly = purposeSoFar(game, seconds, was, now, cure.draft);
-    cure.tell(odds, mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '');
+    cure.tell(odds, mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '', idle);
   }
 }
 /** So many others are tried at most. Of many some would help on a few nights by chance alone. */
@@ -331,7 +338,7 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
     for (const { draft: { id: _, ...other } } of othersLike(game, session.life, cure.draft)) {
       const draft = { ...other, name: nameOf(game.pastimes, other) };
       const odds = asTold(session.life, yield* oddsFor(game, session, draft));
-      if (odds.better <= 0) continue;
+      if (odds.better <= 0 || isMostlyIdle(nightAhead(session), { life: tonight(game, session), habits: withDraft(session.life, draft) }, session.life.nextHabit)) continue;
       found = { draft, odds };
       break;
     }

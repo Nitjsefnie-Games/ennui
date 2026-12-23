@@ -48,7 +48,7 @@ test('of a habit it is said what became of what it was written for, with it and 
   // Where it makes no difference that is said, and what it was like before the change all the same.
   expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: none as you had it, and 8 a night like this, which is no other than without it.');
   // Whatever else there is more of is no answer to that.
-  expect(say(put('last', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Things nobody knows any more: none, with it or without it.');
+  expect(say(put('last', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Things nobody knows any more: none on nights like this one, with it or without it.');
   // All that shows it is counted.
   expect(say(put('last', 'field'), night({ 'hamlet.lost': 4, 'hamlet.lost-many': 3 }), night({ 'hamlet.lostnear': 1 }))).toBe('Things nobody knows any more: 1 a night with it, and 7 without it.');
 });
@@ -115,10 +115,10 @@ test('of the last night it is said what became of it, and beside that what most 
   const [of] = subjectsOf(game, cough);
   const say = (n: number, was: number, now: number) => sayPurposeLast(game, village, of!, night({ 'hamlet.spread': n }), 'it', purposeOf(game, cough, four(night({ 'hamlet.spread': was }), night({ 'hamlet.spread': now }))));
   expect(say(1, 8, 1)).toBe('Coughs passed on: 1 last night, and 8 a night without it.');
-  expect(say(12, 8, 1)).toBe('Coughs passed on: 12 last night.');
-  expect(say(1, 8, 8)).toBe('Coughs passed on: 1 last night.');
-  // One that has been laid to rest has none to stand beside it.
-  expect(sayPurposeLast(game, village, of!, night({}), 'it')).toBe('Coughs passed on: none last night.');
+  // Of what goes wrong none is the best that there can be.
+  expect(say(0, 8, 1)).toBe('Coughs passed on: none last night, and 8 a night without it.');
+  // Where there is nothing to hold it against, or it would be read as the opposite, nothing is said.
+  expect([say(12, 8, 1), say(1, 8, 8), sayPurposeLast(game, village, of!, night({}), 'it')]).toEqual(['', '', '']);
 });
 
 test('one night never speaks against most of them without saying which nights are meant', () => {

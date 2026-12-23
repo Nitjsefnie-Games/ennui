@@ -91,7 +91,7 @@ export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose,
   // Both numbers are said wherever there are two. What they are worth is for whoever reads them to say, but not that some nights go the other way.
   const worth = differs || was === now || steady ? '.' : ', but not on every night.';
   if (mine !== undefined) return `${name}: ${was === now ? `${listOf(x, [[mine, 'as you had it'], [now, 'like this']])}, which is no other than without it` : listOf(x, [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']])}${worth}`;
-  if (never) return `${name}: none, with it or without it.`;
+  if (never) return `${name}: none on nights like this one, with it or without it.`;
   if (was !== now) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}${worth}`;
   return `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}, with it or without it.`;
 }
@@ -112,11 +112,12 @@ export function sayPurposeOnce(game: Pick<Game, 'pastimes'>, life: Life, x: Subj
   return `${nameSubject(game, life, x)}: ${a === b ? `${b}, ${then} and ${otherwise}` : `${b} ${then}, and ${a} ${otherwise}`}.`;
 }
 /**
- * What became of it last night. How it is without the habit called `name` stands beside that as most nights have it (`worth`), which is the number that it has everywhere. A night that went the other way
- * is said as it was, and nothing beside it.
+ * What became of it last night, beside how much of it most nights have without the habit called `name` (`worth`), which is the number that it has everywhere. Nothing is said where there is nothing to hold it
+ * against, or where the one night went the other way: read by itself, or against what most nights say, it would be taken for the opposite of what the habit is worth.
  */
 export function sayPurposeLast(game: Pick<Game, 'pastimes'>, life: Life, x: Subject, night: Counted, name: string, worth?: Purpose): string {
+  if (!isCounted(x) || !worth?.differs || !isSameCount(worth, x)) return '';
   const n = Math.round(timesOf(game, x, night));
-  const alike = worth?.differs && isSameCount(worth, x) && Math.sign(worth.now - worth.was) === Math.sign(n - worth.was);
-  return `${nameSubject(game, life, x)}: ${often(n)} last night${alike ? `, and ${worth.was === 0 ? 'none' : `${worth.was}${each(x)}`} without ${name}` : ''}.`;
+  if (Math.sign(worth.now - worth.was) !== Math.sign(n - worth.was)) return '';
+  return `${nameSubject(game, life, x)}: ${often(n)} last night, and ${worth.was === 0 ? 'none' : `${worth.was}${each(x)}`} without ${name}.`;
 }

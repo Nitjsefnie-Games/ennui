@@ -9,7 +9,7 @@ import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
-import { askedOn, asTold, countOf, gainsOf, isEvening, justNow, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { askedOn, asTold, countOf, gainsOf, isEvening, isMostlyIdle, justNow, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { countedBy, eases, helps, isCounted, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { athome } from '../twists/past.ts';
@@ -145,12 +145,13 @@ function* betterWay(game: Game, session: Session, habits: readonly Habit[], x: H
     // Three of four have to be better.
     if (gainsOf(seconds, ...both, SAME).every((by) => by < MOVED)) continue;
     const odds = asTold(life, yield* oddsBetween(game, seconds, ...both));
-    if (odds.better > 0 && odds.by >= ACT) good.push({ way, now, by: odds.by });
+    // What does good only by doing nothing is no better way, but a reason to let it rest.
+    if (odds.better > 0 && odds.by >= ACT && !isMostlyIdle(seconds, both[1], x.id)) good.push({ way, now, by: odds.by });
   }
   // The best of many is the luckiest as well, so it is asked of more nights, and the next one after it.
   for (const { way, now } of good.sort((a, b) => b.by - a.by).slice(0, 2)) {
     const odds = yield* isSure(game, session, habits, now);
-    if (odds && (yield* undoneShare(game, seconds, { life: eve, habits: now }, x.id)) <= Math.max(UNDONE, yield* undoneShare(game, seconds, { life: eve, habits }, x.id))) return { way, by: odds.by };
+    if (odds && !isMostlyIdle(seconds, { life: eve, habits: now }, x.id, SURE) && (yield* undoneShare(game, seconds, { life: eve, habits: now }, x.id)) <= Math.max(UNDONE, yield* undoneShare(game, seconds, { life: eve, habits }, x.id))) return { way, by: odds.by };
   }
   return undefined;
 }
@@ -213,7 +214,7 @@ function keep(session: Session, evening: Life, court: Court): void {
   session.judged = { at: began.get(court) ?? evening.now, worth: [...court.worth], words: [...court.words], tried: court.tried };
   mine.add(session.judged);
 }
-const keyOf = ({ id, when, ifs, dos }: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>): string => JSON.stringify([id, when, ifs, dos]);
+export const keyOf = ({ id, when, ifs, dos }: Pick<Habit, 'id' | 'when' | 'ifs' | 'dos'>): string => JSON.stringify([id, when, ifs, dos]);
 const allOf = (habits: readonly Habit[]): string => habits.filter((x) => x.on).map(keyOf).join();
 const worn = (x: Habit): number => Math.max(0, ...x.wear.map((_, i) => fray(x, i)));
 
@@ -340,7 +341,6 @@ function sayWay(game: Game, life: Life, x: Habit, { at, draft }: OtherWay): stri
 }
 /** Of one that there is nothing to be said for. What does harm on some nights and is not worth resting is nothing that anybody could act on. */
 export const sayLittle = ({ odds }: Pick<Worth, 'odds'>): string => (odds.better === 0 && !odds.torn ? 'It changes little.' : 'Some nights are better with it, and some worse.');
-const allInAll = (worth: Pick<Worth, 'odds'>): string => `All in all ${sayLittle(worth).replace(/^./, (x) => x.toLowerCase())}`;
 /** Whether there is any good to be said of it. Less of what goes wrong is none where that is only so because there is less left to go wrong. */
 export const isGood = (game: Game, { odds, minded, purpose }: Pick<Worth, 'odds' | 'minded' | 'purpose'>): boolean => odds.better > 0 || minded.some((x) => x.good) || (!!purpose && eases(game, purpose) && !doesHarm({ odds }));
 /** So much of what nights are like beside what it is for. It is always said what there is without it, so that nobody has to ask which of the two is meant. */
@@ -401,11 +401,11 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
     if (v.word === 'redo') return `${REDO}${v.why ? ` ${v.why}` : ''}`;
     if (isGood(game, v)) return `Keep it. ${why(1)}${also}`;
     // What it is for is not the same without it, and that comes to nothing by itself.
-    if (v.purpose?.differs) return `It can stay. ${mainly}${allInAll(v)}${also}`;
+    if (v.purpose?.differs) return `It can stay. ${mainly}${also}`;
     // That nothing comes of it has a reason, and there is no need for another one.
     if (undone) return `Nothing hangs on it. ${undone}${most > 0 ? ` ${sayUndoes(game, life, v)}` : ''}`;
     if (v.idle) return `${sayIdly(life, x, v)}${also}`;
-    return `Nothing hangs on it. ${mainly ? `${mainly}${allInAll(v)}` : sayLittle(v)}${also}`;
+    return `Nothing hangs on it. ${mainly}${also}`;
   };
   return said().replace(/ {2,}/g, ' ').trim();
 }
