@@ -1,6 +1,7 @@
 import type { Hint } from '../hint.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Order } from './fight.ts';
-import { against, lastOf, nightArg, recalled, type Past, type Skirmish, type Spot } from './rules.ts';
+import { beside, choosing, laid, pleased, seating, thought, trouble, whole } from './supper.ts';
+import { arranged, against, lastOf, nightArg, recalled, willful, type Past, type Skirmish, type Spot } from './rules.ts';
 
 /** For the boredom test alone: somebody who goes through a lost fight until it is won, and does not stand twice alike. */
 
@@ -54,16 +55,27 @@ function toward(s: Skirmish, goal: readonly Spot[]): Move | undefined {
     if (!is) continue;
     if (to.on !== is.on || (to.on && (to.x !== is.x || to.y !== is.y))) return { key: 'place', args: { who: `s${i}`, to: to.on ? `c${to.x}${to.y}` : 'wall' } };
     // The goat can be put somewhere. It cannot be told anything.
-    if (!to.on || s.people[i]!.trait === 'goat') continue;
+    if (!to.on || willful(s.people[i]!)) continue;
     for (const part of ['if', 'do', 'else'] as const)
       if (to.order[part] !== is.order[part] && (part !== 'else' || to.order.if !== 'always')) return { key: 'tell', args: { who: `s${i}`, what: `${part}:${to.order[part]}` } };
   }
   return undefined;
 }
 
+/** The chair with the fewest beside it who should not be. */
+function chair(s: Skirmish): number {
+  const { chairs, guests, no } = s.supper;
+  const bad = (at: number) => beside(chairs, at).filter((g) => trouble(guests, no, g) !== '').length;
+  return chairs.flatMap((g, i) => (g === -1 ? [i] : [])).reduce((a, b) => (bad(b) < bad(a) ? b : a));
+}
+
 export const hint: Hint<Skirmish> = {
-  play(s, _, call) {
+  play(s, ctx, call) {
+    if (seating(s)) return { key: 'seat', args: { chair: `h${chair(s)}` } };
+    if (choosing(s)) return { key: 'snuffs', args: { who: [...pleased(s.supper), 'aunt'][s.raids % (pleased(s.supper).length + 1)]! } };
+    if (laid(s)) return { key: 'serve' };
     if (s.phase === 'fight') return undefined;
+    if (thought(s) && s.rush.length === 0 && !s.relit && ctx.ennui >= whole(s)) return { key: 'lay', args: { what: 'all' } };
     if (s.relit) return { key: 'look' };
     if (s.offer && s.phase === 'quiet') return { key: s.offer.trait === 'stranger' ? 'hat' : 'thank' };
     if (s.look && s.phase === 'edge') return { key: 'soup' };
@@ -82,7 +94,7 @@ export const hint: Hint<Skirmish> = {
       const at = (id: number) => clan.met[id] ?? 0;
       const night = recalled(s).reduce((a, b) => (at(b.id) < at(a.id) ? b : a));
       const move = { key: 'stand', args: { as: nightArg(night) } };
-      if (JSON.stringify(night.line.filter((p) => p.on)) !== JSON.stringify(s.line.filter((p) => p.on)) && s.nights.length > 1) return move;
+      if (JSON.stringify(arranged(s, night.line).filter((p) => p.on)) !== JSON.stringify(s.line.filter((p) => p.on)) && s.nights.length > 1) return move;
     }
     return { key: 'come' };
   },

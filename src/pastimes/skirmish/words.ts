@@ -39,6 +39,7 @@ export const BENT_SAY: Record<string, string> = {
   looks: 'looks up', thrifty: 'throws nothing away', counts: 'counts everything', afraid: 'is afraid of the dark', hungry: 'is always hungry',
   gentle: 'is gentle with things', sings: 'sings', why: 'asks why', tells: 'cannot keep a secret', restless: 'cannot sit still',
   stubborn: 'will not be told twice', goat: 'is a goat', stranger: 'does not say where it is from',
+  guest: 'has a card of its own', aunt: 'has never been told anything',
 };
 export const NAMES = ['Oda', 'Bram', 'Wen', 'Tilda', 'Osk', 'Mirre', 'Jory', 'Pell', 'Ibb', 'Dov', 'Hesper', 'Rook', 'Vesna', 'Yarrow'] as const;
 /** Where somebody comes from, by the place they started in. */

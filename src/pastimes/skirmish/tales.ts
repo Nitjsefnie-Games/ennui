@@ -1,12 +1,14 @@
 import type { TaleData, TaleSpec } from '../../core/types.ts';
 import { from, has, is, serial, when } from '../tongue.ts';
 import type { Skirmish } from './rules.ts';
+import { supperTales } from './supper.ts';
 
 const cap = (x: string | number | undefined) => String(x).replace(/^./, (c) => c.toUpperCase());
 /** Where the goat is, if it is theirs, in words that belong to one telling. */
 const goatAt = (d: TaleData, say: (banner: string) => string): string => (d.goat ? ` ${say(String(d.goat))}` : '');
 
 export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
+  ...supperTales,
   'kept-hat': { say: [() => 'Somebody is sitting by the wall already, in a hat of yours. They have come round to your side, some time ago.'] },
   'kept-night': { say: [(d) => `You remember how they stood, ${d.as}, and what each of them had been told. These have never heard of it.`] },
   begin: { say: [(d) => `Somebody else has seen the light. ${d.who} has come up to stand in front of it.`] },
