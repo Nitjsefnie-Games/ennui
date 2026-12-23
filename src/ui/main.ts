@@ -600,9 +600,9 @@ function showThanks() {
   if (book) tell(book);
 }
 
-function showTogether(back: () => void = showHabits) {
+function showTogether(back: () => void = showHabits, harm = false) {
   session.knows('several');
-  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }));
+  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }, harm));
 }
 
 /**
@@ -752,7 +752,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
-  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back));
+  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true));
   // What came of what somebody has changed is one of the moments of a night.
   const most = mine && mine.deeds && tellers.asEver ? 2 : Infinity;
   const rest = [...all.lines.slice(most), ...all.rest];

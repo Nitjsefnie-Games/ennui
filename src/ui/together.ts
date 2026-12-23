@@ -68,9 +68,9 @@ export function sayTogether(game: Game, life: Life, was: Night, night: Night, id
 
 /**
  * The page of habits while several of them are left out of the last absence: a press marks one, another press unmarks it, and what
- * all of them together would have made of it stays in sight below.
+ * all of them together would have made of it stays in sight below. With `harm` it begins with all that did harm, whatever was marked before.
  */
-export function together(game: Game, session: Session, own: string, back: () => void): HTMLElement {
+export function together(game: Game, session: Session, own: string, back: () => void, harm = false): HTMLElement {
   const { life } = session;
   const left = session.left!;
   const all = spared(session);
@@ -103,7 +103,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     }, { own });
   };
   weigh();
-  const chosen = marked.get(left) ?? new Set(harmful());
+  const chosen = (!harm && marked.get(left)) || new Set(harmful());
   marked.set(left, chosen);
   const ids = () => all.filter((x) => chosen.has(x.id)).map((x) => x.id);
 

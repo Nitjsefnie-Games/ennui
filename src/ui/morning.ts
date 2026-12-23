@@ -1,3 +1,4 @@
+import { quoted } from '../core/chronicle.ts';
 import { changed, type Evening, type How, type Said } from '../core/evening.ts';
 import { MOVED } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
@@ -8,9 +9,10 @@ import { before } from '../twists/telling.ts';
 import { points, sayChanges, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import { keptApart } from './kept.ts';
-import { lateFold, lateLine } from './late.ts';
+import { lateDoor, lateFold, lateLine } from './late.ts';
 import { allWeighed, sayMain } from './many.ts';
 import type { Session } from './session.ts';
+import { spared } from './together.ts';
 import { nameIn } from './words.ts';
 import { costOf, replaces, sayAskedShort, sayThen, type Book, type Deed, type Worth } from './worth.ts';
 
@@ -112,12 +114,12 @@ function sayMore(game: Game, life: Life, d: Deed, { worth, asked, why }: Pick<Bo
   const own = mine ? sayOwn(d.worth, mine, (asked.get(d.id)?.did ?? 0) > 0) : '';
   return own ? ` ${own}` : sayWhy(game, life, d, { asked, why });
 }
-/** What a night is better and worse in for it. */
-const sayIn = (game: Game, { better, more, changes, p }: Worth): string => (p ? sayChanges(game, changes, better) || 'Nothing of it stands out by itself.' : more === 0 ? '' : `${wrongs(more)}.`);
-/** Of a single thing that was changed, what it was good or bad for. */
+/** What a night is better and worse in for it, or nothing where nothing of that stands out. */
+const sayIn = (game: Game, { better, more, changes, p }: Worth): string => (p ? sayChanges(game, changes, better) : more === 0 ? '' : `${wrongs(more)}.`);
+/** Of a single thing that was changed, what it was good or bad for, as far as there is anything to say. */
 export function sayWhatFor(game: Game, life: Life, d: Deed, book: Pick<Book, 'asked' | 'why' | 'worth'>): string {
   const there = d.kept && sayIn(game, d.kept);
-  return `${sayIn(game, d.worth)}${sayMore(game, life, d, book)}${there ? ` On the night you kept, ${there[0]!.toLowerCase()}${there.slice(1)}` : ''}`.trim() || 'It was as if nothing had been changed.';
+  return `${sayIn(game, d.worth)}${sayMore(game, life, d, book)}${there ? ` On the night you kept, ${there[0]!.toLowerCase()}${there.slice(1)}` : ''}`.trim();
 }
 /** Which of several mattered most. */
 export function sayMost(game: Game, life: Life, { all, each }: NonNullable<Book['tried']>): string {
@@ -150,18 +152,20 @@ export function sayCost(game: Game, life: Life, { x, w, kept }: { x: Habit; w: W
 }
 
 /** What a night says of the habits: what came of what the player had changed, and what those come to that did harm. What is known late has a line that is there from the beginning. */
-export function morning(game: Game, session: Session, edit: (x: Habit) => void): { deeds: HTMLElement | false; count: HTMLElement | false; tell(book: Book): void } {
+export function morning(game: Game, session: Session, edit: (x: Habit) => void, without: () => void): { deeds: HTMLElement | false; count: HTMLElement | false; tell(book: Book): void } {
   const [left, night, kept] = [session.left!, session.night()!, keptApart(session)];
   const tried = session.tried ? changed(left.habits, session.tried) : [];
   const { life } = session;
   // One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest.
   const old = (id: number): Habit => left.habits.find((x) => x.id === id && x.on) ?? { ...left.habits[0]!, ...session.tried![id]!.was!, id };
   const names = tried.map(({ id, how }) => ({ id, how, name: sayName(game, life, old(id)) }));
+  /** Some words of a line that lead somewhere. */
+  const way = (say: string, go: () => void) => h('a', { class: 'cards-of', role: 'button', href: '#', onclick: (e: Event) => { e.preventDefault(); go(); }, onkeydown: (e: KeyboardEvent) => { if (e.key === ' ') { e.preventDefault(); go(); } } }, say);
   /** The name of a habit in a line is the way to its cards. */
   const linked = (text: string, x: Habit): (string | HTMLElement)[] => {
     const name = sayName(game, life, x);
     const [at, now] = [text.indexOf(name), life.habits.find((y) => y.id === x.id)];
-    return at < 0 || !now ? [text] : [text.slice(0, at), h('a', { class: 'cards-of', role: 'button', href: '#', onclick: (e: Event) => { e.preventDefault(); edit(now); }, onkeydown: (e: KeyboardEvent) => { if (e.key === ' ') { e.preventDefault(); edit(now); } } }, name), text.slice(at + name.length)];
+    return at < 0 || !now ? [text] : [text.slice(0, at), way(name, () => edit(now)), text.slice(at + name.length)];
   };
   const one = names.length === 1 ? names[0]! : undefined;
   /** What had been promised is known at once. */
@@ -171,7 +175,11 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   const there = kept && !on(promised);
   const [came, too] = names.length > 0 ? [lateLine(`You go through the night once more${there ? ',' : '.'}`), there && lateLine('and through the one that you kept.')] : [];
   const each = h('ul', {});
-  const what = names.length > 0 && lateFold(one ? 'What it was good for is not known yet.' : 'Which of it mattered most is not known yet.', 'what', one ? undefined : each);
+  const verdict = came ? [came.el, ...(too ? [too.el] : [])] : [];
+  // What a single one was good for lies behind what it came to: there may turn out to be nothing, and then nothing has been kept free for it.
+  const why = h('p', {});
+  const door = one && lateDoor('came-to', h('div', {}, ...verdict), why);
+  const most = names.length > 1 && lateFold('Which of it mattered most is not known yet.', 'what', each);
   const count = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;
   const [harm, torn] = [lateLine('You go through it without one habit after another.'), lateLine('That takes a moment.')];
   const costs = h('p', {});
@@ -180,7 +188,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   /** Each is said once: nobody loses the place that they have come to. */
   let [summed, listed, told] = [false, false, false];
   return {
-    deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised, on(promised))), came!.el, too && too.el, scale(), what && what.el),
+    deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised, on(promised))), ...(door ? [door.el] : verdict), scale(), most && most.el),
     count: count && h('section', { class: 'morning' }, harm.el, !!was?.all && torn.el, names.length === 0 && !kept && scale(), cost.el),
     tell(book) {
       if (came && book.together && !summed) {
@@ -189,24 +197,31 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
         came.tell(last);
         if (too && other) too.tell(other);
       }
-      if (what && book.tried && !listed) {
+      if (book.tried && !listed) {
         listed = true;
-        what.tell(one ? sayWhatFor(game, life, book.tried.each[0]!, book) : sayMost(game, life, book.tried));
-        if (!one) each.replaceChildren(...book.tried.each.map((x) => h('li', {}, ...linked(sayEachDeed(game, life, x, book, x.kept && on(x.said) ? '' : sayPromised(game, x.said)), x.h))));
+        if (door) {
+          const said = sayWhatFor(game, life, book.tried.each[0]!, book);
+          why.textContent = quoted(said);
+          door.opens(said !== '');
+        }
+        if (most) most.tell(sayMost(game, life, book.tried));
+        if (most) each.replaceChildren(...book.tried.each.map((x) => h('li', {}, ...linked(sayEachDeed(game, life, x, book, x.kept && on(x.said) ? '' : sayPromised(game, x.said)), x.h))));
       }
       // What all of those come to that did harm is known last.
       if (!count || told || !allWeighed(book) || (!book.joint && [...book.worth.values()].filter((w) => w.better > 0).length > 1)) return;
-      const most = costOf(session, book);
-      if (most && !most.ready) return;
+      const worst = costOf(session, book);
+      if (worst && !worst.ready) return;
       told = true;
       const [all, had] = sayHarm([...book.worth.values()], book.joint?.worth, was?.worth);
-      harm.tell(all);
+      // Those that can still be laid to rest, and it goes better without: that is where it is tried.
+      const can = (book.joint?.worth.better ?? 0) > 0 && spared(session).some((x) => (book.worth.get(x.id)?.better ?? 0) > 0);
+      harm.tell(can ? way(all, without) : all);
       torn.tell(had);
       // Of what was changed it has been said already what it cost.
-      if (!most && book.tried?.each.some((d) => (book.worth.get(d.id)?.better ?? 0) > 0)) return cost.tell('None of the others is known to cost much.', false);
-      if (!most) return cost.tell([...book.worth.values()].some((w) => w.better > 0) ? 'None of them is known to cost much.' : 'No single one of them cost anything.', false);
-      const [line, said] = sayCost(game, life, most, names.length > 0);
-      costs.replaceChildren(...linked(said, most.x));
+      if (!worst && book.tried?.each.some((d) => (book.worth.get(d.id)?.better ?? 0) > 0)) return cost.tell('None of the others is known to cost much.', false);
+      if (!worst) return cost.tell([...book.worth.values()].some((w) => w.better > 0) ? 'None of them is known to cost much.' : 'No single one of them cost anything.', false);
+      const [line, said] = sayCost(game, life, worst, names.length > 0);
+      costs.replaceChildren(...linked(said, worst.x));
       cost.tell(line);
     },
   };

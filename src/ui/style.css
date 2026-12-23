@@ -276,12 +276,12 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .late-line { white-space: nowrap; font-size: min(1em, 4.5vw); }
 .morning .late-line:has(+ .late-line) { margin-bottom: 0; }
 .late-line i { color: var(--dim); }
-.late-fold > summary { text-decoration: none; min-height: 40px; cursor: default; }
-.late-fold > summary > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
-.late-fold:not(.opens) > summary { list-style: none; }
-.late-fold.opens > summary { cursor: pointer; }
-.late-fold.opens > summary::after { content: '+'; flex: none; margin-left: 0.6em; color: var(--dim); }
-.late-fold.opens[open] > summary::after { content: '−'; }
+.late-door > summary { text-decoration: none; min-height: 40px; cursor: default; }
+.late-door > summary > * { flex: 1; min-width: 0; }
+.late-door > summary > .cut { overflow: hidden; white-space: nowrap; }
+.late-door.opens > summary { cursor: pointer; }
+.late-door.opens > summary::after { content: '+'; flex: none; margin-left: 0.6em; color: var(--dim); }
+.late-door.opens[open] > summary::after { content: '−'; }
 .reason { color: var(--dim); font-size: 0.9rem; }
 .morning { margin: 12px 0; }
 /* It breaks like the words around it, which a button does not. */
