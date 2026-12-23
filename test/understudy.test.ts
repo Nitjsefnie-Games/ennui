@@ -202,6 +202,24 @@ test('over here one of three evenings shows up whatever they try, and with the o
   expect(homes).toBeGreaterThan(1);
 });
 
+test('what they have asked about stays as it was, whatever the player writes on it meanwhile', () => {
+  const asked = evenings.map((l) => deed(answered(l), 'on')).find((l) => at(l).home)!;
+  const { wall, cards } = at(asked).home!;
+  const mine = asked.habits.find((h) => h.when.p === 'ember')!;
+  const others = { ...asked, wonder: 1000, habits: asked.habits.filter((h) => h !== mine) };
+  const kept = deed(others, 'keep', { which: '0' });
+  expect(changed(kept, at(kept).tonight!, at(kept).home!.wall, cards[at(kept).home!.done!.card]!)).toHaveLength(wall.length);
+});
+
+test('a habit that rests hangs on no wall, and neither does one that asks what no strip shows', () => {
+  const [life] = evenings as [Life];
+  const feed = { ...life.habits.find((h) => h.when.p === 'ember')!, id: 900, when: { p: 'ember', key: 'brim' }, ifs: [] as HabitDraft['ifs'], dos: [{ p: 'ember', key: 'trim', args: {} }] };
+  const on = (h: typeof feed) => wallHere(beside({ ...life, habits: [...life.habits, h] })).some((x) => x.when.key === 'brim');
+  expect(on(feed)).toBe(true);
+  expect(on({ ...feed, on: false })).toBe(false);
+  expect(on({ ...feed, ifs: [{ p: 'ember', key: 'flame', op: 'under', v: 700 }] })).toBe(false);
+});
+
 test('the evening that comes is the same however the time was passed, and nobody looks for one in an empty room', () => {
   const life = answered(games[1]![3]!);
   const [slow, fast] = [Array.from({ length: 60 }).reduce<Life>((l) => pass(l, 1), life), pass(life, 60)];
@@ -257,6 +275,7 @@ describe('the end', () => {
     const again = opened(9, { finished: { ember: 1, understudy: 1 } });
     understudy.memories!.take(at(again), them!, game.look(again, 'understudy'));
     expect(at(again).wall).toEqual(at(there).wall);
+    expect(at(again).known.length).toBeGreaterThan(2);
     expect(at(dusk(again)).open.length).toBeGreaterThan(0);
   });
 

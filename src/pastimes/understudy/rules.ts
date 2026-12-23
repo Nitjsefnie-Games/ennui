@@ -1,5 +1,5 @@
 import type { Args, Beside, Ctx, Pastime } from '../../core/types.ts';
-import { answers, change, chief, FEW, needs, place, plain, sift, steps, thoughts, times, wayOf, worth, type Found, type Known, type Sifting, type Thought, type Time, type Want } from './deal.ts';
+import { answers, change, chief, FEW, isRead, needs, place, plain, sift, steps, thoughts, times, wayOf, worth, type Found, type Known, type Sifting, type Thought, type Time, type Want } from './deal.ts';
 import { asks, choose, tried, type Home } from './home.ts';
 import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, live, longest, PASSING, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Goal } from './hour.ts';
 import { hung, think, type Writing } from './pen.ts';
@@ -57,8 +57,6 @@ export interface Understudy {
   hang: Card | null;
   /** The card that was not there yesterday. */
   fresh: number;
-  /** So many cards of the player's have been taken down. */
-  faded: number;
   /** The evenings against which they check whatever is new on the wall, the last one last. */
   book: Evening[];
   tonight: Evening | null;
@@ -109,8 +107,6 @@ export interface Understudy {
   caught: number;
   seen: number;
   here: { past: number; held: number };
-  /** All the darkness there has been, in seconds. */
-  dark: number;
   /** The one of their cards that would do most good over here, once the player has been over there. */
   gift: Card | null;
   /** 1 and 2: the same hole twice. 3: nobody looks after anything. 4: the player has been over there. */
@@ -201,7 +197,8 @@ const lives = (ctx: Ctx): boolean => !!ctx.beside;
  * dark for much of an ordinary evening has anybody's instead: there would be nothing left to make dark.
  */
 function wallOf(beside: Beside, habits: Parameters<typeof plainly>[0]): Card[] {
-  const own = habits.filter((h) => h.when.p === 'ember' && h.dos.every((d) => d.p === 'ember' || d.p === 'mind'));
+  // What rests does nothing, and what cannot be read off a strip nobody could see through.
+  const own = habits.filter((h) => (!('on' in h) || h.on) && h.when.p === 'ember' && h.ifs.every(isRead) && h.dos.every((d) => d.p === 'ember' || d.p === 'mind'));
   const wall = plainly([...own, ...ANYBODY.filter((a) => !own.some((h) => h.when.key === a.when.key))]);
   const lit = glance(beside, { n: 0, seed: 1, age: AGES[0]!, sent: [], goal: ANY_TIME }, wall).fared.ember!.filter((x) => x > 0).length;
   return lit * STEP > SPAN * 0.75 ? wall : plainly(ANYBODY);
@@ -440,9 +437,7 @@ function morning(s: Understudy, ctx: Ctx) {
 function hangUp(s: Understudy, ctx: Ctx) {
   const card = s.hang;
   if (!card) return;
-  const old = s.wall.find((h) => h.id === card.id);
   s.wall = hung(s.wall, card);
-  if (old && !s.wrote.includes(card.id)) s.faded += 1;
   if (!s.wrote.includes(card.id)) s.wrote.push(card.id);
   // What they knew was about the card that is gone.
   s.known = s.known.filter((k) => k.id !== card.id);
@@ -479,7 +474,7 @@ function goesOn(s: Understudy, ctx: Ctx) {
     return;
   }
   const { end } = s.slipped;
-  if (end === 'caught' && s.backs < backsOf(s)) s.slipped = null;
+  if (end === 'caught' && s.backs < backsOf(s)) [s.slipped, s.home] = [null, null];
   else if ((s.home && s.home.done) || !goHome(s, ctx)) morning(s, ctx);
 }
 
@@ -539,9 +534,9 @@ export const understudy: Pastime<Understudy> = {
   begin(ctx) {
     ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', 9);
     const s: Understudy = {
-      wall: lives(ctx) ? wallOf(ctx.beside!, ctx.before) : [], wrote: [], written: 0, hang: null, fresh: 0, faded: 0, book: [], tonight: null, writing: null, looking: null, coming: null,
+      wall: lives(ctx) ? wallOf(ctx.beside!, ctx.before) : [], wrote: [], written: 0, hang: null, fresh: 0, book: [], tonight: null, writing: null, looking: null, coming: null,
       open: [], none: false, hole: null, met: {}, words: [], known: [], learnt: [], slipped: null, backs: 0, past: [], saved: {}, home: null, tries: [],
-      evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, dark: 0, gift: null, end: 0, asked: 0, gone: false,
+      evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false,
     };
     if (!lives(ctx)) return s;
     look(s, ctx, 0, [another(ctx, -1, s.wall, [['gale']], 500)]);
@@ -655,7 +650,6 @@ export const understudy: Pastime<Understudy> = {
           return false;
         }
         s.won += 1;
-        s.dark += dark;
         s.known.push({ id: chosen.id, kind: way.kind });
         s.learnt = [...s.learnt.filter((k) => k !== way.kind), way.kind];
         ctx.first('sense', 'knows');
@@ -732,8 +726,9 @@ export const understudy: Pastime<Understudy> = {
     take(s, { data }, ctx) {
       s.wall = data as Card[];
       s.wrote = s.wall.map((h) => h.id);
-      [s.known, s.writing] = [[], null];
+      s.known = [];
       look(s, ctx, 0, [another(ctx, -1, s.wall, [['gale']], 500)]);
+      moveIn(s, ctx);
       ctx.first('rule', 'them');
       ctx.tell('kept', 12);
     },

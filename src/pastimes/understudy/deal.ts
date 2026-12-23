@@ -15,7 +15,8 @@ export interface Known {
   kind: string;
 }
 
-const isRead = (c: IfCard) => READ.some((k) => k === c.key);
+/** Whether what a card asks can be read off a strip. */
+export const isRead = (c: IfCard) => c.p === 'ember' && READ.some((k) => k === c.key);
 
 /** Every way to change one card of a habit that can be read off the page. */
 export function waysOf(beside: Beside, e: Evening, wall: readonly Card[], h: Card): Way[] {
