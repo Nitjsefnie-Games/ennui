@@ -55,15 +55,21 @@ export function touch(evening: Evening, before: readonly Habit[], after: readonl
   return all;
 }
 
-/** The habits as they would be if this one had not been touched, nor the one whose place it took. */
-export function undo(habits: readonly Habit[], evening: Evening, id: number): readonly Habit[] {
-  const { was, next, for: other } = evening[id]!;
+/** This habit, the one whose place it took, the one whose place that had taken, and so on. Two may have taken each other's, one after the other, and then it ends with them. */
+function line(evening: Evening, id: number): number[] {
+  const all: number[] = [];
+  for (let x: number | undefined = id; x !== undefined && evening[x] && !all.includes(x); x = evening[x]?.for) all.push(x);
+  return all;
+}
+function undoOne(habits: readonly Habit[], { was, next }: Touched, id: number): readonly Habit[] {
   const is = habits.find((x) => x.id === id);
   const others = habits.filter((x) => x !== is);
-  const old = was && { ...(is ?? fresh(was, id, 0)), ...was };
-  const all = !old ? others : is && next === undefined ? habits.map((x) => (x === is ? old : x)) : inTurn(others, old, others.find((x) => x.id === next));
-  return other !== undefined && evening[other] ? undo(all, evening, other) : all;
+  if (!was) return others;
+  const old = { ...(is ?? fresh(was, id, 0)), ...was };
+  return is && next === undefined ? habits.map((x) => (x === is ? old : x)) : inTurn(others, old, others.find((x) => x.id === next));
 }
+/** The habits as they would be if this one had not been touched, nor any whose place it took. */
+export const undo = (habits: readonly Habit[], evening: Evening, id: number): readonly Habit[] => line(evening, id).reduce((all, x) => undoOne(all, evening[x]!, x), habits);
 export function undoAll(habits: readonly Habit[], evening: Evening): readonly Habit[] {
   const ids = Object.keys(evening).map(Number);
   let all = habits;
@@ -81,7 +87,8 @@ export type How = 'new' | 'rewritten' | 'instead' | 'rest' | 'woken' | 'forgotte
 /** Everything that makes another night of it. What was changed and changed back is nothing, and two that changed places are one change. */
 export function changed(habits: readonly Habit[], evening: Evening): { id: number; how: How }[] {
   const is = (id: number) => habits.find((x) => x.id === id);
-  const partners = new Set(Object.entries(evening).flatMap(([id, x]) => (is(Number(id))?.on && x.for !== undefined ? [x.for] : [])));
+  // Whoever gave way to one that is in force goes with that one.
+  const partners = new Set(Object.keys(evening).flatMap((id) => (is(Number(id))?.on ? line(evening, Number(id)).slice(1).filter((x) => !is(x)?.on) : [])));
   return Object.entries(evening).flatMap(([key, { was, for: other }]): { id: number; how: How }[] => {
     const id = Number(key);
     const x = is(id);
