@@ -15,6 +15,8 @@ export interface Hour {
 /** An hour, and who came in it. */
 export interface Evening extends Hour {
   sent: Sent[];
+  /** What was on the wall until it began. */
+  until: Card[];
 }
 
 /** A finger on the wall: a habit, and one of its ifs from 1 on, or 0 for what is left of it without them. `-1.0` is the empty nail. */
@@ -30,8 +32,8 @@ export interface Sent {
 
 export type Card = HabitDraft & { id: number };
 
-export const planOf = ({ seed, age }: Hour, habits: readonly Card[], sent: readonly Sent[] = []): Plan => ({
-  house: { seed, deal: ['ember'], age }, habits, seconds: SPAN, closely: true,
+export const planOf = ({ seed, age, until }: Evening, habits: readonly Card[], sent: readonly Sent[]): Plan => ({
+  house: { seed, deal: ['ember'], age, until }, habits, seconds: SPAN, closely: true,
   // They see to it that it burns before they go.
   doings: [{ p: 'ember', key: 'light', args: {}, after: 0 }, ...sent.map(({ what, at }) => ({ p: 'ember', visit: what, after: at }))],
 });
@@ -143,20 +145,11 @@ export function opens(beside: Beside, tonight: Evening, book: readonly Evening[]
   return false;
 }
 
-/** What there was to see each time a habit was asked, just before it did anything. */
-export function asked(night: Lived, sent: readonly Sent[], h: Card): { at: Tick; wick: number; wax: number; stale: number; force: number }[] {
-  return night.heard!.filter((x) => x.key === h.when.key).map(({ at: t }) => {
-    const when = t - night.from;
-    const i = lookAt(night, t);
-    const now = (key: string) => {
-      const list = at(night, key) as number[];
-      const [was, before] = [list[Math.max(0, i - 1)]!, list[Math.max(0, i - 2)]!];
-      // A flame that a draught has put out burnt no more in that beat.
-      const burnt = h.when.key !== 'dark' || sent.some((x) => x.at === when);
-      const slope = was - before;
-      return burnt && Math.abs(slope) < 50 ? Math.max(0, was + slope) : was;
-    };
-    return { at: when, wick: now('wick'), wax: now('wax'), stale: h.when.key === 'dark' ? 0 : now('stale'), force: at(night, 'force')[i] as number };
+/** What there was to see each time a habit was asked. */
+export function asked(night: Lived, h: Card): { at: Tick; wick: number; wax: number; stale: number; force: number }[] {
+  return night.heard!.filter((x) => x.key === h.when.key).map(({ at: t, saw }) => {
+    const { wick, wax, stale, force } = saw as Record<string, number>;
+    return { at: t - night.from, wick: wick!, wax: wax!, stale: stale!, force: force! };
   });
 }
 
