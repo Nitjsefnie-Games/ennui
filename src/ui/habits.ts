@@ -10,6 +10,7 @@ import { duel, rivalOf, rivals } from './family.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
+import { inOrder } from './lists.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
@@ -104,6 +105,13 @@ const isNew = ({ read, life }: Reader, kind: Word, at: { p: string; key: string 
 
 const sayDeed = (game: Game, { p, key }: { p: string; key: string }): string =>
   game.pastimes.get(p)!.deeds[key]!.say.replace(/( ?\{\w+\})+/g, ' …');
+
+/** Whether a word goes with what is on the other cards: a deed with what it answers, and a sense with the deed that it is about. */
+export function isAbout(game: Pick<Game, 'pastimes'>, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>, kind: Word, { p, key }: { p: string; key: string }): boolean {
+  const deed = (at: { p: string; key: string }) => game.pastimes.get(at.p)?.deeds[at.key];
+  return kind === 'deed' ? p === when.p && deed({ p, key })?.answers === when.key
+    : dos.some((d) => d.p === p && (kind === 'signal' ? deed(d)?.answers === key : !!deed(d)?.about?.includes(key)));
+}
 
 /** The words for habits that the player has not looked through yet, those of `own` first. */
 export function newWords(game: Game, session: Reader, own: string): string[] {
@@ -657,15 +665,13 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     // What the card says is always among them, also when this life has not come across it.
     const options = given.some(([v]) => v === value) ? given : [[value, said] as [string, string], ...given];
     const option = ([v, say]: [string, string]) => h('option', { value: v, selected: v === value }, say);
-    const fresh = kind ? options.filter(([v]) => isNew(session, kind, split(v))) : [];
-    const rest = options.filter((o) => !fresh.includes(o));
-    const places = kind ? [...new Set(rest.map(([v]) => split(v).p))] : [];
-    const groups = [{ label: 'New', of: fresh }, ...places.map((p) => ({ label: game.pastimes.get(p)!.name, of: rest.filter(([v]) => split(v).p === p) }))]
-      .filter((g) => g.of.length > 0);
+    const groups = kind ? inOrder(options, {
+      own: own(), places: session.life.deal, name: (p) => game.pastimes.get(p)!.name, about: (v) => isAbout(game, draft, kind, split(v)), fresh: (v) => isNew(session, kind, split(v)),
+    }) : [{ label: '', of: options }];
     const el = h('select', { 'data-at': at, 'aria-label': label, onchange: () => { change(() => set(el.value)); draw(); } },
       ...(groups.length > 1
         ? groups.map((g) => h('optgroup', { label: g.label }, ...g.of.map(option)))
-        : options.map(option)));
+        : groups[0]!.of.map(option)));
     return el;
   };
   const name = (c: { p: string; key: string }) => `${c.p}.${c.key}`;
