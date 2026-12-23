@@ -1,6 +1,8 @@
 import type { Hint } from '../hint.ts';
-import { bad, effect, free, holders, lawOf, looseOf, passFor, retold, slipOf, under, used, valid, waits, type Edit, type Statute } from './rules.ts';
-import { edited, type Board } from './law.ts';
+import { bad, effect, free, holders, lawOf, looseOf, offers, passFor, rested, retold, slipOf, under, used, valid, waits, type Edit, type Statute } from './rules.ts';
+import { evening, HOURS, HOWS, NAMES, ready, rest, SPARE, turned } from './keeping.ts';
+import { edited, forbidder, wayOf, type Board } from './law.ts';
+import { WANTS } from './wants.ts';
 import { kindOf } from './words.ts';
 
 /** For the boredom test alone: somebody who mends the word that let something happen, and lets it be morning when there is none. */
@@ -9,6 +11,13 @@ type Move = NonNullable<ReturnType<Hint<Statute>['play']>>;
 
 export const hint: Hint<Statute> = {
   play(s, ctx, call) {
+    // A day by their own laws, known by heart but for one hour in four.
+    if (evening(s)) return { key: 'readby', args: { how: HOWS[ctx.roll(400, HOWS.length)]!.value } };
+    if (turned(s) && s.keep.hour?.did === undefined) {
+      const free = s.keep.hour!.ways.findIndex((w) => !forbidder(s.keep.board!, wayOf(w)));
+      return { key: 'act', args: { way: ctx.roll(401, 4) === 0 ? String(ctx.roll(402, 3)) : free >= 0 ? String(free) : s.keep.without < SPARE || !s.keep.hour!.free ? 'none' : '0' } };
+    }
+    if (ready(s) && s.keep.told < HOURS && ctx.ennui >= rest(s) && !call) return { key: 'hour', args: { what: 'day' } };
     // Once it is a part of something else, only what goes wrong is worth getting up for.
     if (ctx.folded && (!call || call.key === 'over')) return undefined;
     const waiting = waits(s);
@@ -44,7 +53,7 @@ export const hint: Hint<Statute> = {
         // With no line left it has to go under one there is.
         for (const law of s.laws) {
           const edits = under(s, law, o.way);
-          const board = edits.reduce<Board>((b, e) => edited(b, e, 0, s.day), { laws: s.laws, amends: s.amends });
+          const board = edits.reduce<Board>((b, e) => edited(b, e, 0, s.day), { laws: s.laws, amends: s.amends, how: s.how });
           const [first] = edits;
           if (law.must || law.by === 'them' || first?.do !== 'count' || retold(s, board).filter(bad).length >= all.filter(bad).length) continue;
           return { key: first.on ? 'count' : 'uncount', args: { what: first.atom, as: first.word } };
@@ -63,6 +72,15 @@ export const hint: Hint<Statute> = {
       }
       return o.law !== undefined && s.room > 1 ? { key: 'strike', args: { law: `L${o.law}` } } : undefined;
     };
+    if (s.how === 'turns' && call?.key === 'over' && offers(s)) {
+      const line = rested(s).find((l) => !all.some((x) => x.law === l.id)) ?? rested(s)[0];
+      if (line && s.off !== line.id) return { key: 'dayoff', args: { line: `L${line.id}` } };
+    }
+    if (s.how === 'names' && o && bad(o)) {
+      const law = o.end === 'wrong' && o.misses.length === 0 ? o.law : undefined;
+      if (law !== undefined && (lawOf(s, law)?.names?.length ?? 0) < NAMES) return { key: 'name', args: { who: `p${i}`, line: `L${law}` } };
+      if (o.end === 'without' && WANTS[s.last.cast[i]!.want]!.nice) return { key: 'unname', args: { who: `p${i}` } };
+    }
     const move = mend();
     if (s.end === 4 && s.chalk === 'who:you') {
       const [who] = holders(s);
