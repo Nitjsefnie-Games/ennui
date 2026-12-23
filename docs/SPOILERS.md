@@ -120,7 +120,11 @@ two minutes, so that a night away is a dozen generations and not fifty.
   their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops. Each says what it is for
   when its name is touched, also with somebody in hand, and who knows how. Where somebody cannot be put says why when it is tried. A child that can be put nowhere
   yet goes on all fours and has no hat, and one that is old enough for the School stands: whoever touches it, or hears the page read out, is told which of the two it is.
-  - On a phone two places share a row from the fourth on, for as long as everybody in both has 24 pixels for a thumb: a crowd takes room from the place beside it, then the whole row, then two. All of them stay in sight, and what there is to say is written smaller where it is long.
+  - Whoever stands somewhere can be told apart and pressed, however many there are: each has 44 by 46 pixels at least, and a name that is whole. Two places share a row, and three where there is no room otherwise. A crowd stands in
+    several ranks, each on its own ground. The picture is as large as those who are in it need, and what is said below has a window of its own that goes on when it is long: nobody is drawn smaller for a sentence. Where even so
+    there is no room for all the rows, with a shortage and four answers to it below, the last of them is rolled into sight.
+  - A sign hangs beside somebody's head: *!* waits to hear where to go, *?* would like another place, *–* will not work any more, *≈* coughs, *×* has fallen out with somebody, *“* has asked for something, *…* has little time left,
+    *✦* has something to show. Whoever is pressed says what theirs is, with the same sign before the sentence, and so with the red ground under those whom a hand has put there.
   - What they are waiting to be told stands under the places with its answers side by side, before everything else there is to do. What is seldom wanted is behind the place that it belongs to, such as what can be left at the post.
 - **Discovery is a trait meeting a place** for three days, each not before its day: candles (thrifty, Wood), staying awake
   (afraid, Wood or Field), the calendar (counts, Field), graves (gentle), feasts (hungry, Field), the lullaby (sings, Watch),
@@ -639,7 +643,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   at most, and find it if on one of them the candle goes out once more than it did, or stays dark half a minute longer. That is the whole rule, and
   each time it goes out is drawn, however short. Tonight goes into their book, whatever came of it.
 - **An evening is a strip of light,** twenty minutes long: the tallow stands in it, the wick is a line across it, draughts arrive from above, the hand is
-  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by. A ring that is
+  below. Whoever opens a card sees a ring for each time it was asked, on every evening at once, and the number it would go by, which steps up and is led down to its ring where it would touch the one before it. A ring that is
   pressed says all four numbers at that minute, each beside the least and the most that this card saw on their evenings. A filled red ring is a no,
   and nothing else there is red: whoever comes has a green shape of their own, and the upper edge is hatched for as long as the matches are away.
   What tonight would look like is shown before the card is slipped in, and when nothing comes of a no, what kept it from it: the flame was strong
