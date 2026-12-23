@@ -47,7 +47,8 @@ export function sayPromised(game: Game, said: Said | null | undefined): string {
 export function sayCame(came: -1 | 0 | 1, said?: Pick<Said, 'by' | 'on'> | null): string {
   const was = !said || said.on === 'torn' || Math.abs(said.by) < MOVED ? 0 : Math.sign(said.by);
   const went = came === 0 ? 'made no difference to the night' : `went ${came > 0 ? 'better' : 'worse'}`;
-  if (was === 0) return came === 0 ? 'It made no difference to the night.' : `The night ${went} for it.`;
+  // It is about the whole night, whatever became of the one thing that is said after it.
+  if (was === 0) return came === 0 ? 'It made no difference to the night.' : `All in all the night ${went} for it.`;
   return came === was ? 'And so it was.' : came === 0 ? 'This once it made no difference.' : `This once the night ${went} for it.`;
 }
 

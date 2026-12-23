@@ -24,8 +24,8 @@ function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefin
  */
 export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Pick<Minded, 'good'>[] = [], way: -1 | 0 | 1 = 0): string {
   const [lost, won] = [way < 0 || minded.some((x) => !x.good), way > 0 || minded.some((x) => x.good)];
-  const it = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}${better > 0 ? (lost ? ', at a price' : '') : won ? ', but not in all' : ''}`
-    : torn ? 'it goes either way' : `mostly the same${lost && won ? ', give and take' : lost ? ', with a loss' : won ? ', with a gain' : ''}`;
+  const it = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}${better > 0 ? (lost ? ', at a price' : '') : won ? ', with a gain' : ''}`
+    : torn ? 'it goes either way' : `much the same${lost && won ? ', give and take' : lost ? ', with a loss' : won ? ', with a gain' : ''}`;
   return `Your change${n === 1 ? '' : 's'}: ${it}.`;
 }
 /** The same in full. */

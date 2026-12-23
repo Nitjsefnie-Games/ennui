@@ -226,7 +226,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   const raw = (id: number) => through(oddsBetween(game, nightAhead(idle), { life, habits }, { life, habits: habits.map((x) => (x.id === id ? { ...x, on: false } : x)) }));
   const x = habits.find((y) => { if (!y.on || y.done === 0) return false; const { by, torn } = raw(y.id); return !torn && by !== 0 && Math.abs(by) < 50; })!;
   idle.send({ do: 'rest', id: x.id, on: false });
-  expect(sayPromiseShort(1, reads(idle))).toBe('Your change: mostly the same.');
+  expect(sayPromiseShort(1, reads(idle))).toBe('Your change: much the same.');
   // With so few habits no number comes true often enough to be promised, whoever has seen all of it in a life before.
   const few = begun();
   few.life = { ...few.life, known: { 'rule:mind.ahead': true }, habits: few.life.habits.filter((y) => y.on).slice(0, 5) };
@@ -264,7 +264,7 @@ test('one night has kept to what was promised or not, and that is said without a
   expect([sayCame(1, said(60)), sayCame(-1, said(-60))]).toEqual(['And so it was.', 'And so it was.']);
   expect([sayCame(-1, said(60)), sayCame(1, said(-60)), sayCame(0, said(60))]).toEqual(['This once the night went worse for it.', 'This once the night went better for it.', 'This once it made no difference.']);
   // Where nothing was promised there is nothing that it could have kept to.
-  for (const was of [undefined, null, said(0), said(0, 'torn')]) expect([sayCame(1, was), sayCame(0, was)]).toEqual(['The night went better for it.', 'It made no difference to the night.']);
+  for (const was of [undefined, null, said(0), said(0, 'torn')]) expect([sayCame(1, was), sayCame(0, was)]).toEqual(['All in all the night went better for it.', 'It made no difference to the night.']);
   for (const came of [-1, 0, 1] as const) for (const was of [undefined, said(60), said(-60)]) expect(sayCame(came, was).length).toBeLessThanOrEqual(43);
 });
 
@@ -294,12 +294,12 @@ test('the closed line of an evening says what comes of it before anything else, 
   const [lost, won] = [{ good: false }, { good: true }];
   expect(sayPromiseShort(14, odds(930), [won, lost])).toBe('Your changes: better by 93, at a price.');
   expect(sayPromiseShort(1, odds(40), [won])).toBe('Your change: better by 4.');
-  expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, but not in all.');
-  expect(sayPromiseShort(2, odds(0), [won])).toBe('Your changes: mostly the same, with a gain.');
+  expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, with a gain.');
+  expect(sayPromiseShort(2, odds(0), [won])).toBe('Your changes: much the same, with a gain.');
   // What the only one is for counts like anything else that somebody minds.
   expect(sayPromiseShort(1, odds(40), [], -1)).toBe('Your change: better by 4, at a price.');
   expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [lost])).toBe('Your change: it goes either way.');
-  for (const by of [-1230, 0, 1230]) for (const all of [[], [won], [lost], [won, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(50);
+  for (const by of [-1230, 0, 1230]) for (const all of [[], [won], [lost], [won, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(43);
 });
 
 test('what had been promised is said as it was said then, and where nobody had said anything that is said', () => {
