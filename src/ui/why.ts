@@ -54,6 +54,8 @@ export interface Did {
   n: number;
   at: Tick;
   say: string;
+  /** Several do something within a second: a later deed has a higher number. */
+  no: number;
 }
 
 /** Listens while a life is lived, and remembers what kept each habit from doing any good, and what it has done to which thing. */
@@ -65,6 +67,7 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   readonly #often = new Map<string, Map<string, { n: number; say: string }>>();
   /** For each thing of a pastime, by the habits that did something to it. */
   readonly #things = new Map<string, Map<number, Did>>();
+  #deeds = 0;
   constructor(game: Game) {
     this.#game = game;
   }
@@ -89,9 +92,12 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   }
 
   touched(h: Habit, at: Tick, p: string, all: readonly Touch[]): void {
+    this.#deeds += 1;
     for (const { what, say } of all) {
       const thing = this.#things.get(`${p} ${what}`) ?? new Map<number, Did>();
-      thing.set(h.id, { n: (thing.get(h.id)?.n ?? 0) + 1, at, say });
+      const did = thing.get(h.id);
+      // One deed may do two things to it, such as bring two of the same.
+      thing.set(h.id, { n: (did?.n ?? 0) + (did?.no === this.#deeds ? 0 : 1), at, say, no: this.#deeds });
       this.#things.set(`${p} ${what}`, thing);
     }
   }

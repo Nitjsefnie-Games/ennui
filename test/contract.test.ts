@@ -168,6 +168,8 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   });
 });
 
+/** A life that has gone on for a while in this pastime. */
+const oldLife = (id: string) => read(readFileSync(new URL(`./saves/${id === 'skirmish' ? 'v7-finished' : 'v4-pastime-5'}.json`, import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
 /** What there is on a page to be pressed, by the name that `touches` has for it, and how it stands. */
 const THINGS: Record<string, (s: never) => Record<string, unknown>> = {
   hamlet: ({ people }: { people: { id: number; at: string }[] }) => Object.fromEntries(people.map((p) => [`p${p.id}`, p.at])),
@@ -183,7 +185,7 @@ test.each(pastimes.filter((p) => p.id in THINGS).map((p) => [`pastime ${p.no}`, 
   // In two of them there is little to change in the first minutes, and more in a life that has gone on for a while.
   const old = ['tide', 'skirmish'].includes(spec.id);
   const from = (): Life => {
-    const { life } = read(readFileSync(new URL('./saves/v4-pastime-5.json', import.meta.url), 'utf8'), game.pastimes);
+    const { life } = oldLife(spec.id);
     return { ...life, deal: [spec.id], pastimes: { [spec.id]: life.pastimes[spec.id]! }, habits: [], past: [], watched: {} };
   };
   let [life, changed] = [old ? from() : mine.begin(9), 0];
@@ -213,6 +215,23 @@ test.each(pastimes.filter((p) => p.id in THINGS).map((p) => [`pastime ${p.no}`, 
     }
   }
   expect(changed).toBeGreaterThan(20);
+}, 30_000);
+
+test('a deed names whoever has to make room for it, and nobody where it comes to nothing', () => {
+  const named = (p: string, key: string, args: Record<string, string>, change: (s: never) => void = () => {}) => {
+    const { life } = oldLife(p);
+    const { s } = life.pastimes[p]!;
+    change(s as never);
+    return game.pastimes.get(p)!.deeds[key]!.touches!(s, args, game.look(life, p)).map((t) => t.what);
+  };
+  const stood = (s: { line: { on: boolean; x: number; y: number }[] }) => { Object.assign(s.line[0]!, { on: true, x: 0, y: 3 }); Object.assign(s.line[1]!, { on: true, x: 4, y: 5 }); };
+  expect(named('skirmish', 'place', { who: 's0', to: 'c45' }, stood)).toEqual(['s0', 's1']);
+  expect(named('skirmish', 'place', { who: 's0', to: 'wall' }, stood)).toEqual(['s0']);
+  expect(named('skirmish', 'flip', {})).toEqual(['s0', 's1', 's2']);
+  // A heron where the sand would go, with some of it in the bucket and without.
+  const heron = (bucket: string) => (s: { bucket: string; bell: number; folk: Record<string, object> }) => { [s.bucket, s.bell] = [bucket, 40]; s.folk.heron = { ...s.folk.swan, at: 40 }; };
+  expect(named('tide', 'heap', { at: '@bell' }, heron('s'))).toEqual(['heron']);
+  expect(named('tide', 'heap', { at: '@bell' }, heron(''))).toEqual([]);
 });
 
 test('a habit that was called about nobody is told so, and not that somebody has gone', () => {
