@@ -3,10 +3,12 @@ import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { isLeave, livedWith } from '../core/habits.ts';
+import type { Odds } from '../core/odds.ts';
 import type { Habit, Life, Pastime, Tick } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
+import { holds, oddsBetween, sayExpected, tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -73,8 +75,10 @@ export interface Trial {
   mark?: number | undefined;
   /** The absence as it was, where that is known already. */
   was?: Night | undefined;
-  /** `why` is what kept its habits from doing any good, or, where the panel is brief, those of them that have been changed. `torn` says that the night that was kept speaks against the last one. */
-  then?: (night: Night, why: Reasons | undefined, torn: boolean, was: Night) => void;
+  /** `why` is what kept its habits from doing any good, or, where the panel is brief, those of them that have been changed. */
+  then?: (night: Night, why: Reasons | undefined, was: Night) => void;
+  /** Hears what comes of it on most nights, once that is known and everything has been said. Nothing where there is nothing to be tried on them. */
+  last?: (odds: Odds | undefined) => void;
 }
 
 export interface Panel {
@@ -166,6 +170,8 @@ export function strips(between?: HTMLElement, both?: string) {
       much.textContent = mark(w);
       much.classList.toggle('harm', w.better < 0);
     },
+    /** Whether other nights say the same. A number that nobody can count on yet does not shine. */
+    trust(so: boolean) { much.classList.toggle('one-night', !so); },
     /** Everything there is to see of two nights at once. `p` is the pastime they are drawn as if neither is the better one. */
     show(a: Night, b: Night, p: string) {
       const so = judge(a, b);
@@ -205,10 +211,12 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   const [was, last, now] = [row('That night'), row('The last time'), row('This time')];
   const verdict = h('p', { role: 'status' });
   const line = h('p', { role: 'status' });
+  /** What can be expected, which is known a moment later, and what the kept night has to say to that. */
+  const most = h('p', { class: 'most', role: 'status', hidden: true });
   const two = strips();
   /** The night that was kept, if one is, with the two sets of habits that are held against each other above it. */
   const old = strips(undefined, 'the night you kept');
-  const sum = h('div', { class: 'sum' }, brief && two.el, brief && old.el, line);
+  const sum = h('div', { class: 'sum' }, brief && two.el, brief && old.el, line, most);
   const tally = h('div', {});
   const hows = h('p', { class: 'note' });
   const parted = h('small', { class: 'parted' });
@@ -218,7 +226,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   let seen = '';
   let [begun, over] = [0, 0];
 
-  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then }: Trial) {
+  function live({ habits, before, since, p, names, says: sentence, stretch, mark: at, was: lately, then, last: heard }: Trial) {
     const mine = (begun = ++turn);
     const [left, to] = stretch ? [stretch.left, stretch.to] : [session.left, session.night()?.to];
     if (!left || to === undefined) return;
@@ -240,6 +248,12 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     el.classList.add('living');
     sum.classList.add('living');
     const kept = stretch ? undefined : keptApart(session);
+    const [had, has] = since ?? [before && livedWith(before) !== livedWith(habits) ? before : left.habits, habits];
+    /** Whether there is a change to be tried on other nights. */
+    const asks = !stretch && livedWith(had) !== livedWith(has);
+    most.hidden = !asks;
+    most.textContent = OTHERS_ASKED;
+    two.trust(!asks);
     old.el.hidden = !kept;
     two.point(at);
     old.el.classList.add('not-yet');
@@ -293,25 +307,34 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       verdict.textContent = brief && !e ? '' : differs;
       const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
-      const told = (all: string, torn = false) => {
-        line.textContent = all;
-        over = mine;
-        then?.(b, reasons.get(known.get(latest) ?? b), torn, a);
-      };
-      if (!kept) return told(said);
-      // The last absence has been answered, and now the one that was kept is asked the same.
-      const going = nightsOf(game, kept.life, kept.to, [kept.life.habits, ...(since ?? [heldAgainst(kept, habits, before), habits] as const)]);
+      line.textContent = said;
+      over = mine;
+      then?.(b, reasons.get(known.get(latest) ?? b), a);
+      // The last absence has been answered. Now a few other nights are asked the same, and then the one that was kept.
+      const came = { ...judge(a, b), by: gain(a, b) };
+      const rest = (function* (): Generator<void, void> {
+        let odds: Odds | undefined;
+        if (asks) {
+          const life = tonight(game, session);
+          odds = yield* oddsBetween(game, to - left.now, { life, habits: had }, { life, habits: has });
+          two.trust(holds(came, odds));
+          most.textContent = quoted(sayExpected(game, came, odds, p));
+        }
+        if (kept) {
+          const three = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, ...(since ?? [heldAgainst(kept, habits, before), habits] as const)])) as [Night, Night, Night];
+          old.show(three[1], three[2], p);
+          old.el.classList.remove('not-yet');
+          const more = sayWithKept(game, three, odds, p, kept.life.pastimes[p] ? undefined : p);
+          most.hidden = !asks && !more;
+          most.textContent = quoted(`${asks ? sayExpected(game, came, odds!, p) : ''} ${more}`.trim());
+        }
+        heard?.(odds);
+      })();
       const later = () => {
         if (mine !== turn || !el.isConnected) return;
         const end = performance.now() + BUDGET;
-        let next = going.next();
-        while (!next.done && performance.now() < end) next = going.next();
-        if (!next.done) return void requestAnimationFrame(later);
-        const three = next.value as [Night, Night, Night];
-        old.show(three[1], three[2], p);
-        old.el.classList.remove('not-yet');
-        const { better } = judge(a, b);
-        told(sayWithKept(game, said, better, three, p, kept.life.pastimes[p] ? undefined : p, sayChangesShort(game, changes(a, b), better, judge(a, b).p, p)), judge(three[1], three[2]).better * better < 0);
+        while (performance.now() < end) if (rest.next().done) return;
+        requestAnimationFrame(later);
       };
       requestAnimationFrame(later);
     };
@@ -431,6 +454,8 @@ export function sayVain(game: Game, life: Life, was: Night, now: Night, id: numb
   return calls.some((c) => c.did.some((d) => !isLeave(d))) ? 'It did as it was told, and that was no help.' : sayIdleCalls(game, life, now, was.habits, calls, names, why);
 }
 
+/** Stands where other nights are going to have their say. */
+const OTHERS_ASKED = 'And on other nights?';
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
 

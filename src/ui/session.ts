@@ -63,6 +63,8 @@ export class Session {
   called: { h: Habit; did: readonly DoCard[] }[] = [];
   /** Why habits did no good, as far as somebody was there to see it. */
   why: Reasons;
+  /** When a hand last did something in a place. */
+  handed: Tick = 0;
   /** Since when anybody has listened: what habits did before that is known only of the last absence, which can be lived again. */
   listens: Tick = 0;
   /** What has just been lived, for as long as the page is open and somebody is there. */
@@ -108,7 +110,7 @@ export class Session {
 
   /** What is known of habits is of this life, and begins now. */
   #listen() {
-    [this.why, this.listens] = [new Reasons(this.#game), this.life.now];
+    [this.why, this.listens, this.handed] = [new Reasons(this.#game), this.life.now, 0];
   }
 
   send(input: Input): boolean {
@@ -123,6 +125,7 @@ export class Session {
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
+    if (changed && input.do === 'deed') this.handed = next.now;
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
       this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
@@ -246,10 +249,6 @@ export class Session {
   }
   #note(to: Tick, more: Partial<Went>): void {
     this.#went = [...this.#went.filter((x) => x.to < to), { said: {}, ...this.wentAt(to), ...more, to }].slice(-WENT);
-  }
-  /** Remembers what a habit was worth in an absence, as in `Went`. */
-  judged(to: Tick, id: number, worth: number, all: boolean): void {
-    this.#note(to, { worth: { ...this.wentAt(to)?.worth, [id]: worth }, ...(all && { all }) });
   }
   /**
    * The signals that nobody need be told of who comes back from the absence that ended at `to`: in the evening before it, or longer ago, they have had a habit wait

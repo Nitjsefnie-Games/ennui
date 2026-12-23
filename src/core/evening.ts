@@ -17,15 +17,20 @@ export interface Said {
   by: number;
   p?: string;
   key?: string;
-  /** When the absence ended on which it was tried. */
+  /** When the absence ended after which it was tried. */
   to: Tick;
+  /** What most of several nights said, or that they did not agree. Without it that one absence is all it was tried on. */
+  on?: 'most' | 'torn';
 }
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;
 
-/** One change after the other adds up, as long as each was tried, and on the same night. It is for the one thing only where both were for that. */
-const sum = (a: Said | null | undefined, b: Said | undefined): Said | null =>
-  (!a || !b || a.to !== b.to ? null : a.p === b.p && a.key === b.key ? { ...b, by: a.by + b.by } : { by: a.by + b.by, to: b.to });
+/** One change after the other adds up, as long as each was tried, and in the same way. It is for the one thing only where both were for that. */
+export function sum(a: Said | null | undefined, b: Said | null | undefined): Said | null {
+  if (!a || !b || a.to !== b.to || !a.on !== !b.on) return null;
+  const on = a.on === 'torn' || b.on === 'torn' ? 'torn' : b.on;
+  return { by: a.by + b.by, to: b.to, ...(on && { on }), ...(a.p === b.p && b.p !== undefined && { p: b.p }), ...(a.p === b.p && a.key === b.key && b.key !== undefined && { key: b.key }) };
+}
 
 const isSame = (x: Habit, y: Habit) => x.when === y.when && x.ifs === y.ifs && x.dos === y.dos && x.on === y.on;
 
