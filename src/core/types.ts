@@ -264,8 +264,8 @@ export interface Twist<S = unknown> extends Pastime<S> {
  * From then on it hears of everything that a rule of a life hears of. Its `no` is below 0 as well.
  */
 export interface Room<S = unknown> extends Twist<S> {
-  /** Whether somebody who is there and has touched nothing for so many seconds comes upon it. */
-  found(still: Tick): boolean;
+  /** Whether somebody who is there and has touched nothing for so many seconds comes upon it, in the life as it is. */
+  found(still: Tick, life: Readonly<Life>): boolean;
 }
 
 export type FirstKind = 'signal' | 'sense' | 'deed' | 'place' | 'failure' | 'tale' | 'rule' | 'habit' | 'pastime';

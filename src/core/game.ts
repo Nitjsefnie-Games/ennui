@@ -536,7 +536,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           life.here = Math.max(life.here, input.to);
         }
         r.pass(input.to);
-        if (input.here) for (const { id, found } of rooms) if (!life.pastimes[id] && found(input.still ?? 0)) r.open(id);
+        if (input.here) for (const { id, found } of rooms) if (!life.pastimes[id] && found(input.still ?? 0, life)) r.open(id);
         break;
       case 'deed':
         if (!r.hand({ p: input.p, key: input.key, args: input.args ?? {} })) return old;
