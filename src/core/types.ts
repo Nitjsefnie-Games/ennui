@@ -322,6 +322,10 @@ export interface Ctx {
   readonly beside?: Beside;
   /** What the signal being answered was about, such as a person's id. */
   readonly subject: string;
+  /** How much ennui the player has. */
+  readonly ennui: number;
+  /** Ennui is used up, by a deed whose `can` has seen that there is enough of it. A hand is not bored by what it pays for, and gets none for it. */
+  spend(n: number): void;
   /** The habit doing this, 0 for a hand or the world itself, or -1 for a hand that nobody told to. */
   readonly habit: number;
   /** Chance: 0 … n-1, the same for the same life, moment and salt whatever the player did. */

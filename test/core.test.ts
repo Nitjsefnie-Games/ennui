@@ -56,6 +56,24 @@ test('a pastime can tell when a habit was last written', () => {
   expect(written()).toBe(60);
 });
 
+test('what a deed costs is taken from a hand and from a habit alike, and it earns nothing', () => {
+  const dear: Pastime<object> = {
+    id: 'dear', no: 1, name: 'Dear', v: 1, begin: () => ({}), beat: (_, ctx) => { ctx.signal('due'); return 10; },
+    signals: { due: { say: 'it is due' } }, senses: {}, tales: {},
+    deeds: { buy: { say: 'buy it', answers: 'due', can: (_, __, ctx) => ctx.ennui >= 7, act: (_, __, ctx) => { ctx.spend(7); return true; } } },
+  };
+  const one = createGame([dear as Pastime]);
+  let life: Life = { ...one.begin(1), ennui: 30 };
+  for (const left of [23, 16, 9]) {
+    life = one.step(life, { do: 'deed', p: 'dear', key: 'buy' });
+    expect(life.ennui).toBe(left);
+  }
+  life = one.step(life, { do: 'form', p: 'dear', key: 'buy' });
+  expect(life.habits).toHaveLength(1);
+  const night = one.step({ ...life, ennui: 20 }, { do: 'pass', to: 200 });
+  expect(night).toMatchObject({ ennui: 6, habits: [{ done: 2 }] });
+});
+
 test('a habit begins with the dark that is there already', () => {
   let life = game.step(game.begin(1), { do: 'pass', to: 13 });
   while (life.pastimes.ember && (life.pastimes.ember.s as { lit: boolean }).lit) life = game.step(life, { do: 'pass', to: life.now + 1 });

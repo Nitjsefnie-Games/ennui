@@ -84,6 +84,7 @@ class Moment {
   get folded() { return this.place!.folded; }
   get looked() { return this.life.at === this.id; }
   get subject() { return this.doing.subject; }
+  get ennui() { return this.life.ennui; }
   get habit() { return this.doing.actor?.id ?? (this.doing.astray ? -1 : 0); }
 }
 
@@ -181,6 +182,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           record(life, tale, tales[kind]?.bad, name);
         },
         first: meet,
+        spend: (n: number) => { life.ennui = Math.max(0, life.ennui - n); },
         world: <T>(key: string, otherwise: T): T => {
           const known = gifts.get(key);
           if (known !== undefined) return known as T;
@@ -387,10 +389,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       life.here = life.now;
       const tires = !deed.light && watch(life, spec, key, args, ctxOf(p), place.s);
       const fits = life.twists.length > 0 ? (deed.fits?.(place.s, args, ctxOf(p)) ?? []) : [];
+      const { ennui } = life;
       const good = act(p, key, args) === true;
       if (tires) {
         life.tired[id] = (life.tired[id] ?? 0) + 1;
-        life.ennui += tedium(weary(life, id));
+        if (life.ennui >= ennui) life.ennui += tedium(weary(life, id));
       }
       if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits });
       first('deed', id);

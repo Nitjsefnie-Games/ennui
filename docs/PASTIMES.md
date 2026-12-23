@@ -59,6 +59,8 @@ smallest complete example.
   one go, `goes` makes the whole go tire once. A habit written from nothing begins with the
   first option of every slot; where that can do nothing about a signal, `starts` names one that can. On a phone a
   choice of more than 35 letters is cut off in the editor.
+- **A deed may cost ennui,** a hand and a habit alike: `can` asks whether `ctx.ennui` is enough, `because` says so when it is not, and `act` takes it with
+  `ctx.spend`. It then competes with habits, and nobody is paid for being bored by it. A habit can empty the purse in a night, so give it a sense of what is left.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
   hesitate.
