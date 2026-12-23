@@ -103,9 +103,9 @@ function weigh(was: Night, night: Night, habit: Habit): Worth {
 /**
  * Lives the last absence again without each of the habits, one after the other, a little in each frame for as long as `alive`,
  * and goes on where it was the next time it is asked. `then` hears each time something is known. Before that come the `ways`,
- * in each of which one habit has other cards.
+ * in each of which one habit has other cards, and before anything else whatever is `first`.
  */
-export function weighAll(game: Game, session: Session, alive: () => boolean, then: (book: Book, h?: Habit) => void, own?: string, ways: readonly Way[] = []): Book | undefined {
+export function weighAll(game: Game, session: Session, alive: () => boolean, then: (book: Book, h?: Habit) => void, own?: string, ways: readonly Way[] = [], first?: Generator<void, void>): Book | undefined {
   const [left, night] = [session.left, session.night()];
   if (!left || !night) return undefined;
   const why = new Reasons(game);
@@ -124,7 +124,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     const way = book.wanted.shift();
     if (way) {
       const old = left!.habits.find((x) => x.id === way.h.id)!;
-      const now = { ...fresh({ ...old, when: way.when ?? old.when, ifs: way.ifs, dos: way.dos }, old.id, old.made), on: old.on };
+      const now = { ...fresh({ ...old, when: way.when ?? old.when, ifs: way.ifs, dos: way.dos }, old.id, left!.now), on: old.on };
       // In the turn that it would have in the editor as well.
       return { h: way.h, way, nights: again(game, left!, written(left!.habits, now, old), night!.to) };
     }
@@ -143,7 +143,8 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
   const frame = () => {
     if (!alive()) return;
     const until = performance.now() + BUDGET;
-    while (book.going && performance.now() < until) {
+    while (first && performance.now() < until) if (first.next().done) first = undefined;
+    while (!first && book.going && performance.now() < until) {
       const next = book.going.nights.next();
       if (!next.done) continue;
       const { h: x, way } = book.going;
@@ -158,9 +159,9 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       }
       book.going = turn();
     }
-    if (book.going) requestAnimationFrame(frame);
+    if (first || book.going) requestAnimationFrame(frame);
   };
-  if (book.going) requestAnimationFrame(frame);
+  if (first || book.going) requestAnimationFrame(frame);
   return book;
 }
 

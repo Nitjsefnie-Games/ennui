@@ -11,12 +11,19 @@ export interface Save {
   read?: Tick;
   /** Habits that were laid to rest together, by their ids, the last of them first. */
   laid?: readonly (readonly number[])[];
+  /** An absence that the player has kept, to try on it what they change. */
+  kept?: Kept;
   /** The life before, for as long as its end can be taken back. */
   ended?: Ended;
   /** The player has been told that being away bores nobody. */
   unbored?: true;
 }
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept'>;
+/** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
+export interface Kept {
+  life: Life;
+  to: Tick;
+}
 
 type Old = Record<string, unknown>;
 type Known = ReadonlyMap<string, Pastime>;
@@ -66,9 +73,21 @@ export function migrate(life: Old, pastimes: Known): Life {
   return ready;
 }
 
+/** A kept life without what the life itself still knows of it, and what makes no difference to one. */
+function slim({ known, before, firsts, watched, past, lately, ...rest }: Life): Old {
+  return rest;
+}
+/** The whole of it again, from a life of the same version. */
+function whole(kept: Old, life: Old): Old {
+  // A copy: a migration may change what it is given.
+  const { known, before, firsts } = JSON.parse(JSON.stringify(life)) as Life;
+  return { ...kept, known, before, firsts: Object.fromEntries(Object.entries(firsts).filter(([, at]) => at <= Number(kept.now))), watched: {}, past: [], lately: [] };
+}
+
 interface Raw {
   life?: Old;
   left?: Old;
+  kept?: { life?: Old; to: Tick };
   read?: unknown;
   laid?: unknown;
 }
@@ -76,11 +95,20 @@ interface Raw {
 export function read(text: string, pastimes: Known): Save {
   const raw = JSON.parse(text) as Raw & { wall?: unknown; ended?: Raw; unbored?: unknown };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
-  const one = ({ life, left, read: looked, laid }: Raw): Ended => ({
-    life: migrate(life!, pastimes), ...(left && { left: migrate(left, pastimes) }), ...(typeof looked === 'number' && { read: looked }),
-    ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
-  });
+  const one = ({ life, left, kept, read: looked, laid }: Raw): Ended => {
+    // Before the life moves on to another version.
+    const apart = kept?.life && whole(kept.life, life!);
+    const last = left && migrate(left, pastimes);
+    const night = apart ? migrate(apart, pastimes) : last;
+    return {
+      life: migrate(life!, pastimes), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
+      ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
+    };
+  };
   return { wall: Number(raw.wall) || 0, ...one(raw), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }) };
 }
 
-export const write = (save: Save): string => JSON.stringify(save);
+export function write(save: Save): string {
+  const one = <T extends Ended>(of: T) => (of.kept ? { ...of, kept: { to: of.kept.to, ...(of.kept.life !== of.left && { life: slim(of.kept.life) }) } } : of);
+  return JSON.stringify({ ...one(save), ...(save.ended && { ended: one(save.ended) }) });
+}

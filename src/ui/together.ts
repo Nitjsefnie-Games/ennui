@@ -133,13 +133,15 @@ export function together(game: Game, session: Session, own: string, back: () => 
     }
     const places = now.map((id) => placeOf(all.find((x) => x.id === id)!));
     const most = places.reduce((a, b) => (places.filter((p) => p === b).length > places.filter((p) => p === a).length ? b : a));
+    let better = 0;
     twice.live({
-      habits: left.habits.filter((x) => !chosen.has(x.id)), p: most, was: book?.was, names: ['as it was', `without ${them(now.length)}`],
+      habits: left.habits.filter((x) => !chosen.has(x.id)), p: most, was: book?.was, since: [life.habits, life.habits.filter((x) => !chosen.has(x.id))], names: ['as it was', `without ${them(now.length)}`],
       says: (was, night) => {
-        light(sides(was, night).torn > 0 ? 0 : judge(was, night).better);
+        better = sides(was, night).torn > 0 ? 0 : judge(was, night).better;
         return sayTogether(game, life, was, night, now, book?.worth ?? new Map());
       },
-      then: () => {
+      then: (_, __, torn) => {
+        light(torn ? 0 : better);
         busy = false;
         weigh();
       },

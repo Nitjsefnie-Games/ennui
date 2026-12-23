@@ -1,0 +1,222 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { again, judge, type Night } from '../src/core/again.ts';
+import { createGame, fresh } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Habit, Life, Twist } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { nightsOf } from '../src/ui/again.ts';
+import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
+import { byOccasion, sayAnew, sayOthers, theFew } from '../src/ui/many.ts';
+import { Session } from '../src/ui/session.ts';
+import type { Book, Worth } from '../src/ui/worth.ts';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const game = createGame(pastimes, twists, rooms);
+const NIGHT = 8 * 3600;
+/** Somebody with two dozen habits, the morning after, from before a night could be kept. */
+const old = readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8');
+
+/** A page that is opened with this save at once, and can be opened again. */
+function page(text = old) {
+  const stored = new Map([['ennui', text]]);
+  vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v) });
+  return () => new Session(game);
+}
+function sleep(session: Session) {
+  vi.advanceTimersByTime(NIGHT * 1000);
+  session.catchUp();
+}
+function whole<T>(all: Generator<unknown, T>): T {
+  for (;;) {
+    const { done, value } = all.next();
+    if (done) return value as T;
+  }
+}
+const live = (life: Life, habits: readonly Habit[], to = life.now + NIGHT): Night => whole(again(game, life, habits, to));
+const told = ({ fared, wrongs, calls, counts }: Night) => ({ fared, wrongs, calls, counts });
+
+test('a save from before a night could be kept opens, and none is', () => {
+  expect(read(old, game.pastimes).kept).toBeUndefined();
+  const session = page()();
+  expect(session.kept).toBeUndefined();
+  expect(session.night()).toBeDefined();
+});
+
+test('a kept night is the same night after another one, a closed page and an exported save', () => {
+  const open = page();
+  const session = open();
+  session.keepNight();
+  // For as long as it is the last one it is written down once.
+  expect(session.text().length).toBeLessThan(old.length * 1.01);
+  const same = open();
+  expect(same.kept!.life).toBe(same.left);
+  const was = told(live(session.left!, session.left!.habits));
+  sleep(session);
+  expect(keptApart(session)).toBeDefined();
+  const { kept, ...without } = JSON.parse(session.text()) as Record<string, unknown>;
+  expect(kept).toBeDefined();
+  expect(session.text().length).toBeLessThan(JSON.stringify(without).length * 1.5);
+  session.keep();
+  const later = open();
+  later.bring(session.text());
+  const { life, to } = keptApart(later)!;
+  expect(told(live(life, life.habits, to))).toEqual(was);
+});
+
+test('keeping another night takes the place of the first, until it is let go again', () => {
+  const session = page()();
+  session.keepNight();
+  const first = session.kept;
+  sleep(session);
+  session.keepNight();
+  expect(session.kept!.life).toBe(session.left);
+  session.letGo();
+  expect(session.kept).toBe(first);
+  session.letGo();
+  expect(session.kept).toBeUndefined();
+});
+
+test('a kept night ends with its life, and is back when the end is taken back', () => {
+  const session = page()();
+  session.keepNight();
+  sleep(session);
+  const { kept } = session;
+  session.life = { ...session.life, deal: ['ember', 'hamlet'] };
+  session.end([]);
+  expect(session.life.no).toBe(2);
+  expect(session.kept).toBeUndefined();
+  expect(read(session.text(), game.pastimes).ended!.kept!.to).toBe(kept!.to);
+  session.takeBack();
+  expect(session.kept).toBe(kept);
+});
+
+test('nobody with fewer than eight habits has any of this', () => {
+  const session = page()();
+  session.keepNight();
+  sleep(session);
+  expect(hasMany(session)).toBe(true);
+  session.life = { ...session.life, habits: session.life.habits.slice(0, MANY - 1) };
+  expect(hasMany(session)).toBe(false);
+  expect(keptApart(session)).toBeUndefined();
+});
+
+test('what a habit has been through since is not known in a night that was before it', () => {
+  const session = page()();
+  const { left, life } = session;
+  // The same cards, with a night more behind them.
+  expect(life.habits.some((h, i) => h.heard > left!.habits[i]!.heard)).toBe(true);
+  expect(told(live(left!, life.habits))).toEqual(told(live(left!, left!.habits)));
+  // One that is written later is taken for one that is written then.
+  const [h, ...rest] = life.habits as [Habit, ...Habit[]];
+  const changed = (made: number) => told(live(left!, [fresh({ ...h, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] }, h.id, made), ...rest]));
+  expect(changed(life.now)).toEqual(changed(left!.now));
+});
+
+test('what a change comes to in both nights is one plain sentence, and it is said when the kept one is beaten', () => {
+  const { left } = page()();
+  const was = live(left!, []);
+  const night = (well: number): Night => ({ ...was, fared: { ember: [well] }, wrongs: [] });
+  const say = (better: -1 | 0 | 1, first: number, had: number, has: number) => sayWithKept(game, 'Said.', better, [night(first), night(had), night(has)]);
+  expect(say(1, 500, 480, 450)).toBe('Your last absence goes better for it, and the night you kept worse.');
+  expect(say(-1, 500, 400, 450)).toBe('Your last absence goes worse for it, and the night you kept better.');
+  expect(say(-1, 500, 500, 550)).toBe('Your last absence goes worse for it, and the night you kept better. That beats the night you kept by 5, going by the light.');
+  expect(say(1, 500, 480, 550)).toBe('Said. That beats the night you kept by 5, going by the light.');
+  expect(sayWithKept(game, 'Better, going by the light.', 1, [night(500), night(480), night(550)])).toBe('Better, going by the light. That beats the night you kept by 5.');
+  // Not where the sentence that said it gives way to another one.
+  expect(sayWithKept(game, 'Worse, going by the light.', -1, [night(500), night(480), night(550)])).toBe('Your last absence goes worse for it, and the night you kept better. That beats the night you kept by 5, going by the light.');
+  expect(say(1, 500, 550, 600)).toBe('Said. The night you kept goes better as well.');
+  expect(say(-1, 500, 550, 500)).toBe('Said. The night you kept is not beaten any more.');
+  expect(say(0, 500, 500, 450)).toBe('Said. The night you kept goes worse for it.');
+  expect(say(1, 500, 500, 500)).toBe('Said. The night you kept goes the same.');
+  expect(say(0, 500, 500, 500)).toBe('Said.');
+  expect(sayWithKept(game, 'Said.', 1, [night(1), night(1), night(1)], 'tide')).toBe('Said. In the night you kept, the Tide had not opened.');
+});
+
+test('a kept night is held against itself while nothing has been changed, and against the habits before a change after that', () => {
+  const session = page()();
+  session.keepNight();
+  sleep(session);
+  const { kept, life } = session;
+  const [h, ...rest] = life.habits as [Habit, ...Habit[]];
+  expect(heldAgainst(kept!, life.habits)).toBe(kept!.life.habits);
+  // A card that is opened and not touched has changed nothing.
+  expect(heldAgainst(kept!, [{ ...h, made: life.now }, ...rest], life.habits)).toBe(kept!.life.habits);
+  expect(heldAgainst(kept!, rest, life.habits)).toBe(life.habits);
+});
+
+test('a habit that comes into being on the way is not taken for one that was written since', () => {
+  const { left } = page()();
+  const born: Twist = {
+    id: 'born', no: -9, name: 'Born', v: 1, rule: '', signals: {}, senses: {}, deeds: {}, tales: {}, begin: () => ({}),
+    beat: (_, ctx) => {
+      const [h] = ctx.mind!.life.habits;
+      if (ctx.mind!.life.habits.every((x) => x.name !== 'born')) ctx.mind!.write({ ...structuredClone(h!), name: 'born' });
+      return 60;
+    },
+  };
+  const other = createGame(pastimes, [born]);
+  const life: Life = { ...left!, twists: ['born'], pastimes: { ...left!.pastimes, born: { v: 1, opened: 0, folded: false, next: left!.now + 60, s: {} } } };
+  delete life.pastimes.own;
+  const since = fresh({ ...life.habits[0]!, name: 'since' }, life.nextHabit, life.now + 5);
+  const night = whole(again(other, life, [...life.habits, since], life.now + 3600));
+  const ids = night.habits.map((h) => h.id);
+  expect(night.habits.some((h) => h.name === 'born')).toBe(true);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test('the others stand together with those that wait for the same thing, in the order in which they are asked', () => {
+  const all = page()().life.habits;
+  const { alone, groups } = byOccasion(all);
+  expect([...alone, ...groups.flat()].map((h) => h.id).sort()).toEqual(all.map((h) => h.id).sort());
+  for (const lot of groups) {
+    expect(lot.length).toBeGreaterThan(1);
+    expect(new Set(lot.map((h) => `${h.when.p}.${h.when.key}`)).size).toBe(1);
+    expect(lot.map((h) => all.indexOf(h))).toEqual(lot.map((h) => all.indexOf(h)).sort((a, b) => a - b));
+  }
+  expect(groups.some((lot) => lot.length > 10)).toBe(true);
+});
+
+test('one that was rewritten says so where it is not the only one that has changed', () => {
+  const [h] = page()().life.habits as [Habit];
+  const worth = { better: -1, by: -60, p: 'ember' } as unknown as Worth;
+  expect(sayAnew(game, h, worth, '')).toBe('Rewritten since. Like this: worse by 6.');
+  expect(sayAnew(game, h, worth, ', and nothing else changed')).toBe('Rewritten since. Like this, and nothing else changed: worse by 6.');
+  expect(sayAnew(game, h, undefined, undefined)).toBe('New. It has not seen a night yet.');
+});
+
+test('a night is lived once with the same habits, however often it is asked for', () => {
+  const { left } = page()();
+  const ask = () => whole(nightsOf(game, left!, left!.now + 600, [left!.habits, []])) as [Night, Night];
+  const [a, b] = ask();
+  expect(judge(a, b).better).not.toBe(0);
+  const [c, d] = ask();
+  expect(c).toBe(a);
+  expect(d).toBe(b);
+});
+
+test('of many habits those stand out that did most harm or good, that are worn, that were changed, and that want an answer', () => {
+  const session = page()();
+  const night = session.night()!;
+  const all = session.life.habits.map((h) => ({ ...h, wear: h.wear.map((w) => ({ ...w, base: 500, now: 500 })) }));
+  const [a, b, c, d, e, f, g, i] = all as [Habit, Habit, Habit, Habit, Habit, Habit, Habit, Habit];
+  a.made = night.to + 5;
+  b.wear[0] = { n: 40, base: 1024, now: 100 };
+  i.on = false;
+  session.life = { ...session.life, habits: all };
+  const by = new Map([[a, 900], [c, 40], [d, 30], [e, 20], [f, 10], [g, -500], [i, 800]]);
+  const worth = new Map(all.map((h) => [h.id, { better: Math.sign(by.get(h) ?? 0), by: by.get(h) ?? 0, p: 'ember' } as unknown as Worth]));
+  const book = { habits: all.map((h) => ({ ...h, on: true })), worth } as unknown as Book;
+  const asks = all.at(-1)!;
+  // One that rests has been answered already, and one that was changed since is not what it was.
+  expect(theFew(session, book, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, d, e, a, b, g].map((h) => h.id));
+  // While it is not all known, nothing is taken for the most.
+  expect(theFew(session, { ...book, worth: new Map([...worth].slice(1)) }, () => false).map((h) => h.id)).toEqual([a, b].map((h) => h.id));
+  expect(sayOthers('Hamlet', [f, g, i, asks], book)).toBe('Hamlet: 4 more. 1 did some good, 1 did some harm, 1 made no difference, 1 is resting.');
+  expect(sayOthers('Hamlet', all.slice(9, 12), book)).toBe('Hamlet: 3 more, and none of them made a difference.');
+  expect(sayOthers('Hamlet', all.slice(9, 12), undefined)).toBe('Hamlet: 3 more.');
+});

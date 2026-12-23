@@ -6,6 +6,8 @@ import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard
 import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
+import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
+import { allWeighed, byOccasion, sayAnew, sayInShort, sayOthers, skyline, theFew } from './many.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, type Past } from '../twists/past.ts';
@@ -115,7 +117,12 @@ export function newWords(game: Game, session: Reader, own: string): string[] {
 /** The habit a player has open to read. The others are folded up, so that nobody rewrites the one beside the one they mean. */
 let unfolded: number | undefined;
 /** Whoever comes to the page anew has none of them open. */
-export const foldUp = (): void => { unfolded = undefined; };
+export const foldUp = (): void => {
+  unfolded = undefined;
+  opened.clear();
+};
+/** The places whose habits are laid out, where there are many. */
+const opened = new Set<string>();
 const FEW = 4;
 /** So many new words are named, and the rest counted. */
 const SOME = 4;
@@ -157,13 +164,19 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
 }
 
 /** The same in a few words, for a list: whose turn comes when, among those in force that wait for the same thing. */
-function sayPlace(life: Life, h: Habit): string {
+const sayPlace = (life: Life, h: Habit): string => {
+  const at = nth(life, h, true);
+  return at && `. ${capital(at)}${turnOf(life, h) ? '' : ' to be asked'}`;
+};
+/** “3rd of 22”, or with `last` “the last of 22” for that one, and nothing where nobody else waits for it. Where they take turns, who is next. */
+function nth(life: Life, h: Habit, last = false): string {
   const all = life.habits.filter((x) => x.on && waitsLike(x, h));
   const now = turnOf(life, h);
-  if (now) return all.length > 1 && now.id === h.id ? '. Has the next turn' : '';
+  if (now) return all.length > 1 && now.id === h.id ? 'has the next turn' : '';
   const n = all.indexOf(h) + 1;
-  const nth = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
-  return all.length > 1 && n > 0 ? `. ${n === all.length ? 'The last' : `${n}${nth}`} of ${all.length} to be asked` : '';
+  if (all.length < 2 || n === 0) return '';
+  const th = n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
+  return `${last && n === all.length ? 'the last' : `${n}${th}`} of ${all.length}`;
 }
 
 /** How often a habit has been nudged, and whom it nudges. */
@@ -206,15 +219,21 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   };
   /** Its cards in one line, without the one it is named after, unless that is one of several things it does. */
   const brief = (habit: Habit) => {
-    if (!athome(life, habit)) return away(habit);
+    if (!athome(life, habit)) return [away(habit)];
     const said = Array.from({ length: cardsIn(habit) }, (_, at) => sayCard(game, life, habit, at).replace(/^When /, 'when '))
       .filter((x) => habit.dos.length > 1 || x.replace(/^when /, '').toLowerCase() !== nameIn(game, life, habit).toLowerCase());
     const worn = habit.wear.map((_, i) => ({ i, n: fray(habit, i) })).reduce((a, b) => (b.n > a.n ? b : a), { i: 0, n: 0 });
-    return capital(said.join(', ')) + sayPlace(life, habit) + (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${record(habit, worn.i + 1)}` : '');
+    const more = (nudgedSo(life, habit)?.last === 'ended' ? '. The last row ended here' : '') + (childOf(life, habit) ? '. It has a child' : '') + (!habit.on ? '. Resting' : habit.nature ? '. Second nature' : worn.n > 0 ? `. A card is ${many ? FRAY[worn.n] : record(habit, worn.i + 1)}` : '');
+    if (!many) return [capital(said.join(', ')) + sayPlace(life, habit) + more];
+    // Where all of them wait for the same thing that is said once, above them.
+    const [when, ...rest] = [sayCard(game, life, habit, 0), ...said.filter((x) => !x.startsWith('when ')), nth(life, habit)].filter(Boolean);
+    const tail = (rest.join(', ') + more).replace(/^\. /, '');
+    return [h('span', { class: 'waits' }, `${when}${rest.length > 0 ? ', ' : more ? '. ' : '.'}`), tail && `${tail}.`];
   };
   const places = [...new Set([own, ...life.deal, ...life.habits.map(placeOf)])]
     .map((p) => ({ p, all: life.habits.filter((x) => placeOf(x) === p) })).filter((x) => x.all.length > 0);
   const [few, single] = [life.habits.length <= FEW, life.habits.length === 1];
+  const many = hasMany(session);
   const words = newWords(game, session, own);
   const natures = life.habits.filter((x) => x.nature).length;
   // Nobody needs it while there is room.
@@ -254,10 +273,15 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; kin: HTMLElement }>();
   const [so, named] = [h('p', {}), h('div', {})];
   // Whoever has several to spare wants to know what comes of leaving them all out.
-  const gone = h('section', { class: 'weighed' }, so, named,
-    spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: several }, 'Leave out several at once')));
+  const sky = many ? skyline(places) : undefined;
+  const kept = keptNight(game, session, redraw);
+  const keys = [spared(session).length > 1 && h('button', { onclick: several }, many ? 'Leave out several' : 'Leave out several at once'), keepKey(session, redraw)];
+  const gone = h('section', { class: 'weighed' }, so, sky ? sky.el : named, keys.some(Boolean) && h('div', { class: 'row' }, ...keys),
+    many && !!session.kept && !kept && h('p', { class: 'note' }, 'You keep this night. When you have been away again, what you change is tried on both.'));
   const visit = (id: number) => {
     const { row } = rows.get(id)!;
+    const door = row.closest<HTMLDetailsElement>('.by-place');
+    if (door) door.open = true;
     row.open = true;
     row.scrollIntoView({ block: 'start' });
     row.querySelector('summary')!.focus({ preventScroll: true });
@@ -274,6 +298,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const was = session.left?.habits.find((y) => y.id === x.id && y.on);
     return was && since(x) ? { h: was, when: x.when, ifs: x.ifs, dos: x.dos } : undefined;
   };
+  /** Said of one that was rewritten, where others are not what they were either: it is weighed alone, and the editor weighs it among them. */
+  const alone = (x: Habit) => (many && session.left && life.habits.some((y) => y !== x && (since(y) || y.on !== session.left!.habits.some((z) => z.id === y.id && z.on))) ? ', and nothing else changed' : '');
   /** Says of a habit what the last absence would have been without it, and which card held it back. */
   const weighed = (book: Book, { id }: Pick<Habit, 'id'>) => {
     const [at, then, asked, w] = [rows.get(id), book.habits.find((x) => x.id === id && x.on), book.asked.get(id), book.worth.get(id)];
@@ -282,8 +308,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (since(is)) {
       // What it did as it was written then says nothing of how it is written now.
       const now = book.ways.get(keyOf(anew(is)!));
-      const said = now && `${is.on ? 'Like this' : 'Awake, and like this'}, your last absence goes ${sayHow(game, is, now.worth)}.`;
-      at.line.textContent = quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
+      const said = now && `${is.on ? 'Like this' : 'Awake, and like this'}${alone(is)}, your last absence goes ${sayHow(game, is, now.worth)}.`;
+      at.line.textContent = many ? sayAnew(game, is, now?.worth, alone(is)) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
       at.row.classList.toggle('good', now?.worth.better === 1);
       at.row.classList.toggle('harm', now?.worth.better === -1);
       at.more.replaceChildren(now ? h('p', {}, `You have rewritten it since. ${said}`) : '', now && now.worth.better !== 0 && at.row.open ? twoStrips(now.worth, ['as it was', 'like this']) : '', now ? h('p', { class: 'note' }, sayAsked(game, life, is, now.asked)) : '');
@@ -291,7 +317,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     }
     at.row.classList.toggle('good', w?.better === -1);
     at.row.classList.toggle('harm', w?.better === 1);
-    at.line.textContent = quoted([w ? sayWorthShort(game, then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' '));
+    at.line.textContent = many ? sayInShort(game, then, w, asked) : quoted([w ? sayWorthShort(game, then, w) : 'Without it: …', sayAskedShort(game, life, then, asked)].join(' '));
     at.more.replaceChildren(asked.n === 0 ? '' : h('p', {}, w ? sayWorth(game, then, w) : '…'), w && w.better !== 0 && at.row.open ? twoStrips(w) : '',
       h('p', { class: 'note' }, sayAsked(game, life, then, asked, book.why)));
   };
@@ -303,6 +329,14 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const done = book.worth.size === of;
     const by = (better: number) => all.filter(([, w]) => w.better === better).sort(([, a], [, b]) => Math.abs(b.by) - Math.abs(a.by) || Math.abs(b.more) - Math.abs(a.more));
     const [harm, good] = [by(1), by(-1)];
+    if (sky) {
+      sky.tell(book);
+      const count = (better: number) => [...book.worth.values()].filter((w) => w.better === better).length;
+      so.textContent = done ? `In your last absence ${count(-1)} of them did good, ${count(1)} did harm, and ${count(0)} made no difference.`
+        : `You go through your last absence again, leaving out one of them each time. ${book.worth.size} of ${of}.`;
+      if (done) arrange(book);
+      return;
+    }
     const name = ([id, w]: [number, Worth]) => h('button', { onclick: () => visit(id) }, nameIn(game, life, life.habits.find((x) => x.id === id)!), w.p ? h('small', {}, ` by ${points(w.by)}`) : false);
     so.textContent = !done ? `You go through your last absence again, leaving out one of them each time. ${book.worth.size} of ${of}.` : 'You have gone through your last absence again, leaving out one of them each time.';
     // Under a finger nothing is put anew that has not changed.
@@ -319,7 +353,120 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const y of x ? [x] : now.habits) weighed(now, y);
     if (x && rows.has(x.id)) akin(x.id, now);
     tellGone(now);
-  }, own, [...life.habits.flatMap((x) => anew(x) ?? []), ...rivals(session).filter((r) => !r.parent)]);
+  }, own, [...life.habits.flatMap((x) => anew(x) ?? []), ...rivals(session).filter((r) => !r.parent)], kept?.ready);
+  /** One habit, to be opened. */
+  const rowOf = (habit: Habit): HTMLDetailsElement => {
+    const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;
+    const [line, more, kin] = [h('small', { class: 'worth' }), h('div', { class: 'without' }), h('div', {})];
+    // What was written since the last absence has nothing to show for it yet.
+    if (many && session.night() && since(habit)) line.textContent = sayAnew(game, habit, undefined, anew(habit) && alone(habit));
+    const row: HTMLDetailsElement = h('details', {
+      class: `habit${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
+      ontoggle: () => {
+        if (row.open) unfolded = habit.id;
+        else if (unfolded === habit.id) unfolded = undefined;
+        if (row.open && book) weighed(book, habit);
+        if (row.open) akin(habit.id, book);
+        else if (many && allWeighed(book)) arrange(book);
+      },
+    },
+    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) && h('small', { class: 'lost' }, 'It goes on about something that is not here.'), line)),
+    athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
+    more,
+    h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
+    habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
+    sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
+      h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
+    so && h('div', { class: 'row' },
+      h('span', { class: 'note' }, sayNudge(game, life, habit, so.often)),
+      h('button', { onclick: act('nudge', 'poke', { whom: `h${habit.id}` }) }, 'Nudge it'),
+      !habit.nature && h('button', { onclick: move(habit, -1) }, 'Move it up'), !habit.nature && h('button', { onclick: move(habit, 1) }, 'Move it down')),
+    before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
+      h('span', { class: 'note' }, 'That is how you had written it.')),
+    kin,
+    habit.on && habit.calls.some((c) => c.card > 0 || c.by !== undefined) && why(game, life, habit, (at) => session.why.at(habit.id, at) ?? book?.why.at(habit.id, at)),
+    canBe(habit) && h('div', { class: 'row' },
+      h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`)),
+    habit.nature ? h('div', { class: 'row' }, habit.on ? h('button', { onclick: say(habit, false) }, 'Break the habit')
+      : h('button', { onclick: () => { session.send({ do: 'rest', id: habit.id, on: true }); redraw(); } }, 'Wake it')) : h('div', { class: 'row' },
+      h('button', { onclick: () => edit(habit, habit.calls.at(-1)?.card || -1) }, 'Rewrite it'),
+      h('button', { onclick: () => edit({ name: nameOf(game.pastimes, habit), when: habit.when, ifs: habit.ifs, dos: habit.dos }) }, 'Copy'),
+      h('button', {
+        onclick: () => {
+          session.send({ do: 'rest', id: habit.id, on: !habit.on });
+          redraw();
+        },
+        disabled: !habit.on && cardsHeld(life) + roomFor(life, habit) > mind(life),
+      }, habit.on ? 'Let it rest' : 'Wake it'),
+      h('button', {
+        onclick: (e: Event) => {
+          const button = e.currentTarget as HTMLElement;
+          if (button.dataset.sure) {
+            session.send({ do: 'forget', id: habit.id });
+            redraw();
+          }
+          button.dataset.sure = 'yes';
+          button.textContent = 'Really forget it';
+        },
+      }, 'Forget it')));
+    rows.set(habit.id, { row, line, more, kin });
+    akin(habit.id, book);
+    return row;
+  };
+  const [standOut, folds] = [h('section', { class: 'standing-out', 'aria-label': 'What stands out' }), h('div', { class: 'folded-up' })];
+  const asks = (x: Habit) => astray.includes(x) || sad.includes(x) || !!childOf(life, x);
+  const doors = new Map(places.map(({ p }) => {
+    const say = h('span', {});
+    // While nothing is known of any of them, those of the page that somebody comes from are what they are looking for.
+    const door: HTMLDetailsElement = h('details', { class: 'by-place', open: opened.has(p) || (!session.night() && p === own), ontoggle: () => (door.open ? opened.add(p) : opened.delete(p)) }, h('summary', {}, say));
+    return [p, { door, say }] as const;
+  }));
+  let stand: readonly Habit[] | undefined;
+  /** Where each nudges the one below it, all of a place stay together in their order, and those that stand out are only named. */
+  const chained = !!life.pastimes.nudge;
+  const names = new Map<number, { el: HTMLElement; say: HTMLElement }>();
+  const nameOnly = (x: Habit) => {
+    const say = h('small', {});
+    const el = h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x), ' ', say);
+    names.set(x.id, { el, say });
+    return el;
+  };
+  const wants = (x: Habit) => (astray.includes(x) ? 'It goes on about something that is not here. ' : sad.includes(x) ? 'It waits to be thanked. ' : childOf(life, x) ? 'It has a child that would do it another way. ' : '');
+  /** Puts the few where they are seen at once, and folds up the others by place. Nothing moves while somebody reads one of them. */
+  function arrange(now?: Book) {
+    const next = theFew(session, now, asks);
+    const reading = [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
+    const moves = !stand || (!reading && (next.length !== stand.length || next.some((x, i) => x !== stand![i])));
+    if (moves) {
+      stand = next;
+      for (const x of stand) rows.get(x.id)!.row.classList.remove('same-occasion');
+      standOut.replaceChildren(...(stand.length > 0 ? [h('h3', {}, 'What stands out'), ...stand.map((x) => (chained ? nameOnly(x) : rows.get(x.id)!.row))] : []));
+    }
+    for (const x of stand!) {
+      const [name, { row, line }] = [names.get(x.id), rows.get(x.id)!];
+      name?.el.classList.toggle('harm', row.classList.contains('harm'));
+      if (name) name.say.textContent = wants(x) + line.textContent!;
+    }
+    for (const { p, all } of places) {
+      const [{ door, say }, others] = [doors.get(p)!, chained ? all : all.filter((x) => !stand!.includes(x))];
+      door.hidden = others.length === 0;
+      say.textContent = sayOthers(game.pastimes.get(p)?.name ?? '', others, now, chained);
+      if (!moves) continue;
+      for (const el of door.querySelectorAll('h4')) el.remove();
+      const { alone, groups } = chained ? { alone: others, groups: [] } : byOccasion(others);
+      door.append(...alone.map((x) => rows.get(x.id)!.row), ...groups.flatMap((lot) => [h('h4', {}, sayWhen(game, lot[0]!.when, life)), ...lot.map((x) => rows.get(x.id)!.row)]));
+      for (const x of others) rows.get(x.id)!.row.classList.toggle('same-occasion', !alone.includes(x));
+      // Whoever has just laid one to rest still has it before them.
+      if (others.some((x) => x.id === unfolded)) door.open = true;
+    }
+  }
+  if (many) {
+    for (const x of life.habits) rowOf(x);
+    // What is known of them already is said wherever they are named.
+    if (book) for (const x of book.habits) weighed(book, x);
+    arrange(book);
+    folds.append(h('h3', {}, chained ? 'All of them' : 'The others'), ...places.flatMap(({ p }) => [calm(p) || '', doors.get(p)!.door]));
+  }
   /** Fills in what is known already, once everything is laid out. */
   const known = (el: HTMLElement) => {
     if (book?.habits.some((x) => x.on)) {
@@ -328,75 +475,24 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     } else gone.hidden = true;
     return el;
   };
+  const notes = [
+    h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
+    (natures > life.kept.filter((k) => k.kind === 'habit').length || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
+    words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
+  ];
   return known(h('div', {},
     old.length > 0 && h('section', { class: 'caller' }, h('p', {}, old.length > 1 ? 'One of them can stay, exactly as it was.' : 'It can stay, exactly as it was.'), ...old.map((x) => h('article', {},
       cards(game, life, x),
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),
         h('span', { class: 'note' }, `You had it do this ${x.done} ${x.done === 1 ? 'time' : 'times'}.`))))),
     ...visitors,
-    asleep(game, session, redraw),
-    gone,
-    !few && astray.length > 0 && h('div', { class: 'row astray' }, h('span', {}, 'On about something that is not here:'), ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, nameIn(game, life, x))),
-      astray.length > HARM && h('span', {}, `and ${astray.length - HARM} more`)),
-    h('p', { class: 'note' }, `You can keep ${mind(life)} cards in mind. ${cardsHeld(life)} are taken. Meeting something new makes room.`),
-    (natures > life.kept.filter((k) => k.kind === 'habit').length || life.habits.some(canBe)) && h('p', { class: 'note' }, 'What you have done often enough can become second nature. You stop noticing it, so it takes no room, and nobody can change what they do not notice.'),
-    words.length > 0 && h('p', {}, `New words to write with: ${words.slice(0, SOME).map((x) => `“${x}”`).join(', ')}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.`),
+    ...(many ? [gone, kept?.el, standOut, folds, asleep(game, session, redraw), ...notes, h('p', { class: 'note' }, 'To know what a habit is worth, you go through your last absence again without it. A hundred is a place at its best, from the first moment to the last.')]
+      : [asleep(game, session, redraw), gone,
+        !few && astray.length > 0 && h('div', { class: 'row astray' }, h('span', {}, 'On about something that is not here:'), ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, nameIn(game, life, x))),
+          astray.length > HARM && h('span', {}, `and ${astray.length - HARM} more`)),
+        ...notes]),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
-    ...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map((habit) => {
-      const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;
-      const [line, more, kin] = [h('small', { class: 'worth' }), h('div', { class: 'without' }), h('div', {})];
-      const row: HTMLDetailsElement = h('details', {
-        class: `habit${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
-        ontoggle: () => {
-          if (row.open) unfolded = habit.id;
-          else if (unfolded === habit.id) unfolded = undefined;
-          if (row.open && book) weighed(book, habit);
-          if (row.open) akin(habit.id, book);
-        },
-      },
-      h('summary', {}, h('span', {}, nameIn(game, life, habit), h('small', {}, brief(habit)), astray.includes(habit) && h('small', { class: 'lost' }, 'It goes on about something that is not here.'), line)),
-      athome(life, habit) ? cards(game, life, habit, habit.calls.at(-1)?.card || -1) : h('p', {}, away(habit)),
-      more,
-      h('p', { class: 'note' }, habit.on ? [tell(habit), sayTurn(game, life, habit), wasted(life, habit) > 0 && `${wasted(life, habit)} of its turns came to nothing.`].filter(Boolean).join(' ') : 'Resting.'),
-      habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
-      sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
-        h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
-      so && h('div', { class: 'row' },
-        h('span', { class: 'note' }, sayNudge(game, life, habit, so.often)),
-        h('button', { onclick: act('nudge', 'poke', { whom: `h${habit.id}` }) }, 'Nudge it'),
-        !habit.nature && h('button', { onclick: move(habit, -1) }, 'Move it up'), !habit.nature && h('button', { onclick: move(habit, 1) }, 'Move it down')),
-      before(life, habit) && h('div', { class: 'row' }, h('button', { onclick: act('children', 'home', { which: `h${habit.id}` }) }, `Have “${nameIn(game, life, before(life, habit)!)}” back`),
-        h('span', { class: 'note' }, 'That is how you had written it.')),
-      kin,
-      habit.on && habit.calls.some((c) => c.card > 0 || c.by !== undefined) && why(game, life, habit, (at) => session.why.at(habit.id, at) ?? book?.why.at(habit.id, at)),
-      canBe(habit) && h('div', { class: 'row' },
-        h('button', { disabled: life.ennui < natureCost(life), onclick: say(habit, true) }, `Make it second nature (${natureCost(life)} ennui)`)),
-      habit.nature ? h('div', { class: 'row' }, habit.on ? h('button', { onclick: say(habit, false) }, 'Break the habit')
-        : h('button', { onclick: () => { session.send({ do: 'rest', id: habit.id, on: true }); redraw(); } }, 'Wake it')) : h('div', { class: 'row' },
-        h('button', { onclick: () => edit(habit, habit.calls.at(-1)?.card || -1) }, 'Rewrite it'),
-        h('button', { onclick: () => edit({ name: nameOf(game.pastimes, habit), when: habit.when, ifs: habit.ifs, dos: habit.dos }) }, 'Copy'),
-        h('button', {
-          onclick: () => {
-            session.send({ do: 'rest', id: habit.id, on: !habit.on });
-            redraw();
-          },
-          disabled: !habit.on && cardsHeld(life) + roomFor(life, habit) > mind(life),
-        }, habit.on ? 'Let it rest' : 'Wake it'),
-        h('button', {
-          onclick: (e: Event) => {
-            const button = e.currentTarget as HTMLElement;
-            if (button.dataset.sure) {
-              session.send({ do: 'forget', id: habit.id });
-              redraw();
-            }
-            button.dataset.sure = 'yes';
-            button.textContent = 'Really forget it';
-          },
-        }, 'Forget it')));
-      rows.set(habit.id, { row, line, more, kin });
-      akin(habit.id, book);
-      return row;
-    })]),
+    ...(many ? [] : places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map(rowOf)])),
     life.habits.length > 0 && h('button', {
       class: 'wide',
       disabled: life.ennui < BLANK_COST,
@@ -610,6 +706,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
       night?.el ?? '',
+      (night && keepIt(session, draw)) || '',
       h('div', { class: 'row foot' },
         h('button', {
           class: 'main', disabled: no !== '',

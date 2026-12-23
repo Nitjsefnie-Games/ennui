@@ -126,7 +126,7 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
   background: #17100a; color: var(--paper); border: 1px solid var(--edge); border-radius: 18px 18px 0 0; overflow-y: auto; scroll-padding-top: 66px;
 }
 .sheet::backdrop { background: rgb(0 0 0 / 0.45); }
-.head { position: sticky; top: 0; background: inherit; display: flex; justify-content: space-between; align-items: center; z-index: 1; }
+.head { position: sticky; top: 0; background: inherit; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
 .head h2 { font-size: 1.3rem; font-weight: normal; margin: 14px 0; }
 h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .note { color: var(--dim); font-size: 0.9rem; }
@@ -186,6 +186,38 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .weighed .harm button { border: 1px dashed #e8694a; color: #f08a6c; }
 .weighed .good button { border-color: var(--light); color: var(--light); }
 .weighed .row { margin: 8px 0 2px; }
+/* Of many habits a few stand out, and the others are folded up by place. */
+.skyline { display: flex; gap: 10px; height: 46px; margin: 8px 0 0; }
+/* Marks stay on one line, however many they are. */
+.weighed .skyline div { flex: 1 1 0; flex-wrap: nowrap; align-items: flex-start; gap: 1px; margin: 0; background: linear-gradient(var(--edge), var(--edge)) 0 60% / 100% 1px no-repeat; }
+.skyline i { flex: 1 1 0; margin-top: 27px; height: 1px; background: none; }
+.skyline i.same { height: 3px; margin-top: 26px; background: var(--dim); opacity: 0.6; }
+.skyline i.good { --tall: calc(3px + var(--much) * 23px); height: var(--tall); margin-top: calc(27px - var(--tall)); background: var(--light); }
+.skyline i.harm { height: calc(3px + var(--much) * 23px); margin-top: 28px; background: #e8694a; }
+.standing-out h3, .folded-up h3 { margin: 0.8em 0 0.2em; }
+.by-place .habit:not([open]) > summary small:not(.lost) { display: inline; }
+.by-place .habit > summary small:not(.lost, .worth)::before { content: '\A' / ''; white-space: pre; }
+.standing-out .habit > summary, .by-place .habit > summary { line-height: 1.3; }
+.by-place > summary { text-decoration: none; padding: 6px 0; border-top: 1px solid var(--edge); }
+.by-place > summary::before { content: '▸'; flex: 0 0 1.4em; color: var(--dim); }
+.by-place[open] > summary::before { content: '▾'; }
+/* Those that wait for the same thing stand together, and what it is is said once. */
+.by-place > h4 { margin: 14px 0 6px 12px; font-weight: normal; color: var(--light); }
+.same-occasion > summary .waits { display: none; }
+.by-place > .habit { margin-left: 0; }
+.named-one { display: block; width: 100%; margin: 0 0 5px; text-align: left; line-height: 1.3; border-left: 4px solid var(--edge); }
+.named-one.harm { border-left: 4px dashed #e8694a; }
+.named-one small { display: block; color: var(--dim); font-style: italic; }
+.named-one.harm small { color: #f08a6c; }
+/* The night that was kept, in a line. */
+.keep-night { flex: none; }
+.keep-night + .note { flex: 1 1 10em; }
+.kept-night { border: 1px solid var(--edge); border-radius: 10px; background: #0f0a06; padding: 0 12px; margin-bottom: 10px; font-size: 0.92rem; }
+.kept-night > summary { text-decoration: none; justify-content: space-between; gap: 10px; }
+.kept-night > summary .how { color: var(--dim); font-style: italic; }
+.kept-night.beaten { border-color: var(--light); box-shadow: 0 0 18px rgb(255 180 94 / 0.25); }
+.kept-night.beaten > summary .how { color: var(--light); }
+.kept-night p { margin: 8px 0; }
 .asleep { border: 1px dashed var(--edge); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .asleep p { margin: 0; }
 .asleep div + div:not(.row) { margin-top: 10px; }
@@ -210,6 +242,9 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .together .foot { border-top: 1px solid var(--edge); }
 /* The words change with every press, and the list above them does not move. */
 .together .sum p { min-height: 4.4em; }
+/* With two pairs of strips the words are fewer. */
+.together .sum:has(.second-pair:not([hidden])) p { min-height: 2.8em; line-height: 1.35; }
+.together .sum:has(.second-pair:not([hidden])) .strip { height: 14px; }
 .sheet:has(.together) { max-height: 97dvh; height: 97dvh; scroll-padding: 66px 0 230px; }
 .each { margin: 12px 0; }
 .each p { margin: 0 0 4px; }
@@ -251,7 +286,14 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .duel ins { text-decoration: none; }
 .duel del { opacity: 0.6; }
 .again .parted { color: var(--dim); font-style: italic; }
-.living .strips :is(.at, .parted, .much) { visibility: hidden; }
+.living .strips :is(.at, .parted, .much), .strips.not-yet :is(.at, .much) { visibility: hidden; }
+.strips.not-yet .strip { opacity: 0.35; }
+/* The night that was kept, below the last one: half as high, with one word for the two. */
+.strips.second-pair { margin-top: 4px; }
+.strips.second-pair .for-both { grid-row: 1 / 3; line-height: 1.1; }
+/* The two pairs begin and end at the same places. */
+.sum:has(.second-pair:not([hidden])) .strips { grid-template-columns: 5.6em minmax(0, 1fr) 2.7rem; }
+.sheet .strips.second-pair .strip { height: 14px; }
 /* What stands there is the night before it was changed again. */
 .sum.living .strip:last-of-type { opacity: 0.35; }
 .sheet:has(.editor) { max-height: 97dvh; scroll-padding: 66px 0 80px; }

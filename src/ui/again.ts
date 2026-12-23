@@ -4,6 +4,7 @@ import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
+import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Session } from './session.ts';
 import { Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
@@ -13,9 +14,33 @@ export const BUDGET = 12;
 
 /** Nights lived so far of one absence, by what they were lived with, so that each is worked out once. */
 const lived = new WeakMap<Life, Map<string, Night>>();
-const KEPT = 6;
+const KEPT = 8;
 /** What kept the habits of a night from doing any good, where somebody was listening. */
 const reasons = new WeakMap<Night, Reasons>();
+
+/** An absence with each of these habits, one after the other, as far as it has not been lived with them already. */
+export function* nightsOf(game: Game, left: Life, to: number, all: readonly (readonly Habit[])[]): Generator<void, Night[]> {
+  const known = lived.get(left) ?? new Map<string, Night>();
+  lived.set(left, known);
+  const nights: Night[] = [];
+  for (const habits of all) {
+    const key = livedWith(habits);
+    let night = known.get(key);
+    if (!night) {
+      const going = again(game, left, habits, to);
+      let next = going.next();
+      for (; !next.done; next = going.next()) yield;
+      known.set(key, (night = next.value));
+    }
+    nights.push(night);
+  }
+  forget(known, all.map(livedWith));
+  return nights;
+}
+/** Nobody asks for the oldest of them again, but for the first, which is the night that was. */
+function forget(known: Map<string, Night>, wanted: readonly string[]) {
+  for (const key of [...known.keys()].slice(1)) if (known.size > KEPT && !wanted.includes(key)) known.delete(key);
+}
 
 export interface Trial {
   habits: readonly Habit[];
@@ -23,14 +48,16 @@ export interface Trial {
   before?: readonly Habit[] | undefined;
   /** The pastime it is mostly about. */
   p: string;
+  /** What the kept absence is lived with before and after, where that is not the same as the last one. */
+  since?: readonly [readonly Habit[], readonly Habit[]];
   /** What the two that are held against each other are called. */
   names?: [string, string];
   /** What there is to say about them, if not only which is better. */
   says?: (was: Night, night: Night) => string;
   /** The absence as it was, where that is known already. */
   was?: Night | undefined;
-  /** `why` is what kept its habits from doing any good, unless the panel is brief. */
-  then?: (night: Night, why?: Reasons) => void;
+  /** `why` is what kept its habits from doing any good, unless the panel is brief. `torn` says that the night that was kept speaks against the last one. */
+  then?: (night: Night, why?: Reasons, torn?: boolean) => void;
 }
 
 export interface Panel {
@@ -55,15 +82,18 @@ export const wrongs = (more: number): string => `${Math.abs(more)} ${more > 0 ? 
 /** What of a night is drawn. */
 export type Lived = Pick<Night, 'fared' | 'wrong'>;
 
-/** Two nights under each other, a word beside each of them, and one where they part. `between` is what makes the difference. */
-export function strips(between?: HTMLElement) {
+/**
+ * Two nights under each other, a word beside each of them, and one where they part. `between` is what makes the difference, and `both`
+ * is said of the two together, in the place of a word for each.
+ */
+export function strips(between?: HTMLElement, both?: string) {
   const row = () => ({ word: h('small'), canvas: h('canvas', { class: 'strip', 'aria-hidden': 'true' }) });
   const rows = [row(), row()] as const;
   const line = h('i', {});
   const said = h('small', { class: 'parted' });
   const much = h('b', { class: 'much' });
-  return {
-    el: h('div', { class: `strips${between ? ' apart' : ''}` }, ...rows.flatMap((r, i) => [i === 1 && between, r.word, r.canvas]), much, said, h('div', { class: 'at', 'aria-hidden': 'true' }, line)),
+  const self = {
+    el: h('div', { class: `strips${between ? ' apart' : ''}${both ? ' second-pair' : ''}` }, both && h('small', { class: 'for-both' }, both), ...rows.flatMap((r, i) => [i === 1 && between, !both && r.word, r.canvas]), much, said, h('div', { class: 'at', 'aria-hidden': 'true' }, line)),
     name(...words: [string, string]) { rows.forEach((r, i) => { r.word.textContent = words[i]!; }); },
     draw(nights: readonly Lived[], p: string) { rows.forEach((r, i) => draw(r.canvas, nights[i]!, p, crest(nights, p))); },
     /** The second of them comes in from the side on which it began, so that an eye that is elsewhere follows it. */
@@ -72,6 +102,14 @@ export function strips(between?: HTMLElement) {
     weigh(w: Parameters<typeof mark>[0]) {
       much.textContent = mark(w);
       much.classList.toggle('harm', w.better < 0);
+    },
+    /** Everything there is to see of two nights at once. `p` is the pastime they are drawn as if neither is the better one. */
+    show(a: Night, b: Night, p: string) {
+      const so = judge(a, b);
+      const parted = parting(a, b);
+      self.part(parted && (parted.at - a.from) / (a.to - a.from));
+      self.weigh({ ...so, by: gain(a, b) });
+      self.draw([a, b], so.p ?? p);
     },
     /** `share` is how far into the night they part, if they do. */
     part(share: number | undefined, say = '') {
@@ -83,6 +121,7 @@ export function strips(between?: HTMLElement) {
       said.style.cssText = share === undefined ? '' : right ? `text-align:right;padding-right:${(1 - share) * 100}%` : `padding-left:${share * 100}%`;
     },
   };
+  return self;
 }
 
 /**
@@ -99,16 +138,18 @@ export function panel(game: Game, session: Session, brief = false): Panel {
   const verdict = h('p', { role: 'status' });
   const line = h('p', { role: 'status' });
   const two = strips();
-  const sum = h('div', { class: 'sum' }, brief && two.el, line);
+  /** The night that was kept, if one is, with the two sets of habits that are held against each other above it. */
+  const old = strips(undefined, 'the night you kept');
+  const sum = h('div', { class: 'sum' }, brief && two.el, brief && old.el, line);
   const tally = h('div', {});
   const hows = h('p', { class: 'note' });
   const parted = h('small', { class: 'parted' });
   const el = h('section', { class: 'again', 'aria-label': 'That night, again' }, ...(brief ? [] : [was.el, last.el, now.el, parted,
-    h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back'))]), verdict, brief && hows, tally);
+    h('p', { class: 'ends', 'aria-hidden': 'true' }, h('span', {}, 'you left'), h('span', {}, 'you came back')), old.el]), verdict, brief && hows, tally);
   let turn = 0;
   let seen = '';
 
-  function live({ habits, before, p, names, says: sentence, was: lately, then }: Trial) {
+  function live({ habits, before, since, p, names, says: sentence, was: lately, then }: Trial) {
     const mine = ++turn;
     const [left, night] = [session.left, session.night()];
     if (!left || !night) return;
@@ -124,6 +165,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
     const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, night.to, x.key === latest ? why : undefined)]));
     el.classList.add('living');
     sum.classList.add('living');
+    const kept = keptApart(session);
+    old.el.hidden = !kept;
+    old.el.classList.add('not-yet');
     if (brief) two.name(...(names ?? [between ? 'as you had it' : 'as it was', 'like this'] as [string, string]));
     const frame = () => {
       if (mine !== turn || !el.isConnected) return;
@@ -143,7 +187,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       if (!done) return void requestAnimationFrame(frame);
       for (const key of living.keys()) known.set(key, so.get(key)!);
       if (why) reasons.set(known.get(latest)!, why);
-      for (const key of [...known.keys()].slice(1)) if (known.size > KEPT && !shown.some((x) => x.key === key)) known.delete(key);
+      forget(known, shown.map((x) => x.key));
       el.classList.remove('living');
       sum.classList.remove('living');
       const nights = shown.map((x) => x.night!);
@@ -171,9 +215,28 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called));
       // What is said over the cards already is not said again under them.
       verdict.textContent = brief && !sentence && !e ? '' : differs;
-      line.textContent = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
+      const said = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b, !!kept) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
-      then?.(b, reasons.get(b));
+      const told = (all: string, torn = false) => {
+        line.textContent = all;
+        then?.(b, reasons.get(b), torn);
+      };
+      if (!kept) return told(said);
+      // The last absence has been answered, and now the one that was kept is asked the same.
+      const going = nightsOf(game, kept.life, kept.to, [kept.life.habits, ...(since ?? [heldAgainst(kept, habits, before), habits] as const)]);
+      const later = () => {
+        if (mine !== turn || !el.isConnected) return;
+        const end = performance.now() + BUDGET;
+        let next = going.next();
+        while (!next.done && performance.now() < end) next = going.next();
+        if (!next.done) return void requestAnimationFrame(later);
+        const three = next.value as [Night, Night, Night];
+        old.show(three[1], three[2], p);
+        old.el.classList.remove('not-yet');
+        const { better } = judge(a, b);
+        told(sayWithKept(game, said, better, three, kept.life.pastimes[p] ? undefined : p), judge(three[1], three[2]).better * better < 0);
+      };
+      requestAnimationFrame(later);
     };
     requestAnimationFrame(frame);
   }
@@ -255,15 +318,15 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';
 
-/** Whether it was worth it, by how much, and going by what. */
-export function sayVerdict(game: Game, a: Night, b: Night): string {
+/** Whether it was worth it, by how much, and going by what. When `brief`, not why something else speaks against it. */
+export function sayVerdict(game: Game, a: Night, b: Night, brief = false): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
   if (better === 0) return 'By the morning it makes no difference.';
   const how = better > 0 ? 'better' : 'worse';
   if (!p) return `This is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
   const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}.`;
-  return mixed ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
+  return mixed && !brief ? `${by} ${better > 0 ? 'More goes wrong in it. There is more of it to go wrong.' : 'Less goes wrong in it. There is less left to go wrong.'}` : by;
 }
 
 /** What happened more or less often on the last of these nights than on the others, what goes wrong first. */
