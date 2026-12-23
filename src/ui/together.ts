@@ -1,6 +1,6 @@
 import { gain, judge, oddity, parting, sides, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
-import { cardsHeld, mind, roomFor } from '../core/habits.ts';
+import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { panel, sayVerdict } from './again.ts';
 import { h } from './dom.ts';
@@ -81,7 +81,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
   };
   const tell = (x: Habit) => {
     const { el, line } = rows.get(x.id)!;
-    line.textContent = `${game.pastimes.get(x.dos[0]!.p)?.name}. ${say(x)[0]!.toUpperCase()}${say(x).slice(1)}.`;
+    line.textContent = `${game.pastimes.get(placeOf(x))?.name}. ${say(x)[0]!.toUpperCase()}${say(x).slice(1)}.`;
     el.classList.toggle('harm', better(x.id) === 1);
     el.classList.toggle('good', better(x.id) === -1);
   };
@@ -134,7 +134,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
       twice.stop();
       return weigh();
     }
-    const places = now.map((id) => all.find((x) => x.id === id)!.dos[0]!.p);
+    const places = now.map((id) => placeOf(all.find((x) => x.id === id)!));
     const most = places.reduce((a, b) => (places.filter((p) => p === b).length > places.filter((p) => p === a).length ? b : a));
     twice.live({
       habits: left.habits.filter((x) => !chosen.has(x.id)), p: most, was: book?.was, names: ['as it was', `without ${them(now.length)}`],

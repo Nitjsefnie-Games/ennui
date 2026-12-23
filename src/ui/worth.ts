@@ -1,12 +1,13 @@
 import { again, gain, judge, onAverage, parting, type Night } from '../core/again.ts';
 import { fresh, type Game } from '../core/game.ts';
+import { isLeave, placeOf } from '../core/habits.ts';
 import type { Habit, Life } from '../core/types.ts';
 import { BUDGET, strips, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
 import { NOTHING, Reasons } from './why.ts';
-import { capital, sayTime } from './words.ts';
+import { capital, nameIn, sayTime } from './words.ts';
 
 /** How the last absence went for one habit, and how it would have gone without it. */
 export interface Worth {
@@ -33,6 +34,8 @@ export interface Asked {
   none?: { card: number; n: number };
   /** The deed that was done and did no good most often, and how often. */
   vain?: { card: number; n: number };
+  /** Who most often left it be before its turn came, and how often anybody did. Then it was not asked. */
+  by?: { h: Habit; n: number };
 }
 /** One habit done another way: the cards it has then. */
 export interface Way {
@@ -66,7 +69,12 @@ export const keyOf = ({ h, ifs, dos }: Way): string => JSON.stringify([h.id, ifs
 const only = (night: Night, p: string): Lived => ({ fared: { [p]: night.fared[p] ?? [] }, wrong: { [p]: night.wrong[p] ?? [] } });
 
 function ask(was: Night, habit: Habit): Asked {
-  const calls = was.calls.filter((c) => c.h === habit.id);
+  const mine = was.calls.filter((c) => c.h === habit.id);
+  const calls = mine.filter((c) => c.by === undefined);
+  const spared = new Map<number, number>();
+  for (const { by } of mine) if (by !== undefined) spared.set(by, (spared.get(by) ?? 0) + 1);
+  const [by] = [...spared].sort((a, b) => b[1] - a[1]);
+  const left = by && was.habits.find((x) => x.id === by[0]);
   const [count, vain] = [new Map<number, number>(), new Map<number, number>()];
   const deeds = habit.dos.map((d) => JSON.stringify(d));
   // A deed that was done and did no good is not one that found nobody.
@@ -77,13 +85,13 @@ function ask(was: Night, habit: Habit): Asked {
   }
   const most = (of: (card: number) => boolean, all = count) => [...all].filter(([card]) => of(card)).map(([card, n]) => ({ card, n })).sort((a, b) => b.n - a.n)[0];
   const [held, none, idle] = [most((c) => c <= habit.ifs.length), most((c) => c > habit.ifs.length), most(() => true, vain)];
-  return { n: calls.length, did: calls.filter((c) => c.did.length > 0).length, ...(held && { held }), ...(none && { none }), ...(idle && { vain: idle }) };
+  return { n: calls.length, did: calls.filter((c) => c.did.length > 0).length, ...(held && { held }), ...(none && { none }), ...(idle && { vain: idle }), ...(left && { by: { h: left, n: mine.length - calls.length } }) };
 }
 
 function weigh(was: Night, night: Night, habit: Habit): Worth {
   const { better, p } = judge(was, night);
   const parted = parting(was, night);
-  const of = p ?? habit.dos[0]!.p;
+  const of = p ?? placeOf(habit);
   return {
     better, p, by: gain(was, night), more: night.wrongs.length - was.wrongs.length, of, was: only(was, of), without: only(night, of),
     parts: parted && { share: (parted.at - was.from) / (was.to - was.from), after: parted.at - was.from },
@@ -104,7 +112,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
   } as Book;
   books.set(left, book);
   // What is on the page comes first.
-  if (own) book.todo.sort((a, b) => Number(b.dos[0]!.p === own) - Number(a.dos[0]!.p === own));
+  if (own) book.todo.sort((a, b) => Number(placeOf(b) === own) - Number(placeOf(a) === own));
 
   book.wanted = ways.filter((w) => !book.ways.has(keyOf(w)) && !(book.going?.way && keyOf(book.going.way) === keyOf(w)));
   if (book.was) book.going ??= turn();
@@ -161,9 +169,9 @@ export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, p, more }: 
   return better < 0 ? `Without it, your last absence goes worse${going}.${more > 0 ? ` ${wrong(more)}.` : ''}` : `Without it, your last absence goes better${going}. ${rather(h)}`;
 }
 /** The place that decided it, where that is another one than the habit is for. */
-export const sayWhere = (game: Game, h: Pick<Habit, 'dos'>, { p }: Pick<Worth, 'p'>): string => (p && p !== h.dos[0]!.p ? ` in the ${game.pastimes.get(p)?.name}` : '');
+export const sayWhere = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { p }: Pick<Worth, 'p'>): string => (p && p !== placeOf(h) ? ` in the ${game.pastimes.get(p)?.name}` : '');
 /** The same as `sayWorth`, short enough for a list. */
-export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'dos'>, { better, more, p }: Worth): string =>
+export const sayWorthShort = (game: Game, h: Pick<Habit, 'id' | 'when' | 'dos'>, { better, more, p }: Worth): string =>
   `Without it: ${better === 0 ? 'the same.' : better > 0 ? `better${sayWhere(game, h, { p })}. ${rather(h)}` : `worse${sayWhere(game, h, { p })}${more > 0 ? `, ${wrong(more)}` : ''}.`}`;
 
 /** The two absences under each other, with a word for each and for where they part. It is drawn as soon as it is on the page. */
@@ -175,25 +183,32 @@ export function twoStrips({ was, without, parts, of }: Worth, names: [string, st
   return two.el;
 }
 
+/** Whether all it does is to do nothing. */
+const onlyLeaves = (h: Pick<Habit, 'dos'>) => h.dos.every(isLeave);
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 /** What was asked of a habit, which card held it back, and why. `habit` is as it was then. */
-export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, none, vain }: Asked, why?: Reasons): string {
-  if (n === 0) return 'Nothing asked it for anything while you were gone.';
-  const said = [`It was asked ${times(n)}, and did something ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
+export function sayAsked(game: Game, life: Life, habit: Habit, { n, did, held, none, vain, by }: Asked, why?: Reasons): string {
+  const before = by && `“${nameIn(game, life, by.h)}” left it be before its turn came`;
+  if (n === 0) return before ? `It was not asked while you were gone. ${capital(times(by.n))}, ${before}.` : 'Nothing asked it for anything while you were gone.';
+  const said = [`It was asked ${times(n)}, and ${onlyLeaves(habit) ? 'left it be' : 'did something'} ${did === n ? 'every time' : did === 0 ? 'none of those times' : times(did)}.`];
   if (held) said.push(`“${capital(sayCard(game, life, habit, held.card))}” held it back ${times(held.n)}.`);
   const mostly = (card: number, tried: boolean) => { const say = why?.mostly(habit.id, card, tried); return say && say !== NOTHING ? say : ''; };
   if (none) said.push(`${capital(times(none.n))} there was nobody or nothing for “${sayCard(game, life, habit, none.card)}”, and it passed over that card. ${mostly(none.card, false)}`.trim());
   if (vain) said.push(`${capital(times(vain.n))} it did “${sayCard(game, life, habit, vain.card)}” for nothing. ${mostly(vain.card, true)}`.trim());
+  if (before) said.push(`${capital(times(by.n))} it was not asked: ${before}.`);
   return said.join(' ');
 }
 /** The same, short enough for a list. */
-export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, held, none, vain }: Asked): string {
-  if (n === 0) return 'Never asked.';
+export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, held, none, vain, by }: Asked): string {
+  const before = by ? `“${nameIn(game, life, by.h)}” left it be before its turn, ${times(by.n)}.` : '';
+  if (n === 0) return before || 'Never asked.';
   const idle = vain ? ` ${vain.n === did ? (did === 1 ? 'It did no good' : 'None of them did any good') : `${capital(times(vain.n))} for nothing`}.` : '';
   const why = held && held.n >= (none?.n ?? 0) ? `“${sayCard(game, life, habit, held.card)}” held it back` : none && 'the rest found nobody and nothing';
-  if (did === 0) return held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and found nobody and nothing.`;
-  return (did === n || !why ? `Did it ${times(did)}.` : `Did it ${did} of ${n} times: ${why}.`) + idle;
+  const more = before && ` ${before}`;
+  if (did === 0) return (held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and found nobody and nothing.`) + more;
+  const does = onlyLeaves(habit) ? 'Left it be' : 'Did it';
+  return (did === n || !why ? `${does} ${times(did)}.` : `${does} ${did} of ${n} times: ${why}.`) + idle + more;
 }
 
 /** How each pastime went while nobody was there, and how much of that was the habits’ doing. */
@@ -202,7 +217,7 @@ export function sayEach(game: Game, life: Life, { was, asked, habits }: Book): {
   return life.deal.flatMap((id) => {
     const spec = game.pastimes.get(id)!;
     const fared = was.fared[id];
-    const mine = habits.filter((x) => x.dos[0]!.p === id && asked.get(x.id)!.did > 0);
+    const mine = habits.filter((x) => placeOf(x) === id && !onlyLeaves(x) && asked.get(x.id)!.did > 0);
     const sum = mine.reduce((n, x) => n + asked.get(x.id)!.did, 0);
     if (!fared || !spec.fares) return [];
     const did = mine.length === 0 ? '' : ` ${mine.length === 1 ? 'One habit of yours' : `${mine.length} of your habits`} saw to it, ${times(sum)}.`;

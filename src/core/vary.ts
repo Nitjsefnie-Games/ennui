@@ -1,4 +1,4 @@
-import { nameOf, OPS, passes, titleOf } from './habits.ts';
+import { isLeave, nameOf, OPS, passes, titleOf } from './habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
 export interface Variant {
@@ -35,7 +35,7 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
     return !!sense && !!life.pastimes[c.p] && passes(c, sense.read(life.pastimes[c.p]!.s, ctx));
   };
   if (!ifs.every(holds)) return [];
-  return dos.filter((d) => life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
+  return dos.filter((d) => isLeave(d) || life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
 }
 
 /** What is different about a habit that is otherwise like this one, a phrase for each card. */
@@ -77,7 +77,8 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
   const named = new Map<number, string>();
   const first = new Map<string, Habit>();
   const taken = new Set(habits.map((h) => titleOf(pastimes, h, life).toLowerCase()));
-  for (const h of habits) {
+  // By age, and not by whose turn it is: nobody is called something else for having been moved.
+  for (const h of [...habits].sort((a, b) => a.id - b.id)) {
     let name = titleOf(pastimes, h, life);
     const other = first.get(name.toLowerCase());
     if (!other) first.set(name.toLowerCase(), h);

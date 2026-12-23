@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { fresh, guess, habitCost, livedWith, mind, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary } from './habits.ts';
+import { fresh, guess, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { mix } from './rand.ts';
 import { closeStory, keepLast, newStory, record, sayTale } from './chronicle.ts';
@@ -25,7 +25,7 @@ const SLOWER = 4;
 
 /** Watches a life being lived without having any part in it. */
 export interface Witness {
-  /** `did` are the deeds that could be done, whether or not they did any good. */
+  /** `did` are the deeds that could be done, whether or not they did any good. One that was held back by another is heard of as well. */
   call(h: Habit, call: Call, did: readonly DoCard[]): void;
   tale(t: Tale): void;
   /** Something was signalled, whether or not any habit waits for it. */
@@ -84,7 +84,7 @@ class Moment {
 
 /** The first of `twists` belongs to every life after the first. The others are dealt. */
 export function createGame(list: readonly Pastime[], twists: readonly Twist[] = []): Game {
-  const pastimes = new Map([...list, ...twists].map((p) => [p.id, p]));
+  const pastimes = new Map([mindful, ...list, ...twists].map((p) => [p.id, p]));
   const firstDeal = list.filter((p) => !p.later).map((p) => p.id);
 
   /** `ahead` is a life that is only looked at: nobody asks what else could be done in it. */
@@ -151,6 +151,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
             for (const x of life.habits) {
               const call = x.on && x.when.p === id && x.when.key === about ? x.calls.at(-1) : undefined;
               if (call && call.at > at) [at, h, card] = [call.at, x.id, call.card];
+              // If that one was not asked, it is the doing of whoever left it be.
+              const by = call?.by !== undefined && call.at === at && life.habits.find((y) => y.id === call.by);
+              if (by) [h, card] = [by.id, by.ifs.length + by.dos.findIndex(isLeave) + 1];
             }
           }
           const tale = { at: life.now, p: id, kind, d, w, h, card };
@@ -303,6 +306,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
 
     function act(id: string, key: string, args: Args): boolean | undefined {
+      if (isLeave({ p: id, key })) return true;
       const place = life.pastimes[id];
       const deed = pastimes.get(id)?.deeds[key];
       if (!place || !deed) return undefined;
@@ -409,10 +413,21 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           break;
         }
         let answers = false;
+        /** Who has left it be, so that nobody after them is asked. */
+        let by = 0;
         for (const h of life.habits) {
           if (!h.on || h.when.key !== key || h.when.p !== p) continue;
+          if (by > 0) {
+            const call: Call = { at: life.now, card: 0, by };
+            keepLast(h.calls, call, CALLS);
+            witness?.call(h, call, []);
+            continue;
+          }
           doing.subject = about;
-          answers = answer(h) || answers;
+          const did = answer(h);
+          answers ||= did;
+          // Leaving it be can always be done, so whoever did anything that has it on a card has done that as well.
+          if (did && leaves(h)) by = h.id;
           for (const card of h.dos) if (!touched.includes(card.p)) touched.push(card.p);
         }
         doing.subject = '';
@@ -527,11 +542,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (at < 0) {
           if (life.ennui < BLANK_COST) return old;
           life.ennui -= BLANK_COST;
-          life.habits.push(settled(draft, life));
+          life.habits = written(life.habits, settled(draft, life));
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
-          life.habits[at] = { ...settled(draft, life), id: was.id, on: was.on };
+          life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on }, was);
           r.first('habit', 'edited');
         }
         break;
@@ -544,6 +559,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         // Second nature is not put to rest by hand, but one that something else has laid aside can be had back, and takes no room.
         if (!h || (h.nature ? !input.on : input.on && !h.on && cardsHeld(life) + roomFor(life, h) > mind(life))) return old;
         h.on = input.on;
+        break;
+      }
+      case 'turn': {
+        const h = life.habits.find((x) => x.id === input.id);
+        const before = life.habits.find((x) => x.id === input.before);
+        // Nobody can move what they do not notice doing.
+        if (!h || h.nature || before === h || (!before && input.before !== 0)) return old;
+        life.habits = inTurn(life.habits, h, before);
         break;
       }
       case 'nature': {

@@ -1,5 +1,30 @@
 import type { Args, Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Op, Pastime, Sample, SenseSpec, Tick, Value } from './types.ts';
 
+/** What belongs to no pastime, but to how habits stand to each other. It never opens, has no state, and a hand does none of it. */
+export const MIND = 'mind';
+export const mindful: Pastime = {
+  id: MIND, no: 0, name: 'Nothing', v: 1, begin: () => ({}), beat: () => 3600, signals: {}, senses: {}, tales: {},
+  // Whoever does this has settled what was called: no habit after it is asked.
+  deeds: { leave: { say: 'leave it be', can: () => true, act: () => true } },
+};
+export const isLeave = (c: Pick<DoCard, 'p' | 'key'>): boolean => c.p === MIND && c.key === 'leave';
+export const leaves = (h: Pick<Habit, 'dos'>): boolean => h.dos.some(isLeave);
+/** The pastime a habit is for: where it does something, or where it leaves something be. */
+export const placeOf = (h: Pick<Habit, 'when' | 'dos'>): string => (h.dos.find((d) => d.p !== MIND) ?? h.when).p;
+
+export const waitsLike = (a: Pick<Habit, 'when'>, b: Pick<Habit, 'when'>) => a.when.p === b.when.p && a.when.key === b.when.key;
+/** The habits in the order in which they are asked, with this one directly before another, or last. */
+export function inTurn(habits: readonly Habit[], h: Habit, before: Habit | undefined): Habit[] {
+  const others = habits.filter((x) => x !== h);
+  return others.toSpliced(before ? others.indexOf(before) : others.length, 0, h);
+}
+/** The habits with this one written, in the place of `old` if it was one of them. Whoever begins to leave something be is asked first, or nobody would be held back by it. */
+export function written(habits: readonly Habit[], h: Habit, old?: Habit): Habit[] {
+  const all = old ? habits.map((x) => (x === old ? h : x)) : [...habits, h];
+  const first = all.find((x) => x !== h && waitsLike(x, h));
+  return first && leaves(h) && !(old && leaves(old) && waitsLike(old, h)) && all.indexOf(first) < all.indexOf(h) ? inTurn(all, h, first) : all;
+}
+
 export const MOST_CARDS = 7;
 const SAMPLES = 6;
 const ANSWER_WINDOW = 20;

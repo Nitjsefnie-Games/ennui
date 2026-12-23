@@ -55,6 +55,12 @@ smallest complete example.
   at that moment, if it was a bad one or worth 3 or more. When it could not be done, it is another choice that would have done, or
   else what its `about` senses saw: name first whatever has to be so. A choice that is not among the `options` for a habit, and
   can do nothing, is said to be gone, so what has gone may not stay among them, and what cannot be yet is not offered.
+- **A deed of no pastime.** The core has one of its own, `mind.leave`: a habit that does it leaves be what was called, and no habit after
+  it is asked. The signal counts as answered. Whoever was held back remembers it as a call `by` that habit, and the pages say so. It is met like
+  any other word and never offered to a hand, so a pastime need do nothing about it, but for two things: a card may have a `p` that is no
+  pastime (`placeOf` tells where a habit belongs), and a signal that can mean two things has to be one that a sense tells apart, or it can
+  only be left be altogether. The order of the habits is the order of their turns. One that leaves something be is asked first
+  when it is written, and any can be given another turn (`turn`).
 - **In a tale's data a name is a name and nothing else** (`{ who: 'Dov' }`): in a line about somewhere else, people are introduced.
 - **`tell` takes the signal whose handling led here,** so the Chronicle can point at the habit and card to blame. Its
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8

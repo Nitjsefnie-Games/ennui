@@ -328,6 +328,8 @@ export interface Call {
   card: number;
   /** What the if-card that stopped it saw. */
   saw?: Value;
+  /** It was not asked at all: this habit had its turn before, and left it be. */
+  by?: number;
 }
 
 export interface Habit {
@@ -438,6 +440,8 @@ export type Input =
   | { do: 'write'; habit: Habit | HabitDraft }
   | { do: 'forget'; id: number }
   | { do: 'rest'; id: number; on: boolean }
+  /** From now on a habit has its turn directly before this one, whatever either waits for, or last of all with 0. */
+  | { do: 'turn'; id: number; before: number }
   /** Makes a habit second nature, or breaks it again. */
   | { do: 'nature'; id: number; on: boolean }
   /**

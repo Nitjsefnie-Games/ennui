@@ -1,4 +1,4 @@
-import { titleOf } from './habits.ts';
+import { MIND, placeOf, titleOf } from './habits.ts';
 import { mix } from './rand.ts';
 import type { Habit, Keepsake, Life, Pastime, Twist } from './types.ts';
 
@@ -25,7 +25,7 @@ function parting(h: Habit, life: Life): string {
   const most = life.habits.every((x) => x.done <= h.done);
   if (h.done === 0) return 'It was never once asked. It has packed already.';
   if (most) return `It did it ${h.done} times, and would like to know who is going to do it now.`;
-  if (life.habits[0] === h) return 'It was the first. It remembers when you did it all yourself.';
+  if (life.habits.every((x) => x.id >= h.id)) return 'It was the first. It remembers when you did it all yourself.';
   if (h.nature) return 'You had stopped noticing it. It had noticed that.';
   if (!h.on) return 'It was only resting.';
   if (h.done * 4 < h.heard) return 'It mostly let things pass. It lets this pass, too.';
@@ -48,10 +48,10 @@ export function keepable(life: Life, pastimes: ReadonlyMap<string, Pastime>): Ke
     return (spec?.deeds[key]?.say ?? '…').replace(/( ?\{\w+\})+/g, ' …');
   };
   return [
-    ...life.habits.map((h): Keepsake => ({ kind: 'habit', p: h.dos[0]!.p, key: String(h.id), say: titleOf(pastimes, h, life), parting: parting(h, life) })),
+    ...life.habits.map((h): Keepsake => ({ kind: 'habit', p: placeOf(h), key: String(h.id), say: titleOf(pastimes, h, life), parting: parting(h, life) })),
     ...life.deal.filter((id) => life.pastimes[id]).flatMap((id) =>
       (pastimes.get(id)?.memories?.offer(life.pastimes[id]!.s) ?? []).map((m): Keepsake => ({ ...m, p: id }))),
-    ...[...words].filter(([key]) => (pastimes.get(key.split(/[:.]/)[1]!)?.no ?? 0) > 0).sort((a, b) => b[1] - a[1]).map(([key, n]): Keepsake => {
+    ...[...words].filter(([key]) => key.split(/[:.]/)[1] === MIND || (pastimes.get(key.split(/[:.]/)[1]!)?.no ?? 0) > 0).sort((a, b) => b[1] - a[1]).map(([key, n]): Keepsake => {
       const [kind, p, name] = key.split(/[:.]/) as [string, string, string];
       return { kind: 'word', p, key, say: sayWord(kind, p, name), more: n === 1 ? 'On one of your cards.' : `On ${n} of your cards.` };
     }),
