@@ -150,7 +150,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
         // What is short leaves room for how many of them had anything to do with it.
         const awake = names.filter(({ id }) => left.habits.some((x) => x.id === id && x.on));
         const some = awake.filter(({ id }) => (asked?.did[id] ?? 0) > 0).length;
-        if (asked && awake.length > 1 && result.length < SHORT) result += ` ${some === awake.length ? 'All' : some || 'None'} of ${awake.length === names.length ? 'them' : `the ${awake.length} that were awake`} did something last night.`;
+        if (asked && awake.length > 1 && result.length < SHORT) result += ` ${some === awake.length ? 'All' : some === 0 ? 'None' : some === 1 ? 'One' : some} of ${awake.length === names.length ? 'them' : `the ${awake.length} that were awake`} did something last night.`;
         came.tell(result, false);
       }
       if (told || !allJudged(game, session)) return;
