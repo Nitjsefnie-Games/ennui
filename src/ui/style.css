@@ -316,6 +316,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 /* A name and that it does harm: two lines from the beginning, and what is known of it later moves nothing. */
 .harms .worst { min-height: 2.7em; line-height: 1.35; }
 .harms .worst i { color: var(--dim); }
+@media (min-width: 640px) { .harms .worst { min-height: 1.35em; } }
 /* What the evening promises is in sight wherever somebody is on the page of habits. */
 .promise { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: #17100a; border-top: 1px solid var(--edge); padding: 2px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); color: var(--light); }
 .promise p { margin: 4px 0; font-size: 0.92rem; }

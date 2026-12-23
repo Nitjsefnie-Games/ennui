@@ -190,14 +190,17 @@ test('of a place that was not there yet last night, and of what nothing calls or
   expect(notThen(game, session, h)).toBe('');
   const { ember: __, ...others } = left!.pastimes;
   expect(notThen(game, { left: { ...left!, pastimes: others } as Life, night: () => session.night() }, h)).toBe('There was no Ember yet last night.');
-  const [eve, seconds] = [tonight(game, session), nightAhead(session)];
+  const seconds = nightAhead(session);
   const says = (more: Partial<HabitDraft>) => {
     const draft = { ...draftOf(h), ...more };
-    const now = { life: eve, habits: withDraft(session.life, draft) };
+    const now = { life: tonight(game, session), habits: withDraft(session.life, draft) };
     whole(allOthers(game, seconds, [now]));
-    return sayUntried(game, session.life, seconds, now, { ...draft, id: draft.id! });
+    return whole(sayUntried(game, session, seconds, now, { ...draft, id: draft.id! }));
   };
-  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/comes up on none of these nights\. It can be tried once it has\.$/);
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/does not come up with nobody there\. It can be tried once you have been here for some minutes\.$/);
+  // Whoever has been there for a while has it tried on that.
+  for (let i = 0; i < 200; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: 'ember' });
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/Nor did it in the last 3 minutes: ask again when it has\.$/);
   expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] })).toMatch(/^It is called \d+ times a night, and never does anything\.$/);
   expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] })).toBe('');
 });

@@ -190,13 +190,13 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const most = names.length > 1 && lateFold('Which of it mattered most is not known yet.', 'what two', each);
   const count = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;
   /** The worst of them by its name, which leads to it, then why, and then the others. */
-  const [worst, why2, others] = [h('p', { class: 'worst', role: 'status' }, h('i', {}, 'You go through it without one habit after another.')), lateFold('And then a few other nights.', 'two plain'), h('div', {})];
+  const [worst, reason, others] = [h('p', { class: 'worst', role: 'status' }, h('i', {}, 'You go through it without one habit after another.')), lateFold('And then a few other nights.', 'two plain'), h('div', {})];
   const more = lateFold('Which of them do harm is not known yet.', 'others', others);
   /** Each is said once: nobody loses the place that they have come to. */
   let [summed, held, listed, told] = [false, false, false, false];
   return {
     deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised, on(promised))), ...(door ? [door.el] : verdict), newest && newest.el, most && most.el),
-    count: count && h('section', { class: 'morning harms' }, worst, why2.el, more.el),
+    count: count && h('section', { class: 'morning harms' }, worst, reason.el, more.el),
     tell(book) {
       if (came && book.together && !summed) {
         summed = true;
@@ -235,17 +235,17 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       const [line, had] = sayOthersHarm([...book.worth.values()].filter((w) => lasting(w) <= 0 || harm.some((y) => y.w === w)), joint);
       const [first, ...rest] = harm;
       if (!first) {
-        worst.textContent = all.length > 0 ? 'You have seen to all that did harm.' : 'None of your habits is known to do harm.';
-        why2.tell(line);
-        const [best] = by(-1);
-        return best ? more.tell(`The most good: ${sayName(game, life, best.x)}, by ${points(lastingBy(best.w))}.`, false) : more.tell('Nor is any known to do much good.', false);
+        const [good, [best]] = [by(-1).length, by(-1)];
+        worst.textContent = `${all.length > 0 ? 'You have seen to all that did harm.' : 'None of your habits is known to do harm.'} ${line}`;
+        reason.tell(best ? `The most good, by about ${points(lastingBy(best.w))}, does ${sayName(game, life, best.x)}. It acted ${times(best.asked.did)}.` : 'Nor is any of them known to do much good.');
+        return more.tell(`${good} of ${book.worth.size} do good on most nights.`, false);
       }
       const go = (y: Weighed, say: string) => way(say, () => see(y, book));
       const name = sayName(game, life, first.x);
       worst.replaceChildren(go(first, name), ' does harm.');
-      why2.tell(`${sayWhyHarm(game, first, nightOf(night))}${costliest?.kept ? spaced(sayOtherwise(costliest.kept, first.w.odds)) : ''}`);
+      reason.tell(`${sayWhyHarm(game, first, nightOf(night))}${costliest?.kept ? spaced(sayOtherwise(costliest.kept, first.w.odds)) : ''}`);
       others.replaceChildren(
-        ...rest.map((y) => { const it = sayName(game, life, y.x); return h('p', {}, go(y, it), quoted(` does harm. ${sayWhyHarm(game, y, nightOf(night))}`)); }),
+        ...rest.map((y) => { const [less] = sayWith(game, y.w.odds?.changes ?? [], placeOf(y.x)); return h('p', {}, go(y, sayName(game, life, y.x)), `: by about ${points(lastingBy(y.w))}${less ? `, ${less}` : ''}.`); }),
         joint?.odds ? h('p', {}, `${joint.better === 0 ? 'Without all of them it comes to the same.' : `Without all of them it goes ${joint.better > 0 ? 'better' : 'worse'}, by ${joint.p ? points(joint.by) : 'a hair'}.`} ${sayWithout(joint, joint.odds)}`) : '',
         // Those that can still be laid to rest, and it goes better without: that is where it is tried.
         joint && lasting(joint) > 0 && spared(session).some((x) => harm.some((y) => y.x.id === x.id)) ? h('div', { class: 'row' }, h('button', { onclick: without }, 'Leave out several, and see')) : '',
