@@ -36,7 +36,7 @@ export interface Outcome {
   did?: 'wrote' | 'changed';
   /** It was known in the evening that `h` makes the difference. */
   proven?: true;
-  /** It was behind what there was less of. */
+  /** It was behind what there was less of, and less often than the night before. */
   less?: true;
   /** The kinds of tale that are told by it. */
   kinds: readonly string[];
@@ -90,7 +90,8 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
   const last = lastLike(life, night);
   const { stale, heard } = toldBefore(pastimes, life, night);
   const specOf = (name: string) => { const dot = name.indexOf('.'); return { p: name.slice(0, dot), kind: name.slice(dot + 1), spec: pastimes.get(name.slice(0, dot))?.tales[name.slice(dot + 1)] }; };
-  const rows = new Map(happenedIn(pastimes, life, night).map((all): [string, Row[]] => [`${all[0]!.t.p}.${all[0]!.t.kind}`, all]));
+  const rowsOf = (story: Story) => new Map(happenedIn(pastimes, life, story).map((all): [string, Row[]] => [`${all[0]!.t.p}.${all[0]!.t.kind}`, all]));
+  const rows = rowsOf(night);
   const [count, was] = [(name: string) => night.counts[name] ?? 0, (name: string) => last?.counts[name] ?? 0];
 
   /** What was changed in the evening and was in force: as it was then. */
@@ -130,6 +131,14 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
   const told = new Set(vain.flatMap((x) => x.kinds));
 
   const isNew = (name: string) => !(`tale:${name}` in life.known) && (life.firsts[`tale:${name}`] ?? 0) > night.from;
+  /** Who was behind what the night before, where that was written down. */
+  const rowsThen = last && asked && askedIn(life, last) ? rowsOf(last) : undefined;
+  /** The one that was behind a thing so much less often than the night before, most of all. */
+  const fell = (name: string): Habit | undefined => {
+    const now = (id: number) => rows.get(name)?.find((r) => r.t.h === id)?.n ?? 0;
+    const [most] = (rowsThen?.get(name) ?? []).flatMap(({ t: { h: id }, n }) => { const x = life.habits.find((y) => y.id === id); return x && n > now(id) ? [{ x, by: n - now(id) }] : []; }).sort((a, b) => b.by - a.by);
+    return most?.x;
+  };
   const names = [...new Set([...rows.keys(), ...Object.keys(last?.counts ?? {})])].filter((name) => specOf(name).spec);
   /** Kinds of tale with a habit behind them or for them, by how much more of them there was than the night before, by what each is worth, and by how much of the evening went into it. */
   const matters = (way: 1 | -1): Outcome[] => names.flatMap((name) => {
@@ -137,7 +146,8 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     const [bad, all, for_] = [spec!.bad === true, rows.get(name) ?? [], serving(name)];
     const more = rise(name) * (bad ? -1 : 1) * way;
     const behind = all.filter((r) => r.t.h > 0).sort((a, b) => b.n - a.n);
-    const h = life.habits.find((x) => x.id === behind[0]?.t.h);
+    const gone = bad ? way > 0 : way < 0;
+    const h = gone ? fell(name) : life.habits.find((x) => x.id === behind[0]?.t.h);
     // Whoever is there against it is not to blame for what got past them on a night that nobody can hold against another.
     if (!last && way < 0 && h && kindsOf.get(left.habits.find((x) => x.id === h.id)!)?.includes(name)) return [];
     // Nobody can say whose doing it was, or it is as it was.
@@ -146,7 +156,6 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     const weight = all.length > 0 ? Math.max(...all.map((r) => r.t.w)) : PLAIN;
     // Of what is no harm only that is good which somebody looks after, or what a habit has brought about for the first time.
     if (!bad && (way < 0 ? !dear : !dear && for_.length === 0 && !(isNew(name) && weight >= TELLING))) return [];
-    const gone = bad ? way > 0 : way < 0;
     // Less of it is news only held against more, and so is a number that has no name.
     if (gone && !(last && spec!.many)) return [];
     const [evening, t] = [[...(h && isMine(h) ? [h] : []), ...for_.filter((x) => isMine(x) && x.id !== h?.id)], behind.map((r) => r.t).find((x) => !stale(x)) ?? behind[0]?.t];
@@ -168,7 +177,10 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
 /** That something was called all night for nothing, by its name, and that whatever had been promised of it is not to be counted on. */
 export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>
   `${name} was called ${vain} times and did nothing.${promised === undefined ? '' : ` You had been told that it would make most nights better by about ${points(promised)}. That is taken back.`}`;
+/** What a habit has to do with what came of a night, as far as that is known. */
+export const sayShare = ({ line, less, proven }: Pick<Outcome, 'line' | 'less' | 'proven'>): string => (line ? 'did that' : less ? 'did that less often' : proven ? 'sees to that' : 'is there for that');
 /** Whose doing it was that something went well: of the one that was behind it, or else the one that sees to it, and how many of those changed in the evening are for the same. */
-export function sayDoer(name: string, { line, with: others, did, proven, less }: Pick<Outcome, 'line' | 'with' | 'did' | 'proven' | 'less'>): string {
-  return `${name} ${line ? 'did that' : less ? 'did that less often' : proven ? 'sees to that' : 'is there for that'}${others.length > 0 ? ` with ${others.length} more` : ''}${did ? `, ${others.length > 0 ? 'and' : 'which'} you ${did}${others.length > 0 ? ' them' : ''} last evening` : ''}.`;
+export function sayDoer(name: string, m: Pick<Outcome, 'line' | 'with' | 'did' | 'proven' | 'less'>): string {
+  const { with: others, did } = m;
+  return `${name} ${sayShare(m)}${others.length > 0 ? ` with ${others.length} more` : ''}${did ? `, ${others.length > 0 ? 'and' : 'which'} you ${did}${others.length > 0 ? ' them' : ''} last evening` : ''}.`;
 }

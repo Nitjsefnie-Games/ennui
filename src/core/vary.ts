@@ -1,4 +1,4 @@
-import { canLeave, isLeave, MIND, nameOf, placeOf, OPS, passes, titleOf } from './habits.ts';
+import { canLeave, isLeave, isOutdated, MIND, nameOf, placeOf, OPS, passes, titleOf } from './habits.ts';
 import { sayWord } from './say.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
@@ -86,10 +86,11 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
   const { habits } = life;
   const named = new Map<number, string>();
   const first = new Map<string, Habit>();
-  const taken = new Set(habits.map((h) => titleOf(pastimes, h, life).toLowerCase()));
+  const title = new Map(habits.map((h) => [h, isOutdated(pastimes, h, life) ? nameOf(pastimes, h, life) : titleOf(pastimes, h, life)]));
+  const taken = new Set([...title.values()].map((x) => x.toLowerCase()));
   // By age, and not by whose turn it is: nobody is called something else for having been moved.
   for (const h of [...habits].sort((a, b) => a.id - b.id)) {
-    let name = titleOf(pastimes, h, life);
+    let name = title.get(h)!;
     const other = first.get(name.toLowerCase());
     if (!other) first.set(name.toLowerCase(), h);
     else {

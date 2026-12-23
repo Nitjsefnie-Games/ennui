@@ -250,22 +250,15 @@ export function titleOf(pastimes: ReadonlyMap<string, Pastime>, h: Pick<HabitDra
   const waits = pastimes.get(h.when.p)?.signals[h.when.key]?.say ?? '';
   const kept = nameOf(pastimes, h);
   if (h.name === UNNAMED || h.name.toLowerCase() === waits.toLowerCase()) return nameOf(pastimes, h, life);
-  if (h.name.startsWith(kept)) return nameOf(pastimes, h, life) + h.name.slice(kept.length);
-  return life && isOutdated(pastimes, h, life) ? nameOf(pastimes, h, life) : h.name;
+  return h.name.startsWith(kept) ? nameOf(pastimes, h, life) + h.name.slice(kept.length) : h.name;
 }
-const outdated = new Map<string, boolean>();
-/** Whether it still goes by what its deed would be called with other choices: nobody gave it that name, and a card has been changed since. It is found out once for each name and deed. */
-function isOutdated(pastimes: ReadonlyMap<string, Pastime>, { name, when, dos: [first] }: Pick<HabitDraft, 'name' | 'when' | 'dos'>, life: Life): boolean {
+/** Whether it still goes by what its deed would be called with other choices: nobody gave it that name, and a card has been changed since. It goes through all of them, so it is nothing for every beat. */
+export function isOutdated(pastimes: ReadonlyMap<string, Pastime>, { name, when, dos: [first] }: Pick<HabitDraft, 'name' | 'when' | 'dos'>, life: Life): boolean {
   if (!first) return false;
   const [deed, s] = [pastimes.get(first.p)?.deeds[first.key], life.pastimes[first.p]?.s];
-  if (!deed?.called || !deed.slots || s === undefined) return false;
-  const key = `${name} ${JSON.stringify([when, first])}`;
-  let is = outdated.get(key);
-  if (is === undefined) {
-    const all = deed.slots.reduce<Args[]>((some, slot) => some.flatMap((args) => slot.options(s, true).map(({ value }) => ({ ...args, [slot.name]: value }))), [{}]);
-    outdated.set(key, (is = all.some((args) => name.startsWith(nameOf(pastimes, { when, dos: [{ ...first, args }] })))));
-  }
-  return is;
+  if (!deed?.called || !deed.slots || s === undefined || name.startsWith(nameOf(pastimes, { when, dos: [first] }))) return false;
+  const all = deed.slots.reduce<Args[]>((some, slot) => some.flatMap((args) => slot.options(s, true).map(({ value }) => ({ ...args, [slot.name]: value }))), [{}]);
+  return all.some((args) => name.startsWith(nameOf(pastimes, { when, dos: [{ ...first, args }] })));
 }
 
 /** The narrowest thing that happened to be true every time. */

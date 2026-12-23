@@ -345,11 +345,6 @@ export class Session {
     this.#note(to, { said });
     return this.wentAt(than)?.said ?? {};
   }
-  /** Remembers how a place was said to stand on the morning after an absence, and gives back whether that is what was said after the one that ended at `than`. */
-  stands(to: Tick, now: string, than?: Tick): boolean {
-    this.#note(to, { now });
-    return this.wentAt(than)?.now === now;
-  }
   /** What is remembered of the absence that ended then. */
   wentAt(to: Tick | undefined): Went | undefined {
     return this.#went.find((x) => x.to === to);

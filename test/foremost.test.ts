@@ -1,14 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { titleOf } from '../src/core/habits.ts';
 import type { Habit, HabitDraft } from '../src/core/types.ts';
+import { titles } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
+import { askedIn, before, happenedIn } from '../src/twists/telling.ts';
 import { twists } from '../src/twists/index.ts';
 import { foremost, sayDoer, sayVainly } from '../src/ui/foremost.ts';
 import { Session } from '../src/ui/session.ts';
+import { keyOf } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -52,6 +55,11 @@ test('a morning begins with what somebody changed and that did nothing all night
   expect(first!.h!.id).toBe(id);
   expect(first!.vain).toBeGreaterThan(8);
   expect(sayVainly('“X”', first!)).toBe(`“X” was called ${first!.vain} times and did nothing. You had been told that it would make most nights better by about 6. That is taken back.`);
+  // One that was changed more than once has only the number that stood beside it in the evening.
+  const twice = vainly();
+  const x = twice.session.left!.habits.find((y) => y.id === twice.id)!;
+  twice.session.judged = { at: twice.session.left!.now, tried: '', words: [], worth: [[keyOf(x), { odds: { better: 1, by: 30, changes: [] }, gains: [], minded: [], idle: false }]] };
+  expect(foremost(game, twice.session).worst[0]).toMatchObject({ promised: 30 });
   // Where nobody had said anything of it there is nothing to be taken back.
   expect(foremost(game, vainly().session).worst[0]).not.toHaveProperty('promised');
 });
@@ -77,6 +85,24 @@ test('what went most wrong and what went best is what was not so the night befor
   for (const t of sentences) expect(foremost(game, session, [t]).sentences.some((x) => x.p === t.p && x.kind === t.kind)).toBe(false);
 });
 
+test('a habit is said to have done something less often only where it has', () => {
+  const session = page();
+  let claims = 0;
+  for (let i = 0; i < 6; i++) {
+    sleep(session);
+    look(session);
+    const [{ life }, night] = [session, session.night()!];
+    const last = before(life, night)!;
+    if (!askedIn(life, last)) continue;
+    const by = (story: typeof night, name: string, id: number) => happenedIn(game.pastimes, life, story).flat().find(({ t }) => `${t.p}.${t.kind}` === name && t.h === id)?.n ?? 0;
+    for (const x of [...foremost(game, session).worst, ...foremost(game, session).best].filter((y) => y.less)) {
+      claims++;
+      expect(by(night, x.kinds[0]!, x.h!.id)).toBeLessThan(by(last, x.kinds[0]!, x.h!.id));
+    }
+  }
+  expect(claims).toBeGreaterThan(0);
+});
+
 test('whose doing it was says how many of the evening are for the same', () => {
   const x = page().life.habits[0]!;
   const line = { t: { at: 0, p: 'ember', kind: 'evening', d: {}, w: 5, h: x.id, card: 0 }, n: 2 };
@@ -92,6 +118,7 @@ test('a habit that was never given a name goes by its cards, also where one of t
   const old_ = titleOf(game.pastimes, put('@is-thrifty', 'Someone is ready to work'), life);
   const now = titleOf(game.pastimes, put('@is-looks', 'Someone is ready to work'), life);
   expect(old_).not.toBe(now);
-  expect(titleOf(game.pastimes, put('@is-looks', old_), life)).toBe(now);
-  expect(titleOf(game.pastimes, put('@is-looks', 'Up there'), life)).toBe('Up there');
+  const named = (name: string) => [...titles(game.pastimes, { ...life, habits: [fresh(put('@is-looks', name), 1, 0)] }).values()];
+  expect(named(old_)).toEqual([now]);
+  expect(named('Up there')).toEqual(['Up there']);
 });

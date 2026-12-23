@@ -27,14 +27,14 @@ import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { called, Nothing } from './nothing.ts';
 import { guilty, Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
-import { hasMany, keepIt, keptNight } from './kept.ts';
+import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { handsIn, isKnown, type Thing } from './many.ts';
 import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { lateFold } from './late.ts';
-import { foremost, sayDoer, sayVainly, type Outcome } from './foremost.ts';
+import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
 import { morning, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -1060,11 +1060,11 @@ function toldOf(night: Story): string | undefined {
   const { news, became } = whatLeads(night);
   return [...news, ...became].some((x) => x.p === session.stayedAt) ? undefined : session.stayedAt;
 }
-/** How it stands now in the place where somebody spent the evening before this night, and whether they were told the same the morning before. */
-function howItStands(night: Story): { el: HTMLElement; again: boolean } | undefined {
+/** How it stands now in the place where somebody spent the evening before this night. */
+function howItStands(night: Story): HTMLElement | false {
   const [{ life }, p] = [session, toldOf(night) ?? ''];
   const say = life.pastimes[p] && pages[p]?.now?.(life);
-  return say ? { el: h('p', { class: 'stands' }, placed(p), say), again: session.stands(night.to, say, before(life, night)?.to) } : undefined;
+  return !!say && h('p', { class: 'stands' }, placed(p), say);
 }
 
 /** Of each of these there are no more than so many, or nobody would read them. */
@@ -1093,9 +1093,9 @@ function doing(m: Outcome, night: Story, back: () => void, way: 'worst' | 'best'
     return [all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say)), h('ul', {}, ...all.map((x) => h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back))))))
       : h('p', {}, now ? h('span', {}, wayIn(name, () => edit(now, -1, back, back)), say.slice(name.length)) : say)];
   }
-  if (m.vain === undefined) return [m.line ? tellBehind(m.line.t, night, back, back) : now ? behind(now, 0, `${name} sees to that:`, back, back) : false];
+  if (m.vain === undefined) return [m.line ? tellBehind(m.line.t, night, back, back) : now ? behind(now, 0, `${name} ${sayShare(m)}:`, back, back) : false];
   const said = h('p', {}, quoted(sayVainly(name, m)));
-  if (!now || now.made >= night.to || m.card === undefined) return [said, h('p', { class: 'note' }, now && now.made >= night.to && 'You have done something about it since.')];
+  if (!now || now.made >= night.to || m.card === undefined) return [said, !!now && now.made >= night.to && h('p', { class: 'note' }, 'You have done something about it since.')];
   const reason = lateFold('What was in its way is not known yet.', 'reason two');
   const card = now.dos[m.card - now.ifs.length - 1] && m.card;
   if (card) wait(now, card, reason.tell);
@@ -1154,7 +1154,6 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const kin = family(game, session);
   // How every place went, also one of which there is no tale. It takes a moment to find out.
   const each = h('div', { class: 'each' });
-  const stands = howItStands(story);
   const tell = (book: Book) => {
     const every = sayEach(game, session.life, book);
     // Nobody is told of a place in the words of the night before.
@@ -1175,7 +1174,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const said = !!mine.deeds || !!most || !!finest;
   const page = h('div', { class: 'first-things' },
     most || mine.count, finest || mine.finest,
-    mine.deeds, mine.deeds && numbers(),
+    mine.deeds, (mine.deeds || (!finest && mine.finest)) && numbers(),
     ...(plainly ? linesOf() : []),
     // What belongs together is read in one go.
     ...news.map((t, i) => (i > 0 && news[i - 1]!.p === t.p ? '' : h('article', { class: 'for-good' }, h('p', {}, placed(t.p), news.slice(i).filter((x) => x.p === t.p).map((x) => sayHere(x, met)).join(' ')), ...news.slice(i).filter((x) => x.p === t.p && x.h > 0).map(told)))),
@@ -1186,14 +1185,14 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     bill && session.used * 2 >= session.left!.ennui && bill.el,
     ...more,
     h('details', { class: 'the-rest' }, h('summary', {}, 'All else of the night'),
-      ...(plainly ? [] : linesOf()), stands?.el,
+      ...(plainly ? [] : linesOf()), howItStands(story),
       // What does harm is named before anything that nobody has done.
       most && mine.count, hands?.el, bill && session.used * 2 < session.left!.ennui && bill.el, kin.el,
       ...tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: [...(worst?.h ? [worst.h.id] : []), ...lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h)], back, why }),
-      each, !mine.deeds && numbers(), !unnamed() && end),
+      each, !unnamed() && end),
     // Who it is that tells all this is asked by whoever has read to the end.
     unnamed() && end,
-    canLookBack(session) && h('div', { class: 'row' }, h('button', { onclick: () => showAgain(back) }, 'Go through it again')));
+    h('div', { class: 'row' }, canLookBack(session) && h('button', { onclick: () => showAgain(back) }, 'Go through it again'), keepKey(session)));
   const book = goThrough(game, session, () => each.isConnected, hear, { ways: kin.ways, tried: after() });
   if (book) hear(book);
   return page;
