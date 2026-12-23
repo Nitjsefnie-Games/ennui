@@ -935,7 +935,7 @@ const STATES = ['awake', 'asleep', 'large', 'small', 'gone'].map((v) => option(v
 const bodySense = (w: Body): SenseSpec<Cipher> => ({ say: the(w), read: (s) => stateOf(s, w), options: () => STATES });
 const HANDS: Record<Hand, string> = { plain: 'the usual one', old: 'the old one', small: 'the small one' };
 const words = (extra: readonly Option[], list: (s: Cipher) => readonly Option[]) => (s: Cipher) => [...list(s), ...extra];
-const sayWord = (v: string | number | boolean) => (({ all: 'everybody', none: 'nobody', name: 'only a name', unread: 'something you cannot read' }) as Record<string, string>)[String(v)] ?? sayValue(String(v));
+const sayWord = (v: string | number | boolean) => (({ all: 'everybody', none: 'nobody', name: 'only a name', unread: 'something you cannot read' }) as Record<string, string>)[String(v)] ?? (isThing(v as Word) ? the(v as Thing) : sayValue(String(v)));
 const UNKNOWN = [option('none', 'nothing'), option('one', 'one sign'), option('more', 'more than one sign'), option('dark', 'all of it, for it is dark')];
 const UNREAD = option('unread', 'something you cannot read');
 
