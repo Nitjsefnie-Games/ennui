@@ -1,5 +1,5 @@
 import type { Args, Beside, Ctx, Pastime } from '../../core/types.ts';
-import { answers, change, chief, FEW, needs, place, plain, sift, steps, thoughts, times, wayOf, worth, type Found, type Known, type Sifting, type Thought, type Want } from './deal.ts';
+import { answers, change, chief, FEW, needs, place, plain, sift, steps, thoughts, times, wayOf, worth, type Found, type Known, type Sifting, type Thought, type Time, type Want } from './deal.ts';
 import { asks, choose, tried, type Home } from './home.ts';
 import { ANY_TIME, blame, DARK, darker, darkest, does, effect, glance, holds, live, longest, PASSING, plainly, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Goal } from './hour.ts';
 import { hung, think, type Writing } from './pen.ts';
@@ -28,6 +28,17 @@ interface Looking extends Sifting {
   tried: number;
   /** What its thoughts have to be worth. In the end they have all been had, and any will do. */
   least: number;
+  /** One that would do if nothing better turns up. */
+  spare: Coming | null;
+}
+
+/** An evening that is ready, with their book as it will be by then. */
+interface Coming {
+  e: Evening;
+  book: Evening[];
+  open: Answer[];
+  none: boolean;
+  hole: Hole | null;
 }
 
 /** What is hung up over there on purpose, at a minute that comes again. */
@@ -54,7 +65,7 @@ export interface Understudy {
   /** The next one is looked for while the player still reads what came of the last, once they are done with writing. */
   writing: Writing | null;
   looking: Looking | null;
-  coming: { e: Evening; book: Evening[]; open: Answer[]; none: boolean; hole: Hole | null } | null;
+  coming: Coming | null;
   /** What would do it tonight, the longest darkness first. With `none` it is what their book shows up. */
   open: Answer[];
   none: boolean;
@@ -119,12 +130,15 @@ export const backsOf = (s: Understudy): number => (s.evenings === 0 ? FIRST_BACK
 /** With so many kinds learnt they begin to ask over here. */
 const ARMED = 3;
 /** How many evenings are looked at for one of the kind that is wanted. */
-const TRIES = 15;
+const TRIES = 12;
 /** With more ways than that to do it, anything would. */
 const PLENTY = 8;
 /** Hours next door that are lived in a beat while nothing else goes on, and while somebody is thinking about tonight or is in no hurry any more. */
 const HOURS = 90;
 const MEANWHILE = 40;
+/** The same while everybody is waiting for the evening, and nothing on the page could stutter. */
+const WAITING = 240;
+const hoursNow = (s: Understudy): number => (s.end >= 4 || (s.tonight && !s.slipped) ? MEANWHILE : s.tonight ? HOURS : WAITING);
 /** A result that a habit has brought about is looked at for so long, and with nobody there for an hour. */
 const LOOKED_AT = 40;
 const HOUR = 3600;
@@ -205,8 +219,11 @@ export function wallTonight(s: Understudy, beside: Beside): Card[] {
 
 /** An evening that has never been. */
 function another(ctx: Ctx, n: number, wall: Card[], who: Act['who'], salt: number): Evening {
-  let e: Evening = { n, seed: 1 + ctx.roll(salt + 10, 100_000), age: AGES[ctx.roll(salt + 11, AGES.length)]!, sent: [], goal: ANY_TIME };
-  for (const [i, what] of who[ctx.roll(salt + 12, who.length)]!.entries()) e = place(ctx.beside!, e, wall, what, (k, m) => ctx.roll(salt + 20 + i * 5 + k, m));
+  const guests = who[ctx.roll(salt + 12, who.length)]!;
+  // Without a match it stays dark by itself wherever draughts are slow and nobody waits for them at the door.
+  const ages = guests.includes('matches') && !wall.some((h) => h.when.key === 'door') ? AGES.slice(0, 2) : AGES;
+  let e: Evening = { n, seed: 1 + ctx.roll(salt + 10, 100_000), age: ages[ctx.roll(salt + 11, ages.length)]!, sent: [], goal: ANY_TIME };
+  for (const [i, what] of guests.entries()) e = place(ctx.beside!, e, wall, what, (k, m) => ctx.roll(salt + 20 + i * 5 + k, m));
   return e;
 }
 function next(s: Understudy, ctx: Ctx, { want, book, n }: Pick<Looking, 'want' | 'book' | 'n'>, salt: number): Evening {
@@ -223,7 +240,7 @@ function next(s: Understudy, ctx: Ctx, { want, book, n }: Pick<Looking, 'want' |
 function look(s: Understudy, ctx: Ctx, n: number, book: Evening[]) {
   const { goal, want } = actOf(s, ctx, n);
   const l = { want, n, book };
-  s.looking = { ...l, kind: goal, tried: 0, least: s.end >= 4 ? 0 : 2, e: next(s, ctx, l, 0), at: 0, found: [] };
+  s.looking = { ...l, kind: goal, tried: 0, least: s.end >= 4 ? 0 : 2, spare: null, e: next(s, ctx, l, 0), at: 0, found: [] };
 }
 
 const glows = (beside: Beside, e: Evening, wall: Card[]): boolean => darkest(glance(beside, e, wall)) < DARK / 4;
@@ -232,15 +249,15 @@ const answer = (f: Found, tags: Thought[], main: Answer['main']): Answer => ({ i
 const NONE: Answer['main'] = ['', ''];
 
 /** Whether this is the evening, now that all there is to do on it has been gone through, and what is wanted of it. */
-function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number): { goal: Goal; open: Answer[]; idle?: number } | undefined {
+function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number): { goal: Goal; open: Answer[]; worth: number; idle?: number } | undefined {
   const beside = ctx.beside!;
   const wall = wallNext(s);
   const { found, e, want } = l;
-  if (want === 'nothing' && l.kind === 'dark') return found.length > 2 ? { goal: ANY_TIME, open: byLength(found.map((f) => answer(f, [], NONE))) } : undefined;
+  if (want === 'nothing' && l.kind === 'dark') return found.length > 2 ? { goal: ANY_TIME, worth: 2, open: byLure(found.map((f) => answer(f, [], NONE))) } : undefined;
   const goals = times(l.kind, live(beside, e, wall), found, (i, n) => ctx.roll(salt + 60 + (i % 30), n));
   if (want === 'nothing') {
     const goal = goals.find((g) => answers(g, found).length === 0 && found.filter((f) => does(g, f)).length > 1);
-    return goal && { goal, open: byLength(found.filter((f) => does(goal, f)).map((f) => answer(f, [], NONE))) };
+    return goal && { goal, worth: 2, open: byLure(found.filter((f) => does(goal, f)).map((f) => answer(f, [], NONE))) };
   }
   const known = new Map<Found, Thought[]>();
   let best: { goal: Goal; all: Found[]; open: Answer[]; worth: number } | undefined;
@@ -255,40 +272,47 @@ function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number): { goal: Goal
       return answer(f, astray ? [...tags, goal.kind === 'stay' ? 'elsewhere' : 'again'] : tags, chief(tags, wall.find((h) => h.id === f.id)!.dos[0]?.key ?? '', goal));
     });
     const least = Math.min(...open.map((a) => worth(a.main, s.met)));
-    if (want !== 'look' && least < l.least) continue;
+    if (want !== 'look' && least < Math.min(1, l.least)) continue;
     // One of them has to be there for somebody to find, and not for whoever tries everything.
     if (l.least > 0 && !all.some((f, i) => f.nays <= FEW && steps(open[i]!.tags) <= (l.n < LATE ? 2 : 3) && plain(beside, { ...e, goal }, wall, f))) continue;
-    if (!best || least > best.worth) best = { goal, all, open, worth: least };
+    if (!best || least > best.worth) best = { goal, all, open, worth: want === 'look' ? 2 : least };
   }
   if (!best) return undefined;
   // Whoever has nothing to do with it does not come.
   const idle = needs(beside, { ...e, goal: best.goal }, wall, best.all).indexOf(false);
-  return { goal: best.goal, open: byLength(best.open), ...(idle >= 0 && { idle }) };
+  return { goal: best.goal, open: byLength(best.open), worth: best.worth, ...(idle >= 0 && { idle }) };
 }
+/** The one that somebody might have tried comes first. */
+const byLure = (all: Answer[]) => all.toSorted((a, b) => Number(a.key.startsWith('>')) - Number(b.key.startsWith('>')) || a.nays - b.nays || b.long - a.long).slice(0, PLENTY);
 const byLength = (all: Answer[]) => all.toSorted((a, b) => b.long - a.long).slice(0, PLENTY);
 
-/** Goes on looking for so many hours next door. */
-function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number) {
+/** Goes on looking: with this evening, or with another one. */
+function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
   const wall = wallNext(s);
   const pass = () => {
     [l.at, l.found] = [0, []];
-    if (++l.tried >= TRIES) {
+    // What can be looked up is soon seen, and what has been thought twice is taken once more only when there is nothing else for very long.
+    if (++l.tried >= (l.want === 'look' || (l.want === 'any' && l.least > 0) ? 5 * TRIES : TRIES)) {
       l.tried = 0;
-      if (l.want !== 'look' && l.least > 1) l.least = 1;
-      // Hardly anything gets past a book like this one, so they have lost a page of it.
-      else if (l.book.length === PAGES) l.book = l.book.slice(1);
+      if (l.spare) {
+        [s.coming, s.looking] = [l.spare, null];
+        return;
+      }
+      // Hardly anything gets past a book like this one, so they have lost a page of it. Whoever wanted to sit down passes.
+      if (l.book.length === PAGES && (l.kind === 'dark' || l.kind === 'seen')) l.book = l.book.slice(1);
       // Once somebody has passed, there is hardly an evening on which it could not go out before them.
-      else if (l.want === 'thought' && l.kind !== 'seen' && s.met['passer']) [l.kind, l.least] = ['seen', 2];
+      else if (l.want === 'thought' && l.kind !== 'seen' && s.met.passer) l.kind = 'seen';
       else [l.want, l.least] = ['any', l.want === 'any' ? 0 : 1];
     }
     l.e = next(s, ctx, l, salt);
   };
   if (l.at === 0) {
+    time.left -= 1;
     // It has to burn by itself, or nobody could say what was their doing. One look tells, so it is not counted as a try.
     for (let i = 1; i < 6 && !glows(ctx.beside!, l.e, wall); i++) l.e = next(s, ctx, l, salt + 1000 * i);
     if (l.book.some((e) => same(e, l.e)) || !glows(ctx.beside!, l.e, wall)) return pass();
   }
-  const done = sift(ctx.beside!, l, wall, s.known, s.end >= 4 || (s.tonight && !s.slipped) ? MEANWHILE : HOURS);
+  const done = sift(ctx.beside!, l, wall, s.known, time);
   if (done === 'more') return;
   const is = done === 'over' ? settle(s, ctx, l, salt) : undefined;
   if (!is) return pass();
@@ -305,8 +329,12 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number) {
     const [from] = spans.toSorted((x, y) => y[1] - y[0] - (x[1] - x[0]))[0]!;
     hole = { id: a!.id, key: a!.key, at: Math.ceil((from + 10) / 20) * 20 };
   }
-  s.coming = { e: { ...l.e, goal: hole ? passes(hole) : is.goal }, book: l.book, open: is.open, none, hole };
-  s.looking = null;
+  const found: Coming = { e: { ...l.e, goal: hole ? passes(hole) : is.goal }, book: l.book, open: is.open, none, hole };
+  if (is.worth < l.least) {
+    l.spare ??= found;
+    return pass();
+  }
+  [s.coming, s.looking] = [found, null];
 }
 const passes = ({ at }: Hole): Goal => ({ kind: 'seen', at, to: at + PASSING });
 
@@ -360,20 +388,24 @@ function evening(s: Understudy, ctx: Ctx) {
 
 /** Tomorrow was looked for before anybody knew what would come of tonight. Whether it will still do. */
 function still(s: Understudy, ctx: Ctx): boolean {
-  if (s.looking) {
-    s.looking.found = s.looking.found.filter((f) => !s.known.some((k) => k.id === f.id && k.kind === f.kind));
-    return true;
-  }
-  if (!s.coming || s.coming.hole || s.coming.none) return !!s.coming;
-  s.coming.open = s.coming.open.filter((a) => !s.known.some((k) => k.id === a.id && k.kind === a.kind));
+  const known = (x: { id: number; kind: string }) => s.known.some((k) => k.id === x.id && k.kind === x.kind);
   const { want } = actOf(s, ctx, s.evenings + 1);
-  return s.coming.open.some((a) => a.nays <= FEW) && (want !== 'look' || s.coming.open.some((a) => a.nays === 0)) && (want !== 'thought' || s.coming.open.every((a) => worth(a.main, s.met) > 0));
+  const good = (c: Coming | null): boolean => {
+    if (!c || c.hole || c.none) return !!c;
+    c.open = c.open.filter((a) => !known(a));
+    return c.open.some((a) => a.nays <= FEW) && (want !== 'look' || c.open.some((a) => a.nays === 0)) && (want !== 'thought' || c.open.every((a) => worth(a.main, s.met) > 0));
+  };
+  if (!s.looking) return good(s.coming);
+  s.looking.found = s.looking.found.filter((f) => !known(f));
+  if (!good(s.looking.spare)) s.looking.spare = null;
+  return true;
 }
 
 /** It is over, and goes into their book, whatever came of it. */
 function over(s: Understudy, ctx: Ctx, slipped: Omit<NonNullable<Understudy['slipped']>, 'at' | 'by' | 'due'>) {
   const due = slipped.end === 'dark' && writesNow(s, ctx);
   s.slipped = { ...slipped, at: ctx.now, by: Math.max(0, ctx.habit), due };
+  ctx.signal('done');
   const e = s.tonight!;
   s.past = [...s.past, e].slice(-7);
   const book = [...s.book, e].slice(-PAGES);
@@ -523,7 +555,7 @@ export const understudy: Pastime<Understudy> = {
     if (!away) {
       s.gone = false;
       if (s.writing) {
-        if (think(ctx.beside!, s.writing, s.wall, HOURS)) {
+        if (think(ctx.beside!, s.writing, s.wall, hoursNow(s))) {
           s.hang = s.writing.best?.card ?? null;
           s.writing = null;
           if (s.looking) look(s, ctx, s.looking.n, s.looking.book);
@@ -534,7 +566,10 @@ export const understudy: Pastime<Understudy> = {
           s.coming = { e: { ...another(ctx, s.looking.n, s.wall, [[]], 0), goal: ANY_TIME }, book: s.looking.book, open: [], none: false, hole: null };
           s.looking = null;
         } else if (n === 2 && s.hole) sameHole(s, ctx, s.looking);
-        else goOn(s, ctx, s.looking, 0);
+        else {
+          const time = { left: hoursNow(s) };
+          for (let i = 0; s.looking && time.left > 0; i++) goOn(s, ctx, s.looking, i * 7000, time);
+        }
       }
     }
     const wait = away ? HOUR : LOOKED_AT;
@@ -549,7 +584,7 @@ export const understudy: Pastime<Understudy> = {
       s.asked = ctx.now;
       ctx.signal('evening');
     }
-    return away ? 60 : 1;
+    return away ? 60 : s.looking || s.writing ? 1 : 5;
   },
 
   signals: {
@@ -557,6 +592,7 @@ export const understudy: Pastime<Understudy> = {
     back: { say: 'a card comes back under the door' },
     written: { say: 'they have hung up a card of their own' },
     home: { say: 'they ask about your own cards' },
+    done: { say: 'an evening is over next door' },
   },
   senses: {
     goal: { say: 'what is wanted', read: (s) => s.tonight?.goal.kind ?? 'dark', show: (v) => GOALS[String(v)]!, options: () => Object.entries(GOALS).map(([value, say]) => ({ value, say })) },
@@ -664,6 +700,7 @@ export const understudy: Pastime<Understudy> = {
         if (held) s.saved[n] = (s.saved[n] ?? 0) + 1;
         s.here[held ? 'held' : 'past'] += 1;
         if (s.slipped) Object.assign(s.slipped, { at: ctx.now, by: Math.max(0, ctx.habit) });
+        ctx.signal('done');
         ctx.tell(held ? 'here-held' : 'here-past', 8, { n: held ? s.here.held : s.here.past });
         return held;
       },

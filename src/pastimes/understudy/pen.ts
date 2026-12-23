@@ -51,7 +51,10 @@ export function think(beside: Beside, w: Writing, wall: readonly Card[], hours: 
       const by = brightness(night) - brightness(was[i]!);
       gain += by;
       if (Math.abs(by) > 1) moved += 1;
-      return holds(was[i]!, night);
+      // It has to do from the evening on which it is hung up, and also once it has hung there for long.
+      if (!holds(was[i]!, night)) return false;
+      hours--;
+      return holds(was[i]!, glance(beside, e, wall, next));
     });
     gain = Math.round(gain / w.on.length);
     if (fine && moved > 1 && gain >= WORSE && gain > (w.best?.gain ?? -Infinity)) w.best = { gain, card };
