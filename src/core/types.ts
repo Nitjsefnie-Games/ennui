@@ -147,6 +147,11 @@ export interface TaleSpec<S = unknown> {
    * morning begins with it, whatever the cards say of how a night is told.
    */
   stays?(s: S): boolean;
+  /**
+   * Where on its page something can still be done about what it tells of: a name as in `touches`, or '' for the page itself. Nothing once it is too late, or has been seen to.
+   * Said on another page the line leads there, and for as long as nobody has been there the name of the page is marked.
+   */
+  help?(s: S, d: TaleData): string | undefined;
 }
 
 export type TaleData = Readonly<Record<string, string | number>>;

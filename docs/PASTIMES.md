@@ -118,6 +118,9 @@ smallest complete example.
   word, so what was said without it stays as it was.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
   back, it is what the morning begins with, before what came of any habit, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
+- **`help` on a tale says where something can still be done** about what it tells of, by a name as in `touches`, or '' for the page itself, and nothing once it is too late or has been seen to. Whoever is on another page is led there by
+  the line, and by the name of the page, which is marked until they have been there. What cannot be helped any more is not said there at all. So tell of trouble when it can be seen coming, once for each time, with 12 or more, and ask in
+  `help` whether a hand would make a difference: it is asked twice a second while the mark is there, and never in a night. The view finds the name in `host.about` as it is mounted, and opens with that asked about.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`. Whatever takes a great deal of ennui says there that it is open, and how much is put by for it: `busyElsewhere` and
   `putByElsewhere` ask all the others, so that nobody asks for two such things at a time and no habit spends what somebody is saving.
 - **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
