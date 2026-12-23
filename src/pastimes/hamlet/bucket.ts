@@ -182,17 +182,17 @@ function whither(s: Hamlet, to: string, subject: string): Place | undefined {
 
 /** `say` is what the places are called. */
 export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<string, DeedSpec<Hamlet>> => ({
-  listen: {
-    say: 'say {what}', handOnly: true, light: true,
-    slots: [{ name: 'what', options: (s) => (!matters(s) || s.bucket.told > 0 ? [] : s.bucket.put ? [{ value: 'later', say: 'that it will have to wait' }] : [{ value: 'yes', say: 'that you will hear about the bucket' }]) }],
-    can: (s, { what }) => matters(s) && s.bucket.told === 0 && what === (s.bucket.put ? 'later' : 'yes'),
+  ...Object.fromEntries(([['listen', 'say that you will hear {what}', true], ['defer', 'say that they will have to wait with {what}', false]] as const).map(([key, words, put]): [string, DeedSpec<Hamlet>] => [key, {
+    say: words, handOnly: true, light: true,
+    slots: [{ name: 'what', options: (s) => (matters(s) && s.bucket.told === 0 && s.bucket.put !== put ? [{ value: 'bucket', say: 'the matter of the bucket' }] : []) }],
+    can: (s, { what }) => matters(s) && s.bucket.told === 0 && s.bucket.put !== put && what === 'bucket',
     act(s, _, ctx) {
       s.hand = ctx.now;
-      s.bucket.put = !s.bucket.put;
-      ctx.tell(s.bucket.put ? 'bucket-put' : 'bucket-later', 9);
+      s.bucket.put = put;
+      ctx.tell(put ? 'bucket-put' : 'bucket-later', 9);
       return true;
     },
-  },
+  }])),
   hear: {
     say: 'hear {what}', handOnly: true, light: true,
     costs: (s) => `${share(s)} ennui`,

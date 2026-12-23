@@ -1084,7 +1084,7 @@ export const bazaar: Pastime<Bazaar> = {
     }
     sitters(s, ctx);
     across(s, ctx, watched(ctx));
-    comes(s, ctx, watched(ctx), () => { const road = s.roads[ctx.roll(50, s.roads.length)]!; return { name: named(s, ctx, road, 51), road }; });
+    comes(s, ctx, watched(ctx), () => { const far = s.roads.filter((r) => r !== 'village'); const road = far[ctx.roll(50, Math.max(1, far.length))] ?? 'hills'; return { name: named(s, ctx, road, 51), road }; });
     const come = arrivals(s, ctx);
     ask(s, ctx, come);
     talks(s, ctx, come === 0);
@@ -1457,7 +1457,6 @@ export const bazaar: Pastime<Bazaar> = {
       .map(([key, cast, say]): [string, DeedSpec<Bazaar>] => [key, {
         say, handOnly: true, light: true, can: (s) => !!s.over?.asks && s.over.cast === cast, act: (s, _, ctx) => (settles(s, ctx, key), true),
       }])),
-    ...napDeeds,
     look: {
       say: 'look up the road', answers: 'dust', handOnly: true, light: true,
       can: (s) => s.waits !== '',
@@ -1475,6 +1474,7 @@ export const bazaar: Pastime<Bazaar> = {
         return true;
       },
     },
+    ...napDeeds,
   },
 
   gives: {
