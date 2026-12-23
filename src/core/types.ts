@@ -79,7 +79,8 @@ export interface DeedSpec<S> {
    */
   dull?(s: S, args: Args, ctx: Ctx): boolean;
   /**
-   * What ennui it takes, for whoever writes it on a card or reads it there: as things stand now, and what that depends on. Completes “It takes …”. Nothing where it takes none.
+   * What it takes, for whoever writes it on a card or is about to do it: as things stand now, and what that depends on. Completes “It takes …”, and names what is taken: “12 ennui”,
+   * “20 sacks”. Nothing where it takes nothing.
    */
   costs?(s: S, args: Args, ctx: Ctx): string | undefined;
   /**

@@ -310,7 +310,7 @@ test('what habits did while somebody looked is known also after the page has bee
   // A save from before it was kept says nothing of what was done, and not that nothing was.
   expect(session.life.hands).toEqual([]);
   expect(ask('field')).toBe('What any of them did here before now was not written down.');
-  expect(sayHand(session, session.life.habits[0]!, undefined)).toBe('What it did here before now was not written down.');
+  expect(sayHand(session, session.life.habits[0]!, undefined)).toBe('');
   session.page = 'hamlet';
   for (let i = 0; i < 60; i++) {
     session.stir();

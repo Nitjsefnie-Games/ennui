@@ -127,18 +127,19 @@ export function sayWhenDid(session: Session, { at }: Did): string {
   const night = session.night();
   return night && at < night.to ? `${sayTime(night.to - at)} before you came back` : `${sayTime(session.life.now - at)} ago`;
 }
-/** What is said of a thing that nobody is known to have done anything to: since when that is known, and that nobody kept what was before. Nothing where it is known from the beginning. */
-function unwritten(session: Session, none: string, who: string): string | undefined {
+/** For how long it is known what habits did, in words. Nothing where that is from the beginning, and '' where it is from now on. */
+function knownFor(session: Session): string | undefined {
   const from = knownSince(session);
-  if (from === 0) return undefined;
-  const long = session.life.now - from;
-  const before = (when: string) => `What ${who} did here before ${when} was not written down.`;
-  return long < 60 ? before('now') : `${none} here in the last ${sayTime(long)}. ${before('that')}`;
+  return from === 0 ? undefined : session.life.now - from < 60 ? '' : sayTime(session.life.now - from);
 }
 /** What one of them did to it the last time, and how often it did anything to it in the last absence. What it did before it was written as it is now is not its cards' doing. */
 export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | undefined): string {
   const night = session.night();
-  if (!did) return !isKnown(session) ? '…' : night ? 'It did nothing here while you were gone.' : unwritten(session, 'It did nothing', 'it') ?? 'It has done nothing here yet.';
+  if (!did) {
+    const long = knownFor(session);
+    // That nothing is known at all has been said above them.
+    return !isKnown(session) ? '…' : night ? 'It did nothing here while you were gone.' : long === undefined ? 'It has done nothing here yet.' : long && `It did nothing here in the last ${long}.`;
+  }
   const often = night && did.at < night.to && did.n > 1 ? `, the last of ${did.n} times it had a hand in this` : '';
   return `${x.made > did.at ? `As it was written then, it ${did.say}` : capital(did.say)}${often}.`;
 }
@@ -146,7 +147,11 @@ export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | und
 export function sayLatest(session: Session, latest: Hand | undefined): string {
   const night = session.night();
   if (!isKnown(session)) return 'You go through your last absence again.';
-  if (!latest?.did) return night ? 'None of them did anything here while you were gone.' : unwritten(session, 'None of them did anything', 'any of them') ?? 'None of them has done anything here yet.';
+  if (!latest?.did) {
+    const long = knownFor(session);
+    return night ? 'None of them did anything here while you were gone.' : long === undefined ? 'None of them has done anything here yet.'
+      : `${long && `None of them did anything here in the last ${long}. `}What any of them did here before ${long ? 'that' : 'now'} was not written down.`;
+  }
   const { x, did } = latest;
   const from = knownSince(session);
   const gap = from > (night?.to ?? 0) && did.at < from;
