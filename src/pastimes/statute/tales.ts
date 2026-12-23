@@ -219,8 +219,8 @@ const all: Record<string, TaleSpec<Statute>> = {
   ] },
   room: { many: 'lines that had to make room', say: [
     (d) => `“${d.law}.” It had to make room: “${d.other}.”`,
-    (d) => `The board was full. “${d.law}” has had to go, so that there is somewhere to say this: “${d.other}.”`,
-    (d) => `Where it said “${d.law}”, it now says “${d.other}”. One can still see the one through the other, if one knows.`,
+    (d) => `The board was full, and “${d.law}” has had to go, for this: “${d.other}.”`,
+    (d) => `Where it said “${d.law}”, it now says “${d.other}”. The one shines through the other.`,
     from(3, (d) => `“${d.other}.” For that it took a sleeve, and all of this: “${d.law}.”`),
   ] },
   scrawl: { bad: true, many: 'things written on the board by nobody', say: [
