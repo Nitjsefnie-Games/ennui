@@ -362,7 +362,7 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
 export function sayWaking({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', it: 'it' | 'them' = 'it', against = false): string {
   const they = it === 'it' ? it : 'they';
   const said = better < 0 ? `Let ${it} rest on: awake, ${they} would make most nights worse, by about ${points(by)}.`
-    : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `Awake, ${they} would make ${torn ? 'some nights better, and some worse' : 'little difference'}.`;
+    : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: awake, ${they} would make ${torn ? 'some nights better, and some worse' : 'little difference'}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }
 /** What came of trying something that is offered, by its `name`, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it. */
