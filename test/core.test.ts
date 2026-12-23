@@ -56,6 +56,46 @@ test('deeds that share what they need are asked it once for all, and count as me
   expect(life.firsts).toMatchObject({ 'deed:shy.first': 5, 'deed:shy.second': 5, 'deed:shy.late': 7 });
 });
 
+test('what one pastime reads of another within a moment does not depend on where a step begins', () => {
+  const jar: Pastime<{ inside: { n: number } }> = {
+    id: 'jar', no: 1, name: 'Jar', v: 1, begin: () => ({ inside: { n: 0 } }), beat: (_, ctx) => (ctx.folded || ctx.crack(), 10_000),
+    gives: { inside: (s) => s.inside }, takes: { drop: (s, n) => { s.inside.n += n; } },
+    signals: {}, senses: {}, deeds: {}, tales: {},
+  };
+  const spoon: Pastime<{ saw: number[] }> = {
+    id: 'spoon', no: 2, name: 'Spoon', v: 1, begin: () => ({ saw: [] }),
+    beat(s, ctx) {
+      const inside = () => ctx.world('inside', { n: 0 }).n;
+      s.saw.push(inside());
+      ctx.send('drop', 1);
+      s.saw.push(inside());
+      return 10;
+    },
+    signals: {}, senses: {}, deeds: {}, tales: {},
+  };
+  const kitchen = createGame([jar, spoon] as unknown as Pastime[]);
+  const start = kitchen.step(kitchen.begin(1), { do: 'pass', to: 5 });
+  const whole = kitchen.step(start, { do: 'pass', to: 60 });
+  const cut = [20, 25, 60].reduce((life, to) => kitchen.step(life, { do: 'pass', to }), start);
+  expect((whole.pastimes.spoon!.s as { saw: number[] }).saw).toEqual([0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]);
+  expect(cut).toEqual(whole);
+});
+
+test('a habit that is rewritten while time passes does from then on what its new cards say', () => {
+  const does = (key: string) => ({ say: key, can: () => true, act: (s: Record<string, number>) => (s[key]! += 1, true) });
+  const spec: Pastime<Record<string, number>> = {
+    id: 'bell', no: 1, name: 'Bell', v: 1, begin: () => ({ ring: 0, muffle: 0 }), beat: (_, ctx) => (ctx.signal('hour'), 10),
+    signals: { hour: { say: 'an hour has gone' } }, senses: {}, tales: {}, deeds: { ring: does('ring'), muffle: does('muffle') },
+  };
+  const bells = createGame([spec] as unknown as Pastime[]);
+  const habit = (key: string) => ({ name: 'x', when: { p: 'bell', key: 'hour' }, ifs: [], dos: [{ p: 'bell', key, args: {} }] });
+  const start = bells.step({ ...bells.step(bells.begin(1), { do: 'pass', to: 5 }), ennui: 100, wonder: 1000 }, { do: 'write', habit: habit('ring') });
+  const { id } = start.habits[0]!;
+  const [life] = [...bells.along(start, [start.now + 60], undefined, [{ after: 30, input: { do: 'write', habit: { ...habit('muffle'), id } } }])];
+  expect(life!.habits.map((h) => h.id)).toEqual([id]);
+  expect(life!.pastimes.bell!.s).toEqual({ ring: 3, muffle: 3 });
+});
+
 test('a pastime can tell whether somebody is there', () => {
   let life = game.step(game.begin(1), { do: 'pass', to: 50 });
   const here = () => game.look(life, 'ember').here;
