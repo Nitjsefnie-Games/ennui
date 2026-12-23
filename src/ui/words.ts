@@ -29,6 +29,6 @@ export function sayTime(seconds: number): string {
 
 /** How a hand feels about doing this once more. */
 export function sayTired(n: number): string {
-  if (n > 11) return 'you no longer notice';
-  return ['', '', 'again', 'yes, again', 'and again', 'still this', 'every time', 'must you', 'less and less'][Math.min(n, 8)]!;
+  if (n > 11) return 'not even tiresome';
+  return ['', '', 'again', 'yes, again', 'and again', 'still this', 'every time', 'must you', 'less tiresome'][Math.min(n, 8)]!;
 }

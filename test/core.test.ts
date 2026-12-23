@@ -8,6 +8,8 @@ import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/typ
 import { titles } from '../src/core/vary.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 import { newWords } from '../src/ui/habits.ts';
 import { hurdle, inVain, sayHurdle } from '../src/ui/invain.ts';
 import { playsWell } from './player.ts';
@@ -106,6 +108,32 @@ test('doing one thing over and over is worth less and less after a while, until 
   const each = Array.from({ length: 20 }, (_, i) => tedium(i + 1));
   expect(each.slice(0, 7)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   expect(each.slice(7)).toEqual([5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+});
+
+test('an hour away rests a hand, for what it had gone numb with and for nothing else', () => {
+  const life: Life = { ...game.begin(1), now: 10_000, here: 10_000, tired: { 'ember.light': 200, 'ember.trim': 5 } };
+  const back = (away: number) => game.step(game.step(game.step(life, { do: 'leave' }), { do: 'pass', to: life.now + away }), { do: 'return' }).tired;
+  expect(back(3000)).toEqual(life.tired);
+  expect(back(3600)).toEqual({ 'ember.light': 0, 'ember.trim': 5 });
+});
+
+test('whoever comes home to an old save with a full head and tired of everything can pay for something within a few minutes', () => {
+  const all = createGame(pastimes, twists, rooms);
+  const { life } = read(readFileSync(new URL('./saves/v6-three-finished.json', import.meta.url), 'utf8'), all.pastimes);
+  const worn: Life = { ...life, ennui: 0, wonder: 0, tired: Object.fromEntries(pastimes.flatMap((p) => Object.keys(p.deeds).map((key) => [`${p.id}.${key}`, 300]))) };
+  let now = all.step(all.step(all.step(worn, { do: 'leave' }), { do: 'pass', to: worn.now + 8 * 3600 }), { do: 'return' });
+  now = { ...now, ennui: 0 };
+  expect(cardsHeld(now)).toBeGreaterThanOrEqual(mind(now));
+  // One thing done by hand every ten seconds, whatever comes first of what is on offer in the village, and never the same twice running.
+  let last = '';
+  for (let i = 0; i < 18; i++) {
+    now = all.step(now, { do: 'pass', to: now.now + 10, here: true, at: 'hamlet' });
+    const offer = all.offers(now).find((o) => o.p === 'hamlet' && o.key === 'put' && JSON.stringify(o.args) !== last);
+    if (!offer) continue;
+    last = JSON.stringify(offer.args);
+    now = all.step(now, { do: 'deed', ...offer });
+  }
+  expect(now.ennui).toBeGreaterThanOrEqual(20);
 });
 
 test('a habit begins with the dark that is there already', () => {

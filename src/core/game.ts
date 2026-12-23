@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { canLeave, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
+import { canLeave, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rested, roomFor, tedium, titleOf, watch, weary, written } from './habits.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
@@ -1010,8 +1010,9 @@ function habitOf({ habits }: Life, id: number): Habit | undefined {
 
 const newestOf = (life: Life): string => life.deal.findLast((id) => life.pastimes[id])!;
 
-/** Whoever comes back after long does not sit through the rest of a slow beat. */
+/** Whoever comes back after long has a rested hand, and does not sit through the rest of a slow beat. */
 function wake(life: Life) {
+  if (life.now - life.here >= REST) rested(life);
   if (life.now - life.here <= DESERTED) return;
   for (const place of Object.values(life.pastimes)) place.next = Math.min(place.next, life.now + 1);
 }
