@@ -5,7 +5,7 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -248,11 +248,17 @@ const KNOWS = ['Knows what you are going to say next, and is not hurrying.', 'Hu
 const YEARS = ['a child', 'young', 'grown', 'getting on', 'old'] as const;
 const years = (s: Hamlet, p: Person) => YEARS[!grown(s, p) ? 0 : age(s, p) < 10 ? 1 : age(s, p) < 19 ? 2 : age(s, p) < 25 ? 3 : 4];
 
-function portrait(s: Hamlet, p: Person): string[] {
-  if (p.trait === 'goat') return ['is a goat.', 'It has views.'];
+/** Whether any habit tells people where to stand. Until then nobody has to be told that it leaves somebody alone. */
+const tells = (life: Life) => life.habits.some((x) => x.on && x.dos.some((d) => d.p === 'hamlet' && d.key === 'put'));
+/** For how long yet no habit moves somebody whom a hand has put there. */
+const staying = (s: Hamlet, p: Person) => (p.held - s.day > 5 ? 'for days yet' : p.held - s.day > 2 ? 'for some days yet' : p.held - s.day > 1 ? 'until the day after tomorrow' : 'until tomorrow');
+
+function portrait(s: Hamlet, p: Person, told: boolean): string[] {
+  const stays = told && isHeld(s, p) ? [`You put them here yourself, and ${staying(s, p)} no habit moves them.`] : [];
+  if (p.trait === 'goat') return ['is a goat.', ['It has views.', ...stays].join(' ')];
   const name = (id: number) => s.people.find((q) => q.id === id)?.name;
   const [love, hate] = [name(p.love), name(p.hate)];
-  const more: string[] = [];
+  const more: string[] = stays;
   if (p.trait === 'stubborn') more.push(rooted(p) ? 'Was moved once, and has decided that was plenty.' : 'Lets you move them once, and that is still to come.');
   if (p.ill > s.day) more.push('Has a cough.');
   if (p.hurt > s.day) more.push('Is lying down until it stops hurting.');
@@ -516,6 +522,7 @@ export const hamletView: View = {
       if (late) drawEvening(s, life.ennui);
 
       // The dark is at the bottom, whatever has been built since.
+      const told = tells(life);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
       places.classList.toggle('many', rows.length > 6);
       for (const at of rows) {
@@ -542,22 +549,24 @@ export const hamletView: View = {
           const news = life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died');
           const waits = p.at === '' && grown(s, p) && p.trait !== 'goat';
           const shows = p.id === s.holder;
+          const stays = told && isHeld(s, p);
           const mark = shows ? '✦' : waits ? '!' : p.sulks ? MARK.strike! : p.ill > s.day ? MARK.cough! : p.id === s.word.who && !s.word.given ? MARK.word! : news ? (MARK[news.key.slice(7)] ?? '') : '';
           const tie = me && me !== p ? (me.love === p.id ? ' loved' : me.hate === p.id ? ' hated' : '') : '';
           const cls = `one${p === me ? ' chosen' : ''}${tie}${grown(s, p) || p.trait === 'goat' ? '' : ' small'}${age(s, p) > 24 ? ' bent' : ''}`
-            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}`;
+            + `${p.hurt > s.day ? ' down' : ''}${p.sulks ? ' sits' : ''}${waits ? ' waits' : ''}${shows ? ' shows' : ''}${stays ? ' stays' : ''}`;
+          if (stays) el.style.setProperty('--stays', String((p.held - s.day) / HELD));
           if (el.className !== cls) el.className = cls;
           if (mark) put(el, 'data-mark', mark);
           else el.removeAttribute('data-mark');
           put(el, 'aria-pressed', String(p === me));
-          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}`);
+          put(el, 'aria-label', `${p.name}, ${TRAIT_SAY[p.trait]}${rooted(p) ? ', and was moved once' : ''}${waits ? ', waiting to be told what to do' : ''}${shows ? ', with something to show you' : ''}${stays ? ', where you have put them' : ''}`);
         });
         while (b.folk.children.length > there.length) b.folk.lastElementChild!.remove();
       }
       for (const id of folk.keys()) if (!s.people.some((p) => p.id === id)) folk.delete(id);
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
-      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || wanted(s) || lately(s, long(life)) || question(s)];
+      const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me, tells(life)) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || wanted(s) || lately(s, long(life)) || question(s)];
       const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
       // Whoever is looked at says more than what is lacking, and what waits to be decided is said as well. The place itself says it whenever it is asked.
       const { hidden, dataset: { what, quiet } } = host.harm;
