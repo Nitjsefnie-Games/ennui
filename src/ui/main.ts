@@ -888,12 +888,20 @@ function tellJustNow(): { tale?: Tale | undefined; el: HTMLElement }[] {
   }).slice(0, JUST_NOW);
 }
 
+/** What came of those whom somebody has done something with themselves: the narrator goes on to the next thing, and here it can be read again. */
+function tellKept(): HTMLElement | false {
+  const { life } = session;
+  const all = opened(life).flatMap((id) => pages[id]?.kept?.(life) ?? []).sort((a, b) => b.at - a.at);
+  return all.length > 0 && h('details', { class: 'kept-told', open: true }, h('summary', {}, 'What became of those you had put somewhere'),
+    h('ul', {}, ...all.map((t) => h('li', {}, h('span', { class: 'note' }, `${sayTime(life.now - t.at)} ago. `), sayTale({ ...t, w: 0, h: 0, card: 0 }, game.pastimes)))));
+}
+
 function showStory() {
   const { life } = session;
   const now = tellJustNow();
   open('Chronicle', h('div', {},
     ...(now.length > 0 ? [h('h3', {}, 'Just now'), ...now.map((x) => x.el)] : []),
-    h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory, now.flatMap((x) => x.tale ?? [])),
+    h('h3', {}, 'Since you sat down'), tellStory(life.story, showStory, now.flatMap((x) => x.tale ?? [])), tellKept(),
     ...life.past.filter((s) => s.best.length > 0).slice(-8).reverse().flatMap((s) => [
       h('h3', {}, `${sayTime(life.now - s.to)} ago, over ${sayTime(s.to - s.from)}`), tellStory(s, showStory)])));
 }

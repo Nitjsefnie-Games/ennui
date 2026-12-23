@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, TaleData, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -68,6 +68,8 @@ export interface Person {
   held: number;
   /** Where they stood before they went to the Edge. */
   left?: Place | '';
+  /** It was a hand that sent them there, and is waiting to hear what came of it. */
+  sent?: true;
   /** Of how many of the dead they have been told, all of it. */
   heard?: number;
 }
@@ -186,6 +188,15 @@ export interface Hamlet {
   dawn: number;
   /** What befell people on one day: whom a habit has put where, and who has died. */
   just: { day: number; moved: { who: string; to: Place }[]; died: { who: string; at: string }[] };
+  /** The last of what befell somebody whom a hand had put somewhere or sent, or who has your word, the oldest first. The narrator goes on to the next thing, and this can be read again. */
+  yours: Heard[];
+}
+/** Something that was told, and when. An `errand` is what a hand has waited for, and stays longest. */
+export interface Heard {
+  at: number;
+  kind: string;
+  d: TaleData;
+  errand?: true;
 }
 
 interface Finding {
@@ -250,8 +261,10 @@ const WAITING: readonly Trait[] = ['thrifty', 'hungry', 'counts', 'afraid'];
 const HURRY = 3;
 /** Days somebody with nothing to do waits to be told before they read what is written. */
 const HEED = 3;
-/** Days for which no habit undoes what a hand has done on purpose, nor does a hand that does things by itself: as long as it takes to read a stone on the Hill. */
-export const HELD = 8;
+/** Days that it takes to read off a stone what was forgotten. */
+export const READING = 8;
+/** Days for which no habit undoes what a hand has done on purpose, nor does a hand that does things by itself: enough for the longest thing that can be waited for in one place, beside a lesson. */
+export const HELD = READING;
 
 const NAMES = [
   'Oda', 'Bram', 'Wen', 'Tilda', 'Osk', 'Mirre', 'Jory', 'Pell', 'Anselm', 'Ibb', 'Sunniva', 'Dov', 'Marl', 'Hesper',
@@ -471,7 +484,7 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   if (what.startsWith('way-')) {
     s.way = Number(what.slice(4));
     ctx.first('rule', what);
-    ctx.tell(what, 14, { who: holder?.name ?? 'Somebody' });
+    tellErrand(s, ctx, s.people.filter((p) => p.at === 'edge'), what, 14, { who: holder?.name ?? 'Somebody' });
     return home(s, ctx);
   }
   if (!holder) return;
@@ -1168,6 +1181,37 @@ function guest(s: Hamlet, ctx: Ctx): Person {
   return p;
 }
 
+/** So much of it is remembered, and so much of that is about errands. */
+const [YOURS_KEPT, ERRANDS_KEPT] = [12, 4];
+/** What is only talk, about whomever it is. */
+const TALK = /^(wish|love|hate|apart|talk|mulls|last|asked.*|hint-.*|word-asked|born|holds|overdue)$/;
+function keepTold(s: Hamlet, told: Heard) {
+  s.yours.push(told);
+  const errands = s.yours.filter((x) => x.errand);
+  const others = s.yours.filter((x) => !x.errand);
+  if (errands.length > ERRANDS_KEPT) s.yours.splice(s.yours.indexOf(errands[0]!), 1);
+  else if (s.yours.length > YOURS_KEPT) s.yours.splice(s.yours.indexOf(others[0]!), 1);
+}
+/** With somebody there, what is told of those whom a hand has moved or given its word is kept beside the story. Who they are is known before the day begins: some do not live to its end. */
+function heeding(s: Hamlet, ctx: Ctx): Ctx {
+  if (ctx.now - ctx.here > ALONE) return ctx;
+  const theirs = new Set<TaleData[string]>();
+  for (const p of s.people) if (p.kept || (s.word.given && s.word.who === p.id)) theirs.add(p.name);
+  if (theirs.size === 0) return ctx;
+  const tell: Ctx['tell'] = (kind, w, d = {}, about) => {
+    ctx.tell(kind, w, d, about);
+    if (!TALK.test(kind) && ['who', 'a', 'b', 'pupil', 'from'].some((x) => theirs.has(d[x]!))) keepTold(s, { at: ctx.now, kind, d });
+  };
+  return Object.create(ctx, { tell: { value: tell } }) as Ctx;
+}
+/** What came of an errand is told, and kept if it was a hand that had sent anybody on it. */
+function tellErrand(s: Hamlet, ctx: Ctx, out: readonly Person[], kind: string, w: number, d: TaleData) {
+  const sent = out.some((p) => p.sent);
+  // Whoever has waited for it hears it to the end.
+  ctx.tell(kind, sent ? Math.max(w, 12) : w, d);
+  if (sent) keepTold(s, { at: ctx.now, kind, d, errand: true });
+}
+
 /** Those who went to the Edge are back where they were. */
 function home(s: Hamlet, ctx: Ctx) {
   for (const p of s.people) {
@@ -1175,6 +1219,7 @@ function home(s: Hamlet, ctx: Ctx) {
     p.at = p.left && s.open.includes(p.left) ? p.left : '';
     p.since = s.day;
     delete p.left;
+    delete p.sent;
     if (p.at === '') ctx.signal('grown', `p${p.id}`);
   }
 }
@@ -1197,13 +1242,13 @@ function errands(s: Hamlet, ctx: Ctx) {
   }
   if (foe) {
     ctx.first('failure', 'way-quarrel');
-    ctx.tell('way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name });
+    tellErrand(s, ctx, out, 'way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name });
   } else if (s.people.length < MOST && (custom(s, 'post') || s.people.length < HANDFUL)) {
     const other = guest(s, ctx);
     s.grain = Math.min(FULL, s.grain + 60);
     ctx.first('rule', 'brought');
-    ctx.tell(custom(s, 'post') ? 'brought' : 'met', 6, { who: first.name, guest: other.name, trait: TRAIT_SAY[other.trait] });
-  } else ctx.tell(!post(s) ? 'way-same' : s.people.length >= MOST ? 'alone' : 'way-idle', 4, { who: first.name });
+    tellErrand(s, ctx, out, custom(s, 'post') ? 'brought' : 'met', 6, { who: first.name, guest: other.name, trait: TRAIT_SAY[other.trait] });
+  } else tellErrand(s, ctx, out, !post(s) ? 'way-same' : s.people.length >= MOST ? 'alone' : 'way-idle', 4, { who: first.name });
   home(s, ctx);
 }
 
@@ -1268,7 +1313,7 @@ function lessons(s: Hamlet, ctx: Ctx) {
       break;
     }
     if (!teacher) {
-      if (p.at === 'hill' && s.lost.length > 0 && ++p.lesson >= 8) recall(s, ctx, p);
+      if (p.at === 'hill' && s.lost.length > 0 && ++p.lesson >= READING) recall(s, ctx, p);
       tell(p);
       continue;
     }
@@ -1886,7 +1931,7 @@ export const hamlet: Pastime<Hamlet> = {
       just: { day: -9, moved: [], died: [] } }),
     6: (old) => ({ ...(old as Hamlet), asks: { who: 0, of: 0, day: 0, ever: false } }),
     7: (old) => ({ ...(old as Hamlet), word: { who: 0, given: false, till: 0 } }),
-    8: (old) => ({ ...(old as Hamlet), people: (old as Hamlet).people.map((p) => ({ ...p, held: p.kept ? p.since + HELD : 0 })) }),
+    8: (old) => ({ ...(old as Hamlet), yours: [], people: (old as Hamlet).people.map((p) => ({ ...p, held: p.kept ? p.since + HELD : 0 })) }),
   },
 
   begin(ctx) {
@@ -1894,7 +1939,7 @@ export const hamlet: Pastime<Hamlet> = {
       day: 0, story: 0, seen: 0, waits: '', holder: 0, customs: [], left: 0, news: 0, odd: [], choice: '', until: 0, spot: 'field', about: 0, pair: [], thing: false, gave: '', same: 0, hand: ctx.now, idle: 0, next: 1, people: [], dead: [], asks: { who: 0, of: 0, day: 0, ever: false }, word: { who: 0, given: false, till: 0 }, deaths: 0, grain: 260, fuel: 120, soil: 900, open: ['field', 'wood'],
       found: {}, lost: [], brewing: {}, lastFind: 0, short: { grain: false, fuel: false }, dark: 0, holy: '', cough: 94, tired: false, soul: '',
       memory: { lives: 0, granted: 0, from: '', to: '', snow: false, moves: 0, due: 0, asking: false, nod: 0, nods: 0 },
-      uses: {}, rule: '', years: 0, written: '', way: 0, missed: 0, were: 0, grace: 0, dawn: ctx.now, just: { day: 0, moved: [], died: [] },
+      uses: {}, rule: '', years: 0, written: '', way: 0, missed: 0, were: 0, grace: 0, dawn: ctx.now, just: { day: 0, moved: [], died: [] }, yours: [],
     };
     const p = join(s, ctx, 'looks', -8, [], 1);
     s.soul = p.name;
@@ -1912,7 +1957,8 @@ export const hamlet: Pastime<Hamlet> = {
   },
 
   beats: { looked: DAY, folded: DAY * SLOW },
-  beat(s, ctx) {
+  beat(s, plain) {
+    const ctx = heeding(s, plain);
     // Beats stay short while days are long, so that the first touch after an absence is felt at once.
     if (!ctx.folded && ctx.now - ctx.here > HOUR && ++s.idle < SLOW) return DAY;
     s.idle = 0;
@@ -2116,7 +2162,10 @@ export const hamlet: Pastime<Hamlet> = {
           s.memory.moves += p.at === '' ? 0 : 1;
         }
         ctx.first('sense', `at-${to}`);
-        if (to === 'edge') p.left = p.at;
+        if (to === 'edge') {
+          p.left = p.at;
+          if (ctx.habit === 0) p.sent = true;
+        }
         if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to });
         p.at = to;
         p.since = s.day;

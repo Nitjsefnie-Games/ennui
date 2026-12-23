@@ -4,7 +4,7 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -907,6 +907,7 @@ test('a village from before a hand counted for some days goes on, and whom a han
   const s = village(life);
   expect(s.people.map((p) => p.held)).toEqual(old.s.people.map((p: Person) => (p.kept ? p.since + HELD : 0)));
   expect(s.people.some((p) => p.held > s.day)).toBe(true);
+  expect(s.yours).toEqual([]);
   expect(village(all.step(life, { do: 'pass', to: life.now + 3600 })).day).toBeGreaterThan(s.day);
 });
 
@@ -939,4 +940,47 @@ test('what a place says of what has run out is what becomes of it while everybod
   }
   expect(over).toBeGreaterThan(10);
   expect(out).toBeGreaterThan(10);
+});
+
+test('what came of an errand that a hand had sent somebody on can be read again, whatever is told after it, and of one that a habit did not', () => {
+  const { life, s } = asking();
+  Object.assign(s, { way: POST, left: 4, story: 60, lastFind: 60 });
+  s.people = s.people.slice(0, 5);
+  const [a] = s.people as [Person];
+  const back = (from: Life) => { let l = from; for (let i = 0; i < 6; i++) l = watch(l, 20); return village(l); };
+  const sent = back(game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'edge' } }));
+  expect(sent.yours.filter((x) => x.errand).map((x) => [x.kind, x.d.who])).toEqual([['met', a.name]]);
+  expect(hamletView.kept!({ ...life, pastimes: { hamlet: { ...life.pastimes.hamlet!, s: sent } } }).map((x) => x.kind)).toContain('met');
+  const out = structuredClone(life);
+  Object.assign(one(out, a.id), { at: 'edge', left: 'field', since: s.day });
+  expect(back(out).yours.filter((x) => x.errand)).toEqual([]);
+});
+
+test('what befalls somebody whom a hand has put somewhere is kept with it, talk is not, and there is an end to it', () => {
+  const { life, a } = justPut({ who: '@pupil', to: 'hill' });
+  one(life, a.id).till = village(life).day + 1;
+  const { yours } = village(watch(life, 20));
+  expect(yours.map((x) => x.d.who)).toEqual([a.name]);
+  let now = life;
+  for (let i = 0; i < 60; i++) {
+    for (const p of village(now).people) p.kept = true;
+    now = watch(now, 20);
+    expect(village(now).yours.length).toBeLessThanOrEqual(12);
+    for (const x of village(now).yours) expect(x.kind).not.toMatch(/^(love|hate|wish)$/);
+  }
+});
+
+test('whoever reads a stone has read it after the days that the Hill says it takes, and a hand that put them there is not undone before that', () => {
+  const { life, a } = justPut({ who: '@pupil', to: 'field' });
+  const s = village(life);
+  s.lost = ['calendar'];
+  for (const p of s.people) p.knows = 0;
+  let now = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${a.id}`, to: 'hill' } });
+  let days = 0;
+  while (one(now, a.id).knows === 0 && days < 20) {
+    now = watch(now, 20);
+    days += 1;
+  }
+  expect(days).toBe(READING);
+  expect(one(now, a.id).at).toBe('hill');
 });
