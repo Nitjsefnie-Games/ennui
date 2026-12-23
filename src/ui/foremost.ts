@@ -59,6 +59,8 @@ const ALIKE = 1.5;
 const NEW = 1.5;
 /** From such a weight on a tale is a sentence that somebody would tell a friend, and what a habit did for the first time is worth being told as its doing. */
 const TELLING = 8;
+/** From such a weight on it is said in any case, however often its like has been: it counts for more than what goes on all night. */
+const GRAVE = 12;
 /** What is not known to weigh anything, since it did not happen. */
 const PLAIN = 5;
 const SENTENCES = 2;
@@ -115,20 +117,26 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
   const rise = (name: string) => Math.log2((count(name) + 1) / (was(name) + 1));
 
   const asked = askedIn(life, night);
-  /** What was changed in the evening, was called all night and did nothing. Whatever was written for it, or was to be good for something, comes first. */
+  /** What was changed in the evening, was called all night and did nothing: first what was to be good for most. */
   const vain = !asked ? [] : mine.flatMap(({ h, how }): (Outcome & { by: number[] })[] => {
     const [n, did] = [asked.called[h.id] ?? 0, asked.did[h.id] ?? 0];
-    const said = session.tried?.[h.id]?.said;
-    const promised = Math.max(0, said && said.on !== 'torn' ? said.by : then.get(keyOf(h))?.odds.by ?? 0);
     if (n < CALLED || did > 0 || h.dos.every(isLeave)) return [];
+    const { said, was: old } = session.tried?.[h.id] ?? {};
+    // What had been said of a change is held against the habit as it was before. What it is good for itself is its own number, and only for one that is new the two are the same.
+    const [own, before] = [then.get(keyOf(h))?.odds, old && then.get(keyOf({ ...old, id: h.id }))?.odds];
+    const [change, isNewOne] = [said && said.on !== 'torn' ? said.by : 0, !old?.on];
+    const promised = Math.max(0, own ? own.better * Math.abs(own.by) : isNewOne ? change : 0);
+    // Where the good of the change was that the habit does no more harm, it has done what it was changed for.
+    if (promised === 0 && !isNewOne && (change > 0 || (before?.better ?? 0) < 0)) return [];
     const now = life.habits.find((x) => x.id === h.id);
     const card = now && stoppedIn(now, night);
     // One that waits for a day like no other has only been waiting, unless it was to be good for something.
     if (promised === 0 && (!WRITTEN.includes(how) || (card !== undefined && card <= h.ifs.length))) return [];
     const kinds = kindsOf.get(h)!.filter((name) => specOf(name).spec?.bad && last && count(name) > was(name));
-    return [{ p: h.when.p, say: kinds[0] ? counted(kinds[0]) : '', h, vain: n, ...(card !== undefined && { card }), ...(promised > 0 && { promised }), with: [], kinds, by: [Number(WRITTEN.includes(how)), promised, n] }];
+    return [{ p: h.when.p, say: kinds[0] ? counted(kinds[0]) : '', h, vain: n, ...(card !== undefined && { card }), ...(promised > 0 && { promised }), with: [], kinds, by: [promised, Number(WRITTEN.includes(how)), n] }];
   }).sort((a, b) => b.by.map((x, i) => x - a.by[i]!).find((x) => x !== 0) ?? 0);
-  const told = new Set(vain.flatMap((x) => x.kinds));
+  const [broken, idle] = [vain.filter((x) => x.promised !== undefined), vain.filter((x) => x.promised === undefined)];
+  const told = new Set(broken.flatMap((x) => x.kinds));
 
   const isNew = (name: string) => !(`tale:${name}` in life.known) && (life.firsts[`tale:${name}`] ?? 0) > night.from;
   /** Who was behind what the night before, where that was written down. */
@@ -161,10 +169,12 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     const [evening, t] = [[...(h && isMine(h) ? [h] : []), ...for_.filter((x) => isMine(x) && x.id !== h?.id)], behind.map((r) => r.t).find((x) => !stale(x)) ?? behind[0]?.t];
     const who = gone ? evening[0] ?? for_[0] ?? h : h ?? for_[0];
     return [{ p, ...(gone || !t ? { say: last && spec!.many ? counted(name) : '' } : { say: sayTale(t, pastimes), line: { t, n: count(name), ...(last && { was: was(name) }) } }), ...(who && { h: who, ...((gone || !t) && isProven(left.habits.find((x) => x.id === who.id) ?? who, name) && { proven: true as const }), ...(gone && who === h && { less: true as const }) }), with: evening.filter((x) => x.id !== who?.id), ...(evening.length > 0 && { did: evening.every((x) => mine.some((y) => y.h.id === x.id && y.how === 'new')) ? 'wrote' as const : 'changed' as const }), kinds: [name],
-      by: more * weight * (1 + evening.length) * (isNew(name) ? NEW : 1) }];
+      by: more * weight * (1 + evening.length) * (isNew(name) ? NEW : 1) * (weight >= GRAVE ? NEW : 1) }];
   }).filter((x) => x.say !== '' && x.by > 0).sort((a, b) => b.by - a.by);
 
-  const [worst, best] = [[...vain, ...matters(-1)], matters(1)];
+  // One of which nothing had been said has the place of what went wrong for its doing nothing, and where nothing did it comes after all that has gone wrong.
+  const wrong = matters(-1).map((x) => idle.find((y) => y.kinds.some((kind) => x.kinds.includes(kind))) ?? x).filter((x, i, all) => all.indexOf(x) === i);
+  const [worst, best] = [[...broken, ...wrong, ...idle.filter((x) => !wrong.includes(x))], matters(1)];
   const spoken = new Set([worst[0], best[0]].flatMap((x) => x?.kinds ?? []));
   /** A place of which nothing has been said has the first word, and none has two. */
   const others = [...rows].filter(([name]) => !specOf(name).spec!.bad && !spoken.has(name) && !but.some((t) => `${t.p}.${t.kind}` === name))
