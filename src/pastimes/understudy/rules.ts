@@ -127,6 +127,8 @@ export const backsOf = (s: Understudy): number => (s.evenings === 0 ? FIRST_BACK
 const ARMED = 3;
 /** How many evenings are looked at for one of the kind that is wanted. */
 const TRIES = 8;
+/** By then every page of the book is lost, and the next evening is taken as it is. So no search goes on for ever. */
+const LEAST = -PAGES;
 /** With more ways than that to do it, anything would. */
 const PLENTY = 8;
 /** What it costs to make up an evening, in hours next door. */
@@ -241,6 +243,8 @@ function another(ctx: Ctx, n: number, wall: Card[], who: Act['who'], salt: numbe
   for (const [i, what] of guests.entries()) e = place(ctx.beside!, e, wall, what, (k, m) => ctx.roll(salt + 20 + i * 5 + k, m));
   return e;
 }
+/** What stands in their book before the player has seen an evening. */
+const firstPage = (ctx: Ctx, wall: Card[], salt: number): Evening => another(ctx, -1, wall, [['gale']], salt);
 function next(s: Understudy, ctx: Ctx, { want, book, n }: Pick<Looking, 'want' | 'book' | 'n'>, salt: number): Evening {
   const act = actOf(s, ctx, n);
   const wall = wallNext(s);
@@ -281,7 +285,7 @@ function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time): 
     if (best?.worth === 2) break;
     const all = answers(goal, found);
     const easy = all.some((f) => f.nays === 0);
-    if (all.length === 0 || all.length > PLENTY || (want === 'look' && !easy) || (want === 'thought' && (easy || all.every((f) => f.nays > FEW)))) continue;
+    if (all.length === 0 || (all.length > PLENTY && l.least > LEAST) || (want === 'look' && !easy) || (want === 'thought' && (easy || all.every((f) => f.nays > FEW)))) continue;
     // Whatever is dark at another time leads astray.
     const astray = goal.kind === 'stay' ? found.some((f) => f.no.length === 0 && !all.includes(f)) : goal.kind === 'two' && found.some((f) => does({ ...goal, kind: 'stay', to: goal.at + PASSING }, f) && !does(goal, f));
     const open = all.map((f) => {
@@ -316,8 +320,14 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
         [s.coming, s.looking] = [l.spare, null];
         return;
       }
+      // The first page of all is made up, and another will do as well: there are walls with which nothing whatever gets past some of them.
+      if (l.n === 0 && l.least > 0) l.book = [firstPage(ctx, wall, salt + 500)];
       // Hardly anything gets past a book like this one, so they have lost a page of it. Whoever wanted to sit down passes.
-      if (l.book.length === PAGES && (l.kind === 'dark' || l.kind === 'seen')) l.book = l.book.slice(1);
+      if (l.want === 'any' && l.least <= 0) {
+        // Not even that: a page less each time, and nobody passes, until nothing in the book is in the way.
+        l.least -= 1;
+        [l.book, l.kind] = [l.book.slice(1), 'dark'];
+      } else if (l.book.length === PAGES && (l.kind === 'dark' || l.kind === 'seen')) l.book = l.book.slice(1);
       // Once somebody has passed, there is hardly an evening on which it could not go out before them.
       else if (l.want === 'thought' && l.kind !== 'seen' && s.met.passer) l.kind = 'seen';
       else [l.want, l.least] = ['any', l.want === 'any' ? 0 : 1];
@@ -326,12 +336,17 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
   };
   if (l.at === 0) {
     time.left -= BEGUN;
-    if (l.book.some((e) => same(e, l.e)) || (!(l.want === 'any' && l.least === 0) && !glows(ctx.beside!, l.e, wall))) return pass();
+    if (l.book.some((e) => same(e, l.e)) || (!(l.want === 'any' && l.least <= 0) && !glows(ctx.beside!, l.e, wall))) return pass();
   }
   const done = sift(ctx.beside!, l, wall, s.known, time);
   if (done === 'more') return;
   const is = done === 'over' ? settle(s, ctx, l, salt, time) : undefined;
-  if (!is) return pass();
+  if (!is) {
+    if (l.least > LEAST) return pass();
+    // With no page left to show anything up, and still no card that does it, there is nothing for tonight, and that is so.
+    [s.coming, s.looking] = [{ e: { ...l.e, goal: ANY_TIME }, book: l.book, open: [], none: true, hole: null }, null];
+    return;
+  }
   if (is.idle !== undefined && l.e.sent.length > 0) {
     [l.e, l.at, l.found] = [{ ...l.e, sent: l.e.sent.filter((_, i) => i !== is.idle) }, 0, []];
     return;
@@ -368,6 +383,13 @@ function sameHole(s: Understudy, ctx: Ctx, l: Looking) {
     const it = spans.some(([a, b]) => a <= hole.at && b >= hole.at + PASSING);
     // Nobody waits for it for ever: then it is another minute, and still the same card.
     const other = ++l.tried > 40 * TRIES ? spans.find(([a, b]) => b - a >= 2 * PASSING) : undefined;
+    // And then it is yesterday once more, on which it is dark there for certain.
+    const yesterday = l.tried > 80 * TRIES ? s.tonight ?? s.past.at(-1) : undefined;
+    if (yesterday) {
+      s.coming = { e: { ...yesterday, n: l.n }, book: l.book, open: s.open, none: false, hole };
+      s.looking = null;
+      return;
+    }
     if (!it && !other) continue;
     const at = it ? hole.at : Math.ceil((other![0] + 10) / 20) * 20;
     s.coming = { e: { ...e, goal: passes({ ...hole, at }) }, book: l.book, open: s.open, none: false, hole: { ...hole, at } };
@@ -594,7 +616,7 @@ export const understudy: Pastime<Understudy> = {
       evenings: 0, won: 0, caught: 0, seen: 0, here: { past: 0, held: 0 }, gift: null, end: 0, asked: 0, gone: false,
     };
     if (!lives(ctx)) return s;
-    look(s, ctx, 0, [another(ctx, -1, s.wall, [['gale']], 500)]);
+    look(s, ctx, 0, [firstPage(ctx, s.wall, 500)]);
     if (ctx.again > 0) moveIn(s, ctx);
     return s;
   },
@@ -682,7 +704,7 @@ export const understudy: Pastime<Understudy> = {
           ctx.first('failure', what.why[0]?.why ?? 'out');
           if (s.backs < backsOf(s)) s.slipped = { ...what, end: 'caught', at: ctx.now, by: Math.max(0, ctx.habit), due: false };
           else {
-            have(s, s.open[0]!.main, s.open[0]!.tags, ctx);
+            have(s, s.open[0]?.main ?? [], s.open[0]?.tags ?? [], ctx);
             over(s, ctx, { ...what, end: 'caught' });
           }
           ctx.first('sense', 'backs');
@@ -703,7 +725,7 @@ export const understudy: Pastime<Understudy> = {
     },
     leave: {
       say: 'leave them alone tonight', answers: 'evening', light: true,
-      can: (s) => !!s.tonight && s.end !== 3 && (s.hole ? !s.slipped : undecided(s) && s.evenings > 2),
+      can: (s) => !!s.tonight && s.end !== 3 && (s.hole ? !s.slipped : undecided(s) && (s.evenings > 2 || s.none)),
       because: (s) => (!s.tonight || s.slipped ? 'there was no evening to leave them alone on' : 'you had not been at it for long enough to leave them alone'),
       act(s, _, ctx) {
         if (s.hole) {
@@ -768,7 +790,7 @@ export const understudy: Pastime<Understudy> = {
       s.wall = data as Card[];
       s.wrote = s.wall.map((h) => h.id);
       s.known = [];
-      look(s, ctx, 0, [another(ctx, -1, s.wall, [['gale']], 500)]);
+      look(s, ctx, 0, [firstPage(ctx, s.wall, 500)]);
       moveIn(s, ctx);
       ctx.first('rule', 'them');
       ctx.tell('kept', 12);

@@ -242,6 +242,34 @@ test('a habit that rests hangs on no wall, and neither does one that asks what n
   expect(on({ ...feed, ifs: [{ p: 'ember', key: 'flame', op: 'under', v: 700 }] })).toBe(false);
 });
 
+test('there is a first evening also on a wall with which nothing gets past the page that was in their book', () => {
+  const ember = (name: string, key: string, does: string, ...ifs: [string, 'under' | 'atLeast', number][]) =>
+    ({ name, when: { p: 'ember', key }, ifs: ifs.map(([k, op, v]) => ({ p: 'ember', key: k, op, v })), dos: [{ p: 'ember', key: does, args: {} }] });
+  const wall = [
+    ember('Feed it tallow', 'low', 'feed', ['wick', 'under', 500], ['wax', 'under', 200]), ember('Strike a match', 'dark', 'light', ['wick', 'atLeast', 500]),
+    ember('A new habit', 'low', 'shield'), ember('Cup a hand round it', 'draught', 'shield', ['wick', 'under', 400], ['stale', 'atLeast', 10]), ember('Trim the wick', 'smoke', 'trim'),
+  ].map((h, i) => ({ ...h, id: i + 1 }));
+  // Somebody was before such a page when this was found, and saw nothing next door for as long as they stayed.
+  const life = structuredClone(opened(1));
+  const page: Evening = { n: -1, seed: 19_854, age: 300, sent: [{ what: 'gale', at: 770 }], goal: ANY_TIME };
+  Object.assign(at(life), { wall, wrote: [], known: [], hang: null, writing: null });
+  Object.assign(at(life).looking!, { want: 'any', n: 0, book: [page], kind: 'dark', tried: 0, least: 0, spare: null, at: 0, found: [] });
+  const { book, open } = at(dusk(life));
+  expect(book).not.toContainEqual(page);
+  expect(open.length).toBeGreaterThan(0);
+});
+
+test('a search that can never find anything ends all the same, and there is a way on from there', () => {
+  const life = structuredClone(opened(1));
+  // With no card at all on the wall there is none to change.
+  Object.assign(at(life), { wall: [], wrote: [], known: [], hang: null, writing: null });
+  const first = dusk(life);
+  expect(at(first)).toMatchObject({ none: true, open: [], book: [], evenings: 0 });
+  const left = deed(first, 'leave');
+  expect(at(left)).toMatchObject({ slipped: { end: 'right' }, evenings: 1 });
+  expect(at(dusk(deed(left, 'on'))).evenings).toBe(1);
+});
+
 test('the evening that comes is the same however the time was passed, and nobody looks for one in an empty room', () => {
   const life = answered(games[1]![3]!);
   const [slow, fast] = [Array.from({ length: 60 }).reduce<Life>((l) => pass(l, 1), life), pass(life, 60)];
