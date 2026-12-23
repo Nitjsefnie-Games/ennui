@@ -3,6 +3,7 @@ import {
   clause, isDoing, isThing, makeTongue, parse, saySentence, shapeOf, takesTwo, the, WORD_SAY, wordOf, wordsOf,
   type Clause, type Doing, type Out, type Sentence, type Sign, type Thing, type Tongue, type Word,
 } from './tongue.ts';
+import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, office, DOZE, plainly, sharpens, type Cut, type Own } from './chisel.ts';
 import { lineOf, tales } from './tales.ts';
 import { apply, bareYard, beside, isBody, lit, present, stands, twin, up, well, YARD, type Body, type Yard } from './yard.ts';
 
@@ -28,6 +29,8 @@ const NEXT = 4;
 const SELDOM = 2;
 /** And after one with something new on it, so that what came of it can be looked at. */
 const SAVOUR = 8;
+/** Beats between two times that somebody is told who is too important by now. */
+const GRAND = 20;
 /** Beats after which whoever has not answered to a stone is told of it once more. */
 const AGAIN = 10;
 /** Beats a stone lies in front of somebody before it is put on the shelf. */
@@ -162,6 +165,9 @@ export interface Cipher {
   /** Things that have been said once and are only counted from then on. */
   told: Record<string, true>;
   next: number;
+  /** The line that the player cuts into the wall, and what it is once it is there. */
+  cut: Cut;
+  own: Own | null;
 }
 type Danger = 'flood' | 'gale' | 'blaze' | 'stalk';
 type By = Entry['by'] | 'world' | 'order';
@@ -310,8 +316,15 @@ export const nailsOf = (s: Cipher): number => (s.words.includes('then') ? 3 : 2)
 
 const forbidden = (s: Cipher, c: Clause) => s.nails.find((n) => {
   const law = lawOf(n);
-  return law && law.d === c.d && (law.w === '' || law.w === c.w) && (law.o === '' || law.o === c.o);
+  return law && covers(law, c);
 });
+
+const covers = (law: Clause, c: Clause) => law.d === c.d && (law.w === '' || law.w === c.w) && (law.o === '' || law.o === c.o);
+/** Whether whoever is to see to the player's own line does so just now. */
+const minds = (s: Cipher, ctx: Ctx): boolean => s.own !== null && office(s, here(ctx), ctx.now) === 'on';
+
+/** Whether it forbids this, and somebody sees to that. */
+const guards = (s: Cipher, ctx: Ctx, c: Clause): boolean => minds(s, ctx) && lawsOf(s.own!).some((x) => covers(x, c));
 
 /** Whether something comes of a stone or of the yard, and not of a hand or of what somebody calls for elsewhere. */
 const ofTheYard = (ctx: Ctx, by: By) => by !== 'you' && (by !== 'habit' || /^\d+$/.test(ctx.subject) || isBody(ctx.subject as Word));
@@ -324,6 +337,10 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     wear(s, ctx, law);
     return out('told');
   }
+  if (guards(s, ctx, c)) {
+    keeps(s, ctx);
+    return out('told');
+  }
   const was = twin(s.yard);
   if (c.w === '') {
     if (takesTwo(c.d)) {
@@ -331,12 +348,14 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     } else for (const w of YARD) {
       if (c.d === 'come' ? !s.words.includes(w) : !present(s.yard, w)) continue;
       const one = { ...c, w };
-      if (!forbidden(s, one)) apply(s.yard, one);
+      if (guards(s, ctx, one)) keeps(s, ctx);
+      else if (!forbidden(s, one)) apply(s.yard, one);
     }
   } else if (c.w === 'stone') {
     if (!stones(s, ctx, c)) return out('absent');
   } else if (c.w === 'me') {
     if (c.d === 'sing') wakeAll(s.yard);
+    if (c.d === 'sleep' && s.own) s.own.till = ctx.now + DOZE;
     if (c.d === 'eat' && isBody(c.o)) {
       if (!present(s.yard, c.o)) return out('absent');
       apply(s.yard, clause(c.o, 'go'));
@@ -355,7 +374,7 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
     if (c.d === 'grow' || c.d === 'eat') ctx.send('tallow', 200);
   }
   // An order that follows is as much somebody’s doing as what it follows.
-  if (s.nails.length > 0) follow(s, ctx, c, depth, yard);
+  if (s.nails.length > 0 || s.own) follow(s, ctx, c, depth, yard);
   return out('did');
 }
 /** Nobody said who, so everybody does it to `o`. False when it is not there. */
@@ -373,9 +392,9 @@ function wakeAll(y: Yard) {
   for (const w of YARD) if (y[w].n > 0) y[w].awake = true;
 }
 function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number, yard: boolean) {
-  for (const n of [...s.nails]) {
+  for (const n of [...s.nails, ...(minds(s, ctx) ? [s.own!] : [])]) {
     const { when, all } = n.says;
-    if (!when || when.d !== c.d || (when.w !== '' && when.w !== c.w) || (when.o !== '' && when.o !== c.o)) continue;
+    if (!when || !covers(when, c)) continue;
     if (depth >= 5) {
       ctx.first('failure', 'knot');
       ctx.tell('knot', 7);
@@ -385,7 +404,8 @@ function follow(s: Cipher, ctx: Ctx, c: Clause, depth: number, yard: boolean) {
       if (x.not) nail(s, ctx, signsOf(s, [x]), 'law');
       else happen(s, ctx, x, 'order', depth + 1, yard);
     }
-    if (s.nails.includes(n)) wear(s, ctx, n);
+    if (n === s.own) keeps(s, ctx);
+    else if (s.nails.includes(n as Nail)) wear(s, ctx, n as Nail);
   }
 }
 /** Stones do as they are told as well. False when whoever it was to be done to is not there. */
@@ -760,6 +780,12 @@ function deliver(s: Cipher, ctx: Ctx) {
   }
   s.lying = 0;
   for (const x of s.bed.row) meet(s, x);
+  // A line that says what is to be done, and not when, is kept whenever a stone comes.
+  if (minds(s, ctx)) {
+    const todo = plainly(s.own!);
+    for (const c of todo) happen(s, ctx, c, 'order', 1);
+    if (todo.length > 0) keeps(s, ctx);
+  }
   ctx.first('sense', 'about');
   if (s.step > 1) ctx.first('sense', 'does');
   if (s.words.includes('eat')) ctx.first('sense', 'whom');
@@ -847,6 +873,7 @@ export const lineRead = (s: Cipher, l: Line): boolean => l.row.every((x) => s.gl
 export const lineRight = (s: Cipher, l: Line): boolean => l.row.every((x) => s.gloss[x] === wordOf(s.tongue, x));
 
 const LAST = HABITS.length + 2;
+const SLEEPS = clause('fire', 'sleep');
 /** Whether a line can be seen at all. */
 export const lineSeen = (s: Cipher, i: number): boolean => i < LAST || s.moonlit;
 
@@ -859,7 +886,9 @@ function readWall(s: Cipher, ctx: Ctx) {
     if (!moon || fire) {
       // Each light on its own says what the wall would look like by it.
       if (s.time - s.hinted < WAIT) return;
-      ctx.tell(moon ? 'both' : fire ? 'smooth' : 'thumb', 9);
+      // Whoever has cut into the wall that the fire is to stay has to put somebody to bed first.
+      const guarded = moon && (guards(s, ctx, SLEEPS) || (minds(s, ctx) && !!s.own!.says.when && covers(s.own!.says.when, SLEEPS)));
+      ctx.tell(guarded ? 'guarded' : moon ? 'both' : fire ? 'smooth' : 'thumb', 9, guarded ? { w: s.own!.keeper } : {});
       s.hinted = s.time;
       return;
     }
@@ -943,13 +972,15 @@ const HANDS: Record<Hand, string> = { plain: 'the usual one', old: 'the old one'
 const words = (extra: readonly Option[], list: (s: Cipher) => readonly Option[]) => (s: Cipher) => [...list(s), ...extra];
 const sayWord = (v: string | number | boolean) => (({ all: 'everybody', none: 'nobody', name: 'only a name', unread: 'something you cannot read' }) as Record<string, string>)[String(v)] ?? (isThing(v as Word) ? the(v as Thing) : sayValue(String(v)));
 const UNKNOWN = [option('none', 'nothing'), option('one', 'one sign'), option('more', 'more than one sign'), option('dark', 'all of it, for it is dark')];
+const OFFICE = [option('on', 'awake and at it'), option('asleep', 'asleep'), option('large', 'too important'), option('gone', 'not there')];
 const UNREAD = option('unread', 'something you cannot read');
 
 export const cipher: Pastime<Cipher> = {
   id: 'cipher',
   no: 7,
   name: 'Cipher',
-  v: 1,
+  v: 2,
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }) },
   later: true,
 
   begin(ctx) {
@@ -959,7 +990,7 @@ export const cipher: Pastime<Cipher> = {
     const s: Cipher = {
       tongue, gloss: {}, first: 'doer', signs: [], seen: ['fire'], words: [], yard, still: 0, bed: null, lying: 0, ready: false, rang: -1, unseen: false, shelf: [], due: 1, book: [], nails: [], sayings: [],
       uses: {}, deaf: -1, wall: inscribe(tongue, ctx.before), lines: [], lineAt: 0, hinted: 0, moonlit: false, read: false, door: false, step: 0, time: 0, news: 0, odd: '', oddAt: 0, odds: [], lapse: 0, gone: false, naps: 0, dark: 0, night: [], tally: { falls: 0, worn: 0, back: 0, beats: 0 }, there: [],
-      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1,
+      temper: 0, kept: [], danger: { flood: 0, gale: 0, blaze: 0, stalk: 0 }, pair: [], pairTill: 0, told: {}, next: 1, cut: noCut(), own: null,
     };
     ctx.first('place', 'fire');
     ctx.first('sense', 'fire');
@@ -1009,6 +1040,9 @@ export const cipher: Pastime<Cipher> = {
     if (s.step > at('cat')) oddly(s, ctx);
     if (s.pair.length > 0 && ctx.now >= s.pairTill) mixUp(s, ctx);
     readWall(s, ctx);
+    if (here(ctx)) sharpens(s, ctx, BEAT, s.words.includes('then') && s.words.includes('not'));
+    // Whoever is too important for it goes on being that until somebody says something.
+    if (s.own && (alone(ctx) || Math.floor(ctx.now / BEAT) % GRAND === 0) && office(s, true) === 'large') ctx.signal('grand', s.own.keeper);
     if (alone(ctx)) overnight(s, ctx);
     // Whoever writes a habit in the dark has to be told of it.
     if (!lit(s.yard) && (alone(ctx) || Math.floor(ctx.now / BEAT) % 8 === 0)) ctx.signal('dark', 'fire');
@@ -1026,6 +1060,7 @@ export const cipher: Pastime<Cipher> = {
     stalk: { say: 'the cat has seen the bird' },
     odd: { say: 'something in the yard is out of place' },
     worn: { say: 'nobody listens any more' },
+    grand: { say: 'somebody is too important for your line on the wall' },
   },
 
   senses: {
@@ -1044,6 +1079,7 @@ export const cipher: Pastime<Cipher> = {
     },
     hard: { say: 'how deep it is cut', read: (s) => s.bed?.hard ?? 0, steps: [1, 2, 3], show: (v) => ['lightly', 'deep', 'deeper', 'right through'][Number(v)] ?? '' },
     ...Object.fromEntries(YARD.map((w) => [w, bodySense(w)])),
+    office: { say: 'whoever sees to your line on the wall', read: (s, ctx) => (s.own ? office(s, here(ctx), ctx.now) : 'gone'), show: (v) => OFFICE.find((o) => o.value === v)?.say ?? 'not there', options: () => OFFICE },
   },
 
   deeds: {
@@ -1221,6 +1257,7 @@ export const cipher: Pastime<Cipher> = {
         return true;
       },
     },
+    ...cutDeeds,
     obey: {
       say: 'read the wall aloud, to the end', handOnly: true, light: true,
       can: (s) => s.read && !s.door,
@@ -1239,7 +1276,7 @@ export const cipher: Pastime<Cipher> = {
     },
   },
 
-  tales,
+  tales: { ...tales, ...cutTales },
 
   stands: {
     by: ['say', 'speak', 'off', 'gloss'],
@@ -1271,7 +1308,10 @@ export const cipher: Pastime<Cipher> = {
     },
   },
 
-  gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }) },
+  /** A night is gone through again with the line on the wall that is there by now. */
+  settled: (then, now) => (now.own && !then.own ? { ...then, own: { ...now.own, n: 0, till: 0 }, cut: now.cut } : undefined),
+
+  gives: { tongue: ({ tongue, gloss }) => ({ ...tongue, gloss }), carving: carves, chalked },
 
   fares: {
     parts,
