@@ -64,9 +64,7 @@ export interface Undone {
 }
 const undone = new WeakMap<Life, Map<string, ReadonlyMap<number, Undone>>>();
 const undoneFrom = (life: Life) => undone.get(life) ?? undone.set(life, new Map()).get(life)!;
-/** That of every habit in the first of the other nights, where it has been asked for. */
-export const undoneSoFar = (seconds: Tick, { life, habits }: Eve): ReadonlyMap<number, Undone> | undefined => undone.get(life)?.get(keyOf(1, seconds, habits));
-/** Lives that night, and knows of all of them at once who takes back what of whom. It is one of those that are lived in any case. */
+/** Lives the first of the other nights, and knows of all of them at once who takes back what of whom. It is one of those that are lived in any case. */
 export function* liveUndone(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, { life, habits }: Eve): Generator<void, ReadonlyMap<number, Undone>> {
   const key = keyOf(1, seconds, habits);
   const known = undoneFrom(life).get(key);

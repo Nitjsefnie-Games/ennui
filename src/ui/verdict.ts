@@ -9,7 +9,7 @@ import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
-import { acts, asTold, gainsOf, isEvening, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, undoneSoFar, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { acts, asTold, gainsOf, isEvening, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { eases, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { athome } from '../twists/past.ts';
@@ -133,10 +133,10 @@ export function* wordFor(game: Game, session: Session, habits: readonly Habit[],
   return { word: rests ? 'rest' : 'leave' };
 }
 
-/** Whose work is taken back by whom among these `habits`, by their numbers, once a night with them has been lived. */
-export function clashes(game: Game, session: Session, habits: readonly Habit[]): ReadonlyMap<number, Clash> {
+/** Whose work is taken back by whom among these `habits`, by their numbers. What each is worth may be known from before another one was changed, and then a night with them is still to be lived. */
+export function* clashes(game: Game, session: Session, habits: readonly Habit[]): Generator<void, ReadonlyMap<number, Clash>> {
   const all = new Map<number, Clash>();
-  for (const [id, { n, by }] of undoneSoFar(nightAhead(session), { life: tonight(game, session), habits }) ?? []) {
+  for (const [id, { n, by }] of yield* liveUndone(game, nightAhead(session), { life: tonight(game, session), habits })) {
     const who = Object.entries(by).map(([x, m]) => [Number(x), m] as const).sort((a, b) => b[1] - a[1]);
     const times = who.reduce((sum, [, m]) => sum + m, 0);
     if (times < SOME || times <= n * MOSTLY) continue;
@@ -239,7 +239,7 @@ export function* judgeAll(game: Game, session: Session, tell: (x?: Habit) => voi
     words.set(keyOf(x), found);
     if (found.word === 'rest') left = without(left, x.id);
   }
-  const clash = clashes(game, session, habits);
+  const clash = yield* clashes(game, session, habits);
   for (const x of habits) if (clash.has(x.id)) words.set(keyOf(x), { word: 'leave', ...words.get(keyOf(x)), ...clash.get(x.id) });
   [court.words, court.tried] = [words, allOf(habits)];
   keep(session, evening, court);
