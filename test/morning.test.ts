@@ -143,7 +143,9 @@ test('what came of a change is the night held against the same night without it,
   const without = live(session, left.filter((x) => x.id !== trim.id));
   expect(book.worth.get(trim.id)!.by).toBe(gain(was, without));
   expect(mine.worth.by - -book.worth.get(trim.id)!.by).toBe(gain(live(session, undo(left, session.tried!, trim.id)), without));
-  expect(sayCame(game, session.life, book)).toMatch(/^Together that (did (good|harm): it goes (better|worse) by|made no difference)/);
+  const hair = book.tried!.each.map((x) => ({ ...x, worth: { ...x.worth, p: undefined } }));
+  expect(sayCame(game, session.life, { ...book, tried: { all: { ...book.tried!.all, p: undefined }, each: hair } })).toBe('None of that made much of a difference.');
+  expect(sayCame(game, session.life, book)).toMatch(/^(Together that (did (good|harm): it goes (better|worse) by|made no difference)|One by one|None of that)/);
 });
 
 /** Somebody who has written seven habits since their last night, three of them anew. */
