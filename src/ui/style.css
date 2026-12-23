@@ -185,6 +185,8 @@ h3 { font-weight: normal; font-style: italic; margin: 1.2em 0 0.4em; }
 .habit.harm > summary .worth { color: #f08a6c; }
 .weighed { border: 1px solid var(--edge); border-radius: 10px; background: #0f0a06; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .weighed p { margin: 0; }
+.weighed .joint { color: var(--light); }
+.weighed .joint:empty { display: none; }
 .weighed div > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .weighed button { padding: 0.2em 0.7em; font-size: 0.88rem; max-width: 100%; overflow-wrap: anywhere; }
 .weighed .harm button { border: 1px dashed #e8694a; color: #f08a6c; }
@@ -226,6 +228,10 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .kept-night > summary .how { color: var(--dim); font-style: italic; }
 .kept-night.beaten { border-color: var(--light); box-shadow: 0 0 18px rgb(255 180 94 / 0.25); }
 .kept-night.beaten > summary .how { color: var(--light); }
+.kept-night > summary { flex-wrap: wrap; row-gap: 0; padding: 8px 0; }
+.kept-night > summary > span:first-child { flex: 1 1 0; }
+.kept-night > summary .what { flex-basis: 100%; color: var(--dim); }
+.kept-night > summary .what:empty { display: none; }
 .kept-night p { margin: 8px 0; }
 .asleep { border: 1px dashed var(--edge); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.92rem; }
 .asleep p { margin: 0; }

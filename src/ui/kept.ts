@@ -1,9 +1,9 @@
-import { gain, judge, type Night } from '../core/again.ts';
+import { changes, gain, judge, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import type { Kept } from '../core/save.ts';
 import type { Habit } from '../core/types.ts';
-import { nightsOf, points, sayDifference, sayMorning, strips, wrongs } from './again.ts';
+import { goingBy, nightsOf, points, sayChanges, sayChangesShort, sayDifference, sayMorning, strips, wrongs } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { nameIn, sayTime } from './words.ts';
@@ -20,28 +20,28 @@ export const keptApart = (session: Session): Kept | undefined =>
 export const heldAgainst = (kept: Kept, habits: readonly Habit[], before?: readonly Habit[]): readonly Habit[] =>
   before && livedWith(before) !== livedWith(habits) ? before : kept.life.habits;
 
-/** By how much one night is the better or the worse one, going by what unless that has been `said`, and whether its morning says something else. */
-function by(game: Game, a: Night, b: Night, said = ''): string {
+/** By how much one night is the better or the worse one, in what, unless that is said elsewhere, and whether its morning says something else. */
+function by(game: Game, a: Night, b: Night, plain = false): string {
   const { better, p } = judge(a, b);
   if (!p) return `by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}`;
-  const what = `, going by ${game.pastimes.get(p)!.fares!.by}`;
-  return `by ${points(gain(a, b))}${said.includes(what) ? '' : what}${sayMorning(a, b, p, better)}`;
+  const what = changes(a, b);
+  return `by ${points(gain(a, b))}${goingBy(game, what, better, p)}${sayMorning(a, b, p, better)}${plain ? '' : sayChangesShort(game, what, better)}`;
 }
 
 const HOW = { [-1]: 'worse', 0: 'the same', 1: 'better' };
 /**
  * What a change comes to in both nights. `said` is what there is to say of the last one, which goes `better` or not, and the three are the
- * kept one: as it was, before the change, and with it. `shut` is the pastime it is about, if that had not opened then.
+ * kept one: as it was, before the change, and with it. `shut` is the pastime it is about, if that had not opened then, and `short` what the last one goes so for, in brackets.
  */
-export function sayWithKept(game: Game, said: string, better: -1 | 0 | 1, [first, had, has]: readonly [Night, Night, Night], shut?: string): string {
+export function sayWithKept(game: Game, said: string, better: -1 | 0 | 1, [first, had, has]: readonly [Night, Night, Night], shut?: string, short = ''): string {
   const now = judge(had, has).better;
+  const what = sayChangesShort(game, changes(had, has), now);
   const [beaten, beats] = [judge(first, had).better > 0, judge(first, has).better > 0];
   const crossed = (how: string) => (beats && !beaten ? `That beats the night you kept ${how}.` : beaten && !beats ? 'The night you kept is not beaten any more.' : '');
-  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it, and the night you kept ${HOW[now]}. ${crossed(by(game, first, has))}`.trim();
-  // What it goes by has been said if it is the same.
-  const more = crossed(by(game, first, has, said));
+  if (now * better < 0) return `Your last absence goes ${HOW[better]} for it${short}, and the night you kept ${HOW[now]}${what}. ${crossed(by(game, first, has))}`.trim();
+  const more = crossed(by(game, first, has));
   if (more) return `${said} ${more}`;
-  if (now !== 0) return `${said} The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}.`;
+  if (now !== 0) return `${said} The night you kept goes ${HOW[now]}${better === 0 ? ' for it' : ' as well'}${what}.`;
   return shut && game.pastimes.has(shut) ? `${said} In the night you kept, the ${game.pastimes.get(shut)!.name} had not opened.` : better === 0 ? said : `${said} The night you kept goes the same.`;
 }
 
@@ -78,6 +78,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
   const kept = keptApart(session);
   if (!kept) return undefined;
   const how = h('span', { class: 'how', role: 'status' }, '…');
+  const what = h('small', { class: 'what' });
   const [two, said, parted] = [strips(), h('p', {}), h('p', { class: 'note' })];
   two.name('as it was', 'as you are now');
   const since = life.deal.filter((p) => life.pastimes[p] && !kept.life.pastimes[p]).map((p) => `the ${game.pastimes.get(p)!.name}`);
@@ -86,7 +87,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
   let nights: [Night, Night] | undefined;
   const draw = () => { if (nights && el.open) two.show(...nights, life.deal[0]!); };
   const el: HTMLDetailsElement = h('details', { class: 'kept-night', ontoggle: draw },
-    h('summary', {}, h('span', {}, 'The night you kept, if it came again'), how),
+    h('summary', {}, h('span', {}, 'The night you kept, if it came again'), how, what),
     two.el, said, parted, h('p', { class: 'note' }, age),
     h('div', { class: 'row' }, h('button', { onclick: () => { session.keepNight(); again(redraw); } }, 'Keep the last one instead'),
       h('button', { onclick: () => { session.letGo(); again(redraw); } }, 'Let it go')));
@@ -97,10 +98,11 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
     // The line is about whichever of the two is the better one, and so is its morning.
     const [worse, best] = better < 0 ? [now, was] : [was, now];
     const much = p ? ` by ${points(gain(was, now))}${sayMorning(worse, best, p, 1)}` : ' by a hair';
+    what.textContent = p ? sayChanges(game, changes(worse, best), 1) : '';
     how.textContent = better > 0 ? `beaten${much}` : better < 0 ? `was better${much}` : 'came to the same';
     el.classList.toggle('beaten', better > 0);
-    said.textContent = better > 0 ? `You have beaten it ${by(game, was, now)}. ${BEATEN[kept.to % BEATEN.length]}`
-      : better < 0 ? `As you are now it goes worse ${by(game, was, now)}.` : 'As you are now it comes to the same.';
+    said.textContent = better > 0 ? `You have beaten it ${by(game, was, now, true)}. ${BEATEN[kept.to % BEATEN.length]}`
+      : better < 0 ? `As you are now it goes worse ${by(game, was, now, true)}.` : 'As you are now it comes to the same.';
     parted.textContent = sayDifference(game, life, was, now, new Map(life.habits.map((x) => [x.id, nameIn(game, life, x)])), ['Then', 'Now']);
     draw();
   };

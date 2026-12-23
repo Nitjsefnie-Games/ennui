@@ -1,9 +1,10 @@
 import type { Game, Witness } from './game.ts';
 import { fresh, isLeave, written } from './habits.ts';
-import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Life, Pastime, Tale, Tick, WhenCard, IfCard } from './types.ts';
+import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Life, Part, Pastime, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
+const sumOf = (parts: readonly Part[]): number => parts.reduce((sum, { n }) => sum + n, 0);
 /** How well it goes in a pastime at this moment, 0 … 1000. */
-export const fareOf = ({ parts }: Pick<NonNullable<Pastime['fares']>, 'parts'>, s: unknown): number => parts(s).reduce((sum, { n }) => sum + n, 0);
+export const fareOf = ({ parts }: Pick<NonNullable<Pastime['fares']>, 'parts'>, s: unknown): number => sumOf(parts(s));
 
 /** How many looks are taken at an absence while it is lived. */
 export const LOOKS = 120;
@@ -27,6 +28,8 @@ export interface Night {
   habits: readonly Habit[];
   /** For each pastime, how it fared at each look so far. */
   fared: Record<string, number[]>;
+  /** The same for each of the parts that this is made of. What a limit takes from them is under ''. */
+  parts: Record<string, Record<string, number[]>>;
   /** For each pastime, how many things went wrong between each look so far and the one before. */
   wrong: Record<string, (number | undefined)[]>;
   calls: Heard[];
@@ -64,7 +67,7 @@ const added = (was: Readonly<Record<string, number>>, is: Readonly<Record<string
 export function* again(
   game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck' | 'touched'>, doings?: readonly (Doing | Done)[],
 ): Generator<Night, Night> {
-  const night: Night = { from: left.now, to, habits, fared: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [], late: [] };
+  const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [], late: [] };
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     ...(also?.touched && { touched: also.touched.bind(also) }),
@@ -90,8 +93,13 @@ export function* again(
   for (const life of game.along({ ...left, habits: setBack(left, habits), nextHabit }, stops, witness, doings)) {
     for (const [id, place] of Object.entries(life.pastimes)) {
       const fares = game.pastimes.get(id)?.fares;
+      if (!fares) continue;
       // One that opened on the way fared like nothing until then.
-      if (fares) (night.fared[id] ??= Array<number>(look - 1).fill(0)).push(fareOf(fares, place.s));
+      const until = () => Array<number>(look - 1).fill(0);
+      const parts = fares.parts(place.s);
+      (night.fared[id] ??= until()).push(sumOf(parts));
+      const mine = (night.parts[id] ??= {});
+      for (const { key = '', n } of parts) (mine[key] ??= until()).push(n);
     }
     const { counts, unanswered } = life.story;
     // Where somebody was there it is part of a story that had begun before, and only what was added counts, which is told at the end.
@@ -105,7 +113,7 @@ export function* again(
 /** What of a night belongs to one place. Everything hangs together, and a few minutes are too short for that to mean anything elsewhere. */
 export function onlyAt(night: Night, p: string): Night {
   const mine = <T>(of: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(of).filter(([key]) => key === p || key.startsWith(`${p}.`)));
-  return { ...night, fared: mine(night.fared), wrong: mine(night.wrong), counts: mine(night.counts), wrongs: night.wrongs.filter((t) => t.p === p) };
+  return { ...night, fared: mine(night.fared), parts: mine(night.parts), wrong: mine(night.wrong), counts: mine(night.counts), wrongs: night.wrongs.filter((t) => t.p === p) };
 }
 
 export interface Parting {
@@ -186,7 +194,7 @@ export const onAverage = (list: readonly number[]): number =>
 
 /** How much better the second of two nights fared than the first, all pastimes taken together. */
 export const gain = (a: Night, b: Night): number => gains(a, b).reduce((sum, x) => sum + x.by, 0);
-const gains = (a: Night, b: Night) =>
+export const gains = (a: Night, b: Night): { p: string; by: number }[] =>
   Object.keys({ ...a.fared, ...b.fared }).map((p) => ({ p, by: onAverage(b.fared[p] ?? []) - onAverage(a.fared[p] ?? []) }));
 
 /** How far, of 1000, a night has to fare better or worse before it counts as having moved at all. */
@@ -224,6 +232,40 @@ export function judge(a: Night, b: Night): { better: -1 | 0 | 1; mixed: boolean;
   if (Math.abs(by) < MOVED) return { better: fewer, mixed: false };
   const better = by > 0 ? 1 : -1;
   return { better, mixed: fewer === -better, p: gains(a, b).reduce((x, y) => (y.by * better > x.by * better ? y : x)).p };
+}
+
+/** One thing that is not the same in two nights: a part of what a place fares by, or without a `key` another place as a whole. */
+export interface Change {
+  p: string;
+  key?: string;
+  /** How much better or worse the second night is for it, of 1000. */
+  by: number;
+  /** In the morning there is nothing of that to be seen any more. */
+  gone: boolean;
+}
+/**
+ * What the second of two nights is better and worse in, by how much it matters: what the place `p` fares by, which is the one that decided it, and
+ * every other place as one. Whatever comes to less than `least` is left out. All of them add up to `gain`.
+ */
+export function changes(a: Night, b: Night, p = judge(a, b).p, least = MOVED): Change[] {
+  if (!p) return [];
+  const mean = (x: readonly number[]) => x.reduce((sum, v) => sum + v, 0) / Math.max(1, x.length);
+  const change = (x: readonly number[] = [], y: readonly number[] = []) => ({ by: mean(y) - mean(x), last: (y.at(-1) ?? 0) - (x.at(-1) ?? 0) });
+  const [mine, theirs] = [a.parts[p] ?? {}, b.parts[p] ?? {}];
+  const all = Object.keys({ ...mine, ...theirs }).map((key) => ({ p, key, ...change(mine[key], theirs[key]) }));
+  const parts = all.filter((x) => x.key !== '');
+  // What a limit takes is taken from what would have been better by it, so that nothing is called better that came to nothing, and any more of it is worse by what is worse.
+  let limit = all.find((x) => x.key === '')?.by ?? 0;
+  for (const way of [-Math.sign(limit), Math.sign(limit)]) {
+    const those = parts.filter((x) => x.by * way > 0);
+    const sum = those.reduce((n, x) => n + x.by, 0);
+    if (sum === 0) continue;
+    const share = Math.max(0, 1 + limit / sum);
+    for (const x of those) x.by *= share;
+    limit += sum * (1 - share);
+  }
+  return [...parts, ...Object.keys({ ...a.fared, ...b.fared }).filter((x) => x !== p).map((x) => ({ p: x, ...change(a.fared[x], b.fared[x]) }))]
+    .filter((x) => x.by !== 0 && Math.abs(x.by) >= least).sort((x, y) => Math.abs(y.by) - Math.abs(x.by)).map(({ last, ...x }) => ({ ...x, gone: last * x.by <= 0 }));
 }
 
 /** How far, of 1000, a place has to be better or worse in the morning for somebody who goes and looks to see it. */

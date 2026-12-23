@@ -1,7 +1,7 @@
 import { fray, type Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
 import type { Ctx, Habit } from '../core/types.ts';
-import { points } from './again.ts';
+import { points, sayChangesShort } from './again.ts';
 import { MANY } from './kept.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
@@ -39,14 +39,14 @@ export function theFew(session: Session, book: Book | undefined, asks: (x: Habit
   ])];
 }
 
-/** How much better or worse it is, and nothing else. */
-const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better === 0 ? 'the same' : `${w.better > 0 ? 'better' : 'worse'} by ${w.p ? points(w.by) : 'a hair'}${sayWhere(game, x, w)}`);
+/** How much better or worse it is, and in what most of all. */
+const sayMuch = (game: Game, x: Habit, w: Worth): string => (w.better === 0 ? 'the same' : `${w.better > 0 ? 'better' : 'worse'} by ${w.p ? points(w.by) : 'a hair'}${sayWhere(game, x, w)}${sayChangesShort(game, w.changes, w.better)}`);
 /** What there is to know of one among many. The rest is told when it is opened. */
 export const sayInShort = (game: Game, x: Habit, w: Worth | undefined, asked: Asked): string =>
   `Without it: ${w ? sayMuch(game, x, w) : '…'}.${asked.n === 0 ? ' Never asked.' : asked.did === 0 ? ' It never did anything.' : ''}`;
-/** The same of one that has been written since: `now` is what the absence would have been with it. `alone` is said of one that was there. */
-export const sayAnew = (game: Game, x: Habit, now: Worth | undefined, alone: string | undefined): string =>
-  (alone === undefined ? 'New. It has not seen a night yet.' : `Rewritten since. Like this${alone}: ${now ? sayMuch(game, x, now) : '…'}.`);
+/** The same of one that has been written since: `now` is what was made of the absence by rewriting it, and `there` says that it was there. */
+export const sayAnew = (game: Game, x: Habit, now: Worth | undefined, there: boolean): string =>
+  (there ? `Rewritten since. For that it goes ${now ? sayMuch(game, x, now) : '…'}.` : 'New. It has not seen a night yet.');
 
 /** Counts what is folded away, and says what it did. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], book: Book | undefined, whole = false): string {

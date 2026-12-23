@@ -121,22 +121,20 @@ test('what a habit has been through since is not known in a night that was befor
 test('what a change comes to in both nights is one plain sentence, and it is said when the kept one is beaten', () => {
   const { left } = page()();
   const was = live(left!, []);
-  const night = (well: number): Night => ({ ...was, fared: { ember: [well] }, wrongs: [] });
+  const night = (...well: number[]): Night => ({ ...was, fared: { ember: well }, parts: { ember: { light: well } }, wrongs: [] });
   const say = (better: -1 | 0 | 1, first: number, had: number, has: number) => sayWithKept(game, 'Said.', better, [night(first), night(had), night(has)]);
-  expect(say(1, 500, 480, 450)).toBe('Your last absence goes better for it, and the night you kept worse.');
-  expect(say(-1, 500, 400, 450)).toBe('Your last absence goes worse for it, and the night you kept better.');
-  expect(say(-1, 500, 500, 550)).toBe('Your last absence goes worse for it, and the night you kept better. That beats the night you kept by 5, going by the light.');
-  expect(say(1, 500, 480, 550)).toBe('Said. That beats the night you kept by 5, going by the light.');
-  expect(sayWithKept(game, 'Better, going by the light.', 1, [night(500), night(480), night(550)])).toBe('Better, going by the light. That beats the night you kept by 5.');
-  // Not where the sentence that said it gives way to another one.
-  expect(sayWithKept(game, 'Worse, going by the light.', -1, [night(500), night(480), night(550)])).toBe('Your last absence goes worse for it, and the night you kept better. That beats the night you kept by 5, going by the light.');
-  expect(say(1, 500, 550, 600)).toBe('Said. The night you kept goes better as well.');
+  expect(say(1, 500, 480, 450)).toBe('Your last absence goes better for it, and the night you kept worse (less light).');
+  expect(say(-1, 500, 400, 450)).toBe('Your last absence goes worse for it, and the night you kept better (more light).');
+  expect(say(-1, 500, 500, 550)).toBe('Your last absence goes worse for it, and the night you kept better (more light). That beats the night you kept by 5 (more light).');
+  expect(say(1, 500, 480, 550)).toBe('Said. That beats the night you kept by 5 (more light).');
+  // Where the sentence that said it gives way to another one, what the last absence goes worse for is not lost.
+  expect(sayWithKept(game, 'Said.', -1, [night(500), night(400), night(450)], undefined, ' (less light)')).toBe('Your last absence goes worse for it (less light), and the night you kept better (more light).');
+  expect(say(1, 500, 550, 600)).toBe('Said. The night you kept goes better as well (more light).');
   expect(say(-1, 500, 550, 500)).toBe('Said. The night you kept is not beaten any more.');
-  expect(say(0, 500, 500, 450)).toBe('Said. The night you kept goes worse for it.');
+  expect(say(0, 500, 500, 450)).toBe('Said. The night you kept goes worse for it (less light).');
   expect(say(1, 500, 500, 500)).toBe('Said. The night you kept goes the same.');
   expect(say(0, 500, 500, 500)).toBe('Said.');
-  const ends = (...well: number[]): Night => ({ ...was, fared: { ember: well }, wrongs: [] });
-  expect(sayWithKept(game, 'Said.', 1, [ends(400, 600), ends(400, 580), ends(700, 400)])).toBe('Said. That beats the night you kept by 5, going by the light, but with a worse morning.');
+  expect(sayWithKept(game, 'Said.', 1, [night(400, 600), night(400, 580), night(700, 400)])).toBe('Said. That beats the night you kept by 5, but with a worse morning (more light).');
   expect(sayWithKept(game, 'Said.', 1, [night(1), night(1), night(1)], 'tide')).toBe('Said. In the night you kept, the Tide had not opened.');
 });
 
@@ -184,12 +182,12 @@ test('the others stand together with those that wait for the same thing, in the 
   expect(groups.some((lot) => lot.length > 10)).toBe(true);
 });
 
-test('one that was rewritten says so where it is not the only one that has changed', () => {
+test('one that was rewritten says what that has made of the night', () => {
   const [h] = page()().life.habits as [Habit];
-  const worth = { better: -1, by: -60, p: 'ember' } as unknown as Worth;
-  expect(sayAnew(game, h, worth, '')).toBe('Rewritten since. Like this: worse by 6.');
-  expect(sayAnew(game, h, worth, ', and nothing else changed')).toBe('Rewritten since. Like this, and nothing else changed: worse by 6.');
-  expect(sayAnew(game, h, undefined, undefined)).toBe('New. It has not seen a night yet.');
+  const worth = { better: -1, by: -60, p: 'ember', changes: [{ p: 'ember', key: 'light', by: -60, gone: false }] } as unknown as Worth;
+  expect(sayAnew(game, h, worth, true)).toBe('Rewritten since. For that it goes worse by 6 (less light).');
+  expect(sayAnew(game, h, undefined, true)).toBe('Rewritten since. For that it goes ….');
+  expect(sayAnew(game, h, undefined, false)).toBe('New. It has not seen a night yet.');
 });
 
 test('a night is lived once with the same habits, however often it is asked for', () => {

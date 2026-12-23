@@ -119,7 +119,7 @@ test('what goes wrong instead is said, and so is what only goes wrong at another
   const instead = outcome(was, night(tale('starved', 120), tale('smothered', 60, 4), tale('drowned', 80, 9)), matter);
   expect(instead).toMatchObject({ how: 'gone', instead: { kind: 'drowned' } });
   // What goes on somewhere else in those minutes is not said of it, and does not count.
-  const both = { ...night(tale('starved', 120), { ...tale('fight', 130, 20), p: 'hamlet' }), fared: { ember: [5], hamlet: [9] }, wrong: {}, counts: { 'ember.starved': 1, 'hamlet.fight': 1 } };
+  const both = { ...night(tale('starved', 120), { ...tale('fight', 130, 20), p: 'hamlet' }), fared: { ember: [5], hamlet: [9] }, parts: {}, wrong: {}, counts: { 'ember.starved': 1, 'hamlet.fight': 1 } };
   expect(outcome(was, both, matter).instead?.kind).toBe('fight');
   const here = onlyAt(both, 'ember');
   expect(outcome(was, here, matter)).toEqual({ how: 'gone', by: 0, instead: undefined });

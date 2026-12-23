@@ -16,10 +16,10 @@ import { athome, callers, crowd, type Past } from '../twists/past.ts';
 import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
-import { asleep, spared } from './together.ts';
+import { asleep, sayJoint, spared } from './together.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
-import { keyOf, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, twoStrips, weighAll, type Book, type Way, type Worth } from './worth.ts';
+import { anewOf, isAnew, sayAsked, sayAskedShort, sayHow, sayWorth, sayWorthShort, twoStrips, weighAll, type Book, type Worth } from './worth.ts';
 
 const FRAY = ['', 'fraying', 'worn through'];
 const OFTEN = ['hardly ever', 'now and then', 'about half the time', 'most of the time', 'nearly every time'];
@@ -273,12 +273,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const astray = life.habits.filter((x) => x.on && athome(life, x) && lostCards(game, life, x).length > 0);
   /** What is known of a habit by now, where it is told. */
   const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; kin: HTMLElement }>();
-  const [so, named] = [h('p', {}), h('div', {})];
+  const [so, named, joint] = [h('p', {}), h('div', {}), h('p', { class: 'joint' })];
   // Whoever has several to spare wants to know what comes of leaving them all out.
   const sky = many ? skyline(places) : undefined;
   const kept = keptNight(game, session, redraw);
   const keys = [spared(session).length > 1 && h('button', { onclick: several }, many ? 'Leave out several' : 'Leave out several at once'), keepKey(session, redraw)];
-  const gone = h('section', { class: 'weighed' }, so, sky ? sky.el : named, keys.some(Boolean) && h('div', { class: 'row' }, ...keys),
+  const gone = h('section', { class: 'weighed' }, so, joint, sky ? sky.el : named, keys.some(Boolean) && h('div', { class: 'row' }, ...keys),
     many && !!session.kept && !kept && h('p', { class: 'note' }, 'You keep this night. When you have been away again, what you change is tried on both.'));
   const visit = (id: number) => {
     const { row } = rows.get(id)!;
@@ -296,12 +296,6 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   };
   /** Whether a habit has been rewritten since the last absence, and what that would have been with it as it is now. */
   const since = (x: Habit | undefined) => !!x && x.made >= session.night()!.to;
-  const anew = (x: Habit): Way | undefined => {
-    const was = session.left?.habits.find((y) => y.id === x.id && y.on);
-    return was && since(x) ? { h: was, when: x.when, ifs: x.ifs, dos: x.dos } : undefined;
-  };
-  /** Said of one that was rewritten, where others are not what they were either: it is weighed alone, and the editor weighs it among them. */
-  const alone = (x: Habit) => (many && session.left && life.habits.some((y) => y !== x && (since(y) || y.on !== session.left!.habits.some((z) => z.id === y.id && z.on))) ? ', and nothing else changed' : '');
   /** Says of a habit what the last absence would have been without it, and which card held it back. */
   const weighed = (book: Book, { id }: Pick<Habit, 'id'>) => {
     const [at, then, asked, w] = [rows.get(id), book.habits.find((x) => x.id === id && x.on), book.asked.get(id), book.worth.get(id)];
@@ -309,12 +303,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const is = life.habits.find((x) => x.id === id)!;
     if (since(is)) {
       // What it did as it was written then says nothing of how it is written now.
-      const now = book.ways.get(keyOf(anew(is)!));
-      const said = now && `${is.on ? 'Like this' : 'Awake, and like this'}${alone(is)}, your last absence goes ${sayHow(game, is, now.worth)}.`;
-      at.line.textContent = many ? sayAnew(game, is, now?.worth, alone(is)) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
+      const now = anewOf(session, book, is);
+      const said = now && `For that your last absence goes ${sayHow(game, is, now.worth)}.`;
+      at.line.textContent = many ? sayAnew(game, is, now?.worth, true) : quoted(`Rewritten since. ${now ? `${said} ${sayAskedShort(game, life, is, now.asked)}` : '…'}`);
       at.row.classList.toggle('good', now?.worth.better === 1);
       at.row.classList.toggle('harm', now?.worth.better === -1);
-      at.more.replaceChildren(now ? h('p', {}, `You have rewritten it since. ${said}`) : '', now && now.worth.better !== 0 && at.row.open ? twoStrips(now.worth, ['as it was', 'like this']) : '', now ? h('p', { class: 'note' }, sayAsked(game, life, is, now.asked)) : '');
+      at.more.replaceChildren(now ? h('p', {}, `You have rewritten it since. ${said} That is held against how it was then${is.on ? '' : ', if it were awake'}, with everything else as it is now.`) : '', now && now.worth.better !== 0 && at.row.open ? twoStrips(now.worth, ['as it was', 'like this']) : '', now ? h('p', { class: 'note' }, sayAsked(game, life, is, now.asked)) : '');
       return;
     }
     at.row.classList.toggle('good', w?.better === -1);
@@ -331,6 +325,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const done = book.worth.size === of;
     const by = (better: number) => all.filter(([, w]) => w.better === better).sort(([, a], [, b]) => Math.abs(b.by) - Math.abs(a.by) || Math.abs(b.more) - Math.abs(a.more));
     const [harm, good] = [by(1), by(-1)];
+    joint.textContent = done ? sayJoint(game, book) : '';
     if (sky) {
       sky.tell(book);
       const count = (better: number) => [...book.worth.values()].filter((w) => w.better === better).length;
@@ -358,13 +353,13 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const y of x ? [x] : now.habits) weighed(now, y);
     if (x && rows.has(x.id)) akin(x.id, now);
     if (!thing) tellGone(now);
-  }, own, [...life.habits.flatMap((x) => anew(x) ?? []), ...rivals(session).filter((r) => !r.parent)], kept?.ready);
+  }, own, rivals(session).filter((r) => !r.parent), kept?.ready, life.habits);
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
     const so = habit.on && athome(life, habit) ? nudgedSo(life, habit) : undefined;
     const [line, more, kin] = [h('small', { class: 'worth' }), h('div', { class: 'without' }), h('div', {})];
     // What was written since the last absence has nothing to show for it yet.
-    if (many && session.night() && since(habit)) line.textContent = sayAnew(game, habit, undefined, anew(habit) && alone(habit));
+    if (many && session.night() && since(habit)) line.textContent = sayAnew(game, habit, undefined, isAnew(session, habit));
     const row: HTMLDetailsElement = h('details', {
       class: `habit${habit.on ? '' : ' resting'}${so && nextTo(life, habit) ? ` nudges${so.last === 'moved' ? ' went' : ''}` : ''}`, open: single || unfolded === habit.id, name: 'habit',
       ontoggle: () => {

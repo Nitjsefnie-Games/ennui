@@ -451,14 +451,20 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   night sweeps in under the old one, and a number comes after it.
 - **One number.** How much better or worse one night is than another is the same number wherever two are held against each other: under
   a card, on the page of habits, for a child and its parent, and beside those who wait to be thanked. It is what `fares` comes to, in
-  hundredths of what a place can come to, all places taken together. The sentence beside it says which place decided, and where fewer things
-  go wrong on the worse night, it says that as well: there is less left to go wrong. Where only what went wrong decides, it is “a hair”.
+  hundredths of what a place can come to, all places taken together. Where fewer things go wrong on the worse night,
+  that is said as well: there is less left to go wrong. Where only what went wrong decides, it is “a hair”.
+  - *What of it was better.* The number is made of things that can be seen, and the line beside it names them: “Better: more light, grain for more of them. Worse: fewer places in use.” At most two
+    of each, first those that weigh most, and one of each in a list. They are the parts of what the place fares by that decided it, and another place that has changed is one of them as a whole. What had gone again when
+    somebody came back says so, since they go and look. What moved too little to be seen is not named, and what came to nothing against a limit is not called better. How many died is no part of it.
+  - *One change, one number.* The editor holds a change against the habits as they were a moment before. In the list a habit that was rewritten is held against itself as it was on that
+    night, with everything else as it is now, so that it says the same number. Where the editor opens on a habit that has not been touched yet, it says that the number is for everything that was changed since.
 - **What nobody answered.** The Chronicle says what kept coming up during an absence and was not dealt with, and names the
   card that held the habit back, or offers to write one. Hearing it all night is tiresome enough to pay for that habit.
 - **What each was good for.** The page of habits lives the last absence again without each of them, one after the other, and says
   of every one whether the night would have been better or worse, how often it was asked, and which card held it back. A thread
   down the side marks those that did good and those that did harm, and the worst few are named at the top. Of one that has been rewritten
-  since it says what the absence would have been with it as it is now, and nothing else changed.
+  since it says what that has made of the absence. Where several did harm one by one and it goes worse, or the same, with all of them left out, that is said right under the count of them:
+  they have been making up for each other.
 - **Many of them.** From eight habits on the page has an order of its own, and with fewer it has none of what follows. Every habit is a mark on
   one line, up for the good it did and down for the harm, so that one look says how many matter. Below it stand the few that somebody comes to
   look for, in this order: whoever wants an answer, the three that did most harm and are still at it, whatever was changed since, those that had their first
@@ -471,7 +477,7 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   whatever is changed on a card, or left out together, is tried on both: the kept night lies under the last one over the cards, half as high, with a number of its own. The find is the change that is good
   for one and bad for the other: “Your last absence goes better for it, and the night you kept worse.” Nothing is advised. That tells a habit that
   is good from one that suited last night.
-  - It is beaten when it goes better with the habits of today than it went. The editor says so at the moment that happens, with by how much and going by what, and the
+  - It is beaten when it goes better with the habits of today than it went. The editor says so at the moment that happens, with by how much and in what, and the
     page of habits and the story of the next absence have it in one line that lights up. What the night has to say to that is dry.
   - It says how old it is, how many habits there were then, and which places had not been seen yet. A newer one takes its place with one press.
 - **Just now.** Something that has gone wrong in the last three to six minutes, with somebody there, can be gone back to. It is a question about that one thing and
