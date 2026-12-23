@@ -67,7 +67,7 @@ export const understudyView: View = {
   ],
   left(life) {
     const s = state(life);
-    if (s.folk.sat) return s.folk.sat.who === YOU ? 'The last pages of their book are glued together, and nobody will say why.' : 'Somebody has sat with their candle, and nobody has written down who.';
+    if (s.folk.sat) return s.folk.sat.who === YOU && s.folk.sat.open === 0 ? 'The last pages of their book are glued together, and nobody will say why.' : 'Somebody has sat with their candle, and nobody has written down who.';
     if (isDone(life, 'understudy')) return 'Nothing next door is waiting for you, except whoever lives there.';
     if (s.end > 0) return 'Something next door is done on purpose, and nobody has asked them about it.';
     return s.written > 0 ? 'They are writing cards of their own next door, and have not come to an end with it.' : 'They have your cards next door, and somebody ought to see how long that goes well.';
@@ -198,7 +198,7 @@ export const understudyView: View = {
           const canvas = h('canvas', { tabindex: '0', role: 'img', 'aria-label': `${x.name}. Arrow keys read it.` });
           const point = (ev: PointerEvent) => {
             const box = canvas.getBoundingClientRect();
-            keyed = false;
+            [keyed, refused] = [false, ''];
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, Math.round((((ev.clientX - box.left) / box.width) * SPAN) / STEP) * STEP))];
             again();
           };
@@ -208,7 +208,7 @@ export const understudyView: View = {
             const by = { ArrowLeft: -STEP, ArrowRight: STEP, PageUp: -60, PageDown: 60 }[ev.key];
             if (!by) return;
             ev.preventDefault();
-            keyed = true;
+            [keyed, refused] = [true, ''];
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, (page === x.id ? at : 0) + by))];
             again();
           });
@@ -288,7 +288,7 @@ export const understudyView: View = {
       const guest = s.folk.by && nameOf(s.folk.found.find((f) => f.who === s.folk.by)!);
       const idle = host.life().habits.some((x) => { const call = x.calls.at(-1); return x.on && x.when.p === 'understudy' && x.when.key === 'evening' && x.dos.some((d) => d.key === 'slip') && !!call && call.at >= s.asked && call.card > x.ifs.length; });
       const list: Strip[] = [{ id: 'tonight', name: guest ? `Tonight, with ${guest}` : 'Tonight', e: tonight, wall: s.wall }, ...(habits ? [{ id: 'mine', name: 'Tonight, with your card', e: tonight, wall: s.wall, habits }] : []),
-        ...s.book.map((e): Strip => ({ id: `${e.n}`, name: ago(s, e), e, wall: s.wall })).reverse()];
+        ...s.book.map((e, i): Strip => ({ id: `book${i}`, name: ago(s, e), e, wall: s.wall })).reverse()];
       const asks = mine && mine.card !== 0 ? mine.draft.ifs : chosen?.ifs ?? [];
       const told = lay(s, list, (x) => (x.habits ?? x.wall).find((c) => c.id === open), tab === 'when' || tab === '' ? undefined : tab, (_, saw) => !!mine && !asks.every((c) => passes(c, saw[c.key]!)));
       const [was, night] = [live(beside, tonight, s.wall), habits && live(beside, tonight, s.wall, habits)];
@@ -365,7 +365,7 @@ export const understudyView: View = {
         left: () => [],
       }[done.end]());
       if (done.due) said.append(line(s.writing ? 'Next door somebody is looking for a pencil.' : 'Next door somebody has been writing.'));
-      if (done.end === 'dark' && s.folk.sat && s.folk.sat.who !== YOU) said.append(line('While they looked for the matches you turned down a corner of their book: the next page is free, whatever is on it.'));
+      if (done.end === 'dark' && s.folk.sat && s.folk.sat.open < PAGES_OF) said.append(line('While they looked for the matches you turned down a corner of their book: the next page is free, whatever is on it.'));
       goOn(over ? 'Go on' : 'Try another card');
     }
 
@@ -576,7 +576,7 @@ export const understudyView: View = {
         if (held && (!held.isConnected || held.hidden || held.matches(':disabled'))) {
           const key = held.dataset.key ?? `card${last}`;
           const all = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled, [hidden])')];
-          (all.find((x) => x.dataset.key === key) ?? all.find((x) => x.dataset.key === (key === 'more' ? 'less' : 'more')) ?? (go.hidden || go.disabled ? all[0] : go))?.focus({ preventScroll: true });
+          (all.find((x) => x.dataset.key === key) ?? all.find((x) => x.dataset.key === (key === 'more' ? 'less' : 'more')) ?? (go.hidden ? all[0] : go))?.focus({ preventScroll: true });
         }
         // Only once the strips are there do they have a width.
         drawn = [...strips.querySelectorAll('canvas')].every(isSharp) ? print() : '';
