@@ -310,6 +310,9 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   other. And the shore gets used to a card: when the same habit has dug under the same name for
   thirty tides running, that digging is put back before the spade is, the sea heaps up the bar and the river silts up, until
   that card says something else. A second habit that says the same is news to it.
+- **They remember.** Each of those who live there knows why it left the last time and whose doing it was: the heron tells a hand from a habit, the swan sees whether the island is any higher than when the nest
+  went under, and after two floods it no longer unpacks. What comes ashore a second time knows how it was answered. Some of it goes on in instalments: a hen house in the hills that is tied to a tree and comes
+  down with it, a beaver that has stopped the river and can still hear something, which is the sea. No sentence comes back within an hour of somebody being there.
 - **With nobody there** the story goes on for one tide and stops at the first thing that wants an answer.
 - **By candlelight** it is a chart; with the candle out, moving water shines. In the Hamlet's winter still water freezes.
 - **Crack:** from the twenty-seventh tide the ebb writes on the sand, five lines side by side, and each wants an answer from the
@@ -373,6 +376,8 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
 - **A shoe** flies down the middle or does no harm, so its way is drawn before it is thrown, and what is said of one that hit the candle
   names who was nearly in its way. While an old visit is open the page says that nobody comes and no habit acts.
 - **Whoever has died or gone** in pastime 2 goes on standing here, and has asked that nobody bring it up.
+- **They remember** how their last visit ended, and say so, and what they hold of yours comes along in what is told: the soup wanted salt, the goat has told them where everything is. Whoever ended up in the candle
+  last moves up on the bench for the next. They say good night, and are hurt when nobody says it back. The goat packs from the third time on. No sentence comes back within an hour of somebody being there.
 - **Failing** costs something silly that is seen on them the next time and won back by sending them home: the left shoes (one shoe each to
   throw), the soup, the door (the last of them comes in where it was, unless somebody stands there), the goat (it is theirs
   now). And the candle of the first pastime goes out. With no light, only their eyes can be seen.
