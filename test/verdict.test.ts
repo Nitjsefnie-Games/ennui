@@ -12,7 +12,7 @@ import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { ACT, allJudged, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, SURE, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { ACT, allJudged, idleOnes, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, SURE, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -158,6 +158,30 @@ test('a habit without which there is less good of what somebody minds is left, w
   const { many } = on.pastimes.get('ember')!.tales.drowned!;
   expect(v.minded[0]!.good).toBe(true);
   expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Keep it\\. .*\\. ${many!.replace(/^./, (y) => y.toUpperCase())}: .* a night with it, and (none|\\d+) without it\\.$`));
+});
+
+test('one that was called again and again and never did anything is something to do, wherever that is counted, and one that only has nothing to do tonight is not', () => {
+  const never = { p: 'ember', key: 'wax', op: 'atLeast', v: 9000 } as const;
+  const vain = (name: string): HabitDraft => ({ ...drowns, name, ifs: [never] });
+  const session = page(game, vain('called'), vain('new'));
+  const heard = (name: string, n: number) => { session.life = { ...session.life, habits: session.life.habits.map((x) => (x.name === name ? { ...x, heard: n } : x)) }; };
+  heard('called', 300);
+  judge(session);
+  const { habits } = session.life;
+  const [called, young] = [named(session, 'called'), named(session, 'new')];
+  const verdict = (x: Habit) => verdictOf(game, session, x);
+  expect(verdict(called)).toMatchObject({ word: 'redo', idle: true });
+  expect(verdict(young)).toMatchObject({ word: 'leave', idle: true });
+  expect(sayVerdict(game, session.life, called, verdict(called)!)).toBe('Rewrite it, or let it rest. It was called 300 times, and it has never done anything.');
+  // The list, the line at the top and the morning go by the same.
+  expect(toDo(habits, verdict)).toContain(called);
+  expect(idleOnes(habits, verdict)).toEqual([young]);
+  const n = toDo(habits, verdict).length;
+  expect(sayAll(game, session)).toMatch(/rewrite one of them, or let it rest\. The others can stay as they are\.$/i);
+  heard('called', 0);
+  judge(session);
+  expect(toDo(session.life.habits, verdict)).toHaveLength(n - 1);
+  expect(sayAll(game, session)).not.toMatch(/rewrite/i);
 });
 
 test('a verdict says what to do, on which card, and what for, people before what weighs more', () => {

@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayIdlers, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import type { Verdict } from '../src/ui/verdict.ts';
 import { Reasons } from '../src/ui/why.ts';
@@ -191,7 +191,7 @@ test('a night is lived once with the same habits, however often it is asked for'
   expect(d).toBe(b);
 });
 
-test('of many habits those stand out that want an answer, that something is to be done about, that were changed, and that do most good', () => {
+test('of many habits those stand out that want an answer, that something is to be done about, and that do most good', () => {
   const session = page()();
   const night = session.night()!;
   const all = session.life.habits.map((h) => ({ ...h }));
@@ -202,9 +202,10 @@ test('of many habits those stand out that want an answer, that something is to b
   const say = new Map<Habit, Partial<Verdict>>([[b, { word: 'rest', by: -30 }], [c, { word: 'change', by: -60 }], [d, { by: 500 }], [e, { by: 90 }]].map(([h, { word = 'leave', by = 0 }]: any) => [h, { word, odds: { better: Math.sign(by), by } }]) as [Habit, Partial<Verdict>][]);
   const verdict = (h: Habit) => (h.on ? say.get(h) ?? { word: 'leave', odds: { better: 0, by: 0, changes: [] } } : undefined) as Verdict | undefined;
   const asks = all.at(-1)!;
-  expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, a, d, e].map((h) => h.id));
+  expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, d, e].map((h) => h.id));
   // While it is not all known, nothing is taken for the best.
-  expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b, a].map((h) => h.id));
+  expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b].map((h) => h.id));
+  expect([sayIdlers(33), sayIdlers(1)]).toEqual(['33 do nothing on nights like this one. They take up room, and that is all.', '1 does nothing on nights like this one. It takes up room, and that is all.']);
   // The others take one line together, and what is in it is told place by place.
   expect(sayFolded([d, e, i], true)).toBe('3 other habits. You need do nothing about them. 1 is resting.');
   expect(sayFolded([d], true)).toBe('1 other habit. You need do nothing about it.');

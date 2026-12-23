@@ -8,9 +8,12 @@ import type { Judged } from '../core/save.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
+import { inVain, sayInVain } from './invain.ts';
 import { acts, asTold, gainsOf, isEvening, liveOthers, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
 import { eases, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
+import { athome } from '../twists/past.ts';
+import { lostCards, sayLost } from './why.ts';
 
 /**
  * What is said of a habit, and there is nothing else, wherever it is said: over its cards, in the list, where several are left out, and in the morning. It is what most nights that begin like this
@@ -30,11 +33,13 @@ export interface Worth {
   idle: boolean;
 }
 /** What to do about it. Each of them has been tried: one that says `rest` has been left out of all that there is now, and one that says `change` has another way in which it did more good. */
-export type Word = 'leave' | 'rest' | 'change';
+export type Word = 'leave' | 'rest' | 'change' | 'redo';
 export interface Verdict extends Worth {
   /** None for as long as that is not known. */
   word?: Word | undefined;
   way?: OtherWay | undefined;
+  /** What there is against one that is to be redone. */
+  why?: string;
 }
 
 /** From so much on, of 1000, harm is worth doing something about. */
@@ -167,9 +172,21 @@ export function verdictOf(game: Game, session: Session, x: Habit): Verdict | und
   const court = courtOf(game, session);
   const worth = x.on ? court.worth.get(keyOf(x)) : undefined;
   if (!worth) return undefined;
-  if (court.tried === allOf(habits)) return { ...worth, word: 'leave', ...court.words.get(keyOf(x)) };
   // Nobody has to wait for the others where it is plain what is to be done.
-  return { ...worth, word: x.nature || (worn(x) === 0 && !doesHarm(worth)) ? 'leave' : undefined };
+  const found = court.tried === allOf(habits) ? { word: 'leave' as const, ...court.words.get(keyOf(x)) } : { word: x.nature || (worn(x) === 0 && !doesHarm(worth)) ? 'leave' as const : undefined };
+  const why = found.word === 'leave' ? inTheWay(game, session, x) : undefined;
+  return why === undefined ? { ...worth, ...found } : { ...worth, word: 'redo', why };
+}
+/** What of a habit is not there any more, by the life in which it was looked for: that is asked of all of them each time that one more is known. */
+const gone = new WeakMap<Life, Map<Habit, string>>();
+/** Why there is something to do about a habit that does no harm: it goes on about something that is gone, or has been called again and again and never did anything. */
+function inTheWay(game: Game, session: Session, x: Habit): string | undefined {
+  const { life } = session;
+  if (x.nature || !athome(life, x)) return undefined;
+  const known = gone.get(life) ?? gone.set(life, new Map()).get(life)!;
+  let lost = known.get(x);
+  if (lost === undefined) known.set(x, (lost = lostCards(game, life, x).length > 0 ? sayLost(game, life, x) : ''));
+  return lost || (inVain(life, x, session) ? `It was ${sayInVain(session, x)}.` : undefined);
 }
 /** Whether it is known of all of them. */
 export const allJudged = (game: Game, session: Session): boolean => courtOf(game, session).tried === allOf(session.life.habits);
@@ -222,12 +239,14 @@ export function inFrames(work: Generator<void, void>, alive: () => boolean, budg
   requestAnimationFrame(frame);
 }
 
-/** Those that something is to be done about, whichever does the most harm first. */
-export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.flatMap((x) => { const v = verdict(x); return v?.word === 'rest' || v?.word === 'change' ? [{ x, by: v.odds.by }] : []; })
+/** Those that something is to be done about, whichever does the most harm first, and those that never did anything after all that do some. */
+export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.flatMap((x) => { const v = verdict(x); return v?.word === undefined || v.word === 'leave' ? [] : [{ x, by: v.word === 'redo' ? 0 : v.odds.by }]; })
   .sort((a, b) => a.by - b.by).map(({ x }) => x);
+/** Those that never do anything on nights like this one, and that nothing is to be done about: they take up room, and that is all. */
+export const idleOnes = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.filter((x) => { const v = x.nature ? undefined : verdict(x); return v?.word === 'leave' && v.idle; });
 
 /** The number of a habit: what it does good by, or harm where that is worth doing something about. Of any other harm nobody is told. */
-export const numberOf = ({ odds, word }: Pick<Verdict, 'odds' | 'word'>): string => (odds.better > 0 ? `+${points(odds.by)}` : odds.better < 0 && word && word !== 'leave' ? `−${points(odds.by)}` : '');
+export const numberOf = ({ odds, word }: Pick<Verdict, 'odds' | 'word'>): string => (odds.better > 0 ? `+${points(odds.by)}` : odds.better < 0 && (word === 'rest' || word === 'change') ? `−${points(odds.by)}` : '');
 
 /** What speaks for it, or with `way` below 0 against it, people before anything else, in a few words each. */
 export function reasons(game: Game, { minded, odds }: Pick<Worth, 'minded' | 'odds'>, way: 1 | -1, own?: string, most = 1): string[] {
@@ -254,6 +273,8 @@ export function sayBeside(game: Game, x: Pick<Habit, 'when' | 'dos'>, { minded, 
   const said = less.filter((y, i) => !less.some((z, j) => j < i && y.startsWith(z))).slice(0, most - often.length);
   return [...often, said.length > 0 && `Without it: ${said.join(', ')}.`].filter(Boolean).join(' ');
 }
+/** What is to be done about one that never did anything. */
+export const REDO = 'Rewrite it, or let it rest.';
 /** It takes room in the mind for nothing, on nights like this one. */
 const IDLE = 'On nights like this one it never does anything, and only takes up room.';
 /** What is to be done about a habit, what became of what it is for, and what else there is to it: `most` of that, and where what it is for is the same without it, one thing at least. `had` is what that comes to as the player has it now. */
@@ -263,6 +284,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
   if (v.word === undefined) return `${mainly}You try what is to be done about it.`;
   if (v.word === 'rest') return `Let it rest. ${why(-1)}`.trim();
   if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${most > 0 ? ` ${mainly}` : ''}`.trim();
+  if (v.word === 'redo') return `${REDO}${v.why ? ` ${v.why}` : ''}`;
   if (isGood(game, v)) return `Keep it. ${why(1)}`.trim();
   // What it is for is not the same without it, and that comes to nothing by itself.
   if (v.purpose?.differs) return `It can stay. ${mainly}${allInAll(v)}`;
@@ -274,14 +296,11 @@ export function sayAll(game: Game, session: Session): string {
   const all = session.life.habits.filter((x) => x.on);
   if (!allJudged(game, session)) return `You go through nights like this one, each time without one of them. ${judgedSoFar(game, session)} of ${all.length}.`;
   const count = (word: Word) => all.filter((x) => verdictOf(game, session, x)?.word === word).length;
-  const [rest, change] = [count('rest'), count('change')];
-  if (rest + change === 0) {
-    const idle = all.filter((x) => !x.nature && verdictOf(game, session, x)?.idle).length;
-    const could = idle > 0 && all.length > 1 ? ` ${idle === 1 ? 'One of them does' : `${idle} of them do`} nothing on nights like this one, and only take${idle === 1 ? 's' : ''} up room.` : '';
-    return all.length === 1 ? 'It can stay as it is.' : `All of them can stay as they are.${could}`;
-  }
-  const do_ = [rest > 0 && `let ${rest === 1 ? 'one' : rest} of them rest`, change > 0 && `change ${change === 1 ? 'one' : change}`].filter(Boolean).join(', and ');
-  return `${do_[0]!.toUpperCase()}${do_.slice(1)}.${rest + change < all.length ? ' The others can stay as they are.' : ''}`;
+  const [rest, change, redo] = [count('rest'), count('change'), count('redo')];
+  if (rest + change + redo === 0) return all.length === 1 ? 'It can stay as it is.' : 'All of them can stay as they are.';
+  const them = (n: number) => (all.length === 1 ? 'it' : n === 1 ? 'one of them' : `${n} of them`);
+  const what = [rest > 0 && `let ${them(rest)} rest`, change > 0 && `change ${them(change)}`, redo > 0 && `rewrite ${them(redo)}, or let ${redo === 1 ? 'it' : 'them'} rest`].filter(Boolean).join(', and ');
+  return `${what[0]!.toUpperCase()}${what.slice(1)}.${rest + change + redo < all.length ? ' The others can stay as they are.' : ''}`;
 }
 
 /** What a habit takes of ennui, for the list: what it took in the last night, where all of that is still remembered, or else what it takes. */

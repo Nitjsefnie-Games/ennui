@@ -494,7 +494,7 @@ function showVerdict(x: Habit, back: () => void) {
   const v = verdictOf(game, session, x);
   if (!v) return back();
   const key = (say: string, input: Input, main = false) => h('button', { class: main ? 'main' : undefined, onclick: () => { session.send(input); back(); refresh(); } }, say);
-  const [book, at] = [bookOf(session), v.way?.at ?? -1];
+  const [book, at] = [bookOf(session), v.way?.at ?? (v.word === 'redo' && hurdle(x) || -1)];
   const [then, asked] = [book?.habits.find((y) => y.id === x.id && y.on), book?.asked.get(x.id)];
   open(`“${nameIn(game, life, x)}”`, h('div', { class: `to-do${v.word === 'leave' ? '' : ' harm'}` },
     h('p', {}, h('b', { class: 'worth-number' }, numberOf(v)), sayVerdict(game, life, x, v, 2)),
@@ -502,7 +502,7 @@ function showVerdict(x: Habit, back: () => void) {
     then && asked && h('p', { class: 'note' }, sayAsked(game, life, then, asked, book!.why)),
     h('div', { class: 'row foot' },
       v.way && h('button', { class: 'main', onclick: () => edit(x, at, back, back, undefined, undefined, v.way!.draft) }, 'Try it like that'),
-      h('button', { onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
+      h('button', { class: v.word === 'redo' && 'main', onclick: () => edit(x, at, back, back) }, 'Rewrite it'),
       key('Let it rest', { do: 'rest', id: x.id, on: false }, v.word === 'rest'),
       h('button', { onclick: back }, 'Leave it as it is'))));
 }

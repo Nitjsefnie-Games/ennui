@@ -1,4 +1,3 @@
-import { lastNight } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
 import type { Ctx, Habit, Life, Tick } from '../core/types.ts';
@@ -13,15 +12,13 @@ import { bookOf } from './worth.ts';
 /** So many stand out for the good they do. */
 const GOOD = 2;
 
-/** The few of many that are worth a look, in the order in which somebody comes to look for them: whoever wants an answer, those that something is to be done about, what was changed since the last night, and the best. */
+/** The few of many that are worth a look, in the order in which somebody comes to look for them: whoever wants an answer, those that something is to be done about, and the best. What was changed last has its line at the foot of the page. */
 export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefined, asks: (x: Habit) => boolean): Habit[] {
   const awake = session.life.habits.filter((x) => x.on);
-  const night = lastNight(session.life);
   const known = awake.flatMap((x) => { const v = verdict(x); return v ? [{ x, v }] : []; });
   return [...new Set([
     ...awake.filter(asks),
     ...toDo(awake, verdict),
-    ...(night ? session.life.habits.filter((x) => x.made >= night.to) : []),
     // Which are the best is known once all of them are.
     ...(known.length === awake.length ? known.filter(({ v }) => v.odds.better > 0).sort((a, b) => b.v.odds.by - a.v.odds.by).slice(0, GOOD).map(({ x }) => x) : []),
   ])];
@@ -33,6 +30,9 @@ export function sayFolded(all: readonly Habit[], known: boolean, whole = false):
   const them = n - rest === 1 ? 'it' : 'them';
   return `${n} ${whole ? '' : 'other '}${n === 1 ? 'habit' : 'habits'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
 }
+
+/** Those that never do anything on nights like this one, in one line of their own. */
+export const sayIdlers = (n: number): string => `${n} ${n === 1 ? 'does' : 'do'} nothing on nights like this one. ${n === 1 ? 'It takes' : 'They take'} up room, and that is all.`;
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], whole = false): string {
