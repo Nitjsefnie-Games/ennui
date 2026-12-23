@@ -1,6 +1,7 @@
 import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
 import { attend, hears } from '../tongue.ts';
 import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, unusual, watching } from './end.ts';
+import { company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
 import { everyday, occasion } from './tales.ts';
@@ -45,6 +46,7 @@ export interface Ember {
   flat: number;
   end: End;
   guests: Guests;
+  hall: Hall;
   /** How much has been said of what they put up on the wall. */
   works: number;
   said: Said;
@@ -91,6 +93,7 @@ function out(s: Ember, ctx: Ctx, how: string, about?: string, so: TaleData | und
     ctx.tell('unseen', 6, {}, about);
   }
   tell(s, ctx, how, 10, about, so);
+  if (s.hall.play) over(s, ctx, 'dark');
   ctx.first('sense', 'lit');
   ctx.signal('dark');
 }
@@ -106,9 +109,12 @@ function wind(s: Ember, ctx: Ctx) {
       if (s.force === 3 && ctx.first('rule', 'held')) ctx.tell('held', 4);
       return;
     }
-    if (leans(s, ctx)) return;
+    if (leans(s, ctx)) return stirs(s, ctx, 'bow');
     const survives = s.force === 1 ? flame(s) >= 400 : s.force === 2 && flame(s) >= 700;
-    if (survives) tell(s, ctx, 'weathered', 3, 'draught');
+    if (survives) {
+      tell(s, ctx, 'weathered', 3, 'draught');
+      stirs(s, ctx, 'bow');
+    }
     else out(s, ctx, 'blown', 'draught');
     return;
   }
@@ -266,7 +272,7 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 5,
+  v: 6,
   migrations: {
     1: (old) => ({ ...(old as Ember), far: false }),
     2: (old) => ({ ...(old as Ember), struck: 3 }),
@@ -280,12 +286,13 @@ export const ember: Pastime<Ember> = {
       const end = life.finished.ember && s.kind === '' ? { ...s.end, sat: s.end.sat + AHEAD } : s.end;
       return { ...s, end, guests: noGuests(), works: 0, said: nothingSaid() };
     },
+    5: (old) => ({ ...(old as Ember), hall: noHall() }),
   },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', ctx.again > 0 ? 9 : 2), {
     lit: ctx.again === 0, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(ctx.again > 0 ? AHEAD : 0), guests: noGuests(), works: 0, said: nothingSaid(),
+    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(ctx.again > 0 ? AHEAD : 0), guests: noGuests(), hall: noHall(), works: 0, said: nothingSaid(),
     // Whoever has done this before knows what everything is for.
     met: { draught: ctx.again > 0, smoke: ctx.again > 0, low: ctx.again > 0, dark: ctx.again > 0, shadow: ctx.again > 0, people: ctx.again > 0 },
   }),
@@ -297,8 +304,11 @@ export const ember: Pastime<Ember> = {
     if (ctx.now - ctx.here < 3600 && ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
     const there = ctx.now - ctx.here <= COMPANY;
     if (there || s.said.company % 2 === 0) attend(s.said, ctx, pace);
-    if (there) company(s, ctx, pace);
-    if (watching(s, ctx)) return pace;
+    if (there) {
+      company(s, ctx, pace);
+      sits(s, ctx);
+    } else if (s.hall.open) evening(s, ctx);
+    if (watching(s, ctx) || (s.hall.theirs !== null && sitting(s, ctx))) return pace;
     // It gets winter no sooner for being looked at.
     if (pace === 10 || !ctx.folded || ctx.now % 10 < 2) season(s, ctx);
     wind(s, ctx);
@@ -339,6 +349,7 @@ export const ember: Pastime<Ember> = {
     dark: { say: 'it is dark' },
     half: { say: 'one of the two wicks is out' },
     ...guestSignals,
+    ...hallSignals,
   },
 
   senses: {
@@ -360,6 +371,7 @@ export const ember: Pastime<Ember> = {
     // Nobody meets it: it is there to be drawn.
     hand: { say: 'the hand', read: (s) => (s.shield > 0 ? 'up' : 'down') },
     lent: { say: 'the box of matches', read: (s) => (s.lent ? 'lent' : 'here') },
+    ...hallSenses,
     pool: { say: 'what has melted', read: (s) => s.pool, steps: TENTHS, show: tenths },
     calm: { say: 'the time nobody has touched it', read: (s) => s.calm, steps: [10, 20, 30, 40, 50], show: (v) => `${v} breaths` },
     lit: {
@@ -377,6 +389,7 @@ export const ember: Pastime<Ember> = {
         byThis(s, ctx);
         s.shield = HAND;
         startle(s, ctx);
+        stirs(s, ctx, 'hand');
         return true;
       },
     },
@@ -387,6 +400,7 @@ export const ember: Pastime<Ember> = {
       act: (s, _, ctx) => {
         byThis(s, ctx);
         disturbed(s);
+        stirs(s, ctx, 'jump');
         // Whoever cuts one of two cuts the other as well.
         if (s.two?.lit && Math.min(s.wick, s.two.wick) < SHORT && longest(s) >= SHORT) {
           const first = s.wick < SHORT;
@@ -467,6 +481,7 @@ export const ember: Pastime<Ember> = {
     },
     ...guestDeeds(out),
     ...endDeeds,
+    ...hallDeeds,
   },
 
   /** What a night would have been with the candle there is now. */
@@ -496,6 +511,7 @@ export const ember: Pastime<Ember> = {
     ...everyday,
     ...guestTales,
     ...workTales,
+    ...hallTales,
     matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
     ...endTales,
