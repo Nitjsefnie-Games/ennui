@@ -399,10 +399,13 @@ export const hamletView: View = {
     picture.el.classList.add('picture');
     about.el.classList.add('about-them');
     const fitWho = () => {
-      who.classList.remove('tight');
+      who.classList.remove('tight', 'close');
       // What says that there is more takes its room from the text, and is asked anew.
       for (const more of about.el.querySelectorAll<HTMLElement>('.over, .under')) more.hidden = true;
       who.classList.toggle('tight', who.scrollHeight > who.clientHeight + 1);
+      // A few pixels are found between the lines, where they would cut through the last one.
+      const over = who.scrollHeight - who.clientHeight;
+      who.classList.toggle('close', over > 1 && over <= 8);
       about.look();
     };
     /** The evening: everybody there is, and everybody there is something to tell of. */
