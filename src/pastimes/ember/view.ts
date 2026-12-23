@@ -11,6 +11,7 @@ const HOUSES = [
   [90, 110, 90], [215, 90, 130], [320, 130, 100], [470, 80, 190], [565, 120, 95], [700, 95, 140], [810, 120, 85],
 ] as const;
 const FOLK = [180, 300, 455, 545, 610, 690, 800] as const;
+const TWO_LINES = 62;
 
 export const emberView: View = {
   describe(life) {
@@ -45,16 +46,21 @@ export const emberView: View = {
     // The candle stands on whatever there is to press, however much that is, and on what is offered above it.
     const [bar, offers] = ['.bar', '.offers'].map((x) => stage.parentElement?.querySelector<HTMLElement>(x));
     let ground = 1;
+    // What is said stands above the flame, however long it is and however tall that is. For two lines there is always room.
+    const voice = stage.parentElement?.querySelector<HTMLElement>('.voice');
+    let ceiling = 0;
     const watcher = new ResizeObserver(() => {
       fit();
+      ceiling = voice ? voice.offsetTop + Math.max(TWO_LINES, voice.offsetHeight) : 0;
       ground = 1 - ((bar?.offsetHeight ?? 0) + (offers?.offsetHeight ?? 0)) / Math.max(1, hgt) - 0.03;
     });
     watcher.observe(stage);
     if (bar) watcher.observe(bar);
+    if (voice) watcher.observe(voice);
     fit();
 
     // Eased copies of the state: the rules move in beats, the eye does not.
-    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78 };
+    const eye = { tall: 0.6, wax: 0.6, wick: 0.4, lean: 0, hand: 0, glow: 1, turn: 0, seen: 0, dark: 0, foot: 0.78, size: 0 };
     let last = 0;
     const toward = (key: keyof typeof eye, goal: number, rate: number, dt: number) => {
       eye[key] += (goal - eye[key]) * Math.min(1, rate * dt);
@@ -80,7 +86,14 @@ export const emberView: View = {
 
         const flicker = 1 + calm * (0.03 * Math.sin(t * 9.1) + 0.025 * Math.sin(t * 14.7 + 1) + 0.03 * Math.sin(t * 5.3));
         const sway = calm * (0.05 * Math.sin(t * 2.1) + 0.03 * Math.sin(t * 5.7)) + eye.lean * (1 + 0.15 * calm * Math.sin(t * 21));
-        const size = Math.min(w, hgt * 0.75);
+        // All of it, from the dish to the tip, in parts of its size, and as tall as a flicker makes it.
+        const whole = 0.16 + 0.36 * eye.wax + 0.06 * eye.wick + 0.36 * eye.tall * 1.09;
+        const wide = Math.min(w, hgt * 0.75);
+        const fits = Math.min(wide, Math.max(wide * 0.35, (hgt * eye.foot - ceiling - 6) / whole));
+        // It gives way before the words are there, and takes its time about coming back.
+        if (eye.size === 0) eye.size = fits;
+        toward('size', fits, fits < eye.size ? 12 : 1.5, dt);
+        const { size } = eye;
         const x = w / 2;
         const foot = hgt * eye.foot + eye.turn * hgt * 0.42;
         const thick = size * 0.13;
@@ -249,6 +262,7 @@ export const emberView: View = {
         g.strokeStyle = `rgba(150, 140, 130, ${0.2 - i * 0.05})`;
         g.beginPath();
         for (let k = 0; k <= 12; k++) {
+          if (y - k * 11 < ceiling) break;
           const px = x + Math.sin(k * 0.6 - t * 2 + i * 2) * k * 1.6 + i * 4;
           if (k === 0) g.moveTo(px, y);
           else g.lineTo(px, y - k * 11);

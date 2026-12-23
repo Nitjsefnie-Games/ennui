@@ -456,6 +456,8 @@ export interface Tale {
   p: string;
   kind: string;
   d: TaleData;
+  /** Which of its tellings it is told in. Without it that goes by the moment. */
+  way?: number;
   /** What it was worth when it happened: less for each like it before in the same story. */
   w: number;
   /** Behind it: a habit and a card of that habit, 0 for the when. */

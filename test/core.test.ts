@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
-import { ALOUD, moments, newStory, quoted, record } from '../src/core/chronicle.ts';
+import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
 import { cardsHeld, cardsIn, guess, habitCost, mind, nameOf, NATURAL, natureCost, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
@@ -9,6 +9,7 @@ import { titles } from '../src/core/vary.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { newWords } from '../src/ui/habits.ts';
+import { hurdle, inVain, sayHurdle } from '../src/ui/invain.ts';
 import { playsWell } from './player.ts';
 import { took } from './speed.ts';
 
@@ -72,6 +73,21 @@ test('what a deed costs is taken from a hand and from a habit alike, and it earn
   expect(life.habits).toHaveLength(1);
   const night = one.step({ ...life, ennui: 20 }, { do: 'pass', to: 200 });
   expect(night).toMatchObject({ ennui: 6, habits: [{ done: 2 }] });
+});
+
+test('what is told again is told in other words, and once all of them have been heard twice it is only counted', () => {
+  const says = ['One.', 'Two.', 'Three.'];
+  const dull: Pastime<object> = {
+    id: 'dull', no: 1, name: 'Dull', v: 1, begin: () => ({}), beat: (_, ctx) => { ctx.tell('same', 9); return 10; },
+    signals: {}, senses: {}, deeds: {}, tales: { same: { many: 'things', say: says.map((x) => () => x) } },
+  };
+  const one = createGame([dull as Pastime]);
+  const life = one.step(one.begin(5), { do: 'pass', to: 200 });
+  const heard = life.lately.filter((t) => t.w >= ALOUD).map((t) => sayTale(t, one.pastimes));
+  expect(heard).toHaveLength(6);
+  expect(new Set(heard.slice(0, 3)).size).toBe(3);
+  for (const x of says) expect(heard.filter((y) => y === x)).toHaveLength(2);
+  expect(life.story.counts['dull.same']).toBe(20);
 });
 
 test('a habit begins with the dark that is there already', () => {
@@ -308,4 +324,22 @@ test('a place that is dealt to nobody opens for whoever comes upon it, hears of 
   const later = pass(found, 0, true, 300);
   expect(did(later)).toBeGreaterThan(did(found));
   expect((later.pastimes.place!.s as { n: number }).n).toBe(did(later) - did(found));
+});
+
+test('a habit that is called again and again and never does anything knows which card is in its way, and what that saw', () => {
+  const odd: Pastime<object> = {
+    id: 'odd', no: 1, name: 'Odd', v: 1, begin: () => ({}), beat: (_, ctx) => { ctx.signal('due'); return 10; },
+    signals: { due: { say: 'it is due' } }, senses: { sheep: { say: 'the number of sheep', read: () => 3, steps: [1, 5] } }, tales: {},
+    deeds: { count: { say: 'count them', can: () => true, act: () => true } },
+  };
+  const one = createGame([odd as Pastime]);
+  const met = { 'signal:odd.due': 0, 'sense:odd.sheep': 0, 'deed:odd.count': 0 };
+  const habit = { name: 'x', when: { p: 'odd', key: 'due' }, ifs: [{ p: 'odd', key: 'sheep', op: 'atLeast' as const, v: 5 }], dos: [{ p: 'odd', key: 'count', args: {} }] };
+  const start = one.step({ ...one.begin(1), ennui: 100, firsts: met }, { do: 'write', habit });
+  expect(inVain(start, start.habits[0]!)).toBe(false);
+  const life = one.step(start, { do: 'pass', to: 300 });
+  const [x] = life.habits;
+  expect(inVain(life, x!)).toBe(true);
+  expect(hurdle(x!)).toBe(1);
+  expect(sayHurdle(one, { life, why: { at: () => undefined } as never }, x!)).toBe('It only does it if the number of sheep is at least 5. The last time it was 3.');
 });

@@ -3,6 +3,10 @@ import type { Life, Pastime, Story, Tale, Tick } from './types.ts';
 
 /** What a tale has to be worth for the narrator to say it aloud. The Chronicle counts the rest. */
 export const ALOUD = 2;
+/** So many times one telling is said aloud in one story. After that its like is only counted. */
+const TWICE = 2;
+/** What a tale has to be worth to be said however often its like has been. */
+const GRAVE = 12;
 /** What a failure has to be worth for the story to put it before what went well. */
 const FAULT = 4;
 const BEST = 8;
@@ -25,9 +29,10 @@ export function keepLast<T>(list: T[], x: T, most: number): void {
 /**
  * A moment matters less each time its like has already happened. `bad` says that it was one that went wrong, and `key` is
  * the full name of its kind, for whoever has it at hand. Returns the tale as it is
- * to be remembered `lately`: a copy, unless the caller has no more use for this one and says so with `own`.
+ * to be remembered `lately`: a copy, unless the caller has no more use for this one and says so with `own`. `ways` are its
+ * tellings: once each has been heard twice, there is no more to be heard, and it only goes into the story.
  */
-export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false): Tale {
+export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = Infinity): Tale {
   const n = (story.counts[key] = (story.counts[key] ?? 0) + 1);
   const worth = Math.floor((tale.w * 2) / (n + 1));
   // What goes wrong all night fades like the rest, and is the very thing to be told: the worse and the oftener, the likelier.
@@ -36,7 +41,7 @@ export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, 
     story.fault = below(sum, tale.at, sum) < tale.w ? { sum, tale: { ...tale } } : { sum, tale: story.fault!.tale };
   }
   const last = own ? tale : { ...tale };
-  last.w = worth;
+  last.w = n > TWICE * ways && tale.w < GRAVE ? Math.min(worth, ALOUD - 1) : worth;
   // One of each kind is kept, any of them as likely as another, so that a long absence is not told by its first hour.
   for (let i = 0; i < story.best.length; i++) {
     const mine = story.best[i]!;
@@ -93,5 +98,5 @@ export function quoted(text: string): string {
 
 export function sayTale(tale: Tale, pastimes: ReadonlyMap<string, Pastime>): string {
   const say = pastimes.get(tale.p)?.tales[tale.kind]?.say;
-  return quoted(say?.[mix(tale.at, tale.kind.length) % say.length]?.(tale.d) ?? '');
+  return quoted(say?.[(tale.way ?? mix(tale.at, tale.kind.length)) % say.length]?.(tale.d) ?? '');
 }
