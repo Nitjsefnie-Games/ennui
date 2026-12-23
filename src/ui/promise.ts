@@ -20,8 +20,11 @@ function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefin
 }
 /** What most nights make of everything that was changed in an evening, before anybody goes to bed, in a line of a phone. `n` is how many habits that was, `minded` what it does to what matters more than the number, `more` what happens more often for it, and `first` what became of what the only one is for. */
 export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Minded[] = [], more?: Often, first?: Often): string {
-  if (first) return `Your change: ${first.say.replace(/^[^“]/, (x) => x.toLowerCase())}, ${first.now === 0 ? 'none' : first.now} and not ${first.was}${better !== 0 ? `, and ${better > 0 ? '+' : '−'}${points(by)}` : ''}.`;
-  const lost = minded.find((x) => !x.good) ?? (better === 0 ? minded[0] : undefined);
+  const than = ({ say, was, now }: Often) => `${say.replace(/^[^“]/, (x) => x.toLowerCase())}, ${now === 0 ? 'none' : now} and not ${was === 0 ? 'none' : was}`;
+  const loss = minded.find((x) => !x.good);
+  // What is lost by it comes before the number here as well.
+  if (first) return `Your change: ${than(first)}${loss ? `, but ${loss.often ? than(loss.often) : loss.say}` : better !== 0 ? `, and ${better > 0 ? '+' : '−'}${points(by)}` : ''}.`;
+  const lost = loss ?? (better === 0 ? minded[0] : undefined);
   const how = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}` : '';
   // Both of them are to fit on a phone, so that nobody reads only the half of it.
   const number = better !== 0 ? `, ${better > 0 ? 'but +' : 'and −'}${points(by)}` : '';
@@ -72,7 +75,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     // What it is for is said once.
     const others = minded.filter((x) => !first || !purpose!.shows?.some((key) => x.of === `${purpose!.of.p}.${key}`));
     all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first);
-    line.tell(sayPromiseShort(n, odds, minded, more, first));
+    line.tell(sayPromiseShort(n, odds, others, more, first));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;

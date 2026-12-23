@@ -11,6 +11,7 @@ import { gainsOf, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
+import { saysSomething } from '../src/ui/together.ts';
 import { ACT, allJudged, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, SURE, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -178,11 +179,17 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest. Without it: more light.');
   expect(say({ odds: odds(-52), minded: [fewer], word: 'rest' }, 2)).toBe('−5 Let it rest. Without it: more people, more light.');
   // What it was written for comes first, also where it makes no difference to that.
-  const purpose = { of: { p: 'ember', key: 'draught' }, shows: ['blown'], was: 9, now: 2, differs: true, never: false };
+  const purpose = { of: { p: 'ember', key: 'draught' }, shows: ['blown'], was: 9, now: 2, differs: true, steady: true, never: false };
   expect(say({ odds: odds(52), purpose }, 0)).toBe('+5 Keep it. Times that a draught put it out: 2 a night with it, and 9 without it.');
-  expect(say({ odds: odds(52), purpose: { ...purpose, now: 9, differs: false } }, 0)).toBe('+5 Keep it. Times that a draught put it out: 9 a night, with it or without it. Without it: less light.');
+  expect(say({ odds: odds(52), purpose: { ...purpose, now: 9, differs: false, steady: false } }, 0)).toBe('+5 Keep it. Times that a draught put it out: 9 a night, with it or without it. Without it: less light.');
   expect(say({ purpose })).toBe('Keep it. Times that a draught put it out: 2 a night with it, and 9 without it.');
-  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, never: true } })).toBe('Nothing hangs on it. Times that a draught put it out: none, with it or without it. All in all it changes little.');
+  // One that is to rest says why, also where it does what it is for.
+  expect(say({ odds: odds(-52), purpose, word: 'rest' }, 0)).toBe('−5 Let it rest. Times that a draught put it out: 2 a night with it, and 9 without it. Without it: more light.');
+  // And of one that makes a difference to it nobody is told that nothing hangs on it.
+  const smokes = { of: { p: 'ember', key: 'smoke' }, was: 18, now: 10, differs: true, steady: true, never: false };
+  expect(say({ purpose: smokes }, 0)).toBe('It can stay. “The wick smokes”: 10 times a night with it, and 18 times without it. All in all it changes little.');
+  expect([saysSomething(game, v({ purpose: smokes })), saysSomething(game, v({}))]).toEqual([true, false]);
+  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('Nothing hangs on it. Times that a draught put it out: none, with it or without it. All in all it changes little.');
   const change = (at: number, draft: Partial<HabitDraft>) => say({ odds: odds(-52), word: 'change', way: { at, draft: { ...x, ...draft } } });
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”.');
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”.');

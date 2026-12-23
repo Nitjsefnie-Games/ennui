@@ -27,11 +27,11 @@ export function theFew(session: Session, verdict: (x: Habit) => Verdict | undefi
   ])];
 }
 
-/** All that is folded away in one line: how many, that nothing is to be done about any of them once `known` says so, and how many of them rest. */
-export function sayFolded(all: readonly Habit[], known: boolean): string {
+/** All that is folded away in one line: how many, beside those that stand out if there are any, that nothing is to be done about any of them once `known` says so, and how many of them rest. */
+export function sayFolded(all: readonly Habit[], known: boolean, whole = false): string {
   const [n, rest] = [all.length, all.filter((x) => !x.on).length];
   const them = n - rest === 1 ? 'it' : 'them';
-  return `${n} other ${n === 1 ? 'habit' : 'habits'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
+  return `${n} ${whole ? '' : 'other '}${n === 1 ? 'habit' : 'habits'}.${known && rest < n ? ` You need do nothing about ${them}.` : ''}${rest > 0 ? ` ${rest === n ? (n === 1 ? 'It is' : 'They are') : `${rest} ${rest === 1 ? 'is' : 'are'}`} resting.` : ''}`;
 }
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
