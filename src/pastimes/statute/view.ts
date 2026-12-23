@@ -15,7 +15,7 @@ import { done, heads, helped, loses, price, roomFor, tempts } from './head.ts';
 import { NAMES, ready, timeOf, turned } from './keeping.ts';
 import { FOUND, tales } from './tales.ts';
 import { aboutDay, invited, overnight, owing, walk } from './walk.ts';
-import { between, brink, inTheWay, sayWish, settling, STEPS, storyOf, waiting, type Which } from './sides.ts';
+import { between, brink, inTheWay, sayWish, settling, spoils, STEPS, storyOf, waiting, type Which } from './sides.ts';
 import { STAYS } from './street.ts';
 import { WANTS } from './wants.ts';
 import { cap, keyOf, kindOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
@@ -249,7 +249,8 @@ export const statuteView: View = {
       if (pass.length > 0) return pass.map((l) => offer(s, { do: 'word', law: l.id, kind: 'why', to: '' }, `${sayLaw({ ...l, why: '' })}, without exception`));
       const slip = slipOf(s, o);
       const line = every || !slip || o.misses.length > 1 ? s.laws.filter((l) => !l.must && l.by === 'you') : [];
-      const own = s.counts && s.room > 1 && free(s) > 0 && act('forbid', s.end === 5 ? 'Ask for a line of its own' : 'Give it a line of its own', () => does('forbid', { what: `p${i}`, over: 'room' }), allowed(s, { do: 'law', law: s.laws[0]! }));
+      // A line of its own is written against what was done that day.
+      const own = s.counts && s.room > 1 && free(s) > 0 && JSON.stringify(o.way) === JSON.stringify(retold(s)[i]!.way) && act('forbid', s.end === 5 ? 'Ask for a line of its own' : 'Give it a line of its own', () => does('forbid', { what: `p${i}`, over: 'room' }), allowed(s, { do: 'law', law: s.laws[0]! }));
       return [
         slip && s.counts && offer(s, { do: 'count', atom: slip.atom, word: slip.word, on: slip.kind !== 'why' }, sayCount(slip.atom, slip.word, slip.kind !== 'why'), s.can.why ? '' : 'main'),
         slip && slip.kind !== 'why' && o.misses.length === 1 && offer(s, { do: 'word', law: slip.law.id, kind: slip.kind, to: slip.atom }, `Write “${slip.kind === 'act' ? sayAct(slip.atom, slip.law.thing) : sayWord(slip.atom)}” instead`),
@@ -466,7 +467,7 @@ export const statuteView: View = {
       const q = s.sides.open!;
       const { who } = q[x];
       const { wish, why } = waiting(q, x)!;
-      const it = between(s, x, retold(s));
+      const it = between(s, x);
       const name = it?.p.name ?? '';
       const nights = it?.nights ? `It has not occurred to ${name} yet. That takes ${NUM[it.nights] ?? it.nights} ${it.nights === 1 ? 'evening' : 'evenings'} with turnips.` : '';
       const n = settling(s);
@@ -476,7 +477,8 @@ export const statuteView: View = {
       const had = s.sides.ends[q.key];
       if (s.end > 0 && s.end < 7) return [h('p', { class: `did side-${x}` }, `${who} ${storyOf(q, x).wants}.`), h('p', {}, 'While there is a line on the board that is not yours, the two of them wait.')];
       const reason = h('p', { class: 'quip' }, `${why}${q[x].step === 0 ? ' It does not count if they have to.' : ''}`);
-      const now = h('p', { class: 'now' }, !it ? 'Nobody knows yet who that could be.' : it.why === 'done' ? `By this board ${name} would do it.` : it.why === 'law' ? `${name} may not: “${sayLaw(it.law!)}.” ${nights}` : it.why === 'off' ? `“${sayLaw(it.law!)}” had its day off, so ${sayWay(it.p, it.way)}.` : it.why === 'nearer' ? `${sayWay(it.p, it.way)}. That is nearer.` : nights);
+      const spoiler = it?.why === 'done' ? spoils(s, x) : undefined;
+      const now = h('p', { class: 'now' }, !it ? 'Nobody knows yet who that could be.' : it.why === 'done' ? `By this board ${name} would do it${spoiler ? `, but not tomorrow: “${sayLaw(spoiler)}” has its day off then` : ''}.` : it.why === 'law' ? `${name} may not: “${sayLaw(it.law!)}.” ${nights}` : it.why === 'nearer' ? `${sayWay(it.p, it.way)}. That is nearer.` : nights);
       const stays = h('p', {}, `If ${who} gets there first, ${STAYS[`${q.key}.${x}`]!.say}.${brink(s) ? ' If you sit between them, both of them have what they wanted, for good.' : ''}`);
       return [
         h('p', { class: `did side-${x}` }, `${who} ${storyOf(q, x).wants}. `, h('b', {}, `${['First', 'Next', 'Last'][q[x].step]} it takes somebody who ${sayWish(wish, storyOf(q, x).theme)}.`)),
@@ -484,8 +486,9 @@ export const statuteView: View = {
         h('div', { class: 'acts' }, mine !== x ? h('button', { 'data-key': `mine-${x}`, class: mine ? '' : 'main', onclick: () => does('side', { who: x }) }, `Take ${who}’s side${mine ? ' instead' : ''}`) : '',
           ...(brink(s) ? [h('button', { 'data-key': 'settle', class: 'main', 'aria-disabled': String(!enough), onclick: () => (enough ? does('settle', {}) : host.hinder(`It takes ${n} ennui to sit between them until it is light, and there is less than that.`)) }, `Sit between them until it is light (${n} ennui)`),
             put || !enough ? h('button', { 'data-key': 'promise', onclick: () => does('promise', { when: put ? 'not' : 'soon' }) }, put ? 'Do not have them wait for that' : 'Say that you will, and have them wait') : ''] : []),
-          ...(mine === x ? inTheWay(s, x, retold(s)).map(({ atom, word }) => offer(s, { do: 'count', atom, word, on: false }, `${sayCount(atom, word, false)} after all`)) : []),
-          ...(mine === x && it?.why === 'nearer' ? closing(s, retold(s)[i]!, i, true) : [])),
+          ...(mine === x ? inTheWay(s, x).map(({ atom, word }) => offer(s, { do: 'count', atom, word, on: false }, `${sayCount(atom, word, false)} after all`)) : []),
+          ...(mine === x && it?.why === 'nearer' ? closing(s, it.o, i, true) : [])),
+        spoiler ? nextOff(s) : '',
         ...(mine === x ? [reason, stays] : [stays, reason, now]),
         h('p', { class: 'dim' }, mine === x ? 'You are on this side, so nobody is the worse for what they wait for, and it is no matter for the law.' : `${had && had.how === x ? 'It is like that now. ' : ''}Whose side you take is no secret. It can be changed.`),
       ];

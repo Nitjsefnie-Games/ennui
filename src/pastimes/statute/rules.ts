@@ -34,6 +34,8 @@ const LULL = 45;
 const PAUSE = 40;
 /** Seconds before a habit looks at what a hand has just been at. */
 const BUSY = 8;
+/** And before one calls for the next morning: whoever has the board before them, and has just changed it, is thinking. */
+const thinking = (ctx: Ctx): number => (ctx.looked ? PAUSE : BUSY);
 /** Seconds of a day with nobody there, and once it has folded and nobody looks. */
 const LONG = 2400;
 const RARE = 14_400;
@@ -985,7 +987,7 @@ function counting(s: Statute, args: Args, ctx: Ctx, on: boolean): Want {
   }
   if (what === '@wish') {
     const mine = s.sides.open?.mine;
-    const [it] = mine && !on ? inTheWay(s, mine, retold(s)) : [];
+    const [it] = mine && !on ? inTheWay(s, mine) : [];
     return it && count(it.atom, as === '@word' ? it.word : as, false);
   }
   if (what !== '@it' && as !== '@word') return count(what, as, on);
@@ -1258,7 +1260,7 @@ export const statute: Pastime<Statute> = {
       // Whoever goes back there finds the day as good as over, unless it has only just been told.
       else if (ctx.folded && ctx.looked) s.until = Math.min(s.until, Math.max(ctx.now + BUSY, Math.max(s.hand, s.rang) + LULL + 8));
       // What has waited has been seen, or the hand has come to rest.
-      if (s.over && s.told === 0 && !waits(s) && ctx.now - s.hand >= BUSY) {
+      if (s.over && s.told === 0 && !waits(s) && ctx.now - s.hand >= thinking(ctx)) {
         s.over = false;
         ctx.signal('over');
       }
@@ -1309,7 +1311,7 @@ export const statute: Pastime<Statute> = {
       options: (s) => [...s.words.filter((a) => kindOf(a) === 'why').map((a) => ({ value: keyOf(a), say: sayAtom(a) })), { value: 'none', say: 'none' }],
     },
     ...headSenses,
-    ...sideSenses((s) => retold(s)),
+    ...sideSenses,
     free: { say: 'the room on the board', read: (s) => Math.max(0, free(s)), steps: [1, 2, 3], show: (v) => (v === 1 ? 'one line' : `${num(Number(v))} lines`) },
     wrongs: { say: 'the trouble there was', read: (s) => retold(s).filter(bad).length, steps: [1, 2, 3, 4, 5], show: (v) => (v === 1 ? 'one person' : `${num(Number(v))} people`) },
     effect: {
@@ -1502,7 +1504,7 @@ export const statute: Pastime<Statute> = {
         return true;
       },
     },
-    ...sideDeeds((s, ctx) => { if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE)]; }),
+    ...sideDeeds((s, ctx) => { if (ctx.habit === 0) [s.hand, s.until, s.over] = [ctx.now, Math.max(s.until, ctx.now + PAUSE), s.over || s.told === 0]; }),
     ...keepDeeds,
     // Whoever has asked for such a day would like it to begin.
     ...headDeeds((s, ctx) => { if (ctx.habit !== 0) return; s.hand = ctx.now; if (s.told === 0 && !waits(s)) s.until = ctx.now + 1; }),
@@ -1569,7 +1571,7 @@ export const statute: Pastime<Statute> = {
       // While nobody looks, a working part of something else keeps its own hours, whatever a habit says.
       // Only a hand ends the day without a law, once it has looked.
       can: (s, _, ctx) => s.day > 0 && s.told === 0 && s.end !== 6 && here(ctx) && (s.last.still ? ctx.habit === 0 && s.end === LOOKED : asleep(ctx) || !waits(s)) && !(ctx.habit !== 0 && undecided(s))
-        && (ctx.habit === 0 || (!asleep(ctx) && ctx.now - s.hand >= BUSY && !s.petition?.open)),
+        && (ctx.habit === 0 || (!asleep(ctx) && ctx.now - s.hand >= thinking(ctx) && !s.petition?.open)),
       because(s, _, ctx) {
         const wait = waits(s);
         if (undecided(s)) return 'a line had stood on its head, and you had not said what of that was to stay';

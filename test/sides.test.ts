@@ -122,7 +122,7 @@ test('what somebody waits for is no matter for the law once you are on their sid
   s.sides.open!.mine = 'a';
   minds(s);
   expect(retold(s)[i]).toMatchObject({ end: 'fine' });
-  expect(between(s, 'a', retold(s))!.why).toBe('done');
+  expect(between(s, 'a')!.why).toBe('done');
 });
 
 test('with nobody there neither of them gets the last of it', () => {
