@@ -68,6 +68,11 @@ export const bazaarView: View = {
     return first ? `${first.name} sits at the table${more.length > 0 ? `, not alone,` : ''} and is waiting for ${list(first.wants.map(sayWant))}.`
       : `Nobody sits at the table. On it: ${lying.length === 0 ? 'nothing' : list(lying.length > 3 ? [...lying.slice(0, 2), 'more'] : lying)}.`;
   },
+  nothing: [
+    'Nothing changes hands.',
+    'You have tapped on the table. It is a good table.',
+    'Nobody on the road has noticed.',
+  ],
   left(life) {
     const { past } = state(life);
     if (isDone(life, 'bazaar')) return 'The road has nothing left to ask of you, and people stop here all the same.';

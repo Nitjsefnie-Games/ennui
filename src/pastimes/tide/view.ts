@@ -108,6 +108,11 @@ export const tideView: View = {
     const some = living.length > 3 ? [...living.slice(0, 2), 'others'] : living;
     return `${s.choice !== '' || s.waits !== '' ? 'Something out there is waiting for you.' : s.choked ? 'The river does not reach the sea.' : 'The river reaches the sea.'} ${some.length === 0 ? 'Nobody lives on the shore' : `On the shore: ${some.length < 2 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}`}`}.`;
   },
+  nothing: [
+    'The sand stays where it is.',
+    'Nothing comes of it. The tide takes no notice, as usual.',
+    'It has left no trace. Few things do, out here.',
+  ],
   left(life) {
     const s = state(life);
     if (isDone(life, 'tide')) return 'Nothing out there wants an answer from you any more, except the usual visitors.';

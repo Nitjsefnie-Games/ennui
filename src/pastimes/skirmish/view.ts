@@ -113,6 +113,11 @@ export const skirmishView: View = {
       lost.length > 0 && `They still have ${lost.length === 1 ? lost[0] : `${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}`}.`,
     ].filter(Boolean).join(' ');
   },
+  nothing: [
+    'Nobody moves.',
+    'A stitch is pulled tight, and that is all.',
+    'They look at each other, and stay as they are.',
+  ],
   left(life) {
     const s = state(life);
     if (isDone(life, 'skirmish')) return 'They have nothing left that you have not seen, and will come all the same.';

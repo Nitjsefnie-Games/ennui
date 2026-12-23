@@ -22,6 +22,7 @@ import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts'
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
+import { Nothing } from './nothing.ts';
 import { Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keptNight } from './kept.ts';
 import { allWeighed, handsIn, isKnown, type Thing } from './many.ts';
@@ -178,11 +179,46 @@ function tellNames() {
   aloud(text, 5000 + text.length * 35);
 }
 
+const nothing = new Nothing();
+/** Whether the last press has done something, or what was in the way. */
+let did = false;
+let because: string | undefined;
+function refusedFor(p: string, key: string, args: Record<string, string>): string | undefined {
+  const { life } = session;
+  return life.pastimes[p] && game.pastimes.get(p)?.deeds[key]?.because?.(life.pastimes[p].s, args, game.look(life, p));
+}
+/** All that is to be seen, drawn at one and the same moment, so that what moves by itself makes no difference. How much of it is in sight (`beyond`) is no answer to a press. */
+const seenAt = (ms: number): string => {
+  instance?.draw(session.life, ms);
+  return root.innerHTML.replace(/ style="(clip-path:[^"]*)?"|<button class="(over|under)".*?<\/button>/g, '');
+};
+/** Whatever can be pressed answers, on every page: where neither the press nor the page has said or changed anything, that is said. */
+root.addEventListener('click', (e) => {
+  const on = (e.target as Element).closest('button, summary, [data-press]');
+  // Going further down is seen a moment later.
+  if (!on || on.matches('.over, .under') || sheet.open || resting()) return;
+  const ms = performance.now();
+  const own = nothing.press(ms);
+  session.catchUp();
+  refresh();
+  [did, because] = [false, undefined];
+  const [page, before] = [shown, seenAt(ms)];
+  setTimeout(() => {
+    if (!own || sheet.open || shown !== page || did) return;
+    // What could not be done is said in any case, whatever moves on the page because it is not on offer any more.
+    if (because === undefined && seenAt(ms) !== before) return;
+    const text = nothing.say(pages[page]!.nothing, because);
+    aloud(text, 1200 + text.length * 35);
+  });
+}, true);
+
 function doDeed(p: string, key: string, args: Record<string, string>) {
   session.catchUp();
   const { ennui } = session.life;
   const before = session.life.lately.at(-1);
-  if (session.send({ do: 'deed', p, key, args })) speaker.did(p, key);
+  did = session.send({ do: 'deed', p, key, args });
+  if (did) speaker.did(p, key);
+  else because = refusedFor(p, key, args);
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
   // What a hand does is answered at once, but only an answer cuts another line short.
   if (since(before).some((t) => t.p === p && tellers.hear(t, GRAVE).length > 0)) {
@@ -299,7 +335,8 @@ function refresh() {
     let deed = deeds.get(id);
     if (!deed) {
       const [p, tired] = [shown, h('small', {})];
-      const button = h('button', { 'data-key': r.key, onclick: () => doDeed(p, r.key, deeds.get(id)!.args) }, '', tired);
+      // It may have gone at the very moment in which it is pressed, and then that is said.
+      const button = h('button', { 'data-key': r.key, onclick: () => doDeed(p, r.key, (deeds.get(id) ?? r).args) }, '', tired);
       deeds.set(id, (deed = { el: h('div', { class: 'deed new' }, button), button, tired, args: r.args }));
     }
     const { el, button, tired } = deed;

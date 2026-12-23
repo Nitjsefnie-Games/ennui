@@ -13,6 +13,8 @@ A pastime is one folder, `src/pastimes/<id>/`:
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing. Its `left` answers whoever presses the
   name of the page they are on: one sentence, in the voice of the place, on what is still open there. It says that something is, and never how it is done, and names
   only what this player has met. Of a finished place it says that nothing waits there. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.
+  Its `nothing` is a few sentences that are true of any press that came to nothing, in the voice of the place. The page says one of them wherever a press has neither done nor said
+  anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. Whatever can be pressed and is no button is marked `data-press`.
   Its `kept` gives the Chronicle what was told of those whom a hand has done something with, for a pastime in which one line soon pushes another away.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
 - `sounds.ts`, if it is to be heard, exports `Sounds` from `src/ui/hearing.ts`: a few touches of one material for a deed that is

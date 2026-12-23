@@ -314,6 +314,11 @@ export const hamletView: View = {
     return `${waits} ${waits ? 'They have' : s.people.length === 1 ? 'There is one of them, with' : `There are ${s.people.length} of them, with`} ${grain === 0 ? 'no grain' : `${grain} ${grain === 1 ? 'sack' : 'sacks'}`} and ${fuel === 0 ? 'no wood' : `${fuel} ${fuel === 1 ? 'armful' : 'armfuls'} of wood`}.`.trim();
   },
   kept: (life) => state(life).yours.map(({ at, kind, d }) => ({ at, p: 'hamlet', kind, d })),
+  nothing: [
+    'Some of them have looked up. It was nothing.',
+    'Nothing comes of it down there. Somebody has nodded, to be polite.',
+    'They wait for the rest of it. There is no rest of it.',
+  ],
   left(life) {
     const s = state(life);
     if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';
@@ -507,7 +512,7 @@ export const hamletView: View = {
       const mark = h('button', { class: 'place', onclick: (e: Event) => { e.stopPropagation(); send(at); } });
       mark.append(pic);
       const name = h('button', { class: 'about', 'aria-label': `What ${at === '' ? 'the doors are' : `${PLACE_SAY[at]} is`} for`, onclick: (e: Event) => { e.stopPropagation(); ask(at); } }, at === '' ? 'the doors' : PLACE_SAY[at]);
-      const row = h('section', { class: 'band', 'data-at': at || 'doors', onclick: () => send(at) }, h('div', { class: 'site' }, mark, name));
+      const row = h('section', { class: 'band', 'data-at': at || 'doors', 'data-press': '', onclick: () => send(at) }, h('div', { class: 'site' }, mark, name));
       const list = h('div', { class: 'folk' });
       row.append(list, note);
       const made = { row, mark, path, note, folk: list };

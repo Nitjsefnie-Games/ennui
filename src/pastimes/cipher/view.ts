@@ -40,6 +40,11 @@ export const cipherView: View = {
     return `${!lit(s.yard) ? 'It is too dark to read.' : s.bed ? 'A stone lies in front of you.' : 'There is light to read by.'} ${there.length === 0 ? 'Nobody is left in the yard' : asleep.length === 0 ? 'Everybody in the yard is awake'
       : asleep.length > 3 ? 'Most of the yard is asleep' : `${cap(list(asleep))} ${asleep.length === 1 ? 'is' : 'are'} asleep`}.`;
   },
+  nothing: [
+    'Nothing moves in the yard.',
+    'It makes a small sound on the stone, and that is all.',
+    'Whoever is behind the wall has stopped to listen, and goes on.',
+  ],
   left(life) {
     const s = state(life);
     if (isDone(life, 'cipher')) return 'Everything on the wall has been said, and whoever is behind it goes on talking.';
