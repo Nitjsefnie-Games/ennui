@@ -231,7 +231,7 @@ test('the number that stands under the habits in the evening is the number of th
     const odds = reads(session);
     // Without a match a night of hours is far worse, and two minutes would not say so.
     expect(points(odds.by)).toBeGreaterThan(10);
-    expect(sayPromiseShort(1, odds)).toBe(`What you changed: mostly worse by about ${points(odds.by)}.`);
+    expect(sayPromiseShort(1, odds)).toBe(`What you changed: mostly worse by ${points(odds.by)}.`);
     sleep(session);
     expect(sayPromised(game, session.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
   }
@@ -259,7 +259,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   sleep(unread);
   expect(unread.promised).toBeNull();
   const odds = reads(later);
-  expect(sayPromiseShort(2, odds)).toBe(`All you changed: mostly worse by about ${points(odds.by)}.`);
+  expect(sayPromiseShort(2, odds)).toBe(`All you changed: mostly worse by ${points(odds.by)}.`);
   sleep(later);
   expect(changed(later.left!.habits, later.tried!)).toHaveLength(2);
   expect(sayPromised(game, later.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
