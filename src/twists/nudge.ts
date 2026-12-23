@@ -72,8 +72,8 @@ export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
 export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
   if (keeps(h) || leaves(h)) return undefined;
   const p = placeOf(h);
-  // It is asked a hundred thousand times in a month.
   if (!life.pastimes[p]) return undefined;
+  // It is asked a hundred thousand times in a month.
   let after = false;
   for (const x of life.habits) {
     if (after && stands(life, x, p)) return x;
