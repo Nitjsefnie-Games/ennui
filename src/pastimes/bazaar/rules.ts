@@ -332,6 +332,8 @@ function named(s: Bazaar, ctx: Ctx, road: Road, salt: number): string {
 
 const eldest = (name: string) => (name.endsWith(HEIR) ? name : name + HEIR);
 const outsider = (name: string) => Object.values(NAMES).some((all) => all.includes(name));
+/** Whether somebody is still about, as far as is known here: of the village it is known who lives there, and of the others who has left an heir. */
+export const lives = (s: Bazaar, ctx: Ctx, name: string): boolean => !s.late.includes(name) && (outsider(name) || name.endsWith(HEIR) || ctx.world('people', [] as readonly { name: string }[]).some((p) => p.name === name));
 /** Nobody stands at the table who has just been buried: whoever comes after them takes their place in the queue. */
 function bury(s: Bazaar, ctx: Ctx) {
   const deaths = ctx.world('deaths', 0);
@@ -339,7 +341,7 @@ function bury(s: Bazaar, ctx: Ctx) {
   s.buried = deaths;
   const alive = new Set(ctx.world('people', [] as readonly { name: string }[]).map((p) => p.name));
   for (const x of [...s.guests, ...s.sitters, ...s.due, ...(s.nap?.soon ? [s.nap.soon] : [])])
-    if (x.road === 'village' && !alive.has(x.name) && !x.name.endsWith(HEIR) && !outsider(x.name)) {
+    if (x.road === 'village' && !('key' in x && x.key === 'ghost') && !alive.has(x.name) && !x.name.endsWith(HEIR) && !outsider(x.name)) {
       keepLast(s.late, x.name);
       x.name = eldest(x.name);
       // What one thing had led to was the story of somebody else.
@@ -784,7 +786,7 @@ function sits(s: Bazaar, ctx: Ctx, key: string) {
   if (s.nap?.bench === key || (s.nap?.bench === 'pair' && key === 'post')) s.nap.bench = '';
   ctx.first('rule', `sits-${key}`);
   ctx.first('sense', 'lacking');
-  const said = say(s, ctx, `sits-${key}`, story ? 14 : 8, { who: name }, undefined, () => so.last(s, x));
+  const said = say(s, ctx, `sits-${key}`, story ? 14 : 8, { who: name }, undefined, () => so.last(s, ctx, x));
   if (said?.way !== undefined) x.said = { kind: said.kind, way: said.way, d: said.d };
   ctx.signal('sits', `s${id}`);
 }
@@ -1344,7 +1346,7 @@ export const bazaar: Pastime<Bazaar> = {
         for (const kind of pays) lay(s, ctx, kind);
         ctx.first('rule', `gets-${x.key}`);
         // What became of somebody who was still sitting there last night is the first thing to be told in the morning.
-        say(s, ctx, `gets-${x.key}`, x.key in STORY || (x.seen && !watched(ctx)) ? 15 : 8, { who: x.name }, undefined, () => so.last(s, x));
+        say(s, ctx, `gets-${x.key}`, x.key in STORY || (x.seen && !watched(ctx)) ? 15 : 8, { who: x.name }, undefined, () => ({ ...so.last(s, ctx, x), ...(x.said && { sat: x.said.way }) }));
         s.before[x.key] = { who: x.name, how: 'got' };
         if (x.key === 'home') ctx.first('place', 'under');
         if (x.key === 'book' || x.key === 'post') {

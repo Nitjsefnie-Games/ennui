@@ -1,6 +1,6 @@
 import type { Ctx, TaleData } from '../../core/types.ts';
 import { GOODS, type Kind, type Road } from './goods.ts';
-import { complete, covered, fits, kept, lacking, leads, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
+import { complete, covered, fits, kept, leads, lives, useful, type Bazaar, type Guest, type Sitter } from './rules.ts';
 
 /** What else is so at the moment at which something is told, for whoever is there to hear it. A word that is not so is left out. */
 export const yes = (all: Readonly<Record<string, unknown>>): TaleData => Object.fromEntries(Object.entries(all).filter(([, x]) => x).map(([key, x]) => [key, x === true ? 1 : (x as string | number)]));
@@ -10,20 +10,22 @@ const NTH = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', '
 const COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 /** Who is at the table. */
-export const around = (s: Bazaar): TaleData => yes({ queue: s.guests.length > 0, several: s.guests.length > 1, nobody: s.guests.length + s.sitters.length === 0, sitter: s.sitters[0]?.name });
+export const around = (s: Bazaar): TaleData => yes({ several: s.guests.length > 1, nobody: s.guests.length + s.sitters.length === 0 && s.nap?.over !== '', sitter: s.sitters[0]?.name });
 
 /** There is nothing left to give away: this is before the button lies there. */
 export function bare(s: Bazaar): TaleData {
   const things = s.table.flatMap((t, i) => (t ? [{ kind: t.kind, spoken: useful(s, t.kind) && kept(s, i) }] : []));
   const spoken = things.some((t) => t.spoken);
+  // Buttons are about to be worn again.
+  const now = s.dud === 'button' ? { ...s, dud: '' as const } : s;
   return yes({
-    bare: things.length === 0, sitter: s.sitters.length === 1 && spoken && things.every((t) => t.spoken) && s.sitters[0]!.name, dud: s.dud === 'button',
-    to: s.deals.findLast((d) => d.gave.includes('button'))?.who, mud: has(s, 'mud') && !spoken, junk: things.some((t) => !t.spoken),
+    bare: things.length === 0, sitter: s.sitters.length === 1 && spoken && things.every((t) => t.spoken) && !missing(now, 'button') && s.sitters[0]!.name, dud: s.dud === 'button',
+    to: s.deals.findLast((d) => d.gave.includes('button'))?.who, mud: has(s, 'mud') && !spoken, junk: things.length > 0 && !spoken,
   });
 }
 /** There was no room for the second thing that somebody had brought. */
 export const falls = (s: Bazaar, kind: Kind): TaleData => yes({
-  sitter: s.sitters.find((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants))?.name, alive: alive(kind), loud: !alive(kind) && GOODS[kind].is.includes('loud'), dud: s.dud === kind, button: has(s, 'button'),
+  sitter: missing(s, kind)?.name, alive: alive(kind), loud: !alive(kind) && GOODS[kind].is.includes('loud'), dud: s.dud === kind, button: has(s, 'button'),
 });
 /** Somebody goes, and has got nothing. */
 export function goes(s: Bazaar, g: Guest): TaleData {
@@ -46,9 +48,10 @@ export const without = (s: Bazaar, x: Sitter): TaleData => (complete(s, x) ? {} 
   key: x.key, went: x.lost && GOODS[x.lost.kind].say, to: x.lost?.to, missing: x.wants.length - covered(s, x.wants), all: x.wants.length,
 }));
 /** Who came for the same before, and how that ended. */
-export const last = (s: Bazaar, x: Pick<Sitter, 'key' | 'name'>): TaleData => {
+export const last = (s: Bazaar, ctx: Ctx, x: Pick<Sitter, 'key' | 'name'>): TaleData => {
   const was = s.before[x.key];
-  return was && was.who !== x.name ? { last: was.who, how: was.how } : {};
+  // Nobody is said to have written who has been buried since. The late are another matter.
+  return was && was.who !== x.name && (x.key === 'ghost' || lives(s, ctx, was.who)) ? { last: was.who, how: was.how } : {};
 };
 /** Somebody has come to pay for what they were given for nothing. */
 export const pays = (s: Bazaar, has: Kind, more: Kind | '', road: Road): TaleData => ({
@@ -77,4 +80,4 @@ export const shown = (back: Kind, sitter: Sitter | undefined): TaleData => yes({
 /** One thing has eaten another, for which `sitter` had been waiting. */
 export const eats = (eater: Kind, food: Kind, sitter: Sitter | undefined): TaleData => yes({ pair: `${eater} ${food}`, sitter: sitter?.name });
 /** Whoever sits there and has less of what they need than they would with this. */
-export const missing = (s: Bazaar, kind: Kind): Sitter | undefined => (lacking(s, kind) ? s.sitters.find((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants)) : undefined);
+export const missing = (s: Bazaar, kind: Kind): Sitter | undefined => s.sitters.find((x) => covered(s, x.wants, -1, kind) > covered(s, x.wants));

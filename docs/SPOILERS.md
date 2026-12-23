@@ -277,7 +277,13 @@ the daylight is still the candle.
   an errand that most come on. Roads close, and nobody believes a voice that calls people to an empty table.
 - **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
   the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.
-- **Lines** about everyday things are told once, once more in other words, and are then only counted.
+- **What is said** at the table is not said again in the same words within an hour of anybody being there, nor in the morning after it was said in the evening. What comes back changed is told once, once more in other words, and is then only
+  counted, since that happens every few seconds. Everything else is told for its occasion, and there are about four hundred and seventy tellings of it.
+  - *Whoever sits there remembers.* What a habit has given away before their eyes, to whom, and how often: “They have stopped pointing. They wave to the things now, as they leave.” It comes up again when they get up without what they came for.
+  - *Errands go on from one to the next.* It is known who came last for each, and how that ended, unless they have been buried since. The next duel is with whoever got through the last one, somebody sets out after a voyager who had to leave without something, and a king is king
+    for another one with a cold. A play has a second part, and two people meet at a funeral and get married. Whoever sits there is described in the words in which they said what they came for.
+  - *One thing leads to another* for whoever is given one after the other: from the third time on it is told what it began with, and what it has come to.
+  - *In instalments:* whoever lives further down the road, and has a shelf, and then a table with six places, for all that falls off this one; what was a fish, and the path through the hedge; a button with four holes, two and none.
 - **Crack:** somebody with wet shoes pays far too much for jars of muddy water. An empty jar that goes home by the sea comes
   back full of it. On the third visit the mud in both jars settles into the same line, and the footprints lead down the sea road.
 - **Pace** in simulated lives: a first every two minutes or less to minute 45, rarely more than five without one after that,

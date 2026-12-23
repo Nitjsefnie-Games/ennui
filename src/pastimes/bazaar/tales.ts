@@ -7,6 +7,7 @@ const cap = (x: string | number | undefined): string => String(x).replace(/^./, 
 /** A name in the middle of a sentence. A few begin with an article. */
 const mid = (name: string | number | undefined): string => String(name).replace(/^The /, 'the ');
 /** Of all that lies there one thing is many. */
+const it = (what: string | number | undefined): string => (what === 'flowers' ? 'them' : 'it');
 const have = (what: string | number | undefined): string => (what === 'flowers' ? 'have' : 'has');
 /** Whoever came for the same thing before has got it, or has gone without. */
 const lastly = (how: 'got' | 'gone', say: (d: TaleData) => string) => when((d) => !!d.last && d.how === how, say);
@@ -84,14 +85,14 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `${d.who} wants to give something back for ${d.what}, and asks whom to make it out to. There has never been a name over this table.`,
     has('extra', (d) => `“That is for ${d.what},” says ${d.who}, and holds up ${d.brings}. Then they hold up ${d.extra}. “And that is for not having mentioned it.”`),
     has('village', (d) => `${d.who} has come over from the village to pay for ${d.what}. Some of the others have walked along as far as the bend, to see it done.`),
-    has('queue', (d) => `${d.who} has come to pay for ${d.what}, and says so rather loudly, and then looks round at whoever else is standing there.`),
+    has('several', (d) => `${d.who} has come to pay for ${d.what}, and says so rather loudly, and then looks round at whoever else is standing there.`),
     from(4, (d) => `Here is another one who pays. It is going about, says ${d.who}: nobody sleeps well with ${d.what} of yours in the house.`),
   ] },
   been: { many: 'people for whom one thing led to another', say: [
     (d) => `You gave ${d.who} ${d.first} once, and since then one thing has led to another. By now it is ${d.has}.`,
     (d) => `It all began with ${d.first}, says ${d.who}, who is holding ${d.has}. They do not say it as if they were thanking you.`,
     (d) => `${d.who} is back with ${d.has}, for the ${d.n} time, and has not been home in between. Somebody has told them that there are letters.`,
-    has('queue', (d) => `${d.who} is telling the others at the table how they came by ${d.has}. It begins with ${d.first}. Nobody believes the part in the middle.`),
+    has('several', (d) => `${d.who} is telling the others at the table how they came by ${d.has}. It begins with ${d.first}. Nobody believes the part in the middle.`),
     has('same', (d) => `${d.who} was given ${d.first} here once, and has gone all the way round, and has come back with ${d.first}. It is not the same one. They have checked.`),
     when((d) => Number(d.turns) >= 6, (d) => `For ${d.count} visits now ${d.who} has done nothing but carry things from your table to your table. This time it is ${d.has}. They have good legs.`),
     has('hills', (d) => `${d.who} came down from the hills for an afternoon, and that was before ${d.first}, and all that came of it. Now they are here with ${d.has}.`),
@@ -105,7 +106,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `${d.who} talked about ${d.what} at the end, says the eldest, who has come to pay for it. They had hoped for a word about themselves.`,
     (d) => `${d.who} has left a will. There is one line in it, and you are in it, and so is ${d.what}. The eldest has brought it along, to read it out.`,
     has('brings', (d) => `${d.who} died owing you for ${d.what}. The eldest has brought ${d.brings}, and would like to have it in writing that this is the end of it.`),
-    has('queue', (d) => `The eldest of ${d.who} is asking everybody at the table which of them is you. It is about ${d.what}. Everybody has pointed.`),
+    has('several', (d) => `The eldest of ${d.who} is asking everybody at the table which of them is you. It is about ${d.what}. Everybody has pointed.`),
     ...serial(
       (d) => `Somebody young has come about ${d.what}. You had let ${d.who} have it for nothing. “For nothing,” says the young person, and goes on looking at you.`,
       (d) => `Another eldest, and this time it is about ${d.what}. ${d.who} had only said that there was a table. They have been to four.`,
@@ -127,8 +128,8 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     has('several', () => 'They have buried more than one in the village since they last came for flowers. They have agreed among themselves who is asking for whom.'),
     has('winter', () => 'There has been a funeral in the village, and the ground is white. There are no flowers anywhere. So they are coming to you.'),
     has('smell', () => 'They have come for flowers, straight from a funeral, and have stopped in front of what was a fish. They have taken their hats off.'),
+    from(2, () => 'They have come for flowers, as there has been another funeral in the village. They know the way by now.'),
     ...serial(
-      () => 'There has been another funeral in the village. They would like the same flowers as the last time. Those were very much admired.',
       () => 'Somebody in the village has been buried, and here they are for the flowers. One of them has ordered ahead.',
       () => 'They have come from the village for flowers. The one who had ordered ahead is not with them. It is for the one who had ordered ahead.',
     ),
@@ -156,7 +157,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   same: { say: [(d) => `You gave ${d.who} ${d.what} for ${d.what}. You both walked away from it thinking you had won.`] },
   dropped: { many: 'things that fell off the end of the table', bad: true, say: [
     (d) => `${d.who} put down two things. There was room for one. Somebody further down the road is very pleased with ${d.what}.`,
-    has('sitter', (d) => `${d.who} had ${d.what} as well, and there was no room for it. ${d.sitter} had been waiting for something of the kind, and has watched it as far as the bend.`),
+    has('sitter', (d) => `${d.who} had ${d.what} as well, and there was no room for it. ${d.sitter} had been waiting for something of the kind, and has watched ${it(d.what)} as far as the bend.`),
     has('alive', (d) => `${cap(d.what)} did not fit on the table any more, and has gone off down the road by itself. It had been listening.`),
     has('loud', (d) => `There was no room on the table for ${d.what}. It fell off the end, and could be heard doing so for some time.`),
     is('what', 'an egg', () => 'There was no room on the table for an egg. For a moment there was an egg.'),
@@ -164,7 +165,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     has('button', (d) => `There was no room for ${d.what} next to the button. The button has not moved.`),
     ...serial(
       (d) => `There was no room for ${d.what}. Whoever lives further down the road has that as well now, and has put up a shelf.`,
-      (d) => `${cap(d.what)} ${have(d.what)} fallen off the end of the table. Whoever lives further down the road has it, and has sent word that they would rather have had it in blue.`,
+      (d) => `${cap(d.what)} ${have(d.what)} fallen off the end of the table. Whoever lives further down the road has ${it(d.what)}, and has sent word that they would rather have had it in blue.`,
       (d) => `${d.who} had ${d.what} over. Further down the road they have a table for such things by now. It has six places.`,
       (d) => `${cap(d.what)} did not fit on your table, nor on the one further down the road. There is a button on that, they say.`,
     ),
@@ -175,17 +176,17 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `${d.who} came for ${d.what}. It is a long road to walk twice.`,
     has('had', (d) => `${d.who} wanted ${d.what}, and has left without it. They could have had ${d.had}. Nobody brought it up.`),
     has('sitter', (d) => `${d.who} wanted ${d.what}, and has gone. There was some, and ${mid(d.sitter)} had an arm round it.`),
-    has('back', (d) => `${d.who} had come all the way back with ${d.has}, and has gone on with it. They would have told you how they got it.`),
+    has('back', (d) => `${d.who} had come all the way back with ${d.has}, and has gone on with ${it(d.has)}. They would have told you how they got it.`),
     has('more', (d) => `${d.who} has carried ${d.has} here, and ${d.more}, and has now begun to carry them home. Nobody had ${d.what}.`),
     has('empty', (d) => `${d.who} came with nothing and wanted ${d.what}. They have left with nothing. It comes out even, they say.`),
-    has('dud', (d) => `${d.who} brought ${d.has}, which nobody wants any more, and has taken it away again under their coat.`),
+    has('dud', (d) => `${d.who} brought ${d.has}, which nobody wants any more, and has taken ${it(d.has)} away again under their coat.`),
     from(6, (d) => `${d.who} has gone. They had asked for ${d.what} once, quite softly, and then not again.`),
   ] },
   pressed: { many: 'people who paid because they were asked', say: [
     (d) => `${d.who} had not forgotten ${d.what}. They say so twice. They have brought one thing for it, and not the other thing that they were going to bring.`,
     (d) => `${d.who} pays for ${d.what}, and counts out loud while doing it, although it is only one thing.`,
-    (d) => `${d.who} was just on the way, they say. It is about ${d.what}. They have come without a coat, and with ${d.brings}.`,
-    (d) => `“${cap(d.what)},” says ${d.who}, before you can. They have brought ${d.brings}, and would like to see it crossed out.`,
+    has('brings', (d) => `${d.who} was just on the way, they say. It is about ${d.what}. They have come in their slippers, with ${d.brings}.`),
+    has('brings', (d) => `“${cap(d.what)},” says ${d.who}, before you can. They have brought ${d.brings}, and would like to see it crossed out.`),
   ] },
   edge: { say: [() => 'It comes to you that the table has an edge, and that past the edge there is a road. A thing could be left on it. Things are.'] },
   'left-lying': { say: [(d) => `You put ${d.what} down by the side of the road, as if it had fallen. Nobody saw. Somebody will have.`] },
@@ -220,13 +221,13 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     is('key', 'funeral', (d) => `${d.who} was quicker, and has ${d.what} now. ${d.sitter} says that the one whom it was for has plenty of time. It is the others who are getting cold.`),
     is('key', 'wedding', (d) => `${d.sitter} had already ticked off ${d.what} on the list. It has gone to ${d.who}, and they have asked whether anybody has something to rub it out with.`),
     is('key', 'siege', (d) => `${cap(d.what)} ${have(d.what)} gone off with ${d.who}. ${d.sitter} has watched it leave, and says that this is how it always begins.`),
-    is('key', 'voyage', (d) => `${d.sitter} had as good as packed ${d.what}. It has gone to ${d.who}, and so it will at least see something of the road.`),
+    is('key', 'voyage', (d) => `${d.sitter} had as good as packed ${d.what}. It has gone to ${d.who}, and so at least that is going to see something of the road.`),
     is('key', 'play', (d) => `${d.who} has ${d.what} now. ${d.sitter} says that in the play somebody is going to come on and say that there was one.`),
     is('key', 'apology', (d) => `${cap(d.what)} went off with ${d.who}. ${d.sitter} had only come to be able to apologise, and says that now there are two of you.`),
     is('key', 'book', (d) => `${d.sitter} has watched ${d.what} go to ${d.who}, and has written that down. It is a short line, and it is on your page.`),
     is('key', 'post', (d) => `${d.sitter} had wanted ${d.what} for the signpost. ${d.who} has walked off with it, and has asked them the way.`),
     is('key', 'home', (d) => `${d.sitter} had nearly moved out. ${cap(d.what)} ${have(d.what)} gone to ${d.who}, and ${d.sitter} has begun to unpack.`),
-    is('what', 'a ring', (d) => `The ring has gone to ${d.who}. ${d.sitter} did not say anything. The cow did.`),
+    when((d) => d.key === 'cow' && d.what === 'a ring', (d) => `The ring has gone to ${d.who}. ${d.sitter} did not say anything. The cow did.`),
     is('key', 'voice', (d) => `${d.who} now has ${d.what}. ${d.sitter} has said something about that, without a sound. One could see that it was long.`),
     when((d) => String(d.key).startsWith('jar'), (d) => `The one with wet shoes has seen ${d.what} go to ${d.who}, and has made a note of the time.`),
   ] },
@@ -353,16 +354,16 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'sought-full': { many: 'presents there was no room for', say: [
     (d) => `${d.who} could not have wished for anything better than ${d.back}. They would have left you ${d.gift}, and could not find a place to put it down.`,
     (d) => `${d.who} is back with ${d.back}, and is delighted. They had ${d.gift} for you as well. There was no room on the table for it.`,
-    (d) => `${d.who} has ${d.back}, as they had wished, and had ${d.gift} for you. They have held it over the table for a while, here and there, and have taken it home.`,
+    (d) => `${d.who} has ${d.back}, as they had wished, and had ${d.gift} for you. They have held it over the table for a while, here and there, and have taken ${it(d.gift)} home.`,
   ] },
   'sought-left': { many: 'people who thought of something', say: [
     (d) => `${d.who} has had an idea, and has gone to see about it.`,
     (d) => `${d.who} has looked at everything on the table, thanked you, and gone on.`,
     has('want', (d) => `${d.who} would have liked to come back with ${d.want}. They have gone to see whether that comes of going home.`),
-    has('by', (d) => `${d.who} has gone, and had wanted to come back with ${d.want}. It would have come of ${d.by}, which is lying right there.`),
-    has('has', (d) => `${d.who} had brought ${d.has} along for you, and for nobody else, and has now taken it home again.`),
+    has('by', (d) => `${d.who} has gone, and had wanted to come back with ${d.want}. It would have come of ${d.by}, and there is nothing in the way between them and that.`),
+    has('has', (d) => `${d.who} had brought ${d.has} along for you, and for nobody else, and has now taken ${it(d.has)} home again.`),
     has('sitter', (d) => `${d.who} has asked ${mid(d.sitter)} whether one has to sit down for it to be one’s turn, and has gone.`),
-    has('queue', (d) => `${d.who} had wanted to deal with you in person, and has gone. The others at the table have said that one has to know you.`),
+    has('several', (d) => `${d.who} had wanted to deal with you in person, and has gone. The others at the table have said that one has to know you.`),
     ...serial(
       (d) => `${d.who} has stood there and waited for you, and has watched your habits instead. They have said that they seem nice.`,
       (d) => `${d.who} has looked at you for a minute, and you have looked back. It was quite a good minute. They have gone.`,
@@ -387,7 +388,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'sits-voyage': { many: 'departures', say: [
     (d) => `${d.who} is going to see how far the road goes, and wants to be warm, and fed, and to have something to put the end of it in.`,
     lastly('got', (d) => `${d.last} has written that there is nothing at the end of the road but a table. ${d.who} would like to see that. Something warm, something to eat, and something that holds things.`),
-    lastly('gone', (d) => `${d.last} never got away. ${d.who} means to go instead, and in better shoes. Something warm, something to eat, and something to bring it all back in.`),
+    lastly('gone', (d) => `${d.last} has set out with something missing. ${d.who} means to go after them, with all of it. Something warm, something to eat, and something to bring it all back in.`),
     from(3, (d) => `So many are out looking for the end of the road by now that ${d.who} only wants to go and call them in for supper. Something warm, something to eat, something that holds things.`),
   ] },
   'sits-voyage-again': { say: [(d) => `${d.who} has heard that the road only goes round, and wants to be the one to be sure. Warm, fed, and something to carry it home in.`] },
@@ -455,7 +456,8 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'sits-play-again': { say: [(d) => `${d.who} is putting the play on again, with the ending changed. It still needs a drum, something old, and a coat.`] },
   'gets-play': { many: 'opening nights', say: [
     (d) => `The play was about somebody who sits at a table while everyone they meet grows old. ${d.who} says it is not about anyone. It got laughs.`,
-    after(second, (d) => `In the second part everybody comes back, and has brought something, and wants something else. It has been running for four hours. ${d.who} says that they cannot find an end for it.`),
+    // Whoever has announced the second part is the one who puts it on.
+    when((d) => d.sat === 1, (d) => `In the second part everybody comes back, and has brought something, and wants something else. It has been running for four hours. ${d.who} says that they cannot find an end for it.`),
     from(2, (d) => `They have put on the play. One seat was empty, in the middle, at the front. ${d.who} says that it was yours, and that they played to it.`),
   ] },
   'gets-play-again': { say: [(d) => `In the new ending the one at the table gets up. ${d.who} says that nobody believed it.`] },
@@ -538,7 +540,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   ] },
   'shut-hills': { many: 'times the hills were closed', say: [
     () => 'The way down from the hills is closed. A flock is asleep on it, and nobody up there is in a hurry to be the one.',
-    from(2, () => 'Nobody comes down from the hills. The flock is asleep on the road again. Somebody has put a blanket over it.'),
+    from(2, () => 'Nobody comes down from the hills just now. There is a flock on the road, asleep, and somebody has put a blanket over it.'),
     has('winter', () => 'There is snow on the way down from the hills. They have sent word that they are stuck. The word was stuck as well.'),
   ] },
   'shut-sea': { many: 'times the sea road went under', say: [
@@ -559,10 +561,10 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   ] },
   unworn: { many: 'times you surprised them', say: [() => 'Somebody put a broken jar on the table and waited, and did not get what they always get. Word has gone round. They are bringing better things.'] },
   emptied: { many: 'times the road ran out of something', bad: true, say: [
-    (d) => `You have called for ${d.what} until there is nobody left to hear it. All of them have been. It will be a while before anyone new has thought of it.`,
+    (d) => `You have called out “${d.what}” until there is nobody left to hear it. All of them have been. It will be a while before anyone new has thought of it.`,
     (d) => `Everyone on the road who had anything to do with ${d.what} has been, and has gone home, and has shut the door.`,
     (d) => `Nobody answers to “${d.what}” any more. Further up the road they do the voice, to make each other laugh.`,
-    has('habit', (d) => `Your habit has called for ${d.what} once too often. It says that the road has gone deaf. The road says that it wishes it had.`),
+    has('habit', (d) => `Your habit has called out “${d.what}” once too often. It says that the road has gone deaf. The road says that it wishes it had.`),
     from(3, (d) => `The call for ${d.what} has gone up the road, and round the bend, and has come back by itself.`),
   ] },
   doubted: { many: 'people called over for nothing', bad: true, say: [
