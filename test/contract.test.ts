@@ -54,6 +54,13 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     expect(plain(fidget(1, 300).life.pastimes[spec.id]!.s)).toEqual([]);
   });
 
+  test('a deed is doable when there is some way to do it', () => {
+    fidget(4, 150, (life) => {
+      const offered = new Map(game.offers(life).map(({ p, key }) => [`${p}.${key}`, { p, key }]));
+      expect(game.doable(life)).toEqual([...offered.values()]);
+    });
+  });
+
   test('watching and being away come to the same', () => {
     const { life } = fidget(2, 120);
     const to = life.now + 2500;

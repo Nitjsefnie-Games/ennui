@@ -53,6 +53,8 @@ export interface Game {
   along(life: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly (Doing | Done)[]): Generator<Readonly<Life>, void>;
   /** What a hand can do now. */
   offers(life: Life): { p: string; key: string; args: Args }[];
+  /** The deeds among those, each once: far quicker than every way to do them. */
+  doable(life: Life): { p: string; key: string }[];
   /** Reads a pastime's senses and amounts without changing anything. */
   look(life: Life, p: string): Ctx;
   /** Everything that could be kept of a life. */
@@ -932,6 +934,17 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     });
   }
 
+  function doable(life: Life) {
+    const r = run(life);
+    return placesOf(life).flatMap((id) => {
+      const place = life.pastimes[id];
+      if (!place) return [];
+      return Object.entries(pastimes.get(id)!.deeds)
+        .filter(([key, deed]) => r.isHands({ p: id, key, args: {} }) && canSomehow(deed, place.s, r.ctxOf(id)))
+        .map(([key]) => ({ p: id, key }));
+    });
+  }
+
   const look = (life: Life, p: string) => run(life).ctxOf(p);
   const beside = createBeside({ pastimes, always, along, offers, look, house, turn });
 
@@ -947,6 +960,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     },
     along,
     offers,
+    doable,
     look,
     keepable: (life) => keepable(life, pastimes),
   };
@@ -1010,7 +1024,7 @@ function choices(slots: NonNullable<Pastime['deeds'][string]['slots']>, s: unkno
 /** Whether a deed can be done with any of its `choices`. Most of the time with none, so all are tried on the same `args`, which no `can` may keep. */
 function canSomehow(deed: DeedSpec<unknown>, s: unknown, ctx: Ctx): boolean {
   const all: { name: string; values: readonly Option[] }[] = [];
-  for (const { name, options } of deed.slots!) {
+  for (const { name, options } of deed.slots ?? []) {
     const values = options(s, false);
     if (values.length === 0) return false;
     all.push({ name, values });
