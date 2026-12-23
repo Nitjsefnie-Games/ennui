@@ -22,7 +22,7 @@ export interface Save {
   said?: Readonly<Record<string, number>>;
   /** How each place was said to have gone, in the last few absences, by when they ended. */
   went?: readonly Went[];
-  /** Which habits the player has changed since the last night, and which before it. None before the first one: there is nothing yet that they are changed from. */
+  /** Which habits the player has changed since the last night, or since they began, and which before it. */
   evening?: Evening;
   tried?: Evening;
   /** What each place lacked when somebody was last told of it, and when that was. */
@@ -133,7 +133,7 @@ export function read(text: string, pastimes: Known): Save {
     const now = migrate(life!, pastimes);
     const since = isRecord(evening) ? evening : lastEvening(now, last);
     return {
-      life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isRecord(lacked) && { lacked }),
+      life: now, evening: since, ...(isRecord(tried) && { tried }), ...(isRecord(lacked) && { lacked }),
       ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null) as Went[] }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };

@@ -103,10 +103,16 @@ test('a save from before anybody took note says what was written since the last 
   sleep(session);
   expect(changed(session.left!.habits, session.tried!)).toEqual([]);
   expect(weighed(session).tried).toBeUndefined();
-  // Before the first night there is nothing that anything could be changed from.
+  // Where there has been no night nobody knows which are of today.
   const first = JSON.parse(old) as { life: { past: unknown[] } };
   first.life.past = [];
-  expect(read(JSON.stringify(first), game.pastimes).evening).toBeUndefined();
+  expect(read(JSON.stringify(first), game.pastimes).evening).toEqual({});
+  // From then on it is known, and answered for on the first morning of all.
+  const begun = page(JSON.stringify(first));
+  const a = begun.life.habits.find((x) => x.on)!;
+  begun.send({ do: 'rest', id: a.id, on: false });
+  sleep(begun);
+  expect(changed(begun.left!.habits, begun.tried!)).toEqual([{ id: a.id, how: 'rest' }]);
 });
 
 test('what is changed before a short break is still of the evening before the night, also with the page closed in between', () => {
@@ -252,6 +258,7 @@ test('the counts of two nights stand beside each other, with how many of those t
   const of = (better: -1 | 0 | 1, then?: -1 | 0 | 1) => ({ better, then });
   expect(sayCount([of(-1), of(-1), of(1, -1), of(1, 1), of(0)], { all: true, worth: { 1: 20, 2: -1, 3: 0, 4: -40 } }))
     .toBe('2 of your habits did good, and 2 did harm. The night before it was 1 and 2. One night proves little: 1 of the 2 had done good then.');
+  expect(sayCount([of(-1), of(1), of(1)], undefined, true)).toBe('1 of your habits did good, and 2 did harm. Without all of those it would have gone worse.');
   // Somebody closed the page before all of that night was gone through.
   expect(sayCount([of(-1), of(1)], { worth: { 1: 20 } })).toBe('1 of your habits did good, and 1 did harm.');
 });

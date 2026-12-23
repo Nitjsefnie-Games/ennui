@@ -518,7 +518,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   one that the editor and the page of habits go by, and what the night before had promised stands beside it, also where it came out otherwise.
   - *Several changes.* What all of them came to together is said first, then the one that mattered most, by name. The others are counted, and one press says of each what it had promised and what came of it.
   - *The old one being gone.* What a rewritten habit does by itself is told from what comes of the old one not being there any more: “By itself it does harm by 5, but the old one did more.”
-  - *One night proves little,* and the sheet says so. It counts how many habits did good and how many did harm, beside the night before, and how many of those that did harm had done good then. Wherever a habit is said to do harm, there and on the
+  - *One night proves little,* and the sheet says so. It counts how many habits did good and how many did harm, and whether it would have gone worse without all of those together, beside the night before, and how many of those that did harm had done good then. Wherever a habit is said to do harm, there and on the
     page of habits, it is said what the night before says of it as well. One of which the two nights do not agree is not among those that stand out for their harm.
   - *The one that cost the most* is named, whether or not anything was told of it, and its name leads to its cards. One that did harm on both nights comes before one of which only one night is known.
   - *What a place has none of,* such as grain, is told once when it is new, and again when it is worse or after three days. It is so at that moment, for whoever goes and looks.

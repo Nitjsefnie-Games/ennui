@@ -47,8 +47,8 @@ export class Session {
   said: Readonly<Record<string, number>> = {};
   /** How each place was said to have gone, in the last absences somebody was told of. */
   #went: readonly Went[] = [];
-  /** What the player has changed since the last night, once there has been one, and what they had changed before it. */
-  #evening: Evening | undefined;
+  /** What the player has changed since the last night, or since they began, and what they had changed before it. */
+  #evening: Evening = {};
   tried: Evening | undefined;
   #lacked: Readonly<Record<string, Lacked>> = {};
   /** What the last absence has been seen to go by for these habits instead of those, where somebody has tried that. The page knows. */
@@ -98,7 +98,7 @@ export class Session {
     this.#told = save.unbored === true;
     this.said = save.said ?? {};
     this.#went = save.went ?? [];
-    this.#evening = save.evening;
+    this.#evening = save.evening ?? {};
     this.tried = save.tried;
     this.#lacked = save.lacked ?? {};
     this.wall = save.wall || Date.now();
@@ -124,7 +124,7 @@ export class Session {
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
     // What habits do to each other while time passes is not the player's doing.
-    if (changed && this.#evening && !PASSING.includes(input.do) && input.do !== 'end') {
+    if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
       this.#evening = touch(this.#evening, this.life.habits, next.habits, input.do === 'turn' ? input.id : input.do === 'write' ? input.habit.id : undefined,
         this.foresee(this.life.habits, next.habits));
     }
@@ -154,13 +154,13 @@ export class Session {
     const { life, left, kept, read: looked, laid, tried } = this;
     const [evening, went, lacked] = [this.#evening, this.#went, this.#lacked];
     if (!this.send({ do: 'end', keep })) return;
-    this.ended = { life, ...(evening && { evening }), ...(tried && { tried }), went, lacked, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
+    this.ended = { life, evening, ...(tried && { tried }), went, lacked, ...(left && { left }), ...(kept && { kept }), ...(looked !== undefined && { read: looked }), laid };
     this.left = undefined;
     this.kept = undefined;
     this.read = undefined;
     this.laid = [];
     this.#went = [];
-    [this.#evening, this.tried, this.#lacked] = [undefined, undefined, {}];
+    [this.#evening, this.tried, this.#lacked] = [{}, undefined, {}];
     // Whatever was still to be told is of the life before.
     this.away = 0;
     this.#listen();
@@ -169,7 +169,7 @@ export class Session {
 
   takeBack(): void {
     if (!this.ended) return;
-    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
+    ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening = {}, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
     this.minutes.forget();
     this.#listen();
@@ -260,7 +260,7 @@ export class Session {
     const habits = this.left?.habits.filter((x) => x.on) ?? [];
     const old = this.#went.findLast((x) => x.to < to)?.cured ?? [];
     // A short break is still part of the evening.
-    const moved = Object.entries(this.tried ?? this.#evening ?? {}).flatMap(([id, { was }]) => (was?.on && habits.some((x) => x.id === Number(id) && waits(x) !== waits(was)) ? [waits(was)] : []));
+    const moved = Object.entries(this.tried ?? this.#evening).flatMap(([id, { was }]) => (was?.on && habits.some((x) => x.id === Number(id) && waits(x) !== waits(was)) ? [waits(was)] : []));
     const cured = [...new Set([...old, ...moved])].filter((x) => !habits.some((y) => waits(y) === x));
     this.#note(to, { cured });
     return cured;
@@ -309,7 +309,7 @@ export class Session {
     if (this.#told) save.unbored = true;
     if (Object.keys(this.said).length > 0) save.said = this.said;
     if (this.#went.length > 0) save.went = this.#went;
-    if (this.#evening) save.evening = this.#evening;
+    save.evening = this.#evening;
     if (this.tried) save.tried = this.tried;
     if (Object.keys(this.#lacked).length > 0) save.lacked = this.#lacked;
     return write(save);
@@ -337,7 +337,7 @@ export class Session {
     this.said = {};
     this.#listen();
     this.#went = [];
-    [this.#evening, this.tried, this.#lacked] = [undefined, undefined, {}];
+    [this.#evening, this.tried, this.#lacked] = [{}, undefined, {}];
     this.wall = Date.now();
     this.keep();
   }
