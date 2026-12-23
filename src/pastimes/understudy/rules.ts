@@ -126,9 +126,13 @@ export const backsOf = (s: Understudy): number => (s.evenings === 0 ? FIRST_BACK
 /** With so many kinds learnt they begin to ask over here. */
 const ARMED = 3;
 /** How many evenings are looked at for one of the kind that is wanted. */
-const TRIES = 12;
+const TRIES = 8;
 /** With more ways than that to do it, anything would. */
 const PLENTY = 8;
+/** What it costs to make up an evening, in hours next door. */
+const BEGUN = 12;
+/** The same for the thoughts behind a card: each evening is lived twice, and closely. */
+const THOUGHT = 12;
 /** Hours next door that are lived in a beat while nothing else goes on, and while somebody is thinking about tonight or is in no hurry any more. */
 const HOURS = 90;
 const MEANWHILE = 40;
@@ -222,12 +226,18 @@ export function wallTonight(s: Understudy, beside: Beside): Card[] {
   return way ? withWay(s.wall, s.hole!.id, way.draft) : s.wall;
 }
 
+/** Whether an evening burns by itself. */
+const glows = (beside: Beside, e: Evening, wall: Card[]): boolean => darkest(glance(beside, e, wall)) < DARK / 4;
+
 /** An evening that has never been. */
 function another(ctx: Ctx, n: number, wall: Card[], who: Act['who'], salt: number): Evening {
   const guests = who[ctx.roll(salt + 12, who.length)]!;
   // Without a match it stays dark by itself wherever draughts are slow and nobody waits for them at the door.
   const ages = guests.includes('matches') && !wall.some((h) => h.when.key === 'door') ? AGES.slice(0, 2) : AGES;
-  let e: Evening = { n, seed: 1 + ctx.roll(salt + 10, 100_000), age: ages[ctx.roll(salt + 11, ages.length)]!, sent: [], goal: ANY_TIME };
+  const bare = (i: number): Evening => ({ n, seed: 1 + ctx.roll(salt + 10 + i * 1000, 100_000), age: ages[ctx.roll(salt + 11 + i * 1000, ages.length)]!, sent: [], goal: ANY_TIME });
+  // It has to burn before anybody comes, or nobody could say what was their doing. That is soon seen, and to send somebody at the right moment is dear.
+  let e = bare(0);
+  for (let i = 1; i < 8 && !glows(ctx.beside!, e, wall); i++) e = bare(i);
   for (const [i, what] of guests.entries()) e = place(ctx.beside!, e, wall, what, (k, m) => ctx.roll(salt + 20 + i * 5 + k, m));
   return e;
 }
@@ -236,7 +246,7 @@ function next(s: Understudy, ctx: Ctx, { want, book, n }: Pick<Looking, 'want' |
   const wall = wallNext(s);
   // One of the book once more, but for one thing: that may be all it takes, and it may be nothing. Two of a kind in a book are enough.
   const single = book.filter((e) => !book.some((x) => x !== e && x.seed === e.seed && x.age === e.age));
-  if (!act.twin && (single.length < book.length || want !== 'thought' || act.goal !== 'dark' || ctx.roll(salt + 2, 3) > 0)) return another(ctx, n, wall, act.who, salt);
+  if (!(act.twin && want === 'nothing') && (single.length < book.length || want !== 'thought' || act.goal !== 'dark' || ctx.roll(salt + 2, 3) > 0)) return another(ctx, n, wall, act.who, salt);
   const from = single.length > 0 ? single : book;
   return { ...change(ctx.beside!, from[ctx.roll(salt + 3, from.length)]!, wall, (k, m) => ctx.roll(salt + 40 + k, m)), n, goal: ANY_TIME };
 }
@@ -248,13 +258,12 @@ function look(s: Understudy, ctx: Ctx, n: number, book: Evening[]) {
   s.looking = { ...l, kind: goal, tried: 0, least: s.end >= 4 ? 0 : 2, spare: null, e: next(s, ctx, l, 0), at: 0, found: [] };
 }
 
-const glows = (beside: Beside, e: Evening, wall: Card[]): boolean => darkest(glance(beside, e, wall)) < DARK / 4;
 const same = (a: Evening, b: Evening) => a.seed === b.seed && JSON.stringify(a.sent) === JSON.stringify(b.sent);
 const answer = (f: Found, tags: Thought[], main: Answer['main']): Answer => ({ id: f.id, key: f.key, kind: f.kind, nays: f.nays, no: f.no, tags, main, long: longest(f) * STEP });
 const NONE: Answer['main'] = ['', ''];
 
 /** Whether this is the evening, now that all there is to do on it has been gone through, and what is wanted of it. */
-function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number): { goal: Goal; open: Answer[]; worth: number; idle?: number } | undefined {
+function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time): { goal: Goal; open: Answer[]; worth: number; idle?: number } | undefined {
   const beside = ctx.beside!;
   const wall = wallNext(s);
   const { found, e, want } = l;
@@ -266,13 +275,17 @@ function settle(s: Understudy, ctx: Ctx, l: Looking, salt: number): { goal: Goal
   }
   const known = new Map<Found, Thought[]>();
   let best: { goal: Goal; all: Found[]; open: Answer[]; worth: number } | undefined;
-  for (const goal of goals) {
+  const from = ctx.roll(salt + 95, Math.max(1, goals.length));
+  for (const goal of [...goals.slice(from), ...goals.slice(0, from)]) {
+    // Nothing is worth more than a thought that is new, and to know each of them is dear.
+    if (best?.worth === 2) break;
     const all = answers(goal, found);
     const easy = all.some((f) => f.nays === 0);
     if (all.length === 0 || all.length > PLENTY || (want === 'look' && !easy) || (want === 'thought' && (easy || all.every((f) => f.nays > FEW)))) continue;
     // Whatever is dark at another time leads astray.
     const astray = goal.kind === 'stay' ? found.some((f) => f.no.length === 0 && !all.includes(f)) : goal.kind === 'two' && found.some((f) => does({ ...goal, kind: 'stay', to: goal.at + PASSING }, f) && !does(goal, f));
     const open = all.map((f) => {
+      if (!known.has(f)) time.left -= THOUGHT;
       const tags = known.get(f) ?? known.set(f, thoughts(beside, { ...e, goal }, l.book, wall, s.wrote, f)).get(f)!;
       return answer(f, astray ? [...tags, goal.kind === 'stay' ? 'elsewhere' : 'again'] : tags, chief(tags, wall.find((h) => h.id === f.id)!.dos[0]?.key ?? '', goal));
     });
@@ -312,14 +325,12 @@ function goOn(s: Understudy, ctx: Ctx, l: Looking, salt: number, time: Time) {
     l.e = next(s, ctx, l, salt);
   };
   if (l.at === 0) {
-    time.left -= 1;
-    // It has to burn by itself, or nobody could say what was their doing. One look tells, so it is not counted as a try.
-    for (let i = 1; i < 6 && !glows(ctx.beside!, l.e, wall); i++) l.e = next(s, ctx, l, salt + 1000 * i);
-    if (l.book.some((e) => same(e, l.e)) || !glows(ctx.beside!, l.e, wall)) return pass();
+    time.left -= BEGUN;
+    if (l.book.some((e) => same(e, l.e)) || (l.least > 0 && !glows(ctx.beside!, l.e, wall))) return pass();
   }
   const done = sift(ctx.beside!, l, wall, s.known, time);
   if (done === 'more') return;
-  const is = done === 'over' ? settle(s, ctx, l, salt) : undefined;
+  const is = done === 'over' ? settle(s, ctx, l, salt, time) : undefined;
   if (!is) return pass();
   if (is.idle !== undefined && l.e.sent.length > 0) {
     [l.e, l.at, l.found] = [{ ...l.e, sent: l.e.sent.filter((_, i) => i !== is.idle) }, 0, []];
@@ -537,6 +548,42 @@ function present(s: Understudy, ctx: Ctx): Card | null {
   return good[0]?.h ?? null;
 }
 
+/** Goes on with what they write, or with the evening that is looked for, for as long as a beat has time. It touches nothing else. */
+function search(s: Understudy, ctx: Ctx): Pick<Understudy, 'writing' | 'looking' | 'coming' | 'hang'> {
+  if (s.writing) {
+    if (think(ctx.beside!, s.writing, s.wall, hoursNow(s))) {
+      s.hang = s.writing.best?.card ?? null;
+      s.writing = null;
+      if (s.looking) look(s, ctx, s.looking.n, s.looking.book);
+    }
+  } else if (s.looking) {
+    const n = ends(s, ctx, s.looking.n);
+    if (n >= 3) {
+      s.coming = { e: { ...another(ctx, s.looking.n, s.wall, [[]], 0), goal: ANY_TIME }, book: s.looking.book, open: [], none: false, hole: null };
+      s.looking = null;
+    } else if (n === 2 && s.hole) sameHole(s, ctx, s.looking);
+    else {
+      const time = { left: hoursNow(s) };
+      for (let i = 0; s.looking && time.left > 0; i++) goOn(s, ctx, s.looking, i * 7000, time);
+    }
+  }
+  const { writing, looking, coming, hang } = s;
+  return { writing, looking, coming, hang };
+}
+/** So many beats of searching are kept: the last few minutes can be lived again, dozens of times over. */
+const KEPT = 400;
+const searches = new Map<string, string>();
+/** The same, from memory where this very beat has been lived before. It all hangs on the state, the moment and the seed, so nobody can tell. */
+function remembered(s: Understudy, ctx: Ctx): ReturnType<typeof search> {
+  const key = JSON.stringify([ctx.now, ctx.roll(1, 2 ** 31), ctx.roll(2, 2 ** 31), ctx.again, s]);
+  const known = searches.get(key);
+  if (known) return JSON.parse(known) as ReturnType<typeof search>;
+  const found = search(s, ctx);
+  searches.set(key, JSON.stringify(found));
+  if (searches.size > KEPT) searches.delete(searches.keys().next().value!);
+  return found;
+}
+
 export const understudy: Pastime<Understudy> = {
   id: 'understudy', no: 8, name: 'Understudy', v: 1, later: true, last: true, asks: true,
   begin(ctx) {
@@ -558,23 +605,7 @@ export const understudy: Pastime<Understudy> = {
     const away = ctx.now > ctx.here;
     if (!away) {
       s.gone = false;
-      if (s.writing) {
-        if (think(ctx.beside!, s.writing, s.wall, hoursNow(s))) {
-          s.hang = s.writing.best?.card ?? null;
-          s.writing = null;
-          if (s.looking) look(s, ctx, s.looking.n, s.looking.book);
-        }
-      } else if (s.looking) {
-        const n = ends(s, ctx, s.looking.n);
-        if (n >= 3) {
-          s.coming = { e: { ...another(ctx, s.looking.n, s.wall, [[]], 0), goal: ANY_TIME }, book: s.looking.book, open: [], none: false, hole: null };
-          s.looking = null;
-        } else if (n === 2 && s.hole) sameHole(s, ctx, s.looking);
-        else {
-          const time = { left: hoursNow(s) };
-          for (let i = 0; s.looking && time.left > 0; i++) goOn(s, ctx, s.looking, i * 7000, time);
-        }
-      }
+      if (s.writing || s.looking) Object.assign(s, remembered(s, ctx));
     }
     const wait = away ? HOUR : LOOKED_AT;
     if (s.slipped && s.slipped.by > 0 && ctx.now - s.slipped.at >= wait && !s.writing && (s.coming || s.slipped.end === 'caught') && (!s.home || s.home.done)) goesOn(s, ctx);
