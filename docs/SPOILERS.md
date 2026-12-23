@@ -151,7 +151,8 @@ two minutes, so that a night away is a dozen generations and not fifty.
   - *Some are told once in a life*, such as the first quarrel that is about a ladder.
   - *What has few tellings* is told seldom, and once all of it has been heard it is only counted. What a hand has done always has an answer.
   - *Of a night* everything of a kind is told in the same words, since one of each is read, and those are not used in the evening after it.
-  - Over five old saves, an hour, a night and the morning each, 1117 of 1705 sentences came back within the hour before this, and none of 1282 with it.
+  - Over five old saves, an hour, a night and the morning each, 1117 of 1705 sentences came back within the hour before this, and none of some 1290 with it. A page that nobody has touched for long says
+    each thing once in an hour.
   - *Whoever has put off dying longest* while nobody was there says so once somebody is back, with their age and with what they have kept.
 - **What was told of those whom a hand has put somewhere** can be read again in the Chronicle: the last dozen things, and among them what came of the last four errands to the Edge on which a hand had sent somebody. Talk about wishes,
   love and grudges is not kept.

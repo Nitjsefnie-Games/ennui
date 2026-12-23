@@ -1191,7 +1191,7 @@ test('a hand or a card can choose the stone, and then nobody else explains anyth
   expect(crafts(one(read, a.id).knows)).toEqual(['calendar']);
   expect(read.lately.some((t) => t.kind === 'recalled' && t.d.meant === 1)).toBe(true);
   // Whoever has read it is there to learn like everybody.
-  expect(one(read, a.id).stone).toBeUndefined();
+  expect(one(read, a.id).stone).toBeFalsy();
   // Another stone is begun from the beginning.
   const other = put(days(now, 3), a.id, 'hill.candles');
   expect(one(other, a.id)).toMatchObject({ stone: 'candles', lesson: 0 });
@@ -1202,7 +1202,7 @@ test('a hand or a card can choose the stone, and then nobody else explains anyth
 test('the goat reads nothing, whoever is told to read what they read already goes on with it, and nobody who reads a stone is said to have been taught', () => {
   const { life, a, b, c } = stones();
   one(life, c.id).trait = 'goat';
-  expect(one(put(life, c.id, 'hill'), c.id).stone).toBeUndefined();
+  expect(one(put(life, c.id, 'hill'), c.id).stone).toBeFalsy();
   const now = days(put(life, a.id, 'hill'), 3);
   const { stone, lesson } = one(now, a.id);
   expect(lesson).toBeGreaterThan(1);
