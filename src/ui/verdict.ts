@@ -112,8 +112,8 @@ function isOutdated(game: Game, session: Session, habits: readonly Habit[], x: H
 }
 /** The same habit with its counts as they are by now. Its number stays, since the evening is the same one. */
 function* recounted(game: Game, session: Session, habits: readonly Habit[], x: Habit, old: Worth): Generator<void, Worth> {
-  // Without one that does nothing it is as it is with it.
-  if (old.idle) return { ...old, purpose: asItIs(game, session, habits, x) };
+  // Where it made no difference it is not asked again whether it does, any more than its number is: nights take time. It is as it is with the others.
+  if (old.idle || (!old.purpose?.differs && old.minded.every((y) => !y.often))) return { ...old, purpose: asItIs(game, session, habits, x) };
   const { purpose, minded } = yield* worthOf(game, session, habits, x.id, true);
   return { ...old, purpose, minded };
 }
