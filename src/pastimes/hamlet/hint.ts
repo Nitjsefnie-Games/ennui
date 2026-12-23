@@ -1,5 +1,5 @@
 import type { Hint } from '../hint.ts';
-import { CUSTOMS, FINDINGS, grown, mayStand, passes, POST, stop, type Hamlet, type Person, type Place } from './rules.ts';
+import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, mayStand, passes, POST, ripe, stop, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -8,7 +8,8 @@ const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
 function bestPlace(s: Hamlet, p: Person): Place {
   const n = s.people.length;
   const open = (x: Place) => s.open.includes(x);
-  const due = FINDINGS.find((f) => f.trait === p.trait && !known(s, f.bit) && (s.story >= f.day - 6 || stop(s)?.craft === f.craft) && f.at.some(open));
+  // What they are about to come up with is said by themselves, to whoever picks them up.
+  const due = FINDINGS.find((f) => f.craft === itch(s, p)?.craft);
   if (due && at(s, 'field') * 4 >= n) return due.at.find(open)!;
   if (at(s, 'field') * 100 < n * 42) return 'field';
   if (at(s, 'wood') * 100 < n * 12) return 'wood';
@@ -55,7 +56,8 @@ export const hint: Hint<Hamlet> = {
         // Habits put the one who comes back where they put everyone.
         const soul = s.memory.asking && s.people.find((p) => p.name === s.soul);
         if (soul && soul.wish !== 'edge' && put(soul, soul.wish)) return put(soul, soul.wish);
-        const due = FINDINGS.find((f) => (s.story >= f.day || stop(s)?.craft === f.craft) && !known(s, f.bit) && fit.some((p) => p.trait === f.trait) && f.at.some((x) => s.open.includes(x)));
+        // Of those who stand somewhere already nobody knows it before there is talk.
+        const due = FINDINGS.find((f) => ripe(s, f, -GOSSIP) && !known(s, f.bit) && fit.some((p) => p.trait === f.trait) && f.at.some((x) => s.open.includes(x)));
         const who = due && fit.find((p) => p.trait === due.trait);
         if (who && !due.at.includes(who.at as Place)) return put(who, due.at.find((x) => s.open.includes(x)));
         const next = walker(s, fit);
