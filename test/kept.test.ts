@@ -206,10 +206,10 @@ test('of many habits those stand out that want an answer, that something is to b
   // While it is not all known, nothing is taken for the best.
   expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b, a].map((h) => h.id));
   // The others take one line together, and what is in it is told place by place.
-  expect(sayFolded([d, e, i], true)).toBe('3 others. You need do nothing about them. 1 is resting.');
-  expect(sayFolded([d], true)).toBe('1 other. You need do nothing about it.');
-  expect(sayFolded([d, e], false)).toBe('2 others.');
-  expect(sayFolded([i], true)).toBe('1 other. It is resting.');
+  expect(sayFolded([d, e, i], true)).toBe('3 other habits. You need do nothing about them. 1 is resting.');
+  expect(sayFolded([d], true)).toBe('1 other habit. You need do nothing about it.');
+  expect(sayFolded([d, e], false)).toBe('2 other habits.');
+  expect(sayFolded([i], true)).toBe('1 other habit. It is resting.');
   expect(sayOthers('Hamlet', [d, e, i])).toBe('Hamlet: 3 more. 1 is resting.');
   expect(sayOthers('Hamlet', [d, e], true)).toBe('Hamlet: 2.');
 });

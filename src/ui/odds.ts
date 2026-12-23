@@ -173,7 +173,7 @@ export function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick
   return more && { say: spec(more.key)!.many!, was: more.was, now: more.now };
 }
 /** `without` says what the other number is of, where that is no change. */
-export const sayOften = ({ say, was, now }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now} a night`}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;
+export const sayOften = ({ say, was, now }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now} a night`}${without && ' with it'}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;
 /** What happens more or less often on all of the other nights. */
 export const moreSoFar = (game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): Often | undefined => oftenOf(game, life, nightsSoFar(seconds, was, now));
 export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): string {
@@ -282,7 +282,7 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
 }
 /** What came of trying to wake one that rests. */
 export const sayWaking = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
-  `${better < 0 ? 'Let it sleep. ' : ''}${what && `${what} `}${better < 0 ? `Awake, it would make most nights worse, by about ${points(by)}.` : better > 0 ? `Awake, it would make most nights better, by about ${points(by)}.` : torn ? 'Awake, it would make some nights better, and some worse.' : 'Awake, it would change little.'}`;
+  `${better < 0 ? `Let it rest on: awake, it would make most nights worse, by about ${points(by)}.` : better > 0 ? `Awake, it would make most nights better, by about ${points(by)}.` : torn ? 'Awake, it would make some nights better, and some worse.' : 'Awake, it would change little.'}${what && ` ${what}`}`;
 /** What came of trying something that is offered, by its `name`, in a line or two. `what` is what happens more often for it. */
 export const sayCure = (name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
   better < 0 ? `${name} comes to mind, and does no good. You think of something else.`

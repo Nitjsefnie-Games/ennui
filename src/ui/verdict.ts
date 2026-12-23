@@ -255,7 +255,7 @@ export function sayBeside(game: Game, x: Pick<Habit, 'when' | 'dos'>, { minded, 
   return [...often, said.length > 0 && `Without it: ${said.join(', ')}.`].filter(Boolean).join(' ');
 }
 /** It takes room in the mind for nothing, on nights like this one. */
-const IDLE = 'On nights like this one it never does anything, and could as well rest.';
+const IDLE = 'On nights like this one it never does anything, and only takes up room.';
 /** What is to be done about a habit, what became of what it is for, and what else there is to it: `most` of that, and where what it is for is the same without it, one thing at least. `had` is what that comes to as the player has it now. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose): string {
   const mainly = v.purpose ? `${sayPurpose(game, life, v.purpose, had)} ` : '';
@@ -264,7 +264,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
   if (v.word === 'rest') return `Let it rest. ${why(-1)}`.trim();
   if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${most > 0 ? ` ${mainly}` : ''}`.trim();
   if (isGood(game, v)) return `Keep it. ${why(1)}`.trim();
-  return `You need do nothing. ${v.idle ? IDLE : mainly ? `${mainly}${allInAll(v)}` : sayLittle(v)}`;
+  return `Nothing hangs on it. ${v.idle ? IDLE : mainly ? `${mainly}${allInAll(v)}` : sayLittle(v)}`;
 }
 
 /** What a hand would find to do about all of them, in one line. */
@@ -275,7 +275,7 @@ export function sayAll(game: Game, session: Session): string {
   const [rest, change] = [count('rest'), count('change')];
   if (rest + change === 0) {
     const idle = all.filter((x) => !x.nature && verdictOf(game, session, x)?.idle).length;
-    const could = idle > 0 && all.length > 1 ? ` ${idle === 1 ? 'One of them does' : `${idle} of them do`} nothing on nights like this one, and could as well rest.` : '';
+    const could = idle > 0 && all.length > 1 ? ` ${idle === 1 ? 'One of them does' : `${idle} of them do`} nothing on nights like this one, and only take${idle === 1 ? 's' : ''} up room.` : '';
     return all.length === 1 ? 'It can stay as it is.' : `All of them can stay as they are.${could}`;
   }
   const do_ = [rest > 0 && `let ${rest === 1 ? 'one' : rest} of them rest`, change > 0 && `change ${change === 1 ? 'one' : change}`].filter(Boolean).join(', and ');

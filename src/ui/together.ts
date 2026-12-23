@@ -38,7 +38,7 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
 const FOR = 2;
 /** What becomes of what several were written for without all of them, where that is another thing than with them. Two that are for the same thing say it once. */
 export const sayFor = (game: Game, life: Life, all: readonly (Purpose | undefined)[]): string =>
-  [...new Set(all.flatMap((x) => (x?.differs ? [sayPurpose(game, life, x)] : [])))].slice(0, FOR).map((x) => (all.length > 1 ? x.replace(/it\.$/, 'them.') : x)).join(' ');
+  [...new Set(all.flatMap((x) => (x?.differs ? [sayPurpose(game, life, x)] : [])))].slice(0, FOR).map((x) => (all.length > 1 ? x.replace(/(with(?:out)?) it\b/g, '$1 them') : x)).join(' ');
 
 /** What most nights are without all of these, people first. `alone` is what they are without each of them by itself, of 1000, or NaN where that is not known, and `without` what they are without all of them. */
 export function sayTogether(game: Game, without: Odds, minded: readonly Minded[], alone: readonly number[]): string {

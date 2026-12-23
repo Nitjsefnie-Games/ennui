@@ -40,21 +40,21 @@ const four = (was: Counted, now: Counted) => Array.from({ length: 4 }, () => [wa
 test('of a habit it is said what became of what it was written for, with it and without it', () => {
   const say = (x: HabitDraft, was: Counted, now: Counted, had?: Counted) => sayPurpose(game, village, purposeOf(game, x, four(was, now))!, had && purposeOf(game, x, four(was, had)));
   const cough = put('cough', 'edge');
-  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }))).toBe('Coughs passed on: 2 a night, and 29 without it.');
-  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }), night({ 'hamlet.spread': 11 }))).toBe('Coughs passed on: 2 a night, 11 as you had it, and 29 without it.');
+  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }))).toBe('Coughs passed on: 2 a night with it, and 29 without it.');
+  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }), night({ 'hamlet.spread': 11 }))).toBe('Coughs passed on: 2 a night like this, 11 as you had it, and 29 without it.');
   // Where it makes no difference that is said, and what it was like before the change all the same.
-  expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: 8 a night, with it or without it, and none as you had it.');
+  expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: none as you had it, and 8 a night like this, which is no other than without it.');
   // Whatever else there is more of is no answer to that.
   expect(say(put('last', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Things nobody knows any more: none, with it or without it.');
   // All that shows it is counted.
-  expect(say(put('last', 'field'), night({ 'hamlet.lost': 4, 'hamlet.lost-many': 3 }), night({ 'hamlet.lostnear': 1 }))).toBe('Things nobody knows any more: 1 a night, and 7 without it.');
+  expect(say(put('last', 'field'), night({ 'hamlet.lost': 4, 'hamlet.lost-many': 3 }), night({ 'hamlet.lostnear': 1 }))).toBe('Things nobody knows any more: 1 a night with it, and 7 without it.');
 });
 
 test('where nothing tells how it went, it is said how often it came up, and that no more is counted', () => {
   const say = (was: Counted, now: Counted) => sayPurpose(game, village, purposeOf(game, put('grown', 'field'), four(was, now))!);
   const grown = (n: number) => night({ 'hamlet.fight': 30 - n }, { 'hamlet.grown': n });
-  expect(say(grown(20), grown(20))).toBe('“Someone is ready to work” comes up 20 times a night, with it or without it. No more is counted of that.');
-  expect(say(grown(20), grown(5))).toBe('“Someone is ready to work”: 5 times a night, and 20 times without it.');
+  expect(say(grown(20), grown(20))).toBe('“Someone is ready to work”, 20 times a night: what comes of that is not counted.');
+  expect(say(grown(20), grown(5))).toBe('“Someone is ready to work”: 5 times a night with it, and 20 times without it.');
   expect(say(night({}), night({}))).toBe('“Someone is ready to work” came up on none of these nights.');
 });
 
@@ -77,15 +77,23 @@ test('of one night the same is said, by what that night is called', () => {
   const [was, now] = [night({ 'hamlet.spread': 8 }), night({})];
   expect(sayPurposeOnce(game, village, of!, was, now, ['like this', 'as you had it'])).toBe('Coughs passed on: none like this, and 8 as you had it.');
   expect(sayPurposeLast(game, village, of!, was, now)).toBe('Coughs passed on: none last night, and 8 if you had changed nothing.');
-  expect(sayPurposeLast(game, village, of!, was, was, true)).toBe('Last night: 8, and as many if you had changed nothing.');
+  expect(sayPurposeOnce(game, village, of!, now, now, ['like this', 'as you had it'])).toBe('Coughs passed on: none, like this and as you had it.');
+  expect(sayPurposeLast(game, village, of!, was, was, true)).toBe('It was 8 last night, as if you had changed nothing.');
+  const [came] = subjectsOf(game, put('grown', 'field'));
+  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 98 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('');
+  expect(sayPurposeLast(game, village, came!, night({}, { 'hamlet.grown': 30 }), night({}, { 'hamlet.grown': 102 }), true)).toBe('It was 102 times last night, and 30 times if you had changed nothing.');
 });
 
 test('one night never speaks against most of them without saying which nights are meant', () => {
-  const odds = (better: -1 | 0 | 1) => ({ better });
+  const odds = (better: -1 | 0 | 1) => ({ better, by: 20 * better });
   expect(sayMost(odds(1), 1)).toBe('So do most nights that begin like this evening, and that is what counts.');
-  expect(sayMost(odds(1), -1)).toBe('That was one night. Most nights that begin like this evening go better for it, and that is what counts.');
+  expect(sayMost(odds(1), -1)).toBe('That was one night. Most nights that begin like this evening go better for it, by about 2, and that is what counts.');
   expect(sayMost(odds(0), -1)).toBe('That was one night. Most nights that begin like this evening come to the same, and that is what counts.');
-  expect(sayMost({ better: 0, torn: true }, 1)).toMatch(/^That was one night\. .*some go better for it, and some worse\.$/);
+  expect(sayMost({ better: 0, by: 0, torn: true }, 1)).toMatch(/^That was one night\. .*some go better for it, and some worse\.$/);
+});
+
+test('where there is none of it with the habit, the other number says that it is of a night', () => {
+  expect(sayPurpose(game, village, purposeOf(game, put('cough', 'edge'), four(night({ 'hamlet.spread': 11 }), night({})))!)).toBe('Coughs passed on: none with it, and 11 a night without it.');
 });
 
 test('a night that is lived counts what came up in it, answered or not, and the table under two nights begins with what the habit is for', () => {
@@ -106,8 +114,8 @@ test('a night that is lived counts what came up in it, answered or not, and the 
 
 test('of several that are left out it is said what becomes of what they are for, where that is something else', () => {
   const x = (key: string, was: number, now: number) => purposeOf(game, put(key, 'edge'), four(night({ 'hamlet.spread': was, 'hamlet.fight': was }), night({ 'hamlet.spread': now, 'hamlet.fight': now })));
-  expect(sayFor(game, village, [x('cough', 29, 2), x('cough', 29, 2), x('quarrel', 5, 5)])).toBe('Coughs passed on: 2 a night, and 29 without them.');
-  expect(sayFor(game, village, [x('cough', 29, 2)])).toBe('Coughs passed on: 2 a night, and 29 without it.');
+  expect(sayFor(game, village, [x('cough', 29, 2), x('cough', 29, 2), x('quarrel', 5, 5)])).toBe('Coughs passed on: 2 a night with them, and 29 without them.');
+  expect(sayFor(game, village, [x('cough', 29, 2)])).toBe('Coughs passed on: 2 a night with it, and 29 without it.');
 });
 
 test('an evening in which one habit was changed promises first what that is for', () => {
@@ -125,9 +133,9 @@ test('one that rests is tried as if it were awake before anybody is told to wake
     whole(tryCures(game, session, [{ draft: x, wakes: true, other() {}, tell: (odds, what) => { said = sayWaking(odds, what); } }]));
     return said;
   };
-  expect(woken((all) => all.find((x) => x.on && x.dos[0]!.key === 'light')!)).toMatch(/Awake, it would make most nights better, by about \d+\.$/);
+  expect(woken((all) => all.find((x) => x.on && x.dos[0]!.key === 'light')!)).toMatch(/Awake, it would make most nights better, by about \d+\./);
   // Whoever feeds it at every draught drowns it.
-  expect(woken(() => fresh({ name: 'drowns', when: { p: 'ember', key: 'draught' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] }, 999, 0))).toMatch(/^Let it sleep\. .*Awake, it would make most nights worse, by about \d+\.$/);
+  expect(woken(() => fresh({ name: 'drowns', when: { p: 'ember', key: 'draught' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] }, 999, 0))).toMatch(/^Let it rest on: awake, it would make most nights worse, by about \d+\./);
 });
 
 test('that another habit takes back at once what one has done is known, whichever of them comes first', () => {

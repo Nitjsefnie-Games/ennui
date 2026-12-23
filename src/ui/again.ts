@@ -452,11 +452,11 @@ export function sayVain(game: Game, life: Life, was: Night, now: Night, id: numb
 }
 
 /** What most nights say of what one has just said, so that nobody has to choose between the two. `better` is which way that one went. */
-export function sayMost({ better, torn }: Pick<Odds, 'better' | 'torn'>, one: number): string {
+export function sayMost({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, one: number): string {
   const most = 'most nights that begin like this evening';
   if (torn) return 'That was one night. Of those that begin like this evening some go better for it, and some worse.';
   if (better === one) return better === 0 ? `So do ${most}.` : `So do ${most}, and that is what counts.`;
-  return `That was one night. ${capital(most)} ${better === 0 ? 'come to the same' : `go ${better > 0 ? 'better' : 'worse'} for it`}, and that is what counts.`;
+  return `That was one night. ${capital(most)} ${better === 0 ? 'come to the same' : `go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}`}, and that is what counts.`;
 }
 
 /** What there is to see before anything has been changed. */
