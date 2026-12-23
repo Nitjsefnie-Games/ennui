@@ -29,7 +29,7 @@ export interface Sale {
   paid: number;
   /** The cheap rounds that nobody bothers with any more: the first costs as much as the one after so many. */
   skips: number;
-  /** Seconds of company since it began, or since a hand last sat on. */
+  /** Seconds of company since it began, for as long as the player has not sat down. */
   at: number;
   /** The habits have heard of it. */
   asked: boolean;
@@ -55,8 +55,8 @@ export const LOTS = {
   ladder: { say: 'a ladder with every second rung', then: 'Whoever you give something comes back one step further on. Give away an egg, and it is no cake that comes back, but the ring that comes of a cake.' },
   clock: { say: 'a clock that goes backwards', then: 'Whoever you give something comes back with what it had come of. Give away a cake, and an egg comes back.' },
   cover: { say: 'a glass cover', then: 'Nothing that lies on the table does anything. A fish stays a fish, nobody eats anybody, and no hen lays an egg.' },
-  barrow: { say: 'a wheelbarrow', then: 'Everybody who comes for the first time brings two things, and wants one particular thing for them and no other.' },
-  parrot: { say: 'a parrot', then: 'It calls out whatever was given away last. Whoever comes next has come for just that, and pays with two things.' },
+  barrow: { say: 'a wheelbarrow', then: 'Everybody who comes for the first time brings two things, and wants something that you have, by its name, if you have anything to spare.' },
+  parrot: { say: 'a parrot', then: 'It calls out whatever was given away last. Most of those who hear it have come for just that, and pay with two things.' },
   list: { say: 'a list of what is missing', then: 'Every second stranger has read it, and brings what whoever sits at the table is waiting for.' },
   hat: { say: 'a hat that looks like somebody else', then: 'Nobody can say afterwards who it was. No rule of yours is worked out by the road, and nobody gets tired of your calls.' },
 } as const;
@@ -162,12 +162,14 @@ export function sells(s: Bazaar, ctx: Ctx, seconds: number, there: boolean, some
     if (sales.rest >= GAP && (ctx.folded || s.seen >= FROM * 15) && !awake(s)?.put) begins(s, ctx, somebody);
     return;
   }
+  // Whoever has sat down has a place there until they get up.
+  if (sale.round > 0) return;
   sale.at += seconds;
-  if (sale.round === 0 && !sale.asked && (!ctx.looked || sale.at >= HEAR)) {
+  if (!sale.asked && (!ctx.looked || sale.at >= HEAR)) {
     sale.asked = true;
     ctx.signal('sale');
   }
-  if (s.sale && sale.at >= WAITS) ends(s, ctx, false);
+  if (s.sale && sale.round === 0 && sale.at >= WAITS) ends(s, ctx, false);
 }
 function ends(s: Bazaar, ctx: Ctx, won: boolean) {
   const { sale, sales } = s;
@@ -200,7 +202,6 @@ function sits(s: Bazaar, ctx: Ctx): boolean {
   ctx.spend(n, `to go on sitting beside the table, for ${LOTS[sale.lot].say}`);
   sale.paid += n;
   sale.round += 1;
-  sale.at = 0;
   if (sale.rivals.every((r) => r.last <= sale.round)) return ends(s, ctx, true), true;
   look(s, sale);
   return false;

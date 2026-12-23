@@ -488,6 +488,10 @@ test('a sale that nobody sits down to is over by itself, and the stools are not 
   expect(at(life).sale).toBeNull();
   wait(120);
   expect(at(life).sale).not.toBeNull();
+  // Whoever has sat down keeps the place until they get up, and loses nothing by looking elsewhere.
+  life = go(stools(9, 9, 30), 'round');
+  wait(900);
+  expect(at(life).sale).toMatchObject({ round: 1, paid: 1 });
 });
 
 test('under a clock people come back with what a thing had come of, and under a ladder a step is left out', () => {
@@ -542,4 +546,17 @@ test('a table from before there were any stools goes on as it was', () => {
   expect(at(life)).toMatchObject({ table: was.table, swaps: was.swaps, known: was.known, sale: null, nail: null, sales: { held: 0, heat: 0 } });
   for (let t = 0; t < 700; t += 4) life = whole.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'bazaar' });
   expect(at(life).sale).not.toBeNull();
+});
+
+test('under a wheelbarrow everybody new brings two things, also whoever has been called', () => {
+  for (const cries of [0, 40]) {
+    let life = table(['egg', 'wool'], (s) => { Object.assign(s, { nail: { lot: 'barrow', till: 99_999 }, cries, cry: 'loud', how: 'bring', roads: ['village', 'hills'] }); s.past.voice = 0; });
+    let n = 0;
+    for (let i = 0; i < 60; i++) {
+      life = structuredClone(game.step(life, { do: 'pass', to: life.now + 4, here: true }));
+      for (const g of at(life).guests.filter((x) => x.because === '' && x.has !== '')) { n += 1; expect(g.more).not.toBe(''); }
+      at(life).guests = [];
+    }
+    expect(n).toBeGreaterThan(10);
+  }
 });

@@ -470,8 +470,9 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
   const road = heard?.road ?? (s.post !== '' && s.post !== s.shut && ctx.roll(1, 10) < 7 ? s.post : going[ctx.roll(2, going.length)]!);
   const name = named(s, ctx, road, 7);
   if (early) return { ...base, name, road, has: early[0], more: '', want: early[1] };
-  if (heard) return { ...base, name, road, has: heard.own, more: heard.more, want: heard.want };
   const pool = CARRIED[road];
+  const second = (own: Kind | '', want: Want): Kind | '' => { const all = pool.filter((k) => k !== want && k !== own && !GOODS[k].is.includes(want as Quality)); return all[ctx.roll(12, Math.max(1, all.length))] ?? ''; };
+  if (heard) return { ...base, name, road, has: heard.own, more: heard.more || (lotOf(s) === 'barrow' ? second(heard.own, heard.want) : ''), want: heard.want };
   const own = luck.length > 0 ? luck[ctx.roll(33, luck.length)]! : carried(s, ctx, road);
   let [want, only]: [Want, boolean] = luck.length > 0 ? [lack ? modest(s, ctx, own) : 'any', false] : wish(s, ctx, name, road, own);
   if (own !== '' && (want === own || GOODS[own].is.includes(want as Quality))) {
@@ -480,7 +481,7 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
     [want, only] = [other[ctx.roll(38, other.length)]!, false];
   }
   const lying = lotOf(s) === 'barrow' ? spare(s).filter((k) => k !== own) : [];
-  if (lying.length > 0) [want, only] = [lying[ctx.roll(70, lying.length)]!, true];
+  if (lotOf(s) === 'barrow') [want, only] = [lying.length > 0 ? lying[ctx.roll(70, lying.length)]! : want, true];
   // Nor do three people stand there who all want what is not to be had.
   const g: Guest = { ...base, name, road, has: own, more: '', want };
   if (!easy(s, g) && !s.guests.some((x) => easy(s, x))) [g.want, only] = [modest(s, ctx, g.has), false];
@@ -488,8 +489,7 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
   const pity = free(s) > 1 && s.swaps > 6 && !only && ctx.roll(29, 2) === 0;
   if (!(only || pity) || own === '') return g;
   if (pity && watched(ctx) && ctx.first('rule', 'pity')) ctx.tell('pity', 8, { who: name });
-  const second = pool.filter((k) => k !== g.want && !GOODS[k].is.includes(g.want as Quality));
-  return { ...g, more: second.length > 0 ? second[ctx.roll(12, second.length)]! : '' };
+  return { ...g, more: second('', g.want) };
 }
 
 function carried(s: Bazaar, ctx: Ctx, road: Road): Kind | '' {
@@ -774,7 +774,7 @@ function mischief(s: Bazaar, ctx: Ctx) {
     ctx.tell('goatleft', 6);
     return;
   }
-  if (stay % 18 !== 17) return;
+  if (stay % 18 !== 17 || lotOf(s) === 'cover') return;
   const others = s.table.map((t, i) => (t && t.kind !== 'goat' && t.kind !== 'cow' ? i : -1)).filter((i) => i >= 0);
   if (others.length < 2) return;
   const place = others[ctx.roll(15, others.length)]!;
