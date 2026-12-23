@@ -158,6 +158,9 @@
   .slate .more { min-width: 34px; }
   /* While a word is open, its meanings take the room of the pictures. What everybody did stays as a row of names. */
   .slate.words .folk { height: 1.9rem; display: flex; justify-content: center; }
+  /* More than five have no room for their names in one row. */
+  .slate.words .folk:is([data-n='6'], [data-n='7'], [data-n='8'], [data-n='9'], [data-n='10']) { height: 3.7rem; display: grid; gap: 0 2px; }
+  .slate.words .folk .one { justify-content: center; }
   .slate.words .one { flex: 0 1 auto; padding: 0 5px; }
   .slate.words .pic, .slate.words .one small { display: none; }
   .slate.words > .goes-on { height: 18.6rem; }
@@ -178,6 +181,7 @@
   .slate .one { padding-block: 0; }
   .slate.many .left > .goes-on { flex-basis: 4.2rem; min-height: 4.2rem; height: 4.2rem; }
   .slate.words .folk[data-n] { height: 1.9rem; }
+  .slate.words .folk:is([data-n='6'], [data-n='7'], [data-n='8'], [data-n='9'], [data-n='10']) { height: 3.5rem; }
   .slate.many .pic svg { max-height: 30px; }
   [data-pastime='statute'] > .voice { height: 4rem; font-size: 0.88rem; line-height: 1.25; }
   [data-pastime='statute'] > .voice.long { font-size: 0.79rem; line-height: 1.2; }
