@@ -6,7 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
-import { ANY_TIME, asked, blame, burns, darkest, does, effect, holds, live, longest, outs, PASSING, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
+import { ANY_TIME, asked, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { asks } from '../src/pastimes/understudy/home.ts';
 import { backsOf, PAGES, understudy, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { rooms } from '../src/rooms.ts';
@@ -183,6 +183,36 @@ test('what is said of a card that did not do is what really happened: what it sa
     }
   }
   expect([...said]).toEqual(expect.arrayContaining(['refused', 'out', 'empty', 'lent']));
+});
+
+test('whatever comes to nothing says why, and it is so', () => {
+  const said = new Set<string>();
+  for (const life of evenings.slice(0, 12)) {
+    const { wall, tonight } = at(life);
+    const was = live(beside(life), tonight!, wall);
+    for (const h of wall) for (const [i, w] of waysOf(beside(life), tonight!, wall, h).entries()) {
+      if (i % 5 !== 0) continue;
+      const next = withWay(wall, h.id, w.draft);
+      const night = live(beside(life), tonight!, wall, next);
+      const { spans, outs: gone } = effect(was, night);
+      if (spans.length > 0 || gone.length > 0) continue;
+      for (const x of idle(was, night, h, next.find((c) => c.id === h.id)!)) {
+        said.add(`${x.why}`);
+        const look = Math.floor((draughts(night).find((d) => d.at > x.at)?.at ?? 0) / STEP);
+        const [lit, hand] = ['lit', 'hand'].map((key) => night.seen![`ember.${key}`]!) as [string[], string[]];
+        // Nothing stands up to a gale.
+        if (x.why === 'flame') expect([lit[look], hand[look - 1], x.n! < 3]).toEqual(['lit', 'down', true]);
+        if (x.why === 'hand') expect(hand[look - 1]).toBe('up');
+        if (x.why === 'same') expect(outs(was).some((t) => t > x.at && t <= x.at + 70)).toBe(true);
+        if (x.why === 'fed') expect(night.calls.some((c) => c.h === h.id && c.at - night.from === x.n && c.did.length > 0)).toBe(true);
+        if (x.why === 'smoke') for (let t = x.at; t <= (x.n ?? SPAN - STEP); t += STEP) {
+          const i = Math.floor(t / STEP);
+          if (i < SPAN / STEP) expect(night.seen!['ember.lit']![i] === 'lit' && (night.seen!['ember.wick']![i] as number) >= 700, `${h.when.key} ${w.key} ${t}`).toBe(t !== x.n);
+        }
+      }
+    }
+  }
+  expect([...said]).toEqual(expect.arrayContaining(['flame', 'fed', 'smoke']));
 });
 
 test.each(['new', 'end'])('a life from before the questions at home were dealt otherwise goes on with the evening it had: %s', (name) => {

@@ -5,7 +5,7 @@ import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { waysOf, type Way } from './deal.ts';
-import { asked, blame, burns, does, effect, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
+import { asked, blame, burns, does, effect, idle, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening, type Idle } from './hour.ts';
 import { backsOf, wallTonight, type Understudy } from './rules.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
 
@@ -25,6 +25,8 @@ const minutes = (seconds: number) => { const n = Math.max(1, Math.round(seconds 
 const read = (night: Lived, key: string, t: number) => night.seen![`ember.${key}`]![lookAt(t)] as number;
 /** Who came, in few words: two of them fit on a strip. */
 const CAME: Readonly<Record<string, string>> = { gale: 'a gale', blow: 'somebody blows', tallow: 'more tallow', matches: 'matches lent' };
+/** What it goes out of. */
+const WENT: Readonly<Record<string, string>> = { blown: ' in the draught', smothered: ' for want of air', starved: ' for want of tallow', drowned: ' in too much tallow', snipped: ' for want of wick' };
 const RULE = 'They find a card if, on one of their evenings, it goes out once more than it did, or stays dark half a minute longer.';
 const PEN = { under: 'under', atLeast: 'at least' } as const;
 
@@ -111,18 +113,43 @@ export const understudyView: View = {
       }
     }
 
-    /** What the card does to an evening when that is not what is wanted. `no` is when it says so. */
-    function preview(e: Evening, was: Lived, night: Lived, no: readonly number[]): string {
+    /** What kept a change from coming to anything. */
+    function because({ why, n }: Idle): string {
+      switch (why) {
+        case 'flame': return `the flame is strong enough for ${DRAUGHT[n!]}`;
+        case 'hand': return 'there is a hand round it all the same';
+        case 'dark': return 'it is out by then';
+        case 'lent': return 'there is no match to strike';
+        case 'same': return 'it goes out all the same';
+        case 'over': return 'the evening is over before the draught arrives';
+        case 'fed': return `the tallow lasts until it is fed at ${clock(n!)}`;
+        case 'unfed': return 'the tallow lasts without it';
+        case 'smoke': return `it smokes${n === undefined ? '' : ` until ${clock(n)}`}, and only eats faster`;
+        case 'air': return 'the air in the hand lasts';
+        case 'room': return 'the dish has room for it';
+        case 'wick': return 'there is wick enough';
+        case undefined: return '';
+      }
+    }
+
+    /** What the changed card does to an evening when that is not what is wanted, and what keeps it from doing more. */
+    function preview(e: Evening, was: Lived, night: Lived, h: Card, next: Card): string {
       const did = effect(was, night);
       if (does(e.goal, did)) return '';
       const [a, b] = did.spans.toSorted((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [0, 0];
       const [out] = did.outs;
-      const { kind, at: when } = e.goal;
+      const { kind, at: when, to } = e.goal;
       if (b > a) return `Dark from ${clock(a)} to ${clock(b)}${kind === 'dark' ? '. That is not long enough.' : kind === 'seen' ? `, and burning at ${clock(when)}.` : '. That is not what is wanted.'}`;
-      if (out !== undefined) return `It goes out at ${clock(out)}, and a match is struck at once. ${kind === 'seen' ? 'Nobody is passing then.' : 'A match mends everything.'}`;
-      const [first, second] = no;
-      if (first === undefined) return 'It never says no tonight. Nothing would come of it.';
-      return second === undefined ? `It says no at ${clock(first)}, and nothing comes of it.` : `It says no at ${clock(first)}${no.length > 2 ? ' and after that' : ` and at ${clock(second)}`}, and nothing comes of it.`;
+      if (out !== undefined) return `It goes out at ${clock(out)}${WENT[night.wrongs.find((t) => t.at - night.from === out)!.kind] ?? ''}, and a match is struck at once. ${kind === 'seen' ? 'Nobody is passing then.' : 'A match mends everything.'}`;
+      const all = idle(was, night, h, next);
+      const [first, second] = all;
+      if (!first) return h.when.key === next.when.key ? 'It never says no tonight. Nothing would come of it.' : 'Nothing is any different with it tonight.';
+      const reasons = all.map(because);
+      // Where they are not the same, what counts is the last before somebody has passed.
+      const i = kind === 'dark' ? 0 : Math.max(0, all.findLastIndex((x) => x.at < to));
+      const reason = reasons[i] && `: ${reasons.every((x) => x === reasons[i]) ? '' : `at ${clock(all[i]!.at)} `}${reasons[i]}`;
+      const times = `at ${clock(first.at)}${!second ? '' : all.length > 2 ? ' and after that' : ` and at ${clock(second.at)}`}`;
+      return `It ${{ no: 'says no', left: 'does nothing', more: 'does something more' }[first.how]} ${times}, and nothing comes of it${reason}.`;
     }
 
     /** Lays the strips out and draws them. `about` is the habit whose rings are shown, and `sense` what is written at each. */
@@ -193,8 +220,7 @@ export const understudyView: View = {
       const asks = mine && mine.card !== 0 ? mine.draft.ifs : chosen?.ifs ?? [];
       const told = lay(s, list, (x) => (x.habits ?? x.wall).find((c) => c.id === open), tab === 'when' || tab === '' ? undefined : tab, (_, saw) => !!mine && !asks.every((c) => passes(c, saw[c.key]!)));
       const [was, night] = [live(beside, tonight, s.wall), habits && live(beside, tonight, s.wall, habits)];
-const noes = night ? asked(night, habits!.find((c) => c.id === open)!).filter((d) => !asks.every((c) => passes(c, d[c.key as Sense]))).map((d) => d.at) : [];
-      const wrong = night ? preview(tonight, was, night, noes) : '';
+      const wrong = night ? preview(tonight, was, night, chosen!, habits!.find((c) => c.id === open)!) : '';
       const line = night ? wrong || 'That does it tonight. How it goes on their evenings you have to see for yourself.'
         : pressed && chosen ? `${pressed.where}. Under each number: the least and the most this card saw on their evenings.`
         : told || (tab === 'when' ? 'It would wait for one of these, and no more for what it waits for now.' : chosen ? 'A ring for each time this card is asked. Press one, or choose what else the card should ask.'

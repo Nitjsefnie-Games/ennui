@@ -189,6 +189,63 @@ export function does({ kind, at, to }: Goal, { spans, outs: gone }: Effect): boo
   }
 }
 
+/** When draughts arrive, and which. A slow one is heard at the door. */
+export function draughts(night: Lived): { at: Tick; force: number }[] {
+  const heard = night.heard!.map((x) => ({ key: x.key, at: x.at - night.from, force: x.saw.force as number }));
+  return heard.filter((x) => x.key === 'draught').map(({ at, force }) => {
+    const slow = heard.some((x) => x.key === 'door' && x.at > at && x.at <= at + 70);
+    return { at: at + (slow ? 70 : 30), force };
+  });
+}
+
+/** A time at which a card did not do what it did before, or did what it did not, and what kept that from coming to anything. */
+export interface Idle {
+  at: Tick;
+  how: 'no' | 'left' | 'more';
+  /** Undefined where it cannot be told in a word. */
+  why?: 'flame' | 'hand' | 'dark' | 'same' | 'over' | 'lent' | 'fed' | 'unfed' | 'smoke' | 'air' | 'room' | 'wick';
+  /** What the flame stood up to, when it was fed after all, or how long it smoked, unless that was to the end. */
+  n?: number;
+}
+
+/** What was different about a changed card, on an evening on which nothing came of it. */
+export function idle(was: Lived, night: Lived, h: Card, next: Card): Idle[] {
+  const acts = (n: Lived) => n.calls.filter((c) => c.h === h.id && c.did.length > 0).map((c) => c.at - n.from);
+  const [before, after] = [acts(was), acts(night)];
+  const swaps = h.when.key !== next.when.key;
+  const less = swaps ? before.filter((t) => !after.includes(t)) : asked(night, next).filter((saw) => !next.ifs.every((c) => passes(c, saw[c.key as 'wick']))).map((x) => x.at);
+  // What the senses said at the look after that moment, and so a beat later than whatever came just before it.
+  const at = (t: Tick, key: string) => night.seen![`ember.${key}`]![Math.floor(t / STEP)];
+  const gone = outs(night);
+  const does = h.dos[0]?.key;
+  const spared = (t: Tick): Pick<Idle, 'why' | 'n'> => {
+    if (does === 'shield') {
+      const d = draughts(night).find((x) => x.at > t && x.at <= t + 70);
+      if (!d) return {};
+      if (d.at >= SPAN) return { why: 'over' };
+      // Nothing came of the card, so it went out without it as well.
+      if (gone.some((x) => x > t && x <= d.at)) return { why: 'same' };
+      if (at(d.at - STEP, 'lit') === 'out') return { why: 'dark' };
+      if (at(d.at - STEP, 'hand') === 'up') return { why: 'hand' };
+      // Nothing stands up to a gale: then it came at another time.
+      return d.force < 3 ? { why: 'flame', n: d.force } : {};
+    }
+    if (does === 'light') return at(t, 'lent') === 'lent' ? { why: 'lent' } : {};
+    if (does === 'feed') {
+      const fed = after.find((x) => x > t);
+      return fed === undefined ? { why: 'unfed' } : { why: 'fed', n: fed };
+    }
+    const smokes = (x: Tick) => at(x, 'lit') === 'lit' && (at(x, 'wick') as number) >= 700;
+    if (does !== 'trim' || !smokes(t)) return {};
+    let end = t;
+    while (end < SPAN && smokes(end)) end += STEP;
+    return { why: 'smoke', ...(end < SPAN && { n: end }) };
+  };
+  if (less.length > 0) return less.map((t) => ({ at: t, how: swaps ? 'left' : 'no', ...spared(t) }));
+  const good = ({ shield: 'air', feed: 'room', trim: 'wick' } as const)[does as 'feed'];
+  return after.filter((t) => !before.includes(t)).map((t) => ({ at: t, how: 'more', ...(good && { why: good }) }));
+}
+
 export const live = (beside: Beside, e: Evening, wall: readonly Card[], habits = wall): Lived => beside.live(planOf(e, wall, habits))!;
 /** The same for a search, which draws nothing. */
 export const glance = (beside: Beside, e: Evening, wall: readonly Card[], habits = wall): Lived => {
