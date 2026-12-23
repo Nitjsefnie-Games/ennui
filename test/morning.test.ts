@@ -11,7 +11,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
-import { sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
+import { sayBriefly, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
 import { sayHolds } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 import { costliest, costOf, foresee, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
@@ -429,8 +429,16 @@ test('what mattered most is named whole with what came of it, and is not named t
   sleep(session);
   const worth = { better: 1, by: 30, p: 'ember', changes: [], odds: { better: -1, by: -40, changes: [] } } as unknown as Worth;
   const book = { all: worth, each: [{ id: a.id, how: 'rest' as const, h: a, worth }, { id: b.id, how: 'rest' as const, h: b, worth }] };
-  expect(sayMost(game, session.life, book, b.id)).toBe(`Most of all: ${sayName(game, session.life, a)}. Better by 3, going by ${pastimes[0]!.fares!.by}. That was luck. Mostly it does harm, by 4.`);
-  expect(sayMost(game, session.life, book, a.id)).toBe('None of the others mattered more than that.');
+  expect(sayMost(game, session.life, book, b.id)).toBe(`Most of all: ${sayName(game, session.life, a)}. Better by 3, but mostly worse by 4.`);
+  expect(sayMost(game, session.life, book, a.id)).toBe('Nothing mattered more than that one.');
+});
+
+test('beside a name there is room for what came of it and for what most nights say, and the two never seem to disagree without a word', () => {
+  const say = (by: number, most: number) => sayBriefly({ better: Math.sign(by) as 1, by, p: 'ember', odds: { better: Math.sign(most) as 1, by: most, changes: [] } });
+  expect([say(20, 30), say(20, 90), say(20, 0), say(-20, 0), say(20, -40), say(0, 0), say(0, 30)]).toEqual([
+    'Better by 2, as on most nights.', 'Better by 2, mostly by 9.', 'Better by 2, but that was luck.', 'Worse by 2, but that was bad luck.', 'Better by 2, but mostly worse by 4.', 'The same, as on most nights.', 'The same, but mostly better by 3.']);
+  expect(sayBriefly({ better: 1, by: 1, p: undefined, odds: { better: 0, by: 0, changes: [] } })).toBe('Better by a hair, mostly the same.');
+  expect(sayBriefly({ better: 1, by: 20, p: 'ember', odds: { better: 0, by: 0, torn: true, changes: [] } })).toBe('Better by 2, but it goes either way.');
 });
 
 test('what one night says of the old and the new is left out where that night was luck', () => {

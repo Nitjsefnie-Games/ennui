@@ -11,7 +11,7 @@ import { keptApart, sayOtherwise } from './kept.ts';
 import { lateDoor, lateFold, lateLine } from './late.ts';
 import { allWeighed, sayMain } from './many.ts';
 import type { Session } from './session.ts';
-import { holds, sayHolds, sayLasts, type Came } from './odds.ts';
+import { holds, near, sayHolds, sayLasts, type Came } from './odds.ts';
 import { spared } from './together.ts';
 import { capital, nameIn } from './words.ts';
 import { costOf, isOpen, isTorn, lasting, replaces, sayAskedShort, type Book, type Deed, type Worth } from './worth.ts';
@@ -108,13 +108,21 @@ const sayIn = (game: Game, { better, more, changes, p }: Worth): string => (p ? 
 export function sayWhatFor(game: Game, life: Life, d: Deed, book: Pick<Book, 'asked' | 'why' | 'worth'>): string {
   return spaced(sayIn(game, d.worth), sayLuck(d.id, d.worth, d.worth.odds), sayMore(game, life, d, book), d.kept ? sayOtherwise(d.kept, d.worth.odds) : '').trim();
 }
-/** What came of one of several, in a few words, and whether that was luck. */
-const sayBriefly = (game: Game, d: Deed): string => d.worth.better === 0 && holds(d.worth, d.worth.odds) ? 'The same, as on most nights.' : `${capital(sayMain(game, d.h, d.worth))}.${spaced(d.worth.odds ? sayHolds(d.worth, d.worth.odds) : '')}`;
+/** What came of one of several, and whether most nights say the same, in so few words that they stand beside a name on a phone. */
+export function sayBriefly({ better, by, p, odds }: Pick<Worth, 'better' | 'by' | 'p' | 'odds'>): string {
+  const how = (way: number) => (way > 0 ? 'better' : 'worse');
+  const it = better === 0 ? 'The same' : `${capital(how(better))} by ${p ? points(by) : 'a hair'}`;
+  if (!odds) return `${it}.`;
+  if (odds.torn) return `${it}, but it goes either way.`;
+  if (odds.better === 0) return better === 0 ? 'The same, as on most nights.' : p ? `${it}, but that was ${better > 0 ? '' : 'bad '}luck.` : `${it}, mostly the same.`;
+  if (odds.better !== better) return `${it}, but mostly ${how(odds.better)} by ${points(odds.by)}.`;
+  return p && near(by, odds.by) ? `${it}, as on most nights.` : `${it}, mostly by ${points(odds.by)}.`;
+}
 /** Which of several mattered most, and what came of it. `last` is the one that was changed last, of which that has just been said. */
 export function sayMost(game: Game, life: Life, { all, each }: NonNullable<Book['tried']>, last?: number): string {
   const [top] = each as [Deed, ...Deed[]];
   // What mattered most comes first, so that nothing did where that one did not.
-  if (top.worth.p || top.worth.odds?.better) return top.id === last ? 'None of the others mattered more than that.' : `Most of all: ${sayName(game, life, top.h)}. ${sayBriefly(game, top)}`;
+  if (top.worth.p || top.worth.odds?.better) return top.id === last ? 'Nothing mattered more than that one.' : `Most of all: ${sayName(game, life, top.h)}. ${sayBriefly(top.worth)}`;
   return all.p ? 'One by one that made hardly any difference.' : `None of it made ${each.some((x) => x.worth.better !== 0) ? 'much of a' : 'a'} difference by itself.`;
 }
 
@@ -203,7 +211,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
         const mine = newest && book.tried.each.find((x) => x.id === last!.id);
         if (mine) {
           lately.replaceChildren(...told(mine));
-          newest.tell(`The last: ${last!.name}. ${sayBriefly(game, mine)}`);
+          newest.tell(`The last: ${last!.name}. ${sayBriefly(mine.worth)}`);
         }
         if (most) most.tell(sayMost(game, life, book.tried, last?.id));
         if (most) each.replaceChildren(...book.tried.each.map((x) => h('li', {}, ...told(x))));
