@@ -321,6 +321,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .stands, .became { margin: 8px 0; }
 /* A name and what came of it are two lines, and the next name is not a third. */
 .late-door.two { margin-bottom: 4px; }
+.new-words { margin-bottom: 12px; }
 .came-to ul, .harms ul { margin: 0; padding-left: 1.2em; }
 /* What the evening promises is in sight wherever somebody is on the page of habits. */
 .promise { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); background: #17100a; border-top: 1px solid var(--edge); padding: 2px 0 calc(6px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); color: var(--light); }

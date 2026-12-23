@@ -160,7 +160,7 @@ test('of a place that was not there yet last night, and of what nothing calls or
   // Whoever has been there for a while has it tried on that.
   for (let i = 0; i < 200; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: 'ember' });
   expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/Nor did it in the last 3 minutes: ask again when it has\.$/);
-  expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] })).toMatch(/^It is called \d+ times a night, and never does anything\.$/);
+  expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] })).toMatch(/^It is called \d+ times a night, and never does anything\. “If the candle is lit” holds it back\.$/);
   expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] })).toBe('');
 });
 

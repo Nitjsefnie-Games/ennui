@@ -7,12 +7,14 @@ import type { Habit, HabitDraft, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { ASLEEP, sayOffered, withIt } from '../src/ui/foretold.ts';
 import { gainsOf, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { ACT, allJudged, idleOnes, judgeAll, judgeOne, numberOf, sayAll, sayTakes, sayVerdict, SURE, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { ACT, allJudged, idleOnes, judgeAll, judgeOne, judgeWhole, numberOf, sayAll, sayTakes, sayVerdict, SURE, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -157,7 +159,7 @@ test('a habit without which there is less good of what somebody minds is left, w
   expect([v.word, v.odds.better, numberOf(v)]).toEqual(['leave', -1, '']);
   const { many } = on.pastimes.get('ember')!.tales.drowned!;
   expect(v.minded[0]!.good).toBe(true);
-  expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Keep it\\. .*\\. ${many!.replace(/^./, (y) => y.toUpperCase())}: .* a night with it, and (none|\\d+) without it\\.$`));
+  expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Keep it\\. ${many!.replace(/^./, (y) => y.toUpperCase())}: .* a night with it, and (none|\\d+) without it, and that weighs more\\. .*\\.$`));
 });
 
 test('one that was called again and again and never did anything is something to do, wherever that is counted, and one that only has nothing to do tonight is not', () => {
@@ -199,7 +201,6 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(-52) })).toBe('Nothing hangs on it. Some nights are better with it, and some worse.');
   expect(say({ odds: { ...odds(0), torn: true } })).toBe('Nothing hangs on it. Some nights are better with it, and some worse.');
   expect(say({})).toBe('Nothing hangs on it. It changes little.');
-  expect(say({ idle: true })).toBe('Nothing hangs on it. On nights like this one it never does anything, and only takes up room.');
   expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest. Without it: more light.');
   expect(say({ odds: odds(-52), minded: [fewer], word: 'rest' }, 2)).toBe('−5 Let it rest. Without it: more people, more light.');
   // What it was written for comes first, also where it makes no difference to that.
@@ -208,7 +209,10 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(52), purpose: { ...purpose, now: 9, differs: false, steady: false } }, 0)).toBe('+5 Keep it. Times that a draught put it out: 9 a night, with it or without it. Without it: less light.');
   expect(say({ purpose })).toBe('Keep it. Times that a draught put it out: 2 a night with it, and 9 without it.');
   // One that is to rest says why, also where it does what it is for.
-  expect(say({ odds: odds(-52), purpose, word: 'rest' }, 0)).toBe('−5 Let it rest. Times that a draught put it out: 2 a night with it, and 9 without it. Without it: more light.');
+  expect(say({ odds: odds(-52), purpose, word: 'rest' }, 0)).toBe('−5 Let it rest. Without it: more light, and that weighs more. Times that a draught put it out: 2 a night with it, and 9 without it.');
+  // The same where it is kept although what it is for goes worse, and nobody is told to keep what does harm because there is less left to go wrong.
+  expect(say({ odds: odds(52), purpose: { ...purpose, was: 2, now: 9 } }, 0)).toBe('+5 Keep it. Without it: less light, and that weighs more. Times that a draught put it out: 9 a night with it, and 2 without it.');
+  expect(say({ odds: odds(-52), purpose }, 0)).toBe('It can stay. Times that a draught put it out: 2 a night with it, and 9 without it. All in all some nights are better with it, and some worse.');
   // And of one that makes a difference to it nobody is told that nothing hangs on it.
   const smokes = { of: { p: 'ember', key: 'smoke' }, was: 18, now: 10, differs: true, steady: true, never: false };
   expect(say({ purpose: smokes }, 0)).toBe('It can stay. “The wick smokes”: 10 times a night with it, and 18 times without it. All in all it changes little.');
@@ -220,6 +224,74 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(change(-1, { ifs: [...x.ifs, { p: 'ember', key: 'wick', op: 'atLeast', v: 500 }] })).toBe('−5 Add “if the wick is at least 5 tenths”.');
   // While it is being tried nobody is told anything else.
   expect(say({ odds: odds(-52), word: undefined })).toBe('You try what is to be done about it.');
+});
+
+test('only one that never did anything is said never to, and whoever has done something since the last evening can stay', () => {
+  const { life } = page();
+  const idle = (asked: number | undefined, since: number | undefined, done = 0, heard = 0) => {
+    const [x, v] = [{ ...fresh(drowns, 900, 0), done, heard }, { odds: { better: 0, by: 0, changes: [] }, gains: [], minded: [], idle: true, word: 'leave', asked, since } as unknown as Verdict];
+    return { say: sayVerdict(game, life, x, v), room: idleOnes([x], () => v).length === 1 };
+  };
+  expect(idle(158, 0)).toEqual({ say: 'Nothing hangs on it. On nights like this one it is called 158 times and never does anything, and only takes up room.', room: true });
+  expect(idle(158, 0, 40)).toEqual({ say: 'Nothing hangs on it. On nights like this one it is called 158 times and does nothing, and only takes up room.', room: true });
+  expect(idle(158, 12, 17)).toEqual({ say: 'It can stay. It has done something 12 times since last evening, and nothing on nights like this one.', room: false });
+  // One that is only called with somebody there is judged by that, and one that nothing has ever called says so.
+  expect(idle(0, 0, 130)).toEqual({ say: 'It can stay. Nothing calls it on nights like this one, but it has done something 130 times.', room: false });
+  expect(idle(0, 0)).toEqual({ say: 'Nothing hangs on it. Nothing calls it on nights like this one, and nothing ever has.', room: true });
+  expect(idle(0, 0, 0, 9)).toEqual({ say: 'Nothing hangs on it. Nothing calls it on nights like this one, and it has never done anything.', room: true });
+  // Where nobody took note of the last evening nobody says that it did nothing since.
+  expect(idle(158, undefined, 40)).toEqual({ say: 'It can stay. It has done something 40 times, and nothing on nights like this one.', room: false });
+});
+
+test('what a habit has done since the last evening is known after a short break as well, and in a save from before anybody counted', () => {
+  const save = JSON.parse(old) as { acted?: unknown; left: Life; life: Life };
+  expect(save.acted).toBeUndefined();
+  const at = (text: string, ms = 0): Session => {
+    vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall + ms, toFake: ['Date'] });
+    vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
+    return new Session(game);
+  };
+  const session = at(old);
+  const was = (id: number) => save.left.habits.find((y) => y.id === id)?.done ?? 0;
+  const all = session.life.habits.filter((x) => x.made < save.left.now);
+  expect(all.some((x) => x.done > was(x.id))).toBe(true);
+  for (const x of all) expect(session.since(x)).toBe(x.done - was(x.id));
+  // What was written since has done all that it did since then.
+  expect(session.since({ id: 900, made: session.life.now, done: 3 })).toBe(3);
+  const later = at(session.text(), 120_000);
+  expect(later.left!.now).toBeGreaterThan(save.left.now);
+  for (const x of later.life.habits.filter((y) => y.made < save.left.now)) expect(later.since(x)).toBe(x.done - was(x.id));
+});
+
+test('one that had nothing to do is asked once more after somebody has given it something to do', () => {
+  const village = readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8');
+  vi.useFakeTimers({ now: (JSON.parse(village) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => village, setItem: () => {} });
+  const session = new Session(game);
+  const { life } = session;
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  const tells: HabitDraft = { name: 'tells', when: { p: 'hamlet', key: 'died' }, ifs: [], dos: [{ p: 'hamlet', key: 'tell', args: { who: '@youngest', of: '@word' } }] };
+  session.life = { ...life, ennui: 900, habits: withDraft({ ...life, habits: [] }, tells), nextHabit: life.nextHabit + 1 };
+  const [x] = session.life.habits as [Habit];
+  const worth = () => whole(judgeOne(game, session, session.life.habits, x));
+  expect(worth()).toMatchObject({ idle: true });
+  const oldest = [...s.people].sort((a, b) => a.till - b.till)[0]!;
+  session.life = { ...session.life, now: life.now + 61, pastimes: { ...life.pastimes, hamlet: { ...life.pastimes.hamlet!, s: { ...s, asks: { ...s.asks, ever: true }, word: { ...s.word, who: oldest.id, given: true } } } } };
+  expect(tonight(game, session).now).toBe(life.now);
+  expect(worth()).toMatchObject({ idle: false });
+});
+
+test('one that rests or is only offered has the number and the words that the list has for it once it is there', () => {
+  const session = page(game, drowns);
+  const x = named(session, 'drowns');
+  session.send({ do: 'rest', id: x.id, on: false });
+  const { x: it, habits } = withIt(session, session.life.habits.find((y) => y.id === x.id)!);
+  const before = whole(judgeWhole(game, session, habits, it));
+  expect(sayOffered(game, session, it, before, ASLEEP)).toMatch(/^−\d+ (Let it rest on|Change)/);
+  session.send({ do: 'rest', id: x.id, on: true });
+  judge(session);
+  const after = verdictOf(game, session, session.life.habits.find((y) => y.id === x.id)!)!;
+  expect([numberOf(after), sayVerdict(game, session.life, x, after)]).toEqual([numberOf(before), sayVerdict(game, session.life, x, before)]);
 });
 
 test('a habit that takes ennui says so where it is only listed, and how much it took in the last night as long as that is remembered', () => {

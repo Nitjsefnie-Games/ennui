@@ -8,7 +8,8 @@ import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
 import { purposeOf, sayPurpose, type Purpose } from './purpose.ts';
-import { capital, sayTime, sayWord } from './words.ts';
+import { Reasons } from './why.ts';
+import { capital, sayIf, sayTime, sayWord } from './words.ts';
 import { times } from './worth.ts';
 
 /** One night does not say much: whatever is said of one is tried on a few others, with other chances. */
@@ -51,8 +52,11 @@ export function* oddsBetween(game: Pick<Game, 'pastimes' | 'along'>, seconds: Ti
 }
 /** By how much each of the other nights goes better or worse for it. */
 export const gainsOf = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): number[] => nightsSoFar(seconds, was, now, n).map(([a, b]) => gain(a, b));
-/** Whether a habit did anything on any of them. */
-export const acts = (seconds: Tick, { life, habits }: Eve, id: number): boolean => Array.from({ length: OTHERS }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))).some((x) => (x?.calls[id]?.[1] ?? 0) > 0);
+/** How often a habit was asked on all of them together, and how often it did something. Undefined where none of them has been lived. */
+export function askedOn(seconds: Tick, { life, habits }: Eve, id: number): { asked: number; did: number; nights: number } | undefined {
+  const all = Array.from({ length: OTHERS }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))?.calls).filter((x) => x !== undefined).map((x) => x[id] ?? [0, 0] as const);
+  return all.length === 0 ? undefined : { asked: all.reduce((n, x) => n + x[0], 0), did: all.reduce((n, x) => n + x[1], 0), nights: all.length };
+}
 
 /** What became on these nights of what a habit is for, with the first evening as it is without that habit and the second with it. */
 export const purposeSoFar = (game: Pick<Game, 'pastimes'>, seconds: Tick, was: Eve, now: Eve, habit: Pick<Habit, 'when' | 'dos'>, n = OTHERS): Purpose | undefined => purposeOf(game, habit, nightsSoFar(seconds, was, now, n));
@@ -164,6 +168,14 @@ export function tonight(game: Game, session: Session): Life {
   return now;
 }
 
+const here = new WeakMap<Life, Life>();
+/** The same as it is at this very moment. An evening stays the same one for a while, and what somebody has said or promised since is not in it: whoever seems to have nothing to do is asked once more here. */
+export function justNow(game: Game, { life }: Pick<Session, 'life'>): Life {
+  const now = here.get(life) ?? game.step(life, { do: 'leave' });
+  here.set(life, now);
+  return now;
+}
+
 /** What is told of it. Before the first night a small number is not to be counted on, and is neither said nor promised: see `counts`. After it there is one measure, wherever it is told. */
 export const asTold = (life: Life, odds: Odds): Odds => (hasSlept(life) || odds.torn || counts(odds) ? odds : { better: 0, by: 0, changes: [] });
 
@@ -210,10 +222,9 @@ export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean
 /** Why none of the other nights has anything to say of a habit, where none of them has: it never does anything, or nothing calls it with nobody there. Then the last few minutes are asked, which are known as they were. */
 export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes'>, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): Generator<void, string> {
   const { life } = session;
-  const all = Array.from({ length: OTHERS }, (_, i) => lived.get(now.life)?.get(keyOf(i + 1, seconds, now.habits))?.calls).filter((x) => x !== undefined).map((x) => x[id] ?? [0, 0] as const);
-  const [n, did] = [0, 1].map((k) => all.reduce((sum, x) => sum + x[k]!, 0)) as [number, number];
-  if (all.length === 0 || did > 0) return '';
-  if (n === 0) {
+  const on = askedOn(seconds, now, id);
+  if (!on || on.did > 0) return '';
+  if (on.asked === 0) {
     const it = `“${capital(sayWord(game, 'signals', when, life) ?? '')}” did not come up on any of these nights, with nobody there.`;
     const stretch = session.minutes.upTo(life);
     // Of what has only just been written nobody knows anything yet.
@@ -226,7 +237,20 @@ export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes
     return mine.length === 0 ? `${it} Nor did it in ${long}: ask again when it has.` : `${it} In ${long} this would have been called ${times(mine.length)}, and ${acts === 0 ? 'could have done nothing' : `would have done something ${acts === mine.length ? 'each time' : times(acts)}`}.`;
   }
   const { n: price } = takes(game, life, dos);
-  return `It is called ${times(Math.max(1, Math.round(n / all.length)))} a night, and ${price > life.ennui ? `takes ${price} ennui each time. You have ${life.ennui}` : 'never does anything'}.`;
+  return `It is called ${times(Math.max(1, Math.round(on.asked / on.nights)))} a night, and ${price > life.ennui ? `takes ${price} ennui each time. You have ${life.ennui}.` : `never does anything. ${yield* sayHeldUp(game, session.life, seconds, now, id)}`.trim()}`;
+}
+/** What is in the way of a habit most often on the first of these nights, in a sentence. That night is lived once more for it, so it is for whoever has the habit before them. */
+export function* sayHeldUp(game: Game, life: Life, seconds: Tick, { life: eve, habits }: Eve, id: number): Generator<void, string> {
+  const why = new Reasons(game, new Set([id]));
+  const nights = again(game, withChances(eve, 1), habits, eve.now + seconds, why);
+  let next = nights.next();
+  for (; !next.done; next = nights.next()) yield;
+  const often = new Map<number, number>();
+  for (const { h, card, by } of next.value.calls) if (h === id && by === undefined && card > 0) often.set(card, (often.get(card) ?? 0) + 1);
+  const [most] = [...often].sort((a, b) => b[1] - a[1]);
+  if (!most) return '';
+  const check = habits.find((x) => x.id === id)?.ifs[most[0] - 1];
+  return check ? `“${capital(sayIf(game, check, life))}” holds it back.` : why.mostly(id, most[0]) ?? '';
 }
 /** The place of a habit that had not opened yet when somebody left: the night after that has nothing to say of it. */
 export function notThen(game: Game, session: Pick<Session, 'left' | 'night'>, { when, ifs, dos }: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): string {

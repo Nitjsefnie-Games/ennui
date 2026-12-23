@@ -41,6 +41,8 @@ export interface Witness {
   stuck?(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void;
   /** What a hand did cannot be done this time, and what is in the way, where the pastime has a word for it. Only heard of by `along`. */
   late?(at: Tick, card: DoCard, because?: string): void;
+  /** A habit has used up so much ennui, and for what: as in `Ctx.spend`. */
+  spent?(h: Habit, n: number, what: string): void;
   /** A habit has done something to these things of a pastime. */
   touched?(h: Habit, at: Tick, p: string, all: readonly Touch[]): void;
 }
@@ -343,6 +345,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         spend: (n: number, what: string) => {
           life.ennui = Math.max(0, life.ennui - n);
           keepLast(life.spent, { at: life.now, n, what, by: doing.actor?.id ?? 0 }, SPENT);
+          if (doing.actor) witness?.spent?.(doing.actor, n, what);
         },
         world: <T>(key: string, otherwise: T): T => {
           const known = gifts.get(key);

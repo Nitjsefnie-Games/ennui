@@ -6,13 +6,15 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
 import type { Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
-import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
+import type { Habit, HabitDraft, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { points } from '../src/ui/again.ts';
-import { sayCame, sayDeeds, sayName, sayPromised, tidings } from '../src/ui/morning.ts';
+import { isAlike, sayCame, sayDeeds, sayName, sayPaid, sayPromised, tidings } from '../src/ui/morning.ts';
+import { subjectsOf } from '../src/ui/purpose.ts';
+import { Reasons } from '../src/ui/why.ts';
 import { foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
@@ -391,3 +393,30 @@ test('the words for what somebody did', () => {
   expect(sayDeeds([{ how: 'rest', name: '“X”' }, { how: 'new', name: '“Y”' }])).toBe('Before you left you changed 2 habits.');
 });
 
+
+test('what habits used up of the ennui in a night is known to the last bit, with whoever took most of it named', () => {
+  const session = page();
+  const x = session.left!.habits.find((y) => y.on && y.dos[0]!.key === 'light')!;
+  // Whoever strikes a match pays for it here.
+  const dear = createGame(pastimes.map((p) => (p.id === 'ember' ? { ...p, deeds: { ...p.deeds, light: { ...p.deeds.light!, act: (s, args, ctx) => { ctx.spend(2, 'for a match'); return p.deeds.light!.act(s as never, args, ctx); } } } } as Pastime : p)), twists, rooms);
+  const left = { ...session.left!, ennui: 5000 };
+  const why = new Reasons(dear);
+  const nights = again(dear, left, left.habits, session.night()!.to, why);
+  for (let next = nights.next(); !next.done; next = nights.next());
+  const all = why.paid.get(x.id)!;
+  const paid = [...why.paid.values()].flat().reduce((n, y) => n + y.n, 0);
+  expect(all[0]).toEqual({ n: 2, what: 'for a match' });
+  const later = dear.step(left, { do: 'pass', to: session.night()!.to });
+  expect(paid).toBe(5000 - later.ennui);
+  expect(sayPaid(game, session.life, 518, new Map([[x.id, [{ n: 200 }, { n: 109 }]], [-7, [{ n: 26 }]]]))).toMatch(/^Your habits used up 335 of your 518 ennui, 309 of it by “.+”\.$/);
+  expect(sayPaid(game, session.life, 518, new Map([[-7, [{ n: 26 }]]]))).toBe('Your habits used up 26 of your 518 ennui, all of it by a habit since forgotten.');
+});
+
+test('what became of something last night is said beside a habit only where most nights say the same of it', () => {
+  const [x] = subjectsOf(game, { when: { p: 'hamlet', key: 'quarrel' }, dos: [] });
+  const night = (n: number) => ({ counts: { 'hamlet.fight': n }, signals: {} });
+  const of = (was: number, now: number) => ({ ...x!, was, now, differs: was !== now, steady: was !== now, never: false });
+  expect(isAlike(of(19, 11), night(19), night(12))).toBe(true);
+  expect(isAlike(of(11, 11), night(19), night(12))).toBe(false);
+  expect(isAlike(of(11, 19), night(19), night(12))).toBe(false);
+});

@@ -1,5 +1,5 @@
 import type { Arranged, Stood } from './byhand.ts';
-import { lastEvening, type Evening, type Said } from './evening.ts';
+import { actedBy, lastEvening, lastNight, type Evening, type Said } from './evening.ts';
 import { VERSION } from './game.ts';
 import type { Life, Pastime, Tick } from './types.ts';
 
@@ -35,6 +35,8 @@ export interface Save {
   /** For how many seconds somebody has looked at each place since the last night, and where they had been longest before it. */
   stayed?: Readonly<Record<string, Tick>>;
   stayedAt?: string;
+  /** How often each habit had done something when the last evening ended, by its number. */
+  acted?: Readonly<Record<string, number>>;
   /** What each place lacked when somebody was last told of it, and when that was. */
   lacked?: Readonly<Record<string, Lacked>>;
   /** What was found out this evening about each habit, so that nobody reads something else of it for having opened the page again. */
@@ -60,7 +62,7 @@ export interface Lacked {
   at: Tick;
   keys: readonly string[];
 }
-export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'went' | 'lacked'>;
+export type Ended = Pick<Save, 'life' | 'left' | 'read' | 'laid' | 'kept' | 'evening' | 'tried' | 'promise' | 'promised' | 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'acted' | 'went' | 'lacked'>;
 /** An absence, and the life as it was when it began: the same object as `left` for as long as it is the last one as well. */
 export interface Kept {
   life: Life;
@@ -141,6 +143,7 @@ interface Raw {
   promise?: unknown;
   promised?: unknown;
   arranged?: unknown;
+  acted?: unknown;
   stood?: unknown;
   stayed?: unknown;
   stayedAt?: unknown;
@@ -156,17 +159,19 @@ export function read(text: string, pastimes: Known): Save {
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const isRecord = (x: unknown): x is Record<string, never> => typeof x === 'object' && x !== null && !Array.isArray(x);
   const isSaid = (x: unknown): x is Said | null => x === null || (isRecord(x) && typeof x.by === 'number' && typeof x.to === 'number');
-  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, went, lacked }: Raw): Ended => {
+  const one = ({ life, left, kept, read: looked, laid, evening, tried, promise, promised, arranged, stood, stayed, stayedAt, acted, went, lacked }: Raw): Ended => {
     // Before the life moves on to another version.
     const apart = kept?.life && whole(kept.life, life!);
     const last = left && migrate(left, pastimes);
     const night = apart ? migrate(apart, pastimes) : last;
     const now = migrate(life!, pastimes);
     const since = isRecord(evening) ? evening : lastEvening(now, last);
+    // A save from before anybody counted knows it as long as that night was the last time that somebody was gone.
+    const did = isRecord(acted) ? acted : last && lastNight(now)?.from === last.now ? actedBy(last) : undefined;
     return {
       life: now, ...(since && { evening: since }), ...(isRecord(tried) && { tried }), ...(isSaid(promise) && { promise }), ...(isSaid(promised) && { promised }), ...(isRecord(lacked) && { lacked }),
       // A save from before anybody took note of that knows nothing of it, and has nothing to say.
-      ...(isRecord(arranged) && { arranged }), ...(isRecord(stood) && { stood }), ...(isRecord(stayed) && { stayed }), ...(typeof stayedAt === 'string' && { stayedAt }),
+      ...(isRecord(arranged) && { arranged }), ...(isRecord(stood) && { stood }), ...(isRecord(stayed) && { stayed }), ...(typeof stayedAt === 'string' && { stayedAt }), ...(did && { acted: did }),
       ...(Array.isArray(went) && { went: went.filter((x) => typeof x?.to === 'number' && typeof x?.said === 'object' && x.said !== null).map(wentOf) }), ...(last && { left: last }), ...(kept && night && { kept: { life: night, to: kept.to } }), ...(typeof looked === 'number' && { read: looked }),
       ...(Array.isArray(laid) && { laid: laid.filter((ids) => Array.isArray(ids)) as number[][] }),
     };

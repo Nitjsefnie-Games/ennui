@@ -125,6 +125,8 @@ export function lastNight(life: Pick<Life, 'past'>): Story | undefined {
   const all = absences(life);
   return all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
 }
+/** How often each habit has done something so far, by its number. */
+export const actedBy = ({ habits }: Pick<Life, 'habits'>): Readonly<Record<string, number>> => Object.fromEntries(habits.map((x) => [x.id, x.done]));
 /** From so many habits on a change is tried on nights like the one to come. With fewer the village is too young for that to come true often enough. */
 const ENOUGH = 5;
 export const canLookAhead = ({ life }: { life: Life }): boolean => life.habits.filter((x) => x.on).length >= ENOUGH;

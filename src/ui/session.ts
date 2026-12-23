@@ -1,6 +1,6 @@
 import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
-import { isForetold, isNightNow, touch, type Evening, type Said } from '../core/evening.ts';
+import { actedBy, isForetold, isNightNow, lastNight, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tick } from '../core/types.ts';
 import { Minutes } from './minutes.ts';
@@ -20,6 +20,8 @@ const WENT = 6;
 const DAYS = 3 * 86_400;
 /** More often than anything is said. */
 export const KNOWN = 99;
+
+type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'acted'>;
 
 /** What happens without anybody doing anything. */
 const PASSING: readonly Input['do'][] = ['pass', 'leave', 'return'];
@@ -41,6 +43,8 @@ export class Session {
   ended: Ended | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
   away = 0;
+  /** How much ennui was used up in it, beside what it made. */
+  used = 0;
   /** Whether that was a long one that made no ennui, for as long as nobody has been told that it does not. */
   unbored = false;
   #told = false;
@@ -60,6 +64,8 @@ export class Session {
   /** For how long somebody has looked at each place since then, and where they had been longest before it. */
   #stayed: Readonly<Record<string, Tick>> = {};
   stayedAt: string | undefined;
+  /** How often each habit had done something when the last evening ended, by its number: whoever has done something since is not told that it never does. */
+  #acted: Readonly<Record<string, number>> | undefined;
   #lacked: Readonly<Record<string, Lacked>> = {};
   /** What the page has found out about the habits this evening. */
   judged: Judged | undefined;
@@ -121,15 +127,16 @@ export class Session {
   }
 
   /** What there is to know of an evening beside its habits. */
-  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised }: Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised'>) {
-    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised] = [arranged, stood, stayed, stayedAt, promise, promised];
+  #remember({ arranged = {}, stood = {}, stayed = {}, stayedAt, promise, promised, acted }: Known) {
+    [this.#arranged, this.stood, this.#stayed, this.stayedAt, this.#promise, this.promised, this.#acted] = [arranged, stood, stayed, stayedAt, promise, promised, acted];
   }
-  #remembered(): Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised'> {
+  #remembered(): Known {
     const some = (x: object) => Object.keys(x).length > 0;
     return {
       ...(some(this.#arranged) && { arranged: this.#arranged }), ...(some(this.stood) && { stood: this.stood }),
       ...(some(this.#stayed) && { stayed: this.#stayed }), ...(this.stayedAt !== undefined && { stayedAt: this.stayedAt }),
       ...(this.#promise !== undefined && { promise: this.#promise }), ...(this.promised !== undefined && { promised: this.promised }),
+      ...(this.#acted && { acted: this.#acted }),
     };
   }
 
@@ -178,6 +185,12 @@ export class Session {
     const left = this.left && anew(this.left);
     const keep = (kept: Kept | undefined) => kept && { ...kept, life: kept.life === this.left ? left! : anew(kept.life) };
     [this.kept, this.#older, this.left] = [keep(this.kept), keep(this.#older), left];
+  }
+
+  /** How often a habit has done something as it is written now since the last evening ended. Undefined where nobody took note of that evening. */
+  since({ id, made, done }: Pick<Habit, 'id' | 'made' | 'done'>): number | undefined {
+    const night = lastNight(this.life);
+    return made >= (night?.from ?? 0) ? done : this.#acted && done - (this.#acted[id] ?? 0);
   }
 
   /** What has been changed since the last night, or since they began. */
@@ -274,13 +287,14 @@ export class Session {
       const [most] = Object.entries(this.#stayed).sort((a, b) => b[1] - a[1]);
       this.stayedAt = night ? most?.[0] : undefined;
       this.promised = night ? this.#promise : undefined;
-      if (night) [this.#evening, this.#promise, this.#arranged, this.#stayed] = [{}, undefined, {}, {}];
+      if (night) [this.#evening, this.#promise, this.#arranged, this.#stayed, this.#acted] = [{}, undefined, {}, {}, actedBy(this.life)];
     }
     this.send({ do: 'pass', to: this.life.now + Math.min(passed, LONGEST), here: passed < ABSENCE && there, at: this.page, still });
     this.wall += passed * 1000;
     if (passed < ABSENCE) return;
     // The absence is a story of its own, and what happens from here on another.
     this.send({ do: 'return' });
+    this.used = ennui - this.life.ennui;
     // What nobody answered can be tiresome to hear of, and then it is no time to say so.
     this.unbored = !this.#told && this.life.no === 1 && passed >= 3600 && this.life.ennui === ennui;
   }

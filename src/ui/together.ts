@@ -59,9 +59,9 @@ export const saysSomething = (game: Game, v: Verdict | undefined): boolean => !!
 
 /**
  * The page of habits while several of them are left out of the nights to come: a press marks one, another press unmarks it, and what comes of leaving out
- * all of them stays in sight below, with the names of all that are marked. It begins with all that are better left to rest, and ends with the page: nobody finds marks that they do not remember.
+ * all of them stays in sight below, with the names of all that are marked. It begins with all that are better left to rest, or with those that somebody has just read of, and ends with the page: nobody finds marks that they do not remember.
  */
-export function together(game: Game, session: Session, own: string, back: () => void): HTMLElement {
+export function together(game: Game, session: Session, own: string, back: () => void, these: readonly number[] = []): HTMLElement {
   const { life } = session;
   const all = spared(session);
   const rows = new Map<number, { el: HTMLButtonElement; line: HTMLElement; much: HTMLElement }>();
@@ -80,12 +80,12 @@ export function together(game: Game, session: Session, own: string, back: () => 
     el.classList.toggle('harm', v?.word === 'rest' || v?.word === 'change');
     el.classList.toggle('good', v?.word === 'leave' && v.odds.better > 0);
   };
-  const chosen = new Set<number>();
+  const chosen = new Set(these);
   /** Whether what is marked is still what somebody finds here, and not what they have marked. */
-  let asFound = true;
+  let asFound = these.length === 0;
   const ids = () => all.filter((x) => chosen.has(x.id)).map((x) => x.id);
 
-  const those = h('button', { onclick: () => choose(resting()) });
+  const those = h('button', { onclick: () => choose([...chosen, ...resting()]) });
   const none = h('button', { onclick: () => choose([]) }, 'none');
   const rest = h('button', { onclick: () => { session.lay(ids()); back(); } });
   /** All that would be laid to rest, wherever on the page they are marked. */
@@ -107,7 +107,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     for (const [id, { el }] of rows) el.setAttribute('aria-pressed', String(chosen.has(id)));
     those.textContent = found.length === 1 ? 'the one that is better left out' : `all ${found.length} that are better left out`;
     those.hidden = found.length === 0;
-    those.disabled = found.length === now.length && found.every((id) => chosen.has(id));
+    those.disabled = found.every((id) => chosen.has(id));
     none.disabled = now.length === 0;
     rest.textContent = now.length < 2 ? 'Let it rest' : `Let all ${now.length} rest`;
     rest.disabled = now.length === 0;
@@ -156,9 +156,9 @@ export function together(game: Game, session: Session, own: string, back: () => 
   let folded = false;
   /** Those of which there is nothing to say take one line together, once that is known, and unless somebody has begun to mark them by then. */
   function fold() {
-    if (folded || !asFound || !allJudged(game, session)) return;
+    if (folded || !(asFound || these.length > 0) || !allJudged(game, session)) return;
     folded = true;
-    const quiet = all.filter((x) => !saysSomething(game, verdictOf(game, session, x)));
+    const quiet = all.filter((x) => !chosen.has(x.id) && !saysSomething(game, verdictOf(game, session, x)));
     if (quiet.length < FOLDED) return;
     for (const { p, mine } of places) {
       const those = mine.filter((x) => quiet.includes(x));
