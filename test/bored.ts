@@ -1,3 +1,4 @@
+import { fareOf } from '../src/core/again.ts';
 import { cardsHeld, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import type { Habit, Life, Pastime } from '../src/core/types.ts';
@@ -85,7 +86,7 @@ function unattended(list: readonly Pastime[], life: Life, seconds: number) {
     beat(s, ctx) {
       const ticks = p.beat(s, ctx);
       const here = seen.get(p.id)!;
-      here.sum += (p.fares?.read(s) ?? 0) * ticks;
+      here.sum += (p.fares ? fareOf(p.fares, s) : 0) * ticks;
       here.ticks += ticks;
       return ticks;
     },

@@ -77,18 +77,26 @@ export function apply(y: Yard, { w, d, o, many }: Clause): boolean {
 const WORTH: Record<Body, readonly [number, number]> = {
   fire: [6, 30], tree: [14, 4], bird: [12, 4], water: [10, 2], moon: [4, 6], cat: [6, 2], door: [4, 0], wind: [0, 0],
 };
-/** How well the yard stands, 0 … 1000, going by what of it has ever been heard of. */
-export function well(y: Yard, known: readonly string[]): number {
-  let [sum, most] = [0, 1];
+/** What of the yard there is, going by what of it has ever been heard of, and what is wrong with it. `most` is what there could be. */
+export function stands(y: Yard, known: readonly string[]) {
+  let [there, awake, fire, most] = [0, 0, 0, 1];
   for (const w of YARD) {
     if (!known.includes(w)) continue;
-    const [there, awake] = WORTH[w];
-    most += there + awake;
-    if (y[w].n > 0) sum += there + (y[w].awake ? awake : 0);
+    const [is, wakes] = WORTH[w];
+    most += is + wakes;
+    if (y[w].n === 0) continue;
+    if (w === 'fire') fire = is + (y[w].awake ? wakes : 0);
+    else [there, awake] = [there + is, awake + (y[w].awake ? wakes : 0)];
   }
-  if (up(y, 'wind')) sum -= 4 + y.wind.big * 3;
-  if (present(y, 'water') && y.water.big === 2) sum -= 8;
-  if (present(y, 'fire') && y.fire.big !== 1) sum -= 6;
-  if (present(y, 'moon') && !y.moon.up) sum -= 6;
-  return Math.max(0, Math.floor((sum * 1000) / most));
+  let wild = 0;
+  if (up(y, 'wind')) wild += 4 + y.wind.big * 3;
+  if (present(y, 'water') && y.water.big === 2) wild += 8;
+  if (present(y, 'fire') && y.fire.big !== 1) wild += 6;
+  if (present(y, 'moon') && !y.moon.up) wild += 6;
+  return { there, awake, fire, wild, most };
+}
+/** How well the yard stands, 0 … 1000. */
+export function well(y: Yard, known: readonly string[]): number {
+  const { there, awake, fire, wild, most } = stands(y, known);
+  return Math.max(0, Math.floor(((there + awake + fire - wild) * 1000) / most));
 }

@@ -158,11 +158,16 @@ export interface Pastime<S = unknown> {
   takes?: Readonly<Record<string, (s: S, n: number, ctx: Ctx) => void>>;
   /** How it goes here, so that one stretch of time can be held against another. */
   fares?: {
-    /** How well it goes at this moment, 0 … 1000. The player is never told this number, only how far two nights are apart by it. */
-    read(s: S): number;
+    /**
+     * What there is to be seen at this moment that it goes well by, and how much each comes to. Together they are how well it goes, 0 … 1000: the player
+     * is never told that number, only how far two nights are apart by it. How large a part is depends on the thing itself and on no other part.
+     */
+    parts(s: S): readonly Part[];
+    /** Each part by its key, for whoever saw more of it come of one night than of another, and for whoever saw less: “more light”, “less light”. */
+    words: Readonly<Record<string, readonly [more: string, less: string]>>;
     /** A sentence about a stretch of time that went this well on average, or about the moment at which it ended. */
     say(mean: number): string;
-    /** What `read` goes by. Completes “This is the better night, going by …”. */
+    /** What all of it goes by. Completes “This is the better night, going by …”. */
     by: string;
   };
   /** Dealt to later lives only: a first life never opens it. */
@@ -175,6 +180,12 @@ export interface Pastime<S = unknown> {
     /** Takes in what was kept, right after `begin` in the next life. */
     take(s: S, memory: Memory, ctx: Ctx): void;
   };
+}
+
+/** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others or adds to them, and is never named. */
+export interface Part {
+  key?: string;
+  n: number;
 }
 
 /** Something that can be kept from one life to the next. */

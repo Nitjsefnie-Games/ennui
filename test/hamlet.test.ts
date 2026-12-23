@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
@@ -402,12 +403,12 @@ test('those whom the next thing needs come, whoever else stands in the wrong pla
 });
 
 test('how a village does is what there is to see of it: what is in store counts, and nothing that is bad for it makes it more', () => {
-  const { read: well, say } = hamlet.fares!;
+  const { say } = hamlet.fares!;
   const life = tended(game.begin(4), 60);
   const but = (change: (s: Hamlet) => void) => {
     const s = structuredClone(village(life));
     change(s);
-    return well(s);
+    return fareOf(hamlet.fares!, s);
   };
   const is = but(() => {});
   expect(but((s) => { s.grain = s.fuel = 900; })).toBeGreaterThan(but((s) => { s.grain = s.fuel = 0; }) + 100);
@@ -426,6 +427,15 @@ test('how a village does is what there is to see of it: what is in store counts,
   expect(say(full(900, 900))).toMatch(/^A full village/);
   for (const [grain, fuel] of [[0, 900], [590, 900], [900, 0], [900, 410]] as const) expect(say(full(grain, fuel))).not.toMatch(/^A full village/);
   expect(full(900, 900, 1)).toBeLessThan(full(900, 900));
+  // With as little in store as before, more people are more people, and no news of the grain or the wood.
+  const short = (n: number) => {
+    const s = structuredClone(village(life));
+    s.people = Array.from({ length: n }, (_, i) => ({ ...s.people[0]!, id: 100 + i, at: s.open[0]!, knows: 511 }));
+    [s.grain, s.fuel] = [60, 50];
+    return new Map(hamlet.fares!.parts(s).map((x) => [x.key, x.n]));
+  };
+  const [some, many] = [short(8), short(20)];
+  expect([...many].flatMap(([key, n]) => (key && n !== some.get(key) ? [key] : []))).toEqual(['people', 'up']);
 });
 
 /** A village in which somebody has asked about the dead, on a summer day, with two of them to tell of and the ennui for it. */

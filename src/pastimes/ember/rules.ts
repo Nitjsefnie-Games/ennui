@@ -362,7 +362,8 @@ export const ember: Pastime<Ember> = {
   gives: { light: flame, cold: (s) => s.cold },
 
   fares: {
-    read: flame,
+    parts: (s) => [{ key: 'light', n: flame(s) }],
+    words: { light: ['more light', 'less light'] },
     by: 'the light',
     say: (mean) => (mean < 30 ? 'Dark, all of it.' : mean < 200 ? 'Dark, with exceptions.' : mean < 400 ? 'Light, more or less.' : 'Light, nearly all of it.'),
   },
