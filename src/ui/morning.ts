@@ -145,21 +145,22 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
     return at < 0 || !now ? [text] : [text.slice(0, at), h('a', { class: 'cards-of', role: 'button', href: '#', onclick: (e: Event) => { e.preventDefault(); edit(now); }, onkeydown: (e: KeyboardEvent) => { if (e.key === ' ') { e.preventDefault(); edit(now); } } }, name), text.slice(at + name.length)];
   };
   const longest = names.reduce((a, b) => (b.name.length > a.length ? b.name : a), '');
-  const some = '(grain for more of them for a while)';
+  // Where nothing stands out by itself, what a place goes by is said, and that is longer than any reason.
+  const some = ', going by who was at work, what was in store and what they knew';
   // Whatever may be said after that: what was promised or that there was no such night, and what the new one does by itself or what kept it from doing any.
   const promised = names.some(({ id }) => session.tried![id]!.said) ? ' Tried on the night before, it was better by 12 (grain for more of them).' : ' It has had one night like this.';
   const own = names.some(replaces) ? ' By itself it does harm by 12, and the rest is that the old one is gone.' : names.some(({ how, id }) => how !== 'rest' && how !== 'forgotten' && session.tried![id]!.said) ? ' Did it 40 of 312 times: the rest could not be done.' : '';
   const one = names.length === 1 ? names[0]! : undefined;
   /** What a single one had promised is known at once, and stands there while the rest is worked out. */
   const had = one && sayPromised(game, session.tried![one.id]!.said ?? undefined);
-  const came = names.length > 0 && later(one ? `This time it did good: it goes better by 12 ${some}.${had ? '' : promised}${own}`
-    : `Together that did good: it goes better by 12. It mattered most that you laid ${longest} to rest: better by 12 ${some}.${promised}${own}`, 'came');
+  const came = names.length > 0 && later(one ? `This time it did good: it goes better by 12${some}.${had ? '' : promised}${own}`
+    : `Together that did good: it goes better by 12. It mattered most that you laid ${longest} to rest: better by 12${some}.${promised}${own}`, 'came');
   if (came) came.el.lastElementChild!.append(h('span', { class: 'meanwhile' }, 'You go through the night once more.'));
   const others = names.length > 1 && h('span', { role: 'status' });
   const list = h('ul', {});
   const on = left.habits.filter((x) => x.on);
   const count = on.length >= COUNTED && night.to - night.from >= 600 && { sum: later(`32 of your habits did good, and 13 did harm. Without all of those it would have gone worse.${was?.all ? ' The night before it was 22 and 38. One night proves little: 4 of the 13 had done good then.' : ''}`, 'count'),
-    cost: later(`${on.reduce((a, x) => { const b = sayName(game, life, x); return b.length > a.length ? b : a; }, '')} cost the most. Without it: better by 12 ${some}. The night before it made no difference.`, 'cost') };
+    cost: later(`${on.reduce((a, x) => { const b = sayName(game, life, x); return b.length > a.length ? b : a; }, '')} cost the most. Without it: better by 12${some}. The night before it made no difference.`, 'cost') };
   let [heard, told] = [false, false];
   return {
     deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names) + had, old(one.id)) : [sayDeeds(names)])), came && came.el,
