@@ -405,6 +405,11 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
   the one before has left them. Every one says after and before which others it comes. A card that finds nobody is passed over, and
   what comes after it is done all the same.
+- **Leaving it be.** A habit can do nothing on purpose, and that settles what was called: no habit after it is asked. It can do so just
+  now, or until somebody is back, which means nothing to whoever is there. One that begins to leave something be is asked first, and any
+  habit can be given another turn. Whoever was held back names the one that did it. The card comes from the still room and from nowhere
+  else. It is for order, and for saying an exception once: it tidies up a pile of habits that wait for the same thing, and does next to nothing
+  for a pile that is tidy already.
 - **Asked why,** a habit gives the last five times it was called, what the card that stopped it saw, and why a deed did no good: in the
   words in which it was told (“You struck a match over an empty dish”), by another choice that would have done, or by what was so just
   then. A card that has only ever given one answer says so, and so does one that goes on about something that is gone, such as a law
@@ -496,8 +501,22 @@ controls.
 
 - **The interface gets bored.** Buttons pressed for too long start pressing themselves, wander off, or ask to be
   let go. Letting one go is an unlock.
-- **The still room.** A place where nothing happens at all, on purpose, that rewards doing nothing with something
-  that cannot be reached any other way. It is the only place in the game that measures patience, and it says so.
+- **The still room** is built, in `src/still/`. A chair, and a door that is shut, with light under it.
+  - **It is come upon** by touching nothing for three minutes with the page open. There is then one more name among the places, and nobody
+    says so. It can be found in any life, from the first minutes on, and nothing waits for it.
+  - **In there** nothing can be pressed but the way out, which is all of the page: any key or touch. The habits work on by the same rules. What
+    they do goes by as a shadow under the door, with its name, and what is told out there comes through the wall with words missing:
+    “Bees have come to the Field, and … already honey.”
+  - **Who comes,** each once, comes because of what goes on outside just then, and each takes a little more of that than the one before. Something
+    calls in vain, and calls again: that is the card, *leave it be*. Whoever has habits that see to everything has it from that. Then
+    habits: one that nobody has ever asked for anything sits down until it is called, one that its own card has turned back at the door reads
+    that card out, one that was held back by the new card does not know what to do with its hands, and there are the one that does most, the
+    first, the newest, one that is worn, one that rests, one that nobody notices any more, and in a later life one from the life before.
+  - **It ends.** When eight have been, or when five have been and nobody else comes for long, the room would like to be alone. Whoever gets up then shuts
+    the door, and there is only a wall for the rest of that life.
+  - **What it measures** is said only when somebody has sat still for longer than ever. An absence does not count, and neither does
+    whoever has not moved for ten minutes. Getting up in the middle loses nothing.
+  - **Pace** in simulated lives: the card after two to eight minutes of sitting there, and all of it in five to eight stays of four minutes.
 - **The visitor.** With an exported save, another player's Understudy can be invited in. No server; it is a line of
   text to paste.
 - **The ending.** There is one. After enough lives the immortal can choose to stop being one. The game then plays

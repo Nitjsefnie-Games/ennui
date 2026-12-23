@@ -3,9 +3,11 @@ import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { ALOUD, moments, quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, titleOf, weary } from '../core/habits.ts';
 import { isOver } from '../core/lives.ts';
-import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
+import type { Habit, HabitDraft, Life, Room, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
+import { open as hasRoom, sitting, still } from '../still/rules.ts';
+import { stillView } from '../still/view.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { callers, crowd } from '../twists/past.ts';
@@ -18,13 +20,13 @@ import { choosing } from './forget.ts';
 import { Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { own, Speaker } from './sound.ts';
-import type { Instance } from './view.ts';
+import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
 import { sayEach, weighAll } from './worth.ts';
 
-const game = createGame(pastimes, twists);
+const game = createGame(pastimes, twists, [still as unknown as Room]);
 const session = new Session(game);
 const speaker = new Speaker(game.pastimes);
 const root = document.getElementById('game')!;
@@ -66,6 +68,31 @@ let instance: Instance | undefined;
 
 const opened = (life: Life) => life.deal.filter((id) => life.pastimes[id]);
 
+/** Every page there can be: those of the pastimes, and one that is none. */
+const pages: Readonly<Record<string, View>> = { ...views, [still.id]: stillView(game.pastimes, () => getUp()) };
+/** Where somebody was who sat down in the room, and goes back to. */
+let from = '';
+const resting = () => shown === still.id;
+function sitDown() {
+  from = shown;
+  if (!session.send({ do: 'deed', p: still.id, key: 'sit' })) return;
+  // Whatever was being said is said out there.
+  voice.replaceChildren();
+  [waiting.length, quiet] = [0, 0];
+  show(still.id);
+  refresh();
+}
+function getUp() {
+  if (!resting()) return;
+  session.catchUp();
+  session.send({ do: 'deed', p: still.id, key: 'go' });
+  voice.replaceChildren();
+  quiet = 0;
+  show(from || opened(session.life).at(-1)!);
+  refresh();
+  (tabs.querySelector<HTMLElement>(`[data-p="${still.id}"]`) ?? tabs.querySelector<HTMLElement>('[aria-current]'))?.focus({ preventScroll: true });
+}
+
 function show(id: string) {
   instance?.destroy();
   stage.replaceChildren();
@@ -74,7 +101,7 @@ function show(id: string) {
   shown = id;
   root.dataset.pastime = id;
   whose();
-  instance = views[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
+  instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise) });
   drawn = '';
 }
@@ -121,7 +148,7 @@ function refresh() {
   speak();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
-  const doable = views[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
+  const doable = pages[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
   const rows = doable.map(({ key, args }) => {
     const deed = spec.deeds[key]!;
     return {
@@ -132,10 +159,11 @@ function refresh() {
     };
   });
   // The story of an absence is told before anything that is on offer.
-  offers.show(offered(rows), shown, !sheet.open && session.away === 0);
-  const look = views[shown]!.describe(life);
+  offers.show(resting() ? [] : offered(rows), shown, !sheet.open && session.away === 0);
+  const look = pages[shown]!.describe(life);
   const fresh = newWords(game, session, shown).length > 0;
-  const print = JSON.stringify([fresh, rows, open, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
+  const doors = [...open, ...(hasRoom(life) ? [still.id] : [])];
+  const print = JSON.stringify([fresh, rows, doors, shown, life.ennui, life.habits.length, cardsHeld(life), mind(life), look]);
   if (print === drawn) return;
   drawn = print;
   picture.textContent = look;
@@ -143,9 +171,9 @@ function refresh() {
   habitsButton.hidden = life.habits.length === 0;
   habitsButton.classList.toggle('fresh', fresh);
   habitsButton.replaceChildren(`Habits ${cardsHeld(life)}/${mind(life)}`, fresh ? h('span', { class: 'unseen' }, ', new words') : '');
-  if (tabs.dataset.open !== open.join(' ')) {
-    tabs.dataset.open = open.join(' ');
-    tabs.replaceChildren(...(open.length > 1 ? open.map((id) => h('button', { 'data-p': id, onclick: () => { show(id); refresh(); } }, game.pastimes.get(id)!.name)) : []));
+  if (tabs.dataset.open !== doors.join(' ')) {
+    tabs.dataset.open = doors.join(' ');
+    tabs.replaceChildren(...(doors.length > 1 ? doors.map((id) => h('button', { 'data-p': id, onclick: () => { if (id === still.id) sitDown(); else { show(id); refresh(); } } }, game.pastimes.get(id)!.name)) : []));
   }
   for (const tab of tabs.querySelectorAll<HTMLElement>('button')) {
     if (tab.dataset.p === shown) tab.setAttribute('aria-current', 'page');
@@ -233,7 +261,7 @@ function speak() {
   waiting.push(...since(spoken).filter((t) => t.w >= ALOUD));
   spoken = session.life.lately.at(-1) ?? spoken;
   // What rewrites the rules is nowhere, and so it is here.
-  const here = (t: Tale) => t.p === shown || game.pastimes.get(t.p)!.no < 0;
+  const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
   const old = waiting.findIndex((t) => t.w < GRAVE && session.life.now - t.at > STALE);
   if (old >= 0) waiting.splice(old, 1);
   // With too much to say, it leaves out what matters least, and what is not on screen first.
@@ -243,7 +271,7 @@ function speak() {
   if (sheet.open || performance.now() < quiet) return;
   // What is on screen is spoken of first. The rest is spoken of when it is grave, or when there has been nothing else for a while.
   const mine = waiting.findIndex(here);
-  const next = mine >= 0 ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);
+  const next = mine >= 0 || resting() ? mine : waiting.findIndex((t) => t.w >= GRAVE || performance.now() - lastSaid >= SILENT);
   if (next < 0) return;
   const [tale] = waiting.splice(next, 1);
   const text = tale ? sayHere(tale) : '';
@@ -531,6 +559,8 @@ function showStory() {
 
 function welcomeBack() {
   if (session.away === 0) return;
+  // Whoever was gone has not been sitting there.
+  getUp();
   const away = session.away;
   session.away = 0;
   spoken = session.life.lately.at(-1);
@@ -597,10 +627,16 @@ function showLife() {
 }
 
 document.addEventListener('keydown', (e) => {
+  if (resting() && !e.repeat && !['Shift', 'Control', 'Alt', 'Meta', 'Enter', ' '].includes(e.key)) {
+    // Enter and the space bar press the way out themselves.
+    e.preventDefault();
+    return getUp();
+  }
   if (sheet.open || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).matches('input, textarea, select')) return;
   const n = Number(e.key);
   if (n >= 1) bar.querySelectorAll<HTMLElement>(':scope > .deed > button')[n - 1]?.click();
 });
+addEventListener('wheel', () => getUp(), { passive: true });
 // A screen reader or a switch only ever clicks.
 for (const sign of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove', 'click', 'input'])
   addEventListener(sign, () => session.stir(), { passive: true });
@@ -620,6 +656,8 @@ function frame(ms: number) {
   requestAnimationFrame(frame);
 }
 if (session.trouble) open('Something is wrong with your past', h('p', {}, `${session.trouble} It has been set aside untouched, and this is a new life.`));
+// A page that is opened anew is opened by a hand.
+if (sitting(session.life)) session.send({ do: 'deed', p: still.id, key: 'go' });
 tick();
 setInterval(() => { if (!document.hidden) tick(); }, 500);
 setInterval(() => { if (!document.hidden) session.keep(); }, 10_000);
