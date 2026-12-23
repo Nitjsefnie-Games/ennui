@@ -10,7 +10,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { newWords } from '../src/ui/habits.ts';
+import { newWords, oddly } from '../src/ui/habits.ts';
 import { hurdle, inVain, sayHurdle } from '../src/ui/invain.ts';
 import { playsWell } from './player.ts';
 import { took } from './speed.ts';
@@ -444,4 +444,15 @@ test('a habit that is called again and again and never does anything knows which
   const stuck = two.step(two.step({ ...two.begin(1), ennui: 100, firsts: met }, { do: 'write', habit: { ...habit, ifs: [] } }), { do: 'pass', to: 300 });
   expect(inVain(stuck, stuck.habits[0]!)).toBe(true);
   expect(sayHurdle(two, { life: stuck, why: { at: () => undefined } as never }, stuck.habits[0]!)).toBe('The last time it could not count them.');
+});
+
+test('a habit is worth asking why for a while after nothing came of it, or something went wrong, and not when a card of its own held it back', () => {
+  const life = game.begin(1);
+  const h = { ...fresh({ name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 100 }], dos: [{ p: 'ember', key: 'light', args: {} }] }, 1, 0) };
+  const wonders = (card: number, ago: number, lately: Life['lately'] = []) => oddly(game, { ...life, now: 500, lately }, { ...h, calls: [{ at: 500 - ago, card }] });
+  expect(wonders(2, 10)).toBeDefined();
+  expect(wonders(2, 200)).toBeUndefined();
+  expect(wonders(1, 10)).toBeUndefined();
+  expect(wonders(0, 10)).toBeUndefined();
+  expect(wonders(0, 10, [{ at: 490, p: 'ember', kind: 'drowned', d: {}, w: 5, h: 1, card: 2 }])).toBeDefined();
 });

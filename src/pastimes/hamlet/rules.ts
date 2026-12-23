@@ -1364,12 +1364,27 @@ const EVENINGS = [2, 8, 14, 19, 22];
 export const tellable = (s: Hamlet): Dead[] => s.dead.filter((d) => d.trait !== undefined && d.trait !== 'goat' && d.name !== s.soul);
 /** A day of theirs takes as long to tell as it took. In winter nobody has to be up in the morning. */
 export const price = (s: Hamlet, d: Dead): number => Math.max(3, season(s.day) === 3 ? Math.ceil((d.days ?? 0) / 2) : (d.days ?? 0));
+/** What it takes to tell of those whom a card means, as far as that is known before anybody has called it. */
+function takes(s: Hamlet, of: string, ctx: Ctx): string {
+  const all = tellable(s);
+  const winter = season(s.day) === 3;
+  // Who has asked, and whom it is about, is known only then.
+  const d = ['@it', '@parent', '@asked'].includes(of) ? undefined : ofWhom(s, of, ctx, undefined);
+  const costs = (d ? [d] : all).map((x) => price(s, x));
+  const [low, high] = [Math.min(...costs), Math.max(...costs)];
+  const other = winter ? 'twice that once the snow goes' : 'half of that in winter';
+  if (costs.length === 0) return 'one ennui for each day that they had, and half of that in winter';
+  return `${low === high ? low : `${low} to ${high}`} ennui whenever there is that much, as things stand${d ? `, for all of ${d.name}` : ''}, and ${other}`;
+}
+/** The day of the year, in the last of winter, on which it is said that the evenings are getting shorter: three days before they are short. */
+const SHORTER = 21;
 /** Whoever is old enough to listen, also in bed. */
 export const listens = (s: Hamlet, p: Person): boolean => p.trait !== 'goat' && p.name !== s.soul && p.at !== 'edge' && !elsewhere(s, p) && age(s, p) >= 2;
 
 /** Somebody would like to know what one of the dead was like, and there is nobody else to ask. */
 function evening(s: Hamlet, ctx: Ctx) {
   const { asks } = s;
+  if (asks.ever && s.day % YEAR === SHORTER && ctx.now - ctx.here <= ALONE && tellable(s).length > 0) ctx.tell('shorter', 9);
   if (asks.who !== 0 && !(s.people.some((p) => p.id === asks.who && listens(s, p)) && s.dead.some((d) => d.id === asks.of))) [asks.who, asks.of] = [0, 0];
   if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && (season(s.day) !== 3 || ctx.now - ctx.here > ALONE))) return;
   // Whoever would rather have it quiet is asked once in a season, and whoever has answered may be asked again.
@@ -1429,7 +1444,7 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   ctx.first('sense', 'alike');
   const data = { who: p.name, of: d.name, trait: TRAIT_SAY[trait] };
   ctx.first('rule', `told-${trait}`);
-  ctx.tell(`told-${trait}`, ctx.habit === 0 ? 11 : 5, data);
+  ctx.tell(`told-${trait}`, ctx.habit === 0 || ctx.now - ctx.here <= ALONE ? 11 : 5, data);
   if (d.love === p.id) ctx.tell('told-own', 8, data);
   if (widow) {
     [p.love, widow.love] = [widow.id, p.id];
@@ -1870,7 +1885,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     gave: { say: 'what was last left on the post', read: (s) => s.gave, show: (v) => GIFTS.find((o) => o.value === v)?.say ?? 'nothing', options: () => GIFTS },
     left: { say: 'the days left to the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p ? Math.max(0, p.till - s.day) : 0; }, steps: [3, 6, 10, 15, 20] },
-    purse: { say: 'your ennui', read: (_, ctx) => ctx.ennui, steps: [10, 20, 30, 50, 100, 200] },
+    purse: { say: 'your ennui', read: (_, ctx) => ctx.ennui, steps: [10, 20, 30, 40, 50, 60, 80, 100, 200] },
     alike: {
       say: 'the number like the one it is about',
       // Somebody who has just died is asked about as well.
@@ -2022,6 +2037,7 @@ export const hamlet: Pastime<Hamlet> = {
         return !!p && !!d && listens(s, p) && p.trait !== d.trait && ctx.ennui >= price(s, d);
       },
       because: untold,
+      costs: (s, args, ctx) => takes(s, args.of ?? '', ctx),
       touches(s, args, ctx) {
         const p = who(s, args.who ?? '', ctx);
         const d = ofWhom(s, args.of ?? '', ctx, p);
@@ -2309,6 +2325,11 @@ export const hamlet: Pastime<Hamlet> = {
     'told-love': { many: 'people who had been listening at the door', say: [(d) => `${d.with} went home with ${d.of} once, and had been listening at the door. ${d.with} came in and sat down next to ${d.who}, to hear the end of it.`] },
     'told-hate': { many: 'grudges told along with the rest', say: [(d) => `${d.with} never could stand ${d.of}, heard you through the wall, and is not speaking to ${d.who} now. You ought to have left out the bucket.`] },
     'told-thrice': { many: 'people who asked whether they would be told about', say: [(d) => `${d.who} has heard about a good many people by now, and asks whether anybody will be told about ${d.who}. You said that you would see to it.`] },
+    shorter: { many: 'winters that were nearly over', say: [
+      () => 'The evenings are getting shorter. In three days they have to be up in the morning again, and it takes twice as long to tell anybody anything.',
+      () => 'The icicles have begun to drip. Three more long evenings. After that you will have to tell most of it twice.',
+      () => 'Somebody has looked at the seed, and then at the door. Three long evenings are left, for whoever has something to tell.',
+    ] },
     spent: { many: 'nights on which there was nothing left to tell it with', bad: true, say: [() => 'That was the last of it. You have told them everything you were tired of, and for the moment you are not tired of anything.'] },
     died: { many: 'funerals', say: [
       (d) => `${d.who} died at ${d.at}, after ${d.days} days. That is a long life. They count differently.`,

@@ -652,6 +652,39 @@ test('a habit answers whoever asks until there is nothing left to tell it with, 
   expect(night.habits[0]!.done).toBeGreaterThan(1);
   expect(night.ennui).toBeLessThan(35);
   expect(night.story.counts['hamlet.spent']).toBeGreaterThan(0);
+  // Whom it told of whom, and what that took, can be read afterwards.
+  for (const x of night.spent) expect(x).toMatchObject({ by: night.habits[0]!.id, what: expect.stringMatching(/^to tell \S+ about \S+/) });
+});
+
+test('a card that costs something says what it takes, as far as that is known before anybody calls it', () => {
+  const { life, s } = asking();
+  const costs = (of: string) => hamlet.deeds.tell!.costs!(s, { who: '@it', of }, game.look(life, 'hamlet'));
+  expect(costs('@last')).toBe('30 ennui whenever there is that much, as things stand, for all of Una, and half of that in winter');
+  expect(costs('@asked')).toBe('21 to 30 ennui whenever there is that much, as things stand, and half of that in winter');
+  s.day += 10;
+  expect(costs('@is-afraid')).toBe('11 ennui whenever there is that much, as things stand, for all of Ulf, and twice that once the snow goes');
+  s.dead = [];
+  expect(costs('@last')).toBe('one ennui for each day that they had, and half of that in winter');
+});
+
+test('that telling is about to get dearer is said once a winter, in time, to whoever is there and has somebody to tell of', () => {
+  const { life, s } = asking();
+  s.day += 13 - (s.day % 24);
+  const said = (l: Life, step: typeof watch) => {
+    const days: number[] = [];
+    for (let i = 0; i < 30; i++) {
+      const was = l.story.counts['hamlet.shorter'] ?? 0;
+      l = step(l, 20);
+      if ((l.story.counts['hamlet.shorter'] ?? 0) > was) days.push(village(l).day % 24);
+    }
+    return days;
+  };
+  expect(said(life, watch)).toEqual([21]);
+  expect(said({ ...life, here: life.now - 500 }, pass)).toEqual([]);
+  const early = structuredClone(life);
+  village(early).asks.ever = false;
+  Object.assign(village(early), { story: 0, seen: 0 });
+  expect(said(early, watch)).toEqual([]);
 });
 
 test('somebody asks in every season once they have dead to ask about, and nothing comes of it when nobody answers', () => {
