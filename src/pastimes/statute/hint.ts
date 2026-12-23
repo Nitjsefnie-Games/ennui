@@ -31,8 +31,7 @@ function sided(s: Statute, ennui: number): Move | undefined {
   const far: Which = q.a.step < q.b.step ? 'a' : 'b';
   const mine = q.mine && q[q.mine].step === STEPS - 1 && !brink(s) && ennui >= n - 8 ? far : q.mine || 'a';
   if (q.mine !== mine) return { key: 'side', args: { who: mine } };
-  const all = retold(s);
-  const it = between(s, mine, all);
+  const it = between(s, mine);
   if (!it || (it.why !== 'law' && it.why !== 'nearer')) return undefined;
   if (it.why === 'nearer' && s.customs.some((c) => c.act === it.way.act)) return { key: 'object', args: { what: it.way.act } };
   const edit = steers(s, mine);

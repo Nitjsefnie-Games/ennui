@@ -220,7 +220,8 @@
   /* While a word is open their names are enough, in one row, and whatever else there is to read in another. */
   .slate.words .folk[data-n] { height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2px; }
   .slate.words .folk .one { flex: none; height: 1.5rem; padding: 0 2px; }
-  .slate.words .folk .note { flex: 1 0 auto; border-color: rgb(244 163 184 / 0.4); }
+  .slate.words .folk .note { flex: 1 0 auto; flex-flow: row nowrap; justify-content: center; gap: 4px; border-color: rgb(244 163 184 / 0.4); }
+  .slate.words .folk .note small { display: inline; flex: none; font-size: 0.7rem; }
   .slate.words .folk .one b { font-size: 0.7rem; white-space: nowrap; }
 }
 @media (max-width: 59.99rem) and (max-height: 46rem) {

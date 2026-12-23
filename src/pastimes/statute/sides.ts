@@ -2,8 +2,8 @@ import type { Ctx, DeedSpec, SenseSpec, SignalSpec } from '../../core/types.ts';
 import { putByElsewhere } from '../gifts.ts';
 import { HOUR } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
-import { forbidder, meanings, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
-import type { Statute } from './rules.ts';
+import { boardOf, forbidder, meanings, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
+import { offers, rested, type Statute } from './rules.ts';
 import { put, QUARRELS, type Story } from './stories.ts';
 import { fits, streetOf, thinkable } from './street.ts';
 import { speak } from './tongue.ts';
@@ -75,9 +75,10 @@ export const happens = (o: Outcome, wish: readonly string[]): boolean => !o.made
 export const doer = (s: Statute, x: Which): number => s.last.cast.findIndex((p) => p.for === x);
 
 export interface Between {
-  /** It would happen, somebody does something that is nearer to them, or does it because the line had its day off, a line forbids it, or it has not come to anybody's mind. */
-  why: 'done' | 'nearer' | 'off' | 'law' | 'nights';
+  /** It would happen, somebody does something that is nearer to them, a line forbids it, or it has not come to anybody's mind. */
+  why: 'done' | 'nearer' | 'law' | 'nights';
   p: Person;
+  o: Outcome;
   way: Way;
   law?: Law;
   nights: number;
@@ -89,30 +90,38 @@ export function goal(s: Statute, x: Which): Way | undefined {
   // Whoever is waited for does not think of asking before anything else, as the others may by then.
   return p && waysOf(p.want, p.trait).find((w) => fits(wishOf(s.sides.open!, x), w) && thinkable(street, w));
 }
-/** What there is between somebody and the next thing they wait for, by the board as it stands. `all` is how yesterday went by it. */
-export function between(s: Statute, x: Which, all: readonly Outcome[]): Between | undefined {
+/** What there is between somebody and the next thing they wait for, by the board as it stands, with every line in it: which of them had its day off yesterday says nothing about the days to come. */
+export function between(s: Statute, x: Which): Between | undefined {
   const q = s.sides.open;
   const i = q ? doer(s, x) : -1;
   if (!q || i < 0 || s.last.still || s.last.fest) return undefined;
-  const [p, o, wish, way] = [s.last.cast[i]!, all[i]!, wishOf(q, x), goal(s, x)];
+  const way = goal(s, x);
   if (!way) return undefined;
+  const { off: _, ...day } = s.last;
+  const all = tell(boardOf(s), day, s.words);
+  const [p, o, wish] = [s.last.cast[i]!, all[i]!, wishOf(q, x)];
   const nights = Math.max(0, Math.ceil((way.cost - p.wit) / 10));
-  if (all.some((o) => happens(o, wish))) return { why: 'done', p, way, nights: 0 };
-  const rested = o.end === 'wrong' && s.last.off !== undefined && o.law === s.last.off && o.misses.length === 0 ? s.laws.find((l) => l.id === s.last.off) : undefined;
-  if (rested) return { why: 'off', p, way: o.way, law: rested, nights };
+  if (all.some((o) => happens(o, wish))) return { why: 'done', p, o, way, nights: 0 };
   const law = forbidder(s, way);
-  if (law) return { why: 'law', p, way, law, nights };
-  return o.end === 'wrong' || o.end === 'fine' ? { why: 'nearer', p, way: o.way, nights } : { why: 'nights', p, way, nights };
+  if (law) return { why: 'law', p, o, way, law, nights };
+  return o.end === 'wrong' || o.end === 'fine' ? { why: 'nearer', p, o, way: o.way, nights } : { why: 'nights', p, o, way, nights };
 }
 /** The words that have come to mean what they wait for, and so forbid it. */
-export function inTheWay(s: Statute, x: Which, all: readonly Outcome[]): { atom: string; word: string }[] {
-  const it = between(s, x, all);
+export function inTheWay(s: Statute, x: Which): { atom: string; word: string }[] {
+  const it = between(s, x);
   const means = meanings(s);
   const law = it?.why === 'law' ? it.law : undefined;
   if (!law) return [];
   return wishOf(s.sides.open!, x).flatMap((atom) => { const word = law[kindOf(atom)]; return word !== '' && word !== atom && means(word, atom) ? [{ atom, word }] : []; });
 }
 
+/** The line without which nobody would do it, where that has the next day off. */
+export function spoils(s: Statute, x: Which): Law | undefined {
+  const all = rested(s);
+  const off = offers(s) ? all.find((l) => l.id === s.off) ?? all[0] : undefined;
+  const next = off && tell(boardOf(s), { ...s.last, off: off.id }, s.words);
+  return next && !next.some((o) => happens(o, wishOf(s.sides.open!, x))) ? off : undefined;
+}
 /** What it takes to sit between them. */
 export const settling = (s: Statute): number => LEAST + MORE * Object.values(s.sides.ends).filter((e) => e.how === 'both').length;
 export const brink = (s: Statute): boolean => { const q = s.sides.open; return !!q && q.a.step === STEPS - 1 && q.b.step === STEPS - 1; };
@@ -233,11 +242,11 @@ export const sideSignals: Readonly<Record<string, SignalSpec>> = {
   astray: { say: 'nobody does what the one waits for whose side you have taken', quiet: true },
   brink: { say: 'two people are both one thing short of it', once: true, quiet: true },
 };
-const WHYS: Readonly<Record<string, string>> = { law: 'a line forbids it', nearer: 'something else is nearer', off: 'the line had its day off', nights: 'nobody has thought of it yet', done: 'nothing' };
-export const sideSenses = (told: (s: Statute) => readonly Outcome[]): Readonly<Record<string, SenseSpec<Statute>>> => ({
-  between: { say: 'what is between them and it', read: (s) => { const m = s.sides.open?.mine; return (m && between(s, m, told(s))?.why) || 'done'; }, show: (v) => WHYS[String(v)]!, options: () => Object.entries(WHYS).map(([value, say]) => ({ value, say })) },
+const WHYS: Readonly<Record<string, string>> = { law: 'a line forbids it', nearer: 'something else is nearer', nights: 'nobody has thought of it yet', done: 'nothing' };
+export const sideSenses: Readonly<Record<string, SenseSpec<Statute>>> = {
+  between: { say: 'what is between them and it', read: (s) => { const m = s.sides.open?.mine; return (m && between(s, m)?.why) || 'done'; }, show: (v) => WHYS[String(v)]!, options: () => Object.entries(WHYS).map(([value, say]) => ({ value, say })) },
   waits: { say: 'what the one you side with still waits for', read: (s) => { const q = s.sides.open; return q?.mine ? STEPS - q[q.mine].step : 0; }, steps: [1, 2, 3], show: (v) => (v === 1 ? 'one thing' : `${['no', 'one', 'two', 'three'][Number(v)]} things`) },
-});
+};
 const WHICH: Readonly<Record<string, string>> = { '@near': 'whoever is nearer to it', '@far': 'whoever is further from it' };
 const meant = (s: Statute, who = ''): Which | undefined => {
   const q = s.sides.open;
