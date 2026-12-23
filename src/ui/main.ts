@@ -15,7 +15,7 @@ import { callers, crowd } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
-import { answerTo, canLookBack, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
+import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, sayCard } from './habits.ts';
 import { family } from './family.ts';
 import { matterFor, matters, sayAsk, sayMatter, type Matter } from './moment.ts';
 import { choosing } from './forget.ts';
@@ -634,13 +634,16 @@ function tellUnanswered({ unanswered, stop, p, told = [], back, leave = back, wh
     // Too long ago to know what stopped it, or told already.
     if (!stuck && mine.length > 0 && !mine.some((x) => x.made >= session.night()!.to)) return [];
     if (stuck && told.includes(stuck.id)) return [];
+    // Whoever has just had it wait for something else is not sold what they have taken away.
+    const other = doesElsewhere(life, draft);
     const reason = h('p', { class: 'note' });
     if (stuck && stop(stuck)! > stuck.ifs.length) why?.(stuck, stop(stuck)!, reason);
     return [h('article', {},
-      h('p', {}, `${sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” It came up ${n} times, and nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
+      h('p', {}, `${sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${n} times nothing ${stuck && stop(stuck)! > stuck.ifs.length ? 'came of it' : 'was done about it'}.`),
       stuck ? behind(stuck, stop(stuck)!, `“${nameIn(game, life, stuck)}” ${stop(stuck)! <= stuck.ifs.length ? 'was held back by this card' : 'tried this, and it did no good'}.`, back, leave, reason)
         : mine.length > 0 ? h('p', { class: 'note' }, 'You have done something about it since.')
           : all[0] ? h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, life, all[0])}” is resting.`), waking(all[0], back))
+          : other ? behind(other, 0, `“${nameIn(game, life, other)}” does what there is to do about it, and waits for something else:`, back, leave)
           : seeTo(draft, back, leave))];
   }).slice(0, 3);
 }

@@ -9,7 +9,7 @@ import { titles } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayCard } from '../src/ui/habits.ts';
+import { doesElsewhere, sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayTogether, spared } from '../src/ui/together.ts';
 import { sayChoice } from '../src/ui/words.ts';
@@ -198,4 +198,14 @@ test('whoever is named in a line about somewhere else is introduced once', () =>
   const tale = { at: 0, p: 'hamlet', kind: 'x', d: { who: 'Dov', at: 'the Field' }, w: 5, h: 0, card: 0 };
   expect(introduced(tale, 'Dov went to the Field, and Dov stands there.')).toBe('A certain Dov went to the Field, and Dov stands there.');
   expect(introduced(tale, 'It was Dov.')).toBe('It was a certain Dov.');
+});
+
+test('what a habit does already at another time is not offered as a new one', () => {
+  const life = createGame(pastimes).begin(1);
+  const shield = (key: string, id: number): Habit => fresh({ name: key, when: { p: 'ember', key }, ifs: [], dos: [{ p: 'ember', key: 'shield', args: {} }] }, id, 0);
+  const wanted = shield('draught', 9);
+  const door = shield('door', 1);
+  expect(doesElsewhere({ ...life, habits: [door] }, wanted)).toBe(door);
+  // One that waits for the same is told of as itself, and one that rests does nothing.
+  for (const habits of [[], [shield('draught', 2)], [{ ...door, on: false }]]) expect(doesElsewhere({ ...life, habits }, wanted)).toBeUndefined();
 });

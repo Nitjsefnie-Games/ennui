@@ -590,6 +590,10 @@ export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): 
   return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos };
 }
 
+/** A habit in force that does the same as this one would, and waits for something else. */
+export const doesElsewhere = (life: Life, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>): Habit | undefined =>
+  life.habits.find((x) => x.on && !(x.when.p === when.p && x.when.key === when.key) && dos.every((d) => x.dos.some((y) => JSON.stringify(y) === JSON.stringify(d))));
+
 /** Whether an absence can be, and has been, lived again. */
 export const canLookBack = (session: Session): boolean => 'rule:mind.again' in session.life.firsts && session.night() !== undefined;
 
