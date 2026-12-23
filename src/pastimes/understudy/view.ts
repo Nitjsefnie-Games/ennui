@@ -3,7 +3,7 @@ import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { waysOf } from './deal.ts';
-import { asked, live, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
+import { asked, live, outs, READ, SPAN, STEP, withWay, type Blame, type Card, type Evening } from './hour.ts';
 import { PAGES, SAY, wallHere, type Understudy } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
@@ -71,7 +71,8 @@ export const understudyView: View = {
         case 'full': return `At ${t} there was a hand round it already, and it let go too soon.`;
         case 'air': return `By ${t} there was no air left in the hand.`;
         case 'empty': return `At ${t} a match was struck over an empty dish.`;
-        case 'lent': return `At ${t} there was no match in the house.`;
+        case 'lent': return `At ${t} it was out, and there was no match in the house.`;
+        case 'out': return `At ${t} it was out, once more than it would have been. Somebody had to strike a match, and they count that.`;
         case 'late': return `At ${t} it was fed, and that was not enough.`;
         case 'nobody': return `At ${t}: ${say({ p: 'ember', key: b.key! }).toLowerCase()}, nobody does anything.`;
       }
@@ -88,6 +89,9 @@ export const understudyView: View = {
       const y = (v: number) => tall - 9 - (v / 1000) * (tall - 20);
       const one = x(STEP) + 0.5;
       seen(n, 'lit').forEach((v, i) => { if (v === 'out') { g.fillStyle = '#22252b'; g.fillRect(x(i * STEP), 0, one, tall); } });
+      // Out, and lit again at once: too short to be seen as darkness.
+      g.fillStyle = '#22252b';
+      for (const t of outs(n)) g.fillRect(x(t) - 0.75, 8, 1.5, tall - 14);
       g.fillStyle = '#b3391f';
       seen(n, 'lent').forEach((v, i) => { if (v === 'lent') g.fillRect(x(i * STEP), 0, one, 3); });
       g.fillStyle = '#d99a5b';
@@ -156,7 +160,7 @@ export const understudyView: View = {
           };
           canvas.addEventListener('pointerdown', point);
           canvas.addEventListener('pointermove', (ev) => { if (ev.buttons) point(ev); });
-          return h('div', { class: i === 0 ? 'eve tonight' : 'eve' }, h('span', {}, h('b', {}, x.name), ` ${who(x.e)}`), canvas, cross?.(x) || '');
+          return h('div', { class: i === 0 ? 'eve tonight' : 'eve' }, h('span', {}, h('b', {}, x.name), x.habits ? '' : ` ${who(x.e)}`), canvas, cross?.(x) || '');
         }));
       }
       let told = '';
@@ -213,7 +217,7 @@ export const understudyView: View = {
         ...(mine ? [{ id: 'mine', name: 'Tonight, with your card', e: tonight, wall: s.wall, habits: withWay(s.wall, open, mine.draft) }] : []), ...book];
       const sense = READ.find((k) => mine?.draft.ifs.at(mine.card > 0 ? mine.card - 1 : -1)?.key === k);
       const told = lay(list, (x) => (x.habits ?? x.wall).find((c) => c.id === open), sense, false);
-      now.textContent = told || (chosen ? 'A ring for each time it is asked. Touch one.' : s.evenings < 2 ? 'Change one card so that it goes dark tonight, and would have been fine on every evening in their book. Touch a strip to read it.' : 'Black line: the wick. Yellow: the tallow. Blue: draughts. Below: the hand. Red along the top: no matches.');
+      now.textContent = told || (chosen ? 'A ring for each time it is asked. Touch one.' : s.evenings < 2 ? 'Change one card so that it goes dark tonight, and would have been fine on every evening in their book. Touch a strip to read it.' : 'Black: the wick. Yellow: the tallow. Blue: draughts. Below: the hand. Red along the top: no matches. Upright: out, and lit again.');
       said.replaceChildren();
       const theirsBy = (c: Card) => s.known.filter((k) => k.split(/[.>-]/)[0] === c.when.key).map(kindSaid);
       if (!chosen) {
@@ -282,13 +286,14 @@ export const understudyView: View = {
       const own = armed ? mine.find((c) => c.when.key === armed.split(/[.>-]/)[0]) : undefined;
       const full = book.length >= PAGES;
       const list: Strip[] = [
-        ...(t.end === 'idle' ? [] : [{ id: 'tried', name: 'Tonight, with their card', e: tonight, wall: mine, habits: changed(t.id, t.key, mine, tonight) }]),
+        ...(t.end !== 'past' ? [] : [{ id: 'tried', name: 'Tonight, with their card', e: tonight, wall: mine, habits: changed(t.id, t.key, mine, tonight) }]),
         { id: `${tonight.n}`, name: 'Tonight', e: tonight, wall: mine },
         ...book.map((e): Strip => ({ id: `${e.n}`, name: ago(s, e), e, wall: mine })).reverse(),
       ];
-      if (full && !out) out = String(tonight.n);
+      // What has just shown itself to be missing is not the one to go.
+      if (full && !out && t.end !== 'past') out = String(tonight.n);
       const told = lay(list, (x) => own && (x.habits ?? x.wall).find((c) => c.id === own.id), READ.find((k) => armed.split('.')[1] === k), false,
-        (x) => full && x.id !== 'tried' && h('button', { class: 'cross', 'aria-pressed': String(out === x.id), 'aria-label': `Let ${x.name.toLowerCase()} go`, onclick: () => { out = x.id; again(); } }, out === x.id ? 'goes' : 'stays'));
+        (x) => full && x.id !== 'tried' && h('button', { class: 'cross', 'aria-pressed': String(out === x.id), 'aria-label': `${x.name} ${out === x.id ? 'goes' : 'stays'}`, onclick: () => { out = x.id; again(); } }, out === x.id ? 'goes' : 'stays'));
       now.textContent = told || (own ? 'What there is on each evening for a card of that kind to say no to.' : full ? `Your own book has room for ${PAGES}. One of these goes.` : 'You keep evenings, too. Whatever is on your wall has to do on each of them.');
       const card = t.end === 'idle' ? '' : cardSaid(t.id, t.key, mine, tonight);
       said.replaceChildren(h('p', {}, h('b', {}, t.end === 'past' ? `They got one past you: ${card}. Dark for ${minutes(t.dark * STEP)}.` : t.end === 'held' ? `They tried ${card}. ${t.only ? `Only ${ago(s, t.by!).toLowerCase()}` : ago(s, t.by!)} showed it up.` : 'They had nothing for tonight.')),
@@ -298,8 +303,8 @@ export const understudyView: View = {
         h('option', { value: '', selected: armed === '' }, 'What they have learnt from you …'),
         ...kinds.map(({ k, c }) => h('option', { value: k, selected: armed === k }, `${c ? beside.say(c.dos[0]!) : k}, ${kindSaid(k)} …`))));
       leave.hidden = true;
-      go.disabled = false;
-      go.textContent = !full ? 'Keep this evening' : out === String(tonight.n) ? 'Let tonight go' : `Keep tonight, let ${ago(s, book.find((e) => String(e.n) === out)!).toLowerCase()} go`;
+      go.disabled = full && !out;
+      go.textContent = !full ? 'Keep this evening' : !out ? 'Choose the one that goes' : out === String(tonight.n) ? 'Let tonight go' : `Keep tonight, let ${ago(s, book.find((e) => String(e.n) === out)!).toLowerCase()} go`;
       go.onclick = () => { host.deed('keep', { out: out || 'none' }); reset(); };
     }
 

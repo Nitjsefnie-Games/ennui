@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
+import { passes } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { waysOf } from '../src/pastimes/understudy/deal.ts';
-import { DARK, darkFor, holds, live, withWay } from '../src/pastimes/understudy/hour.ts';
+import { blame, DARK, darkFor, holds, live, outs, withWay } from '../src/pastimes/understudy/hour.ts';
 import { PAGES, understudy, wallHere, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -104,6 +105,31 @@ describe('next door', () => {
     const same = waysOf(beside(life), at(life).tonight!, at(life).wall, at(life).wall.find((h) => h.id === f!.id)!).filter((w) => w.kind === f!.kind);
     for (const w of same) expect(game.step(life, { do: 'deed', p: 'understudy', key: 'slip', args: { habit: String(f!.id), way: w.key } }).pastimes.understudy!.s).toEqual(at(life));
   });
+});
+
+test('what is said of a card that did not do is what really happened: what it saw it says no to, and what goes wrong can be seen', () => {
+  const said = new Set<string>();
+  for (const life of games.flat().slice(0, 12)) {
+    const { wall, tonight, book } = at(life);
+    for (const h of wall) for (const [i, w] of waysOf(beside(life), tonight!, wall, h).entries()) {
+      if (i % 7 !== 0) continue;
+      const changed = withWay(wall, h.id, w.draft);
+      for (const e of [tonight!, ...book]) {
+        const [without, night] = [live(beside(life), e, wall), live(beside(life), e, wall, changed)];
+        const why = blame(without, night, changed);
+        expect(why.length > 0).toBe(!holds(without, night));
+        for (const b of why) {
+          said.add(b.why);
+          const [id, card] = b.finger.split('.').map(Number) as [number, number];
+          if (b.why === 'refused') expect(passes(changed.find((x) => x.id === id)!.ifs[card - 1]!, b.saw!)).toBe(false);
+          if (b.why === 'out') expect(outs(night)).toContain(b.at);
+        }
+        // Whoever is told no darkness is told when it went out.
+        if (why.length > 0 && darkFor(without, night) < 4) expect(why.at(-1)!.why).toBe('out');
+      }
+    }
+  }
+  expect([...said]).toEqual(expect.arrayContaining(['refused', 'out', 'empty', 'lent']));
 });
 
 test('over here a card gets past only when no evening that was kept shows it up', () => {
