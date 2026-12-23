@@ -460,7 +460,7 @@ test.each([['statute', 'v7-finished', 5], ['statute', 'v1-pastime-6', 3], ['ciph
     else check(IN_YARD, yard(life), yard(was));
   });
   expect(met.size).toBeGreaterThan(least);
-}, 30_000);
+});
 
 test.each([['bazaar', bazaar], ['statute', statute], ['cipher', cipher]] as const)('there are words for everything that is told (%s)', (id, { tales }) => {
   const folder = new URL(`../src/pastimes/${id}/`, import.meta.url);
