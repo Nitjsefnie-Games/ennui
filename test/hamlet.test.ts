@@ -479,6 +479,16 @@ test('how a village does is what there is to see of it: what is in store counts,
   expect([...many].flatMap(([key, n]) => (key && n !== some.get(key) ? [key] : []))).toEqual(['people', 'up']);
 });
 
+test('a village lacks grain when the Field says that there is none, and wood only in the winter', () => {
+  const s = structuredClone(village(tended(game.begin(4), 60)));
+  const lacks = (day: number, grain: number, fuel: number) => hamlet.fares!.lacks!({ ...s, day, grain, fuel }).map((x) => x.key);
+  const [summer, winter, enough] = [8, 20, s.people.length * 10];
+  expect(lacks(summer, enough, 0)).toEqual([]);
+  expect(lacks(summer, enough - 1, 0)).toEqual(['grain']);
+  expect(lacks(winter, 0, enough)).toEqual(['grain']);
+  expect(lacks(winter, enough, 0)).toEqual(['wood']);
+});
+
 /** A village in which somebody has asked about the dead, on a summer day, with two of them to tell of and the ennui for it. */
 function asking(): { life: Life; s: Hamlet; a: Hamlet['people'][number]; b: Hamlet['people'][number]; c: Hamlet['people'][number] } {
   const life = { ...settled(), habits: [], ennui: 100 };

@@ -104,6 +104,8 @@ smallest complete example.
   gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen. Of
   two nights it is said when the worse one has the better morning, but not in the short lists of habits, nor where they come to the same number, or where one
   sentence tells of two pairs of them.
+- **`lacks` says what there is none of** although it is needed, such as grain, where `fares` can be content all the same. Whoever comes back is told of it once in a while, and goes
+  and looks, so it is there only when the page shows the same at that moment.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives, and `last` puts it at the end of every other one, after those that the
   seed deals, also of one that began before there was such a pastime. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
