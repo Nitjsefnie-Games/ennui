@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { moments } from '../src/core/chronicle.ts';
+import { moments, sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime, Story } from '../src/core/types.ts';
@@ -135,9 +135,12 @@ test.each(['v1', 'v3-pastime-2', 'v4-finished', 'v4-pastime-5', 'v5-own', 'v5-se
   l = all.step(all.step(all.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 8 * HOUR }), { do: 'return' });
   const story = l.past.at(-1)!;
   const here = l.deal.findLast((id) => (l.pastimes[id]?.opened ?? Infinity) < story.to);
-  expect(tellBy(all.pastimes, l, story, [plain()]).lines.map((x) => x.t)).toEqual(moments(story, here));
+  const never = teller('any', [['what', 'x.y']], 'first');
+  // Whoever had it told in their own way before a night began with its news still has it told so.
+  const old: Life = { ...l, pastimes: { ...l.pastimes, telling: { ...l.pastimes.telling!, s: { ...tellingOf(l)!, old: true } } } };
+  expect(kinds(tellBy(all.pastimes, old, story, [plain(), never]).lines)).toEqual(moments(story, here).map((t) => t.kind));
   // A card that is never answered changes nothing in it.
-  expect(kinds(tellBy(all.pastimes, l, story, [plain(), teller('any', [['what', 'x.y']], 'first')]).lines)).toEqual(moments(story, here).map((t) => t.kind));
+  expect(tellBy(all.pastimes, l, story, [plain(), never]).lines.map((x) => x.t)).toEqual(tellBy(all.pastimes, l, story, [plain()]).lines.map((x) => x.t));
 });
 
 const deed = (l: Life, key: string, args = {}) => all.step(l, { do: 'deed', p: 'telling', key, args });
@@ -203,16 +206,68 @@ test('what went wrong before anybody wrote it down is still to be read, whatever
 const night = (l: Life): Life => all.step(all.step(all.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 8 * HOUR }), { do: 'return' });
 const hereIn = (l: Life, story: Story) => l.deal.findLast((id) => (l.pastimes[id]?.opened ?? Infinity) < story.to);
 
-test.each(['v4-finished', 'v6-last-night', 'v5-own', 'v5-second-life'])('the first night of the save %s, and one after a visit of no length, keep their lines', (name) => {
+test.each(['v4-finished', 'v6-last-night', 'v5-own', 'v5-second-life'])('the first night of the save %s, and one after a visit of no length, are told as they were at first', (name) => {
   // Whoever closes the page over the morning has been there for no time at all.
   let l = night(save(name));
-  l = night(all.step(l, { do: 'pass', to: l.now + 1, here: true }));
-  l = night(l);
+  const said = () => tell(all.pastimes, l, l.past.at(-1)!).lines;
+  const nightly = [[l.past.at(-1)!, said()] as const];
+  for (const visit of [1, 0]) {
+    if (visit > 0) l = all.step(l, { do: 'pass', to: l.now + 1, here: true });
+    l = night(l);
+    nightly.push([l.past.at(-1)!, said()]);
+  }
   l = all.step(l, { do: 'pass', to: l.now + 1, here: true });
-  for (const story of l.past.filter((x) => x.best.length > 0)) expect(tell(all.pastimes, l, story).lines.map((x) => x.t)).toEqual(moments(story, hereIn(l, story)));
+  for (const [story, lines] of nightly) expect(tell(all.pastimes, l, story).lines).toEqual(lines);
 });
 
-test('so does a night in a life that has the room', () => {
+test.each(['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-finished', 'v7-finished'])('morning after morning in the save %s begins with its news, says nothing twice and is no longer than it was', (name) => {
+  let l = save(name);
+  let before: readonly Line[] = [];
+  const [long, longWas] = [[0], [0]];
+  for (let i = 0; i < 4; i++) {
+    l = night(there(l, 10));
+    const story = l.past.at(-1)!;
+    const { lines } = tell(all.pastimes, l, story);
+    const was = moments(story, hereIn(l, story));
+    expect(lines.length).toBeLessThanOrEqual(was.length);
+    long.push(lines.reduce((n, x) => n + sayLine(all.pastimes, x).length, 0));
+    longWas.push(was.reduce((n, t) => n + sayTale(t, all.pastimes).length, 0));
+    if (i > 0) for (const x of lines) if (before.some((y) => sayTale(y.t, all.pastimes) === sayTale(x.t, all.pastimes))) expect(x).toMatchObject({ again: true, short: true });
+    // Whoever has just come back can do something about what a habit got wrong, so it does not stand below what went as always.
+    if (i > 0) {
+      const wrong = lines.map((x) => x.t.h > 0 && all.pastimes.get(x.t.p)!.tales[x.t.kind]!.bad === true);
+      const old = l.past.at(-3)!;
+      const usual = lines.findIndex((x, k) => !wrong[k] && (old.counts[`${x.t.p}.${x.t.kind}`] ?? 0) >= x.n);
+      if (usual >= 0) expect(wrong.slice(usual)).not.toContain(true);
+    }
+    before = lines;
+  }
+  const sum = (all: number[]) => all.reduce((a, b) => a + b, 0);
+  expect(sum(long)).toBeLessThanOrEqual(sum(longWas) * 1.15);
+});
+
+test('what was not so the night before comes first, and what was told already waits or is counted', () => {
+  // From the third night on carts get stuck in the mud, and a king goes by every night.
+  const l = nights(3);
+  const [second, third] = [l.past.at(-3)!, l.past.at(-1)!].map((story) => tell(game.pastimes, l, story).lines);
+  expect(say(third!)[0]).toBe('One is stuck in the mud. 50 times. None the night before.');
+  // The king and the wheel were told of the night before that, in the words they always have.
+  expect(kinds(second!)).not.toEqual(kinds(third!));
+  for (const x of third!) expect(kinds(second!)).not.toContain(x.t.kind);
+});
+
+test('whoever has cards of their own in an old save keeps their way of telling it', () => {
+  const l = all.step(save('v5-own'), { do: 'pass', to: save('v5-own').now, here: true });
+  const from = (tellers: Teller[]) => {
+    const old = JSON.parse(write({ wall: 0, life: l })) as { life: Life };
+    old.life.pastimes.telling = { ...old.life.pastimes.telling!, v: 1, s: { ...tellingOf(old.life)!, tellers } };
+    return tellingOf(read(JSON.stringify(old), all.pastimes).life)!;
+  };
+  expect(from([plain(), teller('wrong', [], 'first')])).toMatchObject({ old: true, tellers: [{ id: 1 }, { when: 'wrong' }] });
+  expect(from([plain()]).old).toBeUndefined();
+});
+
+test('a night in a life that has the room has something to say', () => {
   const l = nights(2);
   expect(tell(game.pastimes, l, l.past[1]!).lines).not.toEqual([]);
 });

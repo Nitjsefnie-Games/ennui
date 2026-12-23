@@ -637,6 +637,10 @@ to less, and no other card made it more), and no habit doing anything twice runn
   - **It is found** by whoever reads the story of a night to its end, where it has put itself last, after the less memorable things: “And 4530 things that were said.
     Nobody has ever asked by whom.” That stands there in a first life a quarter of an hour of company after the first button has asked to be let go (minutes 100 to 200 in simulated lives), and
     in a later one from minute twelve on.
+  - **For whoever has said nothing about it a night begins with what was not so the night before,** what a habit got wrong first of all. After that comes one thing
+    that a habit gets wrong as always, a different one each morning if there are several, and then the rest in the order in which it happened. How often it was the night before stands beside what was much more: “14 times. None the night before.”
+    Nothing is told two mornings running in the same words: it waits, or is counted when a habit goes on getting it wrong. There are three moments, as there always were. Whoever had
+    cards of their own before that keeps exactly their way.
   - **Its cards can be changed, and others put beside it,** nine at most, for nothing and without taking room in the mind. All are asked in turn, and where they disagree the last is right.
     They wait for something to happen, for something to go wrong, or for a habit to say how it did, and ask how often it happens, also against the night before, how much it matters, where it is,
     whose doing, what it is, whether it is new and whether anybody is there. They say it, say it first, say it in a few words, or only count it.

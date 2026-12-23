@@ -51,6 +51,8 @@ export interface Line {
   n: number;
   short?: true;
   first?: true;
+  /** It was told in the same words of the night before, and is only counted. */
+  again?: true;
   /** How often it happened the night before, where a card has asked. */
   was?: number;
   /** Nothing is known of it but how often it happened, and `t` has nothing in it but its kind. */
@@ -78,6 +80,8 @@ export interface Telling {
   asked: boolean;
   /** What it has said about itself. It says nothing twice. */
   heard: string[];
+  /** It had been set up before a night began with what was new in it, and is told as it was then. */
+  old?: true;
 }
 
 export const NARRATOR = 1;
@@ -208,11 +212,13 @@ export function before(life: Life, story: Story): Story | undefined {
   return life.past.findLast((x, i) => i < at && (at - i) % 2 === 0 && x.to - x.from >= Math.max(10 * MINUTE, long / 4));
 }
 const MORE = 1.5;
+/** Whether something happened more often than the night before, at the pace of that one. */
+const isMore = (n: number, was: number): boolean => n > (was === 0 ? 0 : was * MORE + 1);
 
 function holds({ about, not, v }: TellIf, { life, story, t, n, was, w, there }: Asked): boolean {
   const so = () => {
     switch (about) {
-      case 'often': return v === 'more' ? was !== undefined && n > (was === 0 ? 0 : was * MORE + 1) : v === 'less' ? was !== undefined && was > n * MORE + 1 : v === '1' ? n === 1 : v === '0' ? n === 0 : n >= Number(v);
+      case 'often': return v === 'more' ? was !== undefined && isMore(n, was) : v === 'less' ? was !== undefined && was > n * MORE + 1 : v === '1' ? n === 1 : v === '0' ? n === 0 : n >= Number(v);
       case 'worth': return w >= Number(v);
       case 'at': return (isAccount(t) ? t.d.at : t.p) === v;
       case 'by': return t.h > 0 && (v === 'any' || (v === 'last' ? newest(life, 1).includes(t.h) : v === 'last3' ? newest(life, 3).includes(t.h) : String(t.h) === v));
@@ -250,6 +256,57 @@ const WORK = 6;
 /** The room there is in a story: a line takes two parts of it, or one when it is told in a few words. What comes first may take more. */
 const ROOM = 6;
 const MOST = 10;
+
+/** What a thing that was not so the night before has to be worth to come before the rest, and one that a habit got wrong. */
+const NEWS = 5;
+const FAULT = 4;
+/** One of the moments a night is told by. Those that `lead` come at the beginning, in their order, and one that is told `again` is only counted. */
+interface Chosen {
+  t: Tale;
+  lead?: true;
+  again?: true;
+  /** There was so much more or less of it that the night before is named beside it. */
+  than?: true;
+}
+
+/** What was said of a story, by those who told it then. */
+const linesOf = (pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story): readonly Line[] => {
+  const s = tellingOf(life);
+  const then = s?.told[keyOfStory(life, story)];
+  return then === undefined ? tellBy(pastimes, life, story, s?.tellers ?? [plain()]).lines : readOnce<Line[]>(then);
+};
+
+/**
+ * What a night is told by when nobody has said how: as many moments as ever, but it begins with what was not so the night before, what a habit got
+ * wrong before all else. After that comes what a habit gets wrong as always, and then the rest in its order. Whatever would be told in the same words as
+ * the night before waits, or is counted when it is a habit that goes on getting it wrong.
+ */
+function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, rows: readonly Row[][]): Chosen[] {
+  const best = moments(story, placeOfStory(life, story));
+  const last = before(life, story);
+  if (!last || story === life.story) return best.map((t) => ({ t }));
+  const old = linesOf(pastimes, life, last);
+  const said = new Set(old.map(({ t }) => sayTale(t, pastimes)));
+  const pace = (story.to - story.from) / (last.to - last.from);
+  const all = rows.filter(([r]) => !isAccount(r!.t) && pastimes.get(r!.t.p)!.no > 0).map((of) => {
+    const name = nameOf(of[0]!.t);
+    const n = story.counts[name] ?? of.reduce((sum, r) => sum + r.n, 0);
+    const bad = pastimes.get(of[0]!.t.p)!.tales[of[0]!.t.kind]?.bad === true;
+    // The one that would have been told stands for its kind, unless it has been told already. Of what went wrong, one with a habit behind it.
+    const ways = [...best, ...of.map((r) => r.t)].filter((t) => nameOf(t) === name).sort((x, y) => (bad ? Number(y.h > 0) - Number(x.h > 0) : 0));
+    const fresh = ways.find((t) => !said.has(sayTale(t, pastimes)));
+    return { t: fresh ?? ways[0]!, again: !fresh, n, worth: Math.max(...of.map((r) => r.t.w)), mine: bad && ways[0]!.h > 0, more: isMore(n, (last.counts[name] ?? 0) * pace) };
+  }).filter((x) => sayTale(x.t, pastimes) !== '' && (!x.again || (x.mine && x.n > 1)));
+  const by = (x: (typeof all)[number], y: (typeof all)[number]) => Number(y.mine) - Number(x.mine) || y.worth - x.worth || y.t.at - x.t.at;
+  const news = all.filter((x) => x.more && x.worth >= NEWS).sort(by);
+  // One of what goes wrong as always: first whatever nobody has heard of for a night, and then the one that the story is about.
+  const heard = (x: (typeof all)[number]) => Number(old.some(({ t }) => nameOf(t) === nameOf(x.t))) * 2 + Number(!story.fault || nameOf(story.fault.tale) !== nameOf(x.t));
+  const [fault] = all.filter((x) => x.mine && x.worth >= FAULT && !news.includes(x)).sort((x, y) => heard(x) - heard(y) || by(x, y));
+  const lead = [...news.slice(0, best.length - Number(!!fault)), ...(fault ? [fault] : [])]
+    .map(({ t, again, more }): Chosen => ({ t, lead: true, ...(again && { again: true }), ...((more || again) && { than: true }) }));
+  const rest = all.filter((x) => !x.again && best.some((t) => nameOf(t) === nameOf(x.t)) && !lead.some(({ t }) => t === x.t)).sort((x, y) => x.t.at - y.t.at);
+  return [...lead, ...rest.map(({ t }) => ({ t }))].slice(0, best.length);
+}
 
 /** What there is to tell of a story. Of one that was over before anybody wrote it down only its best moments are known. */
 function rowsOf(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, book: Book | undefined): Row[][] {
@@ -298,7 +355,6 @@ export function tell(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: 
 
 /** The same, if these had told it. */
 export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, tellers: readonly Teller[]): { lines: Line[]; rest: Line[] } {
-  const best = moments(story, placeOfStory(life, story));
   const s = tellingOf(life);
   const book = s && booksOf(s).find((b) => b.from === story.from && b.after === afterWhich(life, story));
   const last = before(life, story);
@@ -307,15 +363,18 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   const all: (Line & { how: How; w: number; bad: boolean })[] = [];
   /** Nobody has said anything about it, and it is told as ever. */
   const asEver = isPlain(tellers);
-  for (const rows of rowsOf(pastimes, life, story, book)) {
+  const happened = rowsOf(pastimes, life, story, book);
+  const picks: readonly Chosen[] = s?.old && !asEver ? moments(story, placeOfStory(life, story)).map((t) => ({ t })) : morning(pastimes, life, story, happened);
+  const best = picks.map((x) => x.t);
+  for (const rows of happened) {
     const written = rows.reduce((sum, r) => sum + r.n, 0);
     const n = Math.max(written, story.counts[nameOf(rows[0]!.t)] ?? 0);
     const by = new Map<string, (typeof all)[number]>();
     for (const { t, n: own } of rows) {
       const { bad = false } = pastimes.get(t.p)?.tales[t.kind] ?? {};
       const work = isAccount(t);
-      // What goes wrong all night fades like the rest, and is the very thing to be told: see `moments`.
-      const w = work || like(t, story.fault?.tale) ? t.w : faded(t.w, n);
+      // What goes wrong all night fades like the rest, and is the very thing to be told: see `moments`. So is what was not so the night before.
+      const w = work || like(t, story.fault?.tale) || picks.some((x) => x.lead && like(t, x.t)) ? t.w : faded(t.w, n);
       const how = asEver ? { say: true } : howOf(tellers, { life, story, t, bad, n, was: last && !work ? (last.counts[nameOf(t)] ?? 0) * pace : undefined, w, there: story === life.story });
       const line = by.get(JSON.stringify(how));
       if (line) {
@@ -334,7 +393,12 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
     if (x) x.t = was;
   }
   const by = (a: (typeof all)[number], b: (typeof all)[number]) => b.w - a.w || b.t.at - a.t.at;
-  if (asEver) for (const x of all) x.how = { say: best.includes(x.t) };
+  const pickOf = (x: (typeof all)[number]) => picks.find((y) => y.t === x.t);
+  for (const x of all) {
+    const pick = pickOf(x);
+    if (asEver) x.how = { say: !!pick };
+    if (pick && x.how.say) x.how = { ...x.how, ...(pick.again && { short: true as const }), ...(pick.than && { than: true as const }) };
+  }
   const said = all.filter((x) => x.how.say);
   const firsts = said.filter((x) => x.how.first !== undefined).sort((a, b) => b.how.first! - a.how.first! || by(a, b));
   const others = said.filter((x) => x.how.first === undefined).sort(by);
@@ -349,9 +413,14 @@ export function tellBy(pastimes: ReadonlyMap<string, Pastime>, life: Life, story
   for (const x of firsts) take(x, MOST);
   // Whatever would be told in any case has its place before the rest, so that a card changes only what it is about.
   for (const x of [...others.filter((o) => best.includes(o.t)), ...others]) take(x, ROOM);
-  const line = ({ t, n, how: { short, first, than } }: (typeof all)[number]): Line => ({ t, n, ...(short && { short }), ...(first !== undefined && { first: true as const }), ...(than && last && { was: last.counts[nameOf(t)] ?? 0 }) });
+  /** What was not so the night before keeps its order at the beginning. */
+  const leads = (x: (typeof all)[number]) => { const i = picks.findIndex((y) => y.lead && y.t === x.t); return i < 0 ? picks.length : i; };
+  const line = (x: (typeof all)[number]): Line => {
+    const { t, n, how: { short, first, than } } = x;
+    return { t, n, ...(short && { short }), ...(first !== undefined && { first: true as const }), ...(pickOf(x)?.again && short && { again: true as const }), ...(than && last && { was: last.counts[nameOf(t)] ?? 0 }) };
+  };
   return {
-    lines: [...lines.filter((x) => x.how.first !== undefined), ...lines.filter((x) => x.how.first === undefined).sort((a, b) => a.t.at - b.t.at)].map(line),
+    lines: [...lines.filter((x) => x.how.first !== undefined), ...lines.filter((x) => x.how.first === undefined).sort((a, b) => leads(a) - leads(b) || a.t.at - b.t.at)].map(line),
     rest: all.filter((x) => !lines.includes(x) && !isAccount(x.t)).sort((a, b) => Number(b.bad) - Number(a.bad) || by(a, b)).map(line),
   };
 }
@@ -399,7 +468,10 @@ const count = (life: Life): number => [...life.past, life.story].reduce((sum, x)
 const manyTimes = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 
 export const telling: Room<Telling> = {
-  id: 'telling', no: -98, name: 'Telling', v: 1, rule: 'It is told by somebody, and you can say how.', always: true, found: () => true,
+  id: 'telling', no: -98, name: 'Telling', v: 2,
+  // Whoever has said how it is to be told keeps exactly that.
+  migrations: { 1: (old) => (isPlain((old as Telling).tellers) ? old : { ...(old as Telling), old: true }) },
+  rule: 'It is told by somebody, and you can say how.', always: true, found: () => true,
 
   begin(ctx) {
     const { life } = ctx.mind!;
@@ -462,6 +534,7 @@ export const telling: Room<Telling> = {
         const was = s.tellers.filter((x) => x.on);
         s.tellers = parse(all!)!;
         const now = s.tellers.filter((x) => x.on);
+        if (isPlain(now)) delete s.old;
         const [kind] = REMARKS.find(([key, so]) => !s.heard.includes(key) && so(now) && !so(was)) ?? [];
         ctx.first('rule', 'told');
         if (kind && cardsOf(now) !== cardsOf(was)) remark(s, ctx, kind);

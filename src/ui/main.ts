@@ -689,11 +689,11 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = []): H
   const told = (tale: Tale) => tellBehind(tale, story, back, story === night ? back : undefined);
   const page = h('div', {},
     kin && silent && lead,
-    best.length + but.length === 0 && h('p', {}, rest.length > 0 ? 'Nothing is said about it.' : 'Nothing happened. It took its time about it.'),
+    best.length + but.length === 0 && h('p', {}, rest.length > 0 ? (tellers.asEver ? 'It all went as it did the night before.' : 'Nothing is said about it.') : 'Nothing happened. It took its time about it.'),
     ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
     kept?.el,
-    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: lines.filter((x) => !x.short && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
+    ...(story === night ? tellUnanswered({ unanswered: story.unanswered, stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, at) => reasons.push({ h: x, card, at }) }) : []),
     each,
     counts.length > 0 && h('p', { class: 'note' }, 'And, less memorably: ' + counts.join(' ')),
     tellers.end(all, told, story === (night ?? session.life.story)),
