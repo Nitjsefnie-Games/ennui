@@ -143,7 +143,11 @@ let seen = { ms: performance.now(), at: session.life.now };
 function stirs() {
   const { ms, at } = seen;
   inSight();
-  if (!sheet.open) large?.stands.stirs(performance.now());
+  // Whoever only watches presses nothing, and their hand is on the mouse all the same. It goes unless that is on its way there.
+  if (!sheet.open && large?.stands.stirs(performance.now(), 2)) {
+    const { el } = large;
+    setTimeout(() => { if (large?.el === el && !el.matches(':hover')) letGo(); }, 1500);
+  }
   seen = { ms: performance.now(), at: session.life.now };
   if (seen.ms - ms < ELSEWHERE || sheet.open || resting() || session.away > 0) return;
   // It may have been said to nobody.

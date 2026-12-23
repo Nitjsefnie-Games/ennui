@@ -22,7 +22,11 @@ test('it stands until somebody who was there for long enough goes on to somethin
   expect(line.rested).toBe(false);
   sees(9000, 11_500);
   expect(line.rested).toBe(true);
+  // Whoever only moves the mouse is given twice as long.
+  expect(line.stirs(11_500, 2)).toBe(false);
   expect(line.stirs(11_500)).toBe(true);
+  sees(11_500, 21_500);
+  expect(line.stirs(21_500, 2)).toBe(true);
 });
 
 test('whoever looks up after minutes finds it, and has time to read it', () => {
