@@ -1151,6 +1151,15 @@ export const bazaar: Pastime<Bazaar> = {
       },
       can: (s, args, ctx) => match(s, args, ctx) !== undefined,
       because: mismatch,
+      touches(s, args, ctx) {
+        const m = match(s, args, ctx);
+        // What a card names is meant also while there is none of it, or nobody who would take it.
+        if (!m) return args.give! in GOODS ? [{ what: args.give!, say: 'gave it away' }] : [];
+        const { guest: g, place } = m;
+        const { kind } = s.table[place]!;
+        const name = midway(g.name);
+        return [{ what: kind, say: `gave it to ${name}${g.has === '' ? ', for nothing yet' : `, for ${GOODS[g.has].say}`}` }, ...[g.has, g.more].flatMap((k) => (k !== '' && k !== kind ? [{ what: k, say: `took it from ${name}, for ${GOODS[kind].say}` }] : []))];
+      },
       act(s, args, ctx) {
         const { guest: g, place } = match(s, args, ctx)!;
         const before = s.sitters.map((x) => covered(s, x.wants));
@@ -1202,6 +1211,10 @@ export const bazaar: Pastime<Bazaar> = {
         if (full) return watched(ctx) ? `${midway(full.name)} had only just sat down` : `${midway(full.name)} had something to tell, and was waiting until you were there`;
         if (who === '@it' && said(ctx.subject, 's') === 0) return 'it was not about anybody who sat there';
         return all.length > 1 ? 'nobody there could have been given all they came for' : all.length > 0 ? `not all that ${midway(all[0]!.name)} had come for was on the table` : who === '@it' && s.sitters.length > 0 ? 'they had got up and gone' : 'nobody sat there';
+      },
+      touches(s, args, ctx) {
+        const x = seated(s, args.who ?? '', ctx);
+        return x ? answering(s, x.wants)!.map((i) => ({ what: s.table[i]!.kind, say: `gave it to ${midway(x.name)}, with all the rest` })) : [];
       },
       act(s, args, ctx) {
         const x = seated(s, args.who ?? '', ctx)!;
@@ -1265,6 +1278,7 @@ export const bazaar: Pastime<Bazaar> = {
       }],
       can: (s, args, ctx) => done(s, 'home') && stowable(s, args.what ?? '') >= 0 && !held(s, ctx).includes(stowable(s, args.what ?? '')),
       because: (s, { what = '' }, ctx) => (!done(s, 'home') ? 'somebody lived under the table' : held(s, ctx).includes(stowable(s, what)) ? UP_TO_YOU : what !== '@up' ? lacks(what) : s.under ? 'no place on the table was empty' : 'there was nothing under the table'),
+      touches: (s, { what = '' }) => [...(what !== '@up' ? [{ what, say: 'put it under the table' }] : []), ...(s.under && s.under.kind !== what ? [{ what: s.under.kind, say: 'brought it up from under the table' }] : [])],
       act(s, args, ctx) {
         const place = stowable(s, args.what ?? '');
         const down = s.table[place]?.kind;
@@ -1309,6 +1323,7 @@ export const bazaar: Pastime<Bazaar> = {
       slots: [{ name: 'what', options: (s, forHabit) => (done(s, 'drop') ? forHabit ? kinds(s) : lying(s).map((k) => ({ value: k, say: GOODS[k].say })) : []) }],
       can: (s, args, ctx) => done(s, 'drop') && has(s, args.what as Kind) && !held(s, ctx).includes(s.table.findIndex((t) => t?.kind === args.what)),
       because: (s, { what = '' }, ctx) => (done(s, 'drop') ? (held(s, ctx).includes(s.table.findIndex((t) => t?.kind === what)) ? UP_TO_YOU : lacks(what)) : 'you had not thought of the road yet'),
+      touches: (_, { what = '' }) => [{ what, say: 'left it on the road' }],
       act(s, args, ctx) {
         const kind = take(s, s.table.findIndex((t) => t?.kind === args.what));
         const road = s.roads[ctx.roll(42, s.roads.length)]!;

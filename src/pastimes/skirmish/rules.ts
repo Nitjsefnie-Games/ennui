@@ -1,4 +1,4 @@
-import type { Args, Ctx, Option, Pastime } from '../../core/types.ts';
+import type { Args, Ctx, Option, Pastime, Touch } from '../../core/types.ts';
 import {
   CHECKS, DEEP, fight, MIDDLE, OURS, WIDE,
   type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
@@ -909,6 +909,8 @@ const BUSY_SAY = 'your own hand was still at it';
 const noOne = (s: Skirmish, who = ''): string => (who === '@fell' ? (again(s) ? 'nobody had fallen the last time' : 'there had been no fight yet') : who === '@idle' ? 'there had been no fight yet' : who === '@middle' ? 'nobody stood before the candle' : 'nobody had that place any more');
 const nameOf = (s: Skirmish, who = ''): string => midway(s.people[seatOf(s, who)]!.name);
 const seatOf = (s: Skirmish, who: string) => (who.startsWith('s') ? Number(who.slice(1)) : (WHOM[who]?.pick(s) ?? -1));
+/** Something that is done to one of ours, where there is somebody. */
+const one = (s: Skirmish, who = '', say: string): Touch[] => (s.people[seatOf(s, who)] ? [{ what: `s${seatOf(s, who)}`, say }] : []);
 const SEATS = ['first', 'second', 'third', 'fourth', 'fifth', 'last'];
 /** Whom a card means: by name where somebody has that seat, and by the seat where nobody does or nobody has been asked. */
 const sayWho = (who = '', s?: Skirmish): string => WHOM[who]?.say ?? s?.people[Number(who.slice(1))]?.name ?? `the ${SEATS[Number(who.slice(1))] ?? 'last'} of yours`;
@@ -1077,6 +1079,7 @@ export const skirmish: Pastime<Skirmish> = {
         const p = s.people[seatOf(s, who ?? '')];
         return busy(s, ctx) ? BUSY_SAY : s.acts.length < 2 ? 'nobody there knew how to do anything but wait' : !p ? noOne(s, who) : p.trait === 'goat' ? 'the goat did as it liked' : `${nameOf(s, who)} had been told ${what === 'if2:none' ? 'no second half' : 'that already'}`;
       },
+      touches: (s, { who, what = '' }) => one(s, who, `told them ${sayWord(what)}`),
       act(s, args, ctx) {
         const spot = s.line[seatOf(s, args.who ?? '')]!;
         spot.order = change(spot.order, args.what ?? '')!;
@@ -1099,6 +1102,7 @@ export const skirmish: Pastime<Skirmish> = {
         return busy(s, ctx) ? BUSY_SAY : none !== undefined ? noOne(s, none) : seatOf(s, who!) === seatOf(s, as!) ? `both of them were ${nameOf(s, who)}`
           : [who, as].some((x) => s.people[seatOf(s, x!)]!.trait === 'goat') ? 'the goat did as it liked' : `${nameOf(s, who)} had been told the same already`;
       },
+      touches: (s, { who, as }) => (s.people[seatOf(s, as ?? '')] ? one(s, who, `told them the same as ${nameOf(s, as)}`) : []),
       act(s, args, ctx) {
         s.line[seatOf(s, args.who ?? '')]!.order = { ...s.line[seatOf(s, args.as ?? '')]!.order };
         think(s, ctx);
@@ -1129,6 +1133,7 @@ export const skirmish: Pastime<Skirmish> = {
         return busy(s, ctx) ? BUSY_SAY : !spot ? noOne(s, who) : s.people.length < 2 ? 'there was nobody else to stand there'
           : to !== 'wall' ? `${nameOf(s, who)} stood there already` : spot.on ? `nobody but ${nameOf(s, who)} was standing` : `${nameOf(s, who)} was by the wall already`;
       },
+      touches: (s, { who, to = '' }) => one(s, who, `put them ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`),
       act(s, args, ctx) {
         const spot = s.line[seatOf(s, args.who ?? '')]!;
         if (args.to === 'wall') {
@@ -1170,6 +1175,10 @@ export const skirmish: Pastime<Skirmish> = {
         if (busy(s, ctx)) return BUSY_SAY;
         if (!nightOf(s, as)) return { '@last': 'you had never sent these home', '@before': 'you remembered no other way of sending these home', '@draft': 'you had not worked anything out yet', '@long': 'there was no night to remember yet' }[as] ?? 'that night had been forgotten';
         return s.nights.length < 2 && as !== '@draft' ? 'there was only the one night to remember' : 'everybody stood like that already';
+      },
+      touches(s, { as = '' }) {
+        const night = nightOf(s, as);
+        return night ? s.people.flatMap((_, i) => one(s, `s${i}`, `had everybody stand ${sayNight(night)}`)) : [];
       },
       act(s, args, ctx) {
         const night = nightOf(s, args.as ?? '')!;

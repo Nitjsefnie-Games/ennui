@@ -375,10 +375,11 @@ export const hamletView: View = {
       if (focus instanceof HTMLElement && focus !== document.activeElement && focus.isConnected) focus.focus();
 
       const [first, rest] = me && asked === undefined ? refused ? [refused, ''] : portrait(s, me) : asked !== undefined ? [about(life, asked), knowers(s, asked)] : [weather(s) + (life.pastimes.hamlet!.folded ? ' The days go by while you look. Otherwise they are long here now.' : ''), pending(s) || lately(s, long(life))];
-      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}`;
+      const hands = asked ? host.habits(asked, PLACE_SAY[asked]) : me && asked === undefined && !refused ? host.habits(`p${me.id}`, me.name) : undefined;
+      const say = `${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${rest}|${asked ?? ''}|${!!hands}`;
       if (who.dataset.say !== say) {
         who.dataset.say = say;
-        who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest));
+        who.replaceChildren(h('p', {}, me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first), h('p', { class: 'rest' }, rest, rest !== '' && hands ? ' ' : '', hands));
       }
     }
 

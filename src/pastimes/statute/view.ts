@@ -263,6 +263,8 @@ export const statuteView: View = {
       ...can.map((w) => act(`lend-${w}`, `Give the chalk to ${WHO[keyOf(w)]!.a}`, () => does('lend', { who: w }))));
     }
 
+    const hands = (law: Law): Node | string => host.habits(`L${law.id}`, `“${sayLaw(law)}”`) ?? '';
+
     function aboutWord(s: Statute, law: Law, kind: Kind): (Node | string)[] {
       const word = law[kind];
       const means = countsAs(s, word);
@@ -280,14 +282,14 @@ export const statuteView: View = {
       const more = kind === 'why' || kind === 'when' || others.length > 0;
       const tabs = s.counts && h('div', { class: 'tabs2' }, tab(false, 'what it means'), more && tab(true, 'another word'));
       if (s.counts && !other) return [tabs || '',
-        h('p', { class: 'dim' }, kind === 'who' ? 'Who counts as somebody:' : `What counts as ${kind === 'why' ? sayAtom(word) : `“${text}”`}:`),
+        h('p', { class: 'dim' }, kind === 'who' ? 'Who counts as somebody:' : `What counts as ${kind === 'why' ? sayAtom(word) : `“${text}”`}: `, hands(law)),
         h('div', { class: 'means' }, ...atoms.map((a) => {
           const on = means.includes(a);
           const e: Edit = { do: 'count', atom: a, word, on: !on };
           return h('button', { 'data-key': `c-${a}`, 'aria-pressed': String(on), class: !on && lately.has(a) ? 'lately' : undefined, disabled: !valid(s, e) || !allowed(s, e), onclick: () => doEdit(e) }, h('i', { 'aria-hidden': 'true' }, on ? '✓' : '+'), sayAtom(a));
         }))];
       return [tabs || '',
-        h('p', { class: 'dim' }, s.end === 5 ? 'Ask for another word:' : 'Write something else instead:'),
+        h('p', { class: 'dim' }, s.end === 5 ? 'Ask for another word: ' : 'Write something else instead: ', hands(law)),
         h('div', { class: 'instead' },
           ...others.map((a) => offer(s, edit(a), kind === 'act' ? sayAct(a, law.thing) : sayWord(a))),
           kind === 'who' && offer(s, edit('all:who:grown'), 'Everybody'), law.must && kind === 'who' && offer(s, edit('who:grown'), 'Nobody'),
@@ -310,7 +312,7 @@ export const statuteView: View = {
       return [
         said ? h('p', { class: 'theirs' }, said) : h('p', { class: 'did' }, `${sayLaw(law)}.`), add('when'), add('why'),
         h('div', { class: 'acts' }, s.room > 1 && offer(s, { do: 'strike', law: law.id }, 'Strike it out')),
-        !said && h('p', { class: 'dim' }, law.by === 'them' ? 'It is not your writing.' : s.day - law.used > 3 ? 'It has not kept anybody from anything for days.' : stops(s, law)),
+        !said && h('p', { class: 'dim' }, law.by === 'them' ? 'It is not your writing.' : s.day - law.used > 3 ? 'It has not kept anybody from anything for days.' : stops(s, law), ' ', hands(law)),
       ].filter((x) => x !== false);
     }
 

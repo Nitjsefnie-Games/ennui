@@ -262,7 +262,7 @@ export const tideView: View = {
       return [kind, h('button', { hidden: true, onclick: () => {
         asked = asked === kind ? undefined : kind;
         show();
-        if (asked) spoken.textContent = says.textContent;
+        if (asked) spoken.textContent = says.firstChild!.textContent;
       } }, svg({ ink: PRINTS }), svg(figure))];
     })) as Record<Kind, HTMLButtonElement>;
     const crossers = h('button', { hidden: true, onclick: () => {
@@ -317,7 +317,13 @@ export const tideView: View = {
       const guest = asked === 'march' ? crossing(s) : asked && standing(s, asked, host.world('light', 700) < 150);
       trouble = guest && (asked === 'march' || !s.folk[asked!]) ? guest.at : NONE;
       const text = asked && guest ? `${asked === 'march' ? CROSSING[m!.cast] : ABOUT[asked]} ${guest.say}` : tool !== 'dig' && tool !== 'heap' ? TOOL[tool] : weather(s);
-      if (says.textContent !== text) says.textContent = text;
+      const thing = asked === 'march' ? undefined : (asked ?? (tool !== 'dig' && tool !== 'heap' ? tool : undefined));
+      const hands = thing && host.habits(thing, `the ${thing === 'folk' ? 'hut' : thing}`);
+      const print = `${text}|${thing}|${!!hands}`;
+      if (says.dataset.print !== print) {
+        says.dataset.print = print;
+        says.replaceChildren(text, ...(hands ? [' ', hands] : []));
+      }
       says.parentElement!.classList.toggle('asked', !!asked);
     }
 

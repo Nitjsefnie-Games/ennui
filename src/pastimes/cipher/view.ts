@@ -165,6 +165,7 @@ export const cipherView: View = {
       return h('section', { class: 'page word-page', 'aria-label': `What ${shapeOf(sign)} means` },
         h('div', { class: 'top' }, mark(sign, 'big'), h('p', {}, `${cap(shapeOf(sign))} means `, h('b', {}, gloss ? WORD_SAY[gloss] : '…')),
           h('button', { class: 'shut', 'data-at': 'shut', 'aria-label': 'Done writing', onclick: () => { word = undefined; redraw(); } }, 'Done')),
+        host.habits(sign, shapeOf(sign)) ?? false,
         can && free.length > 0 && h('div', { class: 'chips', role: 'group', 'aria-label': 'Words that are under no other sign' }, ...free.map(chip)),
         can && used.length > 0 && h('details', { open: every, ontoggle: (e: Event) => { every = (e.currentTarget as HTMLDetailsElement).open; } },
           h('summary', { 'data-at': 'every' }, free.length > 0 ? 'Or a word from under another sign' : 'Every word is under some sign. Take one from there'),

@@ -237,7 +237,7 @@ export const bazaarView: View = {
 
     function saying(s: Bazaar): (Node | string)[] {
       const c = chosen;
-      if (c?.what === 'thing') return [h('p', {}, h('b', {}, `${capital(GOODS[c.id as Kind].say)}. `), about(s, c.id as Kind)),
+      if (c?.what === 'thing') return [h('p', {}, h('b', {}, `${capital(GOODS[c.id as Kind].say)}. `), about(s, c.id as Kind), ' ', host.habits(c.id as Kind, GOODS[c.id as Kind].say) ?? ''),
         s.past.drop !== undefined ? chip('Leave it on the road', false, () => act('drop', { what: c.id })) : ''];
       if (c?.what === 'guest') {
         const g = s.guests.find((x) => x.id === c.id)!;

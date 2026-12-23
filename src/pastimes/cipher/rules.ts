@@ -1096,6 +1096,7 @@ export const cipher: Pastime<Cipher> = {
         return !!x && !!y && (s.bed!.row.includes(x) || s.bed!.row.includes(y));
       },
       because: (s, { this: a = '', that: b = '' }, ctx) => unread(s, ctx, a === b ? 'both words were the same' : s.step <= at('small') ? 'nobody had mixed anything up yet' : !signFor(s, a) || !signFor(s, b) ? 'one of the words had no sign yet' : 'neither of the two was on the stone'),
+      touches: (s, { this: a = '', that: b = '' }) => [[a, b], [b, a]].flatMap(([x, y]) => { const sign = signFor(s, x!); return sign ? [{ what: sign, say: `read “${WORD_SAY[y as Word]}” for it on a stone` }] : []; }),
       act(s, { this: a = '', that: b = '' }) {
         const [x, y] = [signFor(s, a), signFor(s, b)];
         const stone = s.bed!;
@@ -1199,6 +1200,7 @@ export const cipher: Pastime<Cipher> = {
         return (s.seen as string[]).includes(word) && s.gloss[sign] !== word && (ctx.habit === 0 || (!(sign in s.gloss) && !Object.values(s.gloss).includes(word as Word)));
       },
       because: (s, { sign = '', word = '' }) => (sign in s.gloss ? 'a slip hung under that sign already' : Object.values(s.gloss).includes(word as Word) ? 'that word hung under another sign' : 'you had not seen that sign or that word yet'),
+      touches: (_, { sign = '', word = '' }) => [{ what: sign, say: word === '' ? 'took the slip away from under it' : `wrote “${WORD_SAY[word as Word]}” under it` }],
       act(s, { sign = '', word = '' }, ctx) {
         if (sign === 'order') {
           s.first = word as Cipher['first'];
