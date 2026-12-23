@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { fareOf } from '../src/core/again.ts';
-import { createGame } from '../src/core/game.ts';
+import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
 import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, stoneOf, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
@@ -270,7 +270,7 @@ test('whoever goes to look for the other light gets past what stopped the last o
 });
 
 /** Three of them put somewhere by a hand, on the last day of a winter, in a village in which nobody else does anything. */
-function placed(change: (s: Hamlet) => void, places = ['wood', 'chandlery', 'watch']) {
+function placed(change: (s: Hamlet) => void, places = ['wood', 'chandlery', 'watch'], lately = false) {
   const from = settled();
   village(from).day = 48 - 1;
   const s = plain(from);
@@ -282,6 +282,8 @@ function placed(change: (s: Hamlet) => void, places = ['wood', 'chandlery', 'wat
   for (const [id, to] of by) life = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${id}`, to } });
   const those = (l: Life) => village(l).people.filter((p) => by.has(p.id));
   expect(those(life).map((p) => [p.at, p.kept])).toEqual([...by.values()].map((to) => [to, true]));
+  // That was a while ago.
+  if (!lately) for (const p of those(life)) p.held = 0;
   return { life, by, those };
 }
 
@@ -295,6 +297,15 @@ test('whoever changes places in spring was not put there by a hand any more, and
   // Without that custom nobody moves, and it was the hand.
   const still = placed(() => {});
   expect(still.those(watch(still.life, 60)).map((p) => [p.at, p.kept])).toEqual([...still.by.values()].map((to) => [to, true]));
+});
+
+test('no spring moves those whom a hand has put somewhere in these last days, and no habit after it', () => {
+  const { life, by, those } = placed((s) => { s.customs = ['procession']; s.people.slice(3).forEach((p, i) => { p.at = (['field', 'wood', 'hill'] as const)[i % 3]!; }); }, ['wood', 'chandlery', 'watch'], true);
+  const youngest = { name: 'x', when: { p: 'hamlet', key: 'thaw' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@youngest', to: 'field' } }] };
+  const spring = watch({ ...life, habits: [fresh(youngest, 1, life.now)], nextHabit: 2 }, 60);
+  expect(those(spring).map((p) => p.at)).toEqual([...by.values()]);
+  // Everybody else has gone round one place.
+  expect(spring.lately.map((t) => t.kind)).toContain('procession');
 });
 
 test('in a village that has seen through its habit, a spring that moves somebody whom a hand had placed is told as such', () => {

@@ -222,7 +222,12 @@ test('the page says who is the last to know something only while that would be m
   // One thing at a time.
   expect(ending({ ...s, grain: 0 })).toBeUndefined();
   // The sign beside their head stays all the same, and says what it is.
-  expect(signOf({ ...s, grain: 0 }, a)).toMatchObject({ mark: '…', says: expect.stringMatching(/nobody else knows how to make candles\. Nobody is learning it/) });
+  expect(signOf({ ...s, grain: 0 }, a)).toMatchObject({ mark: '…', says: expect.stringMatching(/nobody else knows how to make candles\. \S+ stands beside them, and has not begun with it/) });
+  // Whoever stands there by themselves has nobody to tell it to.
+  const was = a.at;
+  a.at = 'hill';
+  expect(signOf(s, a)?.says).toMatch(/Nobody is learning it/);
+  a.at = was;
   // Somebody is learning it.
   b.lesson = 1;
   expect(says()).toBeUndefined();
