@@ -1,9 +1,12 @@
 import type { Hint } from '../hint.ts';
-import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
+import { comesOf, GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
 import { awake, enough, TOPICS } from './nap.ts';
 import { cardKey, choice, type Card } from './over.ts';
+import { costs } from './sale.ts';
 import { complete, debtors, doubted, fits, kept, type Bazaar } from './rules.ts';
 
+/** How much ennui is worth it, to somebody who hangs up whatever they can get. */
+const SITS = 24;
 /** How much each kind of thing is worth to somebody who knows what comes of what: most to whoever sits, less with each step away. */
 function worth(s: Bazaar): Record<string, number> {
   const w: Record<string, number> = Object.fromEntries(KINDS.map((k) => [k, k === 'mud' || k === 'smell' || k === 'goat' || k === 'coin' ? -30 : 4]));
@@ -13,7 +16,7 @@ function worth(s: Bazaar): Record<string, number> {
   }
   if (s.sitters.some((x) => x.wants.includes('mud'))) w.jar = 60;
   for (let i = 0; i < 6; i++) for (const k of KINDS) {
-    const then = GOODS[k].then;
+    const then = comesOf(k, s.nail?.lot);
     if (then) w[k] = Math.max(w[k]!, Math.floor((w[then[0]]! * 7) / 10));
   }
   return w;
@@ -26,6 +29,7 @@ export const hint: Hint<Bazaar> = {
     if (s.caravan.length > 0 && s.table.includes(null)) return { key: 'pick', args: { what: s.caravan[0]! } };
     const nap = awake(s);
     if (nap && enough(nap, ennui)) return { key: 'bore', args: { what: TOPICS[nap.told.length]![s.next % 2]!.key } };
+    if (s.sale && !call) return s.sale.paid < SITS && ennui >= costs(s.sale) ? { key: 'stay', args: { long: 'round' } } : s.sale.round > 0 ? { key: 'stay', args: { long: 'up' } } : undefined;
     if (s.waits !== '') return { key: 'look' };
     if (s.past.jar3 !== undefined && call === undefined) return { key: 'follow' };
     const junk = s.table.find((x) => x && (GOODS[x.kind].is.length === 0 || x.kind === s.dud) && !s.sitters.some((q) => q.wants.includes(x.kind)));
@@ -55,7 +59,7 @@ export const hint: Hint<Bazaar> = {
     let most = call ? 0 : -60;
     for (const g of s.guests) for (const [i, t] of s.table.entries()) {
       if (!t || !fits(s, t.kind, g.want as Want) || t.kind === g.has) continue;
-      const then = GOODS[t.kind].then;
+      const then = comesOf(t.kind, s.nail?.lot);
       const back: Kind | '' = t.kind === 'jar' && g.road === 'sea' ? 'mud' : g.want !== 'any' && then ? then[0] : '';
       const gain = (g.has ? w[g.has]! : 6) + (g.more ? w[g.more]! : 0) - w[t.kind]! - (kept(s, i) ? 25 : 0) + (back ? (Math.max(0, w[back]!) * 6) / 10 : 0);
       if (gain > most) [most, best] = [gain, { key: 'swap', args: { give: t.kind, who: `g${g.id}` } }];
