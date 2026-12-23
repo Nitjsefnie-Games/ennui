@@ -848,16 +848,18 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const id = `${input.p}.${input.key}`;
         const cost = habitCost(life, id, spec?.deeds[input.key]?.tires);
         const draft = spec && forming(life, spec, input.key);
-        if (!draft || cost > life.ennui || spec.deeds[input.key]?.handOnly) return undefined;
+        // Where nothing ever called for it while a hand did it, somebody has to say when.
+        const chosen = input.habit ?? draft;
+        if (!spec || !chosen || cost > life.ennui || spec.deeds[input.key]?.handOnly) return undefined;
         // It is a new one, whatever it was tried as.
-        const { id: _, ...mine } = input.habit ?? draft;
+        const { id: _, ...mine } = chosen;
         if (cardsHeld(life) + roomFor(life, mine) > mind(life) || (input.habit && refusal(life, pastimes, mine))) return undefined;
         life.ennui -= cost;
         life.tired[id] = 0;
         life.rested[id] = 0;
         life.watched = { ...life.watched, [id]: [] };
         r.first('habit', id);
-        if (JSON.stringify([mine.when, mine.ifs, mine.dos]) !== JSON.stringify([draft.when, draft.ifs, draft.dos])) r.first('habit', 'edited');
+        if (!draft || JSON.stringify([mine.when, mine.ifs, mine.dos]) !== JSON.stringify([draft.when, draft.ifs, draft.dos])) r.first('habit', 'edited');
         life.habits = written(life.habits, settled(mine, life));
         break;
       }

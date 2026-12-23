@@ -190,6 +190,14 @@ function commonest<T>(items: readonly T[]): T | undefined {
   return best;
 }
 
+/** What a hand has done oftenest where it did this, or last where that is no more than anything else, and which selectors that would have answered to, the commonest first. */
+export function usual(life: Life, p: string, key: string): { card: DoCard; fits: readonly string[] } {
+  const samples = life.watched[`${p}.${key}`]?.toReversed() ?? [];
+  const fits = samples.flatMap((x) => x.fits ?? []);
+  const often = (fit: string) => fits.filter((x) => x === fit).length;
+  return { card: { p, key, args: { ...(commonest(samples.map((x) => x.args)) ?? {}) } }, fits: [...new Set(fits)].sort((a, b) => often(b) - often(a)) };
+}
+
 /** Writes the habit a hand has been following, coincidences included. */
 export function guess(life: Life, p: Pastime, deed: string): HabitDraft | undefined {
   const spec = p.deeds[deed];

@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { habitCost, usual } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
+import type { HabitDraft, Life } from '../src/core/types.ts';
 import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -67,4 +69,19 @@ test('what is left out of an offer is as little as can be, and a name that is cu
   expect(fitted(o, room(24))).toEqual({ say: o.say, note: 'for 3 ennui: “Dig, when the tide is out and…”' });
   expect(fitted(o, (_, note) => note.length < 14)).toEqual({ say: o.say, note: 'for 3 ennui…' });
   expect(fitted(o, (say, note) => note === '' && say.length < 16)).toEqual({ say: 'Leave digging…', note: '' });
+});
+
+test('a deed that nothing ever called for becomes a habit once somebody says when', () => {
+  const game = createGame(pastimes, twists, rooms);
+  const village = read(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life;
+  const sample = (to: string) => ({ at: 0, when: '', subject: '', args: { to }, sees: {}, fits: [`to=${to}`] });
+  const life: Life = { ...village, ennui: 50, wonder: 1000, tired: { ...village.tired, 'hamlet.carry': 6 }, watched: { ...village.watched, 'hamlet.carry': [sample('edge'), sample('hill'), sample('field')] }, firsts: { ...village.firsts, 'deed:hamlet.carry': 1 } };
+  // Of several that were done as often it is the last.
+  expect(usual(life, 'hamlet', 'carry').card.args).toEqual({ to: 'field' });
+  const form = { do: 'form', p: 'hamlet', key: 'carry' } as const;
+  expect(game.step(life, form)).toBe(life);
+  const habit: HabitDraft = { name: 'x', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [usual(life, 'hamlet', 'carry').card] };
+  const now = game.step(life, { ...form, habit });
+  expect(now.habits.at(-1)).toMatchObject({ when: habit.when, dos: habit.dos });
+  expect(now.ennui).toBe(life.ennui - habitCost(life, 'hamlet.carry'));
 });
