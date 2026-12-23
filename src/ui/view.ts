@@ -1,4 +1,4 @@
-import type { Args, Beside, HabitDraft, Life, Tale } from '../core/types.ts';
+import type { Args, Beside, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 
 /** What a pastime's view may ask of the page around it. */
 export interface Host {
@@ -49,5 +49,10 @@ export interface View {
    * anything, and nothing of what is still to be found.
    */
   now?(life: Life): string;
+  /**
+   * What became, while nobody was there, of something that a hand had paid for, promised or asked for in the evening, in one sentence of no more than 140 letters: who has it now, or that it waits. Nothing where
+   * nothing has. `left` is the life as it was when they went, and `since` when that evening had begun: what was done before it has had its morning.
+   */
+  became?(left: Life, life: Life, since: Tick): string | undefined;
   mount(stage: HTMLElement, host: Host): Instance;
 }

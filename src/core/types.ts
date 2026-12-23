@@ -125,13 +125,18 @@ export interface VisitSpec<S> {
   come(s: S, ctx: Ctx): void;
 }
 
-export interface TaleSpec {
+export interface TaleSpec<S = unknown> {
   /** Something went wrong: Hindsight counts these. */
   bad?: boolean;
   /** Several tellings; which one is used depends on the moment, never on chance. */
   say: readonly ((d: TaleData) => string)[];
   /** What a lot of these are called: "strangers" in "137 strangers". A telling that needs no data can do without. */
   many?: string;
+  /**
+   * Whether what it tells of is there to be seen still: a wall that is empty, a custom, somebody who waits. When it has been told in an absence for the first time in a life, and it is, the
+   * morning begins with it, whatever the cards say of how a night is told.
+   */
+  stays?(s: S): boolean;
 }
 
 export type TaleData = Readonly<Record<string, string | number>>;
@@ -163,7 +168,7 @@ export interface Pastime<S = unknown> {
   signals: Readonly<Record<string, SignalSpec<S>>>;
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
-  tales: Readonly<Record<string, TaleSpec>>;
+  tales: Readonly<Record<string, TaleSpec<S>>>;
   /** What can be sent to it, in a life beside this one alone: see `Beside`. */
   visits?: Readonly<Record<string, VisitSpec<S>>>;
   /** What other pastimes may read through `ctx.world`, folded or not. The names are listed in `pastimes/gifts.ts`. */

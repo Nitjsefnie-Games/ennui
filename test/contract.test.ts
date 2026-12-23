@@ -180,6 +180,24 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     });
   }, 30_000);
 
+  test('what a morning can begin with is said in a sentence or not at all, and nothing changes by asking', () => {
+    const { became } = views[spec.id]!;
+    const lasting = Object.values(spec.tales).flatMap((tale) => (tale.stays ? [tale] : []));
+    for (const seed of [8, 9]) {
+      let left: Life | undefined;
+      fidget(seed, 600, (life, step) => {
+        if (step % 60 > 0) return;
+        const before = JSON.stringify(life);
+        for (const tale of lasting) expect(typeof tale.stays!(life.pastimes[spec.id]!.s)).toBe('boolean');
+        const said = left && became?.(left, life, 0);
+        if (said !== undefined) expect(said).toMatch(/^\p{Lu}.{8,138}\.$/u);
+        expect(said ?? '').not.toMatch(/undefined|null|NaN|@/);
+        expect(JSON.stringify(life)).toBe(before);
+        left = life;
+      });
+    }
+  }, 30_000);
+
   test('what a hand has arranged can be put back as it was, is said in words, and is short', () => {
     const { stands } = spec;
     if (!stands) return;
