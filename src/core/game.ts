@@ -1,5 +1,6 @@
 import { createBeside, withoutPast } from './beside.ts';
 import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
+import { remember as rememberTaken } from './harm.ts';
 import { dealAfter, isDone, isOver, keepable, MEMORIES, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
@@ -19,8 +20,6 @@ export const NAGGING = 3;
 const CALLS = 5;
 /** How many of the last signals are remembered. */
 const HEARD = 8;
-/** How many of the last things that habits took are remembered: as many as there can be people in a village, and some of them twice. */
-const TAKEN = 32;
 /** How many things are left be at a time. Whoever is asked again about the oldest of more than that can leave it be again. */
 const HUSHED = 40;
 /** How many of the last things that ennui was used up for are remembered. */
@@ -497,7 +496,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const good = deed.act(place.s, args, ctx);
       if (touches) {
         witness?.touched?.(doing.actor!, life.now, id, touches);
-        if (lacks) for (const { what, less, say } of touches) if (less !== undefined) keepLast(life.taken, { p: id, what, less, say, by: doing.actor!.id, at: life.now }, TAKEN);
+        if (lacks) for (const { what, less, say } of touches) if (less !== undefined) rememberTaken(life.taken, { p: id, what, less, say, by: doing.actor!.id, at: life.now });
       }
       return good;
     }

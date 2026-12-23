@@ -2,7 +2,6 @@ import type { Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
 import { takers, type Taker } from '../core/harm.ts';
 import type { Life, Tick } from '../core/types.ts';
-import { h } from './dom.ts';
 import { nameIn, sayTime, sayWhen } from './words.ts';
 
 /** So many are named, and the others counted. */
@@ -32,16 +31,23 @@ export function harmIn(game: Pick<Game, 'pastimes'>, life: Life, p: string): Har
 
 /** Remembers what has been said, so that what comes and goes is not said each time. */
 export class Harms {
-  readonly #went = new Map<string, Tick>();
-  #last: Harm | undefined;
+  /** By place and lack, when it was last seen to be so, and whether it has been said for as long as that. */
+  readonly #seen = new Map<string, { p: string; at: Tick; aloud: boolean }>();
+  #now: Tick = 0;
 
-  /** What there is to say about a page at this moment. */
-  now(game: Pick<Game, 'pastimes'>, life: Life, p: string): Harm | undefined {
+  /** What there is on a page at this moment. It is said `aloud` until it is over, and then again only once the place has been well for a while: until then it is there for whoever asks. */
+  now(game: Pick<Game, 'pastimes'>, life: Life, p: string): { harm: Harm; aloud: boolean } | undefined {
+    // Another life begins at the beginning, and what was so in this one is no news of it.
+    if (life.now < this.#now) this.#seen.clear();
+    this.#now = life.now;
     const harm = harmIn(game, life, p);
-    if (this.#last?.p === p && this.#last.key !== harm?.key) this.#went.set(`${p}.${this.#last.key}`, life.now);
-    const said = harm && !(this.#last?.p === p && this.#last.key === harm.key) && life.now - (this.#went.get(`${p}.${harm.key}`) ?? -WELL) < WELL;
-    this.#last = said ? undefined : harm;
-    return this.#last;
+    const key = `${p}.${harm?.key}`;
+    for (const [other, x] of this.#seen) if (x.p === p && other !== key) x.aloud = false;
+    if (!harm) return undefined;
+    const old = this.#seen.get(key);
+    const aloud = !old || old.aloud || life.now - old.at >= WELL;
+    this.#seen.set(key, { p, at: life.now, aloud });
+    return { harm, aloud };
   }
 }
 
@@ -51,12 +57,12 @@ const COUNT = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 
 const called = (game: Game, life: Life, all: readonly Taker[], { h: x }: Taker): string =>
   (all.some((y) => y.h !== x && waitsLike(y.h, x)) ? nameIn(game, life, x) : sayWhen(game, x.when, life));
 
-/** The sentence, with a way to each of those that had a hand in it. */
-export function sayHarm(game: Game, life: Life, { say, all }: Harm, open: (id: number) => void, rest: () => void): (HTMLElement | string)[] {
-  const [some, more] = [all.slice(0, NAMED), all.length - NAMED];
-  const keys = [...some.map((x) => h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); open(x.h.id); } }, `“${called(game, life, all, x)}”`)),
-    ...(more > 0 ? [h('button', { class: 'who-did', onclick: (e: Event) => { e.stopPropagation(); rest(); } }, `${more} more`)] : [])];
-  return [`${say} ${COUNT[all.length] ?? 'Many'} of your habits had a hand in it: `, ...keys.flatMap((key, i) => (i === 0 ? [key] : [i === keys.length - 1 ? ' and ' : ', ', key])), '.'];
+/** The sentence after what is lacking: how many had a hand in it, those that are named, by their numbers, and how many more there are. */
+export function sayBrought(game: Game, life: Life, { all }: Harm): { how: string; named: { id: number; say: string }[]; more: number } {
+  return {
+    how: `${COUNT[all.length] ?? 'Many'} of your habits had a hand in it:`, more: Math.max(0, all.length - NAMED),
+    named: all.slice(0, NAMED).map((x) => ({ id: x.h.id, say: `“${called(game, life, all, x)}”` })),
+  };
 }
 
 /** What one of them did, for whoever has come to it from there. */

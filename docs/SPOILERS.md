@@ -594,9 +594,9 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   hand in it: ‘When something is forgotten’, ‘When someone has a week left’ and ‘When the last who knows something grows old’.” Each is called by what it waits for, which is what makes it look
   good, and opens where it can be rewritten, with whom it took from where and when.
   - Of more than three the others are counted, those that took most of what is missing come first, and only what is missing still counts. One that is rewritten or rests is no longer named, and one
-    alone never is. It goes when it is no longer so, and comes back only after some days.
+    alone never is. It goes when it is no longer so. What was well for less than six days is no news when it comes back: the caption of the place is lit all the same, and whoever presses its name reads it.
   - It says what is so and not what to do: to change one of them, to write another one that fills the Field, or to let them go hungry.
-  - In six villages that players had left behind it was there for a tenth to a half of the time, mostly from the first snow to the first harvest, with two to five habits in it. At the table, on the
+  - In thirteen saved villages, each looked at for two hours, it was said for between a tenth and a half of the time, ten times or so, mostly between the first snow and the first harvest, with two to five habits in it. At the table, on the
     shore and at the board habits never brought such a thing about in the hours that were tried: there one habit does the harm, and the tale names it.
 - **Before it is paid for,** a habit on offer names what it would do and shows its cards, and one that could do nothing as things stand
   says so.

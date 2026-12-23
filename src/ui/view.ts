@@ -12,7 +12,8 @@ export interface Host {
    */
   habits(what: string, name: string): HTMLElement | undefined;
   /**
-   * What the place lacks because of several habits together (`fares.lacks`), in a sentence that names them. Hidden while there is nothing to say, and `data-what` is the thing on the page that it is about. The view of a pastime
+   * What the place lacks because of several habits together (`fares.lacks`), in a sentence that names them. Hidden while there is nothing to say. `data-what` is the
+   * thing on the page that it is about, and with `data-quiet` it has been said lately, and is for whoever asks about that thing. The view of a pastime
    * that can lack something puts it where the eye is, into room that is there in any case: nothing may move for it.
    */
   harm: HTMLElement;

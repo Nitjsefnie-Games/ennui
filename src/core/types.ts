@@ -95,7 +95,7 @@ export interface DeedSpec<S> {
   because?(s: S, args: Args, ctx: Ctx): string;
   /**
    * What on its page this does something to, so that a player gets from a thing they press to the habits that had a hand in it. Asked just before it is
-   * done, and also when it cannot be: then it names what is meant as things stand, or nothing. Only a page asks, never a rule.
+   * done, and also when it cannot be: then it names what is meant as things stand, or nothing. The core and the page ask, never a rule.
    */
   touches?(s: S, args: Args, ctx: Ctx): readonly Touch[];
   /** Changes `s`. Returns whether it did any good. */
@@ -577,7 +577,7 @@ export interface Life {
   nextHabit: number;
   /** What is left be until somebody is back. */
   quiet: Hush[];
-  /** The last that habits took from something, where its pastime says what it lacks, the oldest first. */
+  /** What habits took from something, where its pastime says what it lacks: of each thing taken the last time, the oldest first. */
   taken: Taken[];
   firsts: Record<string, Tick>;
   wonder: number;

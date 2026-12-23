@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { takers } from '../src/core/harm.ts';
+import { remember, takers } from '../src/core/harm.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
+import type { Habit, HabitDraft, Life, Taken } from '../src/core/types.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { harmIn, Harms } from '../src/ui/harm.ts';
+import { harmIn, Harms, sayBrought } from '../src/ui/harm.ts';
 
 const game = createGame([hamlet as unknown as (typeof pastimes)[number]]);
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -65,7 +65,7 @@ test('what is said goes when it is no longer so or once a habit has been seen to
   let life = having(autumn(), [...GOOD, OTHER]);
   while (inField(life) > 0) life = day(life);
   const harms = new Harms();
-  const said = (x: Life) => harms.now(game, x, 'hamlet')?.key;
+  const said = (x: Life) => { const now = harms.now(game, x, 'hamlet'); return now && `${now.harm.key}${now.aloud ? '' : ', quietly'}`; };
   expect(said(life)).toBe('hands');
   // One that has been rewritten, or rests, is not what it was then.
   const [one, two] = life.habits;
@@ -80,12 +80,36 @@ test('what is said goes when it is no longer so or once a habit has been seen to
   };
   const well = field(life, 'field', 20);
   expect(said(well)).toBeUndefined();
-  expect(said(field(well, 'wood', 20))).toBeUndefined();
-  expect(said(field(well, 'wood', 200))).toBe('hands');
+  // It was well for a moment only, and so it is no news, however long it goes on. Whoever asks hears it all the same.
+  for (const later of [20, 100, 180, 260]) expect(said(field(well, 'wood', later))).toBe('hands, quietly');
   // When it gets worse that is said at once.
-  const none = field(well, 'wood', 220);
+  const none = field(well, 'wood', 280);
   village(none).grain = 0;
   expect(said(none)).toBe('grain');
+  expect(said(field(well, 'field', 300))).toBeUndefined();
+  expect(said(field(well, 'wood', 500))).toBe('hands');
+  // In the next life, whose time begins anew, nobody has heard of it.
+  expect(said(field(well, 'field', 520))).toBeUndefined();
+  expect(said({ ...field(well, 'wood', 0), now: 40 })).toBe('hands');
+});
+
+test('three are named by what they wait for, or by name where two wait for the same, and the others are counted', () => {
+  const life = having(autumn(), [...GOOD, OTHER, put('lost', '@from-field', 'school')]);
+  const by = (n: number) => sayBrought(game, life, { p: 'hamlet', key: 'hands', what: 'field', say: '', all: [0, 1, 2, 4, 3].slice(0, n).map((i) => ({ h: life.habits[i]!, n: 1, last: {} as Taken })) });
+  expect(by(3)).toEqual({ how: 'Three of your habits had a hand in it:', named: [{ id: 1, say: '“When someone has a week left”' }, { id: 2, say: '“When something is forgotten”' }, { id: 3, say: '“When winter is a week away”' }], more: 0 });
+  expect(by(5)).toMatchObject({ how: 'Five of your habits had a hand in it:', more: 2 });
+  expect(by(4).named[1]!.say).not.toContain('When something is forgotten');
+});
+
+test('whoever took somebody last is remembered, however often others are moved after that', () => {
+  const taken: Taken[] = [];
+  const took = (who: number, by: number, at: number) => remember(taken, { p: 'hamlet', what: 'field', less: `p${who}`, say: '', by, at });
+  took(1, 7, 0);
+  took(2, 7, 1);
+  for (let i = 0; i < 200; i++) took(3 + (i % 20), 8, 2 + i);
+  took(2, 9, 300);
+  expect(taken.length).toBe(22);
+  expect(taken.filter((x) => ['p1', 'p2'].includes(x.less)).map((x) => x.by)).toEqual([7, 9]);
 });
 
 test('what hunger does is told once in a life to whoever is there, before anybody has died of it', () => {
