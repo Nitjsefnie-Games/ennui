@@ -233,11 +233,11 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(52) })).toBe('+5 Keep it. Without it: less light.');
   expect(say({ odds: odds(52), minded: [births] }, 2)).toBe('+5 Keep it. Births: 8 a night with it, and 1 without it. Without it: less light.');
   expect(say({ odds: odds(-52), minded: [births] })).toBe('Keep it. Births: 8 a night with it, and 1 without it.');
-  expect(say({ odds: odds(-52) })).toBe('Nothing hangs on it. Some nights are better with it, and some worse.');
-  expect(say({ odds: { ...odds(0), torn: true } })).toBe('Nothing hangs on it. Some nights are better with it, and some worse.');
-  expect(say({})).toBe('Nothing hangs on it. It changes little.');
+  expect(say({ odds: odds(-52) })).toBe('Nothing hangs on it.');
+  expect(say({ odds: { ...odds(0), torn: true } })).toBe('Nothing hangs on it.');
+  expect(say({})).toBe('Nothing hangs on it.');
   // The same of one of which nobody counts what it is for.
-  expect(say({ purpose: { of: { p: 'ember', key: 'smoke' }, was: 0, now: 0, differs: false, steady: false, never: false } })).toBe('Nothing hangs on it. It changes little.');
+  expect(say({ purpose: { of: { p: 'ember', key: 'smoke' }, was: 0, now: 0, differs: false, steady: false, never: false } })).toBe('Nothing hangs on it.');
   expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest. Without it: more light.');
   expect(say({ odds: odds(-52), minded: [fewer], word: 'rest' }, 2)).toBe('−5 Let it rest. Without it: more people, more light.');
   // What it was written for comes first, also where it makes no difference to that.
@@ -249,12 +249,12 @@ test('a verdict says what to do, on which card, and what for, people before what
   expect(say({ odds: odds(-52), purpose, word: 'rest' }, 0)).toBe('−5 Let it rest. Without it: more light, and that weighs more. Times that a draught put it out: 2 a night with it, and 9 without it.');
   // The same where it is kept although what it is for goes worse, and nobody is told to keep what does harm because there is less left to go wrong.
   expect(say({ odds: odds(52), purpose: { ...purpose, was: 2, now: 9 } }, 0)).toBe('+5 Keep it. Without it: less light, and that weighs more. Times that a draught put it out: 9 a night with it, and 2 without it.');
-  expect(say({ odds: odds(-52), purpose }, 0)).toBe('It can stay. Times that a draught put it out: 2 a night with it, and 9 without it. All in all some nights are better with it, and some worse.');
+  expect(say({ odds: odds(-52), purpose }, 0)).toBe('It can stay. Times that a draught put it out: 2 a night with it, and 9 without it.');
   // And of one that makes a difference to it nobody is told that nothing hangs on it.
   const idle = { of: { p: 'hamlet', key: 'grown' }, shows: ['undone'], was: 18, now: 10, differs: true, steady: true, never: false };
-  expect(say({ purpose: idle }, 0)).toBe('It can stay. Days with an empty Field or Wood, or somebody idle: 10 a night with it, and 18 without it. All in all it changes little.');
+  expect(say({ purpose: idle }, 0)).toBe('It can stay. Days with an empty Field or Wood, or somebody idle: 10 a night with it, and 18 without it.');
   expect([saysSomething(game, v({ purpose: idle })), saysSomething(game, v({}))]).toEqual([true, false]);
-  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('Nothing hangs on it. Times that a draught put it out: none, with it or without it. All in all it changes little.');
+  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, steady: false, never: true } })).toBe('Nothing hangs on it. Times that a draught put it out: none on nights like this one, with it or without it.');
   const change = (at: number, draft: Partial<HabitDraft>) => say({ odds: odds(-52), word: 'change', way: { at, draft: { ...x, ...draft } } });
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”.');
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”.');
