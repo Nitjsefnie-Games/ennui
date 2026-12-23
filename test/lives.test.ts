@@ -14,7 +14,7 @@ import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
 import { crowd, type Past } from '../src/twists/past.ts';
-import type { Thanks } from '../src/twists/thanks.ts';
+import { grievance, waiting, type Thanks } from '../src/twists/thanks.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 import { took } from './speed.ts';
@@ -247,6 +247,82 @@ test('a habit that nobody thanks does less, until somebody does', () => {
   expect(pass(life, 300).habits[0]!.heard - heard).toBeLessThan(5);
   const thanked = game.step(life, { do: 'deed', p: 'thanks', key: 'thank', args: { whom: `h${id}` } });
   expect(owed(thanked)).toBeLessThan(0);
+});
+
+/** A life in which these many habits wait to be thanked, and their numbers. */
+function sulking(n: number): [Life, number[]] {
+  const next = under(['thanks'], old.habits.slice(0, MEMORIES).map((h) => game.keepable(old).find((k) => k.kind === 'habit' && k.key === String(h.id))!));
+  const life = structuredClone({ ...next, habits: next.habits.slice(0, n) });
+  for (const h of life.habits) state<Thanks>(life, 'thanks').owed[h.id] = 12;
+  return [life, life.habits.map((h) => h.id)];
+}
+const thank = (life: Life, whom: string) => game.step(life, { do: 'deed', p: 'thanks', key: 'thank', args: { whom } });
+/** All of them have done enough again to wait for it. */
+const later = (life: Life, ids = life.habits.map((h) => h.id)) => { const l = structuredClone(life); for (const id of ids) state<Thanks>(l, 'thanks').owed[id] = 12; return l; };
+
+test('one press thanks everybody who waits for it, and only with somebody left out is it taken to heart', () => {
+  const [life, [a, b, c]] = sulking(3) as [Life, [number, number, number]];
+  const of = (l: Life) => state<Thanks>(l, 'thanks');
+  const all = thank(life, '@all');
+  expect(waiting(life)).toHaveLength(3);
+  expect(waiting(all)).toEqual([]);
+  expect(of(all).hand).toEqual({});
+  const but = thank(life, `but-h${b}`);
+  expect(waiting(but)).toEqual([]);
+  expect(of(but).hand).toEqual({ [a]: 1, [c]: 1 });
+  // Whoever was left out makes an effort, for a shorter time.
+  expect(of(but).owed[b]).toBeGreaterThan(of(but).owed[a]!);
+  // To thank one alone is to leave out the others.
+  expect(Object.keys(of(thank(life, `h${a}`)).left)).toEqual([String(b), String(c)]);
+  // Twice running is an offence, until anybody thanks it.
+  const twice = thank(later(but), `but-h${b}`);
+  expect(waiting(twice).map((h) => h.id)).toEqual([b]);
+  // It is not said to be hard at work as well.
+  expect(twice.lately.filter((t) => t.p === 'thanks' && t.at === twice.now).map((t) => t.kind).slice(-2)).toEqual(['but', 'offended']);
+  expect(grievance(twice, { id: b })).toMatchObject({ offended: true });
+  expect(grievance(thank(twice, `h${b}`), { id: b })).toMatchObject({ offended: false, left: false });
+  // Three times, each with another left out.
+  const turns = [a, b, c, a].reduce((l, id) => thank(later(l), `but-h${id}`), life);
+  expect(waiting(later(turns)).map((h) => h.id)).toEqual([a]);
+});
+
+test('what a habit says to one is heard by nobody else', () => {
+  const [start, [a, b, c]] = sulking(3) as [Life, [number, number, number]];
+  const polite = fresh({ name: 'x', when: { p: 'thanks', key: 'sulks' }, ifs: [], dos: [{ p: 'thanks', key: 'thank', args: { whom: '@it' } }] }, 99, 0);
+  const { owed, left, by } = state<Thanks>(pass({ ...start, habits: [...start.habits, polite] }, 60), 'thanks');
+  expect(left).toEqual({});
+  expect([a, b, c].filter((id) => owed[id]! < 10 && by[id]?.who === 99)).toHaveLength(1);
+});
+
+test('with one who waits a word is enough, and nobody can be left out', () => {
+  const [life, [id]] = sulking(1);
+  expect(game.offers(life).filter((o) => o.p === 'thanks').map((o) => o.args.whom)).toEqual([`h${id}`]);
+  expect(state<Thanks>(thank(life, `h${id}`), 'thanks').hand).toEqual({ [id!]: 1 });
+});
+
+test('a habit thanks everybody but whoever was left out longest ago, and goes on being believed', () => {
+  const [start, ids] = sulking(3);
+  const says = (whom: string) => {
+    const life = { ...start, habits: [...start.habits, fresh({ name: 'x', when: { p: 'thanks', key: 'sulks' }, ifs: [{ p: 'thanks', key: 'waiting', op: 'atLeast', v: 2 }], dos: [{ p: 'thanks', key: 'thank', args: { whom } }] }, 99, 0)] };
+    const out: string[] = [];
+    let l: Life = life;
+    for (let i = 0; i < 9; i++) {
+      l = pass(later(l, ids), 60);
+      const { left } = state<Thanks>(l, 'thanks');
+      out.push(Object.keys(left).sort((x, y) => left[y]!.at - left[x]!.at)[0] ?? '');
+    }
+    return { out, hollow: 'failure:thanks.hollow' in l.firsts };
+  };
+  const long = says('@but-long');
+  expect(long.out.slice(0, 6)).toEqual([...ids, ...ids].map(String));
+  expect(long.hollow).toBe(false);
+  expect(says('@all').hollow).toBe(true);
+});
+
+test('a life from before anybody could be left out goes on, and nobody has been', () => {
+  const { life } = read(readFileSync(new URL('./saves/v5-second-life.json', import.meta.url), 'utf8'), game.pastimes);
+  expect(life.pastimes.thanks!.v).toBe(2);
+  expect(state<Thanks>(life, 'thanks')).toMatchObject({ left: {}, given: 1, hand: { 1: 1 } });
 });
 
 const cardsOf = (h: Pick<Habit, 'when' | 'ifs' | 'dos'>) => JSON.stringify([h.when, h.ifs, h.dos]);

@@ -9,7 +9,7 @@ import { views } from '../pastimes/views.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { callers, crowd } from '../twists/past.ts';
-import { wantsThanks } from '../twists/thanks.ts';
+import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { panel } from './again.ts';
 import { h } from './dom.ts';
 import { answerTo, canLookBack, cards, editor, habitList, kindOf, newWords, sayCard } from './habits.ts';
@@ -199,8 +199,12 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   if (isOver(life) && shown === latest) ask('over', 'Look back on this life', 'it goes on until you end it', () => showEnd(), shown);
   if (shown === latest && can('past', 'go')) ask('go', 'Go on without this', 'you know how it ends', () => doDeed('past', 'go', {}), shown);
   if (session.ended) ask('back', 'Take it back', 'the life before is still warm', () => { session.takeBack(); renew(); });
-  const sad = life.habits.find((x) => wantsThanks(life, x));
-  if (sad) ask('thank', 'Say thank you', `to “${nameIn(game, life, sad)}”`, () => doDeed('thanks', 'thank', { whom: `h${sad.id}` }));
+  const [sad, ...more] = unthanked(life);
+  // It is one offer however many they are, and no news when another of them joins in.
+  if (sad) all.push({
+    key: ' thank', p: '', say: 'Say thank you', note: `to “${nameIn(game, life, sad)}”${more.length > 0 ? ` and ${more.length === 1 ? 'one other' : `${more.length} others`}` : ''}`,
+    go: () => (more.length > 0 ? showThanks() : doDeed('thanks', 'thank', { whom: `h${sad.id}` })),
+  });
   if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay', () => showHabits());
   if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${titleOf(game.pastimes, c.draft, life)}”`).join(', '), () => showHabits());
   if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
@@ -322,6 +326,24 @@ function showHabits(at = 0) {
     edit(habit, mark, () => showHabits(back));
   }, showTogether));
   sheet.scrollTop = at;
+}
+
+/** Several wait to be thanked at once, and what there is to decide is whom not to thank. */
+function showThanks() {
+  const { life } = session;
+  const thank = (whom: string) => () => {
+    sheet.close();
+    doDeed('thanks', 'thank', { whom });
+  };
+  open('Say thank you', h('div', { class: 'on-offer' },
+    h('p', {}, 'They have all stopped, and are looking at you.'),
+    h('button', { class: 'wide', onclick: thank('@all') }, h('span', {}, 'To everybody'), h('small', {}, 'in one breath, and nobody in particular')),
+    h('p', { class: 'note' }, 'Or to everybody but one, and they will all have noticed:'),
+    ...unthanked(life).map((x) => {
+      const { done, left, offended } = grievance(life, x);
+      return h('button', { class: 'wide', onclick: thank(`but-h${x.id}`) }, h('span', {}, `Not to “${nameIn(game, life, x)}”`),
+        h('small', {}, `${done > 0 ? `has done ${done} ${done === 1 ? 'thing' : 'things'} since it began to wait` : 'has only just begun to wait'}${offended ? ', and is offended' : left ? ', and was left out the last time' : ''}`));
+    })));
 }
 
 function showTogether() {
