@@ -183,8 +183,8 @@ test('before anybody is chosen to go without it is said whom that would cost mos
   expect(risks(fed.s, 700, 0)).toBe('');
 });
 
-test.each(['v11-pastime-2', 'v2-pastime-2', 'v4-finished', 'v5-pastime-2'])('whoever is said to be the first who would not get through it does not, in an old village without grain (%s)', (name) => {
-  const life = { ...read(text(name), game.pastimes).life, ennui: 0 };
+test.each([['v11-pastime-2', 0], ['v2-pastime-2', 0], ['v4-finished', 0], ['v5-pastime-2', 0], ['v8-pastime-2', 2]] as const)('whoever is said to be the first who would not get through it does not, in an old village without grain (%s, %i days on)', (name, days) => {
+  const life = watch({ ...read(text(name), game.pastimes).life, ennui: 0 }, days);
   const s = village(life);
   expect(s.grain).toBeLessThan(s.people.length * 10);
   const said = risks(s, game.look(life, 'hamlet').world('light', 700), 0);
