@@ -62,7 +62,7 @@ export interface Person {
   asked: number;
   sulks: boolean;
   moved: number;
-  /** Put where they are by a hand. A habit that wants just anybody takes somebody else first. */
+  /** Put where they are by a hand, and moved by nothing since. A habit that wants just anybody takes somebody else first. */
   kept: boolean;
   /** Where they stood before they went to the Edge. */
   left?: Place | '';
@@ -281,6 +281,7 @@ export const elsewhere = (s: Hamlet, p: Person): boolean => p.hurt > s.day + AWA
 /** Nobody can be in two places. While they are elsewhere they are here only as somebody who grows older and cannot be moved. */
 function leaves(s: Hamlet, p: Person) {
   p.at = '';
+  p.kept = false;
   p.hurt = s.day + AWAY;
 }
 export function goatAt(s: Hamlet): Place | '' {
@@ -660,6 +661,7 @@ function scripture(s: Hamlet, ctx: Ctx) {
     if (to === '' || !mayStand(s, p, to)) continue;
     p.at = to;
     p.since = s.day;
+    p.kept = false;
     if (ctx.first('rule', 'written')) ctx.tell('written', 12, { who: p.name, to: sayWhere(s.written) });
     else ctx.tell('heeds', 2, { who: p.name, at: PLACE_SAY[to] });
   }
@@ -1001,6 +1003,7 @@ function procession(s: Hamlet, ctx: Ctx) {
     if (to === p.at) return;
     p.at = to;
     p.since = s.day;
+    p.kept = false;
     p.lesson = 0;
   });
   ctx.tell('procession', 6);
@@ -1462,7 +1465,7 @@ const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (
       s.same += 1;
       ctx.first('failure', 'same');
       // Whoever is out there helps themselves in the end.
-      const near = s.same > 2 && s.people.length > 6 && s.people.filter((p) => grown(s, p) && p.trait !== 'goat' && !stays(s, p) && !needed(s, p) && !p.kept);
+      const near = s.same > 2 && s.people.length > 6 && s.people.filter((p) => grown(s, p) && p.trait !== 'goat' && !elsewhere(s, p) && !stays(s, p) && !needed(s, p) && !p.kept);
       const p = near && near[ctx.roll(49, Math.max(1, near.length))];
       if (p) die(s, ctx, p, 'taken');
       else ctx.tell('leave-same', 5);
@@ -1777,10 +1780,10 @@ export const hamlet: Pastime<Hamlet> = {
       ctx.tell('leave-wood', 6);
     }, (s) => { s.fuel -= 100; }),
     'leave-goat': leave('goat', 'the goat at the post', (s) => s.people.some((p) => p.trait === 'goat' && !elsewhere(s, p)), goatless, (s, ctx) => {
-      s.people.find((p) => p.trait === 'goat')!.at = '';
+      Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false });
       s.grain = Math.min(FULL, s.grain + 50);
       ctx.tell('leave-goat', 6);
-    }, (s) => { s.people.find((p) => p.trait === 'goat')!.at = ''; }),
+    }, (s) => { Object.assign(s.people.find((p) => p.trait === 'goat')!, { at: '', kept: false }); }),
     unwrite: {
       say: 'have the stone by the doors turned round', handOnly: true, light: true,
       can: (s, _, ctx) => s.written !== '' && s.people.some((p) => p.at !== '' && p.name !== s.soul) && s.day > 2 && ctx.again > 0,
