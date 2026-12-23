@@ -3,6 +3,7 @@ import { MIND, OWN } from '../core/habits.ts';
 import { MEMORIES } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
 import type { Keepsake } from '../core/types.ts';
+import { buttonsOf, ownOf } from '../twists/own.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
@@ -106,6 +107,7 @@ export function choosing(game: Game, session: Session, end: (keep: Keepsake[]) =
         onclick: () => { kind = x.name; show(); list.querySelector<HTMLElement>(`[data-kind="${x.name}"]`)?.focus(); box.closest('dialog')?.scrollTo(0, 0); },
       }, `${x.name} ${x.all.length}`))),
       h('p', {}, 'You keep three things. Everything else goes: what you wrote, everybody, and every place as it stands. Until you have done something in the next life, you can take it back.'),
+      ...(buttonsOf(ownOf(life)).length > 0 ? [h('p', {}, 'The buttons that are your own stay yours, with what is written on them.')] : []),
       h('p', { class: 'note' }, ABOUT[kind ?? ''] ?? ''),
       ...order.flatMap((p) => [
         h('h3', {}, game.pastimes.get(p)!.name),

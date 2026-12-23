@@ -1,0 +1,180 @@
+import type { Game } from '../core/game.ts';
+import type { HabitDraft, Life } from '../core/types.ts';
+import { buttonsOf, FAST, isDown, isGone, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
+import { h, reduced } from './dom.ts';
+import { blank } from './habits.ts';
+import type { Offer } from './offers.ts';
+import type { Session } from './session.ts';
+import { nameIn } from './words.ts';
+
+/** Seconds for which nobody has touched the page before anything on it moves by itself. */
+const UNTOUCHED = 5;
+const SAY: Record<string, string> = {
+  0: 'comes up at once', 60: 'stays down for a minute', 600: 'stays down for ten minutes', 3600: 'stays down for an hour', 28800: 'stays down for eight hours',
+  [FAST]: 'stays down until it is pressed again',
+};
+
+export interface Around {
+  game: Game;
+  session: Session;
+  shown(): string;
+  deed(key: string, args?: Record<string, string>): void;
+  open(title: string, body: HTMLElement): void;
+  close(): void;
+  /** Opens the editor, and what the player came from after that. */
+  edit(draft: HabitDraft, back: () => void): void;
+}
+
+/**
+ * How far what is bored has gone on the page, as `what mood`, when it has gone as far as `now` by the rules. Whatever moves by itself waits
+ * until nobody has touched the page for a while. What has been answered goes at once.
+ */
+export const follow = (shown: string, now: string, untouched: number): string => (now === '' || untouched >= UNTOUCHED ? now : shown);
+
+/** The buttons that are the player's own, and what becomes of the others on the way there. */
+export class Mine {
+  readonly #to: Around;
+  /** Those that lie on this page. They have their place in the row of what is on offer, which is there anyway. */
+  readonly el = h('div', { class: 'mine', role: 'group', 'aria-label': 'Your own buttons', hidden: true });
+  readonly #keys = new Map<Which, { el: HTMLButtonElement; left: HTMLElement }>();
+  /** How far what is bored has gone, as far as the page shows it: it only moves while nobody touches anything. */
+  #mood = '';
+
+  constructor(to: Around) {
+    this.#to = to;
+  }
+
+  get #life(): Life { return this.#to.session.life; }
+
+  /** Whether a page can still be opened by hand. */
+  isOpen(p: string): boolean {
+    return !isGone(ownOf(this.#life), p);
+  }
+
+  /** Whether this deed, or this page, is the one that has nothing to do. */
+  leans(what: string): boolean {
+    return this.#mood !== '' && ownOf(this.#life)?.bored?.what === what;
+  }
+
+  /** What is out of its place, or has something to ask, lies where things are offered. Nothing that is there already is moved for it. */
+  offer(): Offer[] {
+    const { bored } = ownOf(this.#life) ?? {};
+    this.#mood = follow(this.#mood, bored ? `${bored.what} ${bored.mood}` : '', this.#to.session.still);
+    if (!bored || this.#mood === '') return [];
+    const seen = Number(this.#mood.split(' ')[1]);
+    if (seen === 1) return [];
+    const what = sayWas(this.#to.game.pastimes, bored.what);
+    if (seen === 4) return [{ key: ' asks', p: '', say: `${what} would like a word`, note: 'it has something to ask', go: () => this.#ask() }];
+    return [{
+      key: ' stray', p: '', say: what.slice(1, -1), note: seen === 2 ? 'it has no business here' : 'it was only trying to help', odd: seen === 2 ? 'stray' : 'stray itself',
+      // It may have gone further than the page has been able to show.
+      go: () => (ownOf(this.#life)?.bored?.mood === 4 ? this.#ask() : this.#to.deed('pat')),
+    }];
+  }
+
+  #ask(): void {
+    const { pastimes } = this.#to.game;
+    const { what } = ownOf(this.#life)!.bored!;
+    const [p, key] = what.split('.') as [string, string?];
+    const page = pastimes.get(p)!.name;
+    const answer = (deed: string, then: () => void) => () => { this.#to.deed(deed); then(); };
+    this.#to.open(sayWas(pastimes, what), h('div', { class: 'asks' },
+      h('p', {}, key === undefined
+        ? '“You never look in any more. That is all right. Your habits see to everything, and I hang up there with my name on. I should like to be something else, if it is the same to you.”'
+        : '“You used to press me. I know that it was only for the one thing. Your habit does it now, and does it well, and I stand there. I should like to be something else, if it is the same to you.”'),
+      h('p', { class: 'note' }, key === undefined
+        ? `Let it go, and there is no page “${page}” any more to look at or to do anything on. All that goes on there goes on, and your habits still do whatever they do there.`
+        : `Let it go, and no hand of yours does this any more: only habits do. What it leaves behind on the page “${page}” is a gap.`),
+      h('p', { class: 'note' }, 'It can be had back for as long as you have not given it anything else to do.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'main', onclick: answer('release', () => this.write()) }, 'Let it go'),
+        h('button', { onclick: answer('keep', () => this.#to.close()) }, 'It stays where it is'))));
+  }
+
+  /** The way back to what is written on them, for the top of the page of habits. */
+  entry(): HTMLElement | false {
+    const all = buttonsOf(ownOf(this.#life));
+    return all.length > 0 && h('div', { class: 'row' }, h('button', { onclick: () => this.write() }, all.length > 1 ? 'Your own buttons' : 'Your own button'),
+      h('span', { class: 'note' }, all.map(([w, b]) => sayButton(w, b)).join(', ')));
+  }
+
+  /** The sheet on which a button gets what is written on it, its place, and its habits. */
+  write(): void {
+    const { game, session } = this.#to;
+    const life = this.#life;
+    const s = ownOf(life)!;
+    const pages = life.deal.filter((id) => life.pastimes[id] && !isGone(s, id));
+    const again = () => this.write();
+    /** Draws the sheet anew where it is, with the focus where it was. */
+    const redraw = () => {
+      const [at, top] = [(document.activeElement as HTMLElement | null)?.dataset.at, document.querySelector('dialog')!.scrollTop];
+      this.write();
+      document.querySelector('dialog')!.scrollTop = top;
+      if (at) document.querySelector<HTMLElement>(`.owned [data-at="${at}"]`)?.focus();
+    };
+    const one = ([which, b]: [Which, Button]) => {
+      const set = (more: Partial<Record<'name' | 'on' | 'stays', string>>) => {
+        const is = ownOf(this.#life)!.buttons[which]!;
+        this.#to.deed('set', { which, name: is.name, on: is.on, stays: String(is.stays), ...more });
+      };
+      const name = h('input', { value: b.name, maxlength: LONGEST_NAME, placeholder: 'nothing yet', onchange: () => {
+        // Nothing else on the sheet goes by it, and whatever is pressed next has to stay under the finger.
+        set({ name: name.value.replace(/[“”]/g, '').trim() });
+      } });
+      const pick = (label: string, value: string, all: [string, string][], change: (v: string) => void) => {
+        const el = h('select', { 'data-at': `${which} ${label}`, onchange: () => { change(el.value); redraw(); } }, ...all.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
+        return h('label', {}, h('span', {}, label), el);
+      };
+      const all = users(life, which);
+      const waits = all.filter((x) => x.when.p === 'own' && x.when.key === which);
+      return h('article', {},
+        h('label', {}, h('span', {}, 'What is written on it'), name),
+        pick('Where it lies', b.on, [['', 'on every page'], ...pages.map((id): [string, string] => [id, game.pastimes.get(id)!.name])], (on) => set({ on })),
+        s.stay && pick('What it does when it is pressed', String(b.stays), STAYS.map((x) => [String(x), SAY[x]!]), (stays) => set({ stays })),
+        h('p', { class: 'note' }, all.length === 0 ? 'When it is pressed, nothing happens yet.' : `It is on the cards of ${all.map((x) => `“${nameIn(game, life, x)}”`).join(', ')}.`),
+        h('div', { class: 'row' },
+          h('button', { class: waits.length === 0 ? 'main' : undefined, onclick: () => this.#to.edit(blank(game, session.life, this.#to.shown(), { p: 'own', key: which }), again) }, waits.length === 0 ? 'Say what happens when it is pressed' : 'Say what else happens'),
+          all.length === 0 && h('button', { onclick: () => { this.#to.deed('back', { which }); if (buttonsOf(ownOf(this.#life)).length > 0) again(); else this.#to.close(); } }, b.was === '' ? 'Throw it away' : `Have ${sayWas(game.pastimes, b.was)} back`)));
+    };
+    this.#to.open('Your own', h('div', { class: 'owned' },
+      h('p', { class: 'note' }, `A habit can wait for a press, whoever presses, and a habit can press.${s.stay ? ' It can also look whether one is down, and wait for it to come up.' : ''} One that presses hands on whoever it was called about.`),
+      ...buttonsOf(s).map(one), h('p', { class: 'note' }, 'All this can be found again at the top of your habits.')));
+    // It is the first thing anybody would like to do with it.
+    [...document.querySelectorAll<HTMLInputElement>('.owned input')].find((x) => x.value === '')?.focus();
+  }
+
+  /** Draws those that lie on the page. */
+  draw(): void {
+    const life = this.#life;
+    // A page that is no pastime's is left as it is.
+    const here = buttonsOf(ownOf(life)).filter(([, b]) => (b.on === '' && life.deal.includes(this.#to.shown())) || b.on === this.#to.shown());
+    if (this.el.hidden !== (here.length === 0)) this.el.hidden = here.length === 0;
+    for (const [which, { el }] of this.#keys) if (!here.some(([w]) => w === which)) { el.remove(); this.#keys.delete(which); }
+    for (const [i, [which, b]] of here.entries()) {
+      let key = this.#keys.get(which);
+      if (!key) {
+        const [name, left] = [h('span', {}), h('i', { 'aria-hidden': 'true' })];
+        const el = h('button', { class: 'own', onclick: () => this.#press(which) }, name, left);
+        this.#keys.set(which, (key = { el, left }));
+      }
+      const { el, left } = key;
+      const say = b.name || ' ';
+      if (el.firstChild!.textContent !== say) el.firstChild!.textContent = say;
+      if (b.name === '') el.setAttribute('aria-label', `${sayButton(which)}, nothing is written on it`);
+      else el.removeAttribute('aria-label');
+      if (b.stays === 0) el.removeAttribute('aria-pressed');
+      else el.setAttribute('aria-pressed', String(isDown(b)));
+      left.style.width = b.down > 0 ? `${Math.min(100, (100 * (b.down - life.now)) / b.stays)}%` : '0';
+      if (this.el.children[i] !== el) this.el.insertBefore(el, this.el.children[i] ?? null);
+    }
+  }
+
+  #press(which: Which): void {
+    const b = ownOf(this.#life)!.buttons[which]!;
+    const { el } = this.#keys.get(which)!;
+    // A hand takes back what it has pressed.
+    this.#to.deed(isDown(b) ? 'up' : 'press', { which });
+    if (!reduced()) el.animate([{ translate: '0 3px' }, {}], 180);
+    if (users(this.#life, which).length === 0) this.write();
+  }
+}

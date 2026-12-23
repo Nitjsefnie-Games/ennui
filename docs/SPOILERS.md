@@ -378,6 +378,15 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   the pastime, so the language grows by meeting things, never by buying them.
 - Later cards talk about other habits: *when Night Watch fails*, *do: rest Night Watch*. That is where the game
   becomes about supervision, and where the best disasters come from.
+- **A press is a word.** Once there is a button of the player's own (see “Kept for last”), a habit can wait for it and can press it. Whoever the habit that
+  presses was called about is whom the press is about.
+  - *One place for a rule.* “When someone is ready to work”, “asks to be elsewhere” and “sits down” each press *Where to*, and four habits that wait for
+    *Where to* say who goes to the Field, the Wood and the School. The village fares better by a quarter with that than with eighteen habits that a player has gathered, and there is one place to change it.
+  - *Memory.* A button that stays down until it is pressed again is pressed at high tide. One habit digs if it is down, and another elsewhere if it is up. The shore never gets used to either:
+    over ten days it fares better than with one of the two or with both.
+  - *A while.* One that stays down for a minute is pressed when somebody sits down, and what trades on the table waits for it to be up. When it comes up again, nobody has pressed it for that
+    long, and that can be waited for as well.
+  - Two that press each other are stopped after sixteen presses, and it is told who is said to have begun.
 - **Superstition.** A new Habit is written from what the player's hand really did, coincidences included: if the tallow
   happened to be low each time the wick was trimmed, the card says so. Cutting that card is the first edit most
   players make, and the cards that fit in mind are few enough that it matters.
@@ -509,8 +518,23 @@ controls.
 
 ## Kept for last
 
-- **The interface gets bored.** Buttons pressed for too long start pressing themselves, wander off, or ask to be
-  let go. Letting one go is an unlock.
+- **The interface gets bored.** What a hand has left to habits so entirely that it has nothing to do any more says so. It is met in a
+  first life early in the fourth pastime, by whoever has finished three and has five habits in force, after twelve minutes of company.
+  - **A button first:** the deed that habits have done oftenest and no hand for half an hour, on a page that is finished. It leans. Two minutes later
+    it turns up on whatever page the player is on, among what is on offer, where it has no business. It presses itself, to no effect,
+    and says that it was only trying to help. Then it would like a word. Whoever presses it on the way has it do what it is for, at home, and it
+    remembers what it came to say.
+  - **It asks to be let go.** Whoever says no has it back, very straight, and is asked about another one after seventy minutes. Whoever says yes
+    can no longer do that by hand: it is the habits' alone. It leaves behind the ennui it had gathered, thirty, and a button.
+  - **The button is the player's own.** Nothing is written on it. It gets a name and a place, on one page or on all, and what it does is only what habits do
+    when it is pressed. It looks the same on every page, unlike anything there.
+  - **The second to ask is a whole page,** thirty-five minutes after the first button has been given something to do: a finished one on which nobody has done anything by hand for
+    half an hour. Its name leans, and it asks. What goes on there goes on without anybody looking. That button knows how to stay where it has been put, and teaches the others.
+    The third is again a deed, or else another page. There are three at most, and none is asked for while one of them lies about unused.
+  - **It can be had back** for as long as no habit has it on a card, and again once none has.
+  - **Nothing moves under a finger:** the page follows only when nobody has touched it for five seconds, and with nobody there it gets no further. With reduced
+    motion nothing leans, and all of it is told.
+  - **In the next life** the buttons are there from the beginning, with what is written on them, and nothing there has been taken from a hand for them.
 - **The still room** is built, in `src/still/`. A chair, and a door that is shut, with light under it.
   - **It is come upon** by touching nothing for three minutes with the page open, once five habits have each done something: before that next to nobody
     could come in. There is then one more name among the places, and nobody says so. It can be found in any life, and nothing waits for it.

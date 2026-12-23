@@ -7,6 +7,7 @@ import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayCard } from '../src/ui/habits.ts';
 import { Session } from '../src/ui/session.ts';
@@ -17,7 +18,7 @@ import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-const game = createGame(pastimes, twists);
+const game = createGame(pastimes, twists, rooms);
 const evening = playsWell(game, game.begin(4), 1500);
 const NIGHT = 8 * 3600;
 
@@ -166,7 +167,7 @@ test('every word on a card has its words, in a life that has not come across it,
       for (const [key, deed] of Object.entries(spec.deeds)) if (!deed.handOnly) for (const slot of deed.slots ?? []) note(`${p} ${key} ${slot.name}`, slot.options(s, true));
       for (const [key, sense] of Object.entries(spec.senses)) {
         expect(sense.say).not.toBe('');
-        for (const o of sense.options?.(s) ?? []) expect(sayCard(game, life, { when: { p, key }, ifs: [{ p, key, op: 'is', v: o.value }], dos: [] }, 1)).toBe(`if ${sense.say} is ${o.say}`);
+        for (const o of sense.options?.(s) ?? []) expect(sayCard(game, life, { when: { p, key }, ifs: [{ p, key, op: 'is', v: o.value }], dos: [] }, 1)).toBe(`if ${sense.now?.(s) ?? sense.say} is ${o.say}`);
       }
     }
   expect(seen.size).toBeGreaterThan(20);

@@ -403,8 +403,8 @@ const sensible = (game: Game, life: Life, own: string) =>
     return isThere(life, x.p, sense.now) && (!!sense.steps || (sense.options?.(life.pastimes[x.p]!.s).length ?? 0) > 0);
   });
 
-const blank = (game: Game, life: Life, own: string): HabitDraft => {
-  const when = audible(game, life, own)[0]!;
+/** One that is written from nothing, on the page of `own`: it waits for the first thing there is, unless it is known for what. */
+export const blank = (game: Game, life: Life, own: string, when: WhenCard = audible(game, life, own)[0]!): HabitDraft => {
   return { name: UNNAMED, when, ifs: [], dos: [firstDo(game, life, handless(game, life, own)[0]!, when)] };
 };
 

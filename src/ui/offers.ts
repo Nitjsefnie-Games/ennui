@@ -9,6 +9,8 @@ export interface Offer {
   say: string;
   /** What comes of it, or whom it is about. */
   note: string;
+  /** How it stands, for one that is not quite an offer: a class of the style sheet. */
+  odd?: string;
   go(): void;
 }
 
@@ -71,12 +73,13 @@ export class Offers {
     this.#all = this.#met.sort(all, shown, now);
     if (heard) this.#tell();
     const [first] = this.#all;
-    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length]);
+    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd]);
     if (print === this.#drawn) return;
     const [was, , , n] = JSON.parse(this.#drawn || '[]') as [string?, string?, string?, number?];
     this.#drawn = print;
     const focus = [this.#newest, this.#more].find((x) => x === document.activeElement);
     this.#newest.hidden = !first;
+    this.#newest.className = `newest ${first?.odd ?? ''}`.trim();
     this.#more.hidden = all.length < 2;
     this.#more.textContent = `${all.length - 1} more`;
     if (first) this.#newest.replaceChildren(...said(first));
