@@ -1,17 +1,17 @@
 /* A wall of limestone, cut and painted. What is awake has its colours, what sleeps is bare, and the slips are paper. */
 [data-pastime='cipher'] {
-  --paper: #2a2016; --dim: #6a5840; --light: #a03a22; --edge: rgb(74 55 32 / 0.4); --rock: #d3c29f; --cut: #57462f; --lit: rgb(255 250 230 / 0.75); --slip: #fbf6e8; --pen: #1d3a5f;
+  --paper: #2a2016; --dim: #4e3e29; --light: #7c2712; --edge: rgb(74 55 32 / 0.4); --rock: #d3c29f; --cut: #57462f; --lit: rgb(255 250 230 / 0.75); --slip: #fbf6e8; --pen: #1d3a5f;
   display: flex; flex-direction: column; color: var(--paper);
   background: radial-gradient(120% 60% at 30% 22%, #eadcbc, transparent), repeating-linear-gradient(176deg, rgb(120 92 52 / 0.05) 0 3px, transparent 3px 11px), var(--rock);
   font-family: 'Optima', 'Candara', 'Noto Sans', 'Segoe UI', sans-serif;
 }
 [data-pastime='cipher'].night {
-  --paper: #cfc3ae; --dim: #93866f; --light: #e08a5a; --edge: rgb(200 180 140 / 0.3); --rock: #1d1812; --cut: #75674f; --lit: rgb(255 240 210 / 0.08); --slip: #3a3226; --pen: #d5cbb6;
+  --paper: #cfc3ae; --dim: #aea087; --light: #e08a5a; --edge: rgb(200 180 140 / 0.3); --rock: #1d1812; --cut: #75674f; --lit: rgb(255 240 210 / 0.08); --slip: #3a3226; --pen: #d5cbb6;
   background: radial-gradient(90% 40% at 30% 20%, #2b241b, transparent), var(--rock);
 }
 /* By the moon alone every edge has a shadow. */
 [data-pastime='cipher'].moon {
-  --paper: #182430; --dim: #45566a; --light: #7c3550; --edge: rgb(40 60 84 / 0.4); --rock: #a9b8c4; --cut: #2f4155; --lit: rgb(245 252 255 / 0.85); --slip: #eef3f6; --pen: #1b2f55;
+  --paper: #182430; --dim: #2a3846; --light: #5e2039; --edge: rgb(40 60 84 / 0.4); --rock: #a9b8c4; --cut: #2f4155; --lit: rgb(245 252 255 / 0.85); --slip: #eef3f6; --pen: #1b2f55;
   background: radial-gradient(90% 60% at 96% 24%, #e3edf2, transparent), repeating-linear-gradient(176deg, rgb(40 66 96 / 0.07) 0 3px, transparent 3px 11px), var(--rock);
 }
 [data-pastime='cipher'] .sheet { --paper: #e8d9c3; --dim: #a08f78; --light: #ffb45e; --edge: #3a2a1c; font-family: 'Iowan Old Style', Palatino, Georgia, serif; }
@@ -121,7 +121,7 @@
 [data-pastime='cipher'] .slab .mode { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
 [data-pastime='cipher'] .slab .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; align-items: center; }
 [data-pastime='cipher'] .slab .chip { min-height: 44px; min-width: 44px; padding: 0 9px; border: 1px solid var(--edge); border-radius: 2px; background: var(--slip); color: var(--pen); font-style: italic; }
-[data-pastime='cipher'] .slab .chip.taken { opacity: 0.68; }
+[data-pastime='cipher'] .slab .chip.taken { opacity: 0.8; }
 [data-pastime='cipher'] .slab .chip .glyph { width: 1.1em; height: 1.1em; margin-left: 4px; }
 [data-pastime='cipher'] .slab .chip[aria-pressed='true'] { background: var(--pen); color: var(--slip); opacity: 1; }
 [data-pastime='cipher'] .slab .top { display: flex; align-items: center; gap: 10px; }

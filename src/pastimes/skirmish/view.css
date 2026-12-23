@@ -1,6 +1,6 @@
 /* A battle in wool on linen. The far end of the cloth is in the dark. */
 [data-pastime='skirmish'] {
-  --linen: #e6dcc4; --thread: #3a2c22; --paper: #3a2c22; --dim: #7b6a55; --light: #a83a22; --edge: rgb(58 44 34 / 0.35); --night: #2b3352;
+  --linen: #e6dcc4; --thread: #3a2c22; --paper: #3a2c22; --dim: #5a4a37; --light: #8c2b16; --edge: rgb(58 44 34 / 0.35); --night: #2b3352;
   display: flex; flex-direction: column; color: var(--paper);
   background: repeating-linear-gradient(0deg, rgb(90 70 40 / 0.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(90 70 40 / 0.07) 0 1px, transparent 1px 3px), var(--linen);
 }
@@ -125,7 +125,7 @@
 [data-pastime='skirmish'] .marks .ours { top: 27px; background: var(--light); }
 [data-pastime='skirmish'] .marks .theirs { top: 5px; background: var(--night); }
 [data-pastime='skirmish'] .verdict { margin: -4px 0 2px; height: 2.3em; line-height: 1.15; display: flex; align-items: center; justify-content: center; text-align: center; font-style: italic; font-size: 0.88rem; color: var(--dim); }
-[data-pastime='skirmish'] .verdict.good { color: #35642c; }
+[data-pastime='skirmish'] .verdict.good { color: #2a5322; }
 
 [data-pastime='skirmish'] .order { position: relative; min-height: 7.4rem; }
 [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 5.8rem; }
@@ -170,19 +170,19 @@
   /* Two rows go over the thread and the flags, and leave the cloth alone. */
   [data-pastime='skirmish'] .choices.long { display: grid; grid: repeat(2, 42px) / auto-flow max-content; overflow-x: auto; }
 }
-/* A phone with the bars of its browser: the cloth has its share first, the voice lies over the names of the pastimes for a while, and what does not fit under it is scrolled to. */
+/* A phone with the bars of its browser: the cloth has its share first, the voice lies over what is under the names of the pastimes for a while, and what does not fit under it is scrolled to. */
 @media (max-width: 59.99rem) and (max-height: 50rem) {
   [data-pastime='skirmish'] .frame { min-height: 42dvh; }
   [data-pastime='skirmish'] .side { flex: 0 1 17.6rem; height: auto; min-height: 0; overflow: hidden auto; padding-bottom: 14px; mask-image: linear-gradient(#000 calc(100% - 16px), transparent); }
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
-  [data-pastime='skirmish'] > .voice { z-index: 50; position: absolute; inset: env(safe-area-inset-top) 0 auto; height: auto; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
+  [data-pastime='skirmish'] > .voice { z-index: 50; position: absolute; inset: calc(48px + env(safe-area-inset-top)) 0 auto; height: auto; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
   [data-pastime='skirmish'] > .voice p { width: 100%; min-height: 48px; align-content: center; padding: 3px 10px 5px; background: var(--night); color: #f0e6cf; animation: told var(--said, 11s) forwards; }
   /* What lies over the names is not pressed in their place. */
   [data-pastime='skirmish'] > .voice .ask { pointer-events: none; text-decoration: none; }
 }
 /* What is said goes again also for whoever wants nothing to move. */
 @media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told var(--said, 11s) forwards !important; } }
-/* It is there at once, over the whole row of names, and stays for as long as it is being said. */
+/* It is there at once, over the whole row, and stays for as long as it is being said. */
 @keyframes told { 0%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @media (min-width: 60rem) {
   [data-pastime='skirmish'] > .stage { flex-direction: row; justify-content: center; gap: 28px; max-width: 74rem; }

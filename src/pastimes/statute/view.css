@@ -46,7 +46,7 @@
 .slate .word::after, .slate .more::after { content: ''; position: absolute; inset: -6px -1px; }
 .slate .lines .theirs, .slate .panel .theirs { color: var(--pink); font-style: italic; }
 .slate .lines .must .word:first-child { color: var(--yellow); }
-.slate .lines .blank { color: rgb(238 240 228 / 0.42); font-size: 0.82rem; border-top: 1px dashed rgb(238 240 228 / 0.25); }
+.slate .lines .blank { color: rgb(238 240 228 / 0.62); font-size: 0.82rem; border-top: 1px dashed rgb(238 240 228 / 0.25); }
 .slate .word, .slate .more { min-height: 0; padding: 0.1em 0.16em; background: none; border: 0; border-bottom: 2px dotted rgb(238 240 228 / 0.45); border-radius: 0; color: inherit; font-style: inherit; line-height: 1.3; }
 .slate .word sup { font-size: 0.6em; color: var(--blue); margin-left: 1px; line-height: 0; }
 .slate .whole { white-space: nowrap; }
@@ -85,7 +85,7 @@
 .slate .without .thing, .slate .stuck .thing { opacity: 0.4; }
 .slate .turnips { color: #b8c4bb; }
 .slate .fine, .slate .back { color: var(--green); }
-.slate .yet { color: rgb(238 240 228 / 0.4); }
+.slate .yet { color: rgb(238 240 228 / 0.62); }
 .slate .note { color: var(--pink); }
 .slate .one.chosen { border-color: currentColor; background: rgb(255 255 255 / 0.06); }
 .slate .one.moved { animation: moved 0.7s ease-out; }
