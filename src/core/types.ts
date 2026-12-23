@@ -97,6 +97,11 @@ export interface DeedSpec<S> {
   fits?(s: S, args: Args, ctx: Ctx): readonly string[];
   can(s: S, args: Args, ctx: Ctx): boolean;
   /**
+   * Something without which it cannot be done, and that is seen at a glance. Nobody can do most deeds yet, and each of those is asked after everything that happens in its pastime:
+   * deeds next to each other that share this, the very same function, are asked it once for all of them, and `can` only where it is so. It only spares questions: `can` says no without it as well.
+   */
+  needs?(s: S): boolean;
+  /**
    * What is in the way, where `can` has just said no to a habit. Completes “It could not be done, because …”, in the words of the
    * pastime, and as something that was so then: “nobody stood at the table”. Of several reasons it is the one that somebody could do something about.
    */

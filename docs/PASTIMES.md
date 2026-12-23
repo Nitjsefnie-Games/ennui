@@ -80,6 +80,8 @@ smallest complete example.
   for it is told of those before anything else, also that there were none, so name what a player would write that habit for. Where nothing tells of it leave it out: then it is said how often it came.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
+  A deed that nobody could do yet is asked again after everything that happens in its pastime, a hundred thousand times in a month, so its `can` and `options` say no at once and make no list.
+  Several that are only there now and then share a `needs`, the very same function, and stand next to each other: they are asked it once for all of them.
 - **A habit that did nothing says why,** and has it from the pastime without being told. When a deed did no good, that is the tale it told
   at that moment, if it was a bad one or worth 3 or more. When it could not be done, it is what its `because` says was in the way, and
   another choice that would have done. Every deed that a habit can do has a `because`, with an answer to whatever `can` can say no to: it
