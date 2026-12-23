@@ -31,7 +31,7 @@ export function overnight(s: Ember, since: number): string | undefined {
 const GUESSES: readonly { what: string; say: string; then: string }[] = [
   { what: 'two', say: 'One with two wicks', then: 'When one goes out the other burns on, so it is hardly ever dark. With both it is brighter than this one was. With one it is a good deal darker, until somebody lights one at the other. It eats for two, and in your hand it breathes for two.' },
   { what: 'bees', say: 'One of beeswax', then: 'It hardly smokes, and takes so little tallow that what they send may be too much. At a sigh it lies flat, and gets up again. The longer nobody touches it, the brighter it gets, and a hand held round it counts as touching.' },
-  { what: 'thick', say: 'A thick one', then: 'Once it burns well it is very bright, and no draught puts it out. It smokes early, takes all the tallow there is, and melts as it burns. Cold tallow sets it again. A wick cut to below the puddle goes under, and it is slow to catch.' },
+  { what: 'thick', say: 'A thick one', then: 'Once it burns well it is very bright, and no draught puts it out. It smokes early, takes all the tallow there is, and melts as it burns. Cold tallow sets it again. A wick cut to below the puddle goes under, and is a long time about burning again.' },
   { what: 'same', say: 'The same again', then: 'It burns as this one did. Nobody will notice but you.' },
 ];
 

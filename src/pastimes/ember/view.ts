@@ -112,7 +112,7 @@ export const emberView: View = {
       draw(life, ms) {
         const s = state(life);
         show(life);
-        const dt = Math.min(0.1, (ms - last) / 1000);
+        const dt = Math.max(0, Math.min(0.1, (ms - last) / 1000));
         last = ms;
         const t = ms / 1000;
         const calm = reduced() ? 0.15 : 1;

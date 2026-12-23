@@ -33,6 +33,8 @@ export interface Ember {
   two: Second | null;
   /** How much of a thick candle is molten, as high up its wick. */
   pool: number;
+  /** Its wick has gone under, and is slow to catch until it has burnt for a while. */
+  wet: boolean;
   /** Beats for which nobody has done anything to one of beeswax, and for which it lies flat still. */
   calm: number;
   flat: number;
@@ -69,6 +71,7 @@ function out(s: Ember, ctx: Ctx, how: string, about?: string) {
   s.stale = 0;
   if (s.two) s.two.lit = false;
   s.pool = s.calm = s.flat = 0;
+  if (how === 'sunk') s.wet = true;
   s.met.dark = true;
   ctx.first('failure', how);
   if (s.looking) {
@@ -339,8 +342,9 @@ export const ember: Pastime<Ember> = {
         disturbed(s);
         // Whoever cuts one of two cuts the other as well.
         if (s.two?.lit && Math.min(s.wick, s.two.wick) < SHORT && longest(s) >= SHORT) {
-          oneOut(s, ctx, s.wick < SHORT, 'clipped');
-          s.wick = 200;
+          const first = s.wick < SHORT;
+          s.wick = s.two.wick = 200;
+          oneOut(s, ctx, first, 'clipped');
           return false;
         }
         const short = longest(s) < SHORT;
