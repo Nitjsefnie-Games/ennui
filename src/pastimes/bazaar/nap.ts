@@ -18,6 +18,8 @@ export interface Nap {
   told: string[];
   /** What they went to sleep over, or '' while they are awake. */
   over: Dream | '';
+  /** When they did. */
+  at: number;
   /** Who comes next, and what whoever sits down next comes for, by the name of their errand, as far as either has been said aloud. */
   soon: Guest | null;
   bench: string;
@@ -31,6 +33,7 @@ const NIGHT = 30;
 /** Minutes of the road before they come, and beats for which they let something else be settled first. */
 const FROM = 8;
 const POLITE = 300;
+const PAUSE = 40;
 
 /** What there is to bore somebody with, two things at a time. The last two are what they dream of. */
 export const TOPICS: readonly (readonly [Topic, Topic])[] = [
@@ -81,10 +84,11 @@ export function comes(s: Bazaar, ctx: Ctx, there: boolean, somebody: () => { nam
     if (there && nap.over === '' && nap.told.length === 0 && s.n % NIGHT === 0) nap.nights = Math.min(MOST_NIGHTS, nap.nights + 1);
     return;
   }
-  if (!there || s.past.cow === undefined || s.seen < FROM * 15) return;
+  // Nor in the very moment in which that was settled.
+  if (!there || s.past.cow === undefined || s.seen < FROM * 15 || s.n % PAUSE !== 0) return;
   s.past.yawn ??= s.n;
   if (ctx.world('asking', false) && s.n - s.past.yawn < POLITE) return;
-  s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', soon: null, bench: '' };
+  s.nap = { id: s.next++, ...somebody(), nights: FEWEST, put: false, told: [], over: '', at: 0, soon: null, bench: '' };
   ctx.first('rule', 'nap');
   ctx.tell('nap', 14, { who: s.nap.name });
 }
@@ -111,7 +115,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
       nap.told.push(what);
       nap.put = true;
       if (nap.told.length < STEPS) return true;
-      Object.assign(nap, { put: false, over: what, soon: null, bench: '' });
+      Object.assign(nap, { put: false, over: what, at: ctx.now, soon: null, bench: '' });
       s.past.asleep = s.seen;
       ctx.first('sense', 'soon');
       ctx.first('rule', `asleep-${what}`);

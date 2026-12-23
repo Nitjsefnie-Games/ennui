@@ -71,6 +71,11 @@ export const bazaarView: View = {
     return first ? `${first.name} sits at the table${more.length > 0 ? `, not alone,` : ''} and is waiting for ${list(first.wants.map(sayWant))}.`
       : `Nobody sits at the table. On it: ${lying.length === 0 ? 'nothing' : list(lying.length > 3 ? [...lying.slice(0, 2), 'more'] : lying)}.`;
   },
+  became(_, life, since) {
+    const { nap } = state(life);
+    if (!nap || (nap.over === '' ? !nap.put : nap.at < since)) return undefined;
+    return nap.over === '' ? `${nap.name} is still awake. You have said that you will see to that, and it takes ${nap.nights} ennui by now.` : `${nap.name} has slept the whole night through, under the table, and is still talking.`;
+  },
   nothing: [
     'Nothing changes hands.',
     'You have tapped on the table. It is a good table.',
@@ -254,7 +259,7 @@ export const bazaarView: View = {
     function napping(nap: Nap, ennui: number): (Node | string)[] {
       const eyes = h('div', { class: `eyes at${nap.over === '' ? nap.told.length : TOPICS.length}`, 'aria-hidden': 'true' }, h('i'), h('i'));
       const away = chip('Put it off', false, () => choose(undefined));
-      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table, and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}: whatever they heard last. It comes true. Whoever wakes them has somebody there who has not slept for forty nights.`),
+      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}, since that is what they heard last. It has always been right. Whoever wakes them has somebody there who has not slept for forty nights.`),
         h('div', { class: 'chips' }, chip(`Wake ${nap.name}`, false, () => act('rouse', { who: `n${nap.id}` })), chip('Let them lie', false, () => choose(undefined)))];
       const [ready, last] = [enough(nap, ennui), nap.told.length === TOPICS.length - 1];
       const ways = TOPICS[nap.told.length]!.map(({ key, say }) => h('button', { class: 'chip on', disabled: !ready, onclick: () => { host.deed('bore', { what: key }); update(host.life()); } }, say));

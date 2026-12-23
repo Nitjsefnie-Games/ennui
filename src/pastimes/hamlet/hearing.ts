@@ -2,7 +2,7 @@ import type { Life } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
 import { matters, MOST, PARTS, share, TELLING, whole, type Side } from './bucket.ts';
-import { TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
+import { PLACE_SAY, TRAIT_SAY, type Hamlet, type Person, type Trait } from './rules.ts';
 
 /** In a box 44 by 60, like everybody. */
 export const PAIL = 'M11 35h22l-4 25H15zM10 36c0-19 24-19 24 0h-2.500c0-15-19-15-19 0z';
@@ -17,6 +17,14 @@ export function called(s: Hamlet, ennui: number): string {
 /** What was said about it, for whoever has it to do. */
 export const owing = (s: Hamlet): string => (matters(s) && s.bucket.put && s.bucket.told === 0 ? `You have said that you will hear about the bucket. It takes ${whole(s)} ennui.` : '');
 
+/** What a night has made of it, for whoever settled it on the evening before or has said that they will listen. */
+export function overnight(s: Hamlet, since: number): string | undefined {
+  const { whose, when, sides: [a, b], at } = s.bucket;
+  if (matters(s)) return s.bucket.put ? `The bucket has waited for you. You have said that you will hear about it, and it takes ${whole(s)} ennui.` : undefined;
+  if (whose === '' || when < since) return undefined;
+  if (whose === 'yours') return `Your bucket stands ${at === '' ? 'by the doors, with nothing in it' : `at ${PLACE_SAY[at]}`}, and is still yours. They have begun to fall out over a ladder.`;
+  return whose === 'nobody' ? 'It has been nobody’s bucket for a whole night, and nobody has fallen out with anybody.' : `It has been ${(whose === 'first' ? a : b)!.name}’s bucket for a whole night. ${(whose === 'first' ? b : a)!.name}’s people have not asked you for anything.`;
+}
 /** What will come of each answer, as far as anybody can guess. */
 function guesses(a: Side, b: Side): readonly { whose: string; say: string; then: string }[] {
   const right = (x: Side, y: Side) => `Nobody hits ${x.name}’s people any more: whoever falls out with them goes somewhere else. ${y.name}’s people ask you for nothing any more, and go where they like.`;

@@ -189,9 +189,9 @@
 [data-pastime='hamlet'] .matter .telling { flex: 1 1 100%; }
 [data-pastime='hamlet'] .matter.asks .both { flex-basis: 120px; }
 [data-pastime='hamlet'] .matter.asks .spoken { min-height: 0; }
-[data-pastime='hamlet'] .matter .choice .verdict { flex: 1 1 100%; padding: 5px 0.8em; text-align: left; line-height: 1.22; }
+[data-pastime='hamlet'] .matter .choice .verdict { flex: 1 1 100%; min-height: 44px; padding: 4px 0.7em; text-align: left; line-height: 1.18; }
 [data-pastime='hamlet'] .verdict b { color: var(--light); }
-[data-pastime='hamlet'] .verdict small { display: inline; font-size: 0.82rem; color: var(--paper); }
+[data-pastime='hamlet'] .verdict small { display: inline; font-size: 0.8rem; line-height: inherit; color: var(--paper); }
 
 /* Where a row is short, fewer are a crowd. */
 @media (max-width: 60rem) {
@@ -255,6 +255,10 @@
   [data-pastime='hamlet'] .round:has(.one:nth-child(19)) { flex: 0 0 146px; overflow: hidden auto; }
   [data-pastime='hamlet'] .spoken { min-height: 7.4em; margin: 2px 0; font-size: 0.86rem; line-height: 1.22; }
   [data-pastime='hamlet'] .choice { margin-bottom: 3px; }
+  [data-pastime='hamlet'] .matter { gap: 2px; }
+  [data-pastime='hamlet'] .matter.asks .both { min-height: 74px; flex-basis: 74px; }
+  [data-pastime='hamlet'] .matter.asks .choice { gap: 5px; }
+  [data-pastime='hamlet'] .matter.asks .verdict small { font-size: 0.76rem; }
   [data-pastime='hamlet']:has(.late) > .voice.long { height: 5rem; font-size: 0.86rem; }
   [data-pastime='hamlet']:has(.late) > .voice { height: 4.2rem; min-height: 0; }
   /* As high as what is said there of several habits, so that nothing moves for that. */

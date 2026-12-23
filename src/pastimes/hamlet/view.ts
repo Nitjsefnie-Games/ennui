@@ -5,7 +5,7 @@ import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { matters, sideOf, STANDS, whole } from './bucket.ts';
-import { called, hearing, owing, PAIL } from './hearing.ts';
+import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { writeNames } from './names.ts';
 import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
@@ -343,7 +343,12 @@ export const hamletView: View = {
     const [grain, fuel] = [s.grain, s.fuel].map((x) => Math.floor(x / 10)) as [number, number];
     return `${waits} ${waits ? 'They have' : s.people.length === 1 ? 'There is one of them, with' : `There are ${s.people.length} of them, with`} ${grain === 1 ? 'one sack' : `${grain || 'no'} sacks`} and ${fuel === 1 ? 'one armful' : `${fuel || 'no'} armfuls`} of wood.`.trim();
   },
-  became: (left, life, since) => became(state(left), state(life), [...left.spent.filter((x) => x.at >= since), ...life.spent.filter((x) => x.at > left.now && x.by !== 0)]),
+  became(left, life, since) {
+    const [s, heard] = [state(life), overnight(state(life), since)];
+    const word = became(state(left), s, [...left.spent.filter((x) => x.at >= since), ...life.spent.filter((x) => x.at > left.now && x.by !== 0)]);
+    // What was settled comes before a word, and what still waits after it.
+    return matters(s) ? (word ?? heard) : (heard ?? word);
+  },
   kept: (life) => state(life).yours.map(({ at, kind, d }) => ({ at, p: 'hamlet', kind, d })),
   nothing: [
     'You have touched it, and nothing has come of it. Some of them have looked up.',

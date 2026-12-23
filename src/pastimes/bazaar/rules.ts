@@ -961,7 +961,7 @@ const GIVES: Record<string, { say: string; from: string; ok(s: Bazaar, place: nu
   '@fit': { say: 'whatever they will take', from: 'town', ok: () => true },
   '@spare': { say: 'something nobody sitting needs', from: 'home-sits', ok: (s, i) => !kept(s, i) },
   '@two': { say: 'something you have two of', from: 'rumour', ok: (s, i) => count(s, s.table[i]!.kind) > 1 },
-  '@keep': { say: 'something whoever comes next will not need', from: 'asleep', ok: (s, i) => covered(s, foreseen(s), i) === covered(s, foreseen(s)) },
+  '@keep': { say: 'what the next one will not need', from: 'asleep', ok: (s, i) => covered(s, foreseen(s), i) === covered(s, foreseen(s)) },
   '@old': { say: 'whatever has lain there longest', from: 'sea', ok: (s, i) => !s.table.some((t) => t && t.since < s.table[i]!.since) },
 };
 /** What a habit can pin up without naming it. */
@@ -1162,7 +1162,7 @@ export const bazaar: Pastime<Bazaar> = {
       show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     soon: {
-      say: 'what they bring, for whoever comes next,', read: (s, ctx) => { const [g, all] = [guest(s, ctx), foreseen(s)]; return g && g.has !== '' && covered(s, all, -1, g.has) > covered(s, all) ? 'yes' : 'no'; },
+      say: 'what they bring, for the next one,', read: (s, ctx) => { const [g, all] = [guest(s, ctx), foreseen(s)]; return g && g.has !== '' && covered(s, all, -1, g.has) > covered(s, all) ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     free: { say: 'the number of empty places', read: free, steps: [1, 2, 3, 4] },

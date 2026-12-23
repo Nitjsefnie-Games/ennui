@@ -2059,7 +2059,7 @@ export const hamlet: Pastime<Hamlet> = {
         const foe = s.people.find((x) => x.id === p.hate && x.id > p.id);
         if (foe) quarrelled(s, p, foe, p.at === '' ? '' : PLACE_SAY[p.at]);
       }
-      if (s.asks.ever) s.bucket.n = Math.max(s.bucket.n, 5);
+      if (s.asks.ever) s.bucket.n = Math.max(s.bucket.n, 2);
       return s;
     },
   },

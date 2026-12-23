@@ -1,4 +1,6 @@
+import type { Args } from '../../core/types.ts';
 import type { Hint } from '../hint.ts';
+import { matters, PARTS, whole } from './bucket.ts';
 import { CUSTOMS, FINDINGS, GOSSIP, grown, itch, listens, mayStand, passes, POST, price, ripe, stop, tellable, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
@@ -30,7 +32,7 @@ function walker(s: Hamlet, fit: readonly Person[]): Person | undefined {
 const SPARE = 15;
 
 export const hint: Hint<Hamlet> = {
-  play(s, ctx, call) {
+  play(s, ctx, call): { key: string; args?: Args } | undefined {
     const put = (p: Person | undefined, to: Place | undefined) =>
       (p && to && mayStand(s, p, to) ? { key: 'put', args: { who: `p${p.id}`, to } } : undefined);
     const fit = s.people.filter((p) => grown(s, p) && p.hurt <= s.day && p.trait !== 'goat' && p.name !== s.soul);
@@ -70,6 +72,11 @@ export const hint: Hint<Hamlet> = {
           const heir = s.people.find((p) => listens(s, p) && p.trait !== owed.trait && p.knows === 0) ?? s.people.find((p) => listens(s, p) && p.trait !== owed.trait);
           if (heir) return { key: 'tell', args: { who: `p${heir.id}`, of: `p${owed.id}` } };
         }
+        if (matters(s)) {
+          if (s.bucket.told >= PARTS) return { key: 'judge', args: { whose: ['yours', 'first', 'nobody', 'second'][s.bucket.n % 4]! } };
+          if (s.bucket.told > 0 || ctx.ennui >= whole(s)) return { key: 'hear', args: { what: 'on' } };
+        }
+        if (s.bucket.whose === 'yours' && s.bucket.at === '') return { key: 'carry', args: { to: 'field' } };
         // Habits put the one who comes back where they put everyone.
         const soul = s.memory.asking && s.people.find((p) => p.name === s.soul);
         if (soul && soul.wish !== 'edge' && put(soul, soul.wish)) return put(soul, soul.wish);

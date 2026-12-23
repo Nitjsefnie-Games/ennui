@@ -1,5 +1,6 @@
 import type { Hint } from '../hint.ts';
 import { GOODS, KINDS, type Kind, type Quality, type Want } from './goods.ts';
+import { awake, enough, TOPICS } from './nap.ts';
 import { cardKey, choice, type Card } from './over.ts';
 import { complete, debtors, doubted, fits, kept, type Bazaar } from './rules.ts';
 
@@ -19,10 +20,12 @@ function worth(s: Bazaar): Record<string, number> {
 }
 
 export const hint: Hint<Bazaar> = {
-  play(s, _, call) {
+  play(s, { ennui }, call) {
     const all = s.sitters.find((x) => complete(s, x));
     if (all) return { key: 'hand', args: { who: `s${all.id}` } };
     if (s.caravan.length > 0 && s.table.includes(null)) return { key: 'pick', args: { what: s.caravan[0]! } };
+    const nap = awake(s);
+    if (nap && enough(nap, ennui)) return { key: 'bore', args: { what: TOPICS[nap.told.length]![s.next % 2]!.key } };
     if (s.waits !== '') return { key: 'look' };
     if (s.past.jar3 !== undefined && call === undefined) return { key: 'follow' };
     const junk = s.table.find((x) => x && (GOODS[x.kind].is.length === 0 || x.kind === s.dud) && !s.sitters.some((q) => q.wants.includes(x.kind)));
