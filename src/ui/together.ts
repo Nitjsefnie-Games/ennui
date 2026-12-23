@@ -38,7 +38,7 @@ const them = (n: number) => (n === 1 ? 'it' : 'them');
 export function sayTogether(game: Game, life: Life, was: Night, night: Night, ids: readonly number[], alone: ReadonlyMap<number, Worth>): string {
   if (!parting(was, night)) return 'The same night, to the second.';
   const both = sides(was, night);
-  const said = both.torn > 0 ? sayBoth(game, both) : sayVerdict(game, was, night);
+  const said = both.torn > 0 ? sayBoth(game, was, night) : sayVerdict(game, was, night);
   const each = ids.flatMap((id) => { const w = alone.get(id); return w ? [{ h: id, better: w.better, by: w.by }] : []; });
   const odd = each.length === ids.length ? oddity(each, { better: judge(was, night).better, by: gain(was, night) }) : undefined;
   const x = odd?.h !== undefined && life.habits.find((y) => y.id === odd.h);

@@ -7,9 +7,9 @@ import { write } from '../src/core/save.ts';
 import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
-import { points, sayVerdict } from '../src/ui/again.ts';
+import { points, sayFared, sayVerdict } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
-import { keyOf, sayAskedShort, sayFared, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
+import { keyOf, sayAskedShort, sayHow, sayWorth, weighAll, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -133,6 +133,11 @@ test('how much better or worse a night is comes to the same number wherever it i
   expect(told).toBeGreaterThan(0);
   const w = book.worth.get(book.habits[0]!.id)!;
   expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', better: -1, by: -123, more: -2 })).toMatch(/^worse by 12.*, going by .*, though 2 fewer things go wrong$/);
+  // Whoever goes and looks in the morning is told before that it looks otherwise.
+  const night = (...well: number[]) => ({ ...book.was!, fared: { ember: well } });
+  const [was, without] = [night(300, 900), night(800, 500)];
+  expect(sayHow(game, book.habits[0]!, { ...w, p: 'ember', of: 'ember', better: 1, by: 50, more: 0, was: { ...was, wrong: {} }, without: { ...without, wrong: {} } })).toMatch(/^better by 5.*, but with a worse morning$/);
+  expect(sayVerdict(game, was, { ...without, calls: [] })).toMatch(/^This is the better night by 5, going by the light, but with a worse morning\./);
   expect(sayHow(game, book.habits[0]!, { ...w, p: undefined, better: -1, by: -3, more: 1 })).toBe('worse by a hair, 1 more thing goes wrong');
 });
 

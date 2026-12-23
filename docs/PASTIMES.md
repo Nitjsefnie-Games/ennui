@@ -88,10 +88,11 @@ smallest complete example.
   That name can also stand on a card of the player's, and a line can be cut down to its first sentence, so both have to say by themselves what happened.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.
 - **`fares` says how well it goes,** from 0 to 1000, puts an average of that into a sentence, and names what it goes `by`, so
-  that a night called worse says why. It goes by what somebody sees who looks at the place at that moment, and by nothing that is
-  the same whatever the habits do, and nothing that is bad for the place makes it more. It has to count what goes on being wrong, which
+  that a night called worse says why. It goes by what somebody sees who looks at the place at that moment, never by
+  what comes back by itself alone, and nothing that is bad for the place makes it more. It has to count what goes on being wrong, which
   the tales do not: going dark once and staying dark is worse than going dark ten times. What cannot go on for long, an empty barn, counts as
-  well. A night is told by its average and, where its last moment gets another sentence, by that one too, so each has to read well after “By the morning, …”.
+  well. A night is told by its average and, where its last moment gets another sentence, by that one too: each has to be true of every state that
+  gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
   at once. `ctx.again` counts the lives that have finished this pastime before: whoever has does not want its first hour

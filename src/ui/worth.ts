@@ -1,8 +1,8 @@
-import { again, gain, judge, onAverage, parting, type Night } from '../core/again.ts';
+import { again, gain, judge, parting, type Night } from '../core/again.ts';
 import { fresh, type Game } from '../core/game.ts';
 import { isLeave, placeOf, written } from '../core/habits.ts';
-import type { Habit, Life, Pastime } from '../core/types.ts';
-import { BUDGET, points, sayMorning, strips, wrongs, type Lived } from './again.ts';
+import type { Habit, Life } from '../core/types.ts';
+import { BUDGET, points, sayFared, sayMorning, strips, wrongs, type Lived } from './again.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { sayCard } from './habits.ts';
@@ -171,16 +171,16 @@ const rather = (h: Pick<Habit, 'id'>) => RATHER[h.id % RATHER.length]!;
 export function sayWorth(game: Game, h: Pick<Habit, 'id'>, { better, by, p, more, was, without }: Worth): string {
   if (better === 0) return 'Your last absence would have gone the same without it.';
   const how = better < 0 ? 'worse' : 'better';
-  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}, going by ${game.pastimes.get(p)!.fares!.by}.${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`} ${sayMorning(was, without, p, better)}`.trimEnd()
+  const said = p ? `Without it, your last absence goes ${how} by ${points(by)}, going by ${game.pastimes.get(p)!.fares!.by}${sayMorning(was, without, p, better)}.${more === 0 ? '' : ` ${wrongs(more)}${more > 0 === better > 0 ? ', and that is not enough to change it' : ''}.`}`
     : `Without it, your last absence goes ${how} by a hair: ${wrongs(more)}.`;
   return better < 0 ? said : `${said} ${rather(h)}`;
 }
 /** The place that decided it, where that is another one than the habit is for. */
 export const sayWhere = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { p }: Pick<Worth, 'p'>): string => (p && p !== placeOf(h) ? ` in the ${game.pastimes.get(p)?.name}` : '');
 /** How much better or worse it is, in a few words. Where what went wrong says something else than the verdict, that is said as well, and what the verdict goes by. */
-export const sayHow = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { better, by, more, p }: Worth): string => {
+export const sayHow = (game: Game, h: Pick<Habit, 'when' | 'dos'>, { better, by, more, p, was, without }: Worth): string => {
   if (better === 0) return 'the same';
-  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}`;
+  const how = `${better > 0 ? 'better' : 'worse'} by ${p ? points(by) : 'a hair'}${sayWhere(game, h, { p })}${p ? sayMorning(was, without, p, better) : ''}`;
   return more === 0 ? how : p && more > 0 === better > 0 ? `${how}, going by ${game.pastimes.get(p)!.fares!.by}, though ${wrongs(more)}` : `${how}, ${wrongs(more)}`;
 };
 /** The same as `sayWorth`, short enough for a list. */
@@ -224,12 +224,6 @@ export function sayAskedShort(game: Game, life: Life, habit: Habit, { n, did, he
   if (did === 0) return (held && why ? `${capital(why)} ${times(held.n)}.` : `Asked ${times(n)}, and it could not be done.`) + more;
   const does = onlyLeaves(habit) ? 'Left it be' : 'Did it';
   return (did === n || !why ? `${does} ${times(did)}.` : `${does} ${did} of ${n} times: ${why}.`) + idle + more;
-}
-
-/** How a stretch of time went, and how it stood at the end of it where that is something else: that is what there is to see. */
-export function sayFared({ say }: Pick<NonNullable<Pastime['fares']>, 'say'>, fared: readonly number[]): string {
-  const [all, last] = [say(onAverage(fared)), say(fared.at(-1) ?? 0)];
-  return last === all ? all : `${all} By the morning, ${last[0]!.toLowerCase()}${last.slice(1)}`;
 }
 
 /** How each pastime went while nobody was there, and how much of that was the habits’ doing. */
