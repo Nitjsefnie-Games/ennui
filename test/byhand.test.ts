@@ -150,14 +150,17 @@ test('what came of it is said as most nights have it, and what was luck is calle
   const worth = { better: -1, by: -130, p: 'skirmish', changes: [{ ...changes[0]!, by: -130 }], more: 0, was: { fared: {}, wrong: {} }, without: { fared: {}, wrong: {} } } as unknown as Worth;
   const one = (odds: Odds, more: Partial<Worth> = {}, over = false) => ({ p: 'skirmish', worth: { ...worth, ...more, odds }, over });
   const most = one({ better: -1, by: -190, changes });
-  expect(sayMostly(game, most)).toBe('Without that: worse by about 19 on most nights (the candle put out more often).');
-  expect(sayThatNight(game, most)).toBe('The last one: worse by 13 (the candle put out more often). Most nights by about 19.');
+  expect(sayMostly(most)).toBe('Without that: mostly worse by about 19.');
+  expect(sayMostly(most, 'Skirmish')).toBe('Skirmish without it: mostly worse by 19.');
+  expect(sayThatNight(game, most)).toBe('Worse: the candle put out more often. The last one: worse by 13 (the candle put out more often). Most nights by about 19.');
   const luck = one({ better: 0, by: 0, changes: [] });
-  expect(sayMostly(game, luck)).toBe('Without that: the same on most nights.');
-  expect(sayMostly(game, most, 'Skirmish')).toBe('In the Skirmish: worse by about 19 without that, on most nights (the candle put out more often).');
+  expect(sayMostly(luck)).toBe('Luck: mostly the same without it.');
   expect(sayThatNight(game, luck)).toContain('Luck: most nights go the same.');
-  expect(sayMostly(game, one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('Without that: it goes either way.');
-  expect(sayMostly(game, one({ better: 0, by: 0, changes: [] }, { better: 0, by: 0, p: undefined, changes: [] }, true))).toBe('Without that: the same on most nights, and it is not like that any more.');
+  expect(sayMostly(one({ better: -1, by: -190, changes }, { better: 1, by: 130 }))).toBe('Bad luck: mostly worse by 19 without it.');
+  expect(sayMostly(one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('Without that: it goes either way.');
+  const idle = one({ better: 0, by: 0, changes: [] }, { better: 0, by: 0, p: undefined, changes: [] }, true);
+  expect(sayMostly(idle)).toBe('Without that: mostly the same.');
+  expect(sayThatNight(game, idle)).toContain('It is not like that any more.');
 });
 
 test('a life that ends takes its evening along, and has it back with the life', () => {
