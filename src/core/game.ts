@@ -1210,7 +1210,8 @@ function nag(life: Life, unanswered: Readonly<Record<string, number>>) {
   if (Object.values(unanswered).some((n) => n >= NAGGING)) life.ennui = Math.max(life.ennui, BLANK_COST);
 }
 
-const settled = (draft: HabitDraft, life: Life): Habit => fresh(draft, life.nextHabit++, life.now);
+/** Its cards are its own: whoever tried words on them may go on doing so. */
+const settled = (draft: HabitDraft, life: Life): Habit => fresh(copy(draft), life.nextHabit++, life.now);
 
 const LEARNING = 12;
 
