@@ -31,9 +31,9 @@ test('something large is there with what it takes before anybody is told what it
   const put = game.step(life, { do: 'deed', p: 'ember', key: 'scratch', args: { what: 'end' } });
   expect(wants(put).all).toEqual([{ key: want!.key, n: want!.n, say: expect.any(String) }]);
   // It is no news that it could be had once somebody has looked, whatever it is called since.
-  expect(affordable(life)).toEqual(affordable(put));
-  expect(affordable(life)).toHaveLength(1);
-  expect(affordable({ ...life, ennui: want!.n - 1 })).toEqual([]);
+  expect(affordable(life, game.pastimes)).toEqual(affordable(put, game.pastimes));
+  expect(affordable(life, game.pastimes)).toHaveLength(1);
+  expect(affordable({ ...life, ennui: want!.n - 1 }, game.pastimes)).toEqual([]);
   // What is said is what it takes: a part of it is paid for, and the rest is less by as much.
   const watched = game.step(put, { do: 'deed', p: 'ember', key: 'watch', args: { what: 'end' } });
   expect(wants(watched).all[0]!.n).toBe(want!.n - (put.ennui - watched.ennui));

@@ -1,7 +1,7 @@
 import { createBeside, withoutPast } from './beside.ts';
 import { canLeave, felt, fresh, forming, habitCost, inTurn, isLeave, leaves, livedWith, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, tedium, titleOf, watch, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
-import { dealAfter, goesAlong, isDone, isOver, keepable, learning, MEMORIES, placesIn, twistsAfter } from './lives.ts';
+import { dealAfter, goesAlong, goneThrough, isDone, isOver, keepable, learning, MEMORIES, memoryOf, placesIn, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
@@ -831,7 +831,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
   const blank = (seed: number, deal: readonly string[]): Life => ({
     v: VERSION, seed, no: 1, twists: [], kept: [], known: {}, finished: {}, before: [],
     now: 0, here: 0, at: '', deal: [...deal], pastimes: {}, habits: [], nextHabit: 1, quiet: [], taken: [], hands: { since: 0, all: [] }, firsts: {}, wonder: 0,
-    ennui: 0, learnt: 0, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
+    ennui: 0, learnt: {}, spent: [], tired: {}, rested: {}, watched: {}, heard: [], story: newStory(0), past: [], looked: '', lately: [],
   });
 
   /** The page is turned to this one, or to none. What is left of a beat keeps its share of it, rounded up, so that nothing comes sooner for it. */
@@ -962,9 +962,9 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       }
       case 'learn': {
         const cost = learning(life);
-        if (cost === undefined || life.ennui < cost) return undefined;
+        if (cost === undefined || life.ennui < cost || !memoryOf(life, input.p, pastimes)) return undefined;
         life.ennui -= cost;
-        life.learnt += 1;
+        life.learnt = goneThrough(life, input.p);
         r.first('rule', 'mind.heart');
         break;
       }

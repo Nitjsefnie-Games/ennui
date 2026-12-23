@@ -1,13 +1,15 @@
 import { MIND, placeOf, titleOf } from './habits.ts';
 import { mix } from './rand.ts';
-import type { Habit, Keepsake, Life, Pastime, Twist } from './types.ts';
+import type { Habit, Keepsake, Life, Pastime, Tale, Twist } from './types.ts';
 
 /** How much can be kept of a life in any case, and how much more by whoever has learnt it by heart. */
 export const MEMORIES = 3;
 const BY_HEART = 2;
 /** Each of those is learnt in so many goes. One of them takes so much for the first, and twice as much for the second. */
-export const GOES = 8;
-const GO = 25;
+export const GOES = 4;
+const GO = 50;
+/** What something has to have been worth to be gone through. */
+const WORTH = 12;
 /** The pastimes every life begins with, and how many follow them in a later one. */
 const OPENING = 2;
 const DEALT = 3;
@@ -24,11 +26,27 @@ export const isOver = (life: Life): boolean => {
   return last !== undefined && isDone(life, last);
 };
 
+/** How often anything has been gone through. */
+export const gone = ({ learnt }: Pick<Life, 'learnt'>): number => Object.values(learnt).reduce((sum, { n }) => sum + n, 0);
 /** How much can be kept of this one, as it stands. */
-export const placesIn = ({ learnt }: Life): number => MEMORIES + Math.floor(learnt / GOES);
+export const placesIn = (life: Life): number => MEMORIES + Math.floor(gone(life) / GOES);
 /** What the next go takes. Nothing where there is no more to be learnt, nor in a first life before it can end: nobody there knows yet that anything is kept. */
 export const learning = (life: Life): number | undefined =>
-  life.learnt >= BY_HEART * GOES || (life.no === 1 && !isOver(life)) ? undefined : GO * (1 + Math.floor(life.learnt / GOES));
+  gone(life) >= BY_HEART * GOES || (life.no === 1 && !isOver(life)) ? undefined : GO * (1 + Math.floor(gone(life) / GOES));
+/** The same with this one gone through once more. It is the last of them from then on: several can be gone through in one moment. */
+export function goneThrough({ learnt, now }: Pick<Life, 'learnt' | 'now'>, p: string): Life['learnt'] {
+  const { [p]: was, ...others } = learnt;
+  return { ...others, [p]: { n: (was?.n ?? 0) + 1, at: now } };
+}
+/** What there is to go through in a pastime: the gravest thing that has been told of it since the last time. Nothing until something has happened there. */
+export function memoryOf(life: Life, p: string, pastimes: ReadonlyMap<string, Pastime>): Tale | undefined {
+  const since = life.learnt[p]?.at ?? -1;
+  const tales = life.deal.includes(p) ? pastimes.get(p)?.tales : undefined;
+  let most: Tale | undefined;
+  for (const { best } of [...life.past, life.story]) for (const t of best)
+    if (t.p === p && t.at > since && t.w >= Math.max(WORTH, most?.w ?? 0) && tales?.[t.kind]) most = t;
+  return most;
+}
 
 /** What each habit has to say when it is left behind. The first that is true of it. */
 function parting(h: Habit, life: Life): string {
@@ -76,15 +94,22 @@ export const goesAlong = (life: Life, pastimes: ReadonlyMap<string, Pastime>): K
 const bySeed = (seed: number, salt: number) => (a: { no: number }, b: { no: number }) => mix(seed, a.no, salt) - mix(seed, b.no, salt);
 
 const poolOf = (list: readonly Pastime[]) => list.slice(OPENING).filter((p) => !p.last);
+/** Of those that the seed deals, the one that has been gone through most, or last of two that have been as often. */
+export function mostGone(list: readonly Pastime[], { learnt }: Pick<Life, 'learnt'>): Pastime | undefined {
+  const pool = poolOf(list);
+  return Object.keys(learnt).reduce<Pastime | undefined>((most, id) => { const p = pool.find((x) => x.id === id); return p && learnt[id]!.n >= (most ? learnt[most.id]!.n : 0) ? p : most; }, undefined);
+}
 /**
- * Of those that the seed deals, the ones that come again in any case for what is `kept` of them, the first of it first, and for what goes `along` by itself. Of what else something is kept there is a
- * chance, for as long as there is `room`.
+ * Of those that the seed deals, the ones that come again in any case: the one that has been gone through most, in the place of one for what is `kept` of it, those of which something is kept, the first of
+ * it first, and any of which something goes `along` by itself. Of what else something is kept there is a chance, for as long as there is `room`.
  */
-export function comesAgain(list: readonly Pastime[], kept: readonly Keepsake[], along: readonly Keepsake[]): { sure: Pastime[]; others: Pastime[]; room: boolean } {
+export function comesAgain(list: readonly Pastime[], old: Pick<Life, 'learnt'>, kept: readonly Keepsake[], along: readonly Keepsake[]): { sure: Pastime[]; others: Pastime[]; room: boolean } {
   const pool = poolOf(list);
   const of = (all: readonly Keepsake[]) => [...new Set(all.map((k) => k.p))].flatMap((id) => pool.find((p) => p.id === id) ?? []);
+  const most = mostGone(list, old);
   // Nobody has chosen what goes along, so it takes the place of nothing that was.
-  const sure = [...new Set([...of(kept).slice(0, CHOSEN), ...of(along)])].slice(0, DEALT);
+  const first = [...new Set([...(most ? [most] : []), ...of(kept)])].slice(0, CHOSEN);
+  const sure = [...new Set([...first, ...of(along)])].slice(0, DEALT);
   return { sure, others: of(kept).filter((p) => !sure.includes(p)), room: sure.length < DEALT };
 }
 
@@ -95,7 +120,7 @@ export function comesAgain(list: readonly Pastime[], kept: readonly Keepsake[], 
 export function dealAfter(list: readonly Pastime[], seed: number, old: Life, kept: readonly Keepsake[], along: readonly Keepsake[] = []): string[] {
   const pool = poolOf(list);
   const last = old.deal.filter((id) => pool.some((p) => p.id === id));
-  const chosen = comesAgain(list, kept, along).sure;
+  const chosen = comesAgain(list, old, kept, along).sure;
   const isNew = (p: Pastime) => Number(!!old.pastimes[p.id] || (old.finished[p.id] ?? 0) > 0);
   const rest = pool.filter((p) => !chosen.includes(p)).sort((a, b) => isNew(a) - isNew(b) || bySeed(seed, 2)(a, b));
   const next = [...chosen, ...rest];
