@@ -70,7 +70,9 @@
 [data-pastime='hamlet'] .band > small { flex: none; width: min-content; min-width: 4rem; padding: 1px 2px 0 6px; pointer-events: none; font-size: 0.72rem; line-height: 1.02; color: var(--dim); font-style: italic; text-align: right; }
 [data-pastime='hamlet'] .band > small:empty { display: none; }
 [data-pastime='hamlet'] .band[data-at='field']:not(:has(.one:nth-child(8))) > small { width: 6.2rem; }
-[data-pastime='hamlet'] .band[data-at='field']:has(.one:nth-child(8)) > small { font-size: 0.64rem; line-height: 0.95; }
+/* A crowd needs the whole row, so what is said of it goes above their heads. */
+[data-pastime='hamlet'] .band[data-at='field']:has(.one:nth-child(8)) > small { position: absolute; top: 0; right: 0; width: auto; padding: 0 2px; white-space: nowrap; font-size: 0.66rem; line-height: 11px; }
+[data-pastime='hamlet'] .band[data-at='field'] .folk:has(.one:nth-child(8)) { padding-top: 11px; }
 [data-pastime='hamlet'] .lost .place svg { opacity: 0.32; }
 [data-pastime='hamlet'] .band.open .place { cursor: pointer; }
 [data-pastime='hamlet'] .band.open .place svg { fill: var(--light); opacity: 1; }
