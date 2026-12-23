@@ -621,6 +621,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   harm on most nights. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is
   not the sum of its lines: a dozen that each did harm and made up for each other, two that could each be spared and not both, three
   that only do harm together. The sentence says so, and names the one that is missed most, or the one that is better left out alone.
+  On a low screen that sentence begins in two lines, and all of it is one press away, so that there is room for the list.
   The set is laid to rest with one press and woken with another, also days later. Second nature stays out of it.
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
   the one before has left them. Every one says after and before which others it comes, and the
@@ -658,7 +659,8 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **The lists on a card** begin with what goes with the other cards, then have the rest of the place, what is new elsewhere, and the other places as they stand at the top of the
   page. Within each they go by the alphabet, without “the”. Whom a card can be about begins with what the habit has to do with: the one it is about and a child of theirs, and whoever
   its other cards name. The rest stands under headings: one of them all, by where they stand, by what they are like.
-- **A press that comes to nothing** is answered on every page: with what was in the way, once, and after that by the place, in other words each time.
+- **A press that comes to nothing** is answered on every page: with the name of what was pressed and what was in the way, or that it is chosen already, once, and after that by the place, in other words each time. The next press takes the answer away.
+- **What there is to do gives way to who is there.** On a low screen the keys of the village are written smaller, and four of them stand in one row, so that its people can be told apart and pressed.
 - **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.

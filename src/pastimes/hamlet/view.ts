@@ -338,10 +338,11 @@ export const hamletView: View = {
   },
   kept: (life) => state(life).yours.map(({ at, kind, d }) => ({ at, p: 'hamlet', kind, d })),
   nothing: [
-    'Some of them have looked up. It was nothing.',
-    'Nothing comes of it down there. Somebody has nodded, to be polite.',
-    'They wait for the rest of it. There is no rest of it.',
+    'You have touched it, and nothing has come of it. Some of them have looked up.',
+    'Nothing came of that. Somebody has nodded, to be polite.',
+    'That was a press, and no more. They are waiting for the rest of it.',
   ],
+  held: 'already in hand, and waiting to hear where',
   left(life) {
     const s = state(life);
     if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';
@@ -441,7 +442,7 @@ export const hamletView: View = {
       if (on) seats.get(`p${chosen}`)?.scrollIntoView({ block: 'nearest' });
     }
     function told() {
-      if (tell.getAttribute('aria-disabled') === 'true') return;
+      if (tell.getAttribute('aria-disabled') === 'true') return host.hinder(tell.textContent!);
       held = chosen;
       host.deed('tell', { who: `p${chosen}`, of: `p${subject}` });
       laid();
@@ -452,7 +453,7 @@ export const hamletView: View = {
       let el = seats.get(key);
       if (!el) {
         const [pic] = svg('0 0 44 60');
-        el = h('button', { class: 'one', onclick: () => { if (el!.getAttribute('aria-disabled') !== 'true') press(); } }, h('span', {}, name), h('small', {}));
+        el = h('button', { class: 'one', onclick: () => { if (el!.getAttribute('aria-disabled') !== 'true') press(); else host.hinder('is not there any more'); } }, h('span', {}, name), h('small', {}));
         el.prepend(pic);
         seats.set(key, el);
       }
@@ -524,6 +525,7 @@ export const hamletView: View = {
       if (after && after.at !== to) refused = whyNot(now, after, to);
       else if (after && !mayStand(s, p, to)) refused = whyNot(s, p, to);
       else chosen = 0;
+      if (refused) host.hinder(refused);
       update(host.life());
     };
     /** Whether they would go there. */
@@ -543,7 +545,7 @@ export const hamletView: View = {
       const mark = h('button', { class: 'place', onclick: (e: Event) => { e.stopPropagation(); send(at); } });
       mark.append(pic);
       const name = h('button', { class: 'about', 'aria-label': `What ${at === '' ? 'the doors are' : `${PLACE_SAY[at]} is`} for`, onclick: (e: Event) => { e.stopPropagation(); ask(at); } }, at === '' ? 'the doors' : PLACE_SAY[at]);
-      const row = h('section', { class: 'band', 'data-at': at || 'doors', 'data-press': '', onclick: () => send(at) }, h('div', { class: 'site' }, mark, name));
+      const row = h('section', { class: 'band', 'data-at': at || 'doors', 'data-press': at === '' ? 'the doors' : PLACE_SAY[at], onclick: () => send(at) }, h('div', { class: 'site' }, mark, name));
       const list = h('div', { class: 'folk' });
       row.append(list, note);
       const made = { row, mark, path, note, folk: list };
@@ -629,7 +631,7 @@ export const hamletView: View = {
         b.row.hidden = at === '' && there.length === 0;
         b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}`;
         put(b.mark, 'aria-disabled', String(!!me && !can && me.at !== at));
-        put(b.mark, 'aria-label', me?.at === at ? `Leave ${me.name} ${at === '' ? 'by the doors' : `at ${PLACE_SAY[at]}`}` : can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
+        put(b.mark, 'aria-label', me?.at === at ? `Leave ${me.name} ${at === '' ? 'by the doors' : `at ${PLACE_SAY[at]}`}` : can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}${me ? `. ${whyNot(s, me, at)}` : ''}`);
         put(b.folk, 'style', `--n:${there.length}`);
         there.forEach((p, i) => {
           const el = figure(p);

@@ -15,7 +15,8 @@ A pastime is one folder, `src/pastimes/<id>/`:
   only what this player has met. Of a finished place it says that nothing waits there. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.
   Its `became` says in one sentence what came overnight of something that a hand had paid for or promised in the evening before, wherever the evening was spent: it stands above what came of the habits.
   Its `nothing` is a few sentences that are true of any press that came to nothing, in the voice of the place. The page says one of them wherever a press has neither done nor said
-  anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. Whatever can be pressed and is no button is marked `data-press`.
+  anything, after what the deed's `because` says was in the way, and never the same twice in a row, so a view need not see to that. The name of what was pressed stands before it, and the next press takes it away, or it would be read as the answer to that one.
+  Its `held` is what it says instead of a press on what is chosen already. What the view itself knows was in the way it hands on with `host.hinder`. Whatever can be pressed and is no button is marked `data-press`, with its name.
   Its `kept` gives the Chronicle what was told of those whom a hand has done something with, for a pastime in which one line soon pushes another away.
 - its own style sheet, imported by the view, with every selector under `[data-pastime='<id>']`.
 - `sounds.ts`, if it is to be heard, exports `Sounds` from `src/ui/hearing.ts`: a few touches of one material for a deed that is
@@ -64,7 +65,7 @@ smallest complete example.
   puzzle for a while, `tires` keeps “Never do this again” away until it no longer is, and when a finger does it many times in
   one go, `goes` makes the whole go tire once. A habit written from nothing begins with the
   first option of every slot; where that can do nothing about a signal, `starts` names one that can. On a phone a
-  choice of more than 35 letters is cut off in the editor. Where there are many, `sort` names the heading that each of them stands under there: “By what they are like”.
+  choice of more than 35 letters takes two lines in the editor. Where there are many, `sort` names the heading that each of them stands under there: “By what they are like”.
   What the habit has to do with stands above all of them without that.
 - **A deed may cost ennui,** a hand and a habit alike: `can` asks whether `ctx.ennui` is enough, `because` says so when it is not, and `act` takes it with
   `ctx.spend`, with whom and what it is for (“to tell Rook about Corrie”), which can be read afterwards. It then competes with habits, and nobody is paid for being bored by it.
@@ -107,6 +108,8 @@ smallest complete example.
   weight fades each time its like is told in one story, and the narrator stays silent below 2: weigh a rare line from 8
   up, an everyday one 2 to 5. Name what happens often in `many`, for when it is only counted: “137 strangers, one shoe each”.
   That name can also stand on a card of the player's, or before a number of its own where a change is tried on nights to come (“Births: 40 a night, and not 22”), and a line can be cut down to its first sentence, so both have to say by themselves what happened.
+  Every telling has to be so at the moment at which it is told. One that is not always so (“nobody has taken the place yet”) gets a word in its data where it is not, and says something else then. A tale from an older save has no such
+  word, so what was said without it stays as it was.
 - **`stays` on a tale says whether what it tells of is there still:** “the wall is empty”, a custom, somebody who waits for an answer. Told in an absence for the first time in a life, and still so when somebody comes
   back, it is what the morning begins with, before what came of any habit, and no card of the player's keeps it back. So mark what a player would run to look at, and not what happens every week.
 - **`gives` and `takes` are read one name at a time,** and only when somebody asks. List them in `pastimes/gifts.ts`.

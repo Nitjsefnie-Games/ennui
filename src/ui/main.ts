@@ -22,7 +22,7 @@ import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './mo
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
-import { Nothing } from './nothing.ts';
+import { called, Nothing } from './nothing.ts';
 import { Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keptNight, withNight } from './kept.ts';
 import { handsIn, isKnown, type Thing } from './many.ts';
@@ -155,7 +155,7 @@ function show(id: string) {
   whose();
   instance = pages[id]!.mount(stage, { life: () => session.life, deed: (key, args) => doDeed(id, key, args ?? {}),
     world: (key, otherwise) => game.look(session.life, id).world(key, otherwise),
-    habits: (what, name) => handKey({ p: id, what, name }), harm,
+    habits: (what, name) => handKey({ p: id, what, name }), harm, hinder: (why) => { hindered = why; },
     beside: () => game.look(session.life, id).beside, write: (draft) => edit({ ...draft, name: nameOf(game.pastimes, draft) }, -1, () => sheet.close()) });
   drawn = '';
 }
@@ -180,6 +180,23 @@ const nothing = new Nothing();
 /** Whether the last press has done something, or what was in the way. */
 let did = false;
 let because: string | undefined;
+/** What the page itself knows was in the way of it, which it may show as well. */
+let hindered: string | undefined;
+/** The line that says that nothing came of a press. It is gone with the next one, or it would be read as the answer to that. */
+let answer: HTMLElement | undefined;
+function unsay() {
+  if (!answer) return;
+  if (answer.isConnected) quiet = 0;
+  answer.remove();
+  answer = undefined;
+  fitVoice();
+}
+/** Milliseconds for which a line stands there at least, unless another one takes its place. */
+const STANDS = 11_000;
+/** What is on already, and is none the more so for being pressed again. */
+const ON = '[aria-pressed="true"], [aria-selected="true"], [aria-current], .chosen';
+/** The name of what was pressed: the one that it gives itself, or what is read out for it, or the first words on it. */
+const nameOn = (el: HTMLElement): string => called(el.dataset.press || el.getAttribute('aria-label') || (el.querySelector('span') ?? el.firstChild ?? el).textContent!);
 function refusedFor(p: string, key: string, args: Record<string, string>): string | undefined {
   const { life } = session;
   return life.pastimes[p] && game.pastimes.get(p)?.deeds[key]?.because?.(life.pastimes[p].s, args, game.look(life, p));
@@ -191,21 +208,29 @@ const seenAt = (ms: number): string => {
 };
 /** Whatever can be pressed answers, on every page: where neither the press nor the page has said or changed anything, that is said. */
 root.addEventListener('click', (e) => {
-  const on = (e.target as Element).closest('button, summary, [data-press]');
+  const on = (e.target as Element).closest<HTMLElement>('button, summary, [data-press]');
   // Going further down is seen a moment later.
   if (!on || on.matches('.over, .under') || sheet.open || resting()) return;
   const ms = performance.now();
   const own = nothing.press(ms);
+  if (own) unsay();
   session.catchUp();
   refresh();
-  [did, because] = [false, undefined];
+  [did, because, hindered] = [false, undefined, undefined];
+  // Its name can be another one afterwards.
+  const [name, held] = [nameOn(on), on.matches(ON)];
   const [page, before] = [shown, seenAt(ms)];
   setTimeout(() => {
     if (!own || sheet.open || shown !== page || did) return;
     // What could not be done is said in any case, whatever moves on the page because it is not on offer any more.
     if (because === undefined && seenAt(ms) !== before) return;
-    const text = nothing.say(pages[page]!.nothing, because);
-    aloud(text, 1200 + text.length * 35);
+    const { nothing: words, held: still } = pages[page]!;
+    const why = because ?? hindered;
+    const text = why === undefined && held ? nothing.again(words, still, name) : nothing.say(words, why, name);
+    const long = 1200 + (name.length + text.length) * 35;
+    const line = aloud(text, long, h('small', {}, `${name}: `));
+    answer = line;
+    setTimeout(() => { if (answer === line) unsay(); }, Math.max(STANDS, long));
   });
 }, true);
 
@@ -519,15 +544,21 @@ function askAbout(tale: Tale) {
 }
 
 /** Puts a line on the page, and lets it have the silence for as long as it takes to read. */
-function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void) {
-  // A long line is read alone.
-  voice.classList.toggle('long', text.length > 130);
-  voice.classList.toggle('longest', text.length > 200);
-  voice.append(h('p', { style: `--said: ${Math.max(11_000, long + 1000)}ms` }, of, ask ? h('button', { class: 'ask', onclick: ask }, text) : text));
+function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void): HTMLElement {
+  const line = h('p', { style: `--said: ${Math.max(STANDS, long + 1000)}ms` }, of, ask ? h('button', { class: 'ask', onclick: ask }, text) : text);
+  voice.append(line);
+  fitVoice();
   whose();
   quiet = performance.now() + long;
   lastSaid = quiet;
   while (voice.childElementCount > 3) voice.firstElementChild!.remove();
+  return line;
+}
+/** A long line is read alone. */
+function fitVoice() {
+  const { length } = voice.lastElementChild?.lastChild?.textContent ?? '';
+  voice.classList.toggle('long', length > 130);
+  voice.classList.toggle('longest', length > 200);
 }
 
 /** Whether a habit in force does all that this one would. */
