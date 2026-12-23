@@ -119,6 +119,12 @@ function words(s: Cipher, ctx: Ctx): Move {
   return speak(s, [clause(gone ?? name, 'come')], ctx);
 }
 
+/** One call in so many finds somebody who has read the wall at what that leads to. */
+const BETWEEN = 4;
+/** What nothing calls for: a line of their own, the way down, and whatever they are asked for there. */
+const onward = (s: Cipher, ctx: Ctx): Move => (chiselled(s) ? carves(s, ctx) : undefined) ?? (s.read ? falls(s, ctx) ?? (s.below.last === '' ? asks(s, ctx) : undefined) : undefined) ?? (s.below.been === 0 || ctx.roll(9, 4) > 0 ? undefined : words(s, ctx));
+const leaves = (s: Cipher, ctx: Ctx): Move => (s.door && !ctx.folded ? { key: 'out' } : s.read && !s.door ? { key: 'obey' } : undefined);
+
 export const hint: Hint<Cipher> = {
   play(s, ctx, call) {
     const can = workOut(s.book);
@@ -129,6 +135,9 @@ export const hint: Hint<Cipher> = {
     if (s.below.down) return falls(s, ctx);
     if (!lit(s.yard)) return speak(s, ANSWER.dark!, ctx);
     if (call?.key === 'grand') return speak(s, [clause(call.subject as Thing, 'shrink')], ctx);
+    // Where something calls all the time nobody would ever come to what nothing calls for.
+    const now = call && s.read && ctx.roll(12, BETWEEN) === 0 ? onward(s, ctx) ?? leaves(s, ctx) : undefined;
+    if (now) return now;
     if (call && call.key !== 'stone') {
       if (call.key === 'cutout') return asks(s, ctx);
       if (call.key === 'odd') return s.odd === '' ? undefined : speak(s, ANSWER[s.odd]!, ctx);
@@ -136,17 +145,15 @@ export const hint: Hint<Cipher> = {
       if (isThing(call.subject as Word)) return speak(s, call.key === 'gone' ? [clause(call.subject as Thing, 'come')] : [clause(call.subject as Thing), clause(call.subject as Thing, 'come')], ctx);
       return undefined;
     }
-    const line = chiselled(s) && !call ? carves(s, ctx) : undefined;
-    if (line) return line;
-    const way = s.read && !call ? falls(s, ctx) ?? (s.below.last === '' ? asks(s, ctx) : undefined) : undefined;
-    if (way) return way;
-    const word = call || s.below.been === 0 || ctx.roll(9, 4) > 0 ? undefined : words(s, ctx);
-    if (word) return word;
-    if (s.door && !ctx.folded) return { key: 'out' };
-    if (s.read && !s.door) return { key: 'obey' };
+    const next = call ? undefined : onward(s, ctx);
+    if (next) return next;
+    const away = leaves(s, ctx);
+    if (away) return away;
     if (s.odd !== '' && ctx.roll(2, 5) === 0) return speak(s, ANSWER[s.odd]!, ctx);
     // The wall by moonlight.
     if (s.lines.length === s.wall.length - 1 && !s.moonlit && ctx.roll(4, 3) === 0 && s.nails.length > 0) return { key: 'off', args: { nail: String(s.nails[0]!.id) } };
+    const stays = s.lines.find((i) => s.wall[i]!.says && !s.wall[i]!.off);
+    if (s.lines.length === s.wall.length - 1 && !s.moonlit && stays !== undefined) return { key: 'heed', args: { line: String(stays) } };
     // Whoever keeps the fire awake has to sleep first.
     if (s.lines.length === s.wall.length - 1 && !s.moonlit && s.own && office(s, true, ctx.now) === 'on' && ctx.roll(5, 2) === 0) return speak(s, [clause(s.own.keeper, 'sleep')], ctx);
     if (s.lines.length === s.wall.length - 1 && !s.moonlit && ctx.roll(4, 3) === 0)
