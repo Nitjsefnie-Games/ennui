@@ -599,7 +599,7 @@ function arrivals(s: Hamlet, ctx: Ctx) {
   const comer = s.day <= 10 && FIRST_COMERS.find(([day, trait]) => day === s.day && !(ctx.again > 0 && WAITING.includes(trait)));
   const n = s.people.length;
   // Nobody comes back in the morning to many fewer than they left.
-  const few = n < 5 || (n < 8 && s.day % 4 === 0) || (overnight(ctx) && n < s.were);
+  const few = n < 5 || (n < 8 && s.day % 4 === 0) || (overnight(ctx) && n < Math.min(s.were, MOST));
   if (n < 7 && s.day > 20 && s.day % 3 === 0) {
     ctx.first('sense', 'people');
     ctx.signal('few');
