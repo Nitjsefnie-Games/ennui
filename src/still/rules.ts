@@ -36,6 +36,8 @@ export interface Still {
 
 /** Seconds of touching nothing after which there is one more place than there was. */
 export const UNTOUCHED = 180;
+/** How many habits have to have done something before that: with fewer there is next to nobody who could come in. */
+export const AT_WORK = 5;
 /** Seconds that are one moment, however much goes on in them. */
 const MOMENT = 8;
 const BEAT = 5;
@@ -173,7 +175,7 @@ const minutes = (seconds: number) => ['', 'One minute', 'Two minutes', 'Three mi
 
 export const still: Room<Still> = {
   id: 'still', no: -9, name: 'Room', v: 1, rule: '',
-  found: (seconds) => seconds >= UNTOUCHED,
+  found: (seconds, life) => seconds >= UNTOUCHED && life.habits.filter((h) => h.done > 0).length >= AT_WORK,
 
   begin: () => ({ since: -1, longest: 0, n: 0, counted: 0, all: 0, said: 0, left: 0, came: [], beside: [], comes: null, heard: { at: -1, say: '' }, asked: false, shut: false }),
 

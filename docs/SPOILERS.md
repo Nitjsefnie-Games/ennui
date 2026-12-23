@@ -502,8 +502,8 @@ controls.
 - **The interface gets bored.** Buttons pressed for too long start pressing themselves, wander off, or ask to be
   let go. Letting one go is an unlock.
 - **The still room** is built, in `src/still/`. A chair, and a door that is shut, with light under it.
-  - **It is come upon** by touching nothing for three minutes with the page open. There is then one more name among the places, and nobody
-    says so. It can be found in any life, from the first minutes on, and nothing waits for it.
+  - **It is come upon** by touching nothing for three minutes with the page open, once five habits have each done something: before that next to nobody
+    could come in. There is then one more name among the places, and nobody says so. It can be found in any life, and nothing waits for it.
   - **In there** nothing can be pressed but the way out, which is all of the page: any key or touch. The habits work on by the same rules. What
     they do goes by as a shadow under the door, with its name, and what is told out there comes through the wall with words missing:
     “Bees have come to the Field, and … already honey.”
@@ -518,8 +518,9 @@ controls.
     the door, and there is only a wall for the rest of that life.
   - **What it measures** is said only when somebody has sat still for longer than ever. An absence does not count. Whoever has not
     moved for ten minutes has nodded off, and is carried back out. Getting up in the middle loses nothing.
-  - **Pace** in simulated lives: the card after two to eight minutes of sitting there, something to hear or read every minute or two, and all of
-    it in five to eight stays of four minutes.
+  - **Pace** in simulated lives: five habits are at work after ten to thirty minutes, or an hour for whoever keeps rewriting them. The card comes
+    after two to eight minutes of sitting there, there is something to hear or read every minute or two, and it is over after five to eight
+    stays of four minutes.
 - **The visitor.** With an exported save, another player's Understudy can be invited in. No server; it is a line of
   text to paste.
 - **The ending.** There is one. After enough lives the immortal can choose to stop being one. The game then plays
