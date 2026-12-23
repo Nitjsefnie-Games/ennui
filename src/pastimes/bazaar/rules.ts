@@ -1539,6 +1539,7 @@ export const bazaar: Pastime<Bazaar> = {
       can: (s, args, ctx) => done(s, 'voice') && QUALITIES.includes(args.what as Quality) && (args.how === 'bring' || args.how === 'want') && !doubted(s, args.what ?? '') && !(ctx.habit !== 0 && calling(s))
         && !(s.cries > 0 && s.cry === args.what && s.how === args.how),
       because: (s, args) => (!done(s, 'voice') ? 'you had no voice for it' : calling(s) ? 'you were calling out something yourself' : doubted(s, args.what ?? '') ? 'nobody believed that call any more' : 'you were calling that already'),
+      touches: (_, { how, what }) => [{ what: 'cry', say: `called out for those who ${how === 'bring' ? 'bring' : 'want'} ${QUALITY_SAY[what as Quality] ?? 'something'}` }],
       act(s, args, ctx) {
         if (ctx.habit !== 0 && s.by === 0 && s.cry !== '' && watched(ctx)) tell(s, ctx, 'cried-over', 12, { what: sayWant(s.cry), ...yes({ brings: s.how === 'bring' }) });
         s.cry = args.what as Quality;
@@ -1556,6 +1557,7 @@ export const bazaar: Pastime<Bazaar> = {
       slots: [{ name: 'road', options: (s) => (done(s, 'post') ? s.roads.map((r) => ({ value: r, say: ROAD_SAY[r] })) : []) }],
       can: (s, args) => done(s, 'post') && s.roads.includes(args.road as Road) && s.post !== args.road,
       because: (s, args) => (!done(s, 'post') ? 'there was no post' : s.post === args.road ? 'the post pointed there already' : 'nobody knew of such a road yet'),
+      touches: (_, { road }) => [{ what: 'post', say: `turned it to ${ROAD_SAY[road as Road] ?? 'nowhere'}` }],
       act(s, args, ctx) {
         s.post = args.road as Road;
         if (s.post === s.shut) ctx.tell('nowhere', 5);
@@ -1638,6 +1640,7 @@ export const bazaar: Pastime<Bazaar> = {
       can: (s, args, ctx) => pins(s, ctx, args.card ?? '') !== undefined,
       because: (s, { card = '' }) => (!s.over || s.over.told === 'gone' ? 'there was no card across the road' : s.over.told !== 'stays' ? 'the card across the road was not yours to change' : s.n <= s.over.put ? 'the card there had only just gone up'
         : card === '@old' && choice(s).length === 0 ? 'there was no other card' : card === '@last' && !s.deals.some((d) => d.got.length > 0) ? 'nothing had been swapped that could go on a card' : 'that card was up already'),
+      touches: (s, { card = '' }, ctx) => { const c = pins(s, ctx, card); return c ? [{ what: 'card', say: `pinned up “${sayCard(c)}”` }] : []; },
       act: (s, args, ctx) => (settles(s, ctx, 'pin', pins(s, ctx, args.card ?? '')), true),
     },
     ...Object.fromEntries(([['fold', 'old', 'fold up the other table'], ['reach', 'mirror', 'put out your hand'], ['curtain', 'mirror', 'hang a cloth in between']] as const)

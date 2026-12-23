@@ -356,15 +356,15 @@ export const bazaarView: View = {
       if (c?.what === 'sale' && s.sale) return sitting(s, s.sale, host.life().ennui);
       if (c?.what === 'nail' && s.nail) return [h('p', {}, h('b', {}, `${capital(LOTS[s.nail.lot].say)}. `), `${LOTS[s.nail.lot].then} ${hangs(s)}`), chip('Leave it there', false, () => choose(undefined))];
       if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);
-      if (c?.what === 'over' && s.over) return [h('p', {}, h('b', {}, 'Across the road. '), `The card says: ${sayCard(s.over.card)}. They have ${LEFT[s.over.left]}.${choice(s).length > 0 ? ' Another card begins with none.' : ''}`),
+      if (c?.what === 'over' && s.over) return [h('p', {}, h('b', {}, 'Across the road. '), `The card says: ${sayCard(s.over.card)}. They have ${LEFT[s.over.left]}.${choice(s).length > 0 ? ' Another card begins with none.' : ''} `, host.habits('card', 'the card across the road') ?? ''),
         ...(choice(s).length > 0 ? [h('div', { class: 'chips' }, ...choice(s).map((x) => chip(capital(sayCard(x)), false, () => act('pin', { card: cardKey(x) }))), chip('Leave it up', false, () => choose(undefined)))] : [])];
       if (c?.what === 'cry') {
         const same = (q: Quality) => s.cries > 0 && s.cry === q && s.how === how;
-        return [h('p', {}, how === 'bring' ? 'Call for people who bring something. They will name what they want for it.' : 'Call for people who want something. Have it here when they come.', calling(s) ? ` What you have called out holds until ${MORE[s.cries]} heard it.` : s.by > 0 ? ' No habit calls out anything before six have heard what you say.' : ''),
+        return [h('p', {}, how === 'bring' ? 'Call for people who bring something. They will name what they want for it.' : 'Call for people who want something. Have it here when they come.', calling(s) ? ` What you have called out holds until ${MORE[s.cries]} heard it.` : s.by > 0 ? ' No habit calls out anything before six have heard what you say.' : '', ' ', host.habits('cry', 'what you call out') ?? ''),
           h('div', { class: 'chips two' }, chip('who bring', how === 'bring', () => { how = 'bring'; said = ''; update(host.life()); }), chip('who want', how === 'want', () => { how = 'want'; said = ''; update(host.life()); })),
           h('div', { class: 'chips' }, ...QUALITIES.map((q) => chip(q === 'food' ? 'food' : QUALITY_SAY[q].replace('something ', ''), same(q), () => act('cry', { how, what: q }), same(q) || doubted(s, q))), chip('Put it away', false, () => choose(undefined)))];
       }
-      if (c?.what === 'turn') return [h('p', {}, 'Turn the post towards'), h('div', { class: 'chips' }, ...s.roads.map((r) =>
+      if (c?.what === 'turn') return [h('p', {}, 'Turn the post towards', s.post === '' ? '' : ' … ', host.habits('post', 'the post') ?? ''), h('div', { class: 'chips' }, ...s.roads.map((r) =>
         chip(ROAD_SAY[r] + (r === s.shut ? ', closed' : ''), s.post === r, () => act('turn', { road: r }), s.post === r)), chip('Put it away', false, () => choose(undefined)))];
       if (c?.what === 'book') {
         const all = debtors(s);
