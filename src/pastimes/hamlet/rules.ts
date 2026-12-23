@@ -1299,7 +1299,7 @@ export const listens = (s: Hamlet, p: Person): boolean => p.trait !== 'goat' && 
 function evening(s: Hamlet, ctx: Ctx) {
   const { asks } = s;
   if (asks.who !== 0 && !(s.people.some((p) => p.id === asks.who && listens(s, p)) && s.dead.some((d) => d.id === asks.of))) [asks.who, asks.of] = [0, 0];
-  if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && season(s.day) !== 3)) return;
+  if (s.story < ASKING || !EVENINGS.includes(s.day % YEAR) || (!asks.ever && (season(s.day) !== 3 || !watched(s, ctx)))) return;
   // Whoever would rather have it quiet is asked once in a season, and whoever has answered may be asked again.
   if (asks.who !== 0 && s.day - asks.day < 5) return;
   const pairs = tellable(s).flatMap((d) => s.people.filter((p) => listens(s, p) && p.trait !== d.trait).map((p) => ({ p, d })));
@@ -1476,7 +1476,8 @@ const OF: Record<string, { say: string; pick(all: Dead[], s: Hamlet, ctx: Ctx, w
   '@last': { say: 'whoever died last', pick: (all) => all[0] },
   '@parent': { say: 'a parent of theirs', pick: (all, _, __, who) => all.find((d) => who?.parents.includes(d.id)) },
 };
-const sayOf = (of: string) => OF[of]?.say ?? `somebody who ${WAS[of.slice(4) as Trait]}`;
+/** Short enough to be read whole on a phone. */
+const sayOf = (of: string) => OF[of]?.say ?? `somebody who ${of === '@is-tells' ? 'kept no secret' : WAS[of.slice(4) as Trait]}`;
 const ofWhom = (s: Hamlet, arg: string, ctx: Ctx, p: Person | undefined): Dead | undefined =>
   (arg.startsWith('@is-') ? tellable(s).find((d) => d.trait === arg.slice(4)) : (OF[arg]?.pick(tellable(s), s, ctx, p) ?? tellable(s).find((d) => d.id === said(arg))));
 /** Why there is nothing to tell them, or nobody to tell it to. */
@@ -1486,6 +1487,10 @@ function untold(s: Hamlet, args: Args, ctx: Ctx): string {
   if (!s.asks.ever) return 'nobody had asked about the dead yet';
   if (!p) return nobody(s, args.who ?? '', ctx);
   const name = midway(p);
+  if (!d && args.of === '@it') {
+    const it = find(s, said(ctx.subject));
+    return it ? `it was about ${midway(it)}, who was alive` : said(ctx.subject) === 0 ? NOT_ABOUT : 'there was nothing left of them but a name, if that';
+  }
   if (!d) return args.of === '@asked' ? `${name} had not asked about anybody` : args.of === '@parent' ? `no parent of ${name} lay on the Hill, or none with a name left`
     : args.of?.startsWith('@is-') ? `none of the dead whose names are left ${WAS[args.of.slice(4) as Trait]}` : 'there was nothing left of them but a name, if that';
   if (!listens(s, p)) return p.trait === 'goat' ? 'the goat would not listen' : p.name === s.soul ? `${name} knew all that` : p.at === 'edge' || elsewhere(s, p) ? `${name} was not there` : `${name} was too small to sit still for it`;
@@ -1771,7 +1776,8 @@ export const hamlet: Pastime<Hamlet> = {
     purse: { say: 'your ennui', read: (_, ctx) => ctx.ennui, steps: [10, 20, 30, 50, 100, 200] },
     alike: {
       say: 'the number like the one it is about',
-      read: (s, ctx) => { const p = subject(s, ctx); return p ? s.people.filter((x) => x.trait === p.trait).length : 0; }, steps: [2, 3, 4, 5],
+      // Somebody who has just died is asked about as well.
+      read: (s, ctx) => { const trait = (subject(s, ctx) ?? s.dead.find((d) => d.id === said(ctx.subject)))?.trait; return s.people.filter((x) => x.trait === trait).length; }, steps: [1, 2, 3, 4, 5],
     },
     ...Object.fromEntries(TRAITS.map((t) => [`is-${t}`, {
       say: WAY[t], read: (s: Hamlet, ctx: Ctx) => (subject(s, ctx)?.trait === t ? 'yes' : 'no'),
