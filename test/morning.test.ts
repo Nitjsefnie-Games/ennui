@@ -73,6 +73,26 @@ test('what was changed in an evening can be undone, one by one and all together,
   expect(changed([...life.habits.map((x) => (x === a ? { ...x, on: false } : x)), made], next)).toEqual([{ id: made.id, how: 'instead' }]);
 });
 
+test('two that have taken each other’s place in one evening are no riddle without an end, and a line of them is one change', () => {
+  const [a] = read(old, game.pastimes).life.habits as [Habit];
+  const child = (id: number) => fresh({ ...draftOf(a), ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] }, id, 0);
+  const off = { ...a, on: false };
+  // It has its way, and then its parent is had back.
+  const first = touch({}, [a], [off, child(90)]);
+  const back = touch(first, [off, child(90)], [{ ...off, on: true }]);
+  expect([back[a.id]!.for, back[90]!.for]).toEqual([90, a.id]);
+  expect(changed([a], back)).toEqual([]);
+  expect(livedWith(undoAll([a], back))).toBe(livedWith([a]));
+  // It has its way, and then so has its own child.
+  const third = touch(first, [off, child(90)], [off, { ...child(90), on: false }, child(91)]);
+  const now = [off, { ...child(90), on: false }, child(91)];
+  expect(changed(now, third)).toEqual([{ id: 91, how: 'instead' }]);
+  expect(livedWith(undo(now, third, 91))).toBe(livedWith([a]));
+  // A save can say anything.
+  const odd = read(JSON.stringify({ ...JSON.parse(old), evening: { 1: { for: 2 }, 2: { for: 1 }, 3: { for: 3 } } }), game.pastimes);
+  expect(changed(odd.life.habits, odd.evening!).length).toBeGreaterThan(0);
+});
+
 test('a save from before anybody took note says what was written since the last night, and nothing of an evening in which nothing was', () => {
   const save = read(old, game.pastimes);
   const { to } = save.life.past.at(-1)!;
@@ -183,9 +203,9 @@ test('a village without grain is told of once, and again only after days, when i
   const s = () => session.life.pastimes.hamlet!.s as Hamlet;
   const lacks = (grain: number, fuel: number) => {
     Object.assign(s(), { grain, fuel, day: 20 });
-    const told = session.lacks().filter((x) => x.p === 'hamlet').map((x) => x.say);
-    // It is remembered with the page closed.
-    return [told, Object.assign(session, { life: session.life })][0];
+    // Somebody is in the Field, or that is a lack of its own.
+    s().people[0]!.at = 'field';
+    return session.lacks().filter((x) => x.p === 'hamlet').map((x) => x.say);
   };
   expect(lacks(900, 900)).toEqual([]);
   expect(lacks(0, 900)).toEqual(['There is no grain.']);

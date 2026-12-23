@@ -86,7 +86,7 @@ export function sayOthers([, ...rest]: readonly Pick<Deed, 'worth'>[]): string {
   if (n === 1) return `The other one ${good > 0 ? 'did good' : harm > 0 ? 'did harm' : 'made no difference'}.`;
   const all = n === 2 ? 'Both others' : `All ${n} others`;
   if (good === n || harm === n) return `${all} did ${good === n ? 'good' : 'harm'}.`;
-  return good + harm === 0 ? `None of the ${n} others made a difference.` : `Of the ${n} others ${[good > 0 && `${good} did good`, harm > 0 && `${harm} did harm`].filter(Boolean).join(' and ')}.`;
+  return good + harm === 0 ? `${n === 2 ? 'Neither' : 'None'} of the ${n === 2 ? '' : `${n} `}others made a difference.` : `Of the ${n} others ${[good > 0 && `${good} did good`, harm > 0 && `${harm} did harm`].filter(Boolean).join(' and ')}.`;
 }
 
 /** How many habits did good and how many harm, in one night and in the one before it, and how many of those that did harm had done good then. */
@@ -104,13 +104,20 @@ export function costliest(book: Pick<Book, 'worth'>, habits: readonly Habit[]): 
   const all = habits.flatMap((x) => { const w = book.worth.get(x.id); return w && w.better > 0 && w.p && w.then !== -1 ? [{ x, w }] : []; }).sort((a, b) => b.w.by - a.w.by);
   return all.find(({ w }) => w.then === 1) ?? all[0];
 }
-export const sayCost = (game: Game, life: Life, { x, w }: { x: Habit; w: Worth }): string =>
-  `${sayName(game, life, x)} cost the most. Without it: ${sayMain(game, x, w)}.${sayThen(w) || ' One night is not much to go by.'}`;
+export const sayCost = (game: Game, life: Life, { x, w }: { x: Habit; w: Worth }): string => {
+  const [name, without] = [sayName(game, life, x), `Without it: ${sayMain(game, x, w)}.`];
+  return w.then === 1 ? `Of those that did harm on both nights ${name} cost the most. ${without}` : `${name} cost the most. ${without}${sayThen(w) || ' One night is not much to go by.'}`;
+};
 
-/** A line that is known later. What it may come to holds its place, so that nothing below it moves when it is there. */
+/** A line that is known later. What it may come to holds its place, so that nothing below it moves when it is there. Where nobody can see it move, it takes only the room it needs. */
 export function later(longest: string, cls: string): { el: HTMLElement; tell(...what: (string | HTMLElement)[]): void } {
   const said = h('span', { role: 'status' });
-  return { el: h('p', { class: `later ${cls}` }, h('span', { class: 'room', 'aria-hidden': 'true' }, longest), said), tell: (...what) => said.replaceChildren(...what) };
+  const room = h('span', { class: 'room', 'aria-hidden': 'true' }, longest);
+  const el = h('p', { class: `later ${cls}` }, room, said);
+  return { el, tell(...what) {
+    if (!el.isConnected || el.getBoundingClientRect().top > innerHeight) room.remove();
+    said.replaceChildren(...what);
+  } };
 }
 
 /** What a night says of the habits: what came of what the player had changed, and which did good and harm. Each has its room before it is known. */
@@ -125,11 +132,11 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   const linked = (text: string, x: Habit): (string | HTMLElement)[] => {
     const name = sayName(game, life, x);
     const [at, now] = [text.indexOf(name), life.habits.find((y) => y.id === x.id)];
-    return at < 0 || !now ? [text] : [text.slice(0, at), h('button', { class: 'who-did', onclick: () => edit(now) }, name), text.slice(at + name.length)];
+    return at < 0 || !now ? [text] : [text.slice(0, at), h('a', { class: 'cards-of', role: 'button', href: '#', onclick: (e: Event) => { e.preventDefault(); edit(now); } }, name), text.slice(at + name.length)];
   };
   const longest = names.reduce((a, b) => (b.name.length > a.length ? b.name : a), '');
   const some = '(grain for more of them for a while)';
-  const own = names.some(replaces) ? ' By itself it does harm by 12, and the rest is that the old one is gone.' : names.some(({ id }) => session.tried![id]!.said) ? ' Tried on the night before, it was better by 12 (more places in use).' : '';
+  const own = names.some(replaces) ? ' By itself it does harm by 12, and the rest is that the old one is gone.' : names.some(({ id }) => session.tried![id]!.said) ? ' Tried on the night before, it was better by 12 (grain for more of them).' : '';
   const said = own && names.some(({ id }) => session.tried![id]!.said) && names.some(replaces) ? ' Tried on the night before, it was better by 12 (more places in use).' : '';
   const came = names.length > 0 && later(names.length === 1 ? `That did good: it goes better by 12 ${some}.${own}${said}`
     : `Together that did good: it goes better by 12. It mattered most that you laid ${longest} to rest: better by 12 ${some}.${own}${said}`, 'came');
