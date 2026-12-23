@@ -79,6 +79,7 @@
 /* Three stools, and what stands before them. What was won hangs over the table. */
 [data-pastime='bazaar'] .stage button.stools { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 14px 0; min-height: 44px; padding: 2px 10px; background: #fff4da; color: #2c1b3d; border: 2px solid #2c1b3d; border-radius: 4px; font-size: 0.88rem; line-height: 1.2; }
 [data-pastime='bazaar'] .stage button.stools[hidden] { display: none; }
+[data-pastime='bazaar'] .crowded:has(.stools:not([hidden])) .deals { display: none; }
 [data-pastime='bazaar'] .stools svg { flex: none; width: 30px; height: 30px; }
 [data-pastime='bazaar'] .far .nail { position: absolute; left: 50%; top: 0; width: 40px; height: 100%; max-height: 48px; translate: -50% 0; transform-origin: 50% 0; animation: hang 3.4s ease-in-out infinite alternate; }
 [data-pastime='bazaar'] .nail svg { width: 100%; height: 100%; }
@@ -152,7 +153,7 @@
 [data-pastime='bazaar'] .thing.chosen { background: #f2ab27; color: #2c1b3d; }
 [data-pastime='bazaar'] .thing.open { border-color: #ffd36b; background: rgb(255 211 107 / 0.3); }
 [data-pastime='bazaar'] .thing.mine { position: relative; }
-[data-pastime='bazaar'] .thing.mine::after { content: 'yours'; position: absolute; z-index: 4; top: 1px; left: 50%; translate: -50% 0; padding: 0 6px; background: #fff4da; color: #2c1b3d; border: 1.500px solid #2c1b3d; border-radius: 3px; font-size: 0.74rem; line-height: 1.15; }
+[data-pastime='bazaar'] .thing.mine::after { content: 'yours'; position: absolute; z-index: 4; bottom: 16px; left: 50%; translate: -50% 0; padding: 0 6px; background: #fff4da; color: #2c1b3d; border: 1.500px solid #2c1b3d; border-radius: 3px; font-size: 0.74rem; line-height: 1.15; }
 [data-pastime='bazaar'] .thing.dud svg { filter: grayscale(0.85) opacity(0.75); }
 
 [data-pastime='bazaar'] .below { flex: none; margin: 0 14px; background: linear-gradient(#5c2b22, #44202a); color: #f6dcc0; border-radius: 0 0 4px 4px; }
@@ -177,6 +178,11 @@
 [data-pastime='bazaar'] .say.beside .chip { flex: none; }
 [data-pastime='bazaar'] .say.beside .ways { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 [data-pastime='bazaar'] .say.beside .ways .chip { min-height: 40px; }
+/* Three of them stand in a row below what is said. */
+[data-pastime='bazaar'] .say.beside:has(.ways > :nth-child(3)) { flex-direction: column; gap: 4px; }
+[data-pastime='bazaar'] .say.beside:has(.ways > :nth-child(3)) p { text-align: center; }
+[data-pastime='bazaar'] .say.beside .ways:has(> :nth-child(3)) { flex-direction: row; justify-content: center; }
+[data-pastime='bazaar'] .ways:has(> :nth-child(3)) .chip { min-width: 0; padding: 0 7px; font-size: 0.78rem; line-height: 1.1; white-space: normal; }
 [data-pastime='bazaar'] .say.over { position: absolute; inset: auto 0 0 0; z-index: 6; max-height: 100%; padding: 12px 12px 10px; background: #fbe3bd; color: #2c1b3d; border-top: 3px solid var(--paper); }
 [data-pastime='bazaar'].dark .say.over { background: #29233f; color: var(--paper); }
 [data-pastime='bazaar'] .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }

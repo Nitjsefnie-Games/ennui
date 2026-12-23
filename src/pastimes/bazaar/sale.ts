@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, Option, TaleSpec } from '../../core/types.ts';
 import { putByElsewhere } from '../gifts.ts';
 import { has, is, serial } from '../tongue.ts';
 import type { Road } from './goods.ts';
@@ -27,6 +27,8 @@ export interface Sale {
   rivals: Rival[];
   round: number;
   paid: number;
+  /** The cheap rounds that nobody bothers with any more: the first costs as much as the one after so many. */
+  skips: number;
   /** Seconds of company since it began, or since a hand last sat on. */
   at: number;
   /** The habits have heard of it. */
@@ -41,6 +43,8 @@ export interface Sales {
   held: number;
   /** The one who got up last but the player. They want to know. */
   rival?: { name: string; road: Road };
+  /** What there has been to sit for, the last of it last. */
+  met: Lot[];
   /** How often each sign has been put into words. */
   said: Partial<Record<Sign, number>>;
 }
@@ -58,6 +62,8 @@ export const LOTS = {
 } as const;
 export type Lot = keyof typeof LOTS;
 const ALL = Object.keys(LOTS) as Lot[];
+/** What only whoever has kept a table before gets to see, and those first of all. */
+const LATER: readonly Lot[] = ['barrow', 'list', 'hat'];
 
 /** Seconds of company between two of them, for which one waits for the player, before the habits hear of it while somebody looks, and for which it hangs there. */
 const GAP = 480;
@@ -69,7 +75,7 @@ const FROM = 15;
 const HOTTEST = 8;
 const COSTS = [1, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36, 48, 64, 85];
 /** What the next round takes. */
-export const costs = (sale: Sale): number => COSTS[Math.min(sale.round, COSTS.length - 1)]!;
+export const costs = (sale: Sale): number => COSTS[Math.min(sale.round + sale.skips, COSTS.length - 1)]!;
 
 const SIGNS = {
   calm: ['has made themselves comfortable.', 'has taken out some bread, and is in no hurry about it.', 'is telling the stool about their mother.', 'hums. It has a good many verses.', 'says that it is nice and quiet here.', 'is watching a beetle, and wishes it well.', 'has taken their boots off and put them side by side.'],
@@ -108,7 +114,7 @@ const YOURS = ['You sit. You are good at it.', 'You look at the road. It looks l
 export const sayYou = (s: Bazaar, sale: Sale): string => YOURS[(s.sales.held * 4 + sale.round) % YOURS.length]!;
 
 export const lotOf = (s: Pick<Bazaar, 'nail'>): Lot | undefined => s.nail?.lot;
-export const noSales = (): Pick<Bazaar, 'sale' | 'nail' | 'sales'> => ({ sale: null, nail: null, sales: { rest: 0, heat: 0, held: 0, said: {} } });
+export const noSales = (): Pick<Bazaar, 'sale' | 'nail' | 'sales'> => ({ sale: null, nail: null, sales: { rest: 0, heat: 0, held: 0, met: [], said: {} } });
 
 /** Whoever has heard how bored somebody is sits down properly. */
 function reputation(ennui: number): number {
@@ -120,21 +126,23 @@ const PATIENCE: Readonly<Record<string, number>> = { stubborn: 2, restless: -1, 
 
 function begins(s: Bazaar, ctx: Ctx, somebody: (road: Road, salt: number) => { name: string; trait: string }) {
   const { sales } = s;
-  const lots = ALL.filter((x) => x !== s.nail?.lot);
-  // Never the same twice running, whoever has got it.
-  const lot = lots[(sales.held * 3 + ctx.roll(60, 2)) % lots.length]!;
+  const lots = [...(ctx.again > 0 ? LATER : []), ...ALL.filter((x) => !LATER.includes(x))].filter((x) => x !== s.nail?.lot && x !== sales.met.at(-1));
+  const lot = lots[(sales.held + ctx.roll(60, 2)) % lots.length]!;
+  sales.met = [...sales.met.filter((x) => x !== lot), lot];
   const roads = s.roads.filter((r) => r !== s.shut);
-  const sale: Sale = { lot, rivals: [], round: 0, paid: 0, at: 0, asked: false };
+  const more = sales.heat + reputation(ctx.ennui);
+  const sale: Sale = { lot, rivals: [], round: 0, paid: 0, skips: Math.floor((more * 2) / 3), at: 0, asked: false };
   s.sale = sale;
   const known = sales.rival;
   for (const i of [0, 1]) {
     const again = i === 0 && !!known && known.road !== 'village' && ctx.roll(61, 2) === 0;
     const road = again ? known.road : roads[(ctx.roll(62, roads.length) + i) % roads.length]!;
     const { name, trait } = again ? { name: known.name, trait: '' } : somebody(road, 63 + i);
-    const last = 2 + ctx.roll(65 + i, 4) + sales.heat + reputation(ctx.ennui) + (PATIENCE[trait] ?? 0) + Number(again);
-    sale.rivals.push({ id: s.next++, name, road, trait, last: Math.max(1, Math.min(COSTS.length, last)), sign: 'calm', line: 0 });
+    const last = 2 + ctx.roll(65 + i, 4) + more - sale.skips + (PATIENCE[trait] ?? 0) + Number(again);
+    sale.rivals.push({ id: s.next++, name, road, trait, last: Math.max(1, last), sign: 'calm', line: 0 });
   }
   look(s, sale);
+  ctx.first('sense', 'lot');
   const back = known && sale.rivals.some((r) => r.name === known.name) ? known.name : '';
   if (ctx.first('rule', 'sale')) ctx.tell('sale-first', 14, { lot: LOTS[lot].say });
   else tell(s, ctx, 'sale', 8, { lot: LOTS[lot].say, ...(back && { back }) });
@@ -218,11 +226,11 @@ export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
 };
-/** What a lot is, for the cards that ask about it. */
-export const lots = ALL.map((value) => ({ value, say: LOTS[value].say }));
+/** What a card can ask about: whatever there has been. */
+export const lots = (s: Bazaar): Option[] => s.sales.met.map((value) => ({ value, say: LOTS[value].say }));
 
 export const saleTales: Readonly<Record<string, TaleSpec>> = {
-  'sale-first': { say: [(d) => `Somebody has put three stools beside your table, in a row, and ${d.lot} in front of them. It goes to whoever gets up last. Two of the stools are taken already. Everybody has looked at you, and then at the third.`] },
+  'sale-first': { say: [(d) => `Three stools stand beside your table, and before them ${d.lot}. It goes to whoever gets up last. Two of them are taken. Everybody has looked at you, and then at the third.`] },
   sale: { many: 'times there were three stools beside the table', say: [
     (d) => `The three stools are there again. This time it is ${d.lot}, for whoever gets up last.`,
     (d) => `${String(d.lot).replace(/^./, (c) => c.toUpperCase())} stands beside the table, with two people sitting before it, and a stool on which nobody is.`,
