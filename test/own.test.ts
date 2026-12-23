@@ -263,6 +263,14 @@ test('the next one asks sooner once a habit has pressed the last button, and liv
   const pressed = uses(mineOnly, { p: 'room4', key: 'bell' }, { p: 'own', key: 'press', args: { which: 'one' } });
   expect([mineOnly, pressed].map((x) => mood(there(x, 13)))).toEqual([undefined, expect.any(Number)]);
   expect(mood(there(mineOnly, 38))).toEqual(expect.any(Number));
+  // Whoever has said no is left alone for as long as ever, whatever their habits press.
+  const no = does(there(mineOnly, 50), 'own', 'keep');
+  expect(mood(there(uses(no, { p: 'room4', key: 'bell' }, { p: 'own', key: 'press', args: { which: 'one' } }), 60))).toBeUndefined();
+  // The third waits for the second button, and not for the first.
+  const two = uses(does(there(mineOnly, 50), 'own', 'release'), { p: 'own', key: 'two' }, { p: 'room4', key: 'ring', args: {} });
+  const third = (which: Which) => mood(there(uses(two, { p: 'room4', key: 'bell' }, { p: 'own', key: 'press', args: { which } }), 13));
+  expect(third('one')).toBeUndefined();
+  expect(third('two')).toEqual(expect.any(Number));
 
   const first = (seed: number) => ownOf(there(house.step({ ...settled(), seed }, { do: 'pass', to: 90_000 }), 13))!.bored!.what;
   expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(first)).size).toBeGreaterThan(1);
