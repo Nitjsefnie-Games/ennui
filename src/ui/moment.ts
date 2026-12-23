@@ -1,7 +1,7 @@
 import { again, onlyAt, type Night } from '../core/again.ts';
 import { sayTale } from '../core/chronicle.ts';
 import { NAGGING, type Game } from '../core/game.ts';
-import type { Habit, HabitDraft, Life, Tale, WhenCard } from '../core/types.ts';
+import type { Done, Habit, HabitDraft, Life, Tale, WhenCard } from '../core/types.ts';
 import { BUDGET } from './again.ts';
 import type { Stretch } from './minutes.ts';
 import type { Session } from './session.ts';
@@ -103,26 +103,28 @@ export interface Search {
   without?: boolean;
 }
 
+/** Lives those minutes with these habits, a look at a time, and says what became of it, and which of them did anything. It gives back `so` meanwhile. */
+export function* tryOut<T>(game: Game, matter: Matter, was: Night, habits: readonly Habit[], so: T, hands: readonly Done[] = matter.stretch.hands): Generator<T, Outcome & { acts(id: number): boolean }> {
+  const { stretch: { left, to }, tale } = matter;
+  const nights = again(game, left, habits, to, undefined, hands);
+  for (;;) {
+    const { done, value } = nights.next();
+    if (done) return { ...outcome(was, onlyAt(value, placeOfMatter(matter)), matter), acts: (id) => value.calls.some((c) => c.h === id && c.did.length > 0) };
+    // Once it has happened all the same there is nothing more to know.
+    if (tale && value.wrongs.some((t) => t.at === tale.at && alike(t, tale))) return { how: 'same', by: 0, acts: () => true };
+    yield so;
+  }
+}
+
 /** Tries every one of these words on those minutes, a look at a time. What it gives back goes on growing until it is over. */
 export function* search(game: Game, matter: Matter, was: Night, habits: readonly Habit[], id: number, words: readonly Wording[], as: (draft: HabitDraft) => readonly Habit[]): Generator<Search, Search> {
-  const { stretch } = matter;
   const all: Search = { tried: 0, of: words.length, cards: new Map() };
-  function* live(mine: readonly Habit[]): Generator<Search, Outcome & { acts: boolean }> {
-    const nights = again(game, stretch.left, mine, stretch.to, undefined, stretch.hands);
-    for (;;) {
-      const { done, value } = nights.next();
-      if (done) return { ...outcome(was, onlyAt(value, placeOfMatter(matter)), matter), acts: value.calls.some((c) => c.h === id && c.did.length > 0) };
-      // Once it has happened all the same there is nothing more to know.
-      if (matter.tale && value.wrongs.some((t) => t.at === matter.tale.at && alike(t, matter.tale))) return { how: 'same', by: 0, acts: true };
-      yield all;
-    }
-  }
-  all.without = (yield* live(habits.filter((h) => h.id !== id))).how === 'gone';
+  all.without = (yield* tryOut(game, matter, was, habits.filter((h) => h.id !== id), all)).how === 'gone';
   for (const { card, draft } of words) {
-    const { how, instead, acts } = yield* live(as(draft));
+    const { how, instead, acts } = yield* tryOut(game, matter, was, as(draft), all);
     all.tried += 1;
     // Where it does not happen without the habit, one that no longer does anything is no news.
-    if (how !== 'gone' || (all.without && !acts)) continue;
+    if (how !== 'gone' || (all.without && !acts(id))) continue;
     const found = all.cards.get(card) ?? { stops: false };
     if (!instead) found.stops = true;
     else if (!found.brings || found.brings.w < instead.w) found.brings = instead;
@@ -131,14 +133,16 @@ export function* search(game: Game, matter: Matter, was: Night, habits: readonly
   return all;
 }
 
-/** Goes on with a search a little in each frame, for as long as `alive`, and not while something else is being lived. `tell` hears of it in every frame. */
-export function slowly(work: Generator<Search, Search>, alive: () => boolean, busy: () => boolean, tell: (all: Search, over: boolean) => void): void {
+/** Goes on with a search a little in each frame, for as long as `alive`, and not while something else is being lived. `tell` hears of it in every frame, and `clock` of the milliseconds it has worked. */
+export function slowly<T>(work: Generator<T, T>, alive: () => boolean, busy: () => boolean, tell: (all: T, over: boolean) => void, clock = { ms: 0 }): void {
   const frame = () => {
     if (!alive()) return;
-    const until = performance.now() + BUDGET;
-    let next: IteratorResult<Search, Search> | undefined;
+    const begun = performance.now();
+    const until = begun + BUDGET;
+    let next: IteratorResult<T, T> | undefined;
     while (!busy() && performance.now() < until) if ((next = work.next()).done) return tell(next.value, true);
     if (next) tell(next.value, false);
+    clock.ms += performance.now() - begun;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -146,6 +150,7 @@ export function slowly(work: Generator<Search, Search>, alive: () => boolean, bu
 
 const STOPS = { tale: 'stopped it', call: 'seen to it' };
 const ofKind = ({ tale }: Matter) => (tale ? 'tale' : 'call');
+export const stops = (matter: Matter): string => STOPS[ofKind(matter)];
 export function sayFound(game: Game, matter: Matter, { stops, brings }: Found, what = 'One other word here'): string {
   const more = brings && `“${sayTale(brings, game.pastimes)}”`;
   return `${what} would have ${STOPS[ofKind(matter)]}${stops ? `.${more ? ` Another would have as well, and brought on this: ${more}` : ''}` : `, and brought on this: ${more}`}`;

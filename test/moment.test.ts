@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, onlyAt, withDraft, type Night } from '../src/core/again.ts';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { write } from '../src/core/save.ts';
 import type { Done, Habit, HabitDraft, Life } from '../src/core/types.ts';
@@ -7,6 +8,7 @@ import { variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { byHand, byOthers, sayAnother, sayHands } from '../src/ui/elsewhere.ts';
 import type { Stretch } from '../src/ui/minutes.ts';
 import { matterOf, matters, outcome, sayOutcome, search, type Matter } from '../src/ui/moment.ts';
 import { Session } from '../src/ui/session.ts';
@@ -128,4 +130,43 @@ test('what goes wrong instead is said, and so is what only goes wrong at another
   // A hand that a changed habit got there before says so, and for what.
   const late = { ...night(), late: [{ at: 100, card: { p: 'ember', key: 'light', args: {} }, because: 'it was burning already' }] };
   expect(sayOutcome(game, life, was, late, matter)).toBe('This time it does not happen. This time your own hand could not strike a match: it was burning already.');
+});
+
+test('where no word of a habit would have stopped it, a hand could have up to some moment, or another habit would have', () => {
+  // It waits for something else altogether, and the draught comes unanswered.
+  const other = fresh({ ...shield, when: { p: 'ember', key: 'smoke' } }, shield.id, shield.made);
+  const session = watched(swap(shield, other), ({ minutes }) => minutes.wrongs.filter((t) => t.kind === 'blown').length > 1);
+  // The second time it is a habit that had lit it.
+  const tale = session.minutes.wrongs.findLast((t) => t.kind === 'blown')!;
+  const stretch = session.minutes.upTo(session.life)!;
+  const matter: Matter = { stretch, tale };
+  const was = lived(stretch, stretch.left.habits, stretch.did);
+  const { hand } = whole(byHand(game, matter, was, session.life.habits, shield.id, () => false));
+  expect(hand).toMatchObject({ card: { p: 'ember', key: 'shield' }, say: 'cup a hand round it' });
+  expect(sayHands(game, matter, false, { hand: hand! })).toBe('This habit could not have stopped it, but a hand could have, a moment before: “cup a hand round it”.');
+  expect(sayHands(game, matter, true, { hand: hand! })).toBe('Only resting it would have stopped it, or a hand, a moment before: “cup a hand round it”.');
+  // Somebody who is out of patience is told so, and not that there is nothing.
+  expect(whole(byHand(game, matter, was, session.life.habits, shield.id, () => true))).toMatchObject({ short: true });
+  const match = session.life.habits.find((h) => h.dos[0]!.key === 'light')!;
+  const found = whole(byOthers(game, matter, was, session.life.habits, shield.id, () => [], () => [], () => false));
+  expect(found.rests?.id).toBe(match.id);
+  expect(sayAnother(game, matter, (h) => h.name, found)).toBe(`“${match.name}” would have stopped it by resting${found.brings ? `, and brought on this: “${sayTale(found.brings, game.pastimes)}”` : '.'}`);
+});
+
+test('one that was called and held back is tried with other words as well, and what was so is no reason unless it lasted', () => {
+  // Nobody but this one could put a hand round it, and it wants the air to be old first.
+  const held = fresh({ ...shield, ifs: [{ p: 'ember', key: 'stale', op: 'atLeast', v: 10 }] }, shield.id, shield.made);
+  const session = watched(swap(shield, held), ({ minutes }) => minutes.wrongs.some((t) => t.kind === 'blown'));
+  const matter: Matter = { stretch: session.minutes.upTo(session.life)!, tale: session.minutes.wrongs.find((t) => t.kind === 'blown')! };
+  const { stretch } = matter;
+  const was = lived(stretch, stretch.left.habits, stretch.did);
+  const others = session.life.habits.filter((h) => h.dos[0]!.key !== 'light');
+  const found = whole(byOthers(game, matter, was, others, -1, (h) => (h.id === shield.id ? [{ card: 1, draft: { ...h, ifs: [] } }] : []), (draft) => withDraft({ ...session.life, habits: others }, draft), () => false));
+  expect(found.worded?.id).toBe(shield.id);
+  // With nothing in reach of a hand it was too late, and the calm before it is not given as the reason.
+  const mute = createGame(pastimes.map((x) => (x.id === 'ember' ? { ...x, deeds: Object.fromEntries(Object.entries(x.deeds).map(([key, d]) => [key, { ...d, handOnly: true }])) } : x)), twists, rooms);
+  const late = whole(byHand(mute, matter, was, session.life.habits, shield.id, () => false));
+  expect(late.hand).toBeUndefined();
+  expect(late.began).not.toMatch(/draught/);
+  expect(sayHands(game, matter, false, late)).toMatch(/^This habit could not have stopped it, nor could a hand: it was too late already when these minutes began/);
 });
