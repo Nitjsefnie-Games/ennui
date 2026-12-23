@@ -98,7 +98,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
 - **The goat** arrives on day 44. It can be put anywhere, does something at each place, and stands the Watch very well.
 - **Odd days** come when it has been quiet for a week, each once in a life, and all but one ask for a decision: bees, a river,
   a stone with writing on it, a shadow play about you, twins, singing at night, somebody everyone is in love with, a very large straw hand.
-  Undecided, they decide themselves after eight days. The tenth is an old stranger who knows the rarest craft and has twelve days.
+  Undecided, they decide themselves after eight days, and the page counts them. The tenth is an old stranger who knows the rarest craft and has twelve days.
 - **The thing on the post.** Once there is an Edge, things turn up on it: a button, an onion, a goose, a jar of muddy
   water, and after that one every twelve days. Grain left for it brings a person, wood brings good earth, and the goat
   brings the goat back, fed. Whoever is out there takes the same thing twice for nothing, and from the third time takes
@@ -215,7 +215,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   ends with your thumb in them, your own spade. Three of them can be put somewhere: the bell rings when water reaches it, so a
   habit can listen for a place; the door lets water out and not back; what the stone stands on never wears away.
 - **What comes ashore** wants one of two answers, and each changes the ground: a whale, a boat, geese, an egg, a chair, a mole,
-  somebody with a jar, a light at sea, a storm. The whale's way to the sea is dug by hand. Unanswered, they
+  somebody with a jar, a light at sea, a storm. The whale's way to the sea is dug by hand. Unanswered, and the page says so, they
   settle it themselves after two tides. When all of them have
   been, they begin again for whoever has been away. Fog, a sea that does not come in and a rain of seeds only happen, and
   only to somebody.
@@ -342,7 +342,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   forgiven; whoever was on none has to see to that first. People make up for the least that counts, so a word that was widened
   for one line comes back as an egg in the other. Two lines can contradict each other, and then people stand
   before the board all day. And harmless people do harm because the board says so.
-- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one
+- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. The page says that silence is a yes, and which habit may be quicker. Looking at one
   shows yesterday as if it were granted. Nobody's answer is a yes after three days.
 - **It waits for whoever is there.** A petition, the visitor, a line in another hand and the empty board keep the morning from coming, for a finger
   and for a habit, until somebody has seen them, and are then all there is to press. With nobody there it goes on, but for the empty board, which waits for them.
@@ -443,7 +443,8 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   So it is worth it for what will not go stale, and finding out what that is takes a few that did.
 - **Hindsight.** Chance never depends on what the player does, so an absence can be lived again. It is found by doing what
   anybody would do: the first habit written after an absence is followed by “You do not sleep. You lie there and go
-  through it once more.” The night that was, the last try and this one stand under each other as strips of light, with the
+  through it once more.” Whoever has not found it by their second absence, or their first in a later life, is told so in one line on the sheet that greets them, twice at
+  most, with a press that opens the habit which went wrong. The same is said of leaving out several, once five of them were at work in one night. The night that was, the last try and this one stand under each other as strips of light, with the
   moment they part, the card that parted them, and what went wrong how often. What still went unanswered is listed
   below, each with the card to blame, so one night is a puzzle that ends when the player says so. From then on the
   night stands over the cards in the editor, and every card that is changed is answered there at once, before it is paid for: the new
