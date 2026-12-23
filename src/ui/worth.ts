@@ -54,7 +54,7 @@ export interface Deed {
   said?: Said | undefined;
 }
 /** What a hand had arranged in one place, and what the absence would have been without it. */
-export interface Hand {
+export interface Arrangement {
   p: string;
   worth: Worth;
   /** Nothing of it was there any more in the morning. */
@@ -98,7 +98,7 @@ export interface Book {
   /** What the player had changed, whatever mattered most first, once it is known of all of it, and what all of that came to together. */
   tried?: { all: Worth; each: readonly Deed[] };
   /** What the player's own hands had arranged, whatever mattered most first. */
-  hands?: readonly Hand[];
+  hands?: readonly Arrangement[];
   /** What all of it came to, which is known before that, and to what in the night that was `kept`, where one was. */
   together?: { now: Worth; kept?: Worth | undefined };
   /** The life of the night that was kept when that was worked out. Once another one is kept, or none, all of it is worked out anew. */
@@ -319,7 +319,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       then(book);
     }
     if (!book.hands) {
-      const [all, { pastimes }] = [[] as Hand[], game];
+      const [all, { pastimes }] = [[] as Arrangement[], game];
       for (const [p, was] of Object.entries(session.stood)) {
         const [other] = (yield* nightsOf(game, without(left!, pastimes, p, was), night!.to, [habits])) as [Night];
         const mine = { [p]: Object.fromEntries(Object.entries(pastimes.get(p)!.stands!.read(left!.pastimes[p]!.s) ?? {}).filter(([thing]) => thing in was).map(([thing, is]) => [thing, ['', is] as const])) };

@@ -14,7 +14,7 @@ import { coming } from '../twists/echo.ts';
 import { callers, crowd } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { panel } from './again.ts';
-import { byHand } from './byhand.ts';
+import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
 import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, why } from './habits.ts';
 import { family } from './family.ts';
@@ -865,7 +865,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
   const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true));
-  const hands = mine ? byHand(game, session) : undefined;
+  const hands = mine ? ownHands(game, session) : undefined;
   /** What the player did before they left comes first. */
   const did = !!hands || !!(mine && mine.deeds);
   // What came of that is one of the moments of a night.

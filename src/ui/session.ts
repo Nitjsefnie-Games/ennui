@@ -1,4 +1,4 @@
-import { arrange, standing, type ByHand, type Stood } from '../core/byhand.ts';
+import { arrange, standing, type Arranged, type Stood } from '../core/byhand.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { isNightNow, touch, type Evening, type Said } from '../core/evening.ts';
 import { read, write, type Ended, type Kept, type Lacked, type Save, type Went } from '../core/save.ts';
@@ -52,7 +52,7 @@ export class Session {
   #evening: Evening = {};
   tried: Evening | undefined;
   /** What the player's own hands have arranged since then, and what they had arranged before it that still stood when they left. */
-  #arranged: ByHand = {};
+  #arranged: Arranged = {};
   stood: Stood = {};
   /** For how long somebody has looked at each place since then, and where they had been longest before it. */
   #stayed: Readonly<Record<string, Tick>> = {};

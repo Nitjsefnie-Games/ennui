@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, type Night } from '../src/core/again.ts';
-import { arrange, standing, without, type ByHand } from '../src/core/byhand.ts';
+import { arrange, standing, without, type Arranged } from '../src/core/byhand.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, Life } from '../src/core/types.ts';
@@ -9,7 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import type { Skirmish, Spot } from '../src/pastimes/skirmish/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayHand } from '../src/ui/byhand.ts';
+import { sayWithoutIt } from '../src/ui/byhand.ts';
 import { Session } from '../src/ui/session.ts';
 import { weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -78,7 +78,7 @@ test('what a hand has arranged is held against the same night without it, by the
 
 test('what something else has changed since is not the hand’s, nor is what a hand has put back itself', () => {
   const { life } = read(old, game.pastimes);
-  const does = (l: Life, all: ByHand, args: Record<string, string>): [Life, ByHand] => {
+  const does = (l: Life, all: Arranged, args: Record<string, string>): [Life, Arranged] => {
     const next = game.step(l, { do: 'deed', p: 'skirmish', key: 'tell', args });
     expect(next).not.toBe(l);
     return [next, arrange(all, game.pastimes, { p: 'skirmish', key: 'tell' }, l, next)];
@@ -129,8 +129,8 @@ test('an evening is remembered by the save, by hand and by place, and a night en
 
 test('what came of it is said like that of a habit, and that it did not stay where nothing came of it', () => {
   const worth = { better: -1, by: -230, p: 'skirmish', changes: [{ p: 'skirmish', key: 'held', by: -230, gone: false }], more: 0, was: { fared: {}, wrong: {} }, without: { fared: {}, wrong: {} } } as unknown as Worth;
-  expect(sayHand(game, { p: 'skirmish', worth, over: false })).toBe('worse by 23 (the candle put out more often).');
+  expect(sayWithoutIt(game, { p: 'skirmish', worth, over: false })).toBe('worse by 23 (the candle put out more often).');
   const same = { ...worth, better: 0, by: 0, p: undefined, changes: [] } as unknown as Worth;
-  expect(sayHand(game, { p: 'skirmish', worth: same, over: false })).toBe('the same.');
-  expect(sayHand(game, { p: 'skirmish', worth: same, over: true })).toBe('the same, and by the morning it was not like that any more.');
+  expect(sayWithoutIt(game, { p: 'skirmish', worth: same, over: false })).toBe('the same.');
+  expect(sayWithoutIt(game, { p: 'skirmish', worth: same, over: true })).toBe('the same, and by the morning it was not like that any more.');
 });
