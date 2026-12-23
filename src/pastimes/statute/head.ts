@@ -37,7 +37,7 @@ const AGAIN = 6;
 const LONG = 30;
 /** Seconds of company until they are a little easier to please again. */
 const COOLS = 1200;
-const LEAST = 5;
+const LEAST = 8;
 const MOST = 240;
 /** So many ways of doing what a line forbids make it dearer by one. */
 const WAYS = 6;
