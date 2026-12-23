@@ -99,6 +99,8 @@ export interface Touch {
   what: string;
   /** What was done, seen from there. Completes “It …”: “put Osk there”. */
   say: string;
+  /** It leaves that with less. This names what was taken, in whatever way lets a `Lack` tell later whether it is missing still. */
+  less?: string;
 }
 
 /** Something that comes to a pastime from outside, whoever sends it. In a player's own life nobody can. */
@@ -173,7 +175,7 @@ export interface Pastime<S = unknown> {
      * What there is none of at this moment although it is needed, each by a name of its own, and in a sentence for whoever comes back: `say` can be content all
      * the same. The page has to show it to whoever goes and looks.
      */
-    lacks?(s: S): readonly { key: string; say: string }[];
+    lacks?(s: S): readonly Lack[];
   };
   /** Dealt to later lives only: a first life never opens it. */
   later?: boolean;
@@ -193,6 +195,18 @@ export interface Pastime<S = unknown> {
 export interface Part {
   key?: string;
   n: number;
+}
+
+/** Something that there is none of although it is needed. */
+export interface Lack {
+  /** Tells it from everything else that can be lacking there. */
+  key: string;
+  /** A sentence that says so. */
+  say: string;
+  /** Where on the page it is lacking, by a name in `touches`: the habits that had a hand in it are among those that have left that with `less`. */
+  what: string;
+  /** Whether what was taken from there, by its name in `Touch.less`, is missing still. */
+  still(less: string): boolean;
 }
 
 /** Something that can be kept from one life to the next. */

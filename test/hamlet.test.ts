@@ -489,6 +489,37 @@ test('a village lacks grain when the Field says that there is none, and wood onl
   expect(lacks(winter, enough, 0)).toEqual(['wood']);
 });
 
+test('an empty Field is lacking hands while there is little grain, and whoever was sent away from it is missing until they are back', () => {
+  const { life, s, a, b } = asking();
+  for (const p of s.people) Object.assign(p, { at: 'wood' });
+  const lacks = () => hamlet.fares!.lacks!(s);
+  const few = s.people.length * 30;
+  s.grain = few;
+  expect(lacks()).toEqual([]);
+  s.grain = few - 1;
+  expect(lacks().map((x) => [x.key, x.what])).toEqual([['hands', 'field']]);
+  // Nobody could do anything there in the snow.
+  s.day += 12;
+  expect(lacks()).toEqual([]);
+  s.day -= 12;
+  a.at = 'field';
+  expect(lacks()).toEqual([]);
+
+  const took = hamlet.deeds.put!.touches!(s, { who: `p${a.id}`, to: 'wood' }, game.look(life, 'hamlet')).find((t) => t.what === 'field')!.less!;
+  a.at = 'wood';
+  const { still } = lacks()[0]!;
+  expect(still(took)).toBe(true);
+  [a.at, b.at] = ['field', 'wood'];
+  expect(still(took)).toBe(false);
+  s.people = s.people.filter((p) => p !== a);
+  expect(still(took)).toBe(false);
+  // What was eaten at a feast is missed for some days.
+  const feast = hamlet.deeds.feast!.touches!(s, {}, game.look(life, 'hamlet'))[0]!.less!;
+  expect(still(feast)).toBe(true);
+  s.day += 6;
+  expect(still(feast)).toBe(false);
+});
+
 /** A village in which somebody has asked about the dead, on a summer day, with two of them to tell of and the ennui for it. */
 function asking(): { life: Life; s: Hamlet; a: Hamlet['people'][number]; b: Hamlet['people'][number]; c: Hamlet['people'][number] } {
   const life = { ...settled(), habits: [], ennui: 100 };

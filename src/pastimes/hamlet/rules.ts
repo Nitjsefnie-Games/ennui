@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Memory as Keepsake, Option, Part, Pastime, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, Value } from '../../core/types.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -356,6 +356,22 @@ function parts(s: Hamlet): Part[] {
   return [
     { key: 'people', n: n * 8 }, { key: 'up', n: up * 10 }, { key: 'grain', n: grain }, { key: 'wood', n: wood }, { key: 'places', n: places * 20 }, { key: 'known', n: knows },
     { n: Math.min(0, limit) },
+  ];
+}
+/** Days for which what was taken out of a store is still felt. */
+const FELT = 6;
+/** What there is none of in the village, as the places say it to whoever asks there. */
+function lacks(s: Hamlet): Lack[] {
+  const n = s.people.length;
+  const winter = season(s.day) === 3;
+  const nobody = !winter && !s.people.some((p) => p.at === 'field' && p.trait !== 'goat');
+  /** Whoever was sent away from there is somewhere else, or it was taken out of the store in these last days. */
+  const still = (at: Place) => (less: string) => (less.startsWith('p') ? s.people.some((p) => `p${p.id}` === less && p.at !== at) : s.day - Number(less) < FELT);
+  const at = (what: Place, key: string, say: string): Lack => ({ key, say, what, still: still(what) });
+  return [
+    ...(s.grain < n * 10 ? [at('field', 'grain', nobody ? 'There is no grain, and nobody in the Field.' : 'There is no grain.')]
+      : nobody && s.grain < n * 30 ? [at('field', 'hands', 'There is nobody in the Field, and grain for less than three days.')] : []),
+    ...(s.fuel < n * 7 && winter ? [at('wood', 'wood', 'There is no wood, and it is winter.')] : []),
   ];
 }
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
@@ -1649,7 +1665,8 @@ const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (
   say: `leave ${what}`, answers: 'post', about: ['gave'],
   can: (s) => s.thing && can(s),
   because: (s) => (s.thing ? short(s) : 'there was nothing on the post'),
-  touches: () => [{ what: 'edge', say: `left ${what.replace(/ (on|at) the post$/, '')} there` }],
+  touches: (s) => [{ what: 'edge', say: `left ${what.replace(/ (on|at) the post$/, '')} there` },
+    ...(gift === 'goat' ? [] : [{ what: gift === 'grain' ? 'field' : 'wood', say: `took ${what}`.replace(/ on the post$/, ' to leave them on the post'), less: String(s.day) }])],
   act(s, _, ctx) {
     s.thing = false;
     if (ctx.habit === 0) s.hand = ctx.now;
@@ -1908,7 +1925,7 @@ export const hamlet: Pastime<Hamlet> = {
         const from = p?.at ?? (args.who?.startsWith('@from-') ? args.who.slice(6) : '');
         if (to === '' || (p && rooted(p))) return [];
         const name = p ? midway(p) : 'somebody';
-        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} away from there, to ${PLACE_SAY[to as Place]}` }] : []),
+        return [{ what: to, say: `put ${name} there` }, ...(from !== '' && from !== to ? [{ what: from, say: `took ${name} away from there, to ${PLACE_SAY[to as Place]}`, ...(p && able(s, p) && { less: `p${p.id}` }) }] : []),
           ...(p ? [{ what: `p${p.id}`, say: `put them at ${PLACE_SAY[to as Place]}` }] : [])];
       },
       act(s, args, ctx) {
@@ -2010,7 +2027,7 @@ export const hamlet: Pastime<Hamlet> = {
       say: 'call a feast', answers: 'quarrel', about: ['grain'],
       can: (s) => alive(s, 'feasts') && s.grain >= 250 && s.people.length >= 4,
       because: (s) => (!alive(s, 'feasts') ? 'nobody alive knew how to give a feast' : s.grain < 250 ? 'there were not even 25 sacks of grain' : 'there were too few of them for a feast'),
-      touches: () => [{ what: 'field', say: 'took 20 sacks for a feast' }],
+      touches: (s) => [{ what: 'field', say: 'took 20 sacks for a feast', less: String(s.day) }],
       act(s, _, ctx) {
         s.grain -= 200;
         if (ctx.habit === 0) s.hand = ctx.now;
@@ -2147,11 +2164,7 @@ export const hamlet: Pastime<Hamlet> = {
   fares: {
     by: 'who was at work, what was in store and what they knew',
     parts,
-    // As the Field says it to whoever asks there.
-    lacks: (s) => [
-      ...(s.grain < s.people.length * 10 ? [{ key: 'grain', say: 'There is no grain.' }] : []),
-      ...(s.fuel < s.people.length * 7 && season(s.day) === 3 ? [{ key: 'wood', say: 'There is no wood, and it is winter.' }] : []),
-    ],
+    lacks,
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
