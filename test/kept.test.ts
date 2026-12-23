@@ -240,7 +240,9 @@ test('from a thing one gets to the habits that had a hand in it, in the order in
   const night = live(left, left.habits, session.night()!.to);
   for (const { x, did } of field) {
     if (did) expect(night.calls.some((c) => c.h === x.id && c.at === did.at && c.did.length > 0)).toBe(true);
-    expect(sayHand(session, did)).toMatch(did ? /before you came back/ : /^It did nothing here/);
+    expect(sayHand(session, x, did)).toMatch(did ? /^(Put|Took) / : /^It did nothing here/);
+    // One that has been rewritten since is not blamed for what its old cards did.
+    if (did) expect(sayHand(session, { made: session.life.now }, did)).toMatch(/^As it was written then, it (put|took) /);
   }
   expect(field.some(({ did }) => did)).toBe(true);
   expect(handsIn(game, session, { p: 'hamlet', what: 'nowhere' })).toEqual([]);

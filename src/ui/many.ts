@@ -84,12 +84,17 @@ export function handsIn(game: Game, session: Session, { p, what }: Pick<Thing, '
     return did || would(x) ? [{ x, did }] : [];
   });
 }
-/** What one of them did to it the last time, and how often in the last absence. */
-export function sayHand(session: Session, did: Did | undefined): string {
+/** How long ago it was, or how long before somebody was back. */
+export function sayWhenDid(session: Session, { at }: Did): string {
+  const night = session.night();
+  return night && at < night.to ? `${sayTime(night.to - at)} before you came back` : `${sayTime(session.life.now - at)} ago`;
+}
+/** What one of them did to it the last time, and how often in the last absence. What it did before it was written as it is now is not its cards' doing. */
+export function sayHand(session: Session, x: Pick<Habit, 'made'>, did: Did | undefined): string {
   const night = session.night();
   if (!did) return night ? 'It did nothing here while you were gone.' : 'It has done nothing here yet.';
-  if (!night || did.at >= night.to) return `${capital(did.say)}, ${sayTime(session.life.now - did.at)} ago.`;
-  return `${capital(did.say)}, ${sayTime(night.to - did.at)} before you came back${did.n > 1 ? (did.n === 2 ? ', the second time' : `, the last of ${did.n} times`) : ''}.`;
+  const often = night && did.at < night.to && did.n > 1 ? (did.n === 2 ? ', the second time' : `, the last of ${did.n} times`) : '';
+  return `${x.made > did.at ? `As it was written then, it ${did.say}` : capital(did.say)}${often}.`;
 }
 
 /** Every habit as a mark, place by place: up for the good it did, and down for the harm. It is only for the eye: the words are below it. */

@@ -8,7 +8,7 @@ import { panel, points } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
-import { allWeighed, byOccasion, handsIn, sayAnew, sayHand, sayInShort, sayOthers, skyline, theFew, type Thing } from './many.ts';
+import { allWeighed, byOccasion, handsIn, sayAnew, sayHand, sayWhenDid, sayInShort, sayOthers, skyline, theFew, type Thing } from './many.ts';
 import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Matter, type Wording } from './moment.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -425,7 +425,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const latest = all.reduce<(typeof all)[number] | undefined>((a, b) => (b.did && b.did.at >= (a?.did?.at ?? 0) ? b : a), undefined);
     const lots = all.filter(({ x }, i) => all.findIndex((y) => waitsLike(x, y.x)) === i).map(({ x }) => all.filter((y) => waitsLike(x, y.x)));
     hands.replaceChildren(
-      h('p', {}, ...(latest ? ['The last to do anything was ', h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`), '.'] : [session.night() ? 'None of them did anything here while you were gone.' : 'None of them has done anything here yet.'])),
+      h('p', {}, ...(latest ? [`The last to do anything, ${sayWhenDid(session, latest.did!)}${latest.x.made > latest.did!.at ? ' and as it was written then' : ''}, was `, h('button', { class: 'who-did', onclick: () => visit(latest.x.id) }, `“${nameIn(game, life, latest.x)}”`)] : [session.night() ? 'None of them did anything here while you were gone.' : 'None of them has done anything here yet.'])),
       ...lots.flatMap((lot) => {
         const asked = life.habits.filter((x) => x.on && waitsLike(x, lot[0]!.x));
         const last = lot.findLast(({ x }) => x.on);
@@ -434,7 +434,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         return [h('h4', {}, sayWhen(game, lot[0]!.x.when, life)), ...lot.map((y) => {
           const row = rowOf(y.x);
           row.classList.add('same-occasion');
-          row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.did)), y === last && word ? h('small', { class: 'last-word' }, word) : '');
+          row.querySelector('summary > span')!.append(h('small', { class: `did-here${y === latest ? ' latest' : ''}` }, sayHand(session, y.x, y.did)), y === last && word ? h('small', { class: 'last-word' }, word) : '');
           return row;
         })];
       }));
