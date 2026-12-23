@@ -27,7 +27,7 @@ export function sayPromise(game: Game, n: number, { better, by, torn, changes }:
  */
 export function* tryAll(game: Game, session: Session): Generator<void, Odds> {
   const [night, { habits }, eve] = [lastNight(session.life), session.life, tonight(game, session)];
-  const all = yield* oddsBetween(game, night ? night.to - night.from : nightAhead(session), { life: eve, habits: undoAll(habits, session.evening) }, { life: eve, habits });
+  const all = yield* oddsBetween(game, nightAhead(session), { life: eve, habits: undoAll(habits, session.evening) }, { life: eve, habits });
   const odds: Odds = night || all.torn || counts(all) ? all : { better: 0, by: 0, changes: [] };
   session.promises(saidOfOdds(night?.to ?? 0, odds));
   return odds;

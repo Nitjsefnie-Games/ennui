@@ -9,10 +9,6 @@ import { slowly } from './moment.ts';
 import { allOthers, gainsSoFar, nightAhead, oddsBetween, sayAhead, sayMoreOf, tonight, type Eve } from './odds.ts';
 import type { Session } from './session.ts';
 
-/** From so many habits on a change is tried on nights like the one to come. With fewer the village is too young for that to come true often enough. */
-const ENOUGH = 5;
-export const canLookAhead = ({ life }: Pick<Session, 'life'>): boolean => life.habits.filter((x) => x.on).length >= ENOUGH;
-
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'Four nights that begin like this one. With one other word on a card they might be others.';
 /** Said of a habit with which every one of them goes as it does without it. */

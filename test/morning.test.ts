@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, withDraft, type Night } from '../src/core/again.ts';
-import { changed, latest, touch, undo, undoAll, type Evening, type Said } from '../src/core/evening.ts';
+import { changed, isForetold, latest, touch, undo, undoAll, type Evening, type Said } from '../src/core/evening.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { livedWith } from '../src/core/habits.ts';
 import type { Odds } from '../src/core/odds.ts';
@@ -13,7 +13,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf, points } from '../src/ui/again.ts';
 import { sayBriefly, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
-import { sayHolds } from '../src/ui/odds.ts';
+import { nightAhead, oddsBetween, sayHolds, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
 import { Session } from '../src/ui/session.ts';
@@ -214,14 +214,14 @@ test('of a habit that is changed twice in an evening nobody has said what comes 
   expect(sayPromised(game, { by: 2, to: 5 })).toBe(' Tried on the night before, it made no difference.');
 });
 
-/** What the page of habits does while somebody is on it. */
-function reads(session: Session): Odds {
-  const nights = tryAll(game, session);
+function through<T>(work: Generator<void, T>): T {
   for (;;) {
-    const { done, value } = nights.next();
+    const { done, value } = work.next();
     if (done) return value;
   }
 }
+/** What the page of habits does while somebody is on it. */
+const reads = (session: Session): Odds => through(tryAll(game, session));
 test('the number that stands under the habits in the evening is the number of the morning, also when it is read after a short break', () => {
   for (const pause of [0, 120]) {
     const session = page();
@@ -266,10 +266,18 @@ test('on a first evening the same is promised once somebody has come upon the ni
   // Of what comes to less than can be counted on it is said that there is no difference.
   const idle = begun();
   idle.send({ do: 'lookBack', ahead: true });
-  const x = idle.life.habits.find((y) => y.on && y.done === 0) ?? idle.life.habits.find((y) => y.on && y.dos[0]!.key === 'put')!;
+  const [life, { habits }] = [tonight(game, idle), idle.life];
+  const raw = (id: number) => through(oddsBetween(game, nightAhead(idle), { life, habits }, { life, habits: habits.map((x) => (x.id === id ? { ...x, on: false } : x)) }));
+  const x = habits.find((y) => { if (!y.on || y.done === 0) return false; const { by, torn } = raw(y.id); return !torn && by !== 0 && Math.abs(by) < 50; })!;
   idle.send({ do: 'rest', id: x.id, on: false });
-  const small = reads(idle);
-  expect(small.torn || small.by === 0 || Math.abs(small.by) >= 50).toBe(true);
+  expect(sayPromiseShort(1, reads(idle))).toBe('What you changed: mostly the same.');
+  // With so few habits no number comes true often enough to be promised, whoever has seen all of it in a life before.
+  const few = begun();
+  few.life = { ...few.life, known: { 'rule:mind.ahead': true }, habits: few.life.habits.filter((y) => y.on).slice(0, 5) };
+  few.send({ do: 'rest', id: few.life.habits[0]!.id, on: false });
+  expect(isForetold(few.life)).toBe(false);
+  sleep(few);
+  expect(few.promised).toBeUndefined();
 });
 
 test('what somebody writes over the morning had no part in the night', () => {

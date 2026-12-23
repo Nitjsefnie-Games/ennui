@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { withDraft } from '../src/core/again.ts';
+import { canLookAhead } from '../src/core/evening.ts';
 import { createGame } from '../src/core/game.ts';
 import { COUNTS, counts, moreOf, OTHERS } from '../src/core/odds.ts';
 import { read, write } from '../src/core/save.ts';
@@ -8,7 +9,6 @@ import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { canLookAhead } from '../src/ui/ahead.ts';
 import { canLookBack } from '../src/ui/habits.ts';
 import { sayPromised } from '../src/ui/morning.ts';
 import { allOthers, Fishing, foreseenAhead, gainsSoFar, hasSlept, nightAhead, oddsBetween, sayAhead, sayDecides, tonight, whatDecides } from '../src/ui/odds.ts';
