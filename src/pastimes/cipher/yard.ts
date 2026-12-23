@@ -15,7 +15,10 @@ export type Yard = Record<Body, It>;
 export const isBody = (w: string): w is Body => (YARD as readonly string[]).includes(w);
 
 export const bareYard = (): Yard => Object.fromEntries(YARD.map((w) => [w, { n: 0, big: 1, up: w === 'moon', awake: false }])) as Yard;
-export const twin = (y: Yard): Yard => Object.fromEntries(YARD.map((w) => [w, { ...y[w] }])) as Yard;
+/** Written out, since a dozen are made for every stone. */
+export const twin = (y: Yard): Yard => ({
+  door: { ...y.door }, wind: { ...y.wind }, fire: { ...y.fire }, tree: { ...y.tree }, bird: { ...y.bird }, cat: { ...y.cat }, water: { ...y.water }, moon: { ...y.moon },
+});
 export const present = (y: Yard, w: Body): boolean => y[w].n > 0;
 export const up = (y: Yard, w: Body): boolean => y[w].n > 0 && y[w].awake;
 /** Whether signs can be told apart: by the fire, or by the moon where it belongs. */

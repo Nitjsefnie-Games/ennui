@@ -1,7 +1,7 @@
 import { cardsHeld, isLeave, mind, placeOf, roomFor, titleOf } from '../core/habits.ts';
 import { isDone } from '../core/lives.ts';
 import { mix } from '../core/rand.ts';
-import type { Args, Ctx, Habit, HabitDraft, Life, Twist } from '../core/types.ts';
+import type { Args, Ctx, DoCard, Habit, HabitDraft, Life, Twist } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 
 /**
@@ -76,7 +76,17 @@ export const callers = (life: Life): Caller[] => {
   return s ? [s.door, s.other].filter((x) => x !== null) : [];
 };
 /** Whether what a habit does can be done in this life yet. */
-export const athome = (life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean => !!life.pastimes[h.when.p] && h.dos.every((d) => isLeave(d) || !!life.pastimes[d.p]);
+export function athome(life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean {
+  if (!life.pastimes[h.when.p]) return false;
+  for (const d of h.dos) if (!life.pastimes[d.p] && !isLeave(d)) return false;
+  return true;
+}
+
+/** A habit that has nowhere to go yet, and has not taken on anything else than this. */
+function homeless(s: Past, life: Life, p: string, key: string): Habit | undefined {
+  for (const h of life.habits) if (h.on && !athome(life, h) && (s.lent[h.id] ?? `${p}.${key}`) === `${p}.${key}`) return h;
+  return undefined;
+}
 
 /** Those who are waiting for one of them to be chosen, as they were in the life before. */
 export const crowd = (life: Life): Habit[] => {
@@ -84,7 +94,11 @@ export const crowd = (life: Life): Habit[] => {
   return (s?.crowd ?? []).flatMap((id) => life.before.find((h) => h.id === id) ?? []);
 };
 
-const newest = (life: Life) => life.deal.findLast((id) => life.pastimes[id])!;
+function newest({ deal, pastimes }: Life): string {
+  let i = deal.length - 1;
+  while (i >= 0 && !pastimes[deal[i]!]) i--;
+  return deal[i]!;
+}
 const fits = (life: Life, d: HabitDraft) => cardsHeld(life) + roomFor(life, d) <= mind(life);
 
 export const past: Twist<Past> = {
@@ -132,19 +146,20 @@ export const past: Twist<Past> = {
     }
     const p = newest(life);
     if (s.alone.p !== p) s.alone = { p, n: 0, t: 0, hand: -60 };
-    const mine = cards.filter((c) => c.p === p);
-    if (mine.length === 0) return;
+    let mine: DoCard | undefined;
+    for (const c of cards) if (c.p === p) mine ??= c;
+    if (!mine) return;
     if (!h) s.alone.hand = ctx.now;
     if (h) s.alone.n += 1;
-    else if (!pastimes.get(p)!.deeds[mine[0]!.key]!.light) s.alone.n = 0;
+    else if (!pastimes.get(p)!.deeds[mine.key]!.light) s.alone.n = 0;
   },
 
   unanswered(s, { p, key }, subject, ctx) {
     const { life, pastimes } = ctx.mind!;
-    if (pastimes.get(p)!.no < 0) return;
+    // Most of the time everybody is at home, and that is asked for every signal that nobody answers.
+    const h = homeless(s, life, p, key);
+    if (!h || pastimes.get(p)!.no < 0) return;
     const name = `${p}.${key}`;
-    const h = life.habits.find((x) => x.on && !athome(life, x) && (s.lent[x.id] ?? name) === name);
-    if (!h) return;
     const found = Object.entries(pastimes.get(p)!.deeds).find(([, d]) => d.answers === key && !d.handOnly);
     if (!found) return;
     const [deed, spec] = found;

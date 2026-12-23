@@ -140,10 +140,13 @@ export function parse(words: readonly Word[], g: Grammar): Sentence {
 
 /** The words of one thing said, in the order they have to stand in. */
 export function wordsOf({ w, d, o, not, many }: Clause, g: Grammar): Word[] {
-  const who: Word[] = w === '' ? [] : many ? (g.many === 'before' ? ['many', w] : [w, 'many']) : [w];
-  const does: Word[] = d === '' ? [] : not ? (g.not === 'before' ? ['not', d] : [d, 'not']) : [d];
-  const parts = { w: who, d: does, o: o === '' ? [] : [o] };
-  return [...g.order].flatMap((x) => parts[x as 'w' | 'd' | 'o']);
+  const said: Word[] = [];
+  for (const x of g.order) {
+    if (x === 'w' && w !== '') said.push(...(many ? (g.many === 'before' ? ['many', w] as const : [w, 'many'] as const) : [w]));
+    else if (x === 'd' && d !== '') said.push(...(not ? (g.not === 'before' ? ['not', d] as const : [d, 'not'] as const) : [d]));
+    else if (x === 'o' && o !== '') said.push(o);
+  }
+  return said;
 }
 
 const PAST: Record<Doing, string> = {

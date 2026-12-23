@@ -289,7 +289,11 @@ export function goatAt(s: Hamlet): Place | '' {
 }
 const find = (s: Hamlet, id: number) => s.people.find((p) => p.id === id);
 const said = (id: string) => (id.startsWith('p') ? Number(id.slice(1)) : 0);
-const working = (s: Hamlet, at: Place) => s.people.filter((p) => p.at === at && able(s, p));
+function working(s: Hamlet, at: Place): number {
+  let n = 0;
+  for (const p of s.people) if (p.at === at && able(s, p)) n += 1;
+  return n;
+}
 function staffed(s: Hamlet, at: Place): boolean {
   for (const p of s.people) if (p.at === at && able(s, p)) return true;
   return false;
@@ -330,7 +334,11 @@ const overnight = (ctx: Ctx) => ctx.now - ctx.here > ALONE && ctx.now - ctx.here
 /** Days it takes to hand something on, by and large. */
 const TEACH = 12;
 /** What nobody else knows who has the time to teach it. */
-const alone = (s: Hamlet, p: Person) => s.people.reduce((n, x) => (x === p || x.till - s.day < TEACH ? n : n & ~x.knows), p.knows);
+function alone(s: Hamlet, p: Person): number {
+  let all = p.knows;
+  for (const x of s.people) if (x !== p && x.till - s.day >= TEACH) all &= ~x.knows;
+  return all;
+}
 const needed = (s: Hamlet, p: Person) => p.knows !== 0 && s.day < s.grace && alone(s, p) !== 0;
 /** For a night and the first days after it, whoever is the last to know something puts off dying, so that there is time to hand it on. */
 function putOff(s: Hamlet, ctx: Ctx) {
@@ -923,7 +931,7 @@ function choose(s: Hamlet, ctx: Ctx, way: Way) {
   way.go(s, ctx);
 }
 
-const crowded = (s: Hamlet): Place => s.open.filter((x) => x !== 'edge').reduce((a, b) => (working(s, b).length > working(s, a).length ? b : a));
+const crowded = (s: Hamlet): Place => s.open.filter((x) => x !== 'edge').reduce((a, b) => (working(s, b) > working(s, a) ? b : a));
 
 function oddDay(s: Hamlet, ctx: Ctx) {
   if (s.waits !== '' || s.story < 12 || s.story - s.news < 7 || s.people.length < 3) return;
@@ -1210,7 +1218,7 @@ function faith(s: Hamlet, ctx: Ctx) {
   if (s.holy !== '' && (s.day - s.found.faith) % YEAR !== 6) return;
   const goat = goatAt(s);
   const busiest = goat !== '' && s.people.find((p) => p.trait === 'goat')!.moved > 0 ? goat : s.open.filter((x) => x !== 'edge' && x !== 'shrine')
-    .reduce((a, b) => (working(s, b).length > working(s, a).length ? b : a));
+    .reduce((a, b) => (working(s, b) > working(s, a) ? b : a));
   const was = s.holy;
   s.holy = busiest;
   if (was !== busiest) ctx.tell(`law-${ctx.roll(70, 3)}`, 8, { at: PLACE_SAY[busiest] });
@@ -1282,16 +1290,25 @@ function grant(s: Hamlet, ctx: Ctx, p: Person) {
   ctx.tell('asks', 16, { who: p.name });
 }
 
-/** The first in this order, those a hand has put somewhere last. */
-const pickOf = (all: Person[], order: (a: Person, b: Person) => number): Person | undefined =>
-  all.sort((a, b) => Number(a.kept) - Number(b.kept) || order(a, b))[0];
+/** The first in this order of those who fit and can be told where to stand, those a hand has put somewhere last. Nobody is sorted for it: habits ask at every call. */
+function pickOf(s: Hamlet, fit: (p: Person) => boolean, order: (a: Person, b: Person) => number): Person | undefined {
+  let best: Person | undefined;
+  for (const p of s.people)
+    if (fit(p) && able(s, p) && (!best || (p.kept === best.kept ? order(p, best) < 0 : best.kept))) best = p;
+  return best;
+}
+const count = (s: Hamlet, at: Place): number => {
+  let n = 0;
+  for (const p of s.people) if (p.at === at) n += 1;
+  return n;
+};
 
 /** Who a habit means. */
 const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Person | undefined }> = {
   '@it': { say: 'the one it is about', pick: (s, ctx) => find(s, said(ctx.subject)) },
   '@idle': { say: 'whoever is idle', pick: (s) => s.people.find((p) => p.at === '' && able(s, p)) },
-  '@youngest': { say: 'the youngest', pick: (s) => pickOf(s.people.filter((p) => able(s, p)), (a, b) => b.born - a.born) },
-  '@oldest': { say: 'the oldest', pick: (s) => pickOf(s.people.filter((p) => able(s, p)), (a, b) => a.born - b.born) },
+  '@youngest': { say: 'the youngest', pick: (s) => pickOf(s, () => true, (a, b) => b.born - a.born) },
+  '@oldest': { say: 'the oldest', pick: (s) => pickOf(s, () => true, (a, b) => a.born - b.born) },
   '@heir': {
     say: 'a child of the one it is about',
     pick: (s, ctx) => s.people.find((p) => able(s, p) && p.parents.includes(said(ctx.subject))),
@@ -1302,7 +1319,7 @@ const WHO: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx): Person | und
   },
   '@pupil': {
     say: 'the youngest who knows nothing',
-    pick: (s) => pickOf(s.people.filter((p) => able(s, p) && p.knows === 0), (a, b) => b.born - a.born),
+    pick: (s) => pickOf(s, (p) => p.knows === 0, (a, b) => b.born - a.born),
   },
 };
 /** Where somebody stands, stood or lies, for whoever is to go there as well. Nobody is sent out after those who have gone to the Edge. */
@@ -1320,7 +1337,7 @@ const WHERE: Record<string, { say: string; pick(s: Hamlet, ctx: Ctx, who: Person
   },
   '@bare': {
     say: 'at the emptiest place',
-    pick: (s) => s.open.filter((x) => x !== 'edge').reduce((a, b) => (s.people.filter((p) => p.at === b).length < s.people.filter((p) => p.at === a).length ? b : a)),
+    pick: (s) => s.open.filter((x) => x !== 'edge').reduce((a, b) => (count(s, b) < count(s, a) ? b : a)),
   },
 };
 /** The signals that are about somebody who can still be told where to stand. */
@@ -1330,14 +1347,16 @@ const sayWho = (who: string): string => WHO[who]?.say
 /** Whether it says where to stand without saying who it is about. */
 const standing = (to: string) => ['@wish', '@bare', '@parent'].includes(to) || (to !== 'edge' && (PLACES as readonly string[]).includes(to));
 const sayWhere = (to: string): string => WHERE[to]?.say ?? `at ${PLACE_SAY[to as Place]}`;
-const from = (s: Hamlet, at: string) =>
-  pickOf(s.people.filter((p) => p.at === at && able(s, p)), (a, b) => a.since - b.since || a.id - b.id);
+const from = (s: Hamlet, at: string) => pickOf(s, (p) => p.at === at, (a, b) => a.since - b.since || a.id - b.id);
 
 function who(s: Hamlet, arg: string, ctx: Ctx): Person | undefined {
   if (arg.startsWith('@from-')) return from(s, arg.slice(6));
   // The goat never works, and can be put anywhere all the same.
   if (arg === '@is-goat') return s.people.find((p) => p.trait === 'goat' && p.hurt <= s.day);
-  if (arg.startsWith('@is-')) return pickOf(s.people.filter((p) => able(s, p) && p.trait === arg.slice(4)), (a, b) => a.id - b.id);
+  if (arg.startsWith('@is-')) {
+    const trait = arg.slice(4);
+    return pickOf(s, (p) => p.trait === trait, (a, b) => a.id - b.id);
+  }
   return WHO[arg]?.pick(s, ctx) ?? find(s, said(arg));
 }
 function where(s: Hamlet, arg: string, ctx: Ctx, person: Person): Place | '' {
@@ -1603,7 +1622,7 @@ export const hamlet: Pastime<Hamlet> = {
       show: (v: Value) => LIKE[v === 'yes' ? 0 : 1]!, options: () => ['yes', 'no'].map((value, i) => ({ value, say: LIKE[i]! })),
     }])),
     ...Object.fromEntries((['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'shrine', 'edge'] as const).map((x) => [`at-${x}`, {
-      say: `the number at ${PLACE_SAY[x]}`, read: (s: Hamlet) => working(s, x).length, steps: [1, 2, 3, 4, 5, 6, 8],
+      say: `the number at ${PLACE_SAY[x]}`, read: (s: Hamlet) => working(s, x), steps: [1, 2, 3, 4, 5, 6, 8],
     }])),
   },
 

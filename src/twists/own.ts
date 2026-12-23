@@ -66,7 +66,11 @@ const PLAIN: Record<Which, string> = { one: 'your button', two: 'your second but
 const upOf = (which: Which) => `${which}-up`;
 
 export const ownOf = (life: Life): Own | undefined => life.pastimes.own?.s as Own | undefined;
-export const buttonsOf = (s: Own | undefined): [Which, Button][] => WHICH.flatMap((w) => (s?.buttons[w] ? [[w, s.buttons[w]] as [Which, Button]] : []));
+export function buttonsOf(s: Own | undefined): [Which, Button][] {
+  const all: [Which, Button][] = [];
+  for (const w of WHICH) if (s?.buttons[w]) all.push([w, s.buttons[w]]);
+  return all;
+}
 export const isDown = (b: Button | undefined): boolean => !!b && b.down !== 0;
 /** What one is called in a sentence. */
 export const sayButton = (which: Which, b?: Button): string => (b?.name ? `“${b.name}”` : PLAIN[which]);

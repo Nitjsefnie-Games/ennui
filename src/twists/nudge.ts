@@ -1,5 +1,5 @@
 import { isLeave, leaves, placeOf, titleOf, waitsLike } from '../core/habits.ts';
-import type { Ctx, Habit, Life, Option, Tick, Twist } from '../core/types.ts';
+import type { Ctx, Habit, Life, Option, Tick, Twist, WhenCard } from '../core/types.ts';
 
 /** A habit that has done something nudges the next one of its pastime, and that one looks at its cards, whatever it waits for. */
 export interface Nudge {
@@ -41,7 +41,14 @@ const SLOW = 600;
 const TOLD = 9;
 const ONE_IN = 16;
 
+/** By which it is remembered that a habit has done something about this. Most of the time it is about nobody. */
+const meOf = (id: number, about: string): string => (about === '' ? (plain[id] ??= `${id} `) : `${id} ${about}`);
+const plain: string[] = [];
+
 const called = (h: Readonly<Habit>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
+/** What the one with this number is called, or this one when it has gone. */
+const nameOf = (id: number, h: Readonly<Habit>, ctx: Ctx) => called(ctx.mind!.life.habits.find((x) => x.id === id) ?? h, ctx);
+const didAlready = (s: Nudge, life: Life, when: WhenCard, about: string) => life.habits.some((h) => waitsLike(h, { when }) && s.fell.includes(meOf(h.id, about)));
 /** Whether a habit stands in the row of a place: it is awake, and at home. */
 const stands = (life: Life, x: Readonly<Habit>, p: string) => x.on && placeOf(x) === p && !!life.pastimes[p] && !!life.pastimes[x.when.p];
 /** Whether a card of it says that it nudges nobody. */
@@ -50,9 +57,12 @@ export const keeps = (h: Pick<Habit, 'dos'>): boolean => h.dos.some((c) => c.p =
 export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
   if (keeps(h) || leaves(h)) return undefined;
   const p = placeOf(h);
-  const { habits } = life;
   // It is asked a hundred thousand times in a month.
-  for (let i = habits.findIndex((x) => x.id === h.id) + 1; i > 0 && i < habits.length; i++) if (stands(life, habits[i]!, p)) return habits[i];
+  let after = false;
+  for (const x of life.habits) {
+    if (after && stands(life, x, p)) return x;
+    after ||= x.id === h.id;
+  }
   return undefined;
 };
 
@@ -77,7 +87,7 @@ export const nudge: Twist<Nudge> = {
   may(s, h, ctx) {
     if (s.at !== ctx.now) return true;
     // It has done it already, a moment ago, because it was nudged.
-    const me = `${h.id} ${ctx.subject}`;
+    const me = meOf(h.id, ctx.subject);
     if (s.fell.includes(me)) return false;
     if ((s.times[me] ?? 0) < ROUNDS) return true;
     if (sits(s, placeOf(h), ctx)) return false;
@@ -93,24 +103,23 @@ export const nudge: Twist<Nudge> = {
     today(s, ctx);
     const by = s.row.at(-1);
     if (by !== undefined) {
-      s.fell.push(`${h.id} ${ctx.subject}`);
-      const name = () => called(life.habits.find((x) => x.id === by) ?? h, ctx);
+      s.fell = [...s.fell, meOf(h.id, ctx.subject)];
       ctx.first('deed', 'stay');
-      if (ctx.first('rule', 'nudged')) ctx.tell('first', 12, { who: name(), next: called(h, ctx) });
+      if (ctx.first('rule', 'nudged')) ctx.tell('first', 12, { who: nameOf(by, h, ctx), next: called(h, ctx) });
       else if (!good && cards.length === h.dos.length && ctx.mind!.pastimes.get(placeOf(h))!.no > 0 && ((life.story.counts['nudge.pushed'] ?? 0) < TOLD || ctx.roll(h.id, ONE_IN) === 0)) {
         s.sore = true;
         ctx.first('failure', 'pushed');
-        ctx.tell('pushed', 5, { who: called(h, ctx), by: name() }, h.id);
+        ctx.tell('pushed', 5, { who: called(h, ctx), by: nameOf(by, h, ctx) }, h.id);
       }
     }
     if (by === undefined) s.end = 0;
-    s.row.push(h.id);
+    s.row = [...s.row, h.id];
     const next = nextTo(life, h);
     if (next && !s.row.includes(next.id) && !sits(s, placeOf(h), ctx)) push(s, next, ctx.subject, ctx);
     if (by !== undefined) return;
     const n = s.row.length;
     // Only who sets somebody off can be set off by what came of it.
-    if (n > 1 && !s.pushed) counted(s, `${h.id} ${ctx.subject}`);
+    if (n > 1 && !s.pushed) counted(s, meOf(h.id, ctx.subject));
     s.went[placeOf(h)] = { row: s.row, end: s.end };
     s.row = [];
     if (n > s.best) {
@@ -121,7 +130,7 @@ export const nudge: Twist<Nudge> = {
   },
 
   // Whoever was nudged into it a moment ago has done it already.
-  unanswered: (s, when, about, ctx) => s.at === ctx.now && ctx.mind!.life.habits.some((h) => waitsLike(h, { when }) && s.fell.includes(`${h.id} ${about}`)),
+  unanswered: (s, when, about, ctx) => s.at === ctx.now && s.fell.length > 0 && didAlready(s, ctx.mind!.life, when, about),
 
   beat(s, ctx) {
     for (const id of Object.keys(s.often)) if (!ctx.mind!.life.habits.some((h) => h.id === Number(id))) delete s.often[id];
@@ -176,7 +185,7 @@ export const nudge: Twist<Nudge> = {
         const h = whomOf(s, whom, ctx)!;
         const about = whom === '@after' ? s.walls[ctx.subject]! : ctx.subject;
         today(s, ctx);
-        if (counted(s, `${h.id} ${about}`) > ROUNDS) return false;
+        if (counted(s, meOf(h.id, about)) > ROUNDS) return false;
         const { row } = s;
         s.row = [];
         const did = push(s, h, about, ctx);
@@ -208,7 +217,11 @@ export const nudge: Twist<Nudge> = {
 const sits = (s: Nudge, p: string, ctx: Ctx) => ctx.now < (s.sit[p] ?? 0);
 
 function today(s: Nudge, ctx: Ctx) {
-  if (s.at !== ctx.now) [s.at, s.fell, s.times, s.walls] = [ctx.now, [], {}, {}];
+  if (s.at === ctx.now) return;
+  s.at = ctx.now;
+  s.fell = [];
+  s.times = {};
+  s.walls = {};
 }
 
 /** Counts once more, and says how often it has been at this moment. */
