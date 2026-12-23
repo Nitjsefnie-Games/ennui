@@ -661,6 +661,8 @@ export interface Life {
   firsts: Record<string, Tick>;
   wonder: number;
   ennui: number;
+  /** In how many goes it has been learnt by heart, so that more than usual can be kept of it. */
+  learnt: number;
   /** The last few times that a deed has used some of it up, the oldest first. What habits were bought with is not among them. */
   spent: Spent[];
   /** How often a hand has done each deed since it last became a habit. */
@@ -684,7 +686,8 @@ export type Input =
   /** The habit that a hand has been following, or for the same price another one: whoever has tried other words on it before it was theirs. */
   | { do: 'form'; p: string; key: string; habit?: HabitDraft }
   | { do: 'write'; habit: Habit | HabitDraft }
-  | { do: 'forget'; id: number }
+  /** With `back` it gives its work back to the hand, and what there is of ennui in that. */
+  | { do: 'forget'; id: number; back?: true }
   | { do: 'rest'; id: number; on: boolean }
   /** From now on a habit has its turn directly before this one, whatever either waits for, or last of all with 0. */
   | { do: 'turn'; id: number; before: number }
@@ -697,7 +700,9 @@ export type Input =
   | { do: 'lookBack'; unanswered?: Readonly<Record<string, number>>; lately?: true; ahead?: true }
   /** The player goes: what happens from here on is another story. */
   | { do: 'leave' }
-  /** A finished life ends, and the next one begins with what is kept of it. */
+  /** This life is gone through once more, to know it by heart when it ends. */
+  | { do: 'learn' }
+  /** A finished life ends, and the next one begins with what is kept of it: what counts most comes first. */
   | { do: 'end'; keep: readonly Pick<Keepsake, 'kind' | 'p' | 'key'>[] }
   | { do: 'return' };
 

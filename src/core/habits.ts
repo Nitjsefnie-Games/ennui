@@ -123,12 +123,24 @@ export const weary = (life: Life, deed: string): number => {
   return n > 0 && known(life, deed) ? n + 3 : n;
 };
 
+/** What is made of ennui by habits that give their work back to the hand, one after the other, until it has rested. */
+const BACK = [12, 6, 3];
+const GIVEN = `${MIND}.back`;
+export const backFor = (life: Life): number => BACK[life.tired[GIVEN] ?? 0] ?? 0;
+/** Only one that has done something for long has anything to give back. */
+export const givesBack = (h: Pick<Habit, 'on' | 'nature' | 'done'>): boolean => h.on && !h.nature && h.done >= NATURAL;
+export function giveBack(life: Life): void {
+  life.ennui += backFor(life);
+  life.tired[GIVEN] = (life.tired[GIVEN] ?? 0) + 1;
+}
+
 /** How often a deed is more tiresome each time. After that a hand goes numb, until a habit is made of it: nobody lives on moving one thing to and fro. */
 const NUMB = 7;
 /** Seconds of being away that rest a hand. */
 export const REST = 3600;
 /** After that whatever it had gone numb with feels as it did the third time. Its habit is on offer as it was, for no more than it was. */
 export function rest(life: Life): void {
+  delete life.tired[GIVEN];
   for (const id of Object.keys(life.tired)) if (felt(life, id) > NUMB) life.rested[id] = weary(life, id) - 3;
 }
 /** How often a hand feels that it has done it. */
