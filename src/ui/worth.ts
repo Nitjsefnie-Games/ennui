@@ -97,8 +97,10 @@ export interface Book {
   joint?: { n: number; worth: Pick<Worth, 'better' | 'by' | 'p' | 'changes' | 'odds'> };
   /** What the player had changed, whatever mattered most first, once it is known of all of it, and what all of that came to together. */
   tried?: { all: Worth; each: readonly Deed[] };
-  /** What the player's own hands had arranged, whatever mattered most first. */
+  /** What the player's own hands had arranged, whatever matters most first, once other nights have been asked about all of it. */
   hands?: readonly Arrangement[];
+  /** The life as it would have been left without that, by place: no night of it is lived twice. */
+  unhanded?: Map<string, Life>;
   /** What all of it came to, which is known before that, and to what in the night that was `kept`, where one was. */
   together?: { now: Worth; kept?: Worth | undefined };
   /** The life of the night that was kept when that was worked out. Once another one is kept, or none, all of it is worked out anew. */
@@ -321,11 +323,16 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
     if (!book.hands) {
       const [all, { pastimes }] = [[] as Arrangement[], game];
       for (const [p, was] of Object.entries(session.stood)) {
-        const [other] = (yield* nightsOf(game, without(left!, pastimes, p, was), night!.to, [habits])) as [Night];
+        const life = book.unhanded?.get(p) ?? without(left!, pastimes, p, was);
+        (book.unhanded ??= new Map()).set(p, life);
+        const [other] = (yield* nightsOf(game, life, night!.to, [habits])) as [Night];
+        const worth = weigh(book.was!, other, p);
+        worth.odds = yield* oddsBetween(game, night!.to - left!.now, { life: left!, habits }, { life, habits });
         const mine = { [p]: Object.fromEntries(Object.entries(pastimes.get(p)!.stands!.read(left!.pastimes[p]!.s) ?? {}).filter(([thing]) => thing in was).map(([thing, is]) => [thing, ['', is] as const])) };
-        all.push({ p, worth: weigh(book.was!, other, p), over: Object.keys(standing(mine, pastimes, session.life)).length === 0 });
+        all.push({ p, worth, over: Object.keys(standing(mine, pastimes, session.life)).length === 0 });
       }
-      book.hands = all.sort((a, b) => Math.abs(b.worth.by) - Math.abs(a.worth.by));
+      const much = ({ worth: { odds, by } }: Arrangement) => (odds!.better !== 0 ? 1e6 + Math.abs(odds!.by) : Math.abs(by));
+      book.hands = all.sort((a, b) => much(b) - much(a));
       then(book);
     }
     if (tried && tried !== true) yield* tried;

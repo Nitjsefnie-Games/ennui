@@ -9,7 +9,8 @@ import { pastimes } from '../src/pastimes/index.ts';
 import type { Skirmish, Spot } from '../src/pastimes/skirmish/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayWithoutIt } from '../src/ui/byhand.ts';
+import type { Odds } from '../src/core/odds.ts';
+import { sayMostly, sayThatNight } from '../src/ui/byhand.ts';
 import { Session } from '../src/ui/session.ts';
 import { weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -74,6 +75,8 @@ test('what a hand has arranged is held against the same night without it, by the
   const { habits } = session.left!;
   const to = session.night()!.to;
   expect(hands![0]!.worth.by).toBe(gain(live(session.left!, habits, to), live(other, habits, to)));
+  // One night is not much to go by: others are asked, with other chances.
+  expect(hands![0]!.worth.odds).toBeDefined();
 });
 
 test('what something else has changed since is not the hand’s, nor is what a hand has put back itself', () => {
@@ -127,10 +130,17 @@ test('an evening is remembered by the save, by hand and by place, and a night en
   expect([later.stood, later.stayedAt]).toEqual([{}, undefined]);
 });
 
-test('what came of it is said like that of a habit, and that it did not stay where nothing came of it', () => {
-  const worth = { better: -1, by: -230, p: 'skirmish', changes: [{ p: 'skirmish', key: 'held', by: -230, gone: false }], more: 0, was: { fared: {}, wrong: {} }, without: { fared: {}, wrong: {} } } as unknown as Worth;
-  expect(sayWithoutIt(game, { p: 'skirmish', worth, over: false })).toBe('worse by 23 (the candle put out more often).');
-  const same = { ...worth, better: 0, by: 0, p: undefined, changes: [] } as unknown as Worth;
-  expect(sayWithoutIt(game, { p: 'skirmish', worth: same, over: false })).toBe('the same.');
-  expect(sayWithoutIt(game, { p: 'skirmish', worth: same, over: true })).toBe('the same, and by the morning it was not like that any more.');
+test('what came of it is said as most nights have it, and what was luck is called so', () => {
+  const changes = [{ p: 'skirmish', key: 'held', by: -190, gone: false }];
+  const worth = { better: -1, by: -130, p: 'skirmish', changes: [{ ...changes[0]!, by: -130 }], more: 0, was: { fared: {}, wrong: {} }, without: { fared: {}, wrong: {} } } as unknown as Worth;
+  const one = (odds: Odds, more: Partial<Worth> = {}, over = false) => ({ p: 'skirmish', worth: { ...worth, ...more, odds }, over });
+  const most = one({ better: -1, by: -190, changes });
+  expect(sayMostly(game, most)).toBe('Without that: worse by about 19 on most nights (the candle put out more often).');
+  expect(sayThatNight(game, most)).toBe('The last one: worse by 13 (the candle put out more often). Most nights by about 19.');
+  const luck = one({ better: 0, by: 0, changes: [] });
+  expect(sayMostly(game, luck)).toBe('Without that: the same on most nights.');
+  expect(sayMostly(game, most, 'Skirmish')).toBe('In the Skirmish: worse by about 19 without that, on most nights (the candle put out more often).');
+  expect(sayThatNight(game, luck)).toContain('Luck: most nights go the same.');
+  expect(sayMostly(game, one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('Without that: it goes either way.');
+  expect(sayMostly(game, one({ better: 0, by: 0, changes: [] }, { better: 0, by: 0, p: undefined, changes: [] }, true))).toBe('Without that: the same on most nights, and by the morning it was not like that any more.');
 });
