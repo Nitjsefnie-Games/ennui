@@ -53,9 +53,10 @@ test('a save from before a night could be kept opens, and none is', () => {
 test('a kept night is the same night after another one, a closed page and an exported save', () => {
   const open = page();
   const session = open();
+  const before = session.text().length;
   session.keepNight();
   // For as long as it is the last one it is written down once.
-  expect(session.text().length).toBeLessThan(old.length * 1.01);
+  expect(session.text().length).toBeLessThan(before * 1.01);
   const same = open();
   expect(same.kept!.life).toBe(same.left);
   const was = told(live(session.left!, session.left!.habits));
