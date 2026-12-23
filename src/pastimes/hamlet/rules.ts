@@ -391,6 +391,8 @@ function known(s: Hamlet): number {
 const WINTER = 6;
 /** From here on it is a full village, which nobody can call one without three days' worth of grain and of wood. */
 const FULL_VILLAGE = 840;
+/** What each of them adds to how well it does. */
+const HEAD = 8;
 /** Whether somebody stands there who can work, and what the place is for is not forgotten. There is something to read on the Hill all the same. */
 const inUse = (s: Hamlet, at: Place, all: number): boolean =>
   staffed(s, at) && ((at === 'hill' && s.lost.length > 0) || FINDINGS.every((f) => f.opens !== at || (all & f.bit) !== 0));
@@ -409,9 +411,9 @@ function parts(s: Hamlet): Part[] {
   const wood = Math.min(n * 10, Math.floor((s.fuel * 10) / (WINTER * 7)));
   const knows = many(all) * 10;
   const low = s.grain < n * 30 || s.fuel < n * 21;
-  const limit = (low ? FULL_VILLAGE - 1 : 1000) - (n * 8 + up * 10 + grain + wood + places * 20 + knows);
+  const limit = (low ? FULL_VILLAGE - 1 : 1000) - (n * HEAD + up * 10 + grain + wood + places * 20 + knows);
   return [
-    { key: 'people', n: n * 8 }, { key: 'up', n: up * 10 }, { key: 'grain', n: grain }, { key: 'wood', n: wood }, { key: 'places', n: places * 20 }, { key: 'known', n: knows },
+    { key: 'people', n: n * HEAD }, { key: 'up', n: up * 10 }, { key: 'grain', n: grain }, { key: 'wood', n: wood }, { key: 'places', n: places * 20 }, { key: 'known', n: knows },
     { n: Math.min(0, limit) },
   ];
 }
@@ -3059,8 +3061,9 @@ export const hamlet: Pastime<Hamlet> = {
     by: 'who was at work, what was in store and what they knew',
     parts,
     lacks,
-    dear: [{ tale: 'born' }, { part: 'people' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { part: 'known' }, { part: 'places' }],
+    dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
+    counted: { people: { each: HEAD, many: 'people' } },
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],
