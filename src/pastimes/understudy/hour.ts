@@ -32,6 +32,9 @@ export interface Sent {
 
 export type Card = HabitDraft & { id: number };
 
+/** What a card can ask that is to be read off a strip. */
+export const READ = ['wick', 'wax', 'stale', 'force'] as const;
+
 export const planOf = ({ seed, age, until }: Evening, habits: readonly Card[], sent: readonly Sent[]): Plan => ({
   house: { seed, deal: ['ember'], age, until }, habits, seconds: SPAN, closely: true,
   // They see to it that it burns before they go.
@@ -42,7 +45,8 @@ const at = (night: Lived, key: string): readonly Value[] => night.seen![`ember.$
 /** The look at which something could be seen that happened at this moment. */
 export const lookAt = (night: Lived, t: Tick): number => Math.max(0, Math.min(SPAN / STEP - 1, Math.ceil((t - night.from) / STEP) - 1));
 
-const isDark = (night: Lived): boolean[] => at(night, 'lit').map((x) => x === 'out');
+/** A flame that burns is never quite nothing. */
+const isDark = (night: Lived): boolean[] => night.fared.ember!.map((x) => x === 0);
 const darkness = (night: Lived): number => isDark(night).filter(Boolean).length;
 /** What went out through no fault of a card: whatever was sent put it out, and that is what it came for. */
 const BLAMELESS = ['visited', 'drowned'];
@@ -122,10 +126,17 @@ export function darkFor(without: Lived, night: Lived): number {
   isDark(night).forEach((dark, i) => { best = Math.max(best, (n = dark && !before[i] ? n + 1 : 0)); });
   return best;
 }
+/** How much darker the second of two hours is, in seconds. */
+export const darker = (without: Lived, night: Lived): number => Math.max(0, darkness(night) - darkness(without)) * STEP;
 /** So many looks of darkness, and it was worth slipping a card in for. */
 export const DARK = 12;
 
 export const live = (beside: Beside, e: Evening, wall: readonly Card[]): Lived => beside.live(planOf(e, wall, e.sent))!;
+/** The same for a search, which draws nothing. */
+const glance = (beside: Beside, e: Evening, wall: readonly Card[]): Lived => {
+  const { closely: _, ...plan } = planOf(e, wall, e.sent);
+  return beside.live(plan)!;
+};
 
 /** Every wall that differs from this one by a single card of one habit. */
 export const waysOf = (beside: Beside, e: Evening, wall: readonly Card[], h: Card): Variant[] => [...beside.variants(planOf(e, wall, e.sent), h)];
@@ -133,14 +144,15 @@ export const withWay = (wall: readonly Card[], id: number, draft: HabitDraft): C
 
 /** Whether some card could be slipped in that nobody would notice, and that would make it dark this evening. */
 export function opens(beside: Beside, tonight: Evening, book: readonly Evening[], wall: readonly Card[]): boolean {
-  const was = live(beside, tonight, wall);
-  const before = book.map((e) => live(beside, e, wall));
+  const was = glance(beside, tonight, wall);
+  const before = book.map((e) => glance(beside, e, wall));
   // Whatever makes it dark for long has to do with the match, or else with what the match is struck over.
   const order = ['dark', 'low', 'smoke', 'draught', 'door'];
   for (const h of wall.toSorted((a, b) => order.indexOf(a.when.key) - order.indexOf(b.when.key)))
-    for (const { draft } of waysOf(beside, tonight, wall, h)) {
+    for (const { card, draft } of waysOf(beside, tonight, wall, h)) {
+      if (card >= 0 || !READ.some((k) => k === draft.ifs.at(-1)!.key)) continue;
       const next = withWay(wall, h.id, draft);
-      if (darkFor(was, live(beside, tonight, next)) >= DARK && book.every((e, i) => holds(before[i]!, live(beside, e, next)))) return true;
+      if (darkFor(was, glance(beside, tonight, next)) >= DARK && book.every((e, i) => holds(before[i]!, glance(beside, e, next)))) return true;
     }
   return false;
 }

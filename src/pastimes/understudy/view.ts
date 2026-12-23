@@ -2,15 +2,17 @@ import './view.css';
 import type { Life, Lived } from '../../core/types.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { asked, live, SPAN, STEP, waysOf, withWay, type Blame, type Evening } from './hour.ts';
+import { asked, live, READ, SPAN, STEP, waysOf, withWay, type Blame, type Evening } from './hour.ts';
 import { SAY, type Understudy } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 const DRAUGHT = ['', 'a sigh', 'a gust', 'a gale'];
-const tenths = (v: number) => (v / 100).toFixed(1);
+/** Never rounded up: what reads 3.0 is at least 3 tenths. */
+const tenths = (v: number) => (Math.floor(v / 10) / 10).toFixed(1);
 
 const seen = (night: Lived, key: string) => night.seen![`ember.${key}`]!;
+const dark = (night: Lived, t: number) => seen(night, 'lit')[Math.min(119, Math.floor(t / STEP))] === 'out';
 const handUp = (night: Lived, i: number) => seen(night, 'hand')[i] === 'up';
 /** When draughts set out and arrive. A slow one is heard at the door. */
 function draughts(night: Lived) {
@@ -54,7 +56,7 @@ export const understudyView: View = {
       }
     };
 
-    function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, dots: readonly { at: number }[], cursor: number | undefined) {
+    function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, dots: readonly { at: number; say?: string }[], cursor: number | undefined) {
       const ratio = Math.min(devicePixelRatio || 1, 2);
       const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
       canvas.width = w * ratio;
@@ -81,13 +83,30 @@ export const understudyView: View = {
       g.fillStyle = '#b3391f';
       for (const { at: t } of e.sent) { g.beginPath(); g.moveTo(x(t) - 5, 0); g.lineTo(x(t) + 5, 0); g.lineTo(x(t), 9); g.fill(); g.fillRect(x(t) - 0.5, 0, 1, tall); }
       for (const d of dots) { g.beginPath(); g.arc(x(d.at), tall - 11, 3.5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#b3391f'; g.lineWidth = 2; g.stroke(); }
+      // What the card that is being written asks, at each ring. Where two would touch, the later one steps up.
+      g.font = '700 10px sans-serif';
+      g.textAlign = 'center';
+      let [end, up] = [-Infinity, 0];
+      for (const { at: t, say } of dots) {
+        if (!say) continue;
+        const half = g.measureText(say).width / 2;
+        const mid = Math.max(half + 1, Math.min(w - half - 1, x(t)));
+        up = mid - half < end + 2 ? (up + 1) % 3 : 0;
+        end = mid + half;
+        const y0 = tall - 17 - up * 11;
+        g.lineWidth = 3;
+        g.strokeStyle = dark(n, t) ? '#22252b' : '#fff';
+        g.strokeText(say, mid, y0);
+        g.fillStyle = dark(n, t) ? '#fff' : '#22252b';
+        g.fillText(say, mid, y0);
+      }
       if (cursor !== undefined) { g.fillStyle = 'rgb(34 37 43 / 0.55)'; g.fillRect(x(cursor) - 1, 0, 2, tall); }
     }
 
     return {
       draw(life) {
         const s = state(life);
-        strips.classList.toggle('many', !s.slipped && open > 0);
+        root.classList.toggle('editing', !s.slipped && open > 0);
         const print = JSON.stringify([s, page, at, open, kind, way, strips.clientWidth]);
         if (print === drawn) return;
         const beside = host.beside()!;
@@ -120,7 +139,8 @@ export const understudyView: View = {
         list.forEach(({ e, wall: on, id, name }, i) => {
           const night = live(beside, e, on);
           const about = done ? on.find((c) => c.id === done.id) : chosen;
-          const dots = about ? asked(night, about) : [];
+          const sense = READ.find((k) => ways[way]?.draft.ifs.at(-1)?.key === k);
+          const dots = about ? asked(night, about).map((d) => ({ ...d, ...(sense && { say: sense === 'force' ? DRAUGHT[d.force]!.slice(2) : sense === 'stale' ? String(d.stale) : tenths(d[sense]) }) })) : [];
           let cursor: number | undefined;
           if (page === id && at > 0) {
             const near = dots.toSorted((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
