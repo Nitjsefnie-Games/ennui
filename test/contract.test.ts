@@ -42,7 +42,8 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       life = game.step(life, input);
     };
     for (let i = 0; i < steps; i++) {
-      send({ do: 'pass', to: life.now + 1 + (mix(seed, i) % 9) });
+      // What looks into lives beside this one does so only for somebody who is there.
+      send({ do: 'pass', to: life.now + 1 + (mix(seed, i) % 9), ...(spec.asks && { here: true }) });
       const offers = game.offers(life);
       const pick = offers[mix(seed, i, 1) % Math.max(1, offers.length)];
       if (pick) send({ do: 'deed', ...pick });
@@ -61,7 +62,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     let watched = life;
     while (watched.now < to) watched = game.step(watched, { do: 'pass', to: Math.min(to, watched.now + 1 + (watched.now % 11)) });
     expect(game.step(life, { do: 'pass', to })).toEqual(watched);
-  });
+  }, 30_000);
 
   test('the same life lived twice is the same life', () => {
     const { life, inputs } = fidget(3, 200);

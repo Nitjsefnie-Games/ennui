@@ -555,7 +555,8 @@ export const understudy: Pastime<Understudy> = {
 
   beat(s, ctx) {
     if (!lives(ctx)) return 60;
-    const away = ctx.now - ctx.here > 60;
+    // A search is dear, and stops with whoever it is for.
+    const away = ctx.now > ctx.here;
     if (!away) {
       s.gone = false;
       if (s.writing) {
