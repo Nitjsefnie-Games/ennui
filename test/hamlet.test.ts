@@ -4,7 +4,7 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, HELD, listening, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -908,4 +908,35 @@ test('a village from before a hand counted for some days goes on, and whom a han
   expect(s.people.map((p) => p.held)).toEqual(old.s.people.map((p: Person) => (p.kept ? p.since + HELD : 0)));
   expect(s.people.some((p) => p.held > s.day)).toBe(true);
   expect(village(all.step(life, { do: 'pass', to: life.now + 3600 })).day).toBeGreaterThan(s.day);
+});
+
+test('what a place says of what has run out is what becomes of it while everybody stays where they are', () => {
+  const { life, s } = asking();
+  const YEAR = 24;
+  const [spring, autumn, snow] = [2, 13, 19].map((x) => s.day - (s.day % YEAR) + x) as [number, number, number];
+  let [over, out] = [0, 0];
+  for (const of of ['grain', 'fuel'] as const) for (const day of [spring, autumn, snow]) for (const store of [0, 150]) for (let n = 0; n <= s.people.length; n++) {
+    const from = structuredClone(life);
+    const at = village(from);
+    // Nobody is born, dies, falls out with anybody or comes along: they only work and eat.
+    const still = (v: Hamlet) => { v.people = v.people.slice(0, s.people.length); for (const p of v.people) Object.assign(p, { trait: 'gentle', wish: 'hill', love: 0, hate: 0, hurt: 0, ill: 0, sulks: false, born: v.day - 8, till: v.day + 40, had: v.day }); };
+    Object.assign(at, { day, grain: 500, fuel: 500, soil: 700, [of]: store, cough: 9999, story: 0, seen: 0, waits: '', memory: { ...at.memory, due: 0 } });
+    at.people.forEach((p, i) => { p.at = i < n ? (of === 'grain' ? 'field' : 'wood') : 'hill'; });
+    still(at);
+    const said = outlook(at, of);
+    const enough = at.people.length * (of === 'grain' ? 10 : 7);
+    let now = from;
+    for (let i = 1; i <= 10; i++) {
+      now = watch(now, 20);
+      still(village(now));
+      const [has, name] = [village(now)[of], `${of} ${store} on day ${day % YEAR} with ${n} at it, ${i} days on`];
+      if (said.over !== undefined && i <= said.over) { expect(has >= enough, name).toBe(i === said.over); if (i === said.over) over += 1; }
+      if (said.out !== undefined && i < said.out) expect(has, name).toBeGreaterThanOrEqual(0);
+      if (said.out === i) { expect(has, name).toBe(0); out += 1; }
+    }
+    // With enough coming in nobody goes without before the snow.
+    if (said.share >= 100 && !said.winter) expect(said.out ?? 99, `${of}, ${n} of them`).toBeGreaterThanOrEqual(said.till);
+  }
+  expect(over).toBeGreaterThan(10);
+  expect(out).toBeGreaterThan(10);
 });

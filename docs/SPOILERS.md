@@ -122,6 +122,11 @@ two minutes, so that a night away is a dozen generations and not fifty.
   back and has some days to see to it, and strangers come until there are as many as there were. After twelve hours neglect counts again.
 - **Whom a hand has put somewhere** is missed by name when they die, in six ways, each told once. The last six names stand on the Hill. The page
   says who has died today and whom a habit has moved: *Agnes to the Field, out of habit*.
+- **What has run out** says what comes of it. Pressed, the Field and the Wood say by name who is at it, how many of them that feeds or keeps warm, until when it goes on like that, and to whom the lack does something. It is reckoned with the
+  same rules by which the days go, for as long as nobody comes or goes, and says neither a number nor what to do. “There is no grain” stands where the weather does, and leads there.
+  - In forty saved and simulated villages, each watched for an hour, there was no grain on a quarter to two thirds of all days, mostly for five to fifteen of them at a time, in winter and in spring most of all.
+    It seldom kills: of every fifty who died two or three had gone hungry. Each hungry day takes four from the oldest. On about three of four such days the oldest is the goat, which lives for four hundred days, and then
+    nobody dies of it at all. What it does in any case is that nobody is born. The page says which of the two it is.
 - **What goes wrong:** hunger (the oldest go without, which is said once in a life, on the day before the first of them does), cold, people walking off into the dark, fights, feuds left to the
   children, coughs that go round a place, and people whose wish was let pass three times and who sit down. A
   stubborn one can be moved once, and says when touched whether that has been. After it no place lights up for them.
