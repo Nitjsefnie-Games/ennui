@@ -188,7 +188,11 @@
 [data-pastime='skirmish'] .was.in .wax { fill: #8a7a5c; }
 [data-pastime='skirmish'] .rift { position: absolute; width: 20px; height: 20px; transform: translate(-50%, -50%) rotate(45deg); background: linear-gradient(var(--light), var(--light)) center / 100% 3px no-repeat, linear-gradient(var(--light), var(--light)) center / 3px 100% no-repeat; }
 [data-pastime='skirmish'] .below { flex: none; box-sizing: border-box; width: min(100%, 40rem); height: 252px; padding: 4px 14px 8px; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none; }
-[data-pastime='skirmish'] .asks .below { height: auto; max-height: 62%; }
+[data-pastime='skirmish'] .asks .below { flex: 0 1 auto; height: auto; min-height: 0; }
+/* The table keeps enough of its size for everybody's name. */
+[data-pastime='skirmish'] .asks .round { flex: 1 0 236px; }
+[data-pastime='skirmish'] .asks .taken { width: 44px; height: 50px; }
+[data-pastime='skirmish'] .asks .taken .body { height: 39px; }
 [data-pastime='skirmish'] .supper:has(.round[hidden]) { justify-content: center; }
 [data-pastime='skirmish'] .talk { flex: 1; font-size: 0.95rem; line-height: 1.28; }
 [data-pastime='skirmish'] .talk p { margin: 0 0 5px; }

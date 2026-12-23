@@ -73,7 +73,7 @@ export const served = (s: Skirmish): number => (thought(s) && s.supper.put && !l
 /** Whether these only stand on this side because they have been asked to put the candle out, and are told nothing. */
 export const own = (trait: string): boolean => trait === 'guest' || trait === 'aunt';
 /** Those who still come for it. */
-export const foes = (s: Skirmish): Clan[] => s.clans.filter((c) => c.banner !== s.supper.friend);
+export const foes = (s: Skirmish): Clan[] => (s.supper.friend === '' ? s.clans : s.clans.filter((c) => c.banner !== s.supper.friend));
 
 /** One more second with somebody there. `free` says that nothing else wants an answer here. */
 export function invites(s: Skirmish, ctx: Ctx, free: boolean) {
