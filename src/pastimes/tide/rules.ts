@@ -1292,7 +1292,7 @@ export const tide: Pastime<Tide> = {
       say: 'heap it up {at}', chore: 'heaping things up', goes: true, tires: 4, starts: starts('@hand'), called: called('heap it up'), answers: 'broke', about: ['bucket', 'bar', 'depth'], slots: [at((s) => s.bucket !== '')], fits,
       can: (s, args, ctx) => reach(s, args, ctx) && (ctx.habit !== 0 || s.bucket !== ''),
       because: (s, args, ctx) => kept(s, args, ctx),
-      touches: (s, args, ctx) => startles(s, args, ctx, 'heaped sand up'),
+      touches: (s, args, ctx) => (s.bucket === '' ? [] : startles(s, args, ctx, 'heaped sand up')),
       act(s, args, ctx) {
         const i = reached(s, args, ctx);
         if (s.bucket === '') {

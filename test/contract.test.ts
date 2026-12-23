@@ -168,6 +168,53 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   });
 });
 
+/** What there is on a page to be pressed, by the name that `touches` has for it, and how it stands. */
+const THINGS: Record<string, (s: never) => Record<string, unknown>> = {
+  hamlet: ({ people }: { people: { id: number; at: string }[] }) => Object.fromEntries(people.map((p) => [`p${p.id}`, p.at])),
+  bazaar: ({ table }: { table: ({ kind: string } | null)[] }) => table.reduce<Record<string, number>>((all, t) => (t ? { ...all, [t.kind]: (all[t.kind] ?? 0) + 1 } : all), {}),
+  tide: ({ folk, bell, door, stone, march }: Record<string, unknown> & { folk: object; march: { walks: boolean } | null }) => ({ heron: 'heron' in folk, bell, door, stone, march: march?.walks }),
+  cipher: ({ gloss }: { gloss: Record<string, string> }) => gloss,
+  skirmish: ({ line }: { line: unknown[] }) => Object.fromEntries(line.map((spot, i) => [`s${i}`, spot])),
+  statute: ({ laws }: { laws: ({ id: number; used: number })[] }) => Object.fromEntries(laws.map(({ used, ...l }) => [`L${l.id}`, l])),
+};
+test.each(pastimes.filter((p) => p.id in THINGS).map((p) => [`pastime ${p.no}`, p] as const))('whatever a habit changes in %s is among what it is said to have done something to', (_, spec) => {
+  const things = (life: Life) => THINGS[spec.id]!(life.pastimes[spec.id]!.s as never);
+  const mine = createGame([{ ...spec, later: false }]);
+  // In two of them there is little to change in the first minutes, and more in a life that has gone on for a while.
+  const old = ['tide', 'skirmish'].includes(spec.id);
+  const from = (): Life => {
+    const { life } = read(readFileSync(new URL('./saves/v4-pastime-5.json', import.meta.url), 'utf8'), game.pastimes);
+    return { ...life, deal: [spec.id], pastimes: { [spec.id]: life.pastimes[spec.id]! }, habits: [], past: [], watched: {} };
+  };
+  let [life, changed] = [old ? from() : mine.begin(9), 0];
+  for (let i = 0; i < 160; i++) {
+    life = mine.step(life, { do: 'pass', to: life.now + (old ? 40 : 1) + (mix(9, i) % 9) });
+    const offers = old ? [] : mine.offers(life);
+    const pick = offers[mix(9, i, 1) % Math.max(1, offers.length)];
+    if (pick) life = mine.step(life, { do: 'deed', ...pick });
+    if (i % 5 > 0) continue;
+    for (const [key, deed] of Object.entries(spec.deeds)) {
+      if (deed.handOnly) continue;
+      const s = life.pastimes[spec.id]!.s;
+      const ways = (deed.slots ?? []).reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(s, true).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
+      for (const { subject } of [{ subject: '' }, ...life.heard.slice(0, 3)]) for (const args of ways.filter((_, n) => ways.length < 20 || mix(9, i, n) % ways.length < 20)) {
+        const twin = structuredClone(life);
+        const at = twin.pastimes[spec.id]!.s;
+        const ctx = Object.create(mine.look(twin, spec.id), { habit: { value: 1 }, subject: { value: subject } }) as Ctx;
+        if (!deed.can(at, args, ctx)) continue;
+        const touched = (deed.touches?.(at, args, ctx) ?? []).map((t) => t.what);
+        deed.act(at, args, ctx);
+        const [was, is] = [things(life), things(twin)];
+        for (const what of Object.keys(is)) if (JSON.stringify(is[what]) !== JSON.stringify(was[what])) {
+          expect(touched, `${key} ${JSON.stringify(args)}`).toContain(what);
+          changed += 1;
+        }
+      }
+    }
+  }
+  expect(changed).toBeGreaterThan(20);
+});
+
 test('a habit that was called about nobody is told so, and not that somebody has gone', () => {
   const life = game.begin(4, pastimes.map((p) => p.id));
   const why = (p: string, key: string, args: Record<string, string>, subject = '') => {

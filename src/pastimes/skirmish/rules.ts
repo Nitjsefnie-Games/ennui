@@ -1133,7 +1133,14 @@ export const skirmish: Pastime<Skirmish> = {
         return busy(s, ctx) ? BUSY_SAY : !spot ? noOne(s, who) : s.people.length < 2 ? 'there was nobody else to stand there'
           : to !== 'wall' ? `${nameOf(s, who)} stood there already` : spot.on ? `nobody but ${nameOf(s, who)} was standing` : `${nameOf(s, who)} was by the wall already`;
       },
-      touches: (s, { who, to = '' }) => one(s, who, `put them ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`),
+      touches(s, { who, to = '' }) {
+        const [x, y] = to === 'wall' ? [-1, -1] : cellOf(s, to);
+        const seat = seatOf(s, who ?? '');
+        // Whoever stood there has to make room.
+        const other = s.line.findIndex((p, i) => i !== seat && p.on && p.x === x && p.y === y);
+        const moved = one(s, who, `put them ${WHERE[to]?.say ?? CELLS.find((o) => o.value === to)?.say ?? 'by the wall'}`);
+        return moved.length > 0 && other >= 0 ? [...moved, ...one(s, `s${other}`, `gave their place to ${nameOf(s, who)}`)] : moved;
+      },
       act(s, args, ctx) {
         const spot = s.line[seatOf(s, args.who ?? '')]!;
         if (args.to === 'wall') {
@@ -1206,6 +1213,7 @@ export const skirmish: Pastime<Skirmish> = {
       say: 'stand the other way round', chore: 'turning everybody round', answers: 'like', light: true,
       can: (s, _, ctx) => !!s.twin && s.twin.part > 0 && s.phase !== 'fight' && !busy(s, ctx) && !same(flipped(s.line), s.line),
       because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : s.phase === 'fight' ? 'they were in the middle of a fight' : same(flipped(s.line), s.line) ? 'it came to the same the other way round' : 'nobody had thought of that yet'),
+      touches: (s) => s.people.flatMap((_, i) => one(s, `s${i}`, 'had everybody stand the other way round')),
       act(s, _, ctx) {
         s.line = flipped(s.line);
         think(s, ctx);

@@ -1096,7 +1096,7 @@ export const cipher: Pastime<Cipher> = {
         return !!x && !!y && (s.bed!.row.includes(x) || s.bed!.row.includes(y));
       },
       because: (s, { this: a = '', that: b = '' }, ctx) => unread(s, ctx, a === b ? 'both words were the same' : s.step <= at('small') ? 'nobody had mixed anything up yet' : !signFor(s, a) || !signFor(s, b) ? 'one of the words had no sign yet' : 'neither of the two was on the stone'),
-      touches: (s, { this: a = '', that: b = '' }) => [[a, b], [b, a]].flatMap(([x, y]) => { const sign = signFor(s, x!); return sign ? [{ what: sign, say: `read “${WORD_SAY[y as Word]}” for it on a stone` }] : []; }),
+      touches: (s, { this: a = '', that: b = '' }) => [[a, b], [b, a]].flatMap(([x, y]) => { const sign = signFor(s, x!); return sign && s.bed?.row.includes(sign) ? [{ what: sign, say: `read “${WORD_SAY[y as Word]}” for it on a stone` }] : []; }),
       act(s, { this: a = '', that: b = '' }) {
         const [x, y] = [signFor(s, a), signFor(s, b)];
         const stone = s.bed!;

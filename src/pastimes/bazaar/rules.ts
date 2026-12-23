@@ -1214,7 +1214,9 @@ export const bazaar: Pastime<Bazaar> = {
       },
       touches(s, args, ctx) {
         const x = seated(s, args.who ?? '', ctx);
-        return x ? answering(s, x.wants)!.map((i) => ({ what: s.table[i]!.kind, say: `gave it to ${midway(x.name)}, with all the rest` })) : [];
+        if (!x) return [];
+        const gives = answering(without(s, held(s, ctx)), x.wants)!.map((i) => s.table[i]!.kind);
+        return [...gives.map((what) => ({ what, say: `gave it to ${midway(x.name)}, with all the rest` })), ...errand(x.key).pays.filter((k) => !gives.includes(k)).map((what) => ({ what, say: `took it from ${midway(x.name)}, for all they came for` }))];
       },
       act(s, args, ctx) {
         const x = seated(s, args.who ?? '', ctx)!;

@@ -9,7 +9,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, latestOf, sayAnew, sayHand, sayOthers, theFew, theHands } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayLatest, sayOthers, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import { bookOf, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
@@ -238,8 +238,13 @@ test('from a thing one gets to the habits that had a hand in it, in the order in
   for (const x of session.life.habits) if (x.on && x.dos.some((d) => d.p === 'hamlet' && d.args.to === 'field')) expect(field.map((y) => y.x.id)).toContain(x.id);
   // What each is said to have done is what it did in the night that was.
   const night = live(left, left.habits, session.night()!.to);
+  const times = new Map<number, number>();
+  whole(again(game, left, left.habits, session.night()!.to, { tale() {}, touched: (h, _, p, all) => { if (p === 'hamlet' && all.some((t) => t.what === 'field')) times.set(h.id, (times.get(h.id) ?? 0) + 1); } }));
   for (const { x, did } of field) {
     if (did) expect(night.calls.some((c) => c.h === x.id && c.at === did.at && c.did.length > 0)).toBe(true);
+    // Whoever puts some there and takes others away has done both.
+    expect(did?.n ?? 0).toBe(times.get(x.id) ?? 0);
+    if (did && did.n > 1) expect(sayHand(session, x, did)).toContain(`the last of ${did.n} times it had a hand in this`);
     expect(sayHand(session, x, did)).toMatch(did ? /^(Put|Took) / : /^It did nothing here/);
     // One that has been rewritten since is not blamed for what its old cards did.
     if (did) expect(sayHand(session, { made: session.life.now }, did)).toMatch(/^As it was written then, it (put|took) /);
@@ -254,4 +259,38 @@ test('from a thing one gets to the habits that had a hand in it, in the order in
   expect(few).toEqual(field.filter((y) => few.includes(y)));
   expect(theHands(field.slice(0, MANY - 1), undefined)).toHaveLength(MANY - 1);
   expect(handsIn(game, session, { p: 'hamlet', what: 'nowhere' })).toEqual([]);
+});
+
+test('what habits did is known for as long as somebody has listened, and what is not known is not said to be so', () => {
+  const session = page()();
+  const field = { p: 'hamlet', what: 'field' };
+  // Nobody has gone through the absence again.
+  expect(isKnown(session)).toBe(false);
+  expect(sayLatest(session, latestOf(handsIn(game, session, field)))).toBe('You go through your last absence again.');
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
+  weighAll(game, session, () => !isKnown(session), () => {});
+  expect(isKnown(session)).toBe(true);
+  const latest = latestOf(handsIn(game, session, field))!;
+  // The page was opened some time after somebody had come back.
+  session.listens = session.night()!.to;
+  expect(sayLatest(session, latest)).toMatch(/^The last to do anything, /);
+  session.listens = session.night()!.to + 600;
+  expect(sayLatest(session, latest)).toMatch(/^As far as anybody remembers, the last to do anything, /);
+  // One that says something else on its cards now, and had the last word, does not have it any more.
+  const id = latest.x.id;
+  session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === id ? { ...x, made: session.life.now, dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'hill' } }] } : x)) };
+  expect(handsIn(game, session, field).find((y) => y.x.id === id)).toMatchObject({ still: false });
+});
+
+test('a page that lies open with nobody at it goes on listening', () => {
+  const session = page()();
+  sleep(session);
+  const { to } = session.night()!;
+  for (let i = 0; i < 90; i++) {
+    vi.advanceTimersByTime(20_000);
+    session.catchUp();
+  }
+  const seen = ['field', 'wood', 'chandlery', 'watch', 'hill', 'school'].flatMap((what) => [...(session.why.did('hamlet', what)?.values() ?? [])]);
+  // Nobody has stirred for half an hour.
+  expect(Math.max(...seen.map((d) => d.at))).toBeGreaterThan(to + 900);
 });
