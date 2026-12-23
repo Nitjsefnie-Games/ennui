@@ -1,7 +1,7 @@
 import './style.css';
 import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, placeOf, refusal, roomFor, tedium, titleOf } from '../core/habits.ts';
+import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, tedium, titleOf } from '../core/habits.ts';
 import { isDone, isOver } from '../core/lives.ts';
 import { wasNight } from '../core/evening.ts';
 import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
@@ -316,6 +316,8 @@ function refresh() {
   bar.dataset.rows = rows.length <= 3 ? '1' : '2';
 }
 
+/** With less room than this for cards there is none for a habit that asks anything before it does something. */
+const LEAST = 3;
 /** What is on offer beside what there is to do, by and large the newest last: habits to be had, and what the rules of this life ask for, or the life before. */
 function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   const { life } = session;
@@ -332,6 +334,9 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     // Of what there are many ways to do it says which one it would be.
     return [{ key: `${shown} ${key}`, p: shown, say, note: full ? 'there is no room for the habit' : `for ${cost} ennui: ${does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it'}`, go: () => form(key) }];
   }).sort((a, b) => lastDone(a.key) - lastDone(b.key));
+  // With no room for another habit there is something to save for all the same.
+  const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
+  if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });
   all.push(...mine.offer());
   // What there may be several of, one after another, is another offer for each.
   const ask = (key: string, say: string, note: string, go: () => void, p = '') => all.push({ key: ` ${key} ${note}`, p, say, note, go });
@@ -353,9 +358,22 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: `called ${x.heard} times, and it has never done anything`, go: () => showHurdle(x) });
   // That a habit can be asked why is come upon with the first one that somebody would like to ask.
   const wonder = (session.said.why ?? 0) < KNOWN && life.habits.findLast((x) => placeOf(x) === shown && oddly(game, life, x));
-  if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `“${nameIn(game, life, wonder)}”: ${oddly(game, life, wonder)}`, go: () => showWhy(wonder) });
+  if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `${oddly(game, life, wonder)}: “${nameIn(game, life, wonder)}”`, go: () => showWhy(wonder) });
   if (can('echo', 'still')) ask('still', 'Hold your hand still', `it is about to do this again: ${nameOf(game.pastimes, { when: coming(life)!, dos: [coming(life)!] }, life)}`, () => doDeed('echo', 'still', {}));
   return all;
+}
+
+/** What becomes of a habit that nobody notices any more, for whoever has no room for another. */
+function showNature(x: Habit) {
+  const { life } = session;
+  const cost = natureCost(life);
+  open('Second nature', h('div', {},
+    h('p', {}, `“${nameIn(game, life, x)}” has done this ${x.done} times. You could stop noticing it: it would go on, and take no room in your mind.`),
+    cards(game, life, x),
+    h('p', { class: 'note' }, `Nobody can change what they do not notice. It can be broken like any other habit, if there is room for it then.${life.ennui < cost ? ` It takes ${cost} ennui, and you have ${life.ennui}.` : ''}`),
+    h('div', { class: 'row' },
+      h('button', { class: 'main', disabled: life.ennui < cost, onclick: () => { session.send({ do: 'nature', id: x.id, on: true }); sheet.close(); } }, `So be it (${cost} ennui)`),
+      h('button', { onclick: () => sheet.close() }, 'Not yet'))));
 }
 
 /** What a habit was last called for, and what became of it. */
@@ -393,8 +411,9 @@ function showEnnui() {
   const often = Object.keys(life.tired).map((id) => [id, felt(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
     const [p = '', key = ''] = id.split('.');
     const deed = game.pastimes.get(p)?.deeds[key];
-    // Nobody is bored by what they pay for.
-    return deed && !deed.costs ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
+    // Nobody is bored by what they pay for with it.
+    const costs = life.pastimes[p] && deed?.costs?.(life.pastimes[p].s, {}, game.look(life, p));
+    return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
   });
   const went = life.spent.toReversed().map(({ n, what, by, at }) => {
     const x = life.habits.find((y) => y.id === by);
