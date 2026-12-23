@@ -86,7 +86,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
   let nights: [Night, Night] | undefined;
   const draw = () => { if (nights && el.open) two.show(...nights, life.deal[0]!); };
   const el: HTMLDetailsElement = h('details', { class: 'kept-night', ontoggle: draw },
-    h('summary', {}, h('span', {}, 'The night you kept'), how),
+    h('summary', {}, h('span', {}, 'The night you kept, if it came again'), how),
     two.el, said, parted, h('p', { class: 'note' }, age),
     h('div', { class: 'row' }, h('button', { onclick: () => { session.keepNight(); again(redraw); } }, 'Keep the last one instead'),
       h('button', { onclick: () => { session.letGo(); again(redraw); } }, 'Let it go')));
