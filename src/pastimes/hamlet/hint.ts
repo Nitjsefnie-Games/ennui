@@ -1,5 +1,5 @@
 import type { Hint } from '../hint.ts';
-import { CUSTOMS, FINDINGS, grown, mayStand, type Hamlet, type Person, type Place } from './rules.ts';
+import { CUSTOMS, FINDINGS, grown, mayStand, passes, POST, stop, type Hamlet, type Person, type Place } from './rules.ts';
 
 const at = (s: Hamlet, place: Place) => s.people.filter((p) => p.at === place && p.trait !== 'goat').length;
 const known = (s: Hamlet, bit: number) => s.people.some((p) => p.knows & bit);
@@ -15,6 +15,14 @@ function bestPlace(s: Hamlet, p: Person): Place {
   for (const [place, few] of [['chandlery', 1], ['watch', 1], ['school', 2], ['hill', 1], ['shrine', 1]] as const)
     if (open(place) && at(s, place) < few) return place;
   return open(p.wish) && p.wish !== 'edge' ? p.wish : 'field';
+}
+
+/** Who should go and look at the other light: anybody at first, and later whoever can deal with what stopped the last. */
+function walker(s: Hamlet, fit: readonly Person[]): Person | undefined {
+  if (!s.open.includes('edge') || s.way >= POST || s.waits !== '' || at(s, 'edge') > 0) return undefined;
+  const all = fit.filter((p) => !p.sulks && p.ill <= s.day && p.till - s.day > 6);
+  const last = stop(s);
+  return last ? all.find((p) => passes(s, last, p)) : all[0];
 }
 
 export const hint: Hint<Hamlet> = {
@@ -50,6 +58,8 @@ export const hint: Hint<Hamlet> = {
         const due = FINDINGS.find((f) => s.story >= f.day && !known(s, f.bit) && fit.some((p) => p.trait === f.trait) && f.at.some((x) => s.open.includes(x)));
         const who = due && fit.find((p) => p.trait === due.trait);
         if (who && !due.at.includes(who.at as Place)) return put(who, due.at.find((x) => s.open.includes(x)));
+        const next = walker(s, fit);
+        if (put(next, 'edge')) return put(next, 'edge');
         // Two who each know half of something are worth standing together.
         for (const c of CUSTOMS) {
           if (s.story < c.day || s.customs.includes(c.custom)) continue;
