@@ -239,6 +239,21 @@ test.each([
   }
 });
 
+test('of a night it is counted how many places in the yard stood empty, but for the wind, whom nobody misses', () => {
+  const night = (gone: readonly ('cat' | 'wind' | 'moon')[]) => {
+    const life = altered(reached(1, 'stone'), (s) => {
+      for (const w of ['door', 'fire', 'tree', 'bird', 'cat', 'water', 'moon', 'wind'] as const) Object.assign(s.yard[w], { n: gone.includes(w as 'cat') ? 0 : 1, big: 1, up: w === 'moon' || w === 'bird', awake: true });
+      // Nobody writes anything meanwhile.
+      s.still = 9;
+      s.nails = [];
+    });
+    return pass({ ...life, habits: [] }, 800, false).story.counts['cipher.hollow'] ?? 0;
+  };
+  expect(night(['wind'])).toBe(night([]));
+  expect(night(['cat', 'moon'])).toBeGreaterThan(night(['cat']));
+  expect(night(['cat'])).toBeGreaterThan(night([]));
+});
+
 test('whoever has said the last word stays until they go', () => {
   const life = play(2, (s) => s.door);
   expect(life.pastimes.cipher!.folded).toBe(false);

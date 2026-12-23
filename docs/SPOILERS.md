@@ -664,6 +664,11 @@ frieze. What is awake has its colours, what sleeps is bare stone, and what has l
   - Over twelve days with two visits a day, in two saves, a cat was at it a fifth of the time by the habits there were, and too important for nearly half. With two more habits it was at it half to two thirds of the time. The yard fared neither much better nor much worse for any of fifteen lines: what it changes is what happens there.
 - **A night** is told by what it was like: nobody knew the word for the fire, or they left one after another, or somebody said the same thing until it
   was a noise, or it was quiet.
+- **What was said to the yard came to** is counted in *empty places in the yard*: the hollows in the stone, of those whose owners have ever been heard of, at every beat of a night. Nobody misses the wind. It is what is said first of a habit that waits for a stone, for the dark, for somebody
+  who dozes off or has left, or for nobody to listen any more: 18 a night with the one that calls everybody whenever a stone comes, and 36 without it. A habit that tells somebody to shrink hears how often the line on the wall was kept.
+  - It is counted and never told, since the yard shows it.
+  - Of 322 habits and other ways to write them, tried on eight nights each in five old yards, 28 made a clear difference to how the yard fares. The count spoke for 12 of those, and never the wrong way.
+  - *How many different things came to pass* was tried and is not used. Whoever sends every stone back hears less, and keeps the yard: it spoke the wrong way as often as the right one.
 - **What is told** of the yard is not told again in the same words within an hour of anybody being there. What somebody says for the first time has a line of its own, once in a life, and what the yard does by itself, and what becomes of the stones, has one for each occasion.
   - *Nobody listens any more* in as many ways as there are things in the yard: “The cat had heard it the first time.”
   - *Behind the wall* there are two of them, and one is small. What is said wrong is explained to the small one, who then laughs, and in the end bets on it and wins. What is sent back is read out once more, and then somebody has a stool there to take it in.

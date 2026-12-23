@@ -281,6 +281,15 @@ function overnight(s: Cipher, ctx: Ctx) {
   else if (left.length >= 3) byNight(s, ctx, 'night-left', { who: listed(left), rest: listed(here) }, 'gone');
   if (s.tally.beats === QUIET && s.night.length === 0) byNight(s, ctx, 'night-quiet', { rest: listed(here) });
 }
+/**
+ * How many places in the yard stand empty, of those whose owners have ever been heard of. Nobody misses the wind. That is what came of whatever was said, as anybody can see it. Over 322 habits and other ways to
+ * write them in five old yards, 28 made a clear difference to how the yard fared: this spoke for 12 of them, and never the wrong way. How many different things came to pass was wrong as often as right, since whoever
+ * sends every stone back hears less and keeps the yard.
+ */
+function hollows(s: Cipher, ctx: Ctx) {
+  for (const w of YARD) if (s.yard[w].n === 0 && w !== 'wind' && s.words.includes(w)) ctx.tell('hollow', 0, undefined, undefined, COUNTED);
+}
+const COUNTED = { way: 0, quiet: true } as const;
 const listed = (all: readonly Body[]) => all.map((w) => the(w)).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const lawOf = (n: Nail): Clause | undefined => {
@@ -1029,6 +1038,8 @@ export const cipher: Pastime<Cipher> = {
       s.gone = true;
       return NAP;
     }
+    // As the habits have left it.
+    if (alone(ctx)) hollows(s, ctx);
     if (here(ctx) || s.voice.company % 2 === 0) attend(s.voice, ctx, s.time % 2 === 0 ? BEAT - 1 : BEAT + 1);
     if (here(ctx)) {
       [s.night, s.tally, s.there] = [[], { falls: 0, worn: 0, back: 0, beats: 0 }, YARD.filter((w) => present(s.yard, w))];
@@ -1059,17 +1070,17 @@ export const cipher: Pastime<Cipher> = {
   },
 
   signals: {
-    stone: { say: 'a stone comes', once: true },
-    dark: { say: 'it is too dark to read' },
-    asleep: { say: 'something dozes off' },
-    gone: { say: 'something has left the yard' },
+    stone: { say: 'a stone comes', once: true, shows: ['hollow'] },
+    dark: { say: 'it is too dark to read', shows: ['hollow'] },
+    asleep: { say: 'something dozes off', shows: ['hollow'] },
+    gone: { say: 'something has left the yard', shows: ['hollow'] },
     flood: { say: 'the water reaches for the fire', shows: ['drowned'] },
     gale: { say: 'the wind leans on the fire', shows: ['blown'] },
     blaze: { say: 'the fire leans towards the tree', shows: ['burnt'] },
     stalk: { say: 'the cat has seen the bird', shows: ['eaten'] },
     odd: { say: 'something in the yard is out of place' },
-    worn: { say: 'nobody listens any more' },
-    grand: { say: 'somebody is too important for your line on the wall' },
+    worn: { say: 'nobody listens any more', shows: ['hollow'] },
+    grand: { say: 'somebody is too important for your line on the wall', shows: ['kept-line'] },
   },
 
   senses: {
