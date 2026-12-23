@@ -237,6 +237,8 @@ two minutes, so that a night away is a dozen generations and not fifty.
   - *The last who knows something* is told of from two weeks before the end, each of them in turn and loudest where nobody is learning it, and once only where it would hardly be missed. On the page it stands for five days at most, and only while nobody is learning it, somebody there could, and it would be missed: a place there is for
     nothing without it, or no Hill keeps it and nobody has ever found it again. Over two old saves that is on one look in five. For those days a sign stands beside their head as well, also when something else is said below, and whoever touches them reads all of it at any time.
   - *One thing at a time* stands there: what is lacking and the missing children before the last who knows something, and that before the soil.
+  - *A winter that is too long for the sacks* is told of to whoever is on another page, once a year and from day 10 of it on, for as long as the Field can still be worked. It is worked out by the rules by which the days go, and said only where a quarter of them, sent there now, would spare the
+    others two days without grain or more. The line leads to the Field, which then offers somebody to send. Over 59 such winters in six old saves one press like that made 493 days without grain out of 709. In the same way six days are left when it is said that a word has still to be kept.
   - *The soil* is spoken of when it falls below good with more hands in it than it can bear, long before it is grey (*when the field begins to give less*).
 - **Whose doing it is** is found out and not guessed: when something is lacking the last three to six minutes are lived again without each habit that took anybody or anything from there, and only those are named without which it would not be lacking, or several together where it takes
   all of them. Of 107 shortages in four old saves that had habits named for them before, 36 would have been averted without those habits. Whoever leaves the Field in the snow is not missed there before spring.
@@ -956,6 +958,13 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 It is written as a story by an unreliable, slightly bitter narrator, from templates with real memory: it refers
 back to people, to past mistakes and to its own earlier claims. The narrator turns out to be a habit, with cards that can be
 changed, and it notices: see “Kept for last”.
+
+- **What somebody has worked for** keeps its place on the page: a line that comes of what a hand has done, or of something that a hand was working with in the last ten minutes, whoever had the last word in it. Three things are brought together for a wedding, and a habit hands them over: how the wedding went is theirs.
+  - It stands for as long as it takes to look up and read it, about eleven seconds for a hundred letters, where an everyday line has not quite five. Two of them come one after the other. Another press of the hand cuts it short.
+  - The line after it ends in “And before that?”, for a while, and one press has it back. The Chronicle keeps the last twelve in full, also when the page is opened again.
+- **Trouble on another page** is said while something can still be done about it. The pastime says where (`help`). The line comes before everything else but what somebody has worked for, and leads there. The name of that page has a *!* until somebody has been there, and leads to the same place. What nobody can help any more
+  is not said on another page at all. It takes the place of the next thing that would have been said from elsewhere, so the page is as quiet as it was: 2.2 to 3.6 lines a minute on two old saves.
+- **Whose doing it was** is said on the spot where a habit has changed what a hand had chosen: “‘Call for something old’ called out for those who bring something old” stands with what is called out, and leads to that habit.
 
 ## Forgetting
 
