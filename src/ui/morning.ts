@@ -64,7 +64,7 @@ export function sayPromised(game: Game, said: Said | undefined, night = 'the nig
 /** Why a habit did less than was hoped of it: what kept it from acting the most often. */
 function sayWhy(game: Game, life: Life, { h: x, how, worth, said }: Deed, { asked, why }: Pick<Book, 'asked' | 'why'>): string {
   const a = asked.get(x.id);
-  if (!a || !said || how === 'rest' || how === 'forgotten' || worth.by >= said.by - MOVED) return '';
+  if (!a || !said || said.on === 'torn' || how === 'rest' || how === 'forgotten' || worth.by >= said.by - MOVED) return '';
   const most = [a.held, a.none, a.vain].reduce((m, y) => ((y?.n ?? 0) > (m?.n ?? 0) ? y : m), undefined);
   if (a.n === 0 || !most) return a.n === 0 ? ` ${sayAskedShort(game, life, x, a)}` : '';
   return ` ${most === a.held ? sayAskedShort(game, life, x, a) : why.mostly(x.id, most.card) ?? ''}`.trimEnd();
@@ -80,8 +80,10 @@ export function promisedOf(evening: Evening, ids: readonly number[]): Said | und
 
 const hair = (w: Came) => (w.p ? '' : 'a hair of ');
 const much = (w: Came) => (w.p ? `, by ${points(w.by)}` : '');
-/** What all that was changed came to in the night that was, in a line. `was` is what had been promised of it, of 1000, where anything had, and `many` that it was more than one thing. */
-export function sayCame(now: Came, was?: number, many = false): string {
+/** What all that was changed came to in the night that was, in a line. `said` is what had been promised of it, and `many` that it was more than one thing. */
+export function sayCame(now: Came, said?: Pick<Said, 'by' | 'on'>, many = false): string {
+  // Where nobody could have said what would come of it, nothing had been promised.
+  const was = said?.on === 'torn' ? undefined : said?.by;
   const before = was === undefined || Math.abs(was) < MOVED ? 0 : Math.sign(was);
   const it = was === undefined ? (many ? 'Together that' : 'That') : now.better === before || before === 0 ? 'This time it' : 'But this time it';
   const as = was !== undefined && now.better === before;
@@ -182,7 +184,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     tell(book) {
       if (came && book.together && !summed) {
         summed = true;
-        came.tell(sayCame(book.together.now, promised?.by, !one));
+        came.tell(sayCame(book.together.now, promised, !one));
       }
       if (luck && book.together?.now.odds && !held) {
         held = true;

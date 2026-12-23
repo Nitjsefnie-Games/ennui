@@ -227,8 +227,8 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
   // What is on the page comes first.
   if (own) book.todo.sort((a, b) => Number(placeOf(b) === own) - Number(placeOf(a) === own));
 
-  const eve = tonight(game, session);
-  const onOthers = (was: readonly Habit[], now: readonly Habit[]) => oddsBetween(game, night.to - left.now, { life: eve, habits: was }, { life: eve, habits: now });
+  /** Whether something was luck is asked of the evening before that night, and what is to come of something of this one. */
+  const onOthers = (was: readonly Habit[], now: readonly Habit[], life = left) => oddsBetween(game, night.to - left.now, { life, habits: was }, { life, habits: now });
 
   book.wanted = ways.filter((w) => !book.ways.has(keyOf(w)) && !(book.going && 'way' in book.going && book.going.way && keyOf(book.going.way) === keyOf(w)));
   if (book.was) book.going ??= turn();
@@ -274,7 +274,7 @@ export function weighAll(game: Game, session: Session, alive: () => boolean, the
       book.anew.set(keyOfAnew(x, sets), { worth, asked: ask(now, x) });
       then(book, x);
       // The night is held against how it was then, and so are the others.
-      worth.odds = yield* onOthers(sets[1], sets[0]);
+      worth.odds = yield* onOthers(sets[1], sets[0], tonight(game, session));
       then(book, x);
     }
   }

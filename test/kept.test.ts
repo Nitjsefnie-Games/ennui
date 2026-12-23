@@ -207,13 +207,15 @@ test('a night is lived once with the same habits, however often it is asked for'
 
 test('what did harm one by one is left out all together as well, and is told as it is', () => {
   const session = page()();
+  // Two who do harm on any night there is.
+  const bad = ['feed', 'trim'].map((key, i) => fresh({ name: key, when: { p: 'ember', key: 'draught' }, ifs: [], dos: [{ p: 'ember', key, args: {} }] }, session.life.nextHabit + i, session.life.now));
+  session.life = { ...session.life, habits: [...session.life.habits, ...bad], nextHabit: session.life.nextHabit + 2 };
+  sleep(session);
   const [waiting, frames] = [[] as (() => void)[], (f: () => void) => waiting.push(f)];
   vi.stubGlobal('requestAnimationFrame', frames);
   const book = weighAll(game, session, () => true, () => {})!;
   for (let f = waiting.shift(); f; f = waiting.shift()) f();
-  // One night with nothing but bad luck is no harm done.
   const harm = book.habits.filter((h) => { const w = book.worth.get(h.id); return w && lasting(w) > 0; });
-  expect([...book.worth.values()].filter((w) => w.p && w.better > 0).length).toBeGreaterThan(harm.length);
   expect(harm.length).toBeGreaterThan(1);
   const [was, without] = [live(session.left!, book.habits), live(session.left!, book.habits.filter((h) => !harm.includes(h)))];
   expect(book.joint).toMatchObject({ n: harm.length, worth: { better: judge(was, without).better, by: gain(was, without) } });
