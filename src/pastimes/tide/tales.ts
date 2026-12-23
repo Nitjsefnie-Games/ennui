@@ -1,5 +1,6 @@
 import type { TaleSpec } from '../../core/types.ts';
 import { after, from, has, is, serial, when } from '../tongue.ts';
+import { offTales } from './off.ts';
 import type { Tide } from './rules.ts';
 
 const cap = (x: string | number | undefined): string => String(x).replace(/^./, (c) => c.toUpperCase());
@@ -13,6 +14,7 @@ const hens = serial(
 
 /** The words for everything that happens on the shore. */
 export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
+  ...offTales,
   kept: { say: [(d) => `The ${d.what} has washed up here before you did. It has your marks on it.`] },
   begin: { say: [() => 'This is where the wet shoes came from. A stream comes down out of the hills, meets a bank, and has not thought of anything since.'] },
   through: { say: [() => 'It is through. It goes down to the sea without looking back, as though it had been your idea all along.'] },

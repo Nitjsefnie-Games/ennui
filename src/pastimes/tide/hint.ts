@@ -1,5 +1,6 @@
 import type { Hint } from '../hint.ts';
 import { ahead, front, type March } from './march.ts';
+import { IN, near, OUT, outward, speaker, STEP, wants, whole } from './off.ts';
 import { HELD, NONE, road, ROOM, SPACE, TAKES, tideNo, WHERE, type Tide } from './rules.ts';
 import { N, SEA, W } from './water.ts';
 
@@ -47,11 +48,24 @@ function lead(s: Tide, m: March) {
   if (deed.key === 'dig') return s.bucket.length < ROOM ? to('dig', deed.at) : to('heap', pick(s, '@high'));
   return s.bucket !== '' ? to('heap', deed.at) : to('dig', pick(s, '@high'));
 }
+/** Somebody is the sea: up until it is near enough, down again before anybody has wet feet, and out when all have been. */
+function fillsIn(s: Tide) {
+  const { off } = s;
+  // Each tells it something else, by where the first of them stood.
+  if (off.bare) return { key: 'ask', args: { how: ['mine', 'stick', 'call'][off.who[0] ? off.who[0].at % 3 : 0]! } };
+  const x = speaker(s);
+  const by = outward(s) ? -5 : !x ? 0 : !near(s, x) ? (s.ground[x.by]! > off.level + 30 ? 5 : 2) : s.water[x.at]! > x.damp[0] + 2 ? -1 : 0;
+  const to = Math.max(OUT, Math.min(IN, Math.round(off.level / STEP) * STEP + by * STEP));
+  return to === off.level ? undefined : { key: 'pull', args: { to: String(to) } };
+}
 /** A corner beside the river that would make a pool. */
 const POND = [4 * W + 3, 4 * W + 4, 3 * W + 3];
 
 export const hint: Hint<Tide> = {
-  play(s, _, call) {
+  play(s, ctx, call) {
+    if (s.off.on) return fillsIn(s);
+    if (call?.key === 'knock') return s.t % 7 === 0 ? undefined : { key: 'letin' };
+    if (wants(s) && !s.drawn && s.choice === '' && (s.off.begun || ctx.ennui >= whole(s))) return { key: 'fillin', args: { what: 'sea' } };
     const room = s.bucket.length < ROOM;
     const dig = (i: number) => (room ? to('dig', i) : to('heap', pick(s, '@low')));
     const heap = (i: number) => (s.bucket !== '' ? to('heap', i) : to('dig', pick(s, '@high')));
@@ -82,6 +96,7 @@ export const hint: Hint<Tide> = {
     if (block !== undefined && s.story < 2) return dig(block);
     if (s.bell === HELD) return to('bell', pick(s, '@bar'));
     if (s.door === HELD) return to('door', way.find((i) => i >= 9 * W)!);
+    if (s.stick === HELD) return to('stick', pick(s, '@bar'));
     if (s.stone === HELD) return to('stone', pick(s, '@low'));
     // Nobody moves the whole shore in one tide.
     if (s.t % 96 > 40 || tideNo(s) % 2 === 1) return undefined;

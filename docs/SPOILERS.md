@@ -335,10 +335,35 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   other. And the shore gets used to a card: when the same habit has dug under the same name for
   thirty tides running, that digging is put back before the spade is, the sea heaps up the bar and the river silts up, until
   that card says something else. A second habit that says the same is news to it.
+- **Who is standing there.** Once a habit has driven off the heron by digging or heaping somewhere, a card can ask whether whoever stands at that place is the heron.
 - **They remember.** Each of those who live there knows why it left the last time and whose doing it was: the heron tells a hand from a habit, the swan sees whether the island is any higher than when the nest
   went under, and after two floods it no longer unpacks. What comes ashore a second time knows how it was answered. Some of it goes on in instalments: a hen house in the hills that is tied to a tree and comes
   down with it, a beaver that has stopped the river and can still hear something, which is the sea. No sentence comes back within an hour of somebody being there.
 - **With nobody there** the story goes on for one tide and stops at the first thing that wants an answer.
+- **A day off for the sea.** After ten minutes of company it is late once, after twenty it sits down on its way in, and after half an hour, when nothing else that takes a great deal is open, there is a chair out on the sand: it has never had a
+  day off, and somebody would have to come in for it.
+  - It takes 40 ennui and 3 for each of those who live there, 60 at most. The chair says how much of it there is. It can be promised, which holds the price, and no habit spends what is put by.
+  - *The player is the sea.* A finger on the chart, or a thread below it, says how far in the water stands, and the water does it a little later. There is no spade meanwhile and no habit.
+  - Up to five of them come down to the water, each higher up than the one before, and tell the sea what they think of whoever lives up there. What they say goes by what was done to them (*They remember*): the heron has been driven off three times by a
+    spade with nobody on it, the otter shows the door that it was given, the beaver would miss them and has never said so. Then each says how it would like the sea to be.
+  - They are heard for as long as the water is near enough. It creeps in by itself while somebody reads. Whoever gets wet feet goes, and what they were going to say is never heard. After a minute of waiting they speak up, so nobody can be missed for good by being slow.
+  - Then out again, further than the sea has ever gone. There is the chair, and beside it a puddle with one small wave in it, asleep.
+- **How it comes in from then on** is said to the puddle, and holds for the life.
+  - *As you did it:* the tide has the shape that the hand gave it, with every place at which it stopped to listen. *When the sea stops to listen* is a moment of its own.
+  - *As far as a stick,* which a hand or a habit puts into the sand like the bell. It comes up to the ground on which that stands, up to five rows further in than it ever did, and the sand that it throws up there lifts the stick with it.
+  - *When it is called:* it stays out until somebody lets it in (*when the sea would like to come in*), comes higher for each tide that it has waited, and by itself after three.
+  - *As it always has.*
+  - How well the shore did, of a thousand, over sixteen nights in each of five saves, with the habits as they were and with the best of up to four other ones:
+
+    | | the habits of the save | one more habit |
+    |---|---|---|
+    | as it always has | 500 | |
+    | as you did it | 495 | 540 |
+    | as far as a stick, once put down by the sea | 485 | 535 |
+    | when it is called, and nobody calls | 460 | |
+    | when it is called, each time | 480 | 510 |
+
+    One shore differs from the next by more than that. With the sea outside the reeds take everything, and with the sea far in the river shuts.
 - **By candlelight** it is a chart; with the candle out, moving water shines. In the Hamlet's winter still water freezes.
 - **Crack:** from the twenty-seventh tide the ebb writes on the sand, five lines side by side, and each wants an answer from the
   spade: a hand goes along it, which is yes, or covers it up, which is no, in two spadefuls for the first and six for the
