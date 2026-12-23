@@ -9,6 +9,7 @@ import { FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
 import { ANY_TIME, asked, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { asks } from '../src/pastimes/understudy/home.ts';
 import { backsOf, PAGES, understudy, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
+import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -247,7 +248,7 @@ test('whatever comes to nothing says why, and it is so', () => {
 test.each(['new', 'end'])('a life from before the questions at home were dealt otherwise goes on with the evening it had: %s', (name) => {
   const { life } = read(readFileSync(new URL(`./saves/v7-pastime-8-${name}.json`, import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes);
   const { tonight, evenings: n } = at(life);
-  expect(at(life)).toMatchObject({ ahead: null, there: 0, waited: 0 });
+  expect(at(life)).toMatchObject({ ahead: null, there: 0, waited: 0, folk: { begun: false, sat: null, found: [], by: '' } });
   const dark = dusk(life);
   if (tonight) expect(at(dark).tonight).toEqual(tonight);
   expect(at(on(answered(dark))).evenings).toBe(n + 1);
@@ -452,6 +453,133 @@ describe('the end', () => {
     expect(at(life).wrote).toHaveLength(1);
     expect(at(life).known.length).toBeGreaterThan(2);
     expect(at(life).tonight!.goal.kind).toBe('seen');
+  });
+});
+
+describe('whoever has sat there', () => {
+  /** After the end, with somebody's pages in the book. */
+  const met = deed(games[0]!.at(-1)!, 'over');
+  const rich = { ...met, ennui: 500 };
+  function ready(life: Life): Life {
+    for (let i = 0; i < 400 && (at(life).folk.sat?.pages.length ?? 0) < PAGES_OF; i++) life = pass(life, 1);
+    expect(at(life).folk.sat!.pages).toHaveLength(PAGES_OF);
+    return life;
+  }
+  function sat(who: string, roll: number, from = rich): Life {
+    const life = structuredClone({ ...from, seed: from.seed + roll * 17 });
+    const wall = wallBy(who, (n) => roll % n);
+    at(life).folk.sat = { who, name: '', wall, mine: [...PLAIN], pages: [], open: 0, paid: 0, asked: 0 };
+    return ready(life);
+  }
+  const reads = (life: Life) => game.step(life, { do: 'deed', p: 'understudy', key: 'guess', args: { card: '@parts', way: '@middle' } });
+  /** What somebody does who goes by nothing but the pages: writes what they say, and turns the next when they say nothing else. */
+  function madeOut(life: Life): { life: Life; paid: number } {
+    const before = [life.ennui, at(life).folk.found.length] as const;
+    for (let i = 0; i < 30 && at(life).folk.found.length === before[1]; i++) {
+      const next = reads(life);
+      life = next === life ? deed(life, 'turn') : next;
+    }
+    expect(at(life).folk.found.length).toBe(before[1] + 1);
+    return { life, paid: before[0] - life.ennui };
+  }
+
+  test.each(TEMPERS.flatMap((x) => Object.keys(x)))('by what somebody %s went can be read off their pages, and off nothing else', (who) => {
+    for (const roll of [0, 1, 2]) {
+      const life = sat(who, roll);
+      const { pages, wall } = at(life).folk.sat!;
+      expect(isPlain(wall)).toBe(false);
+      // The first page already shows that it is not what anybody would have done.
+      expect(astray(beside(life), at(life).folk.sat!)).toBe(0);
+      for (const e of pages) expect(darkest(pageOf(beside(life), e, { wall })) * STEP).toBeLessThan(SPAN / 2);
+      const { life: done, paid } = madeOut(life);
+      expect(at(done).folk.found.at(-1)).toMatchObject({ who, wall, pages });
+      expect(paid).toBeLessThanOrEqual(PRICE * 3);
+    }
+  });
+
+  test('a page that goes by the cards costs nothing, one that does not costs more each time, and after a dark evening the next one is free', () => {
+    const life = sat('hungry', 1);
+    const wrong = deed(life, 'turn');
+    expect([life.ennui - wrong.ennui, at(wrong).folk.sat!.open]).toEqual([PRICE, 2]);
+    expect(wrong.ennui - deed(wrong, 'turn').ennui).toBeGreaterThan(PRICE);
+    const right = structuredClone(life);
+    at(right).folk.sat!.mine = at(right).folk.sat!.wall;
+    expect(deed(right, 'turn').ennui).toBe(right.ennui);
+    const free = structuredClone(life);
+    at(free).folk.free = 1;
+    const turned = deed(free, 'turn');
+    expect([turned.ennui, at(turned).folk.free, at(turned).folk.sat!.paid]).toEqual([free.ennui, 0, 0]);
+    // Whoever could not pay for it is told so before.
+    expect(game.step({ ...life, ennui: PRICE - 1 }, { do: 'deed', p: 'understudy', key: 'turn' })).toMatchObject({ ennui: PRICE - 1 });
+    const evening = answered(on(met));
+    expect(at(evening).folk.free).toBe(at(evening).slipped!.end === 'dark' ? 1 : 0);
+  });
+
+  test('whoever is known can be asked over: their cards hang there, their pages are the book, and nobody has fooled them yet', () => {
+    const life = madeOut(sat('restless', 2)).life;
+    const [{ wall, pages }] = at(life).folk.found as Pick<Sat, 'wall' | 'pages'>[] as [Pick<Sat, 'wall' | 'pages'>];
+    const theirs = dusk(deed(life, 'ask', { who: 'restless' }));
+    expect(at(theirs)).toMatchObject({ wall, book: pages, known: [], wrote: [] });
+    const after = answered(theirs);
+    expect(at(after).slipped!.end).toBe(at(theirs).none ? 'right' : 'dark');
+    const back = deed(after, 'ask', { who: 'them' });
+    expect(at(back)).toMatchObject({ wall: at(life).wall, known: at(life).known });
+    // What has fooled them they know the next time.
+    expect(at(deed(back, 'ask', { who: 'restless' })).known).toEqual(at(after).known);
+  });
+
+  test('the last ones are the player’s own, and have to be loosened', () => {
+    let life = structuredClone(rich);
+    at(life).folk.found = Array.from({ length: FOLK - 1 }, (_, i) => ({ who: `x${i}`, name: '', wall: [], pages: [] }));
+    at(life).folk.sat = null;
+    life = ready(life);
+    expect(at(life).folk.sat).toMatchObject({ who: YOU, open: 0 });
+    expect(game.step({ ...life, ennui: GLUE - 1 }, { do: 'deed', p: 'understudy', key: 'turn' })).toMatchObject({ ennui: GLUE - 1 });
+    const loose = deed(life, 'turn');
+    expect(life.ennui - loose.ennui).toBe(GLUE);
+    const done = madeOut(loose).life;
+    expect(at(pass(done, 60)).folk.sat).toBeNull();
+    const own = dusk(deed(done, 'ask', { who: YOU }));
+    expect(at(own).wall).toEqual(wallHere(beside(own)));
+  });
+
+  test('after the end the evenings ask for one thing after the other, and are over here again', () => {
+    let life = dusk(deed(madeOut(sat('counts', 1)).life, 'ask', { who: 'counts' }));
+    const kinds = new Set<string>();
+    let homes = 0;
+    for (let i = 0; i < 7; i++) {
+      kinds.add(at(life).none ? 'nothing' : at(life).tonight!.goal.kind);
+      const over = deed(answered(pass(life, 30)), 'on');
+      if (at(over).home) homes += 1;
+      life = dusk(at(over).home ? deed(deed(over, 'keep', { which: '@most' }), 'on') : over);
+    }
+    expect(kinds.size).toBeGreaterThan(3);
+    expect(homes).toBeGreaterThan(0);
+  });
+
+  test('habits make out what somebody went by while nobody is there, spend no more than there is, and whose pages it was waits', () => {
+    let life: Life = { ...sat('sings', 1), habits: [], wonder: 2000, ennui: 60 };
+    life = { ...life, firsts: { ...life.firsts, 'signal:understudy.page': 0, 'signal:understudy.fits': 0, 'deed:understudy.guess': 0, 'deed:understudy.turn': 0 } };
+    const write = (key: string, does: string, args: Args) => { life = game.step(life, { do: 'write', habit: { name: does, when: { p: 'understudy', key }, ifs: [], dos: [{ p: 'understudy', key: does, args }] } }); };
+    write('page', 'guess', { card: '@parts', way: '@middle' });
+    write('fits', 'turn', {});
+    const spare = { ...life, ennui: 60 };
+    const night = pass(spare, 8 * 3600, false);
+    expect(at(night).folk.sat).toMatchObject({ open: PAGES_OF, done: true });
+    expect(at(night).folk.found).toEqual(at(spare).folk.found);
+    expect(at(pass(night, 3)).folk.found.at(-1)).toMatchObject({ who: 'sings' });
+    expect(pass({ ...spare, ennui: 0 }, 8 * 3600, false).ennui).toBeGreaterThanOrEqual(0);
+  });
+
+  test('where two evenings part is where the first thing is done on one of them alone', () => {
+    const { pages, wall } = at(sat('gentle', 0)).folk.sat!;
+    for (const e of pages) {
+      const [page, plain] = [pageOf(beside(rich), e, { wall }), pageOf(beside(rich), e, { wall }, PLAIN)];
+      const part = parts(page, plain)!;
+      const done = (n: typeof page) => n.calls.some((c) => c.at - n.from === part.at && c.did.some((d) => d.key === part.does));
+      expect([done(page), done(plain)]).toEqual([part.theirs, !part.theirs]);
+      expect(parts(page, page)).toBeUndefined();
+    }
   });
 });
 
