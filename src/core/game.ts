@@ -883,7 +883,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     for (const id of [...rules, ...deal]) r.open(id);
     for (const id of deal) small.pastimes[id]!.folded = true;
     r.settle();
-    for (const word of Object.keys(life.known)) if (/^(signal|sense|deed):/.test(word)) small.firsts[word] ??= 0;
+    // A house is lived in thousands of times over, and what is said of a place that is not in it only makes that slower.
+    for (const word of Object.keys(life.known)) {
+      const [, p] = /^(?:signal|sense|deed):([^.]+)/.exec(word) ?? [];
+      if (p !== undefined && p in small.pastimes) small.firsts[word] ??= 0;
+    }
     return small;
   }
 

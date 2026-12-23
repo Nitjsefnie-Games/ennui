@@ -97,7 +97,7 @@ export function createBeside({ pastimes, always, along, offers, look, house, tur
       }
     };
     // Somebody was there until now, or a house that is old would be taken for one that nobody has been in for days.
-    const evening = { ...left, habits, nextHabit: after(habits), story: newStory(now), here: Math.max(left.here, age > 0 ? now : 0) };
+    const evening = { ...withoutPast(left), habits, nextHabit: after(habits), story: newStory(now), here: Math.max(left.here, age > 0 ? now : 0) };
     for (const night of again({ pastimes, along: watched }, evening, habits, now + seconds, undefined, doings)) {
       it.night = closely ? Object.assign(night, kept) : night;
       yield it.life!.now - from;
