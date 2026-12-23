@@ -4,10 +4,10 @@ import type { Game } from '../core/game.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
 import { h } from './dom.ts';
-import { asTold, hasSlept, nightAhead, oddsBetween, sayUntried, tonight, type Eve } from './odds.ts';
-import { sayPurpose } from './purpose.ts';
+import { asTold, hasSlept, justNow, nightAhead, oddsBetween, purposeSoFar, sayHeldUp, sayUntried, tonight, type Eve } from './odds.ts';
+import { helps, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { clashes, doesHarm, inFrames, isGood, judgeOne, numberOf, sayBeside, sayLittle, sayUndoes, sayUndone, sayVerdict, verdictOf, wordFor, type Verdict } from './verdict.ts';
+import { doesHarm, inFrames, isGood, judgeOne, judgeWhole, numberOf, sayBeside, sayLittle, sayUndoes, sayUndone, sayVerdict, verdictOf, WEIGHS, type Verdict } from './verdict.ts';
 
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'Four nights that begin like this one. With one other word on a card they might be others.';
@@ -34,12 +34,12 @@ export function marks(): { el: HTMLElement; draw(gains: readonly number[], numbe
 /** The number for whoever cannot see it beside the marks. */
 export const spoken = (number: string): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
 
-/** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one. */
-export function sayBefore(change: Odds, had: string): string {
+/** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, and `against` that what it is for has gone the other way. */
+export function sayBefore(change: Odds, had: string, against = false): string {
   const was = had && ` (${had})`;
   // It is about the whole night, whatever has become of the one thing that the habit is for.
   if (change.torn) return `All in all some nights are better than as you had it${was}, and some worse.`;
-  return change.better === 0 ? `All in all most nights come to the same as you had it${was}.` : `All in all most nights are ${change.better > 0 ? 'better' : 'worse'} than as you had it${was}.`;
+  return change.better === 0 ? `All in all most nights come to the same as you had it${was}.` : `All in all most nights are ${change.better > 0 ? 'better' : 'worse'} than as you had it${was}${against ? WEIGHS : '.'}`;
 }
 
 export interface Ahead {
@@ -75,33 +75,34 @@ export function ahead(game: Game, session: Session): Ahead {
     tell(undefined, first && changed ? FOUND : 'And on nights like this one?');
     inFrames((function* (): Generator<void, void> {
       const { life } = session;
-      const worth = yield* judgeOne(game, session, habits, it);
-      const known = changed ? undefined : verdictOf(game, session, it);
-      /** The word is the one that the list has for it, or will have: what does harm is tried here as it is there. */
-      const word = function* (): Generator<void, Verdict> {
-        return { ...worth, ...(yield* clashes(game, session, habits)).get(it.id), ...(known?.word ? known : doesHarm(worth) ? yield* wordFor(game, session, habits, it, worth) : { word: 'leave' as const }) };
-      };
-      if (!changed) {
-        if (known?.word === undefined) tell(worth, sayVerdict(game, life, it, worth));
-        const v = yield* word();
-        return tell(v, sayVerdict(game, life, it, v, 2));
-      }
       const [eve, seconds] = [tonight(game, session), nightAhead(session)];
+      if (!changed) {
+        const found = yield* judgeWhole(game, session, habits, it, (worth) => { if (verdictOf(game, session, it)?.word === undefined) tell(worth, sayVerdict(game, life, it, worth)); });
+        // The word is the one that the list has for it, where it has one.
+        const known = verdictOf(game, session, it);
+        const v = known?.word ? { ...found, ...known } : found;
+        const said = sayVerdict(game, life, it, v, 2);
+        tell(v, said);
+        return v.idle && v.asked && v.word === 'leave' ? tell(v, said, yield* sayHeldUp(game, life, seconds, { life: justNow(game, session), habits }, it.id)) : undefined;
+      }
+      const worth = yield* judgeOne(game, session, habits, it);
       const [was, now]: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits }];
       const change = asTold(life, yield* oddsBetween(game, seconds, was, now));
       const before = had && (verdictOf(game, session, had) ?? (yield* judgeOne(game, session, life.habits, had)));
-      const than = before ? sayBefore(change, numberOf(before)) : '';
-      const untried = worth.idle ? yield* sayUntried(game, session, seconds, now, it) : '';
+      /** What becomes of what it is for with these words, and not with those that they had. */
+      const other = before && purposeSoFar(game, seconds, was, now, it);
+      const than = before ? sayBefore(change, numberOf(before), !!other?.differs && helps(game, other) === -change.better) : '';
+      const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
       const hooks = !first && worth.odds.better > 0 && (session.said.ahead ?? 0) < TWICE;
       if (hooks) session.saying('ahead');
       const say = (v: Verdict) => {
-        const mainly = v.purpose && (!untried || v.purpose.shows) && sayPurpose(game, life, v.purpose, before?.purpose);
+        const mainly = v.purpose && (!untried || v.purpose.shows) && sayPurpose(game, life, v.purpose, other);
         // What was asked first is what became of what it is for.
-        const what = v.word !== 'leave' ? [sayVerdict(game, life, it, v, 2, before?.purpose)] : [mainly, untried || (isGood(game, v) ? sayBeside(game, it, v, 1, 2) : !than && sayLittle(v)), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)];
+        const what = v.word !== 'leave' ? [sayVerdict(game, life, it, v, 2, other)] : [mainly, untried || (isGood(game, v) ? sayBeside(game, it, v, 1, 2) : !than && sayLittle(v)), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)];
         tell(v, first && FOUND, ...what, than, hooks && HOOK);
       };
       if (doesHarm(worth)) say({ ...worth, word: undefined });
-      say(yield* word());
+      say(yield* judgeWhole(game, session, habits, it));
     })(), alive);
   }
   return { el, note, live };

@@ -2,6 +2,7 @@ import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, tedium, titleOf, usual } from '../core/habits.ts';
+import { lastNight } from '../core/evening.ts';
 import { isDone, isOver } from '../core/lives.ts';
 import type { Habit, HabitDraft, Input, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
@@ -19,6 +20,7 @@ import { h } from './dom.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { family } from './family.ts';
 import { Fold } from './fold.ts';
+import { ASLEEP, foretoldAlone, NOT_YET } from './foretold.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
@@ -32,7 +34,7 @@ import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { lateFold } from './late.ts';
-import { morning, scale, tidings } from './morning.ts';
+import { morning, scale, spending, tidings } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import { before, forGood, nightsBefore } from '../twists/telling.ts';
@@ -42,7 +44,7 @@ import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
-import { crossed, inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { crossed, inFrames, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { bookOf, goThrough, sayAsked, sayEach } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -412,6 +414,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     const old = had(key);
     const short = cost > life.ennui && (!old || old.on);
     if (short && life.habits.length === 0) return [];
+    // Nor is one offered to be woken that has just been found to do harm.
+    if (old && !old.on && isKnownToHarm(game, session, old)) return [];
     const does = forming(life, spec, key);
     // Choosing among things is the view's business; growing sick of it is not.
     if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : does && has(does)) return [];
@@ -640,6 +644,7 @@ function form(key: string) {
     open('Never again', h('div', {},
       h('p', {}, 'You have said that before. That one is resting.'),
       cards(game, session.life, old),
+      foretoldAlone(game, session, old, ASLEEP),
       h('div', { class: 'row' }, waking(old, () => sheet.close()), h('button', { onclick: () => buy(key) }, 'Write another'))));
     return;
   }
@@ -679,6 +684,7 @@ function buy(key: string) {
     h('p', {}, ways.size > 1 ? 'You have done this in more ways than one, and this one oftenest. So that is how it will be done.'
       : 'You have been doing this the same way every time. So that is how it will be done.'),
     cards(game, life, draft),
+    foretoldAlone(game, session, draft, NOT_YET),
     draft.ifs.length > 0 && h('p', { class: 'note' }, 'The middle card is only what happened to be true whenever you did it. It may matter. It may be a superstition.'),
     h('div', { class: 'row' },
       h('button', { class: 'main', disabled: short !== '', onclick: take }, `So be it (${cost} ennui)`),
@@ -707,7 +713,7 @@ function showHabits(at = 0) {
   open('Habits', h('div', {}, mine.entry(), tellers.entry(), habitList(game, session, shown, () => { showHabits(sheet.scrollTop); refresh(); }, (habit, mark, as) => {
     const back = sheet.scrollTop;
     edit(habit, mark, () => showHabits(back), undefined, undefined, undefined, as);
-  }, () => showTogether()), ofTonight(game, session)));
+  }, (these) => showTogether(undefined, these)), ofTonight(game, session)));
   sheet.scrollTop = at;
   // What was rewritten stands somewhere else than before.
   sheet.querySelector('.standing-out .habit[open], .by-place .habit[open]')?.querySelector('summary')!.scrollIntoView({ block: 'center' });
@@ -797,9 +803,9 @@ function showThanks() {
   inFrames(judgeAll(game, session, tell, shown), () => [...lines.values()].some((x) => x.isConnected));
 }
 
-function showTogether(back: () => void = showHabits) {
+function showTogether(back: () => void = showHabits, these?: readonly number[]) {
   session.knows('several');
-  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }));
+  open('Without several of them', together(game, session, shown, () => { back(); refresh(); }, these));
 }
 
 /**
@@ -1009,7 +1015,8 @@ const FEW = 2;
 function whatBecame(night: Story): { p: string; say: string }[] {
   const { left, life } = session;
   const since = before(life, night)?.to ?? 0;
-  return left ? opened(life).flatMap((p) => { const say = left.pastimes[p] && pages[p]?.became?.(left, life, since); return say ? [{ p, say }] : []; }) : [];
+  // A break is still part of the evening, and what came of it is told once, when the night is over.
+  return left && lastNight(life)?.from === night.from ? opened(life).flatMap((p) => { const say = left.pastimes[p] && pages[p]?.became?.(left, life, since); return say ? [{ p, say }] : []; }) : [];
 }
 /** What the morning after a night begins with. */
 const whatLeads = (night: Story) => ({ news: forGood(game.pastimes, session.life, night, FEW), became: whatBecame(night).slice(0, FEW) });
@@ -1025,6 +1032,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const all = tellers.tell(story);
   const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back));
   const hands = mine ? ownHands(game, session) : undefined;
+  const bill = mine ? spending(game, session, (x) => edit(x, -1, back, back)) : undefined;
   /** What is there for the first time and stays comes before everything else, then what came of something that a hand had paid for or promised, and then how those fared whom somebody looks after. */
   const { news, became: paid } = story === night ? whatLeads(story) : { news: [], became: [] };
   const became = story === night ? [...paid, ...tidings(game, session, story, before(session.life, story), Math.max(0, FEW + 1 - news.length - paid.length))] : [];
@@ -1069,11 +1077,12 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       yield* judgeAll(game, session, (x) => { if (!x) mine.tell(); }, session.stayedAt);
       yield* findBetter(game, session, offered);
     };
-    const book = goThrough(game, session, () => each.isConnected, (now) => { tell(now); mine.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: after() });
+    const book = goThrough(game, session, () => each.isConnected, (now) => { tell(now); mine.tell(now); bill?.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: after() });
     known = () => {
       if (book?.was) tell(book);
       if (book) mine.tell(book);
       if (book && hands) hands.tell(book);
+      if (book?.was) bill?.tell(book);
       if (book) kin.tell(book);
     };
   }
@@ -1084,6 +1093,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     ...became.flatMap((x, i) => (became.findIndex((y) => y.p === x.p) < i ? [] : [h('p', { class: 'became' }, placed(x.p), became.filter((y) => y.p === x.p).map((y) => y.say).join(' '))])),
     mine && mine.deeds,
     hands?.el,
+    bill?.el,
     did && numbers(),
     // Nor does the sheet begin with a word that it has begun with then.
     stands && (did || !stands.again) && stands.el,

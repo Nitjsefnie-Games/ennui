@@ -60,15 +60,15 @@ const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]):
   const first = all.findIndex(([n]) => n > 0);
   return all.map(([n, of], i) => `${i > 0 && i === all.length - 1 ? 'and ' : ''}${often(x, n)}${i === first ? ' a night' : ''} ${of}`).join(', ');
 };
-/** By such a share two ways to write a habit differ in what it is for. */
+/** By such a share what only comes up differs. */
 const CLEAR = 0.25;
-/** “Coughs passed on: 2 a night with it, and 29 without it.” `had` is how often it is so as the player has the habit now, where that is another way than the one it is about. */
+/** “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. */
 export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
   const [name, { was, now, differs, steady, never, shows }] = [nameSubject(game, life, x), x];
   // A few more or less than they had is what nights are like.
-  const mine = had && had.of.p === x.of.p && had.of.key === x.of.key && Math.abs(had.now - now) >= Math.max(1, Math.max(had.now, now) * CLEAR) ? had.now : undefined;
-  // Both numbers are said wherever there are two, and how much that is worth: somewhat more on one night and less on the next is what nights are like.
-  const worth = differs || was === now ? '.' : steady ? ', which is no great difference.' : ', but not on every night.';
+  const mine = had?.differs && had.of.p === x.of.p && had.of.key === x.of.key ? had.was : undefined;
+  // Both numbers are said wherever there are two. What they are worth is for whoever reads them to say, but not that some nights go the other way.
+  const worth = differs || was === now || steady ? '.' : ', but not on every night.';
   if (mine !== undefined) return `${name}: ${was === now ? `${listOf(x, [[mine, 'as you had it'], [now, 'like this']])}, which is no other than without it` : listOf(x, [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']])}${worth}`;
   if (never) return shows ? `${name}: none, with it or without it.` : `${name} came up on none of these nights.`;
   const uncounted = 'what comes of that is not counted';
@@ -79,6 +79,13 @@ export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose,
 }
 /** Whether there is less with the habit of something that goes wrong. Of what only comes up nobody can say whether less of it is any better. */
 export const eases = (game: Pick<Game, 'pastimes'>, { of, shows, was, now, differs }: Purpose): boolean => differs && now < was && !!shows?.every((key) => game.pastimes.get(of.p)!.tales[key]!.bad);
+/** Whether what it is for goes better with the habit (1) or worse (-1): 0 where some nights go the other way, or nobody has said which way is the better one. */
+export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], was, now, steady }: Purpose): -1 | 0 | 1 {
+  const { tales, fares } = game.pastimes.get(of.p)!;
+  const ways = new Set(shows.map((key) => { const dear = fares?.dear?.find((x) => 'tale' in x && x.tale === key); return tales[key]!.bad || (dear && 'bad' in dear) ? -1 : dear ? 1 : 0; }));
+  const [way = 0] = ways;
+  return !steady || was === now || ways.size > 1 || way === 0 ? 0 : now > was === way > 0 ? 1 : -1;
+}
 /** The same of one night: how often it was so on the second of two, and on the first, each with what that night is called. */
 export const sayPurposeOnce = (game: Pick<Game, 'pastimes'>, life: Life, x: Subject, was: Counted, now: Counted, called: readonly [string, string]): string => `${nameSubject(game, life, x)}: ${sayTimes(x, was, now, called)}`;
 function sayTimes(x: Subject, was: Counted, now: Counted, [then, otherwise]: readonly [string, string]): string {

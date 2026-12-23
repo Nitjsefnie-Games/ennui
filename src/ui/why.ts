@@ -61,7 +61,7 @@ export interface Did {
 }
 
 /** Listens while a life is lived, and remembers what kept each habit from doing any good, and what it has done to which thing. */
-export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
+export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'spent'> {
   readonly #game: Game;
   /** The habits it is about, where it is not about all of them: a reason takes time to find. */
   readonly of: ReadonlySet<number> | undefined;
@@ -73,6 +73,8 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   readonly #things = new Map<string, Map<number, Did>>();
   /** The same of what a habit would have done to it if it had been a hand: what the player has decided kept it from that. */
   readonly #yielded = new Map<string, Map<number, { at: Tick; say: string }>>();
+  /** What each habit has used up ennui for, by its number, and how much each time. */
+  readonly paid = new Map<number, { n: number; what: string }[]>();
   #deeds = 0;
   constructor(game: Game, of?: ReadonlySet<number>) {
     this.#game = game;
@@ -120,6 +122,10 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
       thing.set(h.id, { n: (did?.n ?? 0) + (did?.no === this.#deeds ? 0 : 1), at, say, no: this.#deeds });
       this.#things.set(`${p} ${what}`, thing);
     }
+  }
+
+  spent({ id }: Habit, n: number, what: string): void {
+    this.paid.set(id, [...(this.paid.get(id) ?? []), { n, what }]);
   }
 
   /** What each habit did to a thing, by its number. */

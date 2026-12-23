@@ -65,11 +65,11 @@ const added = (was: Readonly<Record<string, number>>, is: Readonly<Record<string
 /**
  * Lives through an absence again from the life as it was when it began, with other habits. Chance never depends on what
  * anybody does, so whatever differs is the habits' doing. It yields after each look, so that a page can breathe. `also` hears
- * what is told, why a card did no good, and what was done to which thing. `doings` are done or sent on the way: in a night that is not one of the player's, or as somebody
+ * what is told, why a card did no good, what was done to which thing, and what it took of ennui. `doings` are done or sent on the way: in a night that is not one of the player's, or as somebody
  * who was there did them.
  */
 export function* again(
-  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck' | 'touched'>, doings?: readonly (Doing | Done)[],
+  game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck' | 'touched' | 'spent'>, doings?: readonly (Doing | Done)[],
 ): Generator<Night, Night> {
   const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, signals: {}, told: {}, wrongs: [], late: [] };
   const signals: Record<string, number> = {};
@@ -77,6 +77,7 @@ export function* again(
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     ...(also?.touched && { touched: also.touched.bind(also) }),
+    ...(also?.spent && { spent: also.spent.bind(also) }),
     call: (h: Habit, { at, card, by }: Call, did: readonly DoCard[]) => {
       night.calls.push({ at, h: h.id, card, did, ...(by !== undefined && { by }) });
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.

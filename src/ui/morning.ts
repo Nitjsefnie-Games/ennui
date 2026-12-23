@@ -6,11 +6,11 @@ import type { Habit, Life, Story } from '../core/types.ts';
 import { points } from './again.ts';
 import { h } from './dom.ts';
 import { lateDoor, lateFold, lateLine } from './late.ts';
-import { sayPurposeLast, subjectsOf, timesOf } from './purpose.ts';
+import { sayPurposeLast, subjectsOf, timesOf, type Counted, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, numberOf, sayVerdict, toDo, verdictOf } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
-import type { Book } from './worth.ts';
+import { times, type Book } from './worth.ts';
 
 /** From so many habits on it is worth counting which of them did good. */
 const COUNTED = 4;
@@ -74,9 +74,36 @@ export function tidings(game: Pick<Game, 'pastimes'>, { left, life }: Pick<Sessi
   return all.sort((a, b) => Number(b.good) - Number(a.good)).slice(0, most).map(({ p, say }) => ({ p, say }));
 }
 
+/** Such a share of the ennui that somebody had left has to have been used up, and so much of it, to be worth a line. */
+const [NOTICED, LEAST] = [0.1, 10];
+/** What habits have used up of the ennui that there was, and whoever took most of it: the others stand behind the line. */
+export function sayPaid(game: Game, life: Life, had: number, paid: ReadonlyMap<number, readonly { n: number }[]>): string {
+  const all = [...paid].map(([id, x]) => ({ id, n: x.reduce((sum, y) => sum + y.n, 0) })).sort((a, b) => b.n - a.n);
+  const x = life.habits.find((y) => y.id === all[0]!.id);
+  return `Your habits used up ${all.reduce((sum, y) => sum + y.n, 0)} of your ${had} ennui, ${all.length === 1 ? 'all' : all[0]!.n} of it by ${x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'}.`;
+}
+/** The same line on the sheet of the morning, with what each of them took it for behind it. Nothing where little was used up: that is known at once. */
+export function spending(game: Game, session: Session, edit: (x: Habit) => void): { el: HTMLElement; tell(book: Book): void } | undefined {
+  const { left, life, used } = session;
+  if (!left || used < Math.max(LEAST, left.ennui * NOTICED)) return undefined;
+  const each = h('div', {});
+  const line = lateFold(`${left.ennui} ennui when you left, and ${left.ennui - used} when you came back.`, 'paid two', each);
+  return { el: line.el, tell({ why }) {
+    if (why.paid.size === 0 || each.childElementCount > 0) return;
+    each.append(...[...why.paid].sort(([, a], [, b]) => b.reduce((n, y) => n + y.n, 0) - a.reduce((n, y) => n + y.n, 0)).map(([id, all]) => ({ x: life.habits.find((y) => y.id === id), all })).flatMap(({ x, all }) => {
+      const whats = [...new Set(all.map((y) => y.what))].map((what) => ({ what, all: all.filter((y) => y.what === what) }));
+      return [x ? h('button', { class: 'who-did', onclick: () => edit(x) }, `“${nameIn(game, life, x)}”`) : h('p', {}, 'A habit since forgotten'),
+        h('ul', {}, ...whats.map(({ what, all: some }) => h('li', {}, `${some.reduce((n, y) => n + y.n, 0)} ${what}${some.length > 1 ? `, ${times(some.length)}` : ''}`)))];
+    }));
+    line.tell(sayPaid(game, life, left.ennui, why.paid), true);
+  } };
+}
+
 /** What the numbers of a sheet are numbers of. It is said once on each, and on the first few only. */
 export const scale = (): HTMLElement => h('p', { class: 'note scale' }, 'A place at its best is a hundred. All places add up.');
 
+/** Whether the last night has more of what a habit is for than if nothing had been changed, or less, just as most nights have for that habit alone. */
+export const isAlike = (x: Purpose, undone: Counted, was: Counted): boolean => x.differs && Math.sign(x.now - x.was) === Math.sign(timesOf(x, was) - timesOf(x, undone));
 /** What a morning says of the habits: what had been said of what the player had changed, and whether the night kept to it, and what is to be done now. What is known late has a line that is there from the beginning. `edit` leads to the cards of one, and `see` to what there is to do about it. */
 export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void): { deeds: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void } {
   const [left, night] = [session.left!, session.night()!];
@@ -96,8 +123,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   /** A habit, and what is said of it wherever it is spoken of. */
   const verdict = (x: Habit, go: (x: Habit) => void, book?: Book) => {
     const v = verdictOf(game, session, x);
-    // Of one that was changed it is known what became of it last night as well.
-    const last = v?.purpose && book?.undone && book.was ? sayPurposeLast(game, life, v.purpose, book.undone, book.was, true) : '';
+    // Of one that was changed it is known what became of it last night as well. That is the doing of all that was changed together, and so it is only said where this one goes the same way.
+    const last = v?.purpose && book?.undone && book.was && isAlike(v.purpose, book.undone, book.was) ? sayPurposeLast(game, life, v.purpose, book.undone, book.was, true) : '';
     return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''} ${last}`.trimEnd());
   };
   const one = names.length === 1 ? names[0]! : undefined;
