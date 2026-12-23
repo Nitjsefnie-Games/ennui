@@ -4,7 +4,7 @@ import type { Life } from '../src/core/types.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { LARGE, wantsOf } from '../src/pastimes/wants.ts';
-import { affordable } from '../src/ui/ennui.ts';
+import { affordable, tooDear } from '../src/ui/ennui.ts';
 
 /** What ennui could be for, as whoever touches the number is told. */
 
@@ -37,4 +37,11 @@ test('something large is there with what it takes before anybody is told what it
   // What is said is what it takes: a part of it is paid for, and the rest is less by as much.
   const watched = game.step(put, { do: 'deed', p: 'ember', key: 'watch', args: { what: 'end' } });
   expect(wants(watched).all[0]!.n).toBe(want!.n - (put.ennui - watched.ennui));
+});
+
+test('another go by heart is only too dear while there is something to go through', () => {
+  const begun = game.begin(1, ['ember']);
+  const over: Life = { ...begun, no: 2, now: 10, ennui: 49, story: { ...begun.story, best: [{ at: 5, p: 'ember', kind: 'end', d: {}, w: 14, h: 0, card: 0 }] } };
+  expect(tooDear(over, game.pastimes)).toEqual([50]);
+  expect(tooDear({ ...over, learnt: { ember: { n: 1, at: 5 } } }, game.pastimes)).toEqual([]);
 });
