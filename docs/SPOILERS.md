@@ -48,7 +48,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
   there. They are gone for four days, and come back with what stopped them: they could not see their own feet (candles), they fell asleep
   (staying awake, or somebody restless), nobody had counted the days (the calendar), somebody out there was humming a tune that they did not know (the
   lullaby). What somebody has got past is no trouble to those after them, so each time the question is who can deal with the last
-  thing, whether anybody still can, and who has to stand where to work it out. Touching the Edge says who could. Behind the last of
+  thing, whether anybody still can, and who has to stand where to work it out, which they can on any day from then on. Touching the Edge says who could. Behind the last of
   it is the post. Two who cannot stand each other turn back on the way, and only about a quarter of the village can be spared.
 - **Places** begin as Field and Wood. The others are found: Chandlery (sends tallow to the candle, and too much drowns
   their own sun), Watch, Hill (the graves), School, Shrine, and the Edge, where the light stops. Each says what it is for
