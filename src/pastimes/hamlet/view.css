@@ -167,7 +167,7 @@
 }
 @media (min-width: 48rem) {
   [data-pastime='hamlet'] > .bar:has(.deed:nth-child(4)) .deed { flex-basis: 9rem; }
-  [data-pastime='hamlet'] .places { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(74px, 128px); gap: 10px 28px; align-content: center; }
+  [data-pastime='hamlet'] .places { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(74px, 128px); gap: 10px 28px; align-content: safe center; }
   [data-pastime='hamlet'] .band { max-height: none; }
   [data-pastime='hamlet'] .band[data-at='edge'] { grid-column: 1 / -1; }
   [data-pastime='hamlet'] > .voice { height: 6rem; }
@@ -206,6 +206,8 @@
   [data-pastime='hamlet'] .choice { margin-bottom: 3px; }
   [data-pastime='hamlet']:has(.late) > .voice.long { height: 5rem; font-size: 0.86rem; }
   [data-pastime='hamlet']:has(.late) > .voice { height: 4.2rem; min-height: 0; }
-  [data-pastime='hamlet'] .many + .who { min-height: 3.4rem; padding-top: 2px; }
+  /* As high as what is said there of several habits, so that nothing moves for that. */
+  [data-pastime='hamlet'] .many + .who { min-height: 4.5rem; padding-top: 2px; }
+  [data-pastime='hamlet'] .many + .who.lacks { font-size: 0.84rem; line-height: 1.22; }
   [data-pastime='hamlet'] .lacks .sky { display: none; }
 }

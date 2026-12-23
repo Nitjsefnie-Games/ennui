@@ -91,6 +91,8 @@ test('what is said goes when it is no longer so or once a habit has been seen to
 test('what hunger does is told once in a life to whoever is there, before anybody has died of it', () => {
   const lean = (here: boolean) => {
     let life = having(autumn(), []);
+    // Whoever has only just gone counts as there.
+    if (!here) life.here -= 60;
     const s = village(life);
     // For a few days there is something to eat, and then there is nothing.
     for (const p of s.people) p.at = 'wood';

@@ -491,7 +491,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     function perform(id: string, deed: DeedSpec<unknown>, place: Life['pastimes'][string], args: Args, ctx: Ctx): boolean | undefined {
       if (!deed.can(place.s, args, ctx)) return undefined;
       if (gifts.size > 0) gifts.clear();
-      const lacks = !ahead && pastimes.get(id)!.fares?.lacks;
+      // What nobody has a use for is not asked, and nobody has one for what was taken in a life that is only looked at.
+      const lacks = doing.actor && deed.touches && !ahead && pastimes.get(id)!.fares?.lacks;
       const touches = doing.actor && (lacks || witness?.touched) && deed.touches?.(place.s, args, ctx);
       const good = deed.act(place.s, args, ctx);
       if (touches) {
