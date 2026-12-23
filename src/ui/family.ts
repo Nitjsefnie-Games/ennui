@@ -94,7 +94,7 @@ export function duel(game: Game, session: Session, r: Rival, book: Book | undefi
   const send = (key: 'let' | 'back' | 'home', said: string) => () => {
     if (session.send({ do: 'deed', p: 'children', key, args: { which: `h${r.h.id}` } })) done(said);
   };
-  const offered = (key: 'let' | 'home') => game.offers(life).some((o) => o.p === 'children' && o.key === key && o.args.which === `h${r.h.id}`);
+  const offered = (key: 'let' | 'home') => game.offers(life, (p, k) => p === 'children' && k === key).some((o) => o.args.which === `h${r.h.id}`);
   const ways: [string, string] = r.parent ? ['its way', 'your way'] : ['your way', 'its way'];
   const big = ways.map((x) => x[0]!.toUpperCase() + x.slice(1)) as [string, string];
   return h('div', { class: 'duel' },

@@ -228,7 +228,7 @@ function refresh() {
   tellNames();
   speaker.hear(life, shown, sheet.open);
   const spec = game.pastimes.get(shown)!;
-  const doable = pages[shown]!.ownControls ? [] : game.offers(life).filter((o) => o.p === shown && !spec.deeds[o.key]!.slots);
+  const doable = pages[shown]!.ownControls ? [] : game.offers(life, (p, key) => p === shown && !spec.deeds[key]!.slots);
   const rows = doable.map(({ key, args }) => {
     const deed = spec.deeds[key]!;
     return {
@@ -311,7 +311,7 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   all.push(...mine.offer());
   // What there may be several of, one after another, is another offer for each.
   const ask = (key: string, say: string, note: string, go: () => void, p = '') => all.push({ key: ` ${key} ${note}`, p, say, note, go });
-  const can = (p: string, key: string) => life.pastimes[p] && game.offers(life).some((o) => o.p === p && o.key === key);
+  const can = (p: string, key: string) => life.pastimes[p] && game.offers(life, (x, k) => x === p && k === key).length > 0;
   const latest = opened(life).at(-1);
   if (isOver(life) && shown === latest) ask('over', 'Look back on this life', 'it goes on until you end it', () => showEnd(), shown);
   if (shown === latest && can('past', 'go')) ask('go', 'Go on without this', 'you know how it ends', () => doDeed('past', 'go', {}), shown);

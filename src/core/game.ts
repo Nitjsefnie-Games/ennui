@@ -51,8 +51,8 @@ export interface Game {
    * unless there are inputs among them: then it is lived as it was when they were given.
    */
   along(life: Life, stops: Iterable<Tick>, witness?: Witness, doings?: readonly (Doing | Done)[]): Generator<Readonly<Life>, void>;
-  /** What a hand can do now. */
-  offers(life: Life): { p: string; key: string; args: Args }[];
+  /** What a hand can do now. `of` picks the deeds that are asked about: some have thousands of ways to do them. */
+  offers(life: Life, of?: (p: string, key: string) => boolean): { p: string; key: string; args: Args }[];
   /** The deeds among those, each once: far quicker than every way to do them. */
   doable(life: Life): { p: string; key: string }[];
   /** Reads a pastime's senses and amounts without changing anything. */
@@ -927,14 +927,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     }
   }
 
-  function offers(life: Life) {
+  function offers(life: Life, of: (p: string, key: string) => boolean = () => true) {
     const r = run(life);
     return placesOf(life).flatMap((id) => {
       const place = life.pastimes[id];
       if (!place) return [];
       return Object.entries(pastimes.get(id)!.deeds).flatMap(([key, deed]) =>
         // Whose it is to do is a matter of the deed, and there may be thousands of ways to do it.
-        (r.isHands({ p: id, key, args: {} }) ? choices(deed.slots ?? [], place.s) : [])
+        (of(id, key) && r.isHands({ p: id, key, args: {} }) ? choices(deed.slots ?? [], place.s) : [])
           .filter((args) => deed.can(place.s, args, r.ctxOf(id)))
           .map((args) => ({ p: id, key, args })));
     });
