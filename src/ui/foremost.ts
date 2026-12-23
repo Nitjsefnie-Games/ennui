@@ -34,6 +34,10 @@ export interface Outcome {
   with: readonly Habit[];
   /** What was done to all of these in the evening, where `h` or any of `with` was changed in it. */
   did?: 'wrote' | 'changed';
+  /** It was known in the evening that `h` makes the difference. */
+  proven?: true;
+  /** It was behind what there was less of. */
+  less?: true;
   /** The kinds of tale that are told by it. */
   kinds: readonly string[];
 }
@@ -66,12 +70,12 @@ export function lastLike(life: Life, night: Story): Story | undefined {
   return last && Math.max(seconds(night), seconds(last)) <= ALIKE * Math.min(seconds(night), seconds(last)) ? last : undefined;
 }
 
-/** What was said of each habit in the evening before a night, by how it was written then. It is of that evening, and has to be asked for before anything is found out about the next one. */
-const saidThen = new WeakMap<Life, ReadonlyMap<string, number>>();
-function numbersThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, number> {
+/** What was known of each habit in the evening before a night, by how it was written then. It is of that evening, and has to be asked for before anything is found out about the next one. */
+const saidThen = new WeakMap<Life, ReadonlyMap<string, Worth>>();
+function knownThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, Worth> {
   const known = saidThen.get(left!);
   if (known) return known;
-  const all = new Map(((judged?.at ?? Infinity) <= left!.now ? (judged!.worth as [string, Worth][]) : []).flatMap(([key, { odds }]) => (odds.better > 0 ? [[key, odds.by] as const] : [])));
+  const all = new Map((judged?.at ?? Infinity) <= left!.now ? (judged!.worth as [string, Worth][]) : []);
   saidThen.set(left!, all);
   return all;
 }
@@ -93,19 +97,28 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
   const mine = changed(left.habits, session.tried ?? {}).flatMap(({ id, how }) => { const h = left.habits.find((x) => x.id === id && x.on); return h ? [{ h, how }] : []; });
   const isMine = (h: Habit) => mine.some((x) => x.h.id === h.id);
   const kindsOf = new Map(left.habits.filter((x) => x.on).map((x) => [x, subjectsOf(game, x).filter(isCounted).flatMap((of) => countedBy(of))]));
+  const then = knownThen(session);
+  /** Whether it was known in the evening that there is less of it with the habit, or more where that is what somebody wants: undefined where nobody had asked. */
+  const isProven = (x: Habit, name: string): boolean | undefined => {
+    const known = then.get(keyOf(x));
+    if (!known?.purpose) return undefined;
+    const { was: without, now, steady } = known.purpose;
+    return !known.idle && steady && countedBy(known.purpose).includes(name) && now < without === (specOf(name).spec!.bad === true);
+  };
+  /** What nobody has asked is taken for so where it was written for it only last evening, or does what there is to do about it. */
+  const isMeant = (x: Habit) => isMine(x) || x.dos.some((d) => d.p === x.when.p && pastimes.get(d.p)?.deeds[d.key]?.answers === x.when.key);
   /** Those that are there for something, those of the evening first. */
-  const serving = (name: string) => [...kindsOf].filter(([, all]) => all.includes(name)).map(([x]) => x).sort((a, b) => Number(isMine(b)) - Number(isMine(a)));
+  const serving = (name: string) => [...kindsOf].filter(([x, all]) => all.includes(name) && (isProven(x, name) ?? isMeant(x))).map(([x]) => x).sort((a, b) => Number(isMine(b)) - Number(isMine(a)));
   /** How often it happened, and how often the night before. */
   const counted = (name: string) => `${capital(specOf(name).spec!.many!)}: ${plural(count(name))}, and ${plural(was(name))} the night before.`;
   const rise = (name: string) => Math.log2((count(name) + 1) / (was(name) + 1));
 
   const asked = askedIn(life, night);
-  const then = numbersThen(session);
   /** What was changed in the evening, was called all night and did nothing. Whatever was written for it, or was to be good for something, comes first. */
   const vain = !asked ? [] : mine.flatMap(({ h, how }): (Outcome & { by: number[] })[] => {
     const [n, did] = [asked.called[h.id] ?? 0, asked.did[h.id] ?? 0];
     const said = session.tried?.[h.id]?.said;
-    const promised = Math.max(0, said && said.on !== 'torn' ? said.by : then.get(keyOf(h)) ?? 0);
+    const promised = Math.max(0, said && said.on !== 'torn' ? said.by : then.get(keyOf(h))?.odds.by ?? 0);
     if (n < CALLED || did > 0 || h.dos.every(isLeave)) return [];
     const now = life.habits.find((x) => x.id === h.id);
     const card = now && stoppedIn(now, night);
@@ -125,6 +138,8 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     const more = rise(name) * (bad ? -1 : 1) * way;
     const behind = all.filter((r) => r.t.h > 0).sort((a, b) => b.n - a.n);
     const h = life.habits.find((x) => x.id === behind[0]?.t.h);
+    // Whoever is there against it is not to blame for what got past them on a night that nobody can hold against another.
+    if (!last && way < 0 && h && kindsOf.get(left.habits.find((x) => x.id === h.id)!)?.includes(name)) return [];
     // Nobody can say whose doing it was, or it is as it was.
     if (told.has(name) || (!h && for_.length === 0) || (last ? more < CLEAR : more <= 0)) return [];
     const dear = pastimes.get(p)!.fares?.dear?.some((x) => 'tale' in x && `${p}.${x.tale}` === name && !x.bad);
@@ -136,7 +151,7 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     if (gone && !(last && spec!.many)) return [];
     const [evening, t] = [[...(h && isMine(h) ? [h] : []), ...for_.filter((x) => isMine(x) && x.id !== h?.id)], behind.map((r) => r.t).find((x) => !stale(x)) ?? behind[0]?.t];
     const who = gone ? evening[0] ?? for_[0] ?? h : h ?? for_[0];
-    return [{ p, ...(gone || !t ? { say: last && spec!.many ? counted(name) : '' } : { say: sayTale(t, pastimes), line: { t, n: count(name), ...(last && { was: was(name) }) } }), ...(who && { h: who }), with: evening.filter((x) => x.id !== who?.id), ...(evening.length > 0 && { did: evening.every((x) => mine.some((y) => y.h.id === x.id && y.how === 'new')) ? 'wrote' as const : 'changed' as const }), kinds: [name],
+    return [{ p, ...(gone || !t ? { say: last && spec!.many ? counted(name) : '' } : { say: sayTale(t, pastimes), line: { t, n: count(name), ...(last && { was: was(name) }) } }), ...(who && { h: who, ...((gone || !t) && isProven(left.habits.find((x) => x.id === who.id) ?? who, name) && { proven: true as const }), ...(gone && who === h && { less: true as const }) }), with: evening.filter((x) => x.id !== who?.id), ...(evening.length > 0 && { did: evening.every((x) => mine.some((y) => y.h.id === x.id && y.how === 'new')) ? 'wrote' as const : 'changed' as const }), kinds: [name],
       by: more * weight * (1 + evening.length) * (isNew(name) ? NEW : 1) }];
   }).filter((x) => x.say !== '' && x.by > 0).sort((a, b) => b.by - a.by);
 
@@ -154,6 +169,6 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
 export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>
   `${name} was called ${vain} times and did nothing.${promised === undefined ? '' : ` You had been told that it would make most nights better by about ${points(promised)}. That is taken back.`}`;
 /** Whose doing it was that something went well: of the one that was behind it, or else the one that sees to it, and how many of those changed in the evening are for the same. */
-export function sayDoer(name: string, { line, with: others, did }: Pick<Outcome, 'line' | 'with' | 'did'>): string {
-  return `${name} ${line ? 'did that' : 'sees to that'}${others.length > 0 ? ` with ${others.length} more` : ''}${did ? `, ${others.length > 0 ? 'and' : 'which'} you ${did}${others.length > 0 ? ' them' : ''} last evening` : ''}.`;
+export function sayDoer(name: string, { line, with: others, did, proven, less }: Pick<Outcome, 'line' | 'with' | 'did' | 'proven' | 'less'>): string {
+  return `${name} ${line ? 'did that' : less ? 'did that less often' : proven ? 'sees to that' : 'is there for that'}${others.length > 0 ? ` with ${others.length} more` : ''}${did ? `, ${others.length > 0 ? 'and' : 'which'} you ${did}${others.length > 0 ? ' them' : ''} last evening` : ''}.`;
 }

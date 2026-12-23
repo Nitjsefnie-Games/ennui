@@ -82,8 +82,9 @@ test('whose doing it was says how many of the evening are for the same', () => {
   const x = page().life.habits[0]!;
   const line = { t: { at: 0, p: 'ember', kind: 'evening', d: {}, w: 5, h: x.id, card: 0 }, n: 2 };
   expect(sayDoer('“X”', { line, with: [x, x], did: 'wrote' })).toBe('“X” did that with 2 more, and you wrote them last evening.');
-  expect(sayDoer('“X”', { with: [], did: 'changed' })).toBe('“X” sees to that, which you changed last evening.');
-  expect(sayDoer('“X”', { with: [] })).toBe('“X” sees to that.');
+  // It sees to something only where that has been tried.
+  expect(sayDoer('“X”', { with: [], did: 'changed', proven: true })).toBe('“X” sees to that, which you changed last evening.');
+  expect(sayDoer('“X”', { with: [] })).toBe('“X” is there for that.');
 });
 
 test('a habit that was never given a name goes by its cards, also where one of them has been changed since', () => {
