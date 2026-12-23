@@ -4,7 +4,10 @@ import {
   type Amend, type Board, type Day, type Edit, type End, type How, type Law, type Outcome, type Person, type Way,
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
-import { done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
+import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
+import { begins, calls, inTheWay, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
+import { sideTales } from './stories.ts';
+import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
 import { TRICKS } from './more.ts';
 import { AGAIN, FOUND, tales } from './tales.ts';
@@ -159,7 +162,11 @@ export interface Statute extends Board {
   /** A line on its head, and what has stayed of such days. */
   head: Head;
   customs: Custom[];
+  street: readonly string[];
+  wish: readonly string[];
   answered: Answered | null;
+  /** Two people who want something of each other, and what has stayed of those before them. */
+  sides: Sides;
 }
 const unspoken = (): Pick<Statute, 'voice' | 'asked' | 'gone' | 'said' | 'did'> => ({ voice: newVoice(), asked: [], gone: [], said: [], did: [] });
 /** So many of each are remembered. */
@@ -199,16 +206,16 @@ export const lawOf = (s: Board, id: number | undefined) => s.laws.find((l) => l.
 /** The lines that share the room there is. Until the board has been washed, theirs has a place of its own. */
 const sharing = (s: Statute) => (s.end >= WASHED ? s.laws : s.laws.filter((l) => l.by === 'you'));
 /** Lines there is still room for. Where one of them has its day off there is room for one more. */
-export const free = (s: Statute) => s.room + Number(s.how === 'turns') - sharing(s).length;
+export const free = (s: Statute) => s.room + Number(s.how === 'turns') + Number(!!s.street?.includes('board.a')) - sharing(s).length;
 /** What waits until somebody has seen to it, for as long as there is somebody. The board without a law waits for them however long it takes. */
-export const waits = (s: Statute): 'petition' | 'reader' | 'line' | 'still' | undefined =>
-  (s.last.still && s.end < DONE_WITH ? 'still' : s.petition && !s.petition.seen && valid(s, s.petition.edit) ? 'petition' : s.reader === 'offer' ? 'reader' : s.unread && lawOf(s, s.theirs) ? 'line' : undefined);
+export const waits = (s: Statute): 'petition' | 'reader' | 'line' | 'custom' | 'still' | undefined =>
+  (s.last.still && s.end < DONE_WITH ? 'still' : s.petition && !s.petition.seen && valid(s, s.petition.edit) ? 'petition' : s.reader === 'offer' ? 'reader' : s.unread && lawOf(s, s.theirs) ? 'line' : undecided(s) ? 'custom' : undefined);
 /** Days as they were last told, and by which board. Lines, words and what they mean are never changed in place, or only added to. */
-const telling = new WeakMap<Day, { laws: readonly Law[]; amends: readonly Amend[]; n: number; all: (Outcome | undefined)[] }>();
+const telling = new WeakMap<Day, { laws: readonly Law[]; amends: readonly Amend[]; n: number; customs: Board['customs']; street: Board['street']; wish: Board['wish']; all: (Outcome | undefined)[] }>();
 /** What is known already of yesterday, by the board as it stands. */
 function told(s: Statute): (Outcome | undefined)[] {
   let it = telling.get(s.last);
-  if (it?.laws !== s.laws || it.amends !== s.amends || it.n !== s.words.length) telling.set(s.last, (it = { laws: s.laws, amends: s.amends, n: s.words.length, all: s.last.cast.map(() => undefined) }));
+  if (it?.laws !== s.laws || it.amends !== s.amends || it.n !== s.words.length || it.customs !== s.customs || it.street !== s.street || it.wish !== s.wish) telling.set(s.last, (it = { laws: s.laws, amends: s.amends, n: s.words.length, customs: s.customs, street: s.street, wish: s.wish, all: s.last.cast.map(() => undefined) }));
   return it.all;
 }
 /** One of them. */
@@ -253,11 +260,12 @@ function victim(s: Statute, ctx: Ctx, p: Person, salt: number): string {
 }
 function turnTo(s: Statute, ctx: Ctx, p: Person, want: string, salt: number) {
   [p.want, p.since, p.wit, p.of] = [want, s.day, WIT, victim(s, ctx, p, salt)];
+  delete p.for;
 }
 /** Whoever has wanted the same for longest, of those who mean well or of those who do not. Nobody is taken away in the middle of something. */
 function longest(s: Statute, nice: boolean): Person {
   const busy = new Set(retold(s).flatMap((o, i) => (bad(o) ? [s.last.cast[i]!.name] : [])));
-  return s.cast.filter((p) => !!WANTS[p.want]!.nice === nice && !WANTS[p.want]!.self).sort((a, b) => Number(busy.has(a.name)) - Number(busy.has(b.name)) || a.since - b.since)[0]!;
+  return s.cast.filter((p) => !!WANTS[p.want]!.nice === nice && !WANTS[p.want]!.self).sort((a, b) => Number(!!a.for) - Number(!!b.for) || Number(busy.has(a.name)) - Number(busy.has(b.name)) || a.since - b.since)[0]!;
 }
 /** A word that somebody has been thinking about while nobody was there: one that could get past a law. */
 function overheard(s: Statute, ctx: Ctx) {
@@ -269,7 +277,7 @@ function overheard(s: Statute, ctx: Ctx) {
   speak(s, ctx, 'overheard', 8, { who: s.cast[ctx.roll(31, s.cast.length)]!.name, word: sayAtom(word) });
 }
 
-const themes = (s: Statute): string[] => ['bird', ...(['pie', 'noise', 'seat', 'letter', 'well', 'window', 'dark', 'fence', 'secret'] as const).filter((t) => s.step > STORY.indexOf(t))];
+const themes = (s: Statute): string[] => ['bird', ...(['pie', 'noise', 'seat', 'letter', 'well', 'window', 'dark', 'fence', 'secret'] as const).filter((t) => s.step > STORY.indexOf(t))].filter((t) => !streetOf(s.street).gone.has(t));
 /** What harmless people do, once there is a law it could get in the way of. */
 const NICE: readonly [string, (typeof STORY)[number]][] = [
   ['own', 'own'], ['cook', 'pie'], ['mend', 'asked'], ['lost', 'asked'], ['baby', 'noise'], ['school', 'when'], ['bed', 'seat'], ['nap', 'seat'], ['post', 'letter'], ['notes', 'letter'], ['bath', 'well'], ['view', 'window'], ['wick', 'dark'], ['hedge', 'fence'], ['confess', 'secret'], ['granny', 'ill'],
@@ -300,7 +308,7 @@ function goOn(s: Statute, ctx: Ctx) {
   const right = step === 'must' ? putsRight(s) : undefined;
   if (step === 'must' && !right && time < GAP) return;
   // Whoever has said that they will keep them for a day has the time to do it, before anybody else writes any.
-  if (step === 'hand' && s.keep.put && time < PLEDGE) return;
+  if (step === 'hand' && ((s.keep.put && time < PLEDGE) || (s.sides.open && time < 2 * GAP))) return;
   s.step += 1;
   [s.news, s.since, s.waited] = [s.time + (s.waited ? SETTLE : 0), s.day, false];
   const say = (kind: string, who?: string) => ctx.tell(kind, 10, who ? { who } : {});
@@ -509,7 +517,8 @@ function dawn(s: Statute, ctx: Ctx) {
     const p = s.cast.find((q) => q.name === s.last.cast[i]!.name && q.want === s.last.cast[i]!.want);
     if (p) had.set(p, o);
     // Whoever knows that a day off is coming waits for it, and thinks of nothing. Nor does anybody whose name stands there, with everybody looking.
-    if (p && (o.end === 'turnips' || o.end === 'without') && s.how !== 'turns' && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + THINK));
+    // Whoever somebody else is waiting for thinks about it in any case.
+    if (p && (o.end === 'turnips' || o.end === 'without') && (p.for || (s.how !== 'turns' && !s.street.includes('memory.b') && !(s.how === 'names' && s.laws.some((l) => l.names?.includes(p.name)))))) p.wit = Math.max(p.wit, Math.min(seen ? MOST : ALONE_WIT, p.wit + THINK));
   }
   if (!seen) s.alone += 1;
   // The board does not dry until somebody is there to see it.
@@ -530,6 +539,7 @@ function dawn(s: Statute, ctx: Ctx) {
   const trouble = [...had.values()].filter(bad).length;
   // Nobody wants the same for ever, and what they turn to has been seen before.
   s.cast.forEach((p, i) => {
+    if (p.for) return;
     const nice = !!WANTS[p.want]!.nice;
     const end = had.get(p)?.end;
     const content = !nice && ((end === 'wrong' && s.last.off !== undefined && had.get(p)!.law === s.last.off) || end === 'fine' || end === 'back' || (end === 'turnips' && p.wit >= MOST));
@@ -551,6 +561,16 @@ function dawn(s: Statute, ctx: Ctx) {
   if (seen) {
     answer(s, ctx);
     goOn(s, ctx);
+    if (s.step > STORY.indexOf('seat') && !theirs(s)) {
+      const [nice, self] = [(p: Person) => !!WANTS[p.want]!.nice, (p: Person) => !!WANTS[p.want]!.self];
+      const pin = (p: Person, x: Which) => {
+        const { theme } = storyOf(s.sides.open!, x);
+        if (p.want !== theme) turnTo(s, ctx, p, theme, 510);
+        Object.assign(p, { for: x, of: s.sides.open![x].who });
+      };
+      stands(s, pin, nice, self);
+      if (!s.petition && !s.unread) begins(s, ctx, pin, nice, self, retold(s));
+    }
   } else if (s.alone >= SCRAWL && bare(s) && !here(ctx)) {
     // Whoever leaves them alone with an empty board gets back what they remember of it.
     restore(s);
@@ -628,7 +648,7 @@ function fade(s: Statute, ctx: Ctx) {
   if (theirs(s)) return;
   // One thing a day, unless nobody reads it: then everything goes that is not of use.
   const unread = s.routine >= WISE;
-  const old = s.amends.find((a) => s.day - a.at > (unread ? UNREAD : FORGET));
+  const old = !unread && s.street.includes('memory.a') ? undefined : s.amends.find((a) => s.day - a.at > (unread ? UNREAD : FORGET));
   if (old) {
     s.amends = s.amends.filter((a) => a !== old && !(unread && s.day - a.at > UNREAD));
     s.asis = false;
@@ -671,6 +691,9 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
     s.recent = [1000, ...s.recent].slice(0, LATELY);
     return tellsHead(s, ctx, all);
   }
+  // While the board is a matter between them and you, those two wait.
+  if (!theirs(s)) nearer(s, ctx, all, here(ctx));
+  else if (s.sides.open) s.sides.open.since = s.day;
   let dark = false;
   // Of several who find something new on one day, only one is made much of.
   let news = 0;
@@ -798,6 +821,7 @@ function ring(s: Statute, ctx: Ctx) {
     else if (o.end === 'wrong' && o.law !== undefined && o.misses.length === 0) { if (s.how === 'names') ctx.signal('other', about); }
     else if (o.end === 'wrong') ctx.signal(o.misses.length === 1 ? 'round' : 'wrong', about);
   });
+  if (!theirs(s) && !s.last.fest) calls(s, ctx, retold(s));
   if (s.petition) ctx.signal('petition');
   // A day is not over while something waits to be seen.
   if (here(ctx) && !asleep(ctx) && waits(s)) s.over = true;
@@ -959,6 +983,11 @@ function counting(s: Statute, args: Args, ctx: Ctx, on: boolean): Want {
       return used(s).includes(word) && on === (ctx.subject[0] === '+') ? count(atom, word, on) : DONE;
     }
   }
+  if (what === '@wish') {
+    const mine = s.sides.open?.mine;
+    const [it] = mine && !on ? inTheWay(s, mine, retold(s)) : [];
+    return it && count(it.atom, as === '@word' ? it.word : as, false);
+  }
   if (what !== '@it' && as !== '@word') return count(what, as, on);
   const a = about(s, ctx.subject);
   if (settled(ctx, a)) return DONE;
@@ -1013,7 +1042,7 @@ function may(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add'): boolean {
   return ctx.habit === 0 && s.end === 5 ? true : !barred(s, act, ctx.habit === 0 ? s.chalk : 'who:habit');
 }
 /** Somebody may still say what is to stay of a day on its head. */
-export const undecided = (s: Statute): boolean => !!s.last.fest && !s.last.chosen && done(s).length > 0;
+export const undecided = (s: Statute): boolean => done(s).length > 0;
 const TAKEN = 'you had taken that into your own hands';
 /** Whether a petition is a hand's to answer: it is being read, or has been had back. */
 const minded = (s: Statute): boolean => !!(s.petition?.open || s.petition?.yours);
@@ -1116,7 +1145,7 @@ function vote(s: Statute, ctx: Ctx, edit: Edit): boolean {
   return true;
 }
 
-const WHAT_SAY: Readonly<Record<string, string>> = { '@it': 'what they did' };
+const WHAT_SAY: Readonly<Record<string, string>> = { '@it': 'what they did', '@wish': 'what somebody waits for' };
 /** Before anything can count as anything else there is nothing to choose for a hand, which is asked at every turn whether it could. */
 const atomOptions = (s: Statute, forHabit: boolean): Option[] => (!forHabit && !s.counts ? [] : [
   ...(forHabit ? [{ value: '@it', say: WHAT_SAY['@it']! }] : []), ...s.words.filter((a) => speaks(s) || !YOURS.has(a)).map((value) => ({ value, say: sayAtom(value) })),
@@ -1169,7 +1198,7 @@ export const statute: Pastime<Statute> = {
   id: 'statute',
   no: 6,
   name: 'Statute',
-  v: 6,
+  v: 7,
   migrations: {
     // A habit keeps the name that it was given, and what one of the words was called meant nothing a week later.
     1: (old, life) => {
@@ -1180,6 +1209,7 @@ export const statute: Pastime<Statute> = {
     3: (old) => ({ ...(old as Statute), ...unspoken() }),
     4: (old) => ({ ...(old as Statute), head: noHead(), customs: [], answered: null }),
     // Whoever has read it and gone to bed over it has it before them still.
+    6: (old) => { const s = old as Statute; return { ...s, head: { ...s.head, left: s.last.chosen ? [] : acts(s.last) }, sides: noSides(), street: [], wish: [] }; },
     5: (old) => { const { petition } = old as Statute; return { ...(old as Statute), petition: petition?.seen && !petition.yours ? { ...petition, open: true } : petition }; },
   },
   later: true,
@@ -1188,7 +1218,7 @@ export const statute: Pastime<Statute> = {
     const s: Statute = {
       cast: [], laws: [], amends: [], day: 0, nextLaw: 1, last: { n: 0, cast: [], dark: false, shy: false, keen: false, still: false }, saw: [], asis: true, words: ['who:grown', 'act:take', 'thing:goose', 'when:day', 'when:dusk'], found: {}, room: 1, counts: false,
       can: { why: false, when: false, must: false }, until: 0, told: 0, hand: -99, rang: -1, time: 0, news: 0, since: 0, waited: false, step: 0, recent: [], petition: null, due: 0, reader: '', routine: 0, wrote: -1, dim: -9, alone: 0, end: 0, turn: 0, theirs: 0,
-      slipped: false, chalk: 'who:you', kept: null, unread: false, over: false, keep: noKeep(), how: '', rota: [], off: 0, ...unspoken(), head: noHead(), customs: [], answered: null,
+      slipped: false, chalk: 'who:you', kept: null, unread: false, over: false, keep: noKeep(), how: '', rota: [], off: 0, ...unspoken(), head: noHead(), customs: [], answered: null, sides: noSides(), street: [], wish: [],
     };
     put(s, line('grown', 'take', 'goose'), 'you');
     const p = join(s, ctx, 'bird', 10);
@@ -1252,6 +1282,7 @@ export const statute: Pastime<Statute> = {
     other: { say: 'somebody does what only others may not' },
     over: { say: 'the day is over', once: true },
     dull: { say: 'nothing has happened for days', quiet: true },
+    ...sideSignals,
     upended: { say: 'a line has stood on its head', once: true, quiet: true, shows: ['custom'] },
   },
 
@@ -1278,6 +1309,7 @@ export const statute: Pastime<Statute> = {
       options: (s) => [...s.words.filter((a) => kindOf(a) === 'why').map((a) => ({ value: keyOf(a), say: sayAtom(a) })), { value: 'none', say: 'none' }],
     },
     ...headSenses,
+    ...sideSenses((s) => retold(s)),
     free: { say: 'the room on the board', read: (s) => Math.max(0, free(s)), steps: [1, 2, 3], show: (v) => (v === 1 ? 'one line' : `${num(Number(v))} lines`) },
     wrongs: { say: 'the trouble there was', read: (s) => retold(s).filter(bad).length, steps: [1, 2, 3, 4, 5], show: (v) => (v === 1 ? 'one person' : `${num(Number(v))} people`) },
     effect: {
@@ -1307,8 +1339,8 @@ export const statute: Pastime<Statute> = {
       say: 'no longer count {what} as {as}', chore: 'taking back what counts', answers: 'round', tires: 4, about: ['size', 'reason'],
       called: ({ what = '', as = '' }) => `no longer count ${WHAT_SAY[what] ?? sayAtom(what)}${what === '@it' && as === '@word' ? '' : ` as ${as === '@word' ? 'the word' : sayAtom(as)}`}`,
       starts: () => ({ what: '@it', as: '@word' }),
-      slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
-      fits: (s, args, ctx) => slipFits(s, args, ctx, false),
+      slots: [{ name: 'what', options: (s, forHabit) => [...(forHabit ? [{ value: '@wish', say: WHAT_SAY['@wish']! }] : []), ...atomOptions(s, forHabit)] }, { name: 'as', options: wordOptions }],
+      fits: (s, args, ctx) => { const q = s.sides.open; return q?.mine && wishOf(q, q.mine).includes(args.what ?? '') ? ['what=@wish', 'as=@word'] : slipFits(s, args, ctx, false); },
       can: (s, args, ctx) => may(s, ctx, counting(s, args, ctx, false), 'add'),
       because: (s, args, ctx) => mayNot(s, counting(s, args, ctx, false), 'add', ctx.subject ? 'no word had come to mean it' : UNSAID),
       touches: (s, args, ctx) => written(s, counting(s, args, ctx, false)),
@@ -1470,6 +1502,7 @@ export const statute: Pastime<Statute> = {
         return true;
       },
     },
+    ...sideDeeds((s, ctx) => { if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE)]; }),
     ...keepDeeds,
     // Whoever has asked for such a day would like it to begin.
     ...headDeeds((s, ctx) => { if (ctx.habit !== 0) return; s.hand = ctx.now; if (s.told === 0 && !waits(s)) s.until = ctx.now + 1; }),
@@ -1539,8 +1572,8 @@ export const statute: Pastime<Statute> = {
         && (ctx.habit === 0 || (!asleep(ctx) && ctx.now - s.hand >= BUSY && !s.petition?.open)),
       because(s, _, ctx) {
         const wait = waits(s);
-        if (undecided(s)) return 'a line stood on its head, and you had not said what of that was to stay';
-        return asleep(ctx) ? 'they kept their own hours by then' : !here(ctx) ? 'you were not there, and it came by itself' : s.last.still || wait === 'still' ? 'a day without a law did not end until you had seen it' : wait ? { petition: 'there was a petition that you had not read', reader: 'somebody at the door was waiting for an answer', line: 'there was a line on the board that you had not read' }[wait]
+        if (undecided(s)) return 'a line had stood on its head, and you had not said what of that was to stay';
+        return asleep(ctx) ? 'they kept their own hours by then' : !here(ctx) ? 'you were not there, and it came by itself' : s.last.still || wait === 'still' ? 'a day without a law did not end until you had seen it' : wait ? { petition: 'there was a petition that you had not read', reader: 'somebody at the door was waiting for an answer', line: 'there was a line on the board that you had not read', custom: '' }[wait]
           : s.petition?.open ? 'you had not made up your mind about a petition' : s.told > 0 ? 'the day was still being told' : s.day === 0 || s.end === 6 ? 'there was no day to end yet' : 'your hand was still at the board';
       },
       act(s, _, ctx) {
@@ -1614,7 +1647,7 @@ export const statute: Pastime<Statute> = {
     return { ...then, how: now.how, keep: { ...now.keep }, laws: now.how === 'names' ? laws.map((l) => ({ ...l, names: lawOf(now, l.id)?.names ?? namesOf(then, l) })) : laws, rota: [], off: 0 };
   },
 
-  gives: { order: well, wondering: wonders, pledged },
+  gives: { order: well, wondering: (s) => wonders(s) || putBy(s) > 0, pledged: (s) => pledged(s) + putBy(s) },
 
   fares: {
     parts: (s) => [{ key: 'order', n: well(s) }],
@@ -1652,7 +1685,7 @@ export const statute: Pastime<Statute> = {
     },
   },
 
-  tales: worded({ ...tales, ...keepTales, ...headTales }),
+  tales: worded({ ...tales, ...keepTales, ...headTales, ...sideTales }),
 };
 
 /** What somebody will think of next, for whoever has asked the one who reads. */

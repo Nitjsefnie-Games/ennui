@@ -354,7 +354,7 @@ test('one thing that was done can stay: no line speaks of it any more, and nobod
   // It is asked once a day, and there is room for two.
   expect(game.step(life, { do: 'deed', p: 'statute', key: 'custom', args: { what: did[1]! } })).toBe(life);
   of(life).customs = [{ act: 'act:sit', at: 0 }, { act: 'act:lie', at: 0 }];
-  delete of(life).last.chosen;
+  of(life).head.left = [did[1]!];
   expect(of(deed(life, 'custom', { what: did[1]! })).customs.map((c) => c.act)).toEqual(['act:lie', did[1]]);
   const board = { laws: [law('grown', 'take', 'goose')], amends: [as('act:borrow', 'act:take')] };
   expect(does(board, someone('bird', 9)).end).toBe('turnips');

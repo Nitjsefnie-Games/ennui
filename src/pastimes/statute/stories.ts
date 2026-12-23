@@ -1,0 +1,246 @@
+import type { TaleSpec } from '../../core/types.ts';
+import type { Statute } from './rules.ts';
+
+export interface Story {
+  /** What somebody has to be after for any of it to come to their mind. */
+  theme: string;
+  /** Completes “Zeb …”. */
+  wants: string;
+  /**
+   * Three things to wait for, one after the other, and three for the next time, each with the reason. The first of three is one word out of the ordinary, and may come about by itself. The others are two at once:
+   * whoever counts one thing a day as another never gets there, since one half of it has been closed by then. `w` is whoever waits, `o` the other one.
+   */
+  waits: readonly (readonly [wish: readonly string[], why: string])[];
+  /** What is seen of them after the first, and after the second. */
+  came: readonly [string, string];
+  /** They have got there first. */
+  end: string;
+}
+/**
+ * Six quarrels, each about something that can only be had by one of the two, unless somebody sees to both: how it begins, and how once more, when `p` would like to have back what `q` has, how it ends when you
+ * have `sat` between them, and when both have it in any case.
+ */
+export const QUARRELS: Readonly<Record<string, { open: string; again: string; sat: string; both: string; a: Story; b: Story }>> = {
+  night: {
+    open: '{a} has not slept since the bell went up. {b} has not slept either, and would not like to be alone with it. They live wall to wall.',
+    again: '{p} has thought about it all night, which is not hard, as things are, and would like to go through it with {q} once more.',
+    sat: 'You have sat between them until it was light, with your back to the wall.',
+    both: '{a} has slept. {b} has heard somebody breathe all night, on the other side of the wall, and that was enough.',
+    a: {
+      theme: 'dark', wants: 'would like to sleep',
+      waits: [
+        [['act:hat'], 'An aunt of {w}’s could only sleep with a hat on. It has occurred to {w} that it may have been the light that wore it.'],
+        [['act:sneeze', 'when:dusk'], 'One always gets sleepy after somebody has sneezed, {w} says. It has to be early enough to get undressed.'],
+        [['act:hat', 'when:dawn'], 'The light that wakes {w} is the one before breakfast. It would be enough if it were dressed by then.'],
+        [['act:talk'], 'Somebody ought to have a word with that light, {w} says. Nobody ever has.'],
+        [['act:borrow', 'when:dusk'], 'A light that has been lent is somebody else’s. {w} could lie down, knowing that.'],
+        [['act:talk', 'when:day'], 'By day a light has nothing to do, and would listen. {w} has thought of everything except who goes.'],
+      ],
+      came: ['{w} has yawned. It was a small one, and everybody has seen it.', '{w} was found with both eyes shut, standing up. It was only to try it.'],
+      end: '{w} sleeps. Nobody gets up after dark any more for anything that is not theirs, so as not to wake {w}. Next door {o} lies awake, very quietly, and counts them all.',
+    },
+    b: {
+      theme: 'noise', wants: 'would like somebody else to be awake',
+      waits: [
+        [['thing:pan'], 'A bell is official, says {w}. A pan would be from somebody.'],
+        [['act:sing', 'when:dusk'], '{w} does not ask for a whole night. Something sung, while it is still light enough to see by whom.'],
+        [['act:drop', 'thing:door'], 'What {w} remembers of home is a door that somebody has dropped. Nobody slept there, either.'],
+        [['act:sing'], 'It need not be good singing. {w} would lie there and know that somebody else could not stand it.'],
+        [['act:sing', 'thing:door'], 'Somebody used to sing to {w}’s door when it was small. The door was small.'],
+        [['act:knock', 'when:dawn'], 'If somebody knocked before breakfast, {w} could say, “I was awake already.” {w} has the sentence ready.'],
+      ],
+      came: ['{w} has knocked back, once, and has lain there with a hand on the wall.', '{w} has moved the bed to where one hears more.'],
+      end: '{w} is not the only one. Nobody is the worse for a noise any more, whatever the hour, and it goes from house to house until it is light. {o} has asked for wool, and has put some into the ears of the dolls as well.',
+    },
+  },
+  asking: {
+    open: '{a} would like to be asked, for once, before things are gone. {b} has been asking all life long, and would like to stop. It is about the same ladder.',
+    again: '{p} has asked {q} whether they might go through it once more. Or has not asked, but said so. That is just what it is about.',
+    sat: 'You have sat on the ladder, between them, until it was light.',
+    both: '“May I?” said {b}. “You need not ask,” said {a}. They have said it again several times, and the other way round.',
+    a: {
+      theme: 'seat', wants: 'would like to be asked, for once',
+      waits: [
+        [['act:lean'], 'Whoever leans has not quite sat down. It is the moment, says {w}, at which one could still ask.'],
+        [['act:fall', 'thing:bed'], 'Nobody falls into a bed without saying something. {w} would take anything, for a beginning.'],
+        [['act:stand', 'when:dusk'], 'Standing is how one asks. {w} would leave the lamp off, to make it easier.'],
+        [['thing:bed'], 'On a chair people simply sit. With a bed, {w} thinks, it would have to occur to them.'],
+        [['act:lean', 'when:dawn'], 'Before breakfast {w} is at home, and one would only have to turn round.'],
+        [['act:stand', 'thing:bed'], 'Whoever stands on a bed can be seen from the road. {w} would come in, and wait to be asked.'],
+      ],
+      came: ['Somebody has looked at {w} and opened their mouth. It was a yawn. But it was in the right direction.', '“May I,” somebody has said to {w}, and has gone before the end of it. {w} is keeping it.'],
+      end: '{w} has been asked. It was about a spoon. Whoever wants something thinks of asking first, since then, and {w} has not got round to saying no. {o} has had to ask whether that is really so.',
+    },
+    b: {
+      theme: 'well', wants: 'would like never to have to ask again',
+      waits: [
+        [['act:wade'], 'Nobody asks the water before they wade in it. {w} would like to see that done, by somebody with the nerve.'],
+        [['act:fall', 'when:dusk'], 'If somebody fell in while everybody was at supper, nobody could say that they ought to have asked.'],
+        [['act:stand', 'thing:soup'], '{w} was once told to ask before standing in the soup. It has rankled.'],
+        [['act:fall'], 'One does not ask before one falls. It is the only thing of the kind that {w} has found so far.'],
+        [['act:wade', 'when:dawn'], 'Before breakfast there is nobody up to be asked. {w} would like it to be shown that it goes well.'],
+        [['act:hide', 'when:dusk'], 'Nobody has asked them to hide, and they have not asked. {w} finds that very pure.'],
+      ],
+      came: ['{w} has left a please off the end of something. It was heard as far as the well.', '{w} has taken the larger piece, and looked round, and nothing has happened.'],
+      end: '“That is mine,” {w} has said, about a ladder, and then it was. What somebody says is theirs is theirs, since then. {o} goes through the house in the evening and says it to everything.',
+    },
+  },
+  sending: {
+    open: '“Go and fetch it,” says {b}, and {a} has gone, for years. {a} would like to stay where they are, once. {b} would like to see anybody do anything by themselves.',
+    again: '{p} is standing at {q}’s door. It is not over, and nobody had to be sent to say so.',
+    sat: 'You have sat there until it was light, and nobody has sent you for anything.',
+    both: 'In the end {b} got up and went for the milk, and {a} had gone as well. They have met at the well, each with a jug, and neither of them had been told to.',
+    a: {
+      theme: 'pie', wants: 'would like not to be sent any more',
+      waits: [
+        [['thing:cake'], '{w} has carried every cake in this street, and has never seen what becomes of one.'],
+        [['act:judge', 'thing:cheese'], 'Whoever judges a cheese has to go to it themselves. It would be something to point at.'],
+        [['act:finish', 'when:dawn'], 'If it were finished before breakfast, there would be nothing left to be sent for.'],
+        [['act:judge'], 'A judge comes in person. {w} has heard that this is so elsewhere.'],
+        [['act:drink', 'thing:cake'], 'Nobody can be sent to drink a cake for somebody else. {w} would like to see it once, to be sure.'],
+        [['act:taste', 'when:dusk'], 'At dusk {w} has taken their shoes off, and whoever wants to taste something would have to walk.'],
+      ],
+      came: ['{w} was told to go, and has asked, “Who?” It has done something to everybody.', '{w} has sat down in the middle of the road with somebody’s basket. It was still warm.'],
+      end: '“Go yourself,” {w} has said. It was as simple as that. Nobody sends a child or a goat any more, and the road is full of grown people with baskets, greeting each other. {o} had not known that it was so far.',
+    },
+    b: {
+      theme: 'window', wants: 'would like people to do things by themselves',
+      waits: [
+        [['act:clean'], 'Nobody here has ever cleaned anything without being told to, says {w}. One would be enough.'],
+        [['act:clean', 'thing:keyhole'], 'Nobody is ever told to clean a keyhole. Whoever did that would have thought of it by themselves.'],
+        [['act:knock', 'when:dawn'], '{w} has been up since it was dark, waiting for somebody to come of their own accord.'],
+        [['thing:keyhole'], 'A keyhole has room for one. {w} has never seen anything so well thought out.'],
+        [['act:draw', 'thing:curtain'], 'There are people who have their curtains drawn for them. {w} has the names.'],
+        [['act:lean', 'when:dawn'], 'Whoever is up before breakfast, and leans there, was not woken by anybody. {w} would know what to think of them.'],
+      ],
+      came: ['Somebody has carried something without calling for a hand. {w} has written down who.', '{w} has stopped saying “Shall we?” and says “Well.”'],
+      end: 'Nobody does anything in twos any more, or asleep. {w} walks down the street, and nobody needs any help. Nobody has said good morning, either. {o} was sent to ask how it is going, by somebody who had got lonely.',
+    },
+  },
+  memory: {
+    open: 'Eleven years ago {a} lent something to {b}, and they do not agree about what it was. {a} would like it to be written down. {b} would like it to be over.',
+    again: 'It was not that at all, says {p}. {q} had just sat down.',
+    sat: 'You have sat between them until it was light, and have held the pencil.',
+    both: '{a} has written all of it down, and {b} has read it, and then they have put it on the fire together. {a} knows it by heart. {b} asks, now and then, what it was, and is told.',
+    a: {
+      theme: 'letter', wants: 'would like it to be written down',
+      waits: [
+        [['act:hold'], 'There is something on the back of it, says {w}. One would only have to hold it up to the light.'],
+        [['act:copy', 'thing:diary'], 'It stands in a diary, and {w} cannot be the one to say in whose. A copy would do.'],
+        [['act:recite', 'when:dusk'], 'What somebody can say when it has got too dark to read is safe. {w} would feel easier.'],
+        [['thing:diary'], 'A letter is only what one would like to have said. For {w} it has to be a diary.'],
+        [['act:hold', 'when:dusk'], 'The ink only shows against a low light. {w} has been waiting for the right evening since spring.'],
+        [['act:recite', 'thing:diary'], 'A diary that somebody knew by heart could not be lost. {w} has several in mind.'],
+      ],
+      came: ['{w} has found a date. It is nothing but the date, but it was a Tuesday.', '{w} has sharpened four pencils, and has laid them in a row, by length.'],
+      end: 'It was a spoon. It has been written down, and since then no word loses its meaning by itself. {w} has read it out to {o}, twice. {o} says that it was a nice spoon.',
+    },
+    b: {
+      theme: 'secret', wants: 'would like it to be forgotten',
+      waits: [
+        [['act:hint'], 'Nobody asks about a thing that everybody has had a hint of. {w} would like to get as far as that.'],
+        [['act:deny', 'when:dusk'], 'It would have to be denied once, properly, before people go in to supper and talk.'],
+        [['act:sing', 'when:dusk'], 'Nobody believes what people sing on their way home. {w} would like it to go like that.'],
+        [['act:deny'], 'Somebody else ought to deny it. When {w} does, people nod.'],
+        [['act:whisper', 'thing:diary'], 'What is only whispered is gone by the morning. {w} would have them whisper all of it, page by page.'],
+        [['act:sing', 'thing:diary'], 'Once there is a tune to it, nobody listens to the words. {w} has thought about this a good deal.'],
+      ],
+      came: ['Somebody has looked at {w}, and could not think what it was about {w}.', '“Was it not you who …” somebody has begun, and has gone on about the weather.'],
+      end: 'Nobody knows any more what it was. Nor does {w}, who has slept on it. So does everybody, since then: whoever goes without does not think any further. {o} wakes up at night with one hand held out.',
+    },
+  },
+  board: {
+    open: 'There is not room for everything on the board, says {a}. There is far too much on it, says {b}. Each has brought a measure to show it, and it is the same measure.',
+    again: '{p} has measured it once more. {q} has gone to fetch the other measure.',
+    sat: 'You have sat between them until it was light, with both measures across your knees.',
+    both: 'The board is longer now by a gate, and it says on the new part that one can leave that empty.',
+    a: {
+      theme: 'fence', wants: 'would like a larger board',
+      waits: [
+        [['act:mend'], 'The board used to be part of a fence. A fence that is mended a little further along is a larger one, says {w}.'],
+        [['act:paint', 'thing:gate'], '{w} has been thinking of a gate, painted, on both sides. One could write on that.'],
+        [['act:lean', 'thing:hedge'], 'A larger one would have to lean against something. {w} would like to know whether a hedge bears it.'],
+        [['thing:gate'], '{w} has been looking at a gate. It is exactly the right width, and nobody seems to notice.'],
+        [['act:mend', 'when:dusk'], 'It would have to be done at dusk, when one cannot see where the new part begins.'],
+        [['act:straighten', 'thing:gate'], 'There is a gate with a bend in it. Otherwise it would be perfect. {w} has stood before it with one eye shut.'],
+      ],
+      came: ['{w} has bought chalk, for later.', 'There are four new holes in the ground beside the board. {w} knows nothing about it.'],
+      end: 'The board is longer by the width of a gate. There is room for one line more, and {w} stands before it with the chalk and cannot think of anything. {o} has a garden that one can simply walk into.',
+    },
+    b: {
+      theme: 'bird', wants: 'would like people to be let be',
+      waits: [
+        [['act:lead'], 'Nobody has to be carried off, says {w}. One can go along. It would help if some bird were to show it.'],
+        [['act:lead', 'thing:hen'], 'With a goose it is nothing special. If somebody walked home beside a hen, people would think, says {w}.'],
+        [['act:swap', 'when:dawn'], 'An exchange, before breakfast, without a raised voice. {w} does not believe in it, either, and would like to.'],
+        [['thing:hen'], 'It is not about the geese. Geese see to themselves, says {w}. It is about the hens.'],
+        [['act:find', 'thing:egg'], 'Whoever finds an egg has not done anything yet. {w} would like to see who says so.'],
+        [['act:win', 'thing:hen'], 'To win is no crime, says {w}, and with a hen it is hardly winning.'],
+      ],
+      came: ['Somebody was about to say something to somebody, and has let it be. {w} has thanked them.', '{w} has sat in the sun for an hour, and nobody has asked what that was for.'],
+      end: 'There is room for one thing more, since then, that nobody minds. {w} was asked which it should be, and said that it did not matter. {o} has gone home and has made a list of everything that it could have been.',
+    },
+  },
+  table: {
+    open: '{a} has a long table and would like everybody to come. {b} has a short one, and would like a chair that nobody else has ever sat on. There is a wall between them, and it is thin.',
+    again: '{p} has moved a chair by the width of a hand, and has looked at {q}.',
+    sat: 'You have sat on the wall between them until it was light.',
+    both: '{a}’s table goes as far as {b}’s chair now, but for a hand’s breadth. Nobody puts anything there.',
+    a: {
+      theme: 'bird', wants: 'would like everybody to come to supper',
+      waits: [
+        [['thing:duck'], 'A goose is for seven. {w} has counted, and has counted again, and it takes a duck.'],
+        [['act:borrow', 'thing:egg'], 'With one egg more there would be enough. {w} would even give it back.'],
+        [['act:find', 'thing:hen'], 'There is a hen that belongs to nobody, {w} is sure of it. It has only never been found.'],
+        [['act:find'], '{w} does not want to know where it comes from. It is enough if somebody has found it.'],
+        [['act:swap', 'thing:duck'], '{w} has a button put by. It ought to be possible to get a duck for it.'],
+        [['act:lead', 'thing:egg'], 'Somebody ought to come with an egg, and walk slowly. {w} would see from far off that there was a guest.'],
+      ],
+      came: ['{w} has laid three places, and has put one away again.', '{w} has set two doors on trestles. They belong to other people, who are invited.'],
+      end: 'There are nineteen of them at the table, and nobody is after anybody else’s supper any more. The soup is thin. {w} goes round behind the chairs and touches each of them. {o} has come as well, and has brought a chair.',
+    },
+    b: {
+      theme: 'seat', wants: 'would like to have something to themselves',
+      waits: [
+        [['act:lie'], 'If somebody lay down on it, one would see that it is not long enough for two, says {w}.'],
+        [['act:lie', 'when:dusk'], 'It ought to be lain on until it is dark, by one person, who does not move over. {w} would only like to have seen it.'],
+        [['act:lean', 'thing:bed'], 'Whoever leans against a bed has seen that it is taken. {w} asks no more than that.'],
+        [['act:fall'], 'A chair that somebody has fallen off is left alone after that. {w} could live with it.'],
+        [['act:fall', 'when:dawn'], 'Before breakfast nobody is there to say that there is room for one more, says {w}.'],
+        [['act:stand', 'thing:bed'], 'Nobody can stand on a bed together. {w} has tried it, with a number of people.'],
+      ],
+      came: ['{w} has written a name under something, where one would have to lie down to read it.', '{w} has shut a door from the inside, to hear what that sounds like.'],
+      end: 'Everybody has a yard and a chair of their own, since then, and leaves the others’ alone. {w} sits on theirs, in theirs. By the evening it has moved a little, towards the wall behind which {o} has the long table.',
+    },
+  },
+};
+
+/** A sentence with the names in it. */
+export const put = (text: string, names: Readonly<Record<string, unknown>>): string => text.replace(/\{(\w)\}/g, (_, k: string) => String(names[k]));
+const waits = (s: Statute): boolean => !!s.sides.open && s.sides.open.a.step === 2 && s.sides.open.b.step === 2;
+export const sideTales: Readonly<Record<string, TaleSpec<Statute>>> = {
+  ...Object.fromEntries(Object.entries(QUARRELS).flatMap(([key, it]): [string, TaleSpec<Statute>][] => [
+    [`sides-${key}`, { say: [(d) => put(d.again ? it.again : it.open, d)] }],
+    ...(['a', 'b'] as const).flatMap((x): [string, TaleSpec<Statute>][] => [
+      [`nearer-${key}-${x}`, { say: [(d) => put(it[x].came[d.n === 2 ? 1 : 0], d)] }],
+      [`got-${key}-${x}`, { say: [(d) => put(it[x].end, d)] }],
+    ]),
+    [`got-${key}-both`, { say: [(d) => `${d.sat ? `${it.sat} ` : ''}${put(it.both, d)}`] }],
+  ])),
+  brink: { many: 'times that two people were both one thing short of it', stays: waits, help: (s) => (waits(s) ? '' : undefined), say: [
+    (d) => `${d.a} and ${d.b} are both one thing short of it. They have begun to greet each other, as one does before something.`,
+    (d) => `One thing more would do for ${d.a}, and one for ${d.b}. Everybody has begun to walk down the middle of the street.`,
+    (d) => `${d.a} cannot sit still any more, and nor can ${d.b}. Each of them lacks one thing.`,
+    (d) => `It is as near for ${d.a} as it is for ${d.b}. Somebody has brought a bench, to watch.`,
+    (d) => `${d.a} needs one thing more, and so does ${d.b}. They have both been told so, by the same people.`,
+    (d) => `There is one thing between ${d.a} and it, and one between ${d.b} and it, and a good deal between ${d.a} and ${d.b}.`,
+  ] },
+  'sides-rest': { many: 'quarrels that were let rest', say: [
+    (d) => `${d.a} and ${d.b} have let it rest. Nobody had got any nearer to anything for so long that they had to ask each other what it was about.`,
+    (d) => `Nobody has done a thing for ${d.a}, or for ${d.b}. They have talked about the weather, and were both in favour of it.`,
+    (d) => `${d.a} has shrugged, and ${d.b} has shrugged back. They had never talked for so long.`,
+    (d) => `It has come to nothing, for ${d.a} and for ${d.b}. On that, at least, they are agreed.`,
+    (d) => `${d.a} has given it up until spring. ${d.b} has asked which spring.`,
+    (d) => `“Some other time,” ${d.a} has said. ${d.b} had been about to say that, and has taken it badly.`,
+  ] },
+};

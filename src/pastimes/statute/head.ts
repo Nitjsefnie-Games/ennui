@@ -25,11 +25,13 @@ export interface Head {
   /** How much they had got used to it by the last time, and at which second of company that was. */
   heat: number;
   at: number;
+  /** What was done on the last such day, for as long as nobody has said which of it is to stay, if any. */
+  left: string[];
 }
 /** Something that nobody minds, and at which second of company it was last done. */
 export interface Custom { act: string; at: number }
 
-export const noHead = (): Head => ({ open: false, calm: 0, turnips: 0, days: 0, next: 0, heat: 0, at: 0 });
+export const noHead = (): Head => ({ open: false, calm: 0, turnips: 0, days: 0, next: 0, heat: 0, at: 0, left: [] });
 
 /** So many days all has to have been well before anybody asks, how often they ask after that, and after how many days they do in any case. */
 const CALM = 3;
@@ -42,7 +44,8 @@ const MOST = 240;
 /** So many ways of doing what a line forbids make it dearer by one. */
 const WAYS = 6;
 /** There is room for so many customs, and one that nobody has kept for so many seconds of company is none. */
-export const ROOM = 2;
+const ROOM = 2;
+export const roomFor = (s: Statute): number => ROOM + Number(s.street.includes('board.b'));
 const FORGOTTEN = 2400;
 
 const heat = (s: Statute): number => Math.max(0, s.head.heat - Math.floor((s.time - s.head.at) / COOLS));
@@ -74,8 +77,15 @@ export function festive(s: Statute, law: Law, ctx: Ctx): string[] {
 export function onItsHead(fest: { line: number; ways: string[] }, i: number): Outcome {
   return { end: 'fine', way: { ...wayOf(fest.ways[i] ?? fest.ways[0]!), harm: false }, misses: [], by: fest.line, made: true };
 }
-/** What was done yesterday, on such a day, each once. */
-export const done = (s: Statute): string[] => [...new Set((s.last.fest?.ways ?? []).map((w) => w.split(' ')[1]!))].filter((a) => !s.customs.some((c) => c.act === a));
+/** What there was of such a day, each once. */
+export const acts = (day: Statute['last']): string[] => [...new Set((day.fest?.ways ?? []).map((w) => w.split(' ')[1]!))];
+/** What of the last such day can still stay. */
+export const done = (s: Statute): string[] => s.head.left.filter((a) => !s.customs.some((c) => c.act === a));
+/** How many things the two words of a line mean now, and how many of them everybody will have done by the evening of such a day, so that they are forgotten. */
+export function loses(s: Statute, law: Law): { word: string; of: number; lose: number }[] {
+  const { acts, things } = senses(s, law);
+  return ([[law.act, acts], [law.thing, things]] as const).map(([word, all]) => ({ word, of: countsAs(s, word).length, lose: Math.min(s.cast.length, all.filter((a) => a !== word).length) }));
+}
 /** How many of those who are here could get what they are after like that. */
 const helps = (s: Statute, act: string): number => s.cast.filter((p) => keyOf(act) in WANTS[p.want]!.act).length;
 export const helped = (s: Statute, act: string): string[] => s.cast.filter((p) => keyOf(act) in WANTS[p.want]!.act).map((p) => p.name);
@@ -109,6 +119,7 @@ export function looksBack(s: Statute, ctx: Ctx, all: readonly Outcome[], wrong: 
 export function tellsHead(s: Statute, ctx: Ctx, all: readonly Outcome[]) {
   const what = (i: number) => sayWay(s.last.cast[i]!, all[i]!.way);
   const [a, b] = [ctx.roll(202, all.length), ctx.roll(203, Math.max(1, all.length - 1))];
+  s.head.left = acts(s.last);
   ctx.first('rule', 'head-day');
   speak(s, ctx, 'head-day', 12, { what: what(a), also: all.length > 1 ? what(b === a ? all.length - 1 : b) : '' });
 }
@@ -122,6 +133,8 @@ function meant(s: Statute, line = ''): Law | undefined {
 }
 const LINES: Readonly<Record<string, string>> = { '@wide': 'the line that means most', '@brief': 'the line that means least' };
 const ACTS: Readonly<Record<string, string>> = { '@most': 'what would help most of them', '@few': 'what would help fewest of them' };
+/** Everything is minded again as it was. */
+const NOTHING = 'none';
 const pick = (s: Statute, act = ''): string | undefined => (act.startsWith('@') ? done(s).reduce<string | undefined>((a, b) => (!a || (act === '@most' ? helps(s, b) > helps(s, a) : helps(s, b) < helps(s, a)) ? b : a), undefined) : done(s).find((a) => a === act));
 
 export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record<string, DeedSpec<Statute>>> => ({
@@ -129,7 +142,7 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
     say: 'stand {line} on its head for a day', chore: 'standing lines on their heads', answers: 'dull', light: true,
     called: ({ line = '' }) => `stand ${LINES[line] ?? 'a line'} on its head`,
     starts: () => ({ line: '@wide' }),
-    costs: (s, { line }) => { const law = meant(s, line); return law ? `${price(s, law)} ennui` : 'more ennui the more it means'; },
+    costs: (s, { line }) => { const law = meant(s, line); return `${law ? `${price(s, law)} ennui` : 'more ennui the more it means'}, and some of what its words mean`; },
     slots: [{ name: 'line', options: (s, forHabit) => (!forHabit && !s.head.open ? [] : [...(forHabit ? Object.entries(LINES).map(([value, say]) => ({ value, say })) : []), ...heads(s).map((l) => ({ value: `L${l.id}`, say: sayBrief(l) }))]) }],
     can: (s, { line }, ctx) => { if (!s.head.open) return false; const law = meant(s, line); return !!law && ctx.ennui >= price(s, law) + (ctx.habit === 0 ? 0 : pledged(s) + putByElsewhere(ctx, 'pledged')); },
     because(s, { line }, ctx) {
@@ -151,14 +164,16 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
     say: 'let nobody mind {what} any more', chore: 'letting things pass for good', answers: 'upended', light: true,
     called: ({ what = '' }) => `let nobody mind ${ACTS[what] ?? 'something'}`,
     starts: () => ({ what: '@most' }),
-    slots: [{ name: 'what', options: (s, forHabit) => (!forHabit && !s.last.fest ? [] : [...(forHabit ? Object.entries(ACTS).map(([value, say]) => ({ value, say })) : []), ...done(s).map((value) => ({ value, say: sayAtom(value) }))]) }],
-    can: (s, { what }) => !!s.last.fest && !s.last.chosen && pick(s, what) !== undefined,
-    because: (s) => (s.last.chosen ? 'something of that day was to stay already' : s.last.fest ? 'nobody had done that on the day' : 'no line had been on its head that day'),
+    slots: [{ name: 'what', options: (s, forHabit) => (!forHabit && s.head.left.length === 0 ? [] : [...(forHabit ? Object.entries(ACTS).map(([value, say]) => ({ value, say })) : []), ...done(s).map((value) => ({ value, say: sayAtom(value) })), { value: NOTHING, say: 'nothing of it' }]) }],
+    can: (s, { what }) => (what === NOTHING ? done(s).length > 0 : pick(s, what) !== undefined),
+    because: (s) => (done(s).length > 0 ? 'nobody had done that on the day' : 'it had been said already what was to stay of the last such day'),
     act(s, { what }, ctx) {
-      const act = pick(s, what)!;
-      const [gone] = s.customs.length >= ROOM ? s.customs : [];
+      const act = what === NOTHING ? '' : pick(s, what)!;
+      s.head.left = [];
+      if (!act) return true;
+      const [gone] = s.customs.length >= roomFor(s) ? s.customs : [];
       s.customs = [...s.customs.filter((c) => c !== gone), { act, at: s.time }];
-      s.last = { ...s.last, chosen: act };
+      if (s.last.fest) s.last = { ...s.last, chosen: act };
       ctx.first('rule', 'custom');
       speak(s, ctx, 'custom', 10, { act: sayAtom(act), ...(gone && { gone: sayAtom(gone.act) }) }, 'upended');
       return true;
@@ -187,7 +202,7 @@ export const headSenses: Readonly<Record<string, SenseSpec<Statute>>> = {
 export const about = (p: Person, atoms: string): string => `${p.of}’s ${THINGS[keyOf(atoms.split(' ')[2]!)]!.a.replace(/^an? /, '')}`;
 
 const low = (x: unknown): string => String(x);
-export const headTales: Readonly<Record<string, TaleSpec>> = {
+export const headTales: Readonly<Record<string, TaleSpec<Statute>>> = {
   'head-first': { say: [(d) => `${d.who} has had turnips again, and has nothing against that. It is the law. ${d.who} would only like to know what it would be like the other way round, for one day: everybody has to, and nobody may leave it out.`] },
   'head-ask': { many: 'questions about the other way round', say: [
     (d) => `All is well. ${d.who} has said so, over the turnips, in a voice in which one could have said something else.`,
@@ -199,7 +214,7 @@ export const headTales: Readonly<Record<string, TaleSpec>> = {
     has('many', (d) => `They have compared their turnips, and ${d.who} has the longest. That was the week.`),
     from(4, (d) => `“Are you not bored as well?” ${d.who} has asked you. Nobody has ever asked you that here. They have all come closer to hear it.`),
   ] },
-  'head-day': { many: 'days on which a line stood on its head', say: [
+  'head-day': { many: 'days on which a line stood on its head', help: (s) => (done(s).length > 0 ? '' : undefined), say: [
     (d) => `The line stands on its head, and everybody has to. ${low(d.what)}.${d.also ? ` ${d.also}.` : ''} They have never been so good at keeping a law.`,
     (d) => `${low(d.what)}. It is the law, for one day.${d.also ? ` ${d.also}, and has asked twice whether it was right like that.` : ''}`,
     (d) => `They were up before it was light, so as not to miss any of it. ${low(d.what)}.${d.also ? ` ${d.also}.` : ''}`,
