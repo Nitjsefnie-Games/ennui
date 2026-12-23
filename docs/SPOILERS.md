@@ -514,7 +514,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   since it says what that has made of the absence. Where several did harm one by one and it goes worse, or the same, with all of them left out, that is said right under the count of them:
   they have been making up for each other.
 - **The morning after a change.** The sheet that greets somebody begins with what they changed before they left, by name, and what came of it, where they have changed anything: “Before you left you
-  rewrote “Cup a hand round it”. That did good: it goes better by 11 (more light). Tried on the night before, it was better by 9 (more light).” It is the last absence held against the same absence without that change, so the number is the
+  rewrote “Cup a hand round it”. Tried on the night before, it was better by 9 (more light). This time it did good: it goes better by 11 (more light).” It is the last absence held against the same absence without that change, so the number is the
   one that the editor and the page of habits go by, and what the night before had promised stands beside it, also where it came out otherwise.
   - *Several changes.* What all of them came to together is said first, then the one that mattered most, by name. The others are counted, and one press says of each what it had promised and what came of it.
   - *The old one being gone.* What a rewritten habit does by itself is told from what comes of the old one not being there any more: “By itself it does harm by 5, but the old one did more.”

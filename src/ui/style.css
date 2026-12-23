@@ -278,6 +278,7 @@ button.who-did::after { content: '' / ''; position: absolute; inset: -12px -8px;
 .later { display: grid; }
 .later > * { grid-area: 1 / 1; min-width: 0; }
 .later > .room { visibility: hidden; }
+.meanwhile { color: var(--dim); font-style: italic; }
 .morning { margin: 12px 0; }
 /* It breaks like the words around it, which a button does not. */
 .cards-of { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

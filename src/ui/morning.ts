@@ -15,8 +15,11 @@ import { replaces, sayAskedShort, sayThen, type Book, type Deed, type Worth } fr
 /** From so many habits on it is worth counting which of them did good. */
 const COUNTED = 4;
 
-/** A habit by the name it goes by now, or went by when it was still there. */
-export const sayName = (game: Game, life: Life, x: Habit): string => `“${life.habits.some((y) => y.id === x.id) ? nameIn(game, life, x) : titleOf(game.pastimes, x, life)}”`;
+/** A habit by the name it goes by now, or by the one it had where it is gone or does something else since. */
+export function sayName(game: Game, life: Life, x: Habit): string {
+  const cards = ({ when, ifs, dos }: Habit) => JSON.stringify([when, ifs, dos]);
+  return `“${life.habits.some((y) => y.id === x.id && cards(y) === cards(x)) ? nameIn(game, life, x) : titleOf(game.pastimes, x, life)}”`;
+}
 
 /** What was done, to one habit and to several. */
 const DID: Record<How, [one: (name: string) => string, many: (n: string) => string]> = {
@@ -73,15 +76,19 @@ export function sayCame(game: Game, life: Life, { tried, worth, asked, why }: Pi
   const mine = replaces(top) && worth.get(top.id);
   const own = mine ? sayOwn(top.worth, mine, (asked.get(top.id)?.did ?? 0) > 0) : '';
   const promised = sayPromised(game, top.said) || (top.worth.better < 0 ? ' It has had one night like this.' : '');
-  const more = `${promised}${own ? ` ${own}` : sayWhy(game, life, top, { asked, why })}`;
-  if (rest.length === 0) return top.worth.better === 0 ? `That made no difference.${more}` : `That did ${did(top.worth.better)}: it goes ${sayMain(game, top.h, top.worth)}.${more}`;
+  // Of a single one that has been said before.
+  const more = `${rest.length === 0 && top.said ? '' : promised}${own ? ` ${own}` : sayWhy(game, life, top, { asked, why })}`;
+  const it = top.said ? 'This time it' : 'That';
+  if (rest.length === 0) return top.worth.better === 0 ? `${it} made no difference.${more}` : `${it} did ${did(top.worth.better)}: it goes ${sayMain(game, top.h, top.worth)}.${more}`;
   // What mattered most comes first, so that nothing did where that one did not.
   if (!top.worth.p) return all.p ? `One by one that made hardly any difference. Together it goes ${sayMain(game, top.h, all)}.` : `None of that made ${each.some((x) => x.worth.better !== 0) ? 'much of a' : 'a'} difference.`;
-  const sum = all.better === 0 ? 'Together that made no difference.' : `Together that did ${did(all.better)}: it goes ${all.better > 0 ? 'better' : 'worse'} by ${all.p ? points(all.by) : 'a hair'}.`;
-  return `${sum} It mattered most that you ${DID[top.how][0](sayName(game, life, top.h))}: ${sayMain(game, top.h, top.worth)}.${more}`;
+  return `${saySum(all)} It mattered most that you ${DID[top.how][0](sayName(game, life, top.h))}: ${sayMain(game, top.h, top.worth)}.${more}`;
 }
-/** The others, counted. */
-export function sayOthers([, ...rest]: readonly Pick<Deed, 'worth'>[]): string {
+/** What all of it came to. */
+const saySum = (all: Worth): string => (all.better === 0 ? 'Together that made no difference.' : `Together that did ${did(all.better)}: it goes ${all.better > 0 ? 'better' : 'worse'} by ${all.p ? points(all.by) : 'a hair'}.`);
+/** The others, counted, where one of them is named. */
+export function sayOthers([top, ...rest]: readonly Pick<Deed, 'worth'>[]): string {
+  if (!top?.worth.p) return 'What came of each of them.';
   const count = (better: number) => rest.filter((x) => x.worth.better === better).length;
   const [good, harm, n] = [count(1), count(-1), rest.length];
   if (n === 1) return `The other one ${good > 0 ? 'did good' : harm > 0 ? 'did harm' : 'made no difference'}.`;
@@ -128,7 +135,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   const was = session.wentAt(before(session.life, night)?.to);
   const tried = session.tried ? changed(left.habits, session.tried) : [];
   const { life } = session;
-  const old = (id: number): Habit => left.habits.find((x) => x.id === id) ?? { ...left.habits[0]!, ...session.tried![id]!.was!, id };
+  // One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest.
+  const old = (id: number): Habit => left.habits.find((x) => x.id === id && x.on) ?? { ...left.habits[0]!, ...session.tried![id]!.was!, id };
   const names = tried.map(({ id, how }) => ({ id, how, name: sayName(game, life, old(id)) }));
   /** The name of a habit in a line is the way to its cards. */
   const linked = (text: string, x: Habit): (string | HTMLElement)[] => {
@@ -141,8 +149,12 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   // Whatever may be said after that: what was promised or that there was no such night, and what the new one does by itself or what kept it from doing any.
   const promised = names.some(({ id }) => session.tried![id]!.said) ? ' Tried on the night before, it was better by 12 (grain for more of them).' : ' It has had one night like this.';
   const own = names.some(replaces) ? ' By itself it does harm by 12, and the rest is that the old one is gone.' : names.some(({ how, id }) => how !== 'rest' && how !== 'forgotten' && session.tried![id]!.said) ? ' Did it 40 of 312 times: the rest could not be done.' : '';
-  const came = names.length > 0 && later(names.length === 1 ? `That did good: it goes better by 12 ${some}.${promised}${own}`
+  const one = names.length === 1 ? names[0]! : undefined;
+  /** What a single one had promised is known at once, and stands there while the rest is worked out. */
+  const had = one && sayPromised(game, session.tried![one.id]!.said ?? undefined);
+  const came = names.length > 0 && later(one ? `This time it did good: it goes better by 12 ${some}.${had ? '' : promised}${own}`
     : `Together that did good: it goes better by 12. It mattered most that you laid ${longest} to rest: better by 12 ${some}.${promised}${own}`, 'came');
+  if (came) came.el.lastElementChild!.append(h('span', { class: 'meanwhile' }, 'You go through the night once more.'));
   const others = names.length > 1 && h('span', { role: 'status' });
   const list = h('ul', {});
   const on = left.habits.filter((x) => x.on);
@@ -150,15 +162,16 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
     cost: later(`${on.reduce((a, x) => { const b = sayName(game, life, x); return b.length > a.length ? b : a; }, '')} cost the most. Without it: better by 12 ${some}. The night before it made no difference.`, 'cost') };
   let [heard, told] = [false, false];
   return {
-    deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(names.length === 1 ? linked(sayDeeds(names), old(names[0]!.id)) : [sayDeeds(names)])), came && came.el,
+    deeds: names.length > 0 && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names) + had, old(one.id)) : [sayDeeds(names)])), came && came.el,
       others && h('details', {}, h('summary', {}, others), list)),
     count: count && h('section', { class: 'morning' }, count.sum.el, count.cost.el),
     tell(book) {
+      if (came && book.together && !heard) came.tell(saySum(book.together));
       if (came && book.tried && !heard) {
         heard = true;
         came.tell(...linked(sayCame(game, life, book), book.tried.each[0]!.h));
         if (others) others.textContent = sayOthers(book.tried.each);
-        list.replaceChildren(...book.tried.each.slice(1).map((x) => h('li', {}, ...linked(sayEachDeed(game, life, x, book), x.h))));
+        list.replaceChildren(...book.tried.each.slice(book.tried.each[0]!.worth.p ? 1 : 0).map((x) => h('li', {}, ...linked(sayEachDeed(game, life, x, book), x.h))));
       }
       // What all of those come to that did harm is known last.
       if (!count || told || !allWeighed(book) || (!book.joint && [...book.worth.values()].filter((w) => w.better > 0).length > 1)) return;
