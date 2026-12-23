@@ -1,10 +1,12 @@
 import { changed, isForetold, lastNight, undoAll } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import type { Odds } from '../core/odds.ts';
+import type { Life } from '../core/types.ts';
 import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
-import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { nameSubject, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
 import { capital } from './words.ts';
@@ -12,8 +14,13 @@ import { capital } from './words.ts';
 /** Milliseconds of each frame: the page that this stands on goes through the habits one by one meanwhile. */
 const BUDGET = 6;
 
-/** What most nights make of everything that was changed in an evening, before anybody goes to bed, in a line of a phone. `n` is how many habits that was, `minded` what it does to what matters more than the number, and `more` what happens more often for it. */
-export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Minded[] = [], more?: Often): string {
+/** What the only habit that was changed is for, where the change makes a difference to that, in the words of what happens more often. */
+function mainly(game: Game, life: Life, x: Purpose | undefined): Often | undefined {
+  return x?.differs ? { say: nameSubject(game, life, x), was: x.was, now: x.now } : undefined;
+}
+/** What most nights make of everything that was changed in an evening, before anybody goes to bed, in a line of a phone. `n` is how many habits that was, `minded` what it does to what matters more than the number, `more` what happens more often for it, and `first` what became of what the only one is for. */
+export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, minded: readonly Minded[] = [], more?: Often, first?: Often): string {
+  if (first) return `Your change: ${first.say.replace(/^[^“]/, (x) => x.toLowerCase())}, ${first.now === 0 ? 'none' : first.now} and not ${first.was}${better !== 0 ? `, and ${better > 0 ? '+' : '−'}${points(by)}` : ''}.`;
   const lost = minded.find((x) => !x.good) ?? (better === 0 ? minded[0] : undefined);
   const how = better !== 0 ? `${better > 0 ? 'better' : 'worse'} by ${points(by)}` : '';
   // Both of them are to fit on a phone, so that nobody reads only the half of it.
@@ -21,7 +28,8 @@ export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'bet
   return `Your change${n === 1 ? '' : 's'}: ${lost ? `${lost.say}${number}` : how ? how : more ? `${more.say}, ${more.now === 0 ? 'none' : more.now} and not ${more.was}` : torn ? 'it goes either way' : 'mostly the same'}.`;
 }
 /** The same in full. */
-export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true): string {
+export function sayPromise(game: Game, n: number, { better, by, torn, changes }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often): string {
+  if (first) return `${sayOften(first)} ${sayPromise(game, n, { better, by, changes, ...(torn && { torn }) }, minded, undefined, slept)}`;
   const it = `What you have changed since ${slept ? 'the last night' : 'you began'}${n === 1 ? '' : `, all ${n} together`}`;
   const what = minded.length > 0 ? ` ${minded.map((x) => `${capital(x.say)}.`).join(' ')}` : more && better === 0 ? ` ${sayOften(more)}` : '';
   if (torn) return `${it}: some nights are better for it, and some worse.${what}`;
@@ -56,8 +64,15 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const odds = yield* tryAll(game, session);
     const seconds = nightAhead(session);
     const [minded, more] = [mindedOf(game, session.life, seconds, was, now), moreSoFar(game, session.life, seconds, was, now)];
-    all.textContent = sayPromise(game, n, odds, minded, more, !!lastNight(session.life));
-    line.tell(sayPromiseShort(n, odds, minded, more));
+    const [only] = n === 1 ? changed(session.life.habits, evening) : [];
+    // One that is gone is known as it was.
+    const habit = only && [...now.habits, ...was.habits].find((x) => x.id === only.id);
+    const purpose = habit && purposeSoFar(game, seconds, was, now, habit);
+    const first = mainly(game, session.life, purpose);
+    // What it is for is said once.
+    const others = minded.filter((x) => !first || !purpose!.shows?.some((key) => x.of === `${purpose!.of.p}.${key}`));
+    all.textContent = sayPromise(game, n, odds, others, more, !!lastNight(session.life), first);
+    line.tell(sayPromiseShort(n, odds, minded, more, first));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;

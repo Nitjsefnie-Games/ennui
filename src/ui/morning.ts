@@ -1,11 +1,12 @@
 import { latest, changed, type How, type Said } from '../core/evening.ts';
-import { MOVED } from '../core/again.ts';
+import { MOVED, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { titleOf } from '../core/habits.ts';
 import type { Habit, Life, Story } from '../core/types.ts';
 import { points } from './again.ts';
 import { h } from './dom.ts';
 import { lateDoor, lateFold, lateLine } from './late.ts';
+import { sayPurposeLast, subjectsOf, timesOf } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, numberOf, sayVerdict, toDo, verdictOf } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
@@ -93,9 +94,11 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     return at < 0 || !now ? [text] : [text.slice(0, at), way(name, () => edit(now)), text.slice(at + name.length)];
   };
   /** A habit, and what is said of it wherever it is spoken of. */
-  const verdict = (x: Habit, go: (x: Habit) => void) => {
+  const verdict = (x: Habit, go: (x: Habit) => void, book?: Book) => {
     const v = verdictOf(game, session, x);
-    return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''}`);
+    // Of one that was changed it is known what became of it last night as well.
+    const last = v?.purpose && book?.undone && book.was ? ` ${sayPurposeLast(game, life, v.purpose, book.undone, book.was, !v.idle && v.word !== 'change')}` : '';
+    return h('li', {}, way(`“${nameIn(game, life, x)}”`, () => go(x)), v ? ` ${numberOf(v)}`.trimEnd() : '', `. ${v ? sayVerdict(game, life, x, v) : ''}${last}`);
   };
   const one = names.length === 1 ? names[0]! : undefined;
   /** What had been promised is known at once. */
@@ -103,25 +106,33 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const came = names.length > 0 ? lateLine('You go through the night once more.') : undefined;
   const each = h('ul', {});
   const door = came && lateDoor('came-to', came.el, each);
+  /** What became of what the last of them is for: whoever went to bed over it wants to know that first. */
+  const main = came && lateFold('You look for what became of it.', 'came-for two');
   const last = latest(left.habits, session.tried ?? {}, names.map((x) => x.id));
+  /** What the last of them is for, or of those that are for nothing that came up last night the last one that is for something else. */
+  const aim = (undone: Night, was: Night) => {
+    const all = names.map((x) => x.id).sort((a, b) => Number(b === last) - Number(a === last)).map((id) => subjectsOf(game, old(id))[0]!);
+    return all.find((x) => timesOf(x, undone) + timesOf(x, was) > 0) ?? all[0]!;
+  };
   const count = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;
   const rest = h('ul', {});
   const line = lateFold('You go through nights like this one, each time without one of your habits.', 'harms two', rest);
   /** Each is said once: nobody loses the place that they have come to. */
   let [held, told] = [false, false];
   return {
-    deeds: !!door && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised)), door.el),
+    deeds: !!door && h('section', { class: 'morning' }, h('p', {}, ...(one ? linked(sayDeeds(names), old(one.id)) : [sayDeeds(names)]), sayPromised(game, promised)), door.el, main && last !== undefined && main.el),
     count: count && h('section', { class: 'morning' }, line.el),
     tell(book) {
       if (came && book?.came !== undefined && !held) {
         held = true;
         came.tell(sayCame(book.came, promised));
+        if (main && last !== undefined && book.undone && book.was) main.tell(sayPurposeLast(game, life, aim(book.undone, book.was), book.undone, book.was));
       }
       if (told || !allJudged(game, session)) return;
       told = true;
       // Whoever went to bed over the last change looks for that one first.
       const mine = names.flatMap(({ id }) => life.habits.filter((x) => x.id === id && x.on)).sort((a, b) => Number(b.id === last) - Number(a.id === last));
-      each.replaceChildren(...mine.map((x) => verdict(x, edit)));
+      each.replaceChildren(...mine.map((x) => verdict(x, edit, book)));
       door?.opens(mine.length > 0);
       const all = toDo(life.habits, (x) => verdictOf(game, session, x));
       const [first] = all;

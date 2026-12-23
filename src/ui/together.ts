@@ -2,17 +2,18 @@ import { MOVED } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
-import type { Habit } from '../core/types.ts';
+import type { Habit, Life } from '../core/types.ts';
 import { marks, SCALE } from './ahead.ts';
-import { points, sayFor } from './again.ts';
+import { points, sayFor as saySide } from './again.ts';
 import { h } from './dom.ts';
-import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, tonight, type Minded } from './odds.ts';
+import { asTold, gainsOf, mindedOf, nightAhead, oddsBetween, purposeSoFar, tonight, type Minded } from './odds.ts';
+import { sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { allJudged, inFrames, isGood, judgeAll, numberOf, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 
-/** Which habits are left out together, for as long as the page is open. */
-const marked = new WeakMap<Session, Set<number>>();
+/** From so many on of which there is nothing to say they are folded up. */
+const FOLDED = 4;
 
 /** Those that can be left out. */
 export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.filter((x) => x.on && !x.nature);
@@ -33,12 +34,18 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
   }));
 }
 
+/** So many of the things that they were written for are named. */
+const FOR = 2;
+/** What becomes of what several were written for without all of them, where that is another thing than with them. Two that are for the same thing say it once. */
+export const sayFor = (game: Game, life: Life, all: readonly (Purpose | undefined)[]): string =>
+  [...new Set(all.flatMap((x) => (x?.differs ? [sayPurpose(game, life, x)] : [])))].slice(0, FOR).map((x) => (all.length > 1 ? x.replace(/it\.$/, 'them.') : x)).join(' ');
+
 /** What most nights are without all of these, people first. `alone` is what they are without each of them by itself, of 1000, or NaN where that is not known, and `without` what they are without all of them. */
 export function sayTogether(game: Game, without: Odds, minded: readonly Minded[], alone: readonly number[]): string {
   const [n, them] = [alone.length, alone.length === 1 ? 'it' : 'them'];
   const { better, by, torn, changes } = without;
   const lost = minded.filter((x) => x.good).map((x) => `${capital(/ without it$/.test(x.say) ? x.say.replace(/it$/, them) : `${x.say} with ${them}`)}.`).slice(0, 1);
-  const [why] = sayFor(game, changes, better);
+  const [why] = saySide(game, changes, better);
   const it = torn ? `Without ${them} some nights are better, and some worse.` : better === 0 ? `Without ${them} it comes to the same.`
     : `Without ${them} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`;
   // What several come to that is not the sum of each of them is what somebody looks for here.
@@ -47,9 +54,12 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
   return [...lost, it, odd].filter(Boolean).join(' ');
 }
 
+/** Whether there is anything to say of a habit that somebody would go by: any other can stand with those of which there is not. */
+export const saysSomething = (game: Game, v: Verdict | undefined): boolean => !!v && (v.word !== 'leave' || isGood(game, v));
+
 /**
  * The page of habits while several of them are left out of the nights to come: a press marks one, another press unmarks it, and what comes of leaving out
- * all of them stays in sight below. It begins with all that are better left to rest, where nothing has been marked before.
+ * all of them stays in sight below, with the names of all that are marked. It begins with all that are better left to rest, and ends with the page: nobody finds marks that they do not remember.
  */
 export function together(game: Game, session: Session, own: string, back: () => void): HTMLElement {
   const { life } = session;
@@ -65,20 +75,21 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const resting = () => all.filter((x) => verdictOf(game, session, x)?.word === 'rest').map((x) => x.id);
   const tell = (x: Habit) => {
     const [{ el, line, much }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
-    line.textContent = v ? sayVerdict(game, life, x, v) : '…';
+    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v) : '';
     much.textContent = v ? numberOf(v) : '';
     el.classList.toggle('harm', v?.word === 'rest' || v?.word === 'change');
     el.classList.toggle('good', v?.word === 'leave' && v.odds.better > 0);
   };
-  const chosen = marked.get(session) ?? new Set<number>();
-  marked.set(session, chosen);
+  const chosen = new Set<number>();
   /** Whether what is marked is still what somebody finds here, and not what they have marked. */
-  let asFound = chosen.size === 0;
+  let asFound = true;
   const ids = () => all.filter((x) => chosen.has(x.id)).map((x) => x.id);
 
   const those = h('button', { onclick: () => choose(resting()) });
   const none = h('button', { onclick: () => choose([]) }, 'none');
-  const rest = h('button', { onclick: () => { session.lay(ids()); chosen.clear(); back(); } });
+  const rest = h('button', { onclick: () => { session.lay(ids()); back(); } });
+  /** All that would be laid to rest, wherever on the page they are marked. */
+  const names = h('p', { class: 'marked-ones' });
   const leave = h('button', { onclick: back }, 'Leave them be');
   /** The one that does the better thing is lit, and neither while that is not known or cannot be said. */
   const light = (better: number) => { rest.classList.toggle('main', better > 0); leave.classList.toggle('main', better < 0); };
@@ -100,7 +111,8 @@ export function together(game: Game, session: Session, own: string, back: () => 
     none.disabled = now.length === 0;
     rest.textContent = now.length < 2 ? 'Let it rest' : `Let all ${now.length} rest`;
     rest.disabled = now.length === 0;
-    sum.hidden = now.length === 0;
+    sum.hidden = names.hidden = now.length === 0;
+    names.textContent = `Marked: ${all.filter((x) => chosen.has(x.id)).map((x) => `“${nameIn(game, life, x)}”`).join(', ')}.`;
     hint.hidden = now.length > 0;
     mark.hidden = those.hidden && none.disabled;
   }
@@ -119,12 +131,14 @@ export function together(game: Game, session: Session, own: string, back: () => 
         const odds = v ? opposite(v.odds) : asTold(life, yield* oddsBetween(game, seconds, has, without));
         const minded = v?.minded ?? mindedOf(game, life, seconds, without, has);
         four.draw(v ? v.gains.map((x) => -x) : gainsOf(seconds, has, without), odds.better === 0 ? '' : `${odds.better > 0 ? '+' : '−'}${points(odds.by)}`);
-        said.textContent = sayTogether(game, odds, minded, now.map((id) => -(verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)));
+        const mainly = sayFor(game, life, all.filter((x) => chosen.has(x.id)).map((x) => v?.purpose ?? purposeSoFar(game, seconds, without, has, x)));
+        said.textContent = `${mainly} ${sayTogether(game, odds, minded, now.map((id) => -(verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)))}`.trim();
         light(minded.some((x) => x.good) ? -1 : odds.better);
       }
       yield* judgeAll(game, session, (x) => {
         for (const y of x ? all.filter((z) => z.id === x.id) : all) tell(y);
         if (x) return;
+        fold();
         // Whoever has marked nothing yet begins with those that are better left out.
         const found = resting();
         if (asFound && found.length > 0) choose(found);
@@ -136,10 +150,26 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const natures = life.habits.filter((x) => x.nature).length;
   // They stay where they are while more becomes known, so that none moves away from under a finger.
   const places = [...new Set([own, ...life.deal, ...all.map(placeOf)])].map((p) => ({ p, mine: all.filter((x) => placeOf(x) === p) })).filter((x) => x.mine.length > 0);
-  body.append(
-    h('p', {}, 'You go through nights like this one, and leave out all that are marked.'),
-    mark,
-    ...places.flatMap(({ p, mine }) => [h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...mine.map((x) => {
+  const [first, inside] = [h('div', {}), h('div', {})];
+  const count = h('summary', {});
+  const others = h('details', { class: 'by-place', hidden: true }, count, inside);
+  let folded = false;
+  /** Those of which there is nothing to say take one line together, once that is known, and unless somebody has begun to mark them by then. */
+  function fold() {
+    if (folded || !asFound || !allJudged(game, session)) return;
+    folded = true;
+    const quiet = all.filter((x) => !saysSomething(game, verdictOf(game, session, x)));
+    if (quiet.length < FOLDED) return;
+    for (const { p, mine } of places) {
+      const those = mine.filter((x) => quiet.includes(x));
+      if (those.length === 0) continue;
+      inside.append(h('h3', {}, game.pastimes.get(p)?.name ?? ''), ...those.map((x) => rows.get(x.id)!.el));
+      if (those.length === mine.length) first.querySelector(`[data-of="${p}"]`)!.remove();
+    }
+    count.textContent = `${quiet.length} others, of which none makes much difference by itself.`;
+    others.hidden = false;
+  }
+  first.append(...places.flatMap(({ p, mine }) => [h('h3', { 'data-of': p }, game.pastimes.get(p)?.name ?? ''), ...mine.map((x) => {
       const [line, much] = [h('small', {}), h('b', { class: 'worth-number' })];
       const el = h('button', { class: 'pick', 'aria-pressed': 'false', onclick: () => {
         asFound = false;
@@ -149,10 +179,14 @@ export function together(game: Game, session: Session, own: string, back: () => 
       rows.set(x.id, { el, line, much });
       tell(x);
       return el;
-    })]),
+    })]));
+  fold();
+  body.append(
+    h('p', {}, 'You go through nights like this one, and leave out all that are marked.'),
+    mark, first, others,
     natures > 0 ? h('p', { class: 'note' }, `${natures === 1 ? 'One habit is' : `${natures} habits are`} not among them. What has become second nature cannot be laid to rest: nobody can stop what they do not notice.`) : '',
     h('p', { class: 'note' }, SCALE),
-    h('div', { class: 'row foot' }, hint, sum, rest, leave));
+    h('div', { class: 'row foot' }, hint, names, sum, rest, leave));
   // It is lived as soon as it is on the page.
   requestAnimationFrame(live);
   return body;

@@ -36,6 +36,8 @@ export interface Night {
   counts: Readonly<Record<string, number>>;
   /** As in `Story`. */
   unanswered: Readonly<Record<string, number>>;
+  /** How often each thing that habits wait for came up, as `pastime.key`, whether or not anybody did anything about it. */
+  signals: Readonly<Record<string, number>>;
   /** The first of each kind, by `pastime.kind`: it has names in it to tell the rest by. */
   told: Record<string, Tale>;
   wrongs: Tale[];
@@ -69,7 +71,9 @@ const added = (was: Readonly<Record<string, number>>, is: Readonly<Record<string
 export function* again(
   game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck' | 'touched'>, doings?: readonly (Doing | Done)[],
 ): Generator<Night, Night> {
-  const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, told: {}, wrongs: [], late: [] };
+  const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, signals: {}, told: {}, wrongs: [], late: [] };
+  const signals: Record<string, number> = {};
+  night.signals = signals;
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
     ...(also?.touched && { touched: also.touched.bind(also) }),
@@ -78,6 +82,7 @@ export function* again(
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
       if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
     },
+    signal: (_, p, key) => { const name = `${p}.${key}`; signals[name] = (signals[name] ?? 0) + 1; },
     late: (at, card, because) => { night.late.push({ at, card, because }); },
     tale: (t: Tale) => {
       also?.tale(t);

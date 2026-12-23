@@ -1,0 +1,152 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { again, withDraft, type Night } from '../src/core/again.ts';
+import { createGame, fresh } from '../src/core/game.ts';
+import { read } from '../src/core/save.ts';
+import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { sayMost, tallied } from '../src/ui/again.ts';
+import { sayWaking, tryCures, undoneShare } from '../src/ui/odds.ts';
+import { nameSubject, purposeOf, sayPurpose, sayPurposeLast, sayPurposeOnce, subjectsOf, type Counted } from '../src/ui/purpose.ts';
+import { sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
+import { Session } from '../src/ui/session.ts';
+import { sayFor } from '../src/ui/together.ts';
+import { judgeAll, verdictOf } from '../src/ui/verdict.ts';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+/** What a habit was written for is what is said of it first, wherever it is spoken of. */
+
+const game = createGame(pastimes, twists, rooms);
+const text = readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8');
+const village = read(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life;
+function whole<T>(all: Generator<unknown, T>): T {
+  for (;;) {
+    const { done, value } = all.next();
+    if (done) return value as T;
+  }
+}
+function page(save = text): Session {
+  vi.useFakeTimers({ now: (JSON.parse(save) as { wall: number }).wall, toFake: ['Date'] });
+  vi.stubGlobal('localStorage', { getItem: () => save, setItem: () => {} });
+  return new Session(game);
+}
+const put = (when: string, to: string, who = '@it'): HabitDraft => ({ name: `${who} ${to}`, when: { p: 'hamlet', key: when }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to } }] });
+const night = (counts: Record<string, number>, signals: Record<string, number> = {}): Counted => ({ counts, signals });
+const four = (was: Counted, now: Counted) => Array.from({ length: 4 }, () => [was, now] as const);
+
+test('of a habit it is said what became of what it was written for, with it and without it', () => {
+  const say = (x: HabitDraft, was: Counted, now: Counted, had?: Counted) => sayPurpose(game, village, purposeOf(game, x, four(was, now))!, had && purposeOf(game, x, four(was, had)));
+  const cough = put('cough', 'edge');
+  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }))).toBe('Coughs passed on: 2 a night, and 29 without it.');
+  expect(say(cough, night({ 'hamlet.spread': 29 }), night({ 'hamlet.spread': 2 }), night({ 'hamlet.spread': 11 }))).toBe('Coughs passed on: 2 a night, 11 as you had it, and 29 without it.');
+  // Where it makes no difference that is said, and what it was like before the change all the same.
+  expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: 8 a night, with it or without it, and none as you had it.');
+  // Whatever else there is more of is no answer to that.
+  expect(say(put('last', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Things nobody knows any more: none, with it or without it.');
+  // All that shows it is counted.
+  expect(say(put('last', 'field'), night({ 'hamlet.lost': 4, 'hamlet.lost-many': 3 }), night({ 'hamlet.lostnear': 1 }))).toBe('Things nobody knows any more: 1 a night, and 7 without it.');
+});
+
+test('where nothing tells how it went, it is said how often it came up, and that no more is counted', () => {
+  const say = (was: Counted, now: Counted) => sayPurpose(game, village, purposeOf(game, put('grown', 'field'), four(was, now))!);
+  const grown = (n: number) => night({ 'hamlet.fight': 30 - n }, { 'hamlet.grown': n });
+  expect(say(grown(20), grown(20))).toBe('“Someone is ready to work” comes up 20 times a night, with it or without it. No more is counted of that.');
+  expect(say(grown(20), grown(5))).toBe('“Someone is ready to work”: 5 times a night, and 20 times without it.');
+  expect(say(night({}), night({}))).toBe('“Someone is ready to work” came up on none of these nights.');
+});
+
+test('a difference is one that every night has', () => {
+  const nights = [[4, 9], [9, 4], [5, 9], [9, 5]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
+  expect(purposeOf(game, put('cough', 'edge'), nights)).toMatchObject({ differs: false });
+  expect(purposeOf(game, put('cough', 'edge'), [])).toBeUndefined();
+});
+
+test('a deed that does one thing says what it is for, and one that chooses among things does not', () => {
+  const door: HabitDraft = { name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] };
+  expect(subjectsOf(game, door).map((x) => x.of.key)).toEqual(['dark', 'low']);
+  expect(subjectsOf(game, put('snow', 'wood')).map((x) => x.of.key)).toEqual(['snow']);
+  // Everything that a habit can wait for has a name to be counted by.
+  for (const p of pastimes) for (const key of Object.keys(p.signals)) expect(nameSubject(game, undefined, subjectsOf(game, { when: { p: p.id, key }, dos: [] })[0]!)).toMatch(/^(“\p{Lu}.*”|\p{Lu}.*[^.])$/u);
+});
+
+test('of one night the same is said, by what that night is called', () => {
+  const [of] = subjectsOf(game, put('cough', 'edge'));
+  const [was, now] = [night({ 'hamlet.spread': 8 }), night({})];
+  expect(sayPurposeOnce(game, village, of!, was, now, ['like this', 'as you had it'])).toBe('Coughs passed on: none like this, and 8 as you had it.');
+  expect(sayPurposeLast(game, village, of!, was, now)).toBe('Coughs passed on: none last night, and 8 if you had changed nothing.');
+  expect(sayPurposeLast(game, village, of!, was, was, true)).toBe('Last night: 8, and as many if you had changed nothing.');
+});
+
+test('one night never speaks against most of them without saying which nights are meant', () => {
+  const odds = (better: -1 | 0 | 1) => ({ better });
+  expect(sayMost(odds(1), 1)).toBe('So do most nights that begin like this evening, and that is what counts.');
+  expect(sayMost(odds(1), -1)).toBe('That was one night. Most nights that begin like this evening go better for it, and that is what counts.');
+  expect(sayMost(odds(0), -1)).toBe('That was one night. Most nights that begin like this evening come to the same, and that is what counts.');
+  expect(sayMost({ better: 0, torn: true }, 1)).toMatch(/^That was one night\. .*some go better for it, and some worse\.$/);
+});
+
+test('a night that is lived counts what came up in it, answered or not, and the table under two nights begins with what the habit is for', () => {
+  const left = game.step(village, { do: 'leave' });
+  const live = (habits: readonly Habit[]): Night => whole(again(game, left, habits, left.now + 8 * 3600));
+  const [was, now] = [live(village.habits), live([])];
+  expect(was.signals['hamlet.grown']).toBeGreaterThan(0);
+  for (const [key, n] of Object.entries(now.unanswered)) expect(now.signals[key]).toBeGreaterThanOrEqual(n);
+  for (const key of ['cough', 'grown', 'last']) {
+    const [about] = subjectsOf(game, put(key, 'field'));
+    const rows = tallied(game, [was, now], village, about);
+    // Those that went wrong stand before all others.
+    expect(rows.filter((x) => x.bad === (key !== 'grown'))[0]!.say).toBe(nameSubject(game, village, about!));
+    const bad = rows.filter((x) => x.bad);
+    if (bad.at(-1)!.say === 'Whatever else went wrong') expect([0, 1].map((i) => bad.reduce((n, x) => n + x.times[i]!, 0))).toEqual([was.wrongs.length, now.wrongs.length]);
+  }
+});
+
+test('of several that are left out it is said what becomes of what they are for, where that is something else', () => {
+  const x = (key: string, was: number, now: number) => purposeOf(game, put(key, 'edge'), four(night({ 'hamlet.spread': was, 'hamlet.fight': was }), night({ 'hamlet.spread': now, 'hamlet.fight': now })));
+  expect(sayFor(game, village, [x('cough', 29, 2), x('cough', 29, 2), x('quarrel', 5, 5)])).toBe('Coughs passed on: 2 a night, and 29 without them.');
+  expect(sayFor(game, village, [x('cough', 29, 2)])).toBe('Coughs passed on: 2 a night, and 29 without it.');
+});
+
+test('an evening in which one habit was changed promises first what that is for', () => {
+  const first = { say: 'Coughs passed on', was: 29, now: 2 };
+  expect(sayPromiseShort(1, { better: 1, by: 30 }, [], undefined, first)).toBe('Your change: coughs passed on, 2 and not 29, and +3.');
+  expect(sayPromise(game, 1, { better: 0, by: 0, changes: [] }, [], undefined, true, first)).toBe('Coughs passed on: 2 a night, and not 29. What you have changed since the last night: most nights come to the same, all in all.');
+});
+
+test('one that rests is tried as if it were awake before anybody is told to wake it', () => {
+  const woken = (which: (habits: readonly Habit[]) => Habit): string => {
+    const session = page();
+    const x = { ...which(session.life.habits), on: false };
+    session.life = { ...session.life, habits: [...session.life.habits.filter((y) => y.id !== x.id), x], nextHabit: Math.max(session.life.nextHabit, x.id + 1) };
+    let said = '';
+    whole(tryCures(game, session, [{ draft: x, wakes: true, other() {}, tell: (odds, what) => { said = sayWaking(odds, what); } }]));
+    return said;
+  };
+  expect(woken((all) => all.find((x) => x.on && x.dos[0]!.key === 'light')!)).toMatch(/Awake, it would make most nights better, by about \d+\.$/);
+  // Whoever feeds it at every draught drowns it.
+  expect(woken(() => fresh({ name: 'drowns', when: { p: 'ember', key: 'draught' }, ifs: [], dos: [{ p: 'ember', key: 'feed', args: {} }] }, 999, 0))).toMatch(/^Let it sleep\. .*Awake, it would make most nights worse, by about \d+\.$/);
+});
+
+test('that another habit takes back at once what one has done is known, whichever of them comes first', () => {
+  const life: Life = { ...village, habits: [] };
+  const both = withDraft({ ...life, habits: withDraft(life, put('grown', 'field')), nextHabit: life.nextHabit + 1 }, put('grown', 'wood'));
+  const share = (habits: readonly Habit[], i: number) => whole(undoneShare(game, 4 * 3600, { life, habits }, habits[i]!.id));
+  expect(share(both, 0)).toBeGreaterThan(0.5);
+  expect(share(both, 1)).toBe(0);
+  expect(share(both.slice(0, 1), 0)).toBe(0);
+});
+
+test('what was kept of an evening before anybody asked what a habit is for is found out anew', () => {
+  const session = page();
+  const { life } = session;
+  session.life = { ...life, habits: life.habits.filter((x) => x.on && x.when.p === 'ember') };
+  whole(judgeAll(game, session, () => {}));
+  const save = JSON.parse(session.text()) as { judged: { worth: [string, { purpose?: unknown }][] } };
+  const known = (of: Session) => of.life.habits.map((x) => !!verdictOf(game, of, x));
+  expect(known(page(JSON.stringify(save))).every(Boolean)).toBe(true);
+  for (const [, x] of save.judged.worth) delete x.purpose;
+  expect(known(page(JSON.stringify(save))).some(Boolean)).toBe(false);
+});

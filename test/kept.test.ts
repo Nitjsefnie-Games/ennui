@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { hasMany, heldAgainst, keptApart, MANY, sayWithKept } from '../src/ui/kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, theFew, theHands } from '../src/ui/many.ts';
 import { Session } from '../src/ui/session.ts';
 import type { Verdict } from '../src/ui/verdict.ts';
 import { Reasons } from '../src/ui/why.ts';
@@ -205,9 +205,13 @@ test('of many habits those stand out that want an answer, that something is to b
   expect(theFew(session, verdict, (h) => h === asks).map((h) => h.id)).toEqual([asks, c, b, a, d, e].map((h) => h.id));
   // While it is not all known, nothing is taken for the best.
   expect(theFew(session, (h) => (h === asks ? undefined : verdict(h)), () => false).map((h) => h.id)).toEqual([c, b, a].map((h) => h.id));
-  expect(sayOthers('Hamlet', [d, e, i], true)).toBe('Hamlet: 3 more, and you can leave them as they are. 1 is resting.');
-  expect(sayOthers('Hamlet', [d], true)).toBe('Hamlet: 1 more, and you can leave it as it is.');
-  expect(sayOthers('Hamlet', [d, e], false, true)).toBe('Hamlet: 2.');
+  // The others take one line together, and what is in it is told place by place.
+  expect(sayFolded([d, e, i], true)).toBe('3 others. You need do nothing about them. 1 is resting.');
+  expect(sayFolded([d], true)).toBe('1 other. You need do nothing about it.');
+  expect(sayFolded([d, e], false)).toBe('2 others.');
+  expect(sayFolded([i], true)).toBe('1 other. It is resting.');
+  expect(sayOthers('Hamlet', [d, e, i])).toBe('Hamlet: 3 more. 1 is resting.');
+  expect(sayOthers('Hamlet', [d, e], true)).toBe('Hamlet: 2.');
 });
 
 test('from a thing one gets to the habits that had a hand in it, in the order in which they are asked, with what each did last', () => {

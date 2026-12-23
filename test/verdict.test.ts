@@ -99,8 +99,8 @@ test('at the end of a life nobody is told that a habit made no difference where 
   const [x] = page().life.habits as [Habit];
   const worth = (by: number, more: object = {}) => ({ odds: { better: Math.sign(by), by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] }, gains: [], minded: [], idle: false, ...more }) as unknown as Verdict;
   expect(sayKept(game, x, worth(52))).toBe('+5: more light.');
-  expect(sayKept(game, x, worth(-52))).toBe('It is good for some nights and not for others.');
-  expect(sayKept(game, x, worth(0, { odds: { better: 0, by: 0, torn: true, changes: [] } }))).toBe('It is good for some nights and not for others.');
+  expect(sayKept(game, x, worth(-52))).toBe('Some nights are better with it, and some worse.');
+  expect(sayKept(game, x, worth(0, { odds: { better: 0, by: 0, torn: true, changes: [] } }))).toBe('Some nights are better with it, and some worse.');
   expect(sayKept(game, x, worth(0))).toBe('It changes little.');
   expect(sayKept(game, x, worth(-52, { minded: [{ say: 'births, 8 a night and 1 without it', good: true }] }))).toBe('Births, 8 a night and 1 without it.');
 });
@@ -156,7 +156,7 @@ test('a habit without which there is less good of what somebody minds is left, w
   expect([v.word, v.odds.better, numberOf(v)]).toEqual(['leave', -1, '']);
   const { many } = on.pastimes.get('ember')!.tales.drowned!;
   expect(v.minded[0]!.good).toBe(true);
-  expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Leave it: ${many ?? ''}.* a night and (none|\\d+) without it\\.$`));
+  expect(sayVerdict(on, session.life, x, v)).toMatch(new RegExp(`^Keep it\\. .*\\. ${many!.replace(/^./, (y) => y.toUpperCase())}: .* a night, and (none|\\d+) without it\\.$`));
 });
 
 test('a verdict says what to do, on which card, and what for, people before what weighs more', () => {
@@ -164,16 +164,25 @@ test('a verdict says what to do, on which card, and what for, people before what
   const x = fresh({ ...drowns, ifs: [{ p: 'ember', key: 'wax', op: 'under', v: 300 }] }, 900, 0);
   const v = (more: Partial<Verdict>): Verdict => ({ odds: { better: 0, by: 0, changes: [] }, gains: [], minded: [], idle: false, word: 'leave', ...more });
   const odds = (by: number) => ({ better: Math.sign(by) as 1, by, changes: [{ p: 'ember', key: 'light', by, gone: false }] });
-  const births = { say: 'births, 8 a night and 1 without it', good: true };
+  const births = { say: 'births, 8 a night and 1 without it', good: true, of: 'hamlet.born', often: { say: 'births', was: 1, now: 8 } };
+  const fewer = { say: 'fewer people', good: false, else: 'more people' };
   const say = (more: Partial<Verdict>, most = 1) => { const y = v(more); return `${numberOf(y)} ${sayVerdict(game, life, x, y, most)}`.trim(); };
-  expect(say({ odds: odds(52) })).toBe('+5 Leave it: more light.');
-  expect(say({ odds: odds(52), minded: [births] }, 2)).toBe('+5 Leave it: births, 8 a night and 1 without it, more light.');
-  expect(say({ odds: odds(-52), minded: [births] })).toBe('Leave it: births, 8 a night and 1 without it.');
-  expect(say({ odds: odds(-52) })).toBe('Leave it. It is good for some nights and not for others.');
-  expect(say({ odds: { ...odds(0), torn: true } })).toBe('Leave it. It is good for some nights and not for others.');
-  expect(say({})).toBe('Leave it. It changes little.');
-  expect(say({ idle: true })).toBe('Leave it. On nights like this one it does nothing.');
-  expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest: less light.');
+  // Nobody has to ask whether that is what there is with it or without it.
+  expect(say({ odds: odds(52) })).toBe('+5 Keep it. Without it: less light.');
+  expect(say({ odds: odds(52), minded: [births] }, 2)).toBe('+5 Keep it. Births: 8 a night, and 1 without it. Without it: less light.');
+  expect(say({ odds: odds(-52), minded: [births] })).toBe('Keep it. Births: 8 a night, and 1 without it.');
+  expect(say({ odds: odds(-52) })).toBe('You need do nothing. Some nights are better with it, and some worse.');
+  expect(say({ odds: { ...odds(0), torn: true } })).toBe('You need do nothing. Some nights are better with it, and some worse.');
+  expect(say({})).toBe('You need do nothing. It changes little.');
+  expect(say({ idle: true })).toBe('You need do nothing. On nights like this one it never does anything, and could as well rest.');
+  expect(say({ odds: odds(-52), word: 'rest' })).toBe('−5 Let it rest. Without it: more light.');
+  expect(say({ odds: odds(-52), minded: [fewer], word: 'rest' }, 2)).toBe('−5 Let it rest. Without it: more people, more light.');
+  // What it was written for comes first, also where it makes no difference to that.
+  const purpose = { of: { p: 'ember', key: 'draught' }, shows: ['blown'], was: 9, now: 2, differs: true, never: false };
+  expect(say({ odds: odds(52), purpose }, 0)).toBe('+5 Keep it. Times that a draught put it out: 2 a night, and 9 without it.');
+  expect(say({ odds: odds(52), purpose: { ...purpose, now: 9, differs: false } }, 0)).toBe('+5 Keep it. Times that a draught put it out: 9 a night, with it or without it. Without it: less light.');
+  expect(say({ purpose })).toBe('Keep it. Times that a draught put it out: 2 a night, and 9 without it.');
+  expect(say({ purpose: { ...purpose, was: 0, now: 0, differs: false, never: true } })).toBe('You need do nothing. Times that a draught put it out: none, with it or without it. All in all it changes little.');
   const change = (at: number, draft: Partial<HabitDraft>) => say({ odds: odds(-52), word: 'change', way: { at, draft: { ...x, ...draft } } });
   expect(change(1, { ifs: [{ ...x.ifs[0]!, v: 200 }] })).toBe('−5 Change “if the tallow is under 3 tenths” to “if the tallow is under 2 tenths”.');
   expect(change(1, { ifs: [] })).toBe('−5 Throw away “if the tallow is under 3 tenths”.');

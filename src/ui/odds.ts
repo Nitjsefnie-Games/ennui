@@ -7,6 +7,7 @@ import type { Habit, HabitDraft, Life, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
+import { purposeOf, sayPurpose, type Purpose } from './purpose.ts';
 import { capital, sayTime, sayWord } from './words.ts';
 import { times } from './worth.ts';
 
@@ -53,10 +54,37 @@ export const gainsOf = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): number[]
 /** Whether a habit did anything on any of them. */
 export const acts = (seconds: Tick, { life, habits }: Eve, id: number): boolean => Array.from({ length: OTHERS }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))).some((x) => (x?.calls[id]?.[1] ?? 0) > 0);
 
+/** What became on these nights of what a habit is for, with the first evening as it is without that habit and the second with it. */
+export const purposeSoFar = (game: Pick<Game, 'pastimes'>, seconds: Tick, was: Eve, now: Eve, habit: Pick<Habit, 'when' | 'dos'>, n = OTHERS): Purpose | undefined => purposeOf(game, habit, nightsSoFar(seconds, was, now, n));
+
+/** Of what a habit does in one of the other nights, which share another one takes back in the very moment: two that send the same person to and fro are of no use to anybody, whatever the numbers say. */
+export function* undoneShare(game: Pick<Game, 'pastimes' | 'along'>, seconds: Tick, { life, habits }: Eve, id: number): Generator<void, number> {
+  let [n, undone, at] = [0, 0, -1];
+  /** What it has just done something to. */
+  let just = new Set<string>();
+  const nights = again(game, withChances(life, 1), habits, life.now + seconds, { tale() {}, touched(h, now, p, all) {
+    if (now !== at) [at, just] = [now, new Set()];
+    if (h.id === id) {
+      n += 1;
+      just = new Set(all.map((x) => `${p} ${x.what}`));
+    } else if (all.some((x) => x.less !== undefined && just.has(`${p} ${x.less}`))) {
+      undone += 1;
+      just.clear();
+    }
+  } });
+  let next = nights.next();
+  for (; !next.done; next = nights.next()) yield;
+  return n === 0 ? 0 : undone / n;
+}
+
 /** Something that somebody minds more than any number, in words, and whether it is for the good. */
 export interface Minded {
   say: string;
   good: boolean;
+  /** What of it is counted, as `pastime.kind`, and how often, or what is said of the same part where there was less of it, or more: what somebody has who does without the change. */
+  of?: string;
+  often?: Often;
+  else?: string;
 }
 /** Whether these nights leave it open that something is clearly minded on more of them: as soon as two of them go different ways, or one is the same, it cannot be. */
 export function mayMind(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick, was: Eve, now: Eve, n: number): boolean {
@@ -81,11 +109,12 @@ export function mindedOf(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick
     if ('part' in x) {
       const by = nights.map(([a, b]) => (b.parts[p]?.[x.part]?.[0] ?? 0) - (a.parts[p]?.[x.part]?.[0] ?? 0));
       const good = by.every((y) => y >= PART);
-      return good || by.every((y) => y <= -PART) ? [{ say: game.pastimes.get(p)!.fares!.words[x.part]![good ? 0 : 1], good }] : [];
+      const words = game.pastimes.get(p)!.fares!.words[x.part]!;
+      return good || by.every((y) => y <= -PART) ? [{ say: words[good ? 0 : 1], good, else: words[good ? 1 : 0] }] : [];
     }
     const key = `${p}.${x.tale}`;
     const more = `tale:${key}` in life.firsts ? moreOf(nights, (y) => y === key, HALF) : undefined;
-    return more ? [{ say: `${game.pastimes.get(p)!.tales[x.tale]!.many}, ${more.now === 0 ? 'none' : more.now} a night and ${more.was === 0 ? 'none' : more.was} without it`, good: more.now > more.was !== (x.bad ?? false) }] : [];
+    return more ? [{ say: `${game.pastimes.get(p)!.tales[x.tale]!.many}, ${more.now === 0 ? 'none' : more.now} a night and ${more.was === 0 ? 'none' : more.was} without it`, good: more.now > more.was !== (x.bad ?? false), of: key, often: { say: game.pastimes.get(p)!.tales[x.tale]!.many!, was: more.was, now: more.now } }] : [];
   }));
 }
 
@@ -169,7 +198,8 @@ export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes
   if (n === 0) {
     const it = `“${capital(sayWord(game, 'signals', when, life) ?? '')}” did not come up on any of these nights, with nobody there.`;
     const stretch = session.minutes.upTo(life);
-    if (!stretch) return `${it} It can be tried once you have been here for some minutes.`;
+    // Of what has only just been written nobody knows anything yet.
+    if (!stretch || stretch.to - stretch.left.now < 60) return `${it} It can be tried once you have been here for some minutes.`;
     const minutes = again(game, stretch.left, now.habits, stretch.to, undefined, stretch.hands);
     let next = minutes.next();
     for (; !next.done; next = minutes.next()) yield;
@@ -196,7 +226,9 @@ export function* oddsFor(game: Game, session: Session, draft: HabitDraft): Gener
 /** Something that the game offers to do about a complaint, and whoever wants to know what comes of it. */
 export interface Cure {
   draft: HabitDraft;
-  /** Hears what most nights say of it, and what happens more often for it where that has no number. */
+  /** It is one that rests, and would be woken. */
+  wakes?: true;
+  /** Hears what most nights say of it, and what becomes of what it is for, or, where that makes no difference and there is no number, what else happens more often for it. */
   tell(odds: Odds, what: string): void;
   /** Hears of one that has helped, where the first one does harm, or that none has. */
   other(found?: { draft: HabitDraft; odds: Odds }): void;
@@ -206,11 +238,13 @@ export interface Cure {
 export function* tryCures(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
   for (let i = 0; session.night() && i < cures.length; i++) {
     const cure = cures[i]!;
-    const odds = asTold(session.life, yield* oddsFor(game, session, cure.draft));
+    const [life, seconds, { habits }] = [tonight(game, session), nightAhead(session), session.life];
+    const then = cure.wakes ? habits.map((x) => (x.id === cure.draft.id ? { ...x, on: true } : x)) : withDraft(session.life, cure.draft);
+    const [was, now]: [Eve, Eve] = [{ life, habits }, { life, habits: then }];
+    const odds = asTold(session.life, yield* oddsBetween(game, seconds, was, now));
     cure.harms = odds.better < 0;
-    const [life, seconds] = [tonight(game, session), nightAhead(session)];
-    const [was, now]: [Eve, Eve] = [{ life, habits: session.life.habits }, { life, habits: withDraft(session.life, cure.draft) }];
-    cure.tell(odds, odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '');
+    const mainly = purposeSoFar(game, seconds, was, now, cure.draft);
+    cure.tell(odds, mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '');
   }
 }
 /** So many others are tried at most. Of many some would help on a few nights by chance alone. */
@@ -233,7 +267,8 @@ export function othersLike(game: Game, life: Life, draft: HabitDraft): OtherWay[
 }
 /** For each that does harm, the first other one that does good on most nights. It is the last thing to be worked out. */
 export function* findBetter(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
-  for (const cure of cures) if (cure.harms) {
+  // One that rests has been offered by nobody but the player.
+  for (const cure of cures) if (cure.harms && !cure.wakes) {
     let found: { draft: HabitDraft; odds: Odds } | undefined;
     for (const { draft: { id: _, ...other } } of othersLike(game, session.life, cure.draft)) {
       const draft = { ...other, name: nameOf(game.pastimes, other) };
@@ -245,7 +280,10 @@ export function* findBetter(game: Game, session: Session, cures: readonly Cure[]
     cure.other(found);
   }
 }
+/** What came of trying to wake one that rests. */
+export const sayWaking = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
+  `${better < 0 ? 'Let it sleep. ' : ''}${what && `${what} `}${better < 0 ? `Awake, it would make most nights worse, by about ${points(by)}.` : better > 0 ? `Awake, it would make most nights better, by about ${points(by)}.` : torn ? 'Awake, it would make some nights better, and some worse.' : 'Awake, it would change little.'}`;
 /** What came of trying something that is offered, by its `name`, in a line or two. `what` is what happens more often for it. */
 export const sayCure = (name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = ''): string =>
   better < 0 ? `${name} comes to mind, and does no good. You think of something else.`
-    : `${name}: ${better > 0 ? `most nights go better for it, by about ${points(by)}.` : torn ? `nights go either way for it.${what && ` ${what}`}` : what ? `it changes little else. ${what}` : 'it changes little.'}`;
+    : `${name}: ${better > 0 ? `${what && `${what} All in all `}most nights go better for it, by about ${points(by)}.` : torn ? `nights go either way for it.${what && ` ${what}`}` : what ? `it changes little else. ${what}` : 'it changes little.'}`;
