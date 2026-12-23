@@ -103,7 +103,6 @@ export function gaveWay(s: Hamlet, ctx: Ctx, a: Person, b: Person, say: (at: Pla
   const [stays, leaves] = x ? [a, b] : [b, a];
   const to = goes(s, leaves);
   if (!to) return false;
-  ctx.first('rule', 'gave-way');
   ctx.tell('gave-way', 5, { who: leaves.name, from: stays.name, at: say(to) });
   return true;
 }
@@ -118,8 +117,7 @@ export function matter(s: Hamlet, ctx: Ctx) {
   if (m.open === 0) {
     if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || ctx.world('saving', 0) > 0 || (ctx.again === 0 && s.story < STORY)) return;
     [m.open, m.before] = [s.day, m.n];
-    ctx.first('rule', 'bucket');
-    ctx.tell('bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
+    ctx.tell(ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
     return;
   }
   if (m.whose !== '' && s.day - m.since >= AFTER && ctx.first('rule', 'bucket-after')) {
@@ -205,10 +203,8 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       if (m.told === 0) [m.takes, m.put] = [whole(s), true];
       ctx.spend(share(s), 'to hear about the bucket');
       m.told += 1;
-      if (m.told === 1) ctx.first('rule', 'bucket-begun');
       if (m.told < PARTS) return true;
-      ctx.first('rule', 'bucket-heard');
-      ctx.tell('bucket-heard', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
+      ctx.tell(ctx.again > 0 ? 'bucket-heard-again' : 'bucket-heard', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
       return true;
     },
   },
@@ -226,7 +222,6 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       // They have nothing left against each other.
       if (whose === 'nobody') for (const p of s.people) p.hate = 0;
       if (whose === 'yours') ctx.first('sense', 'bucket');
-      ctx.first('rule', `bucket-${whose}`);
       ctx.tell(`whose-${whose === 'second' ? 'first' : whose}`, 16, { a: a.name, b: b.name });
       return true;
     },
@@ -261,9 +256,11 @@ export const bucketSense = (say: () => Readonly<Record<Place, string>>): SenseSp
 
 export const bucketTales: Readonly<Record<string, TaleSpec>> = {
   bucket: { say: [(d) => `They are not speaking again, and it is about the bucket. It has been about the bucket since ${d.a} and ${d.b}, and nobody has ever heard all of it. It would take somebody who has the time. They have all looked up.`] },
+  'bucket-again': { say: [(d) => `It is about the bucket. You have settled that once, in another life, and both sides have heard of it. They say that this was another bucket. It has been about this one since ${d.a} and ${d.b}, and they have all looked up.`] },
   'bucket-put': { say: [() => 'You have said that you will hear it, all of it, from the beginning, by both sides. They have gone to fetch those who know how it begins. There are a good many of those, and they do not agree on it.'] },
   'bucket-later': { say: [() => 'You have said that the bucket will have to wait. It has waited before, they say. It is a patient bucket.'] },
   'bucket-heard': { say: [(d) => `You have heard the whole matter of the bucket. ${d.a}’s people and ${d.b}’s people are standing side by side, which has not happened before.`] },
+  'bucket-heard-again': { say: [(d) => `You have heard all of it. You knew the song. ${d.a}’s people and ${d.b}’s people have noticed that your lips were moving, and are standing closer together than they were.`] },
   'whose-first': { say: [(d) => `“${d.a}’s,” you said. ${d.a}’s people have taken it home and put it on a shelf, where nobody can use it. ${d.b}’s people have nodded, very slowly. They are not going to ask you for anything again.`] },
   'whose-nobody': { say: [() => '“Nobody’s,” you said. It was quiet for a while. Then both sides said, at the same moment, that this was outrageous. They looked at each other, and went home together, talking about you.'] },
   'whose-yours': { say: [() => '“Mine,” you said. Nobody had thought of that. They have gone through it once more from the beginning, and cannot find the mistake. The bucket is by the doors, and is yours. Somebody has already mentioned a ladder.'] },
