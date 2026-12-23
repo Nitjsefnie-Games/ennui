@@ -4,6 +4,7 @@ import type { Life, Story, Tale } from '../core/types.ts';
 import { before, booksOf, howNow, isAccount, isFound, isPlain, MOST_TELLERS, NARRATOR, plain, rowsIn, sameKind, sayLine, tell, tellBy, tellingOf, type About, type Line, type TellDo, type Told, type Teller, type TellIf, type TellWhen } from '../twists/telling.ts';
 import { h, reduced } from './dom.ts';
 import type { Session } from './session.ts';
+import { whole as readWhole } from './whole.ts';
 import { nameIn } from './words.ts';
 
 export interface Around {
@@ -211,7 +212,7 @@ export class Tellers {
         const groups = [...new Set(all.map((x) => x[2]))];
         const el = h('select', { 'data-at': id, 'aria-label': label, onchange: () => { set(el.value); draw(id); } },
           ...groups.flatMap((g) => { const of = all.filter((x) => x[2] === g).map(option); return g ? [h('optgroup', { label: g }, ...of)] : of; }));
-        return el;
+        return readWhole(el);
       };
       const drop = (all: unknown[], i: number) => h('button', { class: 'drop', 'aria-label': 'Throw this card away', onclick: () => { all.splice(i, 1); draw('add'); } }, '×');
       const cards = (x: Teller, i: number) => [

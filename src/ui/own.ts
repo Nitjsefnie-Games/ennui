@@ -6,6 +6,7 @@ import { h, reduced } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
+import { whole } from './whole.ts';
 import { nameIn, sayDo } from './words.ts';
 
 /** Seconds for which nobody has touched the page before anything on it moves by itself. */
@@ -142,7 +143,7 @@ export class Mine {
       } });
       const pick = (label: string, value: string, all: [string, string][], change: (v: string) => void) => {
         const el = h('select', { 'data-at': `${which} ${label}`, onchange: () => { change(el.value); redraw(); } }, ...all.map(([v, say]) => h('option', { value: v, selected: v === value }, say)));
-        return h('label', {}, h('span', {}, label), el);
+        return h('label', {}, h('span', {}, label), whole(el));
       };
       const all = users(life, which);
       const waits = all.filter((x) => x.when.p === 'own' && x.when.key === which);
