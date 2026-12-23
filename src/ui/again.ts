@@ -333,7 +333,7 @@ export const sayMorning = (a: Lived, b: Lived, p: string, better: number): strin
 export function sayVerdict(game: Game, a: Night, b: Night, brief = false): string {
   if (!parting(a, b)) return '';
   const { better, mixed, p } = judge(a, b);
-  if (better === 0) return 'By the morning it makes no difference.';
+  if (better === 0) return 'All in all it makes no difference.';
   const how = better > 0 ? 'better' : 'worse';
   if (!p) return `This is the ${how} night by a hair: ${wrongs(b.wrongs.length - a.wrongs.length)}.`;
   const by = `This is the ${how} night by ${points(gain(a, b))}, going by ${game.pastimes.get(p)!.fares!.by}${sayMorning(a, b, p, better)}.`;

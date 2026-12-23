@@ -307,7 +307,7 @@ function known(s: Hamlet): number {
 }
 /** Days without a harvest that a village can see coming: a winter. It is also how long there has to be a fire. */
 const WINTER = 6;
-/** From here on it is a full village, which nobody can call one where the grain or the wood runs low. */
+/** From here on it is a full village, which nobody can call one without three days' worth of grain and of wood. */
 const FULL_VILLAGE = 840;
 /** Whether somebody stands there who can work, and what the place is for is not forgotten. There is something to read on the Hill all the same. */
 const inUse = (s: Hamlet, at: Place, all: number): boolean =>
@@ -1874,8 +1874,8 @@ export const hamlet: Pastime<Hamlet> = {
   fares: {
     by: 'who was up, what was in store and what they knew',
     read: well,
-    say: (mean) => (mean < 250 ? 'Not much of a village yet, or not much of one any more.' : mean < 400 ? 'A few people, getting by.' : mean < 600 ? 'A village, with some idea of what it was doing.'
-      : mean < FULL_VILLAGE ? 'A village that would manage, for as long as nothing happened to it.' : 'A full village, with something put by for the winter.'),
+    say: (mean) => (mean < 250 ? 'Not much of a village yet, or not much of one any more.' : mean < 400 ? 'Some people, making do.' : mean < 600 ? 'A village, with some idea of what it was doing.'
+      : mean < FULL_VILLAGE ? 'A proper village, with something still missing.' : 'A full village, with something put by for the winter.'),
   },
 
   tales: {
