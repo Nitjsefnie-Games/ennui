@@ -30,6 +30,8 @@ export interface SignalSpec<S = unknown> {
    * by what a lot of the first is called (`many`), which has to be true of the others as well. Without them it goes by how often the signal came.
    */
   shows?: readonly string[];
+  /** In the place of those the part of `fares` that tells it, by its key: how much of it there is on average. `fares.counted` says what one of them is. */
+  part?: string;
 }
 
 export interface SenseSpec<S> {
@@ -206,6 +208,8 @@ export interface Pastime<S = unknown> {
     parts(s: S): readonly Part[];
     /** Each part by its key, for whoever saw more of it come of one night than of another, and for whoever saw less: “more light”, “less light”. */
     words: Readonly<Record<string, readonly [more: string, less: string]>>;
+    /** Those parts of which anybody can say how many there are, by their keys: what each one adds to the part, and what a lot of them are called, as in `TaleSpec.many`. */
+    counted?: Readonly<Record<string, { each: number; many: string }>>;
     /** A sentence about a stretch of time that went this well on average, or about the moment at which it ended. */
     say(mean: number): string;
     /** What all of it goes by. Completes “This is the better night, going by …”. */

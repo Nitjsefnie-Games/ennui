@@ -77,7 +77,7 @@ smallest complete example.
 - **Signal what a habit would want to answer,** once when it starts and rarely while it lasts. A deed that `answers` a
   signal makes the Chronicle say so when an absence was full of it and nothing was done. Sense what would make someone
   hesitate. `shows` names the tales that tell how it went with that: “coughs passed on” for *someone starts to cough*. Whoever tries a habit
-  for it is told of those before anything else, also that there were none, so name what a player would write that habit for. Where nothing tells of it leave it out: then it is said how often it came.
+  for it is told of those before anything else, also that there were none, so name what a player would write that habit for. Where it is a number of something that is there, and nothing that happens, `part` names that part of `fares` in the place of `shows`. Where nothing tells of it leave both out: then it is said how often it came.
 - **Meet things on purpose.** `ctx.first('sense', …)` puts a sense into the language; signals and deeds are met by
   happening. A control or a card the player has no use for yet is not shown yet: make `can` false until then.
   A deed that nobody could do yet is asked again after everything that happens in its pastime, a hundred thousand times in a month, so its `can` and `options` say no at once and make no list.
@@ -134,6 +134,7 @@ smallest complete example.
   gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen. Of
   two nights it is said when the worse one has the better morning, but not in the short lists of habits, nor where they come to the same number, or where one
   sentence tells of two pairs of them.
+  `counted` names those parts of which anybody can say how many there are (people), with what each one adds to the part, so that a habit can be told by their number.
 - **`lacks` says what there is none of** although it is needed, such as grain, where `fares` can be content all the same. Whoever comes back is told of it once in a while, and goes
   and looks, so it is there only when the page shows the same at that moment. `what` is where on the page it is lacking, by the name that `touches` has for that. A
   deed that leaves a thing with less says in its touch which it was that it took (`less`), by a name of the pastime's own, and `still` tells by that name whether it is missing

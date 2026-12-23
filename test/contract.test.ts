@@ -130,6 +130,19 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     for (const x of spec.fares?.dear ?? []) expect('tale' in x ? spec.tales[x.tale]?.many : spec.fares!.words[x.part]).toBeTruthy();
   });
 
+  test('a part that is counted is one of those it fares by, and so is one that shows how it went with a signal', () => {
+    const { words = {}, counted = {} } = spec.fares ?? {};
+    for (const [key, { each, many }] of Object.entries(counted)) {
+      expect(Object.keys(words)).toContain(key);
+      expect(each).toBeGreaterThan(0);
+      expect(many).toMatch(/^[a-z].*[a-z]$/);
+    }
+    for (const [name, { part, shows }] of Object.entries(spec.signals)) if (part !== undefined) {
+      expect(Object.keys(counted), name).toContain(part);
+      expect(shows, name).toBeUndefined();
+    }
+  });
+
   test('what shows how it went with a signal is something that is told there, and is counted by a name', () => {
     for (const [key, { shows }] of Object.entries(spec.signals)) if (shows) {
       expect(shows.filter((x) => !spec.tales[x]), `${key} shows tales that are not there`).toEqual([]);
