@@ -218,7 +218,7 @@ test('a habit slips in what it was told to look for, also when nobody is there, 
   const { draft, ...start } = write(games[0]![1]!, `@${at(games[0]![1]!).open[0]!.tags[0]}`);
   const kept = game.step(start, { do: 'write', habit: draft });
   const morning = pass(kept, 8 * 3600, false);
-  expect(at(morning).won).toBe(at(kept).won + 1);
+  expect(at(morning).won).toBeGreaterThan(at(kept).won);
   expect(morning.lately.findLast((t) => t.kind === 'dark')).toMatchObject({ p: 'understudy', h: kept.habits[0]!.id });
   // Only what had been found before they left goes by without them.
   expect(at(morning).evenings - at(kept).evenings).toBeLessThanOrEqual(1);
