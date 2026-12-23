@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { crafts, FINDINGS, hamlet, POST, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { crafts, FINDINGS, hamlet, POST, whyNot, wise, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { twists } from '../src/twists/index.ts';
 
@@ -302,6 +302,32 @@ test('whoever has got further than anybody waits at the Edge, alive, until there
   expect(village(back)).toMatchObject({ way: 0, waits: 'way-1', holder: a.id });
   expect(village(back).people.find((p) => p.id === a.id)!.at).toBe('edge');
   expect(village(game.step(back, { do: 'deed', p: 'hamlet', key: 'see' })).way).toBe(1);
+});
+
+test('no habit sends anybody after somebody who has gone to the Edge', () => {
+  const life = settled();
+  const s = plain(life);
+  const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+  a.at = 'edge';
+  b.parents = [a.id];
+  const ctx = Object.create(game.look(life, 'hamlet'), { habit: { value: 1 }, subject: { value: `p${a.id}` } }) as Ctx;
+  const put = hamlet.deeds.put!;
+  for (const to of ['@there', '@parent', '@bare']) {
+    const args = { who: `p${b.id}`, to };
+    const after = structuredClone(s);
+    if (put.can(after, args, ctx)) put.act(after, args, ctx);
+    expect(after.people.find((p) => p.id === b.id)!.at, to).not.toBe('edge');
+  }
+});
+
+test('a hand is told why somebody cannot be put where it wants them', () => {
+  const s = plain(settled());
+  const [a, b] = s.people as [Hamlet['people'][number], Hamlet['people'][number]];
+  expect(whyNot(s, { ...a, trait: 'goat', name: 'The goat' }, 'edge')).toBe('The goat would not stay at the Edge.');
+  expect(whyNot(s, { ...a, name: s.soul }, 'edge')).toContain('not yet');
+  expect(whyNot(s, { ...a, moved: 1 }, 'wood')).toContain('moved once');
+  for (const p of s.people.slice(2)) p.at = 'edge';
+  expect(whyNot(s, b, 'edge')).toBe('Nobody else could be spared.');
 });
 
 test('those whom the next thing needs come, whoever else stands in the wrong place', () => {
