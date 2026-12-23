@@ -193,13 +193,22 @@ const AGES = [300, 900, 1500, 2700];
 /** Without the candle there is nobody next door to do anything to. */
 const lives = (ctx: Ctx): boolean => !!ctx.beside;
 /**
- * The cards on a wall. What no habit waits for, a hand sees to, and does what anybody would. Whoever has habits with which it is
+ * The cards on a wall: for each thing that wants an answer the habit that did most about it, and one more, since nobody can keep dozens
+ * in sight. What no habit waits for, a hand sees to, and does what anybody would. Whoever has habits with which it is
  * dark for much of an ordinary evening has anybody's instead: there would be nothing left to make dark.
  */
 function wallOf(beside: Beside, habits: Parameters<typeof plainly>[0]): Card[] {
   // What rests does nothing, and what cannot be read off a strip nobody could see through.
   const own = habits.filter((h) => (!('on' in h) || h.on) && h.when.p === 'ember' && h.ifs.every(isRead) && h.dos.every((d) => d.p === 'ember' || d.p === 'mind'));
-  const wall = plainly([...own, ...ANYBODY.filter((a) => !own.some((h) => h.when.key === a.when.key))]);
+  const most = own.toSorted((a, b) => ('done' in b ? b.done : 0) - ('done' in a ? a.done : 0));
+  const four = ANYBODY.map((a) => {
+    const waits = most.filter((h) => h.when.key === a.when.key);
+    return waits.find((h) => h.dos[0]?.key === a.dos[0]!.key) ?? waits[0] ?? a;
+  });
+  const more = most.find((h) => !four.includes(h));
+  const hangs = [...four, ...(more ? [more] : [])];
+  // They keep the order of their turns.
+  const wall = plainly([...own.filter((h) => hangs.includes(h)), ...ANYBODY.filter((a) => hangs.includes(a))]);
   const lit = glance(beside, { n: 0, seed: 1, age: AGES[0]!, sent: [], goal: ANY_TIME }, wall).fared.ember!.filter((x) => x > 0).length;
   return lit * STEP > SPAN * 0.75 ? wall : plainly(ANYBODY);
 }

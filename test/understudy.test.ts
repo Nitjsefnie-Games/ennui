@@ -211,6 +211,16 @@ test('what they have asked about stays as it was, whatever the player writes on 
   expect(changed(kept, at(kept).tonight!, at(kept).home!.wall, cards[at(kept).home!.done!.card]!)).toHaveLength(wall.length);
 });
 
+test('of dozens of habits those hang on a wall that did most, one for each thing and one more', () => {
+  const [life] = evenings as [Life];
+  const like = life.habits.find((h) => h.when.p === 'ember')!;
+  const many = ['draught', 'smoke', 'low', 'dark', 'brim', 'door'].flatMap((key, i) => ['trim', 'feed', 'shield', 'light'].map((does, k) => (
+    { ...like, id: 900 + i * 4 + k, on: true, done: does === { draught: 'shield', smoke: 'trim', low: 'feed', dark: 'light' }[key] ? 50 : k, when: { p: 'ember', key }, ifs: [], dos: [{ p: 'ember', key: does, args: {} }] })));
+  const wall = wallHere(beside({ ...life, habits: many }));
+  expect(wall).toHaveLength(5);
+  expect(wall.map((h) => `${h.when.key} ${h.dos[0]!.key}`)).toEqual(expect.arrayContaining(['draught shield', 'smoke trim', 'low feed', 'dark light']));
+});
+
 test('a habit that rests hangs on no wall, and neither does one that asks what no strip shows', () => {
   const [life] = evenings as [Life];
   const feed = { ...life.habits.find((h) => h.when.p === 'ember')!, id: 900, when: { p: 'ember', key: 'brim' }, ifs: [] as HabitDraft['ifs'], dos: [{ p: 'ember', key: 'trim', args: {} }] };
