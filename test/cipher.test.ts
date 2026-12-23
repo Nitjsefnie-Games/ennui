@@ -4,6 +4,7 @@ import type { Ctx, Habit, Life, Pastime } from '../src/core/types.ts';
 import { hint, workOut } from '../src/pastimes/cipher/hint.ts';
 import { agrees, cipher, lineRight, STEPS, WORN, type Cipher } from '../src/pastimes/cipher/rules.ts';
 import { clause, makeTongue, parse, wordOf, wordsOf, WORDS, type Clause, type Tongue, type Word } from '../src/pastimes/cipher/tongue.ts';
+import { took } from './speed.ts';
 
 const alone = { ...cipher, later: false } as unknown as Pastime;
 const game = createGame([alone]);
@@ -338,8 +339,7 @@ test('an order can wait for something and then forbid', () => {
 
 test('thirty days away are caught up with in no time', () => {
   const life = play(1, (s) => s.read);
-  const from = performance.now();
-  const after = pass(life, 30 * 86_400, false);
-  expect(performance.now() - from).toBeLessThan(500);
+  let after = life;
+  expect(took('thirty days of 7 alone', 500, () => { after = pass(life, 30 * 86_400, false); }, 3)).toBeLessThan(500);
   expect(of(after).shelf.length).toBeLessThan(5);
 });
