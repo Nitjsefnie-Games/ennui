@@ -7,7 +7,7 @@ import { writeNames } from './names.ts';
 import { shortAt, some } from './short.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
-  age, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
+  age, askerOf, CRAFT_SAY, crafts, DAY, elsewhere, FINDINGS, grown, HANDFUL, HELD, isHeld, itch, lacks, learning, listening, listens, mayStand, passes, PLACE_SAY, POST, price, READING, RICH, rooted, season, SLOW, soilGoes, soilSay, spared, stop, tellable, TRAIT_SAY, wanting, WAS, whyNot, wise, WISH, WORN, type Craft, type Dead, type Hamlet, type Person, type Place, type Trait,
 } from './rules.ts';
 
 const state = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
@@ -391,7 +391,7 @@ export const hamletView: View = {
       if (!on) chosen = held;
       else {
         held = chosen;
-        const asker = s.people.find((p) => p.id === s.asks.who);
+        const asker = askerOf(s);
         const all = tellable(s);
         const old = s.people.find((p) => p.id === chosen && listens(s, p));
         chosen = (old ?? asker ?? s.people.findLast((p) => listens(s, p)))?.id ?? 0;
@@ -567,7 +567,7 @@ export const hamletView: View = {
       [places.hidden, who.hidden, night.hidden] = [late, late, !late];
       // It is there from the first question on, whether or not anybody asks, so that nothing moves for it.
       sitUp.hidden = late || !s.asks.ever || tellable(s).length === 0;
-      const asker = s.people.find((p) => p.id === s.asks.who);
+      const asker = askerOf(s);
       write(sitUp, `Sit up with ${(me && listens(s, me) ? me : asker)?.name ?? 'somebody'}`);
       sitUp.classList.toggle('called', !!asker && !me);
       if (late) drawEvening(s, life.ennui);
