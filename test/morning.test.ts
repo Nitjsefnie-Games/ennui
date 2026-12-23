@@ -12,9 +12,9 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf } from '../src/ui/again.ts';
 import { theFew } from '../src/ui/many.ts';
-import { costliest, sayCame, sayCount, sayDeeds, sayName, sayOthers, sayOwn, sayPromised } from '../src/ui/morning.ts';
+import { promisedOf, sayBothNights, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised } from '../src/ui/morning.ts';
 import { Session } from '../src/ui/session.ts';
-import { foresee, sayThen, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
+import { costliest, costOf, foresee, sayThen, weighAll, type Book, type Worth } from '../src/ui/worth.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -150,12 +150,11 @@ test('what came of a change is the night held against the same night without it,
   expect(book.worth.get(trim.id)!.by).toBe(gain(was, without));
   expect(mine.worth.by - -book.worth.get(trim.id)!.by).toBe(gain(live(session, undo(left, session.tried!, trim.id)), without));
   const hair = book.tried!.each.map((x) => ({ ...x, worth: { ...x.worth, p: undefined } }));
-  expect(sayCame(game, session.life, { ...book, tried: { all: { ...book.tried!.all, p: undefined }, each: hair } })).toBe('None of that made much of a difference.');
+  expect(sayMost(game, session.life, { all: { ...book.tried!.all, p: undefined }, each: hair })).toBe('None of it made much of a difference by itself.');
   // One that was rewritten and then laid to rest goes by the name it had on the nights when it did something.
   const rested = { ...trim, name: 'as it was' };
   const later = { ...session.life, habits: session.life.habits.map((x) => (x.id === trim.id ? { ...x, name: 'as it is', dos: other.dos } : x)) };
   expect(sayName(game, later, rested)).toBe('“as it was”');
-  expect(sayCame(game, session.life, book)).toMatch(/^(Together that (did (good|harm): it goes (better|worse) by|made no difference)|One by one|None of that)/);
 });
 
 /** Somebody who has written seven habits since their last night, three of them anew. */
@@ -252,19 +251,77 @@ test('whoever does harm is held against the night before, and of one that did go
   expect(costliest({ worth }, later.life.habits)!.x).toBe(b);
   worth.delete(b.id);
   expect(costliest({ worth }, later.life.habits)).toBeUndefined();
+  // Of what the player has just changed another line speaks.
+  worth.set(c.id, w(20, 1));
+  expect(costliest({ worth, tried: { all: w(1), each: [{ id: c.id, how: 'moved', h: c, worth: w(1) }] } }, later.life.habits)).toBeUndefined();
   const all = new Map(later.left!.habits.filter((x) => x.on).map((x) => [x.id, x.id === a.id ? w(90, -1) : { ...w(-1), better: 0 as const }]));
   expect(theFew(later, { ...second, worth: all }, () => false)).not.toContain(later.life.habits.find((x) => x.id === a.id && x.made < 0));
   expect(sayThen(w(90, -1))).toBe(' The night before it did good.');
   expect(sayThen(w(-90, -1))).toBe('');
 });
 
-test('the counts of two nights stand beside each other, with how many of those that did harm had done good', () => {
+test('what was changed is held against the night that was kept as well, and so is whoever cost the most', () => {
+  const session = page();
+  session.keepNight();
+  sleep(session);
+  const { kept } = session;
+  const [a, b] = session.life.habits.filter((x) => x.on) as [Habit, Habit];
+  session.send({ do: 'rest', id: a.id, on: false });
+  session.send({ do: 'rest', id: b.id, on: false });
+  sleep(session);
+  const book = weighed(session);
+  const [habits, evening] = [session.left!.habits, session.tried!];
+  const then = (some: readonly Habit[]): Night => {
+    const nights = nightsOf(game, kept!.life, kept!.to, [some]);
+    let step = nights.next();
+    while (!step.done) step = nights.next();
+    return step.value[0]!;
+  };
+  expect(book.together!.kept!.by).toBe(gain(then(undoAll(habits, evening)), then(habits)));
+  for (const { id, kept: worth } of book.tried!.each) expect(worth!.by).toBe(gain(then(undo(habits, evening, id)), then(habits)));
+  const most = costOf(session, book);
+  expect(most?.ready ?? true).toBe(true);
+  if (most) expect(most.kept!.by).toBe(gain(then(habits), then(habits.filter((x) => x.id !== most.x.id))));
+});
+
+test('what a change comes to is one sentence, a line for each night, and where they disagree it says so', () => {
+  const by = (n: number) => ({ better: Math.sign(n) as -1 | 0 | 1, by: n * 10, p: Math.abs(n) >= 1 ? 'ember' : undefined });
+  const say = (...x: Parameters<typeof sayCame>) => sayCame(...x).join(' ');
+  expect(say(by(12))).toBe('That did good, by 12.');
+  expect(say(by(12), by(4), undefined, true)).toBe('Together that did good, by 12, and on the night you kept too, by 4.');
+  expect(say(by(12), by(-3))).toBe('That did good, by 12, but harm on the night you kept, by 3.');
+  expect(say(by(-0.1), by(12))).toBe('That did a hair of harm, but good on the night you kept, by 12.');
+  expect(say(by(0), by(4))).toBe('That made no difference, but did good on the night you kept, by 4.');
+  expect(say(by(0), by(0))).toBe('That made no difference, nor did it on the night you kept.');
+  expect(say(by(-3), by(0))).toBe('That did harm, by 3, and made no difference to the night you kept.');
+  // Where something had been promised of it, that is what it is held against.
+  expect(say(by(-3), undefined, 70)).toBe('But this time it did harm, by 3.');
+  expect(say(by(3), undefined, 70)).toBe('This time it did good as well, by 3.');
+  expect(say(by(3), undefined, 1)).toBe('This time it did good, by 3.');
+  expect(sayBothNights('worse by a hair', by(-0.1), by(12))).toBe('worse by a hair, but better by 12 on the night you kept');
+  expect(sayBothNights('better by 12', by(12), by(4))).toBe('better by 12, and by 4 on the night you kept');
+  // Each has one line of a phone, whatever it says.
+  const all = [-100, -12, -0.1, 0, 0.1, 12, 100].map(by);
+  const lines = all.flatMap((now) => [undefined, ...all].flatMap((kept) => [undefined, -99, 0, 99].flatMap((was) => [true, false].flatMap((many) => sayCame(now, kept, was, many)))));
+  const harm = [[], [1], [1, 1]].flatMap((x) => [-1, 0, 1].flatMap((then) => all.flatMap((joint) => sayHarm(x.map((better) => ({ better: better as 1, then: then as -1 | 0 | 1 })), joint))));
+  for (const line of [...lines, ...harm]) expect(line!.length).toBeLessThanOrEqual(46);
+});
+
+test('of those that did harm it is told what comes of leaving them all out, and how many had done good the night before', () => {
   const of = (better: -1 | 0 | 1, then?: -1 | 0 | 1) => ({ better, then });
-  expect(sayCount([of(-1), of(-1), of(1, -1), of(1, 1), of(0)], { all: true, worth: { 1: 20, 2: -1, 3: 0, 4: -40 } }))
-    .toBe('2 of your habits did good, and 2 did harm. The night before it was 1 and 2. One night proves little: 1 of the 2 had done good then.');
-  expect(sayCount([of(-1), of(1), of(1)], undefined, true)).toBe('1 of your habits did good, and 2 did harm. Without all of those it would have gone worse.');
-  // Somebody closed the page before all of that night was gone through.
-  expect(sayCount([of(-1), of(1)], { worth: { 1: 20 } })).toBe('1 of your habits did good, and 1 did harm.');
+  expect(sayHarm([of(-1), of(1, -1), of(1, 1), of(0)], { better: -1, by: -280, p: 'ember' })).toEqual(['Without all that did harm: worse by 28.', '1 of them had done good the night before.']);
+  expect(sayHarm([of(1, 1), of(1, 0)], { better: 0, by: 0 })).toEqual(['Without all that did harm: the same.', 'None of them had done good the night before.']);
+  expect(sayHarm([of(-1), of(1, -1)])).toEqual(['Only one of your habits did harm.', 'It had done good the night before.']);
+  expect(sayHarm([of(-1), of(0)])[0]).toBe('None of your habits did harm.');
+});
+
+test('what was promised of several changes is their sum, where each was tried on the same night', () => {
+  const said = (by: number, to = 5) => ({ said: { by, to } });
+  expect(promisedOf({ 1: said(30), 2: said(-10) }, [1, 2])).toEqual({ by: 20, to: 5 });
+  expect(promisedOf({ 1: said(30), 2: said(-10, 6) }, [1, 2])).toBeUndefined();
+  expect(promisedOf({ 1: said(30), 2: { said: null } }, [1, 2])).toBeUndefined();
+  expect(promisedOf({ 1: said(30), 2: { ...said(30), for: 1 }, 3: said(5) }, [2, 3])).toBeUndefined();
+  expect(promisedOf({ 1: said(30), 2: { ...said(30), for: 1 } }, [2])).toEqual({ by: 30, to: 5 });
 });
 
 test('a village without grain is told of once, and again only after days, when it is worse, or when it had some in between', () => {
@@ -319,10 +376,4 @@ test('the words for what somebody did, and for what of it was the old one being 
   expect(sayOwn(by(8), by(-5), true)).toBe('By itself it does good by 5, and the rest is that the old one is gone.');
   expect(sayOwn(by(3), by(5), true)).toBe('By itself it does harm by 5, but the old one did more.');
   expect(sayOwn(by(3), by(-8), true)).toBe('By itself it does good by 8, and the old one did good as well.');
-  const others = (...all: (-1 | 0 | 1)[]) => sayOthers([1, ...all].map((better) => ({ worth: { better, p: 'ember' } as Worth })));
-  expect(sayOthers([{ worth: { better: 1 } as Worth }, { worth: { better: 1 } as Worth }])).toBe('What came of each of them.');
-  expect(others(1)).toBe('The other one did good.');
-  expect(others(-1, -1)).toBe('Both others did harm.');
-  expect(others(1, -1, 0)).toBe('Of the 3 others 1 did good and 1 did harm.');
-  expect(others(0, 0, 0)).toBe('None of the 3 others made a difference.');
 });

@@ -5,8 +5,9 @@ import type { Kept } from '../core/save.ts';
 import type { Habit } from '../core/types.ts';
 import { goingBy, nightsOf, points, sayChanges, sayChangesShort, sayDifference, sayMorning, strips, whole, wrongs } from './again.ts';
 import { h } from './dom.ts';
+import { lateFold } from './late.ts';
 import type { Session } from './session.ts';
-import { nameIn, sayTime } from './words.ts';
+import { capital, nameIn, sayTime } from './words.ts';
 
 /** From so many habits on there is something to find one's way in, and a night to keep. */
 export const MANY = 8;
@@ -74,34 +75,33 @@ export function keepIt(session: Session, redraw?: () => void): HTMLElement | fal
 /** What it says when it has been beaten. */
 const BEATEN = ['It takes it well.', 'It was only a night, and did not know that it was being kept.', 'Nobody saw you do it. You were there, though.', 'It had been so sure of itself.'];
 
-/** The night that was kept, in one line that opens. `ready` lives it, and has to be gone on with until it is through. */
-export function keptNight(game: Game, session: Session, redraw: () => void): { el: HTMLElement; ready: Generator<void, void> } | undefined {
+/** The night that was kept, in one line that opens. `ready` lives it, and has to be gone on with until it is through. `after` says that something has been said of it already, that is not about all there is now. */
+export function keptNight(game: Game, session: Session, redraw: () => void, after = false): { el: HTMLElement; ready: Generator<void, void> } | undefined {
   const { life } = session;
   const kept = keptApart(session);
   if (!kept) return undefined;
-  const how = h('span', { class: 'how', role: 'status' });
-  const what = h('small', { class: 'what' });
-  const [two, said, parted] = [strips(), h('p', {}), h('p', { class: 'note' })];
+  const [two, said, what, parted] = [strips(), h('p', {}), h('p', {}), h('p', { class: 'note' })];
   two.name('as it was', 'as you are now');
   const since = life.deal.filter((p) => life.pastimes[p] && !kept.life.pastimes[p]).map((p) => `the ${game.pastimes.get(p)!.name}`);
   const had = kept.life.habits.length;
   const age = `It was ${sayTime(kept.to - kept.life.now)} long, and ended ${sayTime(life.now - kept.to)} ago. You had ${had} ${had === 1 ? 'habit' : 'habits'} then${since.length > 0 ? `, and had not seen ${since.join(' or ')}` : ''}.`;
   let nights: [Night, Night] | undefined;
-  const draw = () => { if (nights && el.open) two.show(...nights, life.deal[0]!); };
-  const el: HTMLDetailsElement = h('details', { class: 'kept-night', ontoggle: draw },
-    h('summary', {}, h('span', {}, 'The night you kept, if it came again'), how, what),
-    two.el, said, parted, h('p', { class: 'note' }, age),
+  const line = lateFold('You go through the night you kept, as you are now.', 'kept-night', h('div', {},
+    two.el, said, what, parted, h('p', { class: 'note' }, age),
     h('div', { class: 'row' }, h('button', { onclick: () => { session.keepNight(); again(redraw); } }, 'Keep the last one instead'),
-      h('button', { onclick: () => { session.letGo(); again(redraw); } }, 'Let it go')));
+      h('button', { onclick: () => { session.letGo(); again(redraw); } }, 'Let it go'))));
+  const { el } = line;
+  const draw = () => { if (nights && el.open) two.show(...nights, life.deal[0]!); };
+  el.addEventListener('toggle', draw);
   const ready = function* (): Generator<void, void> {
     nights = (yield* nightsOf(game, kept.life, kept.to, [kept.life.habits, life.habits])) as [Night, Night];
     const [was, now] = nights;
     const { better, p } = judge(was, now);
     // The line is about whichever of the two is the better one, and so is its morning.
     const [worse, best] = better < 0 ? [now, was] : [was, now];
-    const much = p ? ` by ${points(gain(was, now))}${sayMorning(worse, best, p, 1)}` : ' by a hair';
     what.textContent = p ? sayChanges(game, whole(changes(worse, best), sayMorning(worse, best, p, 1) !== ''), 1) : '';
-    how.textContent = better > 0 ? `you beat it${much}` : better < 0 ? `was better${much}` : 'came to the same';
+    const [much, you] = [p ? points(gain(was, now)) : 'a hair', after ? 'All in all ' : ''];
+    line.tell(capital(better > 0 ? `${you}you beat the night you kept by ${much}.` : better < 0 ? `${you}the night you kept was better, by ${much}.` : `${you}it equals the night you kept.`));
     el.classList.toggle('beaten', better > 0);
     said.textContent = better > 0 ? `You have beaten it ${by(game, was, now, true)}. ${BEATEN[kept.to % BEATEN.length]}`
       : better < 0 ? `As you are now it goes worse ${by(game, was, now, true)}.` : 'As you are now it comes to the same.';

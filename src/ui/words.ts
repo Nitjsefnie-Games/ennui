@@ -32,3 +32,21 @@ export function sayTired(n: number): string {
   if (n > 11) return 'not even tiresome';
   return ['', '', 'again', 'yes, again', 'and again', 'still this', 'every time', 'must you', 'less tiresome'][Math.min(n, 8)]!;
 }
+
+/** So many words from the beginning of it, as something that goes on. A name that is left in the middle still ends as one. */
+export function begun(words: readonly string[], n: number): string {
+  const said = words.slice(0, n).join(' ').replace(/[\s,;:.“]+$/, '');
+  return `${said}…${'”'.repeat(Math.max(0, said.split('“').length - said.split('”').length))}`;
+}
+/** As many whole words of a text as fit, or nothing where not even the first one does. */
+export function cut(text: string, fits: (text: string) => boolean): string {
+  if (fits(text)) return text;
+  const words = text.split(' ');
+  let [some, tooMany] = [0, words.length];
+  while (tooMany - some > 1) {
+    const n = (some + tooMany) >> 1;
+    if (fits(begun(words, n))) some = n;
+    else tooMany = n;
+  }
+  return some > 0 ? begun(words, some) : '';
+}

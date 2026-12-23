@@ -1,5 +1,6 @@
 import { quoted } from '../core/chronicle.ts';
 import { h, reduced } from './dom.ts';
+import { begun, cut } from './words.ts';
 
 /** Something that is offered, beside what there is to do. */
 export interface Offer {
@@ -45,23 +46,6 @@ export class Met {
   }
 }
 
-/** So many words from the beginning of it, as something that goes on. A name that is left in the middle still ends as one. */
-function begun(words: readonly string[], n: number): string {
-  const said = words.slice(0, n).join(' ').replace(/[\s,;:.“]+$/, '');
-  return `${said}…${'”'.repeat(Math.max(0, said.split('“').length - said.split('”').length))}`;
-}
-/** As many whole words of a text as fit, or nothing where not even the first one does. */
-function cut(text: string, fits: (text: string) => boolean): string {
-  if (fits(text)) return text;
-  const words = text.split(' ');
-  let [some, tooMany] = [0, words.length];
-  while (tooMany - some > 1) {
-    const n = (some + tooMany) >> 1;
-    if (fits(begun(words, n))) some = n;
-    else tooMany = n;
-  }
-  return some > 0 ? begun(words, some) : '';
-}
 /** What there is room for of an offer. What it is comes before what comes of it, and no word is ever cut through. */
 export function fitted({ say, note }: Pick<Offer, 'say' | 'note'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
   if (fits(say, '')) return { say, note: cut(note, (some) => fits(say, some)) };
