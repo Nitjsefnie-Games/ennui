@@ -1,5 +1,7 @@
 import type { Ctx } from '../../core/types.ts';
+import { shine } from './guests.ts';
 import type { Ember } from './rules.ts';
+import { tell } from './tongue.ts';
 
 /**
  * What kind of candle it is, and so how it burns. There is only the plain one ('') until somebody has watched it to its end and has poured the next. `same` is the plain one
@@ -75,7 +77,7 @@ function height(s: Ember): number {
 export function flame(s: Ember): number {
   if (!s.lit) return 0;
   // A long wick burns badly: more smoke than flame.
-  return s.wax < 150 ? Math.floor((height(s) * (s.wax + 50)) / 200) : height(s);
+  return shine(s.guests, s.wax < 150 ? Math.floor((height(s) * (s.wax + 50)) / 200) : height(s));
 }
 
 /** Each flame that there is, for whoever draws them: how long its wick is, and how tall it stands, 0 where it is out. The one on the left is first. */
@@ -93,7 +95,7 @@ export function oneOut(s: Ember, ctx: Ctx, first: boolean, how: string, about?: 
   two.lit = false;
   s.stale = 0;
   ctx.first('failure', how);
-  ctx.tell(how, 5, {}, about);
+  tell(s, ctx, how, 5, about);
   if (s.wick >= REACH) ctx.signal('half');
 }
 
@@ -118,17 +120,17 @@ export function goesOn(s: Ember, ctx: Ctx, wick: number): string | undefined {
 export function leans(s: Ember, ctx: Ctx): boolean {
   if (s.two?.lit) {
     const first = ctx.roll(3, 2) === 0;
-    if (s.force === 1 && tall(first ? s.wick : s.two.wick) >= 400) ctx.tell('weathered', 3, {}, 'draught');
+    if (s.force === 1 && tall(first ? s.wick : s.two.wick) >= 400) tell(s, ctx, 'weathered', 3, 'draught');
     else oneOut(s, ctx, first, 'halved', 'draught');
     return true;
   }
   if (s.kind === 'thick' && flame(s) >= STANDS) {
-    ctx.tell('weathered', 3, {}, 'draught');
+    tell(s, ctx, 'weathered', 3, 'draught');
     return true;
   }
   if (s.kind !== 'bees' || s.force > 2) return false;
   s.flat = FLAT[s.force as 1 | 2];
-  ctx.tell('flat', 3, {}, 'draught');
+  tell(s, ctx, 'flat', 3, 'draught');
   return true;
 }
 
@@ -140,7 +142,7 @@ export function disturbed(s: Ember) {
 const TRUSTS = 20;
 /** A hand is put round it. */
 export function startle(s: Ember, ctx: Ctx) {
-  if (s.kind === 'bees' && s.calm >= TRUSTS) ctx.tell('shy', 4);
+  if (s.kind === 'bees' && s.calm >= TRUSTS) tell(s, ctx, 'shy', 4);
   disturbed(s);
 }
 /** Cold tallow has been put in. */

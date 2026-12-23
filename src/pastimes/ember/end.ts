@@ -29,7 +29,8 @@ export const MOST = 60;
 const FULL = 1000;
 /** Seconds of company before anybody thinks of it, and for how long it lets other such things be settled first. */
 const FROM = 3900;
-const SOONER = 3000;
+/** Whoever has finished this in a life before begins so much further on. */
+export const AHEAD = 900;
 const POLITE = 1500;
 const PAUSE = 480;
 /** Seconds without anybody about after which there is no company. */
@@ -65,6 +66,8 @@ export const PARTS = WATCHED.length;
 export const ending = (s: Ember): boolean => s.end.open > 0 && s.kind === '';
 /** Whether anybody else had better not ask for such a thing now. Whoever will not settle this for so long, and has not said that they will, is asked all the same. */
 export const asks = (s: Ember): boolean => ending(s) && (s.end.put || s.end.rest < POLITE);
+/** How far off it is that somebody thinks of it, of a thousand: at the end it is only a matter of what else has to be settled first. */
+export const nearing = ({ end }: Ember): number => Math.min(1000, Math.floor((end.sat * 1000) / FROM));
 /** What all of it takes: as much as there is candle, up to the scratch if there is one. */
 export const whole = ({ end, wax }: Ember): number => (end.put ? end.takes : LEAST + Math.floor((Math.min(FULL, wax) * (MOST - LEAST)) / FULL));
 /** How high up the scratch is, as a share of the tallest that it can be. */
@@ -93,8 +96,7 @@ export function company(s: Ember, ctx: Ctx, ticks: number) {
   // Whoever is saving for something is asked for nothing else.
   const saves = putByElsewhere(ctx, 'kept') > 0;
   end.rest = saves || busyElsewhere(ctx, 'ending') ? 0 : end.rest + ticks;
-  const from = ctx.again > 0 ? SOONER : FROM;
-  if (saves || end.sat < from || (end.rest < PAUSE && end.sat < from + POLITE)) return;
+  if (saves || end.sat < FROM || (end.rest < PAUSE && end.sat < FROM + POLITE)) return;
   [end.open, end.rest] = [ctx.now, 0];
   ctx.tell(ctx.again > 0 ? 'end-again' : 'end', 14);
 }

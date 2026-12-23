@@ -1,6 +1,11 @@
-import type { Ctx, Pastime, Value } from '../../core/types.ts';
-import { asks, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
+import type { Ctx, Pastime, TaleData, Value } from '../../core/types.ts';
+import { attend } from '../tongue.ts';
+import { AHEAD, asks, company, type End, endDeeds, endTales, kept, lateEnd, noEnd, watching } from './end.ts';
+import { comes, guestDeeds, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
+import { everyday, occasion } from './tales.ts';
+import { byThis, nothingSaid, type Said, tell, told } from './tongue.ts';
+import { speaks, workTales } from './works.ts';
 
 /** Amounts run from 0 to 1000. A beat is two seconds, or ten once folded and with nobody looking. */
 export interface Ember {
@@ -39,6 +44,10 @@ export interface Ember {
   calm: number;
   flat: number;
   end: End;
+  guests: Guests;
+  /** How much has been said of what they put up on the wall. */
+  works: number;
+  said: Said;
   met: { draught: boolean; smoke: boolean; low: boolean; dark: boolean; shadow: boolean; people: boolean };
 }
 
@@ -64,12 +73,13 @@ const KNOWN = 11;
 const SLOW = 120;
 const SEASON = 900;
 
-function out(s: Ember, ctx: Ctx, how: string, about?: string) {
+function out(s: Ember, ctx: Ctx, how: string, about?: string, so: TaleData | undefined = occasion(s, ctx)) {
   s.lit = false;
   s.steady = 0;
   s.shield = 0;
   s.stale = 0;
   if (s.two) s.two.lit = false;
+  s.guests.flare = 0;
   s.pool = s.calm = s.flat = 0;
   if (how === 'sunk') s.wet = true;
   s.met.dark = true;
@@ -78,7 +88,7 @@ function out(s: Ember, ctx: Ctx, how: string, about?: string) {
     s.looking = false;
     ctx.tell('unseen', 6, {}, about);
   }
-  ctx.tell(how, 10, {}, about);
+  tell(s, ctx, how, 10, about, so);
   ctx.first('sense', 'lit');
   ctx.signal('dark');
 }
@@ -90,13 +100,13 @@ function wind(s: Ember, ctx: Ctx) {
     s.coming -= 1;
     if (s.coming === 1 && s.far) ctx.signal('door');
     if (s.coming > 0 || !s.lit) return;
-    if (s.shield > 0) {
+    if (s.shield > 0 || s.guests.dim > 0) {
       if (s.force === 3 && ctx.first('rule', 'held')) ctx.tell('held', 4);
       return;
     }
     if (leans(s, ctx)) return;
     const survives = s.force === 1 ? flame(s) >= 400 : s.force === 2 && flame(s) >= 700;
-    if (survives) ctx.tell('weathered', 3, {}, 'draught');
+    if (survives) tell(s, ctx, 'weathered', 3, 'draught');
     else out(s, ctx, 'blown', 'draught');
     return;
   }
@@ -114,8 +124,18 @@ function setsOut(s: Ember, ctx: Ctx, force: number) {
   if (far !== s.far) ctx.tell(far ? 'slow' : 'sudden', 7);
   s.far = far;
   if (far) s.force = Math.min(3, s.force + 1);
-  s.coming = far ? 7 : ctx.folded && s.warming ? 1 : 3;
   s.lull = 6 + ctx.roll(2, 6) - Math.floor((s.cold * 4) / 1000);
+  const { guests } = s;
+  if (guests.ajar) {
+    guests.ajar = false;
+    s.force = Math.min(3, s.force + 1);
+    if (s.lit) tell(s, ctx, 'ajar', 3);
+  }
+  if (guests.held > 0 && --s.force === 0) {
+    s.force = 1;
+    return tell(s, ctx, 'barred', 2);
+  }
+  s.coming = far ? 7 : ctx.folded && s.warming ? 1 : 3;
   s.met.draught = true;
   ctx.first('sense', 'force');
   ctx.first('sense', 'flame');
@@ -128,7 +148,7 @@ function pour(s: Ember, n: number, ctx: Ctx) {
   s.wax += n;
   sets(s, n);
   if (before < BRIM && s.wax >= BRIM) {
-    ctx.tell('brim', 5);
+    tell(s, ctx, 'brim', 5);
     ctx.signal('brim');
   }
   if (s.wax <= FULL) return;
@@ -156,6 +176,7 @@ function burn(s: Ember, ctx: Ctx) {
   const [way, long] = [WAYS[s.kind], smokes(s)];
   s.wax -= wick >= way.long ? way.greedy : way.eats;
   if (s.two?.lit) s.wax -= s.two.wick >= way.long ? way.greedy : way.eats;
+  if (s.guests.who === 'thief' && s.wax > 100) s.wax -= STEALS;
   s.wick = Math.min(1000, s.wick + way.grows);
   s.steady += 1;
   if (s.wax <= 0) {
@@ -233,6 +254,7 @@ function waiting(s: Ember, ctx: Ctx) {
   if (!s.lit) ctx.signal('dark');
   else if (s.wax < LOW) ctx.signal('low');
   else if (s.wax >= BRIM) ctx.signal('brim');
+  if (s.guests.who !== '') ctx.signal(s.guests.who);
 }
 
 const tenths = (v: Value): string => { const n = Math.round(Number(v) / 100); return `${n} tenth${n === 1 ? '' : 's'}`; };
@@ -241,7 +263,7 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 4,
+  v: 5,
   migrations: {
     1: (old) => ({ ...(old as Ember), far: false }),
     2: (old) => ({ ...(old as Ember), struck: 3 }),
@@ -249,12 +271,18 @@ export const ember: Pastime<Ember> = {
       const s = old as Ember;
       return { ...s, ...freshly(''), end: lateEnd(life.now), met: { ...s.met, people: s.seen >= 10 } };
     },
+    4: (old, life) => {
+      const s = old as Ember;
+      // Whoever has been here before was sooner about it, and is so by having begun further on.
+      const end = life.finished.ember && s.kind === '' ? { ...s.end, sat: s.end.sat + AHEAD } : s.end;
+      return { ...s, end, guests: noGuests(), works: 0, said: nothingSaid() };
+    },
   },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', ctx.again > 0 ? 9 : 2), {
     lit: ctx.again === 0, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(),
+    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(ctx.again > 0 ? AHEAD : 0), guests: noGuests(), works: 0, said: nothingSaid(),
     // Whoever has done this before knows what everything is for.
     met: { draught: ctx.again > 0, smoke: ctx.again > 0, low: ctx.again > 0, dark: ctx.again > 0, shadow: ctx.again > 0, people: ctx.again > 0 },
   }),
@@ -264,12 +292,15 @@ export const ember: Pastime<Ember> = {
     const pace = ctx.folded && !ctx.looked ? 10 : 2;
     // Nobody writes one while nobody is there, and asking takes time.
     if (ctx.now - ctx.here < 3600 && ctx.written >= Math.max(0, ctx.now - pace)) waiting(s, ctx);
+    attend(s.said, ctx, pace);
     company(s, ctx, pace);
     if (watching(s, ctx)) return pace;
     // It gets winter no sooner for being looked at.
     if (pace === 10 || !ctx.folded || ctx.now % 10 < 2) season(s, ctx);
     wind(s, ctx);
     if (s.lent && --s.lent === 0 && !s.lit) ctx.signal('dark');
+    const gone = comes(s, ctx);
+    if (gone) out(s, ctx, gone, 'moth');
     if (s.lit) burn(s, ctx);
     else {
       s.steady += 1;
@@ -278,6 +309,7 @@ export const ember: Pastime<Ember> = {
       if (s.steady % 20 === 0 || (ctx.again > 0 && ctx.now < 8 && s.steady === 2)) ctx.signal('dark');
     }
     wall(s, ctx);
+    speaks(s, ctx);
     return pace;
   },
 
@@ -295,19 +327,25 @@ export const ember: Pastime<Ember> = {
   },
 
   signals: {
-    brim: { say: 'the dish is brimming' },
     draught: { say: 'a draught is coming' },
     door: { say: 'a slow draught is at the door' },
     smoke: { say: 'the wick smokes' },
     low: { say: 'the tallow runs low' },
     dark: { say: 'it is dark' },
     half: { say: 'one of the two wicks is out' },
+    moth: { say: 'a moth comes to the light', quiet: true },
+    thief: { say: 'there is a thief in the candle', quiet: true },
+    fox: { say: 'a fox is on the wall', quiet: true },
   },
 
   senses: {
     force: {
       say: 'the draught', read: (s) => s.force, steps: [1, 2, 3],
       show: (v) => ['', 'a sigh', 'a gust', 'a gale'][Number(v)] ?? '',
+    },
+    air: {
+      say: 'the air', read: (s) => (s.coming > 0 ? 'moving' : 'still'),
+      options: () => [{ value: 'still', say: 'still' }, { value: 'moving', say: 'moving' }],
     },
     flame: { say: 'the flame', read: flame, steps: TENTHS.slice(3), show: tenths },
     wax: { say: 'the tallow', read: (s) => s.wax, steps: TENTHS, show: tenths },
@@ -330,9 +368,10 @@ export const ember: Pastime<Ember> = {
   deeds: {
     shield: {
       say: 'cup a hand round it', answers: 'draught', about: ['lit', 'force', 'stale'],
-      can: (s, _, ctx) => s.lit && s.met.draught && s.shield === 0 && handsFree(s, ctx),
-      because: (s) => (!s.lit ? 'there was no flame to put a hand round' : s.shield > 0 ? 'your hand was round it already' : 'nothing had begun to blow yet'),
+      can: (s, _, ctx) => s.lit && s.met.draught && s.shield === 0 && s.guests.busy === 0 && handsFree(s, ctx),
+      because: (s) => (!s.lit ? 'there was no flame to put a hand round' : s.shield > 0 ? 'your hand was round it already' : s.guests.busy > 0 ? 'your hand was at the door, with a moth in it' : 'nothing had begun to blow yet'),
       act: (s, _, ctx) => {
+        byThis(s, ctx);
         s.shield = HAND;
         startle(s, ctx);
         return true;
@@ -343,6 +382,7 @@ export const ember: Pastime<Ember> = {
       can: (s, _, ctx) => s.met.smoke && handsFree(s, ctx),
       because: () => 'the wick had never been too long yet',
       act: (s, _, ctx) => {
+        byThis(s, ctx);
         disturbed(s);
         // Whoever cuts one of two cuts the other as well.
         if (s.two?.lit && Math.min(s.wick, s.two.wick) < SHORT && longest(s) >= SHORT) {
@@ -364,6 +404,7 @@ export const ember: Pastime<Ember> = {
       can: (s, _, ctx) => s.met.low && handsFree(s, ctx),
       because: () => 'the tallow had never run low yet',
       act: (s, _, ctx) => {
+        byThis(s, ctx);
         s.wax += TALLOW;
         sets(s, TALLOW);
         disturbed(s);
@@ -378,10 +419,11 @@ export const ember: Pastime<Ember> = {
       can: (s, _, ctx) => !s.lit && !s.lent && handsFree(s, ctx),
       because: (s) => (s.lit ? 'it was burning already' : 'somebody had borrowed the matches'),
       act: (s, _, ctx) => {
+        byThis(s, ctx);
         if (s.wax < 60) {
           s.met.low = true;
           ctx.first('sense', 'wax');
-          ctx.tell('nothing', 5, {}, 'dark');
+          tell(s, ctx, 'nothing', 5, 'dark');
           ctx.signal('low');
           return false;
         }
@@ -390,7 +432,7 @@ export const ember: Pastime<Ember> = {
         // The burnt end comes off with the first flame.
         s.wick = 160;
         if (ctx.habit === 0 && ++s.struck === 3) ctx.tell('matches', 8);
-        else ctx.tell(s.kind === 'thick' ? 'catches' : 'lit', 2);
+        else tell(s, ctx, s.kind === 'thick' ? 'catches' : 'lit', 2, undefined, occasion(s, ctx));
         return true;
       },
     },
@@ -400,7 +442,7 @@ export const ember: Pastime<Ember> = {
       because: (s) => (!s.two ? 'it had only one wick' : !s.lit ? 'neither of them was burning' : s.two.lit ? 'both of them were burning' : 'the one that burnt was too short to reach over'),
       act: (s, _, ctx) => {
         Object.assign(s.two!, { lit: true, wick: 160 });
-        ctx.tell('kindled', 2);
+        tell(s, ctx, 'kindled', 2);
         return true;
       },
     },
@@ -420,6 +462,7 @@ export const ember: Pastime<Ember> = {
         return true;
       },
     },
+    ...guestDeeds(out),
     ...endDeeds,
   },
 
@@ -440,56 +483,19 @@ export const ember: Pastime<Ember> = {
     say: (mean) => (mean < 30 ? 'Dark, all of it.' : mean < 200 ? 'Dark, with exceptions.' : mean < 400 ? 'Light, more or less.' : 'Light, nearly all of it.'),
   },
 
-  tales: {
+  tales: told({
     boots: { say: [() => 'Five pairs of boots have stopped just where the light of the candle ends. There is somebody in them. The flame is standing very straight.'] },
     'boots-dark': { say: [() => 'Five pairs of boots have stopped in the dark, next to where the candle is. They seem to be waiting for somebody to light it.'] },
     begin: { say: [() => 'You have been alive for a very long time. Tonight you have a candle.'] },
     'begin-again': { say: [() => 'It is dark, and you have been alive for a very long time. There is a candle here somewhere. There always is.'] },
     'wall-again': { say: [() => 'The roofs again. They have been put up in another order, by somebody who had only heard about them.'] },
     'wall4-again': { say: [() => 'One of them is looking up already. They have the face of somebody who has been told to wait here.'] },
-    blown: {
-      bad: true,
-      say: [
-        () => 'The draught put the candle out. It did not even slow down.',
-        () => 'Out. The draught has been doing this longer than you have, which is saying something.',
-        () => 'A draught came through and took the flame with it.',
-      ],
-    },
-    snipped: {
-      bad: true,
-      say: [
-        () => 'You trimmed the wick to nothing. Very tidy. Very dark.',
-        () => 'There was not much wick, and then there was none.',
-      ],
-    },
-    drowned: {
-      bad: true,
-      say: [
-        () => 'Too much tallow. The flame drowned in its supper.',
-        () => 'You can, it turns out, be too kind to a candle.',
-      ],
-    },
-    smothered: {
-      bad: true,
-      say: [
-        () => 'You held your hand round it so carefully that it ran out of air.',
-        () => 'Protected to death. It happens to the best of them.',
-      ],
-    },
-    starved: {
-      bad: true,
-      say: [
-        () => 'It burnt the last of the tallow and then itself.',
-        () => 'No tallow, no candle. You did see it coming.',
-      ],
-    },
-    visited: { bad: true, many: 'visitors who blew it out', say: [() => 'Somebody came in, blew out the candle and left again. They had wiped their feet.', () => 'The candle was put out by somebody who was not from here.'] },
+    ...everyday,
+    ...guestTales,
+    ...workTales,
     brim: { say: [() => 'The dish is brimming, and none of it is your tallow.'] },
-    nothing: { say: [() => 'You struck a match over an empty dish. It was a nice match.'] },
-    lit: { say: [() => 'Light again.', () => 'The match takes. So does the wick.'] },
     matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
-    weathered: { say: [() => 'The flame lay flat, thought about it, and stood up again.'] },
     ...endTales,
     night: { say: [() => 'It is very dark. Something near the wall stops moving a moment after you do.'] },
     winter: { say: [() => 'The draughts come closer together now. Somewhere it has become winter.'] },
@@ -509,5 +515,5 @@ export const ember: Pastime<Ember> = {
     wall2: { say: [() => 'More roofs. When the flame leans, all of them lean, and a small shape runs to hold a door shut.'] },
     wall3: { say: [() => 'There are people. They are as tall as your thumbnail and they are getting ready for bed.'] },
     wall4: { say: [() => 'One of them has stopped. It shades its eyes, and looks up, straight into the light. Straight at you.'] },
-  },
+  }),
 };
