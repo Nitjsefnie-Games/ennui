@@ -4,6 +4,7 @@ import type { Life } from '../src/core/types.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { LARGE, wantsOf } from '../src/pastimes/wants.ts';
+import { affordable } from '../src/ui/ennui.ts';
 
 /** What ennui could be for, as whoever touches the number is told. */
 
@@ -28,7 +29,11 @@ test('something large is there with what it takes before anybody is told what it
   expect(want!.n).toBeGreaterThanOrEqual(LARGE[0]);
   expect(want!.n).toBeLessThanOrEqual(LARGE[1]);
   const put = game.step(life, { do: 'deed', p: 'ember', key: 'scratch', args: { what: 'end' } });
-  expect(wants(put).all).toEqual([{ n: want!.n, say: expect.any(String) }]);
+  expect(wants(put).all).toEqual([{ key: want!.key, n: want!.n, say: expect.any(String) }]);
+  // It is no news that it could be had once somebody has looked, whatever it is called since.
+  expect(affordable(life)).toEqual(affordable(put));
+  expect(affordable(life)).toHaveLength(1);
+  expect(affordable({ ...life, ennui: want!.n - 1 })).toEqual([]);
   // What is said is what it takes: a part of it is paid for, and the rest is less by as much.
   const watched = game.step(put, { do: 'deed', p: 'ember', key: 'watch', args: { what: 'end' } });
   expect(wants(watched).all[0]!.n).toBe(want!.n - (put.ennui - watched.ennui));

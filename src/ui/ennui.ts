@@ -39,7 +39,7 @@ export const wanted = (life: Life): Wanted[] =>
   life.deal.flatMap((p) => (life.pastimes[p] ? wantsOf(p, life.pastimes[p].s).all.map((x) => ({ ...x, p })) : []));
 /** What could be had with what there is, by where it is: whoever has not looked since something was added to it has something to find out. */
 export const affordable = (life: Life): string[] =>
-  [...wanted(life).filter((x) => !x.small && x.n <= life.ennui).map((x) => `${x.p} ${x.say ?? ''}`), ...((learning(life) ?? Infinity) <= life.ennui ? [`${placesIn(life)}`] : [])];
+  [...wanted(life).filter((x) => !x.small && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...((learning(life) ?? Infinity) <= life.ennui ? [`${placesIn(life)}`] : [])];
 
 /** How much more than usual can be kept of this life, and what the next of it takes. `then` is called after each go. In `brief` for whoever has just read how much is kept. */
 export function byHeart(game: Game, session: Session, then: () => void, brief = false): HTMLElement | undefined {
@@ -56,7 +56,7 @@ export function byHeart(game: Game, session: Session, then: () => void, brief = 
       h('span', { class: 'goes', role: 'img', 'aria-label': `${n} of ${GOES} times` }, ...Array.from({ length: GOES }, (_, i) => h('i', { class: i < n && 'done' })))),
     // Below the key, so that it stays where the finger is.
     life.learnt > 0 && h('p', { class: 'learnt', role: 'status' }, BY_HEART[life.learnt - 1]!(often && nameIn(game, life, often))),
-    h('p', { class: 'note' }, 'It does not go unnoticed. For each thing that you keep beyond three there is one more in the next life that will not be as it was.'));
+    h('p', { class: 'note' }, 'It does not go unnoticed. The more you keep beyond three, the more there is in the next life that will not be as it was.'));
 }
 
 /** Where ennui comes from, what it could be for and where it went, for whoever touches the number. */
@@ -93,14 +93,19 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const missing = [...wanted(life).filter((x) => !x.small).map((x) => x.n), learning(life) ?? 0].filter((x) => x > life.ennui);
     return missing.length > 0 && n > 0 && life.habits.some(givesBack) && h('div', {}, h('h3', {}, 'When a little is missing'),
       h('p', {}, `A habit can give its work back to you. You would be bored by it at once: ${n} ennui.`),
-      h('div', { class: 'row' }, h('button', { onclick: giving }, 'See which')));
+      h('div', { class: 'row' }, h('button', { 'data-key': 'which', onclick: giving }, 'See which')));
   }
 
+  /** From there to all of it, and whoever goes by keys is where they came from, if that is there still. */
+  function back() {
+    main();
+    (box.querySelector<HTMLElement>('[data-key="which"]') ?? box.closest('dialog')?.querySelector<HTMLElement>('.head button'))?.focus();
+  }
   function giving() {
     const { life } = session;
     const n = backFor(life);
     const all = life.habits.filter(givesBack).sort((a, b) => b.done - a.done);
-    if (n === 0 || all.length === 0) return main();
+    if (n === 0 || all.length === 0) return back();
     const lines = new Map(all.map((x) => [x.id, h('small', { class: 'worth' })]));
     const tell = () => {
       for (const x of all) {
@@ -110,13 +115,13 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     };
     draw(h('div', { class: 'on-offer' },
       h('p', {}, `The habit goes, for good, and what it did is yours to do again. That is ${n} ennui. The next one gives half as much or less, until you have been away for an hour.`),
-      h('div', { class: 'row' }, h('button', { 'data-key': 'keep', onclick: main }, 'Keep them all')),
+      h('div', { class: 'row' }, h('button', { 'data-key': 'keep', onclick: back }, 'Keep them all')),
       ...all.map((x) => {
         const key = h('button', { class: 'wide', onclick: () => {
           if (key.dataset.sure) {
             session.send({ do: 'forget', id: x.id, back: true });
             refresh();
-            return main();
+            return back();
           }
           key.dataset.sure = 'yes';
           key.querySelector('span')!.textContent = `Really take back “${nameIn(game, life, x)}”`;
