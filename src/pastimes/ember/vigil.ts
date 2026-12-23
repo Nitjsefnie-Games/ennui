@@ -37,10 +37,9 @@ const GUESSES: readonly { what: string; say: string; then: string }[] = [
 
 /** Somebody sits there and does nothing. The candle over it is drawn by the page, as low as it has got. */
 export function vigil(host: Host, close: () => void): { el: HTMLElement; update(s: Ember, ennui: number): void; focus(): void } {
-  const left = h('p', { class: 'left-of-it' });
   const words = h('div', { class: 'told', role: 'status' });
   const answers = h('div', { class: 'answers' });
-  const el = h('section', { class: 'vigil', 'aria-label': 'How a candle ends', hidden: true }, left, words, answers);
+  const el = h('section', { class: 'vigil', 'aria-label': 'How a candle ends', hidden: true }, words, answers);
   let said = '';
   /** Somebody has sat in the dark for long enough. */
   let next = false;
@@ -53,7 +52,7 @@ export function vigil(host: Host, close: () => void): { el: HTMLElement; update(
     if (told === 0) {
       const all = whole(s);
       const enough = ennui >= all;
-      return ['It is burning. It has always been burning.', [
+      return [s.lit ? 'It is burning, as it does.' : 'It is out just now. Somebody will light it. Somebody always does.', [
         `To sit there until it is dark takes as much ennui as there is candle: ${put ? `${all}, from the scratch down` : `${all} just now, less when the tallow is low, and never more than ${MOST}`}. Then you pour the next one, and say what kind it is going to be, for as long as this life lasts.`,
         put ? 'What is poured on above the scratch does not count. No habit spends what is put by for it, and it does not run out.' : 'Whoever means to can scratch a mark in it where it stands. What is poured on after that does not count, and no habit spends what is put by for it. Nothing comes of saying nothing.',
       ], [
@@ -82,8 +81,7 @@ export function vigil(host: Host, close: () => void): { el: HTMLElement; update(
     if (print === said) return;
     said = print;
     const had = answers.contains(document.activeElement);
-    left.textContent = how;
-    words.replaceChildren(...lines.map((x) => h('p', {}, x)));
+    words.replaceChildren(h('p', { class: 'left-of-it' }, how), ...lines.map((x) => h('p', {}, x)));
     answers.replaceChildren(...buttons);
     el.scrollTop = 0;
     if (had) focus();

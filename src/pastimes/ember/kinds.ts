@@ -48,7 +48,7 @@ const LOW = 160;
 const SHY = 330;
 const PROUD = 920;
 const PEACE = 15;
-/** Beats for which a flame lies flat after a sigh, and after a gust. */
+/** Beats for which a flame lies flat after a sigh, and after a gust, with the one in which that comes. */
 const FLAT = [0, 2, 4] as const;
 
 const tall = (wick: number): number => (wick < 700 ? 250 + Math.floor((wick * 3) / 4) : 775 - Math.floor(((wick - 700) * 3) / 2));

@@ -3,7 +3,7 @@ import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
-import { ending, PARTS, scratch, whole } from './end.ts';
+import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
 import { flame, flames, smokes } from './kinds.ts';
 import { WATCHED, type Ember } from './rules.ts';
 import { called, overnight, owing, vigil } from './vigil.ts';
@@ -20,6 +20,7 @@ const TWO_LINES = 62;
 export const emberView: View = {
   describe(life) {
     const s = state(life);
+    if (watching(s, { now: life.now, looked: life.at === 'ember' })) return `You are sitting there and doing nothing. ${ALL_PARTS[s.end.told - 1]!.left}`;
     if (s.looking) return 'You are looking at the wall, away from the candle.';
     if (!s.lit) return 'The candle is out. It is dark.';
     const parts = [flame(s) > 750 ? 'The flame is tall' : flame(s) > 500 ? 'The flame is steady' : 'The flame is low'];
@@ -40,7 +41,8 @@ export const emberView: View = {
     'Everything is where it was, the wax included.',
   ],
   left(life) {
-    if (ending(state(life))) return 'It is burning, and nobody has ever seen how that ends.';
+    const { end } = state(life);
+    if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
     if (isDone(life, 'ember')) return 'Nothing here is waiting for you, except perhaps the wick.';
     return state(life).met.shadow ? 'There is something on the wall that you have not seen to the end.' : 'You keep it burning, and that is not all there is to it.';
   },
@@ -70,7 +72,7 @@ export const emberView: View = {
       else (way.hidden ? bar?.querySelector('button') : way)?.focus({ preventScroll: true });
     };
     const watch = vigil(host, () => sit(false));
-    const way = h('button', { class: 'ends', hidden: true, onclick: () => sit(true) });
+    const way = h('button', { class: 'burns-down', hidden: true, onclick: () => sit(true) });
     stage.append(way, watch.el);
     function show(life: Life) {
       const s = state(life);
@@ -141,10 +143,10 @@ export const emberView: View = {
         const flicker = 1 + calm * (0.03 * Math.sin(t * 9.1) + 0.025 * Math.sin(t * 14.7 + 1) + 0.03 * Math.sin(t * 5.3));
         const sway = calm * (0.05 * Math.sin(t * 2.1) + 0.03 * Math.sin(t * 5.7)) + eye.lean * (1 + 0.15 * calm * Math.sin(t * 21));
         // All of it, from the dish to the tip, in parts of its size, and as tall as a flicker makes it.
-        const whole = 0.16 + 0.36 * eye.wax + 0.06 * Math.max(...fires.map((f) => f.wick)) + 0.36 * Math.max(...fires.map((f) => f.tall)) * 1.09;
+        const height = 0.16 + 0.36 * eye.wax + 0.06 * Math.max(...fires.map((f) => f.wick)) + 0.36 * Math.max(...fires.map((f) => f.tall)) * 1.09;
         const wide = Math.min(w, hgt * 0.75);
         // It is watched from one and the same place, however low it gets.
-        const room = low === undefined ? whole : 0.98;
+        const room = low === undefined ? height : 0.98;
         const fits = Math.min(wide, Math.max(sits ? 60 : wide * 0.35, (hgt * eye.foot - (low === undefined ? ceiling : hgt * 0.14) - 6) / room));
         // It gives way before the words are there, and takes its time about coming back.
         if (eye.size === 0) eye.size = fits;

@@ -9,7 +9,7 @@ import type { Ember } from './rules.ts';
 export interface End {
   /** Seconds of company: until it is thought of, and then since the next one was poured. */
   sat: number;
-  /** Seconds of company since anything else that takes a great deal was settled. */
+  /** Seconds of company since anything else that takes a great deal was settled, and then since it was thought of. */
   rest: number;
   /** When it was thought of, or 0. */
   open: number;
@@ -62,6 +62,8 @@ export const PARTS = WATCHED.length;
 
 /** Whether it can be watched, or has been, and the next one is not poured yet. */
 export const ending = (s: Ember): boolean => s.end.open > 0 && s.kind === '';
+/** Whether anybody else had better not ask for such a thing now. Whoever will not settle this for so long, and has not said that they will, is asked all the same. */
+export const asks = (s: Ember): boolean => ending(s) && (s.end.put || s.end.rest < POLITE);
 /** What all of it takes: as much as there is candle, up to the scratch if there is one. */
 export const whole = ({ end, wax }: Ember): number => (end.put ? end.takes : LEAST + Math.floor((Math.min(FULL, wax) * (MOST - LEAST)) / FULL));
 /** How high up the scratch is, as a share of the tallest that it can be. */
@@ -73,7 +75,7 @@ export const rest = (s: Ember): number => whole(s) - upTo(s, s.end.told);
 /** What no habit touches. */
 export const kept = (s: Ember): number => (ending(s) && s.end.put ? rest(s) : 0);
 /** Whether somebody sits there and does nothing, and every habit has been told. Nothing that takes time happens to it meanwhile. */
-export const watching = (s: Ember, ctx: Ctx): boolean => ending(s) && s.end.told > 0 && ctx.looked && ctx.now - s.end.at < WATCHING;
+export const watching = (s: Ember, ctx: Pick<Ctx, 'looked' | 'now'>): boolean => ending(s) && s.end.told > 0 && ctx.looked && ctx.now - s.end.at < WATCHING;
 
 /** One more beat with somebody there, or without. */
 export function company(s: Ember, ctx: Ctx, ticks: number) {
@@ -84,6 +86,7 @@ export function company(s: Ember, ctx: Ctx, ticks: number) {
     if (end.sat >= AFTER && ctx.first('rule', 'poured')) ctx.tell(`after-${s.kind}`, 12);
     return;
   }
+  if (end.open > 0) end.rest += ticks;
   // It is watched from the wall as well, and so only once somebody has been seen there.
   if (end.open > 0 || !s.met.people) return;
   // Whoever is saving for something is asked for nothing else.
@@ -91,7 +94,7 @@ export function company(s: Ember, ctx: Ctx, ticks: number) {
   end.rest = saves || ctx.world('asking', false) || ctx.world('wakeful', false) ? 0 : end.rest + ticks;
   const from = ctx.again > 0 ? SOONER : FROM;
   if (saves || end.sat < from || (end.rest < PAUSE && end.sat < from + POLITE)) return;
-  end.open = ctx.now;
+  [end.open, end.rest] = [ctx.now, 0];
   ctx.tell(ctx.again > 0 ? 'end-again' : 'end', 14);
 }
 
@@ -148,8 +151,8 @@ export const endDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
 };
 
 export const endTales: Readonly<Record<string, TaleSpec>> = {
-  end: { say: [() => 'Nobody has ever sat down and let a candle burn to its end. There was always a hand, or a habit, or a draught. You notice that you do not know how it goes, and that you have the time.'] },
-  'end-again': { say: [() => 'Nobody here has ever sat down and let a candle burn to its end. You may have seen it yourself, in some other life. It is not the kind of thing that one could swear to.'] },
+  end: { say: [() => 'Nobody has ever sat down to watch a candle burn to its end. There was always a hand, or a habit, or a draught, or something else to look at. You notice that you could not say how it goes, and that you have the time.'] },
+  'end-again': { say: [() => 'Nobody here has ever sat down to watch a candle burn to its end. You may have seen it yourself, in some other life. It is not the kind of thing that one could swear to.'] },
   scratched: { say: [() => 'You have scratched a mark into the candle, and said that from there on you will watch it. Your habits have looked at the mark, and then at each other.'] },
   rubbed: { say: [() => 'You have rubbed the mark out with your thumb. The candle has not said anything. It has been burning for longer than you have been putting it off.'] },
   'poured-two': { say: [() => 'You have poured one with two wicks. The flames lean away from each other, like two people on one bench. Each of them is sure that it is the candle.'] },
