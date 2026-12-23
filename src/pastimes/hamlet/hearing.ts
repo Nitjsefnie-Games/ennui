@@ -71,7 +71,7 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
       return [time, [say(m)], [h('button', { class: 'telling', 'aria-disabled': String(ennui < next), onclick: () => (ennui < next ? host.hinder(`The next of it takes ${next} ennui.`) : on()) }, ennui < next ? 'You are not bored enough for the rest' : yes), bed('Get up for a moment')]];
     }
     if (!asked) return [time, [say(m)], [h('button', { class: 'telling', onclick: () => { asked = true; update(state(host.life()), 0); } }, 'So whose is it?'), bed('Get up for a moment')]];
-    return [time, [`${a.name}’s people are whoever ${TRAIT_SAY[a.trait]}, and ${b.name}’s people whoever ${TRAIT_SAY[b.trait]}. All of them are looking at you. What you say now holds for as long as this life does.`], guesses(a, b).map(({ whose, say: name, then }) => h('button', { class: 'verdict', onclick: () => { host.deed('judge', { whose }); close(); } }, h('b', {}, `“${name}.”`), ' ', h('small', {}, then))).concat(bed('They will have to wait for that'))];
+    return [time, [`${a.name}’s people are whoever ${TRAIT_SAY[a.trait]}, and ${b.name}’s whoever ${TRAIT_SAY[b.trait]}. What you say now holds for as long as this life does.`], guesses(a, b).map(({ whose, say: name, then }) => h('button', { class: 'verdict', onclick: () => { host.deed('judge', { whose }); close(); } }, h('b', {}, `“${name}.”`), ' ', h('small', {}, then))).concat(bed('They will have to wait for that'))];
   }
 
   function update(s: Hamlet, ennui: number) {
