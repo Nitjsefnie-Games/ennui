@@ -519,6 +519,17 @@ function since(tale: Tale | undefined): Tale[] {
   return lately.slice(at >= 0 || !tale ? at + 1 : lately.findIndex((t) => t.at === tale.at && t.kind === tale.kind) + 1);
 }
 
+/** When each telling was last said, by its kind. */
+const told = new Map<string, number>();
+/** Whether it goes on by itself, on a page that nobody has touched for long, in words that have been said within the hour. */
+function saidTo(nobody: boolean, { p, kind, way = 0 }: Tale): boolean {
+  const { now } = session.life;
+  const key = `${p}.${kind} ${way % game.pastimes.get(p)!.tales[kind]!.say.length}`;
+  const at = told.get(key);
+  if (nobody && at !== undefined && now >= at && now - at < 3600) return true;
+  told.set(key, now);
+  return false;
+}
 function speak() {
   waiting.push(...since(spoken).flatMap((t) => tellers.hear(t, GRAVE)));
   spoken = session.life.lately.at(-1) ?? spoken;
@@ -537,7 +548,7 @@ function speak() {
   if (next < 0) return;
   const [tale] = waiting.splice(next, 1);
   const text = tale ? tellers.aloud(tale, sayHere(tale)) : '';
-  if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text)) return;
+  if (!tale || !text || [...voice.children].some((x) => x.lastChild!.textContent === text) || saidTo(session.life.now - session.life.here > 60, tale)) return;
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
   const long = (tale.w >= GRAVE ? 5000 : 1200) + text.length * 35;
