@@ -32,14 +32,16 @@ export function keepLast<T>(list: T[], x: T, most: number): void {
  * to be remembered `lately`: a copy, unless the caller has no more use for this one and says so with `own`. `ways` are its
  * tellings, if it has several: once each has been heard twice, there is no more to be heard, and it only goes into the story. With 0 the pastime
  * itself sees to it that nobody hears one too often, and what it has to say is worth as much as it says.
+ * `n` is how many of its kind there are with this one, for whoever has counted them.
  */
-export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = 1): Tale {
-  const n = (story.counts[key] = (story.counts[key] ?? 0) + 1);
+export function record({ story }: Pick<Life, 'story'>, tale: Tale, bad = false, key = `${tale.p}.${tale.kind}`, own = false, ways = 1, n = (story.counts[key] ?? 0) + 1): Tale {
+  story.counts[key] = n;
   const worth = Math.floor((tale.w * 2) / (n + 1));
   // What goes wrong all night fades like the rest, and is the very thing to be told: the worse and the oftener, the likelier.
   if (bad && tale.h > 0 && tale.w >= FAULT) {
     const sum = (story.fault?.sum ?? 0) + tale.w;
-    story.fault = below(sum, tale.at, sum) < tale.w ? { sum, tale: { ...tale } } : { sum, tale: story.fault!.tale };
+    if (below(sum, tale.at, sum) < tale.w) story.fault = { sum, tale: { ...tale } };
+    else story.fault!.sum = sum;
   }
   const last = own ? tale : { ...tale };
   last.w = ways === 0 ? tale.w : ways > 1 && n > TWICE * ways && tale.w < GRAVE ? Math.min(worth, ALOUD - 1) : worth;
