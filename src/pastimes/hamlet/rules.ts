@@ -528,14 +528,16 @@ export const RICH = 1000;
 const effort = (p: Person, dull: boolean) => Math.floor(((p.wish === p.at ? 12 : 10) * (dull && !p.kept ? SLACK : 10)) / 10);
 /** What a day does to the soil. So much comes back by itself, and whoever digs takes some of it out. */
 const turns = (winter: boolean, farmers: number) => (winter ? 30 : 24 - Math.floor((farmers * 4) / 5));
-/** Which way the soil is going, with those who stand in it now: below 0 it wears out, above it mends. `spring`: as it will be when the snow is gone. */
-export function soilGoes(s: Hamlet, spring = false): number {
-  if (season(s.day) === 3 && !spring) return turns(true, 0);
+/**
+ * What those who are in the Field now do to the soil when there is no snow: on a day of digging, and in six days, of which one may be too holy
+ * to dig on. Below 0 it wears out, above it mends.
+ */
+export function soilGoes(s: Hamlet): { dug: boolean; day: number; six: number } {
   const dull = wise(s);
   let farmers = 0;
   for (const p of s.people) if (p.at === 'field' && able(s, p)) farmers += effort(p, dull);
-  // One day in six it may be too holy to dig in.
-  return 5 * turns(false, farmers) + turns(false, s.holy === 'field' && staffed(s, 'shrine') ? 0 : farmers);
+  const day = turns(false, farmers);
+  return { dug: farmers > 0, day, six: 5 * day + (s.holy === 'field' && staffed(s, 'shrine') ? turns(false, 0) : day) };
 }
 
 /** `counts`: whether anything of this day leaves the village. */
