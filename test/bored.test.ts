@@ -71,6 +71,23 @@ test('a return is judged by what there is to decide in its first half minute, an
   expect(news).not.toContain('chore.see');
 });
 
+test('whom an if card can ask about from now on is something to decide, once and for whoever knows that it can be asked', () => {
+  const plain = chore(300, Infinity);
+  const visits = (known: boolean) => play(createGame([{
+    ...plain,
+    beat(s, ctx) {
+      if (known && s.n === 0) ctx.first('sense', 'who');
+      return plain.beat(s, ctx);
+    },
+    // Somebody has turned up for the first time on the second return.
+    senses: { who: { say: 'who it is', read: () => 'cat', options: ({ n }) => (n * 10 > 80_000 ? ['cat', 'fox'] : ['cat']).map((value) => ({ value, say: value })) } },
+  } satisfies Pastime<{ n: number }>] as unknown as Pastime[]), MANNERS.find((m) => m.visit)!, 1, { now: 180_000 }).returns.map((r) => r.news);
+  const news = visits(true);
+  expect(news.flat().filter((d) => d.startsWith('chore.who is '))).toEqual(['chore.who is fox']);
+  expect(news[0]).toEqual([]);
+  expect(visits(false).flat()).toEqual([]);
+});
+
 test('a full set of habits has one for each signal, not one for each way to answer it', () => {
   const plain = chore(300, Infinity);
   const game = createGame([{ ...plain, deeds: { ...plain.deeds, other: plain.deeds.do! } }] as unknown as Pastime[]);

@@ -171,6 +171,13 @@ function decisions(game: Game, life: Life): string[] {
       const names = called.get(choice) ?? called.set(choice, new Map()).get(choice)!;
       for (const { value } of slot.options(life.pastimes[p]!.s, true)) all.push(names.get(value) ?? names.set(value, choice + value).get(value)!);
     }
+  // A card can ask for it from now on, such as whether it is somebody who has never come before.
+  for (const { p, key } of met(life, 'sense').filter((d) => life.pastimes[d.p])) {
+    const { options } = game.pastimes.get(p)!.senses[key]!;
+    const choice = `${p}.${key} is `;
+    const names = called.get(choice) ?? called.set(choice, new Map()).get(choice)!;
+    for (const { value } of options?.(life.pastimes[p]!.s) ?? []) all.push(names.get(value) ?? names.set(value, choice + value).get(value)!);
+  }
   for (const h of life.habits) h.wear.forEach((_, i) => { if (h.on && fray(h, i) > 0) all.push(`card ${i + 2} of “${h.name}” is worn`); });
   for (const tale of moments(life.story))
     if (tale.h > 0 && game.pastimes.get(tale.p)?.tales[tale.kind]?.bad && life.habits.some((h) => h.id === tale.h))
