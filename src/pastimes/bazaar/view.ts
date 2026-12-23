@@ -4,7 +4,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { icon, lot, person } from './art.ts';
-import { comesOf, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
+import { comesOf, errand, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Want } from './goods.ts';
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
 import { complete, debtors, doubted, fits, PLACES, sayWish, spills, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
@@ -343,7 +343,7 @@ export const bazaarView: View = {
         const hidden = s.under && x.wants.some((w, i) => !ticks(s, x)[i] && fits(s, s.under!.kind, w));
         const [first, again] = [`sits-${x.key}`, `sits-${x.key}-again`];
         const { kind, way, d } = x.said ?? { kind: (s.told[first] ?? 0) > 1 && again in tales ? again : first, way: 0, d: {} };
-        return [h('p', {}, tales[kind]!.say[way]!({ ...d, who: x.name }), hidden ? ' They cannot see what is under the table.' : ''),
+        return [h('p', {}, tales[kind]!.say[way]!({ ...d, who: x.name }), hidden ? ' They cannot see what is under the table.' : '', complete(s, x) && errand(x.key).pays.length > s.table.filter((t) => !t).length + x.wants.length ? ' They will put down more for it than there is room for.' : ''),
           complete(s, x) ? h('button', { class: 'chip on', onclick: () => act('hand', { who: `s${x.id}` }) }, 'Give them all of it') : ''];
       }
       if (c?.what === 'sale' && s.sale) return sitting(s, s.sale, host.life().ennui);
