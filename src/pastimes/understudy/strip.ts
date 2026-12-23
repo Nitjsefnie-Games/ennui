@@ -55,6 +55,32 @@ const sizeOf = (canvas: HTMLCanvasElement): [number, number] => [Math.round(canv
 /** Whether it was painted at the size it has: what is written under it can have changed that. */
 export const isSharp = (canvas: HTMLCanvasElement): boolean => sizeOf(canvas).join() === [canvas.width, canvas.height].join();
 
+/** Pixels from the lower edge to the numbers on the lowest line, from the upper edge to those on the highest, and between two lines. */
+const LOW = 15;
+const HIGH = 9;
+const LINE = 11;
+/** Pixels between two numbers on one line. */
+const APART = 3;
+/** Where each number is written, so that all of them can be read: over its own ring on the lowest line that is free there, and where none is, as little to the side as can be. They come from left to right. */
+export function written(all: readonly { mid: number; half: number }[], width: number, lines: number): { mid: number; up: number }[] {
+  const ends = Array.from({ length: lines }, () => -Infinity);
+  const at = all.map(({ mid, half }) => {
+    const want = Math.max(half + 1, Math.min(width - half - 1, mid));
+    const from = ends.map((end) => Math.max(want, end + APART + half));
+    const up = from.indexOf(Math.min(...from));
+    ends[up] = from[up]! + half;
+    return { mid: from[up]!, up };
+  });
+  // Whoever has been pushed over the edge pushes back.
+  const starts = ends.map(() => width - 1 + APART);
+  for (let i = at.length - 1; i >= 0; i--) {
+    const [x, { half }] = [at[i]!, all[i]!];
+    x.mid = Math.min(x.mid, starts[x.up]! - APART - half);
+    starts[x.up] = x.mid - half;
+  }
+  return at;
+}
+
 export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean) {
   const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
   if (!isSharp(canvas)) [canvas.width, canvas.height] = sizeOf(canvas);
@@ -138,23 +164,31 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     g.lineWidth = 1.5;
     g.stroke();
   }
-  // What the card that is being written asks, at each ring. Where two would touch, the later one steps up.
-  g.font = '700 10px sans-serif';
+  // What the card that is being written asks, at each ring. Where two would touch, the later one steps up, and a thin line leads down to its ring.
+  g.font = '700 11px sans-serif';
   g.textAlign = 'center';
-  const ends = [-Infinity, -Infinity, -Infinity];
-  for (const { at: t, say, no } of rings) {
-    if (!say) continue;
-    const half = g.measureText(say).width / 2;
-    const mid = Math.max(half + 1, Math.min(w - half - 1, x(t)));
-    const up = Math.max(0, ends.findIndex((end) => mid - half >= end + 2));
-    ends[up] = mid + half;
-    const y0 = Math.max(9, tall - 15 - up * 10);
+  const said = rings.filter((d) => d.say);
+  const spots = written(said.map((d) => ({ mid: x(d.at), half: g.measureText(d.say!).width / 2 })), w, 1 + Math.max(0, Math.floor((tall - LOW - HIGH) / LINE)));
+  g.lineWidth = 1;
+  spots.forEach(({ mid, up }, i) => {
+    if (up === 0 && Math.abs(mid - x(said[i]!.at)) < 6) return;
+    g.strokeStyle = dark(n, said[i]!.at) ? INK.paper : INK.wick;
+    g.globalAlpha = 0.5;
+    g.beginPath();
+    g.moveTo(x(said[i]!.at), tall - 13);
+    g.lineTo(mid, tall - LOW - up * LINE + 1);
+    g.stroke();
+    g.globalAlpha = 1;
+  });
+  spots.forEach(({ mid, up }, i) => {
+    const { at: t, say, no } = said[i]!;
+    const y0 = tall - LOW - up * LINE;
     g.lineWidth = 3;
     g.strokeStyle = dark(n, t) ? INK.night : INK.light;
-    g.strokeText(say, mid, y0);
+    g.strokeText(say!, mid, y0);
     g.fillStyle = dark(n, t) ? INK.paper : no ? INK.no : INK.wick;
-    g.fillText(say, mid, y0);
-  }
+    g.fillText(say!, mid, y0);
+  });
   if (cursor !== undefined) {
     g.fillStyle = 'rgb(36 26 46 / 0.6)';
     g.fillRect(x(cursor) - 1, 0, 2, tall);

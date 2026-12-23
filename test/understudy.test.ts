@@ -9,6 +9,7 @@ import { FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
 import { ANY_TIME, asked, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
 import { asks } from '../src/pastimes/understudy/home.ts';
 import { backsOf, PAGES, understudy, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
+import { written } from '../src/pastimes/understudy/strip.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { forGood } from '../src/twists/telling.ts';
@@ -467,4 +468,21 @@ test('the morning after everybody has gone from the wall next door begins with t
   life = all.step(all.step(all.step(life, { do: 'leave' }), { do: 'pass', to: life.now + 28_800 }), { do: 'return' });
   expect(at(life).end).toBe(3);
   expect(forGood(all.pastimes, life, life.past.at(-1)!, 2).map((t) => t.kind)).toEqual(['empty']);
+});
+
+test('the numbers on an evening are never written over each other, however close the card was asked', () => {
+  let seed = 7;
+  const roll = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 7) % n; };
+  for (const [width, lines] of [[374, 3], [374, 2], [1100, 4]] as const) for (let i = 0; i < 300; i++) {
+    const all = Array.from({ length: 1 + roll(lines * 14) }, () => ({ mid: roll(width), half: 6 + roll(5) })).sort((a, b) => a.mid - b.mid);
+    const at = written(all, width, lines);
+    at.forEach(({ mid, up }, k) => {
+      expect(up).toBeLessThan(lines);
+      expect(mid - all[k]!.half).toBeGreaterThanOrEqual(0);
+      expect(mid + all[k]!.half).toBeLessThanOrEqual(width);
+      at.forEach((x, j) => { if (j > k && x.up === up) expect(x.mid - all[j]!.half).toBeGreaterThan(mid + all[k]!.half); });
+    });
+  }
+  // One that has room stays where its ring is, and of two that are close the later one is a line higher.
+  expect(written([{ mid: 50, half: 8 }, { mid: 55, half: 8 }, { mid: 90, half: 8 }], 374, 3)).toEqual([{ mid: 50, up: 0 }, { mid: 55, up: 1 }, { mid: 90, up: 0 }]);
 });
