@@ -155,14 +155,10 @@ const shows = (deed: DeedSpec<unknown>) => !!(deed.handOnly && deed.light && dee
 const called = new Map<string, Map<Option['value'], string>>();
 
 /** Everything there is to decide on, by name, so that two visits can be compared. */
-function decisions(game: Game, life: Life, offers: ReturnType<Game['offers']>): string[] {
+function decisions(game: Game, life: Life): string[] {
   const all: string[] = [];
-  let before = offers[0];
-  for (const offer of offers) {
-    const { p, key } = offer;
-    // The same deed done to somebody else is no other decision.
-    if (offer !== before && p === before!.p && key === before!.key) continue;
-    before = offer;
+  // The same deed done to somebody else is no other decision.
+  for (const { p, key } of game.doable(life)) {
     const deed = game.pastimes.get(p)!.deeds[key]!;
     // Looking at what waits to be shown decides nothing. What it shows may.
     if (shows(deed)) continue;
@@ -401,7 +397,7 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
   /** Takes in what there is to decide, and what of it was not there on the last visit. */
   function weigh() {
     const back = run.returns.at(-1);
-    for (const d of decisions(game, life, offered())) {
+    for (const d of decisions(game, life)) {
       if (back && run.attention - back.at <= SETTLING && !last.has(d) && !lastVisit.has(d)) back.news.push(d);
       last.add(d);
     }
