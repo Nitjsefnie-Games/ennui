@@ -32,6 +32,12 @@ life there is no earlier self to face, so the Understudy plays the habits they w
 
 Each is a brief, not a specification: whoever builds one changes what turns out dull.
 
+**Going back.** A pastime that is finished goes slowly: a customer every three minutes, a raid or a day of the law every four hours, a stone every
+hour. While somebody looks at its page it goes as it did before it was finished, only its story does not go on, and it falls asleep
+again when they turn away. The others notice nothing of it: the tallow, and the candle that is blown out, are as many as if nobody had looked. The
+raiders who get in while somebody looks light the candle again on their way out, and the law-breaker leaves it alone; what is
+said to the fire in the yard of the seventh does not always reach the candle. What a hand has asked for counts in full, and habits may do as they like.
+
 ### 2, Hamlet
 
 The figures on the wall, as a shadow theatre: ink on paper that is lit by the candle and goes black with it. A day lasts
@@ -282,7 +288,8 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   question. In a third life they stand as ours stand now, and every change is made on both sides at once: what is wanted is a
   line-up that holds against itself. Whoever has met them can turn everybody round, left for right. In the end they have run out of
   things to copy and want to be told something, after which they come now and then, or stay at home. Later lives have the one or the other in turn.
-- **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough.
+- **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough. Whoever goes back has a raid every
+  minute or so, and those only come because somebody is looking.
 
 ### 6, Statute
 
