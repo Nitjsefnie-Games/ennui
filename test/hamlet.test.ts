@@ -774,6 +774,18 @@ test('whoever had your word is to be told about whole, whatever the season, and 
   expect(told.story.counts['hamlet.word-kept']).toBe(1);
 });
 
+test('what a word takes, until when, and what comes of it is said before it is given and for as long as it is not kept', () => {
+  const { life, a } = asked();
+  const terms = [/24 days (of|after) their death/, /not counting those when you are away/, /If you break it, nobody asks again for two years/];
+  for (const term of terms) expect(hamletView.describe(life)).toMatch(term);
+  const given = does(life, 'promise');
+  village(given).just.moved = [];
+  for (const term of terms) expect(hamletView.describe(given)).toMatch(term);
+  const dead = buried(given, a.id);
+  dead.pastimes.hamlet!.s = { ...village(dead), just: { day: -9, moved: [], died: [] } };
+  expect(hamletView.describe(dead)).toMatch(new RegExp(`${a.name} your word.*There are 24 days left for that, not counting those when you are away`));
+});
+
 test('no habit spends on anybody else what is put by for a word that was given', () => {
   const { life, s, a, b } = asked();
   const can = (l: Life, habit: number, ennui: number) => {
