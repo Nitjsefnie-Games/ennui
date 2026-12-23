@@ -1,7 +1,7 @@
 import type { Args, Ctx, DeedSpec, Lack, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
 import { asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { tales } from './tales.ts';
-import { ALONE, tell, told } from './tongue.ts';
+import { ALONE, attend, tell, told } from './tongue.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -2191,8 +2191,7 @@ export const hamlet: Pastime<Hamlet> = {
     if (matters(s) && s.bucket.told > 0 && ctx.now - s.bucket.when <= LOOKING) return DAY;
     if (ctx.now - ctx.here < HOUR && ctx.written >= s.dawn) waiting(s, ctx);
     const back = s.company % 2 === 1 && ctx.now - ctx.here <= ALONE;
-    // Even while somebody is there, and odd for as long as nobody is.
-    s.company = ctx.now - ctx.here <= ALONE ? 2 * Math.ceil((s.company + Math.min(ctx.now - s.dawn, DAY * SLOW)) / 2) : s.company | 1;
+    attend(s, ctx, Math.min(ctx.now - s.dawn, DAY * SLOW));
     s.dawn = ctx.now;
     const counts = ctx.counts(DAY * SLOW);
     s.day += 1;
