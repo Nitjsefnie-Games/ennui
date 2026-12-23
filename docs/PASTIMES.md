@@ -36,8 +36,8 @@ smallest complete example.
   signals it once more.
 - **Everything a player can do is a deed,** so everything can be a habit. Only what comes once is
   `handOnly`: following a crack, or a choice that a life offers a single time.
-- **A deed that chooses among things has slots.** The view brings the controls for it; the shared bar only offers to
-  make it a habit. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
+- **A deed that chooses among things has slots.** The view brings the controls for it; the page around it only
+  offers to make it a habit, in the words of its `chore`: “Leave digging to habit”. Offer habits selectors that keep meaning something later: "the youngest", "the one it is about"
   (`ctx.subject`), "wherever the last one was". `fits` says which of them a hand's choice would have answered to.
   When many habits would answer the same signal with it, `called` names each after what it does. When doing it is a
   puzzle for a while, `tires` keeps “Never do this again” away until it no longer is, and when a finger does it many times in

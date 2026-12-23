@@ -10,6 +10,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--ink); color: var(--paper); overscroll-behavior: none; }
 #game { position: fixed; inset: 0; overflow: hidden; }
+/* Every pastime may lay its page out in its own way. */
+:where(#game) { display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 .stage, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -44,36 +46,46 @@ header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; widt
 }
 .mood { color: var(--dim); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 
-.voice { position: absolute; inset: 14% 0 auto 0; margin: 0 auto; width: min(34rem, 88%); text-align: center; pointer-events: none; text-shadow: 0 1px 8px #000; }
+/* Never under the names of the pages, which take two rows on a phone. */
+.voice { position: absolute; inset: max(14%, 104px + env(safe-area-inset-top)) 0 auto 0; margin: 0 auto; width: min(34rem, 88%); text-align: center; pointer-events: none; text-shadow: 0 1px 8px #000; }
 .voice p { margin: 0 0 0.5em; opacity: 0.35; animation: arrive 1.2s ease-out; }
 .voice p:last-child { opacity: 1; }
 .voice small { font-style: normal; opacity: 0.7; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 
+.offers, .bar { order: 4; flex: none; position: relative; width: 100%; max-width: 46rem; margin: 0 auto; }
 .bar {
-  position: absolute; inset: auto 0 0 0; margin: 0 auto; max-width: 46rem; padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
+  padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
   display: flex; gap: 8px; justify-content: center; align-items: flex-end; flex-wrap: wrap;
 }
-.asked { flex: 0 0 100%; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.bar:empty { display: none; }
 .deed { display: flex; flex-direction: column; gap: 6px; flex: 0 1 calc(50% - 4px); max-width: 14rem; }
 .deed.new { animation: arrive 0.8s ease-out; }
 @media (min-width: 40rem) { .deed { flex-basis: 10rem; } }
-.asked .deed { flex: none; max-width: none; }
 .deed button { width: 100%; min-height: 58px; }
-/* What is asked beside the pastime takes one low row above it. */
-.asked .deed button { width: auto; min-height: 44px; padding: 0 0.9em; font-size: 0.88rem; border-style: dashed; border-color: var(--light); color: var(--light); border-radius: 22px; }
 .deed small { display: block; min-height: 1.3em; color: var(--dim); font-size: 0.78rem; font-style: italic; }
 .deed .called { border-color: var(--light); box-shadow: 0 0 18px rgb(255 180 94 / 0.35); }
-.deed .never { min-height: 44px; border-style: dashed; border-color: var(--light); color: var(--light); }
-/* On a phone nothing takes more than two rows. What puts an end to something stands over it, and the rest beside. */
+/* What is offered has a row of its own above what there is to do, and the row is there before anything is on offer: nothing moves when something comes. */
+.offers { margin-top: auto; height: 54px; padding: 4px 10px 2px; display: flex; gap: 6px; justify-content: center; }
+.offers:has(+ .bar:empty) { height: calc(60px + env(safe-area-inset-bottom)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+.offers button { min-height: 0; padding: 0 0.9em; border: 1px dashed var(--light); border-radius: 24px; color: var(--light); font-size: 0.92rem; line-height: 1.1; }
+.offers .newest { min-width: 0; }
+.offers .others { flex: none; padding-inline: 0.8em; }
+.offers small, .on-offer small { display: block; margin-top: 2px; font-size: 0.74rem; font-style: italic; color: var(--dim); }
+/* Whom it is about may be a long story, and is told in full among the others. */
+.offers small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.on-offer button { margin: 0 0 8px; padding-block: 0.7em; border: 1px dashed var(--light); text-align: left; line-height: 1.25; }
+.on-offer span { color: var(--light); }
+.on-offer small { font-size: 0.86rem; }
+/* On a phone nothing takes more than two rows. */
 @media (max-width: 40rem) {
+  .offers { padding-inline: 6px; }
+  .offers button { font-size: 0.86rem; line-height: 1.05; padding-inline: 0.7em; }
   .bar { display: grid; grid: repeat(2, auto) / auto-flow minmax(0, 14rem); gap: 5px; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); align-items: stretch; }
   .bar[data-rows='1'] { grid-template-rows: auto; }
-  .bar .asked, .bar .deed { display: contents; }
-  .bar .deed button { min-height: 46px; width: auto; min-width: 0; padding: 0.15em 0.4em; font-size: 0.92rem; line-height: 1.12; order: 1; }
-  .bar .deed:has(.never + button) button { order: 0; }
+  .bar .deed { display: contents; }
+  .bar .deed button { min-height: 46px; width: auto; min-width: 0; padding: 0.15em 0.4em; font-size: 0.92rem; line-height: 1.12; }
   .bar .tall { grid-row: span 2; }
-  .bar .asked .deed button { border-radius: 14px; }
   .bar .deed small { min-height: 0; font-size: 0.72rem; line-height: 1.1; }
   .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4']) .deed button { font-size: 0.84rem; }
   .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5'], [data-n='6']) .deed button { font-size: 0.72rem; }

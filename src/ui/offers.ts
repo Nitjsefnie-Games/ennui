@@ -1,0 +1,119 @@
+import { quoted } from '../core/chronicle.ts';
+import { h, reduced } from './dom.ts';
+
+/** Something that is offered, beside what there is to do. */
+export interface Offer {
+  key: string;
+  /** The pastime on whose page alone it is offered, or '' for every page. */
+  p: string;
+  say: string;
+  /** What comes of it, or whom it is about. */
+  note: string;
+  go(): void;
+}
+
+/** Milliseconds for which an offer has to have been gone to be new when it comes back: ennui is spent and earned again. */
+const FORGOTTEN = 60_000;
+/** Milliseconds after a change in which a finger may still be on its way to what was there before. */
+const ON_ITS_WAY = 700;
+
+/** What has been offered, the oldest first, and which of it somebody has heard of. */
+export class Met {
+  readonly #met = new Map<string, { p: string; gone?: number; told?: true }>();
+
+  /** Those that are offered on the page `shown` at this moment, the newest first. Of several that are new, the later is the newer one. */
+  sort<T extends Pick<Offer, 'key' | 'p'>>(all: readonly T[], shown: string, now: number): T[] {
+    const here = new Set(all.map((o) => o.key));
+    for (const [key, met] of this.#met) {
+      if (here.has(key)) delete met.gone;
+      // Of what belongs to another page nobody can say that it is gone.
+      else if (met.p === '' || met.p === shown) met.gone ??= now;
+      if (met.gone !== undefined && now - met.gone > FORGOTTEN) this.#met.delete(key);
+    }
+    for (const { key, p } of all) if (!this.#met.has(key)) this.#met.set(key, { p });
+    const order = [...this.#met.keys()];
+    return [...all].sort((a, b) => order.indexOf(b.key) - order.indexOf(a.key));
+  }
+
+  /** Those of them that nobody has been told of. From now on, somebody has. */
+  untold<T extends Pick<Offer, 'key'>>(all: readonly T[]): T[] {
+    const fresh = all.filter((o) => !this.#met.get(o.key)!.told);
+    for (const o of fresh) this.#met.get(o.key)!.told = true;
+    return fresh;
+  }
+}
+
+/** One row of the same height whatever is on offer: the newest, and a way to all the others. */
+export class Offers {
+  readonly #newest = h('button', { class: 'newest', onclick: () => this.#press() });
+  readonly #more = h('button', { class: 'others', 'aria-haspopup': 'dialog', onclick: () => this.#list() });
+  readonly #aloud = h('p', { class: 'unseen', role: 'status' });
+  readonly el = h('div', { class: 'offers', role: 'group', 'aria-label': 'What is on offer' }, this.#newest, this.#more, this.#aloud);
+  readonly #open: (body: HTMLElement) => void;
+  readonly #close: () => void;
+  readonly #elsewhere: () => void;
+  readonly #met = new Met();
+  #all: Offer[] = [];
+  #drawn = '';
+  #changed = 0;
+  #hush = 0;
+
+  /** `elsewhere` puts the focus on what is left on the page once nothing is on offer. */
+  constructor(open: (body: HTMLElement) => void, close: () => void, elsewhere: () => void) {
+    this.#open = open;
+    this.#close = close;
+    this.#elsewhere = elsewhere;
+  }
+
+  /** `all` has what is likely to be newest last. With `heard` false nobody would hear of them now, and they are told of later. */
+  show(all: readonly Offer[], shown: string, heard: boolean): void {
+    const now = performance.now();
+    this.#all = this.#met.sort(all, shown, now);
+    if (heard) this.#tell();
+    const [first] = this.#all;
+    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length]);
+    if (print === this.#drawn) return;
+    const [was, , , n] = JSON.parse(this.#drawn || '[]') as [string?, string?, string?, number?];
+    this.#drawn = print;
+    const focus = [this.#newest, this.#more].find((x) => x === document.activeElement);
+    this.#newest.hidden = !first;
+    this.#more.hidden = all.length < 2;
+    this.#more.textContent = `${all.length - 1} more`;
+    if (first) this.#newest.replaceChildren(...said(first));
+    if (focus?.hidden) {
+      if (first) this.#newest.focus();
+      else this.#elsewhere();
+    }
+    // The row is centred, so that also one more or less moves what is under a finger.
+    if (first?.key !== was || Math.min(all.length, 2) !== Math.min(n ?? 0, 2)) this.#changed = now;
+    if (first?.key === was) return;
+    if (first && !reduced()) this.#newest.animate([{ opacity: 0, translate: '0 6px' }, {}], 600);
+  }
+
+  /** A finger that was on its way to something else gets to see them all, and has done nothing yet. */
+  #press(): void {
+    if (performance.now() - this.#changed < ON_ITS_WAY) this.#list();
+    else this.#all[0]?.go();
+  }
+
+  #list(): void {
+    const body = h('div', { class: 'on-offer' }, ...this.#all.map((o) => h('button', { class: 'wide', onclick: () => {
+      o.go();
+      // Some open a page of their own in the place of this one.
+      if (body.isConnected) this.#close();
+    } }, ...said(o))));
+    this.#open(body);
+  }
+
+  #tell(): void {
+    const fresh = this.#met.untold(this.#all);
+    const [first] = fresh;
+    if (!first) return;
+    this.#aloud.textContent = quoted(`${fresh.length > 1 ? `${fresh.length} things are on offer. The newest` : 'On offer'}: ${first.say}, ${first.note}.`);
+    // It is not there to be come across again.
+    clearTimeout(this.#hush);
+    this.#hush = window.setTimeout(() => { this.#aloud.textContent = ''; }, 5000);
+  }
+}
+
+const said = (o: Offer) => [h('span', {}, o.say), h('small', {}, o.note)];

@@ -37,12 +37,12 @@ export const emberView: View = {
       canvas.height = hgt * ratio;
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
     };
-    // The candle stands on whatever there is to press, however much that is.
-    const bar = stage.parentElement?.querySelector<HTMLElement>('.bar');
+    // The candle stands on whatever there is to press, however much that is, and on what is offered above it.
+    const [bar, offers] = ['.bar', '.offers'].map((x) => stage.parentElement?.querySelector<HTMLElement>(x));
     let ground = 1;
     const watcher = new ResizeObserver(() => {
       fit();
-      ground = 1 - (bar?.offsetHeight ?? 0) / Math.max(1, hgt) - 0.03;
+      ground = 1 - ((bar?.offsetHeight ?? 0) + (offers?.offsetHeight ?? 0)) / Math.max(1, hgt) - 0.03;
     });
     watcher.observe(stage);
     if (bar) watcher.observe(bar);

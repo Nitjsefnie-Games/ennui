@@ -19,11 +19,22 @@
 [data-pastime='skirmish'] > .voice p:not(:last-child) { display: none; }
 [data-pastime='skirmish'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: 100%; margin: 0 auto; display: flex; flex-direction: column; }
 [data-pastime='skirmish'] > .bar { order: 4; width: 100%; padding: 4px 10px calc(8px + env(safe-area-inset-bottom)); height: calc(68px + env(safe-area-inset-bottom)); flex: none; flex-wrap: nowrap; align-items: stretch; overflow-x: auto; justify-content: safe center; }
-/* One row, whatever there is to press: the cloth keeps its size. */
-[data-pastime='skirmish'] > .bar .asked, [data-pastime='skirmish'] > .bar .deed { display: contents; }
+/* What there is to do takes one row, however much it is. */
+[data-pastime='skirmish'] > .bar .deed { display: contents; }
 [data-pastime='skirmish'] > .bar .deed button { flex: 0 1 11rem; width: auto; min-width: 5.4rem; padding: 0.2em 0.5em; line-height: 1.15; }
+[data-pastime='skirmish'] > .offers button { background: var(--linen); }
 [data-pastime='skirmish'] > .bar button { background: var(--linen); border: 2px solid var(--thread); border-radius: 3px; min-height: 50px; outline: 1px dashed rgb(58 44 34 / 0.5); outline-offset: -6px; }
 [data-pastime='skirmish'] > .bar small { font-size: 0.68rem; line-height: 1.1; min-height: 0; max-height: 2.2em; overflow: hidden; }
+/* On a narrow screen what is offered stands beside the one thing there is to do, and above it when there are more. */
+@media (max-width: 40rem) {
+  [data-pastime='skirmish']:has(> .bar[data-n='1']) { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
+  [data-pastime='skirmish']:has(> .bar[data-n='1']) > :is(header, .voice, .stage) { grid-column: 1 / -1; }
+  [data-pastime='skirmish']:has(> .bar[data-n='1']) > .stage { grid-row: 3; }
+  [data-pastime='skirmish']:has(> .bar[data-n='1']) > .offers { grid-area: 4 / 1; margin: 0; height: auto; padding: 8px 0 calc(10px + env(safe-area-inset-bottom)) 6px; }
+  [data-pastime='skirmish']:has(> .bar[data-n='1']) > .bar { grid-area: 4 / 2; width: auto; }
+  [data-pastime='skirmish'] > .offers button { font-size: 0.8rem; padding-inline: 0.5em; }
+  [data-pastime='skirmish'] > .offers small { font-size: 0.68rem; margin-top: 0; }
+}
 /* On a narrow screen five buttons are whole and in sight: the more there are, the smaller they are written. Of more than five, what there is to do comes first. */
 @media (max-width: 40rem) {
   [data-pastime='skirmish'] > .bar { display: flex; gap: 4px; padding-inline: 6px; }
@@ -33,9 +44,7 @@
   [data-pastime='skirmish'] > .bar[data-n='4'] .deed button { font-size: 0.78rem; padding-inline: 0.4em; }
   [data-pastime='skirmish'] > .bar small { font-size: min(0.86em, 0.7rem); line-height: 1.02; max-height: none; }
   [data-pastime='skirmish'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5']) .deed button { flex: 0 0 calc(100% / 5.6); }
-  [data-pastime='skirmish'] > .bar:not([data-n='1'], [data-n='2'], [data-n='3'], [data-n='4'], [data-n='5']) .deed .never { flex-basis: 6.6rem; order: 1; }
 }
-[data-pastime='skirmish'] > .bar .never { border-color: var(--light); }
 [data-pastime='skirmish'] > .bar .called { box-shadow: none; border-color: var(--light); }
 
 [data-pastime='skirmish'] .frame { flex: 1 1 0; min-height: 0; container-type: size; display: flex; justify-content: center; }
@@ -164,14 +173,15 @@
 /* A phone with the bars of its browser: the cloth has its share first, the voice lies over the names of the pastimes for a while, and what does not fit under it is scrolled to. */
 @media (max-width: 59.99rem) and (max-height: 50rem) {
   [data-pastime='skirmish'] .frame { min-height: 42dvh; }
-  [data-pastime='skirmish'] .side { flex: 0 1 17.6rem; height: auto; min-height: 0; overflow: hidden auto; }
+  [data-pastime='skirmish'] .side { flex: 0 1 17.6rem; height: auto; min-height: 0; overflow: hidden auto; padding-bottom: 14px; mask-image: linear-gradient(#000 calc(100% - 16px), transparent); }
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
   [data-pastime='skirmish'] > .voice { z-index: 50; position: absolute; inset: env(safe-area-inset-top) 0 auto; height: auto; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
-  [data-pastime='skirmish'] > .voice p { padding: 3px 10px 5px; background: rgb(43 51 82 / 0.94); color: #f0e6cf; border-radius: 0 0 8px 8px; animation: told 11s ease-out forwards; }
+  [data-pastime='skirmish'] > .voice p { width: 100%; min-height: 48px; align-content: center; padding: 3px 10px 5px; background: var(--night); color: #f0e6cf; animation: told var(--said, 11s) forwards; }
 }
 /* What is said goes again also for whoever wants nothing to move. */
-@media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told 11s forwards !important; } }
-@keyframes told { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 59.99rem) and (max-height: 50rem) { [data-pastime='skirmish'] > .voice p { animation: told var(--said, 11s) forwards !important; } }
+/* It is there at once, over the whole row of names, and stays for as long as it is being said. */
+@keyframes told { 0%, 95% { opacity: 1; } 100% { opacity: 0; } }
 @media (min-width: 60rem) {
   [data-pastime='skirmish'] > .stage { flex-direction: row; justify-content: center; gap: 28px; max-width: 74rem; }
   [data-pastime='skirmish'] .frame { flex: 0 1 36rem; }

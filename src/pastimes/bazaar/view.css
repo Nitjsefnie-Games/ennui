@@ -27,7 +27,13 @@
 [data-pastime='bazaar'] > .voice p:not(:last-child) { display: none; }
 [data-pastime='bazaar'] > .voice.long { height: auto; min-height: 5.7rem; }
 [data-pastime='bazaar'] > .stage { order: 3; flex: 1; min-height: 0; height: auto; width: min(60rem, 100%); margin: 0 auto; position: relative !important; display: flex; flex-direction: column; justify-content: safe flex-end; overflow: hidden auto; }
-[data-pastime='bazaar'] > .bar { order: 4; width: 100%; padding-top: 4px; }
+[data-pastime='bazaar'] > .bar { order: 4; width: 100%; padding-block: 4px calc(8px + env(safe-area-inset-bottom)); }
+[data-pastime='bazaar'] > .bar .deed small { min-height: 0; }
+@media (max-width: 40rem) {
+  [data-pastime='bazaar'] > .offers button { font-size: 0.82rem; }
+  [data-pastime='bazaar'] > .offers small { font-size: 0.7rem; margin-top: 0; }
+}
+[data-pastime='bazaar'] > .offers button { background: var(--bubble); }
 [data-pastime='bazaar'] > .bar button, [data-pastime='bazaar'] .chip { background: var(--bubble); border: 2px solid var(--paper); border-radius: 4px; }
 [data-pastime='bazaar'] > .bar .deed button { min-height: 50px; }
 
