@@ -1,4 +1,4 @@
-import { ALOUD, moments, sayTale } from '../core/chronicle.ts';
+import { ALOUD, gist, moments, sayTale } from '../core/chronicle.ts';
 import { isDone } from '../core/lives.ts';
 import { placeOf, titleOf } from '../core/habits.ts';
 import { mix } from '../core/rand.ts';
@@ -281,8 +281,8 @@ const linesOf = (pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
 
 /**
  * What a night is told by when nobody has said how: as many moments as ever, but it begins with what was not so the night before, what a habit got
- * wrong before all else. After that comes what a habit gets wrong as always, and then the rest in its order. Whatever would be told in the same words as
- * the night before waits, or is counted when it is a habit that goes on getting it wrong.
+ * wrong before all else. After that comes what a habit gets wrong as always, and then the rest in its order. Whatever was told of
+ * the night before, in these words or in others, waits, or is counted when it is a habit that goes on getting it wrong.
  */
 function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Story, rows: readonly Row[][]): Chosen[] {
   const best = moments(story, placeOfStory(life, story));
@@ -291,7 +291,7 @@ function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
   const old = linesOf(pastimes, life, last);
   // What was said the evening before is as stale by the morning as what was told of the last night.
   const evening = life.past[placeIn(life, story) - 1];
-  const said = new Set([...old.map(({ t }) => t), ...(evening?.best ?? [])].map((t) => sayTale(t, pastimes)));
+  const said = new Set([...old.map(({ t }) => t), ...(evening?.best ?? [])].map((t) => gist(t, pastimes)));
   const pace = (story.to - story.from) / (last.to - last.from);
   const all = rows.filter(([r]) => !isAccount(r!.t)).map((of) => {
     const name = nameOf(of[0]!.t);
@@ -299,7 +299,7 @@ function morning(pastimes: ReadonlyMap<string, Pastime>, life: Life, story: Stor
     const bad = pastimes.get(of[0]!.t.p)!.tales[of[0]!.t.kind]?.bad === true;
     // The one that would have been told stands for its kind, unless it has been told already. Of what went wrong, one with a habit behind it.
     const ways = [...best, ...of.map((r) => r.t)].filter((t) => nameOf(t) === name).sort((x, y) => (bad ? Number(y.h > 0) - Number(x.h > 0) : 0));
-    const fresh = ways.find((t) => !said.has(sayTale(t, pastimes)));
+    const fresh = ways.find((t) => !said.has(gist(t, pastimes)));
     return { t: fresh ?? ways[0]!, again: !fresh, n, worth: Math.max(...of.map((r) => r.t.w)), mine: bad && ways[0]!.h > 0, more: isMore(n, (last.counts[name] ?? 0) * pace) };
   }).filter((x) => sayTale(x.t, pastimes) !== '' && (!x.again || (x.mine && x.n > 1)));
   const by = (x: (typeof all)[number], y: (typeof all)[number]) => Number(y.mine) - Number(x.mine) || y.worth - x.worth || y.t.at - x.t.at;

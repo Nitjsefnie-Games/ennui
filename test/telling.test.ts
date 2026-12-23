@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { moments, sayTale } from '../src/core/chronicle.ts';
+import { gist, moments, sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Life, Pastime, Story } from '../src/core/types.ts';
@@ -39,11 +39,11 @@ const HOUR = 3600;
 const teller = (when: Teller['when'], ifs: [Teller['ifs'][number]['about'], string, true?][], ...dos: Teller['dos']): Teller =>
   ({ id: 2, on: true, when, ifs: ifs.map(([about, v, not]) => ({ about, v, ...(not && { not }) })), dos });
 /** Three hours and twenty minutes with nobody there, so often, with a habit that waves and one that nothing calls. */
-function nights(n: number): Life {
-  let l = game.step(game.begin(1), { do: 'pass', to: 0, here: true });
+function nights(n: number, by = game): Life {
+  let l = by.step(by.begin(1), { do: 'pass', to: 0, here: true });
   l = { ...l, ennui: 100, wonder: 1000, firsts: { ...l.firsts, 'signal:road.dog': 0, 'signal:road.never': 0, 'deed:road.wave': 0 } };
-  for (const key of ['dog', 'never']) l = game.step(l, { do: 'write', habit: { name: key, when: { p: 'road', key }, ifs: [], dos: [{ p: 'road', key: 'wave', args: {} }] } });
-  for (let i = 0; i < n; i++) l = game.step(game.step(game.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 200 * 60 }), { do: 'return' });
+  for (const key of ['dog', 'never']) l = by.step(l, { do: 'write', habit: { name: key, when: { p: 'road', key }, ifs: [], dos: [{ p: 'road', key: 'wave', args: {} }] } });
+  for (let i = 0; i < n; i++) l = by.step(by.step(by.step(l, { do: 'leave' }), { do: 'pass', to: l.now + 200 * 60 }), { do: 'return' });
   return l;
 }
 const told = (l: Life, ...tellers: Teller[]) => tellBy(game.pastimes, l, l.past.at(-1)!, tellers);
@@ -233,8 +233,8 @@ test.each(['v3-pastime-2', 'v4-finished', 'v5-own', 'v5-second-life', 'v6-three-
     long.push(lines.reduce((n, x) => n + sayLine(all.pastimes, x).length, 0));
     longWas.push(was.reduce((n, t) => n + sayTale(t, all.pastimes).length, 0));
     // Nor what was said the evening before.
-    for (const x of lines) if (i > 0 && l.past.at(-2)!.best.some((y) => sayTale(y, all.pastimes) === sayTale(x.t, all.pastimes))) expect(x).toMatchObject({ again: true });
-    if (i > 0) for (const x of lines) if (before.some((y) => sayTale(y.t, all.pastimes) === sayTale(x.t, all.pastimes))) expect(x).toMatchObject({ again: true, short: true });
+    for (const x of lines) if (i > 0 && l.past.at(-2)!.best.some((y) => gist(y, all.pastimes) === gist(x.t, all.pastimes))) expect(x).toMatchObject({ again: true });
+    if (i > 0) for (const x of lines) if (before.some((y) => gist(y.t, all.pastimes) === gist(x.t, all.pastimes))) expect(x).toMatchObject({ again: true, short: true });
     // Whoever has just come back can do something about what a habit got wrong, so it does not stand below what went as always.
     if (i > 0) {
       const wrong = lines.map((x) => x.t.h > 0 && all.pastimes.get(x.t.p)!.tales[x.t.kind]!.bad === true);
@@ -255,6 +255,22 @@ test('what was not so the night before comes first, and what was told already wa
   expect(say(third!)[0]).toBe('One is stuck in the mud. 50 times. None the night before.');
   // The king and the wheel were told of the night before that, in the words they always have.
   expect(kinds(second!)).not.toEqual(kinds(third!));
+  for (const x of third!) expect(kinds(second!)).not.toContain(x.t.kind);
+});
+
+test('what was told the night before does not come back because there are other words for it', () => {
+  const [king, wheel] = [road.tales.king, road.tales.wheel];
+  const tales = {
+    ...road.tales,
+    king: { say: [...king.say, (d: { who?: unknown }) => `That was ${d.who}, in a crown.`, (d: { who?: unknown }) => `${d.who} was here, and is a king.`] },
+    wheel: { ...wheel, say: [...wheel.say, () => 'There goes a wheel.', () => 'A cart sits down. Its wheel does not.'] },
+  };
+  const by = createGame([{ ...road, tales } as unknown as Pastime], [], [rooms.at(-1)!]);
+  const l = nights(3, by);
+  const stories = [l.past.at(-3)!, l.past.at(-1)!];
+  const words = stories.map((x) => x.best.filter((t) => t.kind === 'king').map((t) => sayTale(t, by.pastimes)));
+  expect(words[0]).not.toEqual(words[1]);
+  const [second, third] = stories.map((x) => tell(by.pastimes, l, x).lines);
   for (const x of third!) expect(kinds(second!)).not.toContain(x.t.kind);
 });
 
