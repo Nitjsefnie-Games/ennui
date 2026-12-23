@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, judge, withDraft, type Night } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { forming } from '../src/core/habits.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
-import { write } from '../src/core/save.ts';
+import { read, write } from '../src/core/save.ts';
 import { saySeen } from '../src/core/say.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 import { sayTurn } from '../src/ui/habits.ts';
 import { BUDGET, drawnAs, points, sayFared, sayVerdict, tallied } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
@@ -255,16 +258,19 @@ test('other words are tried on an offer before it is anybody’s, and what is ta
 });
 
 test('whoever adds up what went wrong under two nights comes to what is said of them', () => {
-  const session = morning();
+  // A village that is old enough for a good many things to go wrong in it.
+  const game = createGame(pastimes, twists, rooms);
+  const left = read(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life;
   const run = (habits: readonly Habit[]): Night => {
-    const nights = again(game, session.left!, habits, session.night()!.to);
+    const nights = again(game, left, habits, left.now + NIGHT);
     for (;;) { const { done, value } = nights.next(); if (done) return value; }
   };
-  const { habits } = session.left!;
+  const { habits } = left;
   const was = run(habits);
   let more = 0;
-  for (const h of habits) {
-    const nights = [was, run(habits.filter((x) => x !== h))];
+  // Without each of them, and without any.
+  for (const gone of [...habits.map((h) => [h]), habits]) {
+    const nights = [was, run(habits.filter((x) => !gone.includes(x)))];
     const bad = tallied(game, nights).filter((r) => r.bad);
     if (bad.length === 0) continue;
     // Three kinds, and one row for all the others, unless there are as many of them on both nights.
@@ -273,7 +279,7 @@ test('whoever adds up what went wrong under two nights comes to what is said of 
     const [a, b] = nights.map((_, i) => bad.reduce((n, r) => n + r.times[i]!, 0)) as [number, number];
     expect(b - a).toBe(nights[1]!.wrongs.length - was.wrongs.length);
   }
-  expect(more).toBeGreaterThan(0);
+  expect(more).toBeGreaterThan(1);
 });
 
 test('a place that has no measure of its own is drawn as one that has, and never black', () => {
