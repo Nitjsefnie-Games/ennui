@@ -413,6 +413,17 @@ export function lacks(s: Hamlet): Lack[] {
     ...(s.fuel < n * 7 && winter ? [at('wood', 'wood', 'There is no wood, and it is winter.')] : []),
   ];
 }
+/** What is well there by now and was not: what is known again, whether every place has somebody, and whether there is something to eat. */
+function mended(was: Hamlet, now: Hamlet): string[] {
+  const back = was.lost.filter((c) => !now.lost.includes(c));
+  const empty = (s: Hamlet) => s.open.filter((at) => at !== 'edge' && !inUse(s, at, known(s))).length;
+  const hungry = (s: Hamlet) => lacks(s).some((x) => x.what === 'field');
+  return [
+    ...(back.length === 0 ? [] : now.lost.length === 0 ? ['Nothing is forgotten any more.'] : [`They know ${back.length > NAMED ? `${NUMBER[back.length]} things` : listed(back.map((c) => CRAFT_SAY[c]))} again.`]),
+    ...(empty(was) > 0 && empty(now) === 0 ? ['No place stands empty any more.'] : []),
+    ...(hungry(was) && now.grain >= now.people.length * 30 ? ['There is grain again.'] : []),
+  ];
+}
 const alive = (s: Hamlet, craft: Craft) => (known(s) & BIT[craft]) !== 0;
 const custom = (s: Hamlet, key: Custom) => s.customs.includes(key);
 
@@ -2663,6 +2674,8 @@ export const hamlet: Pastime<Hamlet> = {
     by: 'who was at work, what was in store and what they knew',
     parts,
     lacks,
+    dear: [{ tale: 'born' }, { part: 'people' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { part: 'known' }, { part: 'places' }],
+    mended,
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],

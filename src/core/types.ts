@@ -199,6 +199,10 @@ export interface Pastime<S = unknown> {
      * the same. The page has to show it to whoever goes and looks.
      */
     lacks?(s: S): readonly Lack[];
+    /** What somebody who looks after this place minds more than any number, the dearest first. A habit without which there is less good of it is not said to do harm, whatever all the rest comes to. */
+    dear?: readonly Dear[];
+    /** What has become well between two states of it, in a sentence each that is true of the second, for whoever comes back. What was well before is no news. */
+    mended?(was: S, now: S): readonly string[];
   };
   /**
    * What can be arranged here that goes on standing once the hand has gone: where somebody is, what a line says. What of it a hand has changed in an evening, and nothing else since, is put
@@ -241,6 +245,9 @@ export interface Part {
   key?: string;
   n: number;
 }
+
+/** Something that somebody minds: how often one of the `tales` is told, by its key, or how much there is of one of the parts of `fares`. */
+export type Dear = { tale: string; bad?: true } | { part: string };
 
 /** Something that there is none of although it is needed. */
 export interface Lack {

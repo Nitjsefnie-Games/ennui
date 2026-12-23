@@ -97,6 +97,8 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         expect(parts.flatMap(({ key }) => key ?? []).sort()).toEqual(Object.keys(fares.words).sort());
         for (const said of [fares.by, ...Object.values(fares.words).flat()]) expect(said).toMatch(/^[a-z].*[a-z]$/);
         expect(fares.say(well)).toBeTruthy();
+        // What is as it was has not become well.
+        expect(fares.mended?.(life.pastimes[spec.id]!.s, life.pastimes[spec.id]!.s) ?? []).toEqual([]);
         const lacks = fares.lacks?.(life.pastimes[spec.id]!.s) ?? [];
         expect(new Set(lacks.map(({ key }) => key)).size).toBe(lacks.length);
         for (const { say, what, still } of lacks) {
@@ -106,6 +108,10 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         }
       }
     }
+  });
+
+  test('what somebody minds there is something that it has a word for', () => {
+    for (const x of spec.fares?.dear ?? []) expect('tale' in x ? spec.tales[x.tale]?.many : spec.fares!.words[x.part]).toBeTruthy();
   });
 
   test('everything that happens has words', () => {

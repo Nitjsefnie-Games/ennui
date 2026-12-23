@@ -133,6 +133,9 @@ smallest complete example.
   still: whoever was sent away from the Field is, until they are back there or dead. So the habits that brought it about together can be named, and no other. While that is so for two
   or more of them `host.harm` says it, and the view of a pastime that can lack something puts that where the eye is, into room that is there in any case. What one habit does by
   itself, or what is over in the moment in which it happens, is no lack: a tale names the habit for it.
+- **`dear` says what somebody who looks after it minds more than any number,** the dearest first: how often a tale is told in a night (births), or a part that `fares` is made of
+  (what they know). A habit without which less is good of that is never said to do harm, whatever all the rest comes to, so it holds only what a player would be sorry for in a bargain.
+- **`mended` says what has become well** between an evening and a morning, in a sentence each that is true of the morning: “Nothing is forgotten any more.” It is told as readily as what went wrong, once, when it is new.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives, and `last` puts it at the end of every other one, after those that the
   seed deals, also of one that began before there was such a pastime. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt
