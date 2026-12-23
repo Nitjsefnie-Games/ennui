@@ -647,7 +647,8 @@ export type Input =
   /** `here` says that somebody was there to see it, `at` which page they were looking at, and `still` for how many seconds they have touched nothing. */
   | { do: 'pass'; to: Tick; here?: boolean; at?: string; still?: Tick }
   | { do: 'deed'; p: string; key: string; args?: Args }
-  | { do: 'form'; p: string; key: string }
+  /** The habit that a hand has been following, or for the same price another one: whoever has tried other words on it before it was theirs. */
+  | { do: 'form'; p: string; key: string; habit?: HabitDraft }
   | { do: 'write'; habit: Habit | HabitDraft }
   | { do: 'forget'; id: number }
   | { do: 'rest'; id: number; on: boolean }

@@ -11,7 +11,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { cameOf, newWords, oddly } from '../src/ui/habits.ts';
-import { hurdle, inVain, sayHurdle } from '../src/ui/invain.ts';
+import { hurdle, inVain, sayHurdle, sayInVain } from '../src/ui/invain.ts';
 import { playsWell } from './player.ts';
 import { took } from './speed.ts';
 
@@ -444,6 +444,25 @@ test('a habit that is called again and again and never does anything knows which
   const stuck = two.step(two.step({ ...two.begin(1), ennui: 100, firsts: met }, { do: 'write', habit: { ...habit, ifs: [] } }), { do: 'pass', to: 300 });
   expect(inVain(stuck, stuck.habits[0]!)).toBe(true);
   expect(sayHurdle(two, { life: stuck, why: { at: () => undefined } as never }, stuck.habits[0]!)).toBe('The last time it could not count them.');
+});
+
+test('a habit that nobody could ever pay for says so after three calls, and one that is seldom called after some minutes', () => {
+  const life = game.begin(1);
+  const short = 'It could not be done, because it takes 32 ennui to tell all of Dov, and there was less than that.';
+  const calls = [100, 200, 300].map((at) => ({ at, card: 1 }));
+  const x = { ...fresh({ name: 'x', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] }, 1, 0), heard: 3, calls };
+  const session = (...said: (string | undefined)[]) => ({ life: { ...life, now: 400, habits: [x] }, left: undefined, why: { at: (_: number, at: number) => said[at / 100 - 1] } }) as unknown as Parameters<typeof sayInVain>[0];
+  const poor = session(short, short, short);
+  expect(inVain(poor.life, x, poor)).toBe(true);
+  expect(sayInVain(poor, x)).toBe('called 3 times, and each time there was less than the 32 ennui it takes');
+  expect(sayInVain(poor, { ...x, heard: 9 })).toBe('called 9 times, and lately each time there was less than the 32 ennui it takes');
+  // Two times are bad luck, another reason is another matter, and what has been paid for once was worth waiting for.
+  for (const other of [session(short, short, 'Nobody was there.'), session(undefined, short, short)]) expect(inVain(other.life, x, other)).toBe(false);
+  expect(inVain(poor.life, { ...x, heard: 2, calls: calls.slice(1) }, poor)).toBe(false);
+  expect(inVain(poor.life, { ...x, done: 1 }, poor)).toBe(false);
+  // Without any of that it takes as long as it takes to know.
+  const seldom = (now: number, heard: number) => inVain({ ...life, now }, { ...x, heard });
+  expect([seldom(700, 8), seldom(500, 8), seldom(700, 7), seldom(100, 24)]).toEqual([true, false, false, true]);
 });
 
 test('a habit is worth asking why for a while after nothing came of it, or something went wrong, and not when a card of its own held it back', () => {

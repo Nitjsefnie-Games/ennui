@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, gain, withDraft, type Fare, type Night } from '../src/core/again.ts';
 import { createGame, type Game } from '../src/core/game.ts';
-import { inBrief, MOST, oddsOf, OTHERS, withChances } from '../src/core/odds.ts';
+import { inBrief, MOST, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPromised } from '../src/ui/morning.ts';
-import { knownOdds, oddsBetween, sayCure, sayExpected, sayHolds, sayLasts, tonight, tryCures } from '../src/ui/odds.ts';
+import { allOthers, findBetter, knownOdds, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayExpected, sayHolds, sayLasts, sayUntried, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 import { foresee, isOpen, lasting, weighAll, type Book } from '../src/ui/worth.ts';
 
@@ -143,12 +143,63 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   const h = session.life.habits.find((x) => x.on)!;
   const heard: string[] = [];
   const { id: _, ...draft } = draftOf(h);
-  whole(tryCures(game, session, [{ draft, tell: (odds) => heard.push(sayCure(odds)) }]));
+  whole(tryCures(game, session, [{ draft, tell: (odds, what) => heard.push(sayCure('“X”', odds, what)), other: () => {} }]));
   expect(heard).toHaveLength(1);
-  expect(sayCure({ better: 1, by: 40 })).toBe('Tried on a few nights, it does good, by 4.');
-  expect(sayCure({ better: -1, by: -40 })).toBe('Tried on a few nights, it does harm, by 4.');
-  expect(sayCure({ better: 0, by: 0 })).toBe('Tried on a few nights, it changes little.');
-  expect(sayCure({ better: 0, by: 0, torn: true })).toBe('Tried on a few nights, it goes either way.');
+  expect(sayCure('“X”', { better: 1, by: 40 })).toBe('“X”: most nights go better for it, by about 4.');
+  expect(sayCure('“X”', { better: -1, by: -40 })).toMatch(/^“X” comes to mind, and does harm on most nights, by about 4\./);
+  expect(sayCure('“X”', { better: 0, by: 0 })).toBe('“X”: it changes little.');
+  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('“X”: nights go either way for it.');
+  expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('“X”: it changes little else. Births: 4 a night, and not 2.');
+});
+
+test('in the place of what does harm only what helped is offered, and otherwise nothing, and its number is the one that stands over its cards', () => {
+  const session = page();
+  const feed = session.life.habits.find((x) => x.on && x.dos[0]!.key === 'feed')!;
+  // Whoever feeds it at every draught drowns it.
+  const { id: _, ...draft } = { ...draftOf(feed), when: { p: 'ember', key: 'draught' }, ifs: [] };
+  let [first, found]: [Odds | undefined, { draft: HabitDraft; odds: Odds } | undefined | null] = [undefined, null];
+  const cure: Cure = { draft, tell: (odds) => { first = odds; }, other: (x) => { found = x; } };
+  whole(tryCures(game, session, [cure]));
+  expect(first!.better).toBe(-1);
+  whole(findBetter(game, session, [cure]));
+  expect(found).not.toBeNull();
+  if (found) expect(found).toMatchObject({ odds: { better: 1 }, draft: { when: draft.when } });
+  const [life, { habits }] = [tonight(game, session), session.life];
+  expect(knownOdds(nightAhead(session), { life, habits }, { life, habits: withDraft(session.life, draft) })).toEqual(first);
+  // What does no harm needs nothing in its place.
+  const good: Cure = { ...cure, harms: false, other: () => { throw new Error('asked'); } };
+  whole(findBetter(game, session, [good]));
+});
+
+test('a change is measured by nights as long as the last one, whatever short break came after it', () => {
+  const session = page();
+  vi.advanceTimersByTime(120_000);
+  session.catchUp();
+  expect(session.night()!.to - session.night()!.from).toBe(120);
+  const draft = { ...draftOf(session.life.habits.find((x) => x.on && x.dos[0]!.key === 'light')!), when: { p: 'ember', key: 'low' } };
+  const odds = whole(oddsFor(game, session, draft));
+  expect(odds.better).toBe(-1);
+  session.send({ do: 'write', habit: draft });
+  expect(session.evening[draft.id!]!.said).toMatchObject({ by: odds.by, on: 'most' });
+});
+
+test('of a place that was not there yet last night, and of what nothing calls or never does anything, that is what is said', () => {
+  const session = page();
+  const { left, life } = session;
+  const h = life.habits.find((x) => x.on && x.when.p === 'ember')!;
+  expect(notThen(game, session, h)).toBe('');
+  const { ember: __, ...others } = left!.pastimes;
+  expect(notThen(game, { left: { ...left!, pastimes: others } as Life, night: () => session.night() }, h)).toBe('There was no Ember yet last night.');
+  const [eve, seconds] = [tonight(game, session), nightAhead(session)];
+  const says = (more: Partial<HabitDraft>) => {
+    const draft = { ...draftOf(h), ...more };
+    const now = { life: eve, habits: withDraft(session.life, draft) };
+    whole(allOthers(game, seconds, [now]));
+    return sayUntried(game, session.life, seconds, now, { ...draft, id: draft.id! });
+  };
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/comes up on none of these nights\. It can be tried once it has\.$/);
+  expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] })).toMatch(/^It is called \d+ times a night, and never does anything\.$/);
+  expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] })).toBe('');
 });
 
 test('what was luck is called luck, and what nobody knows is said to be that', () => {

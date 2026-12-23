@@ -12,7 +12,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { nightsOf, points } from '../src/ui/again.ts';
-import { sayBriefly, sayCame, sayDeeds, sayHarm, sayMost, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
+import { sayBriefly, sayCame, sayDeeds, sayMost, sayOthersHarm, sayWhyHarm, sayName, sayOwn, sayPromised, sayWhatFor } from '../src/ui/morning.ts';
 import { nightAhead, oddsBetween, sayHolds, tonight } from '../src/ui/odds.ts';
 import { sayPromiseShort, tryAll } from '../src/ui/promise.ts';
 import { stoppedIn } from '../src/ui/invain.ts';
@@ -231,7 +231,7 @@ test('the number that stands under the habits in the evening is the number of th
     const odds = reads(session);
     // Without a match a night of hours is far worse, and two minutes would not say so.
     expect(points(odds.by)).toBeGreaterThan(10);
-    expect(sayPromiseShort(1, odds)).toBe(`What you changed: worse by about ${points(odds.by)}.`);
+    expect(sayPromiseShort(1, odds)).toBe(`What you changed: mostly worse by about ${points(odds.by)}.`);
     sleep(session);
     expect(sayPromised(game, session.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
   }
@@ -259,7 +259,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   sleep(unread);
   expect(unread.promised).toBeNull();
   const odds = reads(later);
-  expect(sayPromiseShort(2, odds)).toBe(`All that you changed: worse by about ${points(odds.by)}.`);
+  expect(sayPromiseShort(2, odds)).toBe(`All you changed: mostly worse by about ${points(odds.by)}.`);
   sleep(later);
   expect(changed(later.left!.habits, later.tried!)).toHaveLength(2);
   expect(sayPromised(game, later.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
@@ -314,8 +314,6 @@ test('whoever did harm on one night and not on others is not said to cost anythi
   expect(costliest({ worth }, session.life.habits)!.x).toBe(b);
   worth.delete(b.id);
   expect(costliest({ worth }, session.life.habits)!.x).toBe(c);
-  // Of what the player has just changed another line speaks.
-  expect(costliest({ worth, tried: { all: w(1, 1), each: [{ id: c.id, how: 'moved', h: c, worth: w(1, 1) }] } }, session.life.habits)).toBeUndefined();
   worth.delete(c.id);
   expect(costliest({ worth }, session.life.habits)).toBeUndefined();
 });
@@ -367,26 +365,53 @@ test('what a change came to is a line, and whether that was luck is the next one
   const most = all.map(({ better, by: n, p }) => ({ better: p ? better : 0 as const, by: p ? n : 0, changes: [] }));
   const [some, others] = [[-1, 1, 0] as const, [undefined, ...most, { ...most[3]!, torn: true as const }]];
   const lines = all.flatMap((now) => [undefined, -99, 0, 99].flatMap((was) => [true, false].map((many) => sayCame(now, was === undefined ? undefined : { by: was }, many))));
-  const harm = [[], [1], [1, 1], [1, 1, 0], [1, 0, 0]].flatMap((x) => all.flatMap((joint) => others.map((odds) => sayHarm(x.map((better) => ({ better: 1, p: 'ember', odds: { better: some.find((y) => y === better)!, by: 50, changes: [] } })), { ...joint, odds }))));
+  const harm = [[], [1], [1, 1], [1, 1, 0], [1, 0, 0]].flatMap((x) => all.flatMap((joint) => others.map((odds) => sayOthersHarm(x.map((better) => ({ better: 1, p: 'ember', odds: { better: some.find((y) => y === better)!, by: 50, changes: [] } })), { ...joint, odds }))));
   // Each has one line of a phone, whatever it says.
-  for (const line of harm.flat()) expect(line.length, line).toBeLessThanOrEqual(46);
+  for (const [line] of harm) expect(line.length, line).toBeLessThanOrEqual(46);
   // Beside these there is a sign that they open.
   for (const line of [...lines, ...all.flatMap((now) => others.map((odds) => (odds ? sayHolds(now, odds) : '')))]) expect(line.length, line).toBeLessThanOrEqual(43);
 });
 
-test('of those that do harm it is told what comes of leaving them all out, and of those that had bad luck only how many', () => {
+test('of those that do harm it is told how many there are and what comes of leaving them all out, and of those that had bad luck only how many', () => {
   const of = (better: -1 | 0 | 1, most: -1 | 0 | 1) => ({ better, p: 'ember', odds: { better: most, by: 40 * most, changes: [] } });
   const joint = { better: -1 as const, by: -280, p: 'ember' };
-  expect(sayHarm([of(-1, -1), of(1, 1), of(1, 1), of(1, 0)], { ...joint, odds: { better: -1, by: -270, changes: [] } })).toEqual(['Without all that do harm: worse by 28.', 'So do most nights.']);
-  expect(sayHarm([of(1, 1), of(1, 1)], { better: 0, by: 0 })).toEqual(['Without all that do harm: the same.', 'One night is not much to go by.']);
-  const torn = { ...of(1, 0), odds: { ...of(1, 0).odds, torn: true as const } };
-  expect(sayHarm([of(-1, -1), of(1, 1), of(1, 0), of(1, -1)])).toEqual(['Only one of your habits is known to do harm.', '2 more had bad luck.']);
-  expect(sayHarm([of(1, 0)])).toEqual(['None of your habits is known to do harm.', '1 had bad luck.']);
-  expect(sayHarm([of(0, 0)])).toEqual(['None of your habits is known to do harm.', 'Nor did any of them have bad luck.']);
+  expect(sayOthersHarm([of(-1, -1), of(1, 1), of(1, 1), of(1, 0)], joint)).toEqual(['1 more does. Without both: worse by 28.', '1 other had bad luck.']);
+  expect(sayOthersHarm([of(1, 1), of(1, 1), of(1, 1)], { better: 0, by: 0 })).toEqual(['2 more do. Without all 3: the same.', 'None of the others had bad luck.']);
+  // With one alone there is nothing more to be opened.
+  expect(sayOthersHarm([of(-1, -1), of(1, 1), of(1, 0), of(1, -1)])).toEqual(['2 others had bad luck.', '']);
+  expect(sayOthersHarm([of(1, 0)])).toEqual(['1 had bad luck.', '']);
+  expect(sayOthersHarm([of(0, 0)])).toEqual(['Nor did any of them have bad luck.', '']);
   // Of what nobody can say nobody says that it was bad luck.
-  expect(sayHarm([of(1, 0), torn, torn])).toEqual(['None of your habits is known to do harm.', '1 had bad luck, of 2 nobody can say.']);
-  expect(sayHarm([of(1, 1), torn])).toEqual(['Only one of your habits is known to do harm.', 'Of 1 nobody can say.']);
-  expect(sayHarm([of(1, 1)])[1]).toBe('None of the others had bad luck.');
+  const torn = { ...of(1, 0), odds: { ...of(1, 0).odds, torn: true as const } };
+  expect(sayOthersHarm([of(1, 0), torn, torn])).toEqual(['1 had bad luck, of 2 nobody can say.', '']);
+  expect(sayOthersHarm([of(1, 1), torn])).toEqual(['Of 1 nobody can say.', '']);
+});
+
+test('why a habit does harm says how often it acted, what there is less of for it, what goes wrong oftener, and which nights say so', () => {
+  const x = page().life.habits.find((h) => h.on && h.when.p === 'ember')!;
+  const changes = [{ p: 'ember', key: 'light', by: 24, gone: false }];
+  const w = { better: 1, by: 26, p: 'ember', changes, odds: { better: 1, by: 24, changes } } as unknown as Worth;
+  expect(sayWhyHarm(game, { x, w, asked: { n: 230, did: 207 } })).toBe('By about 2: last night it acted 207 times, and there was less light. Most nights go better without it.');
+  expect(sayWhyHarm(game, { x, w: { ...w, wrongs: { say: 'Fights', was: 17, now: 7 } }, asked: { n: 1, did: 1 } })).toContain(' Fights: 17, and only 7 without it.');
+  expect(sayWhyHarm(game, { x, w: { ...w, wrongs: { say: 'Light again.', was: 17, now: 0 } }, asked: { n: 1, did: 1 } })).toContain(' “Light again.” 17 times, and never without it.');
+  // The last night may have been luck.
+  expect(sayWhyHarm(game, { x, w: { ...w, better: -1, by: -30 }, asked: { n: 9, did: 2 } })).toMatch(/Most nights go better without it\. Last night by itself did not\.$/);
+});
+
+test('whoever does the most harm in a night is named, also where the player had only just written it', () => {
+  const session = page();
+  const feed = session.life.habits.find((x) => x.on && x.dos[0]!.key === 'feed')!;
+  sleep(session);
+  const before = costOf(session, weighed(session));
+  if (before) session.send({ do: 'rest', id: before.x.id, on: false });
+  // Whoever feeds it at every draught drowns it.
+  session.life = { ...session.life, ennui: 10 };
+  const { id: _, ...draft } = { ...draftOf(feed), when: { p: 'ember', key: 'draught' }, ifs: [] };
+  expect(session.send({ do: 'write', habit: draft })).toBe(true);
+  const { id } = session.life.habits.at(-1)!;
+  sleep(session);
+  expect(changed(session.left!.habits, session.tried!).map((x) => x.id)).toContain(id);
+  expect(costOf(session, weighed(session))?.x.id).toBe(id);
 });
 
 test('what had been promised is said as it was said then, and where nobody had said anything that is said', () => {

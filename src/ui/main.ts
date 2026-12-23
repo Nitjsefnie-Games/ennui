@@ -1,9 +1,9 @@
 import './style.css';
-import { BLANK_COST, createGame, NAGGING } from '../core/game.ts';
+import { createGame, NAGGING } from '../core/game.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { cardsHeld, felt, forming, guess, habitCost, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, tedium, titleOf } from '../core/habits.ts';
 import { isDone, isOver } from '../core/lives.ts';
-import type { Habit, HabitDraft, Life, Story, Tale } from '../core/types.ts';
+import type { Habit, HabitDraft, Input, Life, Story, Tale } from '../core/types.ts';
 import { pastimes } from '../pastimes/index.ts';
 import { views } from '../pastimes/views.ts';
 import { rooms } from '../rooms.ts';
@@ -13,13 +13,13 @@ import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { callers, crowd } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
-import { panel } from './again.ts';
+import { nightOf, panel, points } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
-import { answerTo, canLookBack, doesElsewhere, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, why } from './habits.ts';
+import { answerTo, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { family } from './family.ts';
 import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './moment.ts';
-import { hurdle, inVain, sayHurdle, stoppedIn } from './invain.ts';
+import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
 import { called, Nothing } from './nothing.ts';
@@ -30,8 +30,8 @@ import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
-import { lateFold, lateLine } from './late.ts';
-import { morning, scale } from './morning.ts';
+import { lateFold } from './late.ts';
+import { morning, scale, type Weighed } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
 import { before, forGood, nightsBefore } from '../twists/telling.ts';
@@ -39,9 +39,9 @@ import { Tellers } from './telling.ts';
 import type { Instance, View } from './view.ts';
 import { together } from './together.ts';
 import { introduced } from './why.ts';
-import { capital, nameIn, sayDo, sayTime, sayTired, sayWhen } from './words.ts';
-import { foreseenAhead, hasSlept, sayCure, tryCures, type Cure } from './odds.ts';
-import { bookOf, foresee, sayEach, sayHow, weighAll, type Book } from './worth.ts';
+import { capital, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
+import { findBetter, foreseenAhead, hasSlept, notThen, sayCure, tryCures, type Cure } from './odds.ts';
+import { bookOf, foresee, sayAsked, sayEach, sayHow, sayWorth, twoStrips, weighAll, type Book } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
 const session = new Session(game);
@@ -397,14 +397,17 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   const all: Offer[] = Object.entries(spec.deeds).flatMap(([key, deed]) => {
     const row = rows.find((r) => r.key === key);
     const cost = habitCost(life, `${shown}.${key}`, deed.tires);
-    if (deed.handOnly || cost > life.ennui || !(row || deed.slots)) return [];
+    if (deed.handOnly || cost === Infinity || !(row || deed.slots)) return [];
+    // What cannot be paid for yet can be looked at and tried all the same, once somebody has a habit to know what that is.
+    const short = cost > life.ennui;
+    if (short && life.habits.length === 0) return [];
     const does = !row && forming(life, spec, key);
     // Choosing among things is the view's business; growing sick of it is not.
     if (row ? life.habits.some((x) => x.on && x.dos.some((d) => d.p === shown && d.key === key)) : does && has(does)) return [];
     const say = row ? `Never ${row.say} again` : deed.chore ? `Leave ${deed.chore} to habit` : `Never ${deed.say.replace(/( ?\{\w+\})+/g, ' …')} again`;
     // Of what there are many ways to do it says which one it would be.
-    return [{ key: `${shown} ${key}`, p: shown, say, note: full ? 'there is no room for the habit' : `for ${cost} ennui: ${does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it'}`, go: () => form(key) }];
-  }).sort((a, b) => lastDone(a.key) - lastDone(b.key));
+    return [{ key: `${shown} ${key}${short ? ' yet' : ''}`, at: lastDone(`${shown}.${key}`), p: shown, say, note: full ? 'there is no room for the habit' : `for ${cost} ennui${short ? `, and you have ${life.ennui}` : ''}: ${does ? `“${nameOf(game.pastimes, does, life)}”` : 'a habit does it'}`, ...(short && { later: true as const, odd: 'later' }), go: () => form(key) }];
+  }).sort((a, b) => a.at - b.at).map(({ at: _, ...x }) => x);
   // With no room for another habit there is something to save for all the same.
   const often = cardsHeld(life) + LEAST > mind(life) && natural(life);
   if (often) all.push({ key: ` nature ${often.id}`, p: '', say: 'Stop noticing a habit', note: `“${nameIn(game, life, often)}” would take no room: for ${natureCost(life)} ennui`, go: () => showNature(often) });
@@ -425,8 +428,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
   if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay', () => showHabits());
   if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${titleOf(game.pastimes, c.draft, life)}”`).join(', '), () => showHabits());
   // One that has only ever been called says so where it is meant to work, until somebody has asked it why.
-  for (const x of life.habits) if (placeOf(x) === shown && inVain(life, x) && !heardOut.has(`${x.id} ${x.made}`))
-    all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: `called ${x.heard} times, and it has never done anything`, go: () => showHurdle(x) });
+  for (const x of life.habits) if (placeOf(x) === shown && inVain(life, x, session) && !heardOut.has(`${x.id} ${x.made}`))
+    all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: sayInVain(session, x), go: () => showHurdle(x) });
   // That a habit can be asked why is come upon with the first one that somebody would like to ask.
   const wonder = (session.said.why ?? 0) < KNOWN && life.habits.findLast((x) => placeOf(x) === shown && oddly(game, life, x));
   if (wonder) all.push({ key: ` why ${wonder.id}`, p: shown, say: 'Ask it why', note: `${oddly(game, life, wonder)}: “${nameIn(game, life, wonder)}”`, go: () => showWhy(wonder) });
@@ -467,13 +470,30 @@ function showHurdle(x: Habit) {
   heardOut.add(`${x.id} ${x.made}`);
   const { life } = session;
   open('Called in vain', h('div', {},
-    h('p', {}, `“${nameIn(game, life, x)}” has been called ${x.heard} times, came every time, and has never done anything.`),
+    h('p', {}, `“${nameIn(game, life, x)}” was ${sayInVain(session, x)}.`),
     cards(game, life, x, hurdle(x) || -1),
     h('p', {}, sayHurdle(game, session, x)),
     h('div', { class: 'row' },
       h('button', { class: 'main', onclick: () => edit(x, hurdle(x) || -1, () => sheet.close()) }, 'Rewrite it'),
       h('button', { onclick: () => { session.send({ do: 'rest', id: x.id, on: false }); sheet.close(); } }, 'Let it rest'),
       h('button', { onclick: () => sheet.close() }, 'Leave it as it is'))));
+}
+
+/** One that did harm: what it did, how the night would have been without it, and what can be done about that. */
+function showHarmful({ x, w, asked }: Weighed, book: Book, back: () => void) {
+  const { life } = session;
+  const is = life.habits.find((y) => y.id === x.id);
+  if (!is) return back();
+  const key = (say: string, input: Input) => h('button', { onclick: () => { session.send(input); back(); refresh(); } }, say);
+  open(`“${nameIn(game, life, is)}”`, h('div', { class: 'harmful' },
+    h('p', {}, sayWorth(game, x, w)),
+    twoStrips(w),
+    cards(game, life, is),
+    h('p', { class: 'note' }, sayAsked(game, life, x, asked, book.why)),
+    h('div', { class: 'row foot' },
+      is.nature ? key('Break the habit', { do: 'nature', id: is.id, on: false }) : h('button', { class: 'main', onclick: () => edit(is, -1, back, back) }, 'Rewrite it'),
+      !is.nature && key('Let it rest', { do: 'rest', id: is.id, on: false }),
+      h('button', { onclick: back }, 'Leave it as it is'))));
 }
 
 /** Where ennui comes from and where it goes, for whoever touches the number. */
@@ -500,7 +520,7 @@ function showEnnui() {
 }
 
 /** When a hand last did it. */
-const lastDone = (key: string): number => session.life.watched[key.replace(' ', '.')]?.at(-1)?.at ?? 0;
+const lastDone = (key: string): number => session.life.watched[key]?.at(-1)?.at ?? 0;
 
 /** A line about something else than what is on screen says what it is about. */
 function whose() {
@@ -619,14 +639,16 @@ function buy(key: string) {
   if (cardsHeld(life) + roomFor(life, draft) > mind(life)) return showHabits();
   const cost = habitCost(life, `${shown}.${key}`, spec.deeds[key]!.tires);
   const p = shown;
-  const take = (then: (made: Habit) => void) => () => {
+  const take = () => {
     // On a page that was left open time goes on, and what was read is what is paid for.
     if (JSON.stringify(forming(session.life, spec, key)) !== JSON.stringify(draft)) return buy(key);
-    if (!session.send({ do: 'form', p, key })) return sheet.close();
-    speaker.say(own.made);
-    then(session.life.habits.at(-1)!);
+    if (session.send({ do: 'form', p, key })) speaker.say(own.made);
+    sheet.close();
     refresh();
   };
+  /** Other words are tried on it before it is anybody's, and whoever leaves it as it was has it before them as it was. */
+  const change = () => edit(draft, -1, () => buy(key), undefined, undefined, { cost, take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
+  const short = sayShort(life, cost);
   const ways = new Set(life.watched[`${shown}.${key}`]?.map((x) => JSON.stringify(x.args)));
   open('Never again', h('div', {},
     h('p', {}, ways.size > 1 ? 'You have done this in more ways than one, and this one oftenest. So that is how it will be done.'
@@ -634,9 +656,10 @@ function buy(key: string) {
     cards(game, life, draft),
     draft.ifs.length > 0 && h('p', { class: 'note' }, 'The middle card is only what happened to be true whenever you did it. It may matter. It may be a superstition.'),
     h('div', { class: 'row' },
-      h('button', { class: 'main', onclick: take(() => sheet.close()) }, `So be it (${cost} ennui)`),
-      h('button', { onclick: take((made) => edit(made, -1, () => sheet.close())) }, `Rewrite it (${cost} ennui)`),
-      h('button', { onclick: () => sheet.close() }, 'Not yet'))));
+      h('button', { class: 'main', disabled: short !== '', onclick: take }, `So be it (${cost} ennui)`),
+      h('button', { onclick: change }, 'Try other words'),
+      h('button', { onclick: () => sheet.close() }, 'Not yet')),
+    h('p', { class: 'note' }, `${short} Trying it out is free.`.trim())));
 }
 
 /** Letters of a title that go into two lines on a phone beside the way out. */
@@ -754,18 +777,21 @@ function showTogether(back: () => void = showHabits, harm = false) {
 
 /**
  * `back` is where the player came from and returns to. With `leave`, what was written is tried on the last absence first,
- * and that is where they go from there.
+ * and that is where they go from there. `price` is what one that is on offer is to be had for, and where somebody goes who has taken it.
  */
-function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter) {
+function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void }) {
   looked = session.life.now;
   const before = session.life.habits;
   open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
     if (saved && habit.id === undefined) speaker.say(own.made);
     // The first habit written after an absence is what makes somebody think of living it again.
-    if (saved && session.night() && hasSlept(session.life) && (leave || !canLookBack(session))) showAgain(leave ?? back, before, habit.id ?? session.life.habits.at(-1)!.id);
+    const [then, made] = [leave ?? price?.then ?? back, session.life.habits.find((x) => x.id === (habit.id ?? session.life.nextHabit - 1))];
+    // It is for something that the last absence knows nothing of where there was no such place yet.
+    if (saved && made && !notThen(game, session, made) && session.night() && hasSlept(session.life) && (leave || !canLookBack(session))) showAgain(then, before, made.id);
+    else if (saved) then();
     else back();
     refresh();
-  }, matter, (other, of) => edit(other, -1, back, leave, of)));
+  }, matter, (other, of) => edit(other, -1, back, leave, of), price));
   sheet.querySelector('.editor .marked')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -780,8 +806,9 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
   const twice = panel(game, session);
   const left = h('div', {});
   const here = () => showAgain(back, before, id);
-  open('That night, again', h('div', {},
+  open(`${capital(nightOf(session.night()!))}, once more`, h('div', {},
     !known && h('p', {}, SLEEPLESS),
+    h('p', { class: 'note' }, `It is the ${sayTime(session.night()!.to - session.night()!.from)} from which you came back ${sayTime(life.now - session.night()!.to)} ago, with nothing changed in them but your habits.`),
     twice.el, keepIt(session, () => here()), left,
     h('p', { class: 'note' }, 'Nothing that has happened stops having happened.'),
     h('div', { class: 'row foot' }, twice.sum,
@@ -797,7 +824,7 @@ function showAgain(back: () => void, before?: readonly Habit[], id?: number) {
       cures = [];
       left.replaceChildren(...tellUnanswered({ unanswered: night.unanswered, stop, p, back: here, leave: back, why: (x, card, tell) => tell(why?.mostly(x.id, card) ?? FORGOTTEN) }));
     },
-    last: () => slowly(tryCures(game, session, cures), () => left.isConnected, () => false, () => {}),
+    last: () => slowly(cured(cures), () => left.isConnected, () => false, () => {}),
   });
 }
 
@@ -836,15 +863,28 @@ let cures: Cure[] = [];
 /** Offers to write a habit, or says why there cannot be one now. The game has thought of it, so it says as well what comes of it, or that nobody knows. */
 function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?: Matter): HTMLElement {
   const { life } = session;
-  const no = refusal(life, game.pastimes, draft) ?? (life.ennui < BLANK_COST ? 'You are not bored enough.' : '');
-  const key = h('button', { disabled: no !== '', onclick: () => edit(draft, -1, back, leave, matter) }, `See to it (${BLANK_COST} ennui)`);
-  const tried = lateLine('Nobody has tried yet what comes of it.');
-  cures.push({ draft, tell(odds) {
-    tried.tell(sayCure(odds));
-    // What does harm is no cure. There is something to be done about it all the same.
-    if (odds.better < 0) key.textContent = `Think of something better (${BLANK_COST} ennui)`;
+  const no = refusal(life, game.pastimes, draft);
+  const own = blank(game, life, placeOf(draft), draft.when);
+  const called = ({ ifs, dos }: HabitDraft) => `“${capital([...dos.map((c) => sayDo(game, c, life.pastimes[c.p]?.s)), ...ifs.map((c) => sayIf(game, c, life))].join(', '))}”`;
+  let mine = draft;
+  // It is looked at and tried for nothing, and what it takes is said by the button that keeps it.
+  const key = h('button', { onclick: () => edit(mine, -1, back, leave, matter) }, 'See to it');
+  const tried = lateFold(`${called(draft)}: nobody has tried yet what comes of it.`, 'cure two');
+  const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
+  cures.push({ draft, tell(odds, what) {
+    tried.tell(sayCure(called(draft), odds, what));
+    // What does harm is no cure, and nobody is offered it.
+    if (odds.better < 0) offer(own, 'Write one yourself');
+  }, other(found) {
+    tried.tell(found ? `${called(found.draft)} helped when it was tried, by about ${points(found.odds.by)}.` : `${called(draft)} did harm when it was tried, and nothing else that came to mind did any good.`);
+    if (found) offer(found.draft, 'See to it');
   } });
-  return h('div', {}, h('div', { class: 'row' }, key, no !== '' && h('span', { class: 'note' }, no)), tried.el);
+  return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
+}
+/** Tries all that is offered, and then looks for something better than what did harm. */
+function* cured(all: readonly Cure[]): Generator<void, void> {
+  yield* tryCures(game, session, all);
+  yield* findBetter(game, session, all);
 }
 
 interface Unanswered {
@@ -945,7 +985,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // One that has opened since was not there to tell of.
   const newest = opened(session.life).findLast((id) => session.life.pastimes[id]!.opened < (story === session.life.story ? session.life.now : story.to));
   const all = tellers.tell(story);
-  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true));
+  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), () => showTogether(back, true), (of, book) => showHarmful(of, book, back));
   const hands = mine ? ownHands(game, session) : undefined;
   /** What is there for the first time and stays comes before everything else, and then what came of something that a hand had paid for or promised. */
   const { news, became } = story === night ? whatLeads(story) : { news: [], became: [] };
@@ -986,7 +1026,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
       for (const { h: x, card, tell: say } of reasons) say(book.why.mostly(x.id, card) ?? FORGOTTEN);
     };
     const offered = cures;
-    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); mine.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: (function* () { if (kept) yield* kept.ready; yield* tryCures(game, session, offered); })() });
+    const book = weighAll(game, session, () => each.isConnected, (now, habit) => { if (!habit) tell(now); mine.tell(now); hands?.tell(now); kin.tell(now); }, { ways: kin.ways, tried: (function* () { if (kept) yield* kept.ready; yield* tryCures(game, session, offered); })(), after: findBetter(game, session, offered) });
     known = () => {
       if (book?.was) tell(book);
       if (book) mine.tell(book);
@@ -1010,9 +1050,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     best.length + but.length + news.length + became.length === 0 && h('p', {}, rest.length > 0 ? (tellers.asEver ? 'What happened has been told before, and the rest was not much.' : 'Nothing is said about it.') : 'Nothing happened. It took its time about it.'),
     ...lines.map((line) => tellers.line(line, sayHere(line.t, met), told(line.t))),
     kin && kin.el,
+    // What does harm is named before anything that nobody has done.
+    mine && mine.count,
     ...(story === night ? tellUnanswered({ unanswered: story.unanswered, was: nightsBefore(session.life, story).map((x) => x.unanswered), cured: session.cured(story.to), stop: held, told: lines.filter((x) => (!x.short || x.again) && x.t.p !== 'telling' && x.t.card > 0).map((x) => x.t.h), back, why: (x, card, tell) => reasons.push({ h: x, card, tell }) }) : []),
     stands && !did && stands.again && stands.el,
-    mine && mine.count,
     !did && kept?.el,
     !did && !!(kept || (mine && mine.count)) && numbers(),
     ...more,

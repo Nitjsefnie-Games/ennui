@@ -24,7 +24,7 @@ export function lateDoor(cls: string, front: HTMLElement, behind: HTMLElement): 
 
 /**
  * A line for what may be longer than a line: as many whole words as fit, and all of it behind them. `inside` is what is behind them where that is more than the same words. One of the class `two` has
- * room for two lines from the beginning: for a name of the player's own, which is read whole, and what there is to say of it.
+ * room for two lines from the beginning: for a name of the player's own, which is read whole, and what there is to say of it. With `plain` it has no name in it.
  */
 export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el: HTMLDetailsElement; tell(say: string, more?: boolean): void } {
   const line = h('span', { class: 'cut', role: 'status' });
@@ -36,7 +36,7 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
     door.el.classList.remove('more');
     let some = cutTo();
     // A very long name is worth a third line: what tells it from the others may be its last word.
-    if (door.el.classList.contains('two') && some !== text && some.length <= text.lastIndexOf('”') + 1) {
+    if (door.el.classList.contains('two') && !door.el.classList.contains('plain') && some !== text && some.length <= text.lastIndexOf('”') + 1) {
       door.el.classList.add('more');
       some = cutTo();
     }

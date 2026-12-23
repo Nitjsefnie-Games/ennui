@@ -188,11 +188,17 @@ test('the others stand together with those that wait for the same thing, in the 
 test('one that was rewritten says what that has made of the night', () => {
   const [h] = page()().life.habits as [Habit];
   const worth = { better: -1, by: -60, p: 'ember', changes: [{ p: 'ember', key: 'light', by: -60, gone: false }] } as unknown as Worth;
-  expect(sayAnew(game, h, { worth, asked: { n: 9, did: 2 } }, true)).toBe('Rewritten since. For that it goes worse by 6 (less light).');
+  expect(sayAnew(game, h, { worth, asked: { n: 9, did: 2 } }, true)).toBe('Rewritten since. For that last night goes worse by 6 (less light).');
   // What it did before is what makes the difference, and it is not to be praised for that.
-  expect(sayAnew(game, h, { worth, asked: { n: 9, did: 0 } }, true)).toBe('Rewritten since. For that it goes worse by 6 (less light). Like this it never does anything.');
-  expect(sayAnew(game, h, undefined, true)).toBe('Rewritten since. For that it goes ….');
+  expect(sayAnew(game, h, { worth, asked: { n: 9, did: 0 } }, true)).toBe('Rewritten since. For that last night goes worse by 6 (less light). Like this it never does anything.');
+  expect(sayAnew(game, h, undefined, true)).toBe('Rewritten since. For that last night goes ….');
   expect(sayAnew(game, h, undefined, false)).toBe('New. It has not seen a night yet.');
+  // What was said of it over its cards is what is said of it here.
+  expect(sayAnew(game, h, undefined, false, { said: { by: 52, to: 5, on: 'most' } })).toBe('New. It has not seen a night yet. Most nights are to go better for it, by about 5.');
+  expect(sayAnew(game, h, undefined, false, { said: { by: 0, to: 5, on: 'torn' } })).toBe('New. It has not seen a night yet.');
+  // Where it has no number what it does is said, and that the last one was luck.
+  const odds = { better: 0 as const, by: 0, changes: [] };
+  expect(sayAnew(game, h, { worth: { ...worth, odds }, asked: { n: 9, did: 2 }, what: 'Births: 40 a night, and not 22.' }, true)).toBe('Rewritten since. For that last night goes worse by 6 (less light). Births: 40 a night, and not 22. All in all that makes no better night and no worse, only another one. The last one was bad luck.');
 });
 
 test('a night is lived once with the same habits, however often it is asked for', () => {

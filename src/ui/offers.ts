@@ -12,6 +12,8 @@ export interface Offer {
   note: string;
   /** How it stands, for one that is not quite an offer: a class of the style sheet. */
   odd?: string;
+  /** It cannot be had yet, and comes after all that can. */
+  later?: true;
   go(): void;
 }
 
@@ -85,7 +87,8 @@ export class Offers {
   /** `all` has what is likely to be newest last. With `heard` false nobody would hear of them now, and they are told of later. */
   show(all: readonly Offer[], shown: string, heard: boolean): void {
     const now = performance.now();
-    this.#all = this.#met.sort(all, shown, now);
+    const sorted = this.#met.sort(all, shown, now);
+    this.#all = [...sorted.filter((o) => !o.later), ...sorted.filter((o) => o.later)];
     if (heard) this.#tell();
     const [first] = this.#all;
     const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd, shown]);
