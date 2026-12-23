@@ -118,7 +118,7 @@ function whole(kept: Old, life: Old): Old {
 }
 
 /** What a habit was worth used to be kept as well, to hold the next night against it. It is held against several nights now. */
-const wentOf = ({ to, said, cured }: Went): Went => ({ to, said, ...(cured && { cured }) });
+const wentOf = ({ to, said, cured, now }: Went): Went => ({ to, said, ...(cured && { cured }), ...(now !== undefined && { now }) });
 
 interface Raw {
   went?: unknown;
