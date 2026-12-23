@@ -122,7 +122,9 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   const at = order.findIndex((x) => x.id === (h.id ?? life.nextHabit));
   const others = order.filter((x, i) => x.on && i !== at && waitsLike(x, h));
   const spec = game.pastimes.get(h.when.p)?.signals[h.when.key];
-  if (others.length === 0) return leaves(h) ? 'Nothing else waits for this, so there is nobody for it to hold back.' : '';
+  /** It is over what it is about for as long as nobody is there. */
+  const lasting = h.dos.some((d) => isLeave(d) && d.args.long === 'back') && !spec?.once;
+  if (others.length === 0) return lasting ? 'With nobody there it is asked about the same thing once, and not again until somebody is back.' : leaves(h) ? 'Nothing else waits for this, so there is nobody for it to hold back.' : '';
   const names = (of: Habit[]) => {
     const [last, ...rest] = [...new Set(of.map((x) => `“${nameIn(game, life, x)}”`))].slice(0, 3).reverse();
     return of.length > 3 ? `${of.length} others` : rest.length > 0 ? `${rest.reverse().join(', ')} and ${last}` : last!;
@@ -133,7 +135,7 @@ export function sayTurn(game: Game, life: Life, h: HabitDraft): string {
   const spoil = before.filter(leaves);
   return [`It is asked ${turn}.`,
     spoil.length > 0 && `When ${names(spoil)} ${spoil.length > 1 ? 'leave' : 'leaves'} it be, it is not asked at all.`,
-    leaves(h) ? (h.dos.some((d) => isLeave(d) && d.args.long !== 'now') && !spec?.once ? 'With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
+    leaves(h) ? (lasting ? 'With nobody there, whoever waits for this is asked about the same thing once, and not again until somebody is back.' : after.length > 0 ? 'When it leaves it be, nobody after it is asked.' : 'Nobody comes after it, so there is nobody for it to hold back.')
       : spoil.length === 0 && 'Each of them has its turn, and finds things as the one before has left them.'].filter(Boolean).join(' ');
 }
 

@@ -87,7 +87,7 @@ export interface Parting {
   card?: IfCard;
   /** It was called on the other night as well, and there was nobody and nothing to do it to. */
   none?: true;
-  /** It was not asked on the other night, because this one had left it be. */
+  /** On the other night this one had left it be, itself perhaps. */
   by?: number;
   /** Whether another habit did something at that moment on the other night. */
   others: boolean;
@@ -118,12 +118,13 @@ export function parting(a: Night, b: Night): Parting | undefined {
   const freed = !p || (!!q && (q.at < p.at || (q.at === p.at && order(b, q.h) <= order(b, p.h))));
   const act = (freed ? q : p)!;
   const other = freed ? a : b;
-  const then = other.calls.filter((c) => c.at === act.at).map(deeds);
+  const then = other.calls.filter((c) => c.at === act.at);
   const call = then.find((c) => c.h === act.h);
+  const by = call?.by ?? (call?.did.some(isLeave) ? act.h : undefined);
   const card = call && habitOf(other, act.h).ifs[call.card - 1];
   return {
     at: act.at, when: habitOf(freed ? b : a, act.h).when, h: act.h, how: freed ? 'freed' : 'held',
-    others: then.some((c) => c.h !== act.h && c.did.length > 0), ...(card ? { card } : call?.by !== undefined ? { by: call.by } : call && { none: true as const }),
+    others: then.some((c) => c.h !== act.h && deeds(c).did.length > 0), ...(card ? { card } : by !== undefined ? { by } : call && { none: true as const }),
   };
 }
 

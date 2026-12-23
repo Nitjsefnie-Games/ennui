@@ -1,4 +1,4 @@
-import { canLeave, isLeave, MIND, nameOf, OPS, passes, titleOf } from './habits.ts';
+import { canLeave, isLeave, MIND, nameOf, placeOf, OPS, passes, titleOf } from './habits.ts';
 import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, Pastime } from './types.ts';
 
 export interface Variant {
@@ -109,7 +109,7 @@ export function variants(pastimes: ReadonlyMap<string, Pastime>, life: Life, old
       if (at >= 0 && v !== undefined) change(i + 1, `if ${card.p}.${card.key} ${card.op} ${v}`, { ifs: old.ifs.with(i, { ...card, v }) });
   });
   for (const { p, key } of met(life, 'sense')) {
-    if ((p !== old.when.p && p !== old.dos[0]!.p) || old.ifs.some((c) => c.p === p && c.key === key)) continue;
+    if ((p !== old.when.p && p !== placeOf(old)) || old.ifs.some((c) => c.p === p && c.key === key)) continue;
     const sense = pastimes.get(p)!.senses[key]!;
     const cards: IfCard[] = sense.steps
       ? sense.steps.flatMap((v) => (['atLeast', 'under'] as const).map((op) => ({ p, key, op, v })))
