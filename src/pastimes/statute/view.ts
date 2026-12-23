@@ -46,7 +46,7 @@ export const statuteView: View = {
       ready(s) && `${s.keep.by} has asked whether you keep them as well.`,
       ...(s.last.still ? ['There is no law today, and everybody stands before the board.'] : []), ...(s.last.still ? [] : retold(s)).map((o, i) => `${sayWay(s.last.cast[i]!, o.way)}: ${{ wrong: 'and gets away with it', without: 'but the law stops them, and there was no harm in it', stuck: 'has to, and may not', turnips: 'or would have, and has turnips', fine: 'and nobody minds', back: 'and makes up for it' }[o.end]}.`),
       s.last.fest && 'A line stands on its head today, and everybody has to do what it forbids.', s.customs.length > 0 && `Nobody minds ${list(s.customs.map((c) => sayAtom(c.act)))}.`,
-      s.sides.open && (['a', 'b'] as const).map((x) => { const { open } = s.sides; return `${open![x].who} ${storyOf(open!, x).wants}, and has got ${NUM[open![x].step]} of three things.`; }).join(' '),
+      s.sides.open && (['a', 'b'] as const).map((x) => { const { open } = s.sides; return `${open![x].who} ${storyOf(open!, x).wants}, and has got ${open![x].step === 0 ? 'none' : NUM[open![x].step]} of three things.`; }).join(' '),
       s.end >= 7 && 'Under everything there is a line in letters nobody can read.', s.petition && `${s.petition.by} has a petition: ${sayEdit(s, s.petition.edit)}.`,
     ].filter(Boolean).join(' ');
   },
@@ -458,7 +458,7 @@ export const statuteView: View = {
       for (const x of ['a', 'b'] as const) {
         const on = chosen.at === 'side' && chosen.x === x;
         const dots = q ? [...Array(STEPS).keys()].map((i) => h('i', { class: i < q[x].step ? 'got' : '' })) : [];
-        sides[x].replaceChildren(...(q ? [h('button', { class: `who-${x}${on ? ' chosen' : ''}${q.mine === x ? ' mine' : ''}`, 'data-key': `side-${x}`, 'aria-pressed': String(on), 'aria-label': `${q[x].who} ${storyOf(q, x).wants}: ${NUM[q[x].step]} of three${q.mine === x ? ', and you are on that side' : ''}`, onclick: () => pick({ at: 'side', x }) }, h('b', {}, q[x].who), h('span', { class: 'dots' }, ...dots))] : []));
+        sides[x].replaceChildren(...(q ? [h('button', { class: `who-${x}${on ? ' chosen' : ''}${q.mine === x ? ' mine' : ''}`, 'data-key': `side-${x}`, 'aria-pressed': String(on), 'aria-label': `${q[x].who} ${storyOf(q, x).wants}: ${q[x].step === 0 ? 'none' : NUM[q[x].step]} of three${q.mine === x ? ', and you are on that side' : ''}`, onclick: () => pick({ at: 'side', x }) }, h('b', {}, q[x].who), h('span', { class: 'dots' }, ...dots))] : []));
       }
       slate.classList.toggle('quarrel', !!q);
     }
