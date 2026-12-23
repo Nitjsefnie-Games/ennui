@@ -4,7 +4,7 @@ import { fareOf } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life } from '../src/core/types.ts';
-import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { askerOf, crafts, FINDINGS, hamlet, HELD, listening, outlook, PLACE_SAY, POST, READING, rooted, soilGoes, tellable, wanting, whyNot, wise, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { shortAt } from '../src/pastimes/hamlet/short.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -1059,4 +1059,43 @@ test('what is said of a shortage is so: who is there and who can work, what is l
   expect(says('wood', WINTER, 0, [])).toContain('They are burning the chairs.');
   // With enough of it nothing is said.
   expect(says('field', SUMMER, n * 30, [])).toBe('');
+});
+
+/** What must be so in the village where a tale says this of it. */
+const SO: readonly [says: RegExp, so: (s: Hamlet, d: Readonly<Record<string, string | number>>) => boolean][] = [
+  [/Nobody has taken the place yet/, (s, d) => !s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
+  [/Whoever stood next to them/, (s, d) => s.people.some((p) => PLACE_SAY[p.at as Place] === d.at)],
+  [/to everyone’s surprise/, (s) => !s.people.some((p) => crafts(p.knows).includes('calendar'))],
+  [/on which it was going to/, (s) => s.people.some((p) => crafts(p.knows).includes('calendar'))],
+  [/That is a long life/, (_, d) => Number(d.days) >= 26],
+  [/not many, even as they count/, (_, d) => Number(d.days) < 26],
+  [/standing very close/, (s, d) => s.people.filter((p) => (p.at === '' ? 'their own door' : PLACE_SAY[p.at]) === d.at).length > 1],
+  [/When I am on the Hill/, (s) => s.open.includes('hill')],
+];
+
+test('what is told of the village is so at the moment at which it is told', () => {
+  const met = new Set<RegExp>();
+  for (const seed of [4, 11, 23]) {
+    let life = tended(game.begin(seed), 12);
+    for (let day = 0; day < 260; day++) {
+      life = watch(life, 20);
+      const s = village(life);
+      for (const t of life.lately.filter((x) => x.at > life.now - 20)) for (const say of hamlet.tales[t.kind]!.say) for (const [says, so] of SO) {
+        if (!says.test(say(t.d))) continue;
+        met.add(says);
+        expect(so(s, t.d), `${seed}, day ${s.day}: ${say(t.d)}`).toBe(true);
+      }
+      // Whoever comes is put where most of the others are, by hand, so that nobody lies down alone.
+      for (const p of s.people) if (p.at === '') life = game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args: { who: `p${p.id}`, to: day % 3 === 0 ? 'wood' : 'field' } });
+    }
+  }
+  expect([...met].map(String)).toEqual(expect.arrayContaining(['/Whoever stood next to them/', '/to everyone’s surprise/', '/on which it was going to/', '/That is a long life/', '/standing very close/']));
+});
+
+test('a place that somebody has left empty is still theirs to fill, and where others stand it is not called empty', () => {
+  const say = (kind: string, d: Readonly<Record<string, string | number>>) => hamlet.tales[kind]!.say.map((x) => x(d)).join(' ');
+  expect(say('yours-3', { who: 'Orrin', at: 'the Watch', trait: '' })).toContain('Nobody has taken the place yet. They are leaving that to you.');
+  expect(say('yours-3', { who: 'Orrin', at: 'the Watch', trait: '', others: 1 })).not.toContain('Nobody has taken');
+  expect(say('dark', {})).toContain('the goat');
+  expect(say('dark', { goatless: 1 })).not.toContain('the goat');
 });

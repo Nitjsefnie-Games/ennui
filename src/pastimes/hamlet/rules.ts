@@ -441,7 +441,7 @@ function putOff(s: Hamlet, ctx: Ctx) {
   for (const p of s.people) {
     if (p.till - s.day >= TEACH || !needed(s, p)) continue;
     p.till = s.day + TEACH + 6;
-    if (age(s, p) > OLDEST && overnight(ctx)) ctx.tell('putoff', 10, { who: p.name, what: CRAFT_SAY[crafts(alone(s, p))[0]!] });
+    if (age(s, p) > OLDEST && overnight(ctx)) ctx.tell('putoff', 10, { who: p.name, what: CRAFT_SAY[crafts(alone(s, p))[0]!], ...(s.people.some((x) => x !== p && x.knows & crafts(alone(s, p)).map((c) => BIT[c])[0]!) && { others: 1 }) });
   }
 }
 
@@ -479,7 +479,7 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   if (what.startsWith('goat')) return goatComes(s, ctx);
   if (what === 'back') return comesBack(s, ctx);
   if (what.startsWith('left-')) {
-    ctx.tell(what, 12);
+    ctx.tell(what, 12, s.found.candles === undefined ? { bare: 1 } : {});
     return onPost(s, ctx);
   }
   if (what.startsWith('way-')) {
@@ -519,6 +519,8 @@ function join(s: Hamlet, ctx: Ctx, trait: Trait, bornDay: number, parents: Perso
 const STONES = 6;
 const REMEMBERED = 3;
 const remembered = (s: Hamlet) => [...s.dead.filter((d) => d.id === s.word.who), ...s.dead.filter((d) => d.told !== undefined && d.id !== s.word.who).sort((a, b) => b.told! - a.told!)].slice(0, REMEMBERED);
+/** From so many days on they call it a long life. */
+const LONG = 26;
 /** So many of the things that go with somebody are named, the last of them standing for the rest where there are more. */
 const NAMED = 3;
 /** In how many ways one of those can be spoken of. */
@@ -550,12 +552,14 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
     s.memory.due = s.story + 10;
     s.memory.asking = false;
   }
+  let yours = () => {};
   if (p.trait === 'goat') ctx.tell('goatgone', 10);
   else if (how === 'died' && p.name === s.soul && s.memory.lives > 0) ctx.tell(s.memory.lives === 1 ? 'soul-1' : 'soul-2', 12, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
-  // Whom a hand has put somewhere is somebody the player knows. Each time it is said in other words, and in the end it is what happens to people.
-  else if (how === 'died' && p.kept && p.at !== '' && !elsewhere(s, p) && s.missed < YOURS) ctx.tell(`yours-${++s.missed}`, 12, { who: p.name, at: PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
-  else ctx.tell(how, how === 'died' ? (p.name === s.soul ? 10 : 5) : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait] }, about);
+  // Whether anybody has taken their place is known once whoever sees to that has been asked. Whom a hand has put somewhere is somebody the player knows. Each time it is said in other words, and in the end it is what happens to people.
+  else if (how === 'died' && p.kept && p.at !== '' && !elsewhere(s, p) && s.missed < YOURS) yours = () => ctx.tell(`yours-${++s.missed}`, 12, { who: p.name, at: PLACE_SAY[p.at as Place], trait: WAS[p.trait], ...(s.people.some((x) => x.at === p.at) && { others: 1 }) }, about);
+  else ctx.tell(how, how === 'died' ? (p.name === s.soul ? 10 : 5) : 9, { who: p.name, days, at: elsewhere(s, p) ? 'the shore' : p.at === '' ? 'their own door' : PLACE_SAY[p.at], trait: WAS[p.trait], ...(days < LONG && { early: 1 }) }, about);
   ctx.signal('died', `p${p.id}`);
+  yours();
   const gone = p.knows & ~known(s);
   if (gone === 0) return;
   const all = crafts(gone);
@@ -565,7 +569,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   const what = listed(all.length > NAMED ? [...all.slice(0, NAMED - 1).map((c) => CRAFT_SAY[c]), `${NUMBER[all.length - NAMED + 1]} other things`] : all.map((c) => CRAFT_SAY[c]));
   // Whatever goes with them goes in one sentence, however much it is.
   ctx.tell(`lost${pupil ? 'near' : ''}${all.length > 1 ? '-many' : ''}`, 12,
-    { who: p.name, what, ...(pupil && { pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }) }, 'last');
+    { who: p.name, what, ...((how === 'strayed' || how === 'taken' || elsewhere(s, p)) && { away: 1 }), ...(pupil && { pupil: pupil.name, far: pupil.lesson < 6 ? 'had only just begun' : pupil.lesson < 10 ? 'was halfway' : 'was a day or two away' }) }, 'last');
   for (const craft of all) {
     s.lost.unshift(craft);
     ctx.signal('lost');
@@ -749,10 +753,10 @@ function company(s: Hamlet, ctx: Ctx, turn: number) {
       ctx.tell('mended', 5, { a: a.name, b: b.name });
       return;
     }
-    const younger = a.born > b.born ? a : b;
+    const [older, younger] = a.born > b.born ? [b, a] : [a, b];
     younger.hurt = s.day + 3;
     ctx.first('failure', 'fight');
-    ctx.tell('fight', 6, { a: a.name, b: b.name, at: PLACE_SAY[a.at as Place] }, 'grown');
+    ctx.tell('fight', 6, { a: older.name, b: younger.name, at: PLACE_SAY[a.at as Place] }, 'grown');
     ctx.signal('quarrel', `p${younger.id}`);
   } else if (a.love === b.id) {
     if (n < MOST && s.grain > n * 15 && s.day % 3 !== 0) birth(s, ctx, a, b, turn);
@@ -863,7 +867,7 @@ function cough(s: Hamlet, ctx: Ctx) {
     const p = s.people[ctx.roll(91, s.people.length)];
     if (!p || p.trait === 'goat') return;
     ctx.first('failure', 'cough');
-    ctx.tell('cough', 9, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at] });
+    ctx.tell('cough', 9, { who: p.name, at: p.at === '' ? 'their own door' : PLACE_SAY[p.at], ...(!s.people.some((x) => x !== p && x.at === p.at) && { alone: 1 }) });
     catches(s, ctx, p);
     return;
   }
@@ -914,7 +918,7 @@ function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
   s.customs.push(key);
   if (key === 'reckoning') ctx.first('sense', 'left');
   ctx.first('rule', key);
-  ctx.tell(`custom-${key}`, 14, { who: who.name });
+  ctx.tell(`custom-${key}`, 14, { who: who.name, ...(who.at !== 'watch' && { elsewhere: 1 }) });
 }
 
 /** What fewest people know, of everything that was ever found. */
@@ -1182,7 +1186,7 @@ function procession(s: Hamlet, ctx: Ctx) {
     p.lesson = 0;
   });
   if (was) ctx.tell('procession-kept', 8, was);
-  else ctx.tell('procession', 6);
+  else ctx.tell('procession', 6, line.some((p, i) => p.at === 'chandlery' && places[i] === 'field') ? {} : { plain: 1 });
 }
 
 /** The temper the village has least of. */
@@ -1384,7 +1388,7 @@ function nights(s: Hamlet, ctx: Ctx) {
   s.dark += 1;
   if (s.dark === 1) {
     ctx.first('sense', 'light');
-    ctx.tell('dark', 7);
+    ctx.tell('dark', 7, s.people.some((p) => p.trait === 'goat') ? {} : { goatless: 1 });
     ctx.signal('dark');
   }
   // Those who were going to walk off do it in the first days. After that it is only now and then.
@@ -1513,7 +1517,7 @@ function words(s: Hamlet, ctx: Ctx) {
       const of = s.dead.find((d) => d.id === word.who)?.name ?? 'somebody';
       Object.assign(word, { who: 0, given: false, till: s.day + SORRY });
       ctx.first('failure', 'word');
-      ctx.tell('word-lost', 12, { of });
+      ctx.tell('word-lost', 12, { of, ...(!s.open.includes('hill') && { bare: 1 }) });
     }
     return;
   }
@@ -1523,7 +1527,7 @@ function words(s: Hamlet, ctx: Ctx) {
   if (!who) return;
   Object.assign(word, { who: who.id, given: false, till: s.day + CHOOSING });
   ctx.first('rule', 'word');
-  ctx.tell('word-asked', 12, { who: who.name });
+  ctx.tell('word-asked', 12, { who: who.name, ...(!s.open.includes('hill') && { bare: 1 }) });
   ctx.signal('word', `p${who.id}`);
 }
 /** What it takes to tell of those whom a card means, as far as that is known before anybody has called it. */
@@ -2019,7 +2023,7 @@ export const hamlet: Pastime<Hamlet> = {
     // They are there before anybody could have said that they are ready.
     if (s.day === 1 && ctx.again > 0) for (const p of s.people) if (p.at === '' && grown(s, p) && p.name !== s.soul && p.trait !== 'goat') ctx.signal('grown', `p${p.id}`);
     if (s.day % YEAR === 18) {
-      ctx.tell('winter', 4);
+      ctx.tell('winter', 4, alive(s, 'calendar') ? { known: 1 } : {});
       ctx.signal('snow');
     } else if (s.day % YEAR === 0) ctx.signal('thaw');
     else if (s.day % YEAR === 13 && alive(s, 'calendar')) ctx.signal('frost');
@@ -2263,7 +2267,7 @@ export const hamlet: Pastime<Hamlet> = {
         // What a habit has spent is noticed when the next thing is to be paid for.
         if (ctx.habit !== 0 && ctx.ennui < Math.min(...tellable(s).map((x) => price(s, x)))) {
           ctx.first('failure', 'spent');
-          ctx.tell('spent', 9);
+          ctx.tell('spent', 9, ctx.ennui > 0 ? { some: 1 } : {});
         }
         return true;
       },
@@ -2287,7 +2291,7 @@ export const hamlet: Pastime<Hamlet> = {
       because: (s) => (promised(s) ? `${midway(promised(s)!)} was alive, and could have heard it` : 'nobody had your word'),
       act(s, _, ctx) {
         if (ctx.habit === 0) s.hand = ctx.now;
-        ctx.tell('word-back', 9, { of: promised(s)!.name });
+        ctx.tell('word-back', 9, { of: promised(s)!.name, ...(!s.open.includes('hill') && { bare: 1 }) });
         Object.assign(s.word, { who: 0, given: false, till: s.day + YEAR });
         return true;
       },
@@ -2485,7 +2489,7 @@ export const hamlet: Pastime<Hamlet> = {
     hate: { many: 'people not speaking to somebody', say: [
       (d) => `${d.a} and ${d.b} are not speaking. It is about a bucket.`,
       (d) => `${d.a} has said something about ${d.b}’s mother. Nobody at ${d.at} is saying anything.`,
-      (d) => `${d.a} and ${d.b} now take turns not being at ${d.at}.`,
+      (d) => `${d.a} and ${d.b} are both at ${d.at}, and each of them says that nobody else is.`,
       (d) => `${d.a} has moved a bucket away from ${d.b}’s bucket.`,
     ] },
     mended: { many: 'grudges dropped, on your supposed instructions', say: [(d) => `${d.a} forgave ${d.b}, in front of witnesses, on instructions they believe are yours.`, (d) => `${d.a} has shaken hands with ${d.b}. It is said that you wanted it. Both of them washed afterwards.`] },
@@ -2562,7 +2566,7 @@ export const hamlet: Pastime<Hamlet> = {
     'told-thrice': { many: 'people who asked whether they would be told about', say: [(d) => `${d.who} has heard about a good many people by now, and asks whether anybody will be told about ${d.who}. You said that you would see to it. You have said so out loud, and it counts.`] },
     'word-asked': { many: 'people who wanted to know whether they would be told about', say: [
       (d) => `${d.who} has not many days left, and has been counting who will remember them. Would you tell somebody about ${d.who}, when it is over? They would like to have your word.`,
-      (d) => `“When I am on the Hill,” says ${d.who}, to the light, “will you tell one of them? All of it?” ${d.who} is waiting for an answer.`,
+      (d) => `“When I am ${d.bare ? 'dead' : 'on the Hill'},” says ${d.who}, to the light, “will you tell one of them? All of it?” ${d.who} is waiting for an answer.`,
       (d) => `${d.who} has tidied up, and sat down where you can see them. It is about being told about, afterwards. They would like you to say it out loud.`,
     ] },
     'word-given': { many: 'people who had your word', say: [
@@ -2581,20 +2585,20 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     'word-back': { many: 'words that were taken back', say: [
       (d) => `You have said that nobody will be told about ${d.of} after all. Somebody down there said that it was decent of you to say so. Nobody else said anything.`,
-      (d) => `You have taken it back, about ${d.of}. They have turned the stone a little, so that it does not face you.`,
+      (d) => `You have taken it back, about ${d.of}. ${d.bare ? 'They have talked about something else since, and a little louder than they need to.' : 'They have turned the stone a little, so that it does not face you.'}`,
     ] },
     'word-lost': { many: 'words that were not kept', bad: true, say: [
       (d) => `It has been a year, and nobody was told about ${d.of}. Nobody has said anything to you about it. They have only stopped asking for your word.`,
-      (d) => `The name on ${d.of}’s stone can hardly be read any more. You were going to tell somebody. It is what everybody says about you now, kindly: that you were going to.`,
+      (d) => `${d.bare ? `Nobody says ${d.of}’s name any more.` : `The name on ${d.of}’s stone can hardly be read any more.`} You were going to tell somebody. It is what everybody says about you now, kindly: that you were going to.`,
     ] },
     shorter: { many: 'winters that were nearly over', say: [
       () => 'The evenings are getting shorter. In three days they have to be up in the morning again, and it takes twice as long to tell anybody anything.',
       () => 'The icicles have begun to drip. Three more long evenings. After that you will have to tell most of it twice.',
       () => 'Somebody has looked at the seed, and then at the door. Three long evenings are left, for whoever has something to tell.',
     ] },
-    spent: { many: 'nights on which there was nothing left to tell it with', bad: true, say: [() => 'That was the last of it. You have told them everything you were tired of, and for the moment you are not tired of anything.'] },
+    spent: { many: 'nights on which there was nothing left to tell it with', bad: true, say: [(d) => (d.some ? 'That was nearly the last of it. You are still a little tired of something, and it is not enough to tell them about anybody.' : 'That was the last of it. You have told them everything you were tired of, and for the moment you are not tired of anything.')] },
     died: { many: 'funerals', say: [
-      (d) => `${d.who} died at ${d.at}, after ${d.days} days. That is a long life. They count differently.`,
+      (d) => `${d.who} died at ${d.at}, after ${d.days} days. ${d.early ? 'That is not many, even as they count.' : 'That is a long life. They count differently.'}`,
       (d) => `${d.who} is dead. ${d.who} ${d.trait}, to the end.`,
       (d) => `They carried ${d.who} back from ${d.at}. It did not take many of them.`,
       (d) => `${d.who} lay down at ${d.at} and did not mind it.`,
@@ -2606,15 +2610,15 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     'yours-1': { say: [(d) => `${d.who} is dead, who ${d.trait}. It was you who sent ${d.who} to ${d.at}. They were still there.`] },
     'yours-2': { say: [(d) => `They found ${d.who} at ${d.at} in the morning. Nobody had ever told ${d.who} that you do not mean it for ever.`] },
-    'yours-3': { say: [(d) => `${d.who} died at ${d.at}, where you had put them. Nobody has taken the place yet. They are leaving that to you.`] },
+    'yours-3': { say: [(d) => `${d.who} died at ${d.at}, where you had put them. ${d.others ? 'Whoever stood next to them has not moved up' : 'Nobody has taken the place yet'}. They are leaving that to you.`] },
     'yours-4': { say: [(d) => `${d.who} is dead. They had asked at ${d.at}, now and then, whether you still looked. They were always told yes.`] },
     'yours-5': { say: [(d) => `${d.who} died on the way to ${d.at}, early, so as not to keep you waiting.`] },
     'yours-6': { say: [(d) => `Nobody has moved ${d.who} away from ${d.at} yet. They thought that you would want to do it.`] },
     'soul-1': { say: [(d) => `${d.who} is dead again. They lay down at ${d.at} like somebody who knows the bed.`] },
     'soul-2': { say: [(d) => `${d.who} has died once more, at ${d.at}, without any fuss. They looked up first, to see whether you were there.`] },
     putoff: { many: 'mornings on which somebody put off dying', say: [
-      (d) => `${d.who} ought to be dead, and is the only one who knows ${d.what}. They have asked whether it can wait until you are back.`,
-      (d) => `${d.who} is holding on to the doorpost, and to ${d.what}. Nobody else has it, and you are not there.`,
+      (d) => `${d.who} ought to be dead, and ${d.others ? 'so ought everybody else who knows' : 'is the only one who knows'} ${d.what}. They have asked whether it can wait until you are back.`,
+      (d) => `${d.who} is holding on to the doorpost, and to ${d.what}. ${d.others ? 'Whoever else has it is as old' : 'Nobody else has it'}, and you are not there.`,
     ] },
     'way-1': { say: [(d) => `${d.who} went to look for the other light, and walked until they could not see their own feet. It is further off than the dark is. Nobody had a candle with them.`] },
     'way-2': { say: [(d) => `${d.who} had a light along, and got as far as the second night, and sat down for a moment. They woke up by the doors, facing the wrong way. It was nearer, they say. They could have done with somebody who does not sleep.`] },
@@ -2637,7 +2641,7 @@ export const hamlet: Pastime<Hamlet> = {
     starved: { many: 'people who said they had already eaten', bad: true, say: [
       (d) => `${d.who} said they had already eaten. They had not.`,
       (d) => `There was no grain, and ${d.who} was the oldest. They have a rule about that.`,
-      (d) => `${d.who} gave their bread to a child, and said it was the crust they minded.`,
+      (d) => `${d.who} gave their bread away, and said it was the crust they minded.`,
       (d) => `${d.who} was not hungry any more, and then was not there any more.`,
     ] },
     strayed: { many: 'people gone to look for the sky', bad: true, say: [
@@ -2648,7 +2652,7 @@ export const hamlet: Pastime<Hamlet> = {
     froze: { many: 'days of burning furniture', bad: true, say: [() => 'They burnt the chairs. Then they sat on the floor and got older.', () => 'No wood, and snow to the sills.'] },
     winter: { say: [
       () => 'Snow. The field shuts.',
-      () => 'It snows, as it does, to everyone’s surprise.',
+      (d) => (d.known ? 'It snows, on the day on which it was going to. Everyone has gone out to look at it all the same.' : 'It snows, as it does, to everyone’s surprise.'),
       () => 'The snow has come. By noon it has the place to itself.',
     ] },
     tired: { say: [
@@ -2663,22 +2667,22 @@ export const hamlet: Pastime<Hamlet> = {
     'goat-hill': { say: [() => 'The goat has eaten the flowers off the Hill, one grave at a time, like someone reading.'] },
     'goat-school': { say: [() => 'The goat ate the alphabet. Lessons are suspended while they try to remember what was on it.'] },
     'goat-shrine': { say: [() => 'The goat stood in the Shrine for a whole day without moving. There has been a meeting about it, and it is now holy.'] },
-    cough: { many: 'coughs that came from nowhere', say: [(d) => `${d.who} has a cough. At ${d.at} they are all standing very close and asking whether it is catching.`] },
+    cough: { many: 'coughs that came from nowhere', say: [(d) => `${d.who} has a cough. ${d.alone ? `There is nobody else at ${d.at} to ask whether it is catching.` : `At ${d.at} they are all standing very close and asking whether it is catching.`}`] },
     spread: { many: 'coughs passed on', bad: true, say: [
       (d) => `${d.b} has the cough now. ${d.b} was standing next to ${d.a}.`,
       (d) => `The cough has gone round ${d.at}, from ${d.a} to ${d.b}, like good news.`,
       (d) => `${d.b} has caught it from ${d.a}. They share everything at ${d.at}.`,
     ] },
-    dark: { say: [() => 'The sun has gone out. You know why. They have theories.', () => 'Dark at noon. Down there they are blaming the goat.'] },
+    dark: { say: [() => 'The sun has gone out. You know why. They have theories.', (d) => `Dark at noon. Down there they are blaming ${d.goatless ? 'each other' : 'the goat'}.`] },
     lost: { many: 'things nobody knows any more', bad: true, say: [
       (d) => `${d.who} was the last who knew ${d.what}. Nobody had thought to ask.`,
       (d) => `Nobody alive knows ${d.what} any more. It went with ${d.who}.`,
       (d) => `${d.who} has gone, and has taken ${d.what} along. It was probably not on purpose.`,
-      (d) => `They are standing round ${d.who}, trying to remember ${d.what}. It was ${d.who} who used to remember.`,
+      (d) => `They are standing round ${d.away ? `where ${d.who} used to be` : d.who}, trying to remember ${d.what}. It was ${d.who} who used to remember.`,
     ] },
     lostnear: { many: 'things nearly passed on', bad: true, say: [
       (d) => `${d.who} was the last who knew ${d.what}, and was teaching ${d.pupil}. ${d.pupil} ${d.far}.`,
-      (d) => `${d.who} died in the middle of explaining ${d.what} to ${d.pupil}, who ${d.far}.`,
+      (d) => `${d.who} ${d.away ? 'was gone' : 'died'} in the middle of explaining ${d.what} to ${d.pupil}, who ${d.far}.`,
     ] },
     'lost-many': { many: 'people who took all they knew along', bad: true, say: [
       (d) => `${d.who} was the last who knew ${d.what}. Nobody had thought to ask, not even once.`,
@@ -2687,7 +2691,7 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     'lostnear-many': { many: 'lives that were nearly explained in time', bad: true, say: [
       (d) => `${d.who} was the last who knew ${d.what}, and was teaching ${d.pupil}. ${d.pupil} ${d.far}, and that was with the first of them.`,
-      (d) => `${d.who} died in the middle of explaining things to ${d.pupil}, who ${d.far}. That was the last of ${d.what}.`,
+      (d) => `${d.who} ${d.away ? 'was gone' : 'died'} in the middle of explaining things to ${d.pupil}, who ${d.far}. That was the last of ${d.what}.`,
     ] },
     last: { many: 'people who were the last to know something', say: [
       (d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`,
@@ -2706,7 +2710,7 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     again: { many: 'discoveries, all of them made before', say: [
       (d) => `${d.who} has discovered ${d.what}, for the first time ever, again.`,
-      (d) => `${d.who} has come up with ${d.what}. The old ones could say something about that. There are no old ones.`,
+      (d) => `${d.who} has come up with ${d.what}. Whoever came up with it before could say something about that, and is not there any more.`,
     ] },
     wish: { many: 'requests', say: [
       (d) => `${d.who} ${d.trait}, and would like it noted that there is work at ${d.at}.`,
@@ -2722,7 +2726,7 @@ export const hamlet: Pastime<Hamlet> = {
     lights: { say: [(d) => `${d.who} says there was another light last night, a long way out, going up and down. It is agreed that there was not.`] },
     'left-1': { say: [() => 'There is a button on the post at the Edge this morning. Everyone has counted their buttons. It is nobody’s.'] },
     'left-2': { say: [() => 'The button is gone from the post. There is an onion there now. It is felt that this was a good button.'] },
-    'left-3': { say: [() => 'They left a candle where the onion was. This morning there is a goose, tied by one leg, and very angry.'] },
+    'left-3': { say: [(d) => `They left a ${d.bare ? 'crust' : 'candle'} where the onion was. This morning there is a goose, tied by one leg, and very angry.`] },
     'left-4': { say: [() => 'The goose has been left out again, with a ribbon on. In the morning: a jar of muddy water. Nobody will say whose idea the ribbon was.'] },
     'odd-elder': { say: [(d) => `${d.who} walked in out of the dark, very old, and knows ${d.what}. ${d.who} says there are not two weeks left in them, and asks who is listening.`] },
     'odd-bees': { say: [(d) => `Bees have come to ${d.at}, and there is already honey. Everybody there is standing extremely still.`] },
@@ -2784,7 +2788,7 @@ export const hamlet: Pastime<Hamlet> = {
     'hint-candles': { many: 'remarks about string', say: [(d) => `${d.who} saves string. There is a good deal of fat going to waste at ${d.at}.`, (d) => `${d.who} has a pocket full of string, and asks what is done with the fat at ${d.at}. Nothing is done with it.`] },
     'hint-watching': { many: 'nights lain awake', say: [(d) => `${d.who} does not sleep. If they were out at ${d.at} at night they could at least be useful.`, (d) => `${d.who} was up again all night, listening. It would be all the same to ${d.who} to do that at ${d.at}.`] },
     'hint-calendar': { many: 'complaints of having nothing left to count', say: [(d) => `${d.who} has run out of spoons to count, and has heard that ${d.at} is full of things.`, (d) => `${d.who} has counted everybody twice, and there are still as many. At ${d.at} there would be more to count.`] },
-    'hint-feasts': { many: 'opinions about dinner', say: [(d) => `${d.who} has opinions about dinner, and nobody at ${d.at} to tell them to.`, (d) => `${d.who} has described a dinner, from the soup on. At ${d.at} they might have listened to the end.`] },
+    'hint-feasts': { many: 'opinions about dinner', say: [(d) => `${d.who} has opinions about dinner, and would sooner tell them to ${d.at} than to the wall.`, (d) => `${d.who} has described a dinner, from the soup on. At ${d.at} they might have listened to the end.`] },
     'hint-graves': { many: 'thoughts about the dead behind the houses', say: [(d) => `There are dead behind the houses with nothing over them. ${d.who} thinks about it. It would be on the way to ${d.at}.`, (d) => `${d.who} went round behind the houses again, and stood there. There is nothing to read. It is a short way from there to ${d.at}.`] },
     'hint-lullaby': { many: 'songs at noon', say: [(d) => `${d.who} sings at noon, when nobody needs it. The nights at ${d.at} are very quiet.`, (d) => `${d.who} has been asked to sing somewhere else, or later. At ${d.at} it is late already.`] },
     'hint-letters': { many: 'questions, all of them why', say: [(d) => `${d.who} asked why four times before breakfast. Somebody at ${d.at} might be bored enough to answer.`, (d) => `${d.who} wants to know why it is called a why. They have more time for that at ${d.at}.`] },
@@ -2819,14 +2823,14 @@ export const hamlet: Pastime<Hamlet> = {
     ] },
     talk: { say: [(d) => `${d.who} knows ${d.a}. ${d.with} knows ${d.b}. They have been talking since breakfast, and drawing in the dirt.`] },
     mulls: { say: [(d) => `${d.who} knows ${d.a}, and now ${d.b} as well, and has stopped in the middle of a sentence.`] },
-    'custom-lantern': { say: [(d) => `${d.who} carried a candle on the Watch, to see what was being watched. Now everyone has one. It does not matter so much, down there, whether you are lit.`] },
+    'custom-lantern': { say: [(d) => `${d.who} ${d.elsewhere ? 'stayed up with a candle, to see what there was to stay up for' : 'carried a candle on the Watch, to see what was being watched'}. Now everyone has one. It does not matter so much, down there, whether you are lit.`] },
     'custom-wake': { say: [(d) => `${d.who} says the dead would want everyone to have something to eat. Funerals are now well attended. It is difficult to hate anyone with your mouth full.`] },
     'custom-reckoning': { say: [(d) => `${d.who} compared the notches with the stones and has worked out how long everyone has. It was asked not to be read aloud. It was read aloud.`] },
     'custom-verses': { say: [(d) => `${d.who} has put everything worth knowing into songs for children. They do not rhyme. The children know them before they know what they are about.`] },
     'custom-procession': { say: [(d) => `${d.who} announces that on the first day of spring everyone is to change places, in your honour. You have never said a word about spring.`] },
     'custom-post': { say: [(d) => `${d.who} has written “come here” on a piece of bark. Anybody you put at the Edge will take it out there and see who can read.`] },
     procession: { many: 'processions', say: [
-      () => 'Spring. Everyone has gone round one place, singing. The candles are being made by somebody who has only ever dug.',
+      (d) => `Spring. Everyone has gone round one place, singing. ${d.plain ? 'Whatever anybody was good at is now one place further on.' : 'The candles are being made by somebody who has only ever dug.'}`,
       () => 'The procession. They all changed places, and are being very patient with each other.',
     ] },
     'procession-kept': { many: 'springs that undid what you had done by hand', say: [
