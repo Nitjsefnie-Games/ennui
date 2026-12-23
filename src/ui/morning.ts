@@ -90,12 +90,13 @@ export function sayOthers([, ...rest]: readonly Pick<Deed, 'worth'>[]): string {
   return good + harm === 0 ? `${n === 2 ? 'Neither' : 'None'} of the ${n === 2 ? '' : `${n} `}others made a difference.` : `Of the ${n} others ${[good > 0 && `${good} did good`, harm > 0 && `${harm} did harm`].filter(Boolean).join(' and ')}.`;
 }
 
-/** How many habits did good and how many harm, in one night and in the one before it, and how many of those that did harm had done good then. */
-export function sayCount(all: readonly Pick<Worth, 'better' | 'then'>[], was: Pick<Went, 'worth' | 'all'> | undefined): string {
+/** How many habits did good and how many harm, in one night and in the one before it, how many of those that did harm had done good then, and whether it would have gone worse without all of those. */
+export function sayCount(all: readonly Pick<Worth, 'better' | 'then'>[], was: Pick<Went, 'worth' | 'all'> | undefined, missed = false): string {
   const [good, harm] = [-1, 1].map((better) => all.filter((w) => w.better === better).length) as [number, number];
   const old = was?.all && was.worth ? Object.values(was.worth) : undefined;
   const torn = all.filter((w) => w.better > 0 && w.then === -1).length;
   return [good + harm === 0 ? 'None of your habits made a difference.' : `${good} of your habits did good, and ${harm} did harm.`,
+    missed && 'Without all of those it would have gone worse.',
     old && `The night before it was ${old.filter((x) => x > 0).length} and ${old.filter((x) => x < 0).length}.`,
     torn > 0 && `One night proves little: ${torn === harm ? (harm === 1 ? 'that one' : 'those') : `${torn} of the ${harm}`} had done good then.`].filter(Boolean).join(' ');
 }
@@ -145,7 +146,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
   const others = names.length > 1 && h('span', { role: 'status' });
   const list = h('ul', {});
   const on = left.habits.filter((x) => x.on);
-  const count = on.length >= COUNTED && night.to - night.from >= 600 && { sum: later(`32 of your habits did good, and 13 did harm.${was?.all ? ' The night before it was 22 and 38. One night proves little: 4 of the 13 had done good then.' : ''}`, 'count'),
+  const count = on.length >= COUNTED && night.to - night.from >= 600 && { sum: later(`32 of your habits did good, and 13 did harm. Without all of those it would have gone worse.${was?.all ? ' The night before it was 22 and 38. One night proves little: 4 of the 13 had done good then.' : ''}`, 'count'),
     cost: later(`${on.reduce((a, x) => { const b = sayName(game, life, x); return b.length > a.length ? b : a; }, '')} cost the most. Without it: better by 12 ${some}. The night before it made no difference.`, 'cost') };
   let [heard, told] = [false, false];
   return {
@@ -159,9 +160,10 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void):
         if (others) others.textContent = sayOthers(book.tried.each);
         list.replaceChildren(...book.tried.each.slice(1).map((x) => h('li', {}, ...linked(sayEachDeed(game, life, x, book), x.h))));
       }
-      if (!count || told || !allWeighed(book)) return;
+      // What all of those come to that did harm is known last.
+      if (!count || told || !allWeighed(book) || (!book.joint && [...book.worth.values()].filter((w) => w.better > 0).length > 1)) return;
       told = true;
-      count.sum.tell(sayCount([...book.worth.values()], was));
+      count.sum.tell(sayCount([...book.worth.values()], was, (book.joint?.worth.better ?? 0) < 0));
       const most = costliest(book, life.habits.filter((x) => x.on && x.made < night.to));
       count.cost.tell(...(most ? linked(sayCost(game, life, most), most.x) : [[...book.worth.values()].some((w) => w.better > 0) ? 'None of them is known to cost much.' : 'It would not have gone better without any one of them.']));
     },
