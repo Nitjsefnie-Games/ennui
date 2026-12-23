@@ -491,7 +491,8 @@ test('whoever came for the same thing before is remembered, and what somebody si
       expect(before[t.kind.split('-')[1]!]).toEqual({ who: t.d.last, how: t.d.how });
       n += 1;
     }
-    for (const { said, name } of table(next).sitters) if (said) expect(bazaar.tales[said.kind]!.say[said.way]!(said.d)).toContain(name);
+    // Whoever has been buried since has sent somebody to sit there for them.
+    for (const { said, name } of table(next).sitters) if (said) expect(bazaar.tales[said.kind]!.say[said.way]!(said.d)).toContain(name.replace(/’s eldest$/, ''));
     life = next;
   }
   expect(n).toBeGreaterThan(1);

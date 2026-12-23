@@ -3,12 +3,14 @@ import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
-import { GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
-import { bazaar, easy, served, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
+import { bazaar, easy, served, spills, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 
 const DAY = 86_400;
 const game = createGame([bazaar] as unknown as Pastime[]);
@@ -436,4 +438,108 @@ test('a habit begins with whoever stands there already', () => {
   const minded = game.step({ ...life, ennui: 100 }, { do: 'write', habit: { name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'egg', who: '@it' } }] } });
   expect(lies(minded)).toContain('egg');
   expect(lies(pass(minded, 4))).toContain('hen');
+});
+
+const go = (life: Life, long: string) => game.step(life, { do: 'deed', p: 'bazaar', key: 'stay', args: { long } });
+/** Two people sitting beside the table for a clock, who get up after so many rounds. */
+const stools = (a: number, b: number, ennui: number, change: (s: Bazaar) => void = () => {}): Life => {
+  const life = table(['egg', 'cake'], (s) => {
+    s.sale = { lot: 'clock', round: 0, paid: 0, at: 0, asked: false, rivals: [a, b].map((last, i) => ({ id: 70 + i, name: ['Torv', 'Mr Pym'][i]!, road: i ? 'town' : 'hills', trait: '', last, sign: 'calm', line: 0 })) };
+    change(s);
+  });
+  life.ennui = ennui;
+  return life;
+};
+
+test('it goes to whoever gets up last, each round takes more, and what has been sat through is gone either way', () => {
+  let life = go(go(stools(2, 3, 30), 'round'), 'round');
+  expect(at(life).sale).toMatchObject({ round: 2, paid: 3 });
+  expect(at(go(life, 'up'))).toMatchObject({ sale: null, nail: null, sales: { heat: 0, held: 1 } });
+  expect(go(life, 'up').ennui).toBe(27);
+  life = go(life, 'round');
+  expect(life.ennui).toBe(24);
+  expect(at(life)).toMatchObject({ sale: null, nail: { lot: 'clock' }, sales: { heat: 1, held: 1 } });
+  // Nobody who is short of it can sit on.
+  const short = go(stools(2, 3, 1), 'round');
+  expect(go(short, 'round')).toBe(short);
+});
+
+test('a habit sits there up to what its card says, and never spends what is put by', () => {
+  const card = { p: 'bazaar', key: 'stay', args: { long: 'up10' } };
+  const as = (life: Life, ennui: number) => Object.create(game.look(life, 'bazaar'), { habit: { value: 1 }, ennui: { value: ennui }, spend: { value: () => {} } }) as Ctx;
+  const can = (life: Life, ennui: number) => bazaar.deeds.stay!.can(at(life), card.args, as(life, ennui));
+  expect([can(stools(3, 3, 0), 9), can(stools(3, 3, 0), 10)]).toEqual([false, true]);
+  const put = (s: Bazaar) => { s.nap = { id: 1, name: 'Ebb', road: 'sea', nights: 40, put: true, told: [], over: '', at: 0, soon: null, bench: '' }; };
+  expect([can(stools(3, 3, 0, put), 49), can(stools(3, 3, 0, put), 50)]).toEqual([false, true]);
+  for (const [last, won] of [[4, true], [5, false]] as const) {
+    const life = structuredClone(stools(last, 1, 10));
+    expect(bazaar.deeds.stay!.act(at(life), card.args, as(life, 10))).toBe(won);
+    expect(at(life).nail?.lot).toBe(won ? 'clock' : undefined);
+  }
+});
+
+test('a sale that nobody sits down to is over by itself, and the stools are not out again at once', () => {
+  let life = stools(9, 9, 30, (s) => { s.seen = 600; });
+  const wait = (seconds: number) => { for (let t = 0; t < seconds; t += 4) life = game.step(life, { do: 'pass', to: life.now + 4, here: true }); };
+  wait(320);
+  expect(at(life)).toMatchObject({ sale: null, sales: { held: 1 } });
+  expect(life.ennui).toBe(30);
+  wait(400);
+  expect(at(life).sale).toBeNull();
+  wait(120);
+  expect(at(life).sale).not.toBeNull();
+});
+
+test('under a clock people come back with what a thing had come of, and under a ladder a step is left out', () => {
+  const back = (lot: 'clock' | 'ladder') => {
+    let life = table(['cake'], (s) => { stands('hen', 'food')(s); s.nail = { lot, till: 99_999 }; });
+    life = game.step(life, { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'cake', who: 'g90' } });
+    for (let i = 0; i < 12 && !at(life).guests.some((g) => g.because === 'cake'); i++) life = pass(life, 4);
+    return at(life).guests.find((g) => g.because === 'cake')?.has;
+  };
+  expect([back('clock'), back('ladder')]).toEqual(['egg', 'goose']);
+  for (const lot of ['clock', 'ladder']) for (const k of KINDS) {
+    const then = comesOf(k, lot);
+    expect(!!then).toBe(!!GOODS[k].then);
+    if (then && k !== 'cat' && k !== 'goat' && then !== GOODS[k].then) expect(GOODS[then[0]].is.includes(then[1] as never)).toBe(false);
+  }
+});
+
+test('no habit touches what a hand is on, until it is taken off', () => {
+  const life = table(['egg'], (s) => { stands('hen', 'food')(s); s.past.hold = 0; s.past.home = 0; s.past.drop = 0; });
+  const hand = (key: string) => (l: Life) => game.step(l, { do: 'deed', p: 'bazaar', key, args: { what: 'egg' } });
+  const can = (l: Life) => { const ctx = Object.create(game.look(l, 'bazaar'), { habit: { value: 1 } }) as Ctx; return [['swap', { give: 'egg', who: '@any' }], ['stow', { what: 'egg' }], ['drop', { what: 'egg' }]].map(([key, args]) => bazaar.deeds[key as string]!.can(at(l), args as Record<string, string>, ctx)); };
+  expect(can(life)).toEqual([true, true, true]);
+  const kept = hand('hold')(life);
+  expect(can(kept)).toEqual([false, false, false]);
+  expect(can(hand('loose')(kept))).toEqual([true, true, true]);
+  // It stays on it under the table, and a hand can still give it away.
+  expect(at(hand('stow')(kept)).under).toMatchObject({ kind: 'egg', mine: true });
+  expect(lies(game.step(kept, { do: 'deed', p: 'bazaar', key: 'swap', args: { give: 'egg', who: 'g90' } }))).toEqual(['hen']);
+});
+
+test('before somebody’s eyes habits make one deal at a time, and nobody goes because of that', () => {
+  const start = known(table(['egg', 'egg', 'egg'], (s) => { for (const id of [90, 91, 92]) stands('boot', 'food', id)(s); for (const g of s.guests) g.till = s.n + 4; }));
+  const swaps = (looked: boolean) => {
+    let life = game.step(start, { do: 'write', habit: act('egg') });
+    return [1, 2, 3, 4, 5].map(() => { life = game.step(life, { do: 'pass', to: life.now + 4, here: true, ...(looked && { at: 'bazaar' }) }); return at(life).swaps - 10; });
+  };
+  expect(swaps(false)[0]).toBe(3);
+  expect(swaps(true)).toEqual([1, 1, 2, 2, 3]);
+});
+
+test('a second thing that there is no room for is known before the swap', () => {
+  const [full, room] = [table(['egg', 'wool', 'cat', 'jar', 'ring']), table(['egg', 'wool', 'cat', 'jar'])];
+  const g = { id: 90, name: 'Oda', road: 'village', has: 'wool', more: 'bell', want: 'food', till: 99, because: '' } as const;
+  expect([spills(at(full), g), spills(at(room), g), spills(at(full), { ...g, more: '' })]).toEqual(['bell', undefined, undefined]);
+});
+
+test('a table from before there were any stools goes on as it was', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8');
+  const was = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!.s as Bazaar;
+  let { life } = read(text, whole.pastimes);
+  expect(at(life)).toMatchObject({ table: was.table, swaps: was.swaps, known: was.known, sale: null, nail: null, sales: { held: 0, heat: 0 } });
+  for (let t = 0; t < 700; t += 4) life = whole.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'bazaar' });
+  expect(at(life).sale).not.toBeNull();
 });
