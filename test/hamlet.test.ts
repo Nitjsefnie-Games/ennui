@@ -789,10 +789,21 @@ test('the morning says what became of a word overnight, and who has what they kn
   village(later).people = village(later).people.filter((p) => p.id !== b.id);
   for (const p of village(later).people) p.knows = p.id === heir.id ? 4 : 0;
   expect(became(told, later)).toBe(`You kept your word to ${a.name}. ${b.name} has died since, and ${heir.name} knows everything that ${a.name} knew.`);
+  // They may have died before the evening was over.
+  expect(became(later, later)).toBe(became(told, later));
   one(later, heir.id).knows = 0;
   expect(became(told, later)).toBe(`You kept your word to ${a.name}. ${b.name} has died since, and nobody knows when winter comes any more.`);
   // What was paid for before that evening has had its morning.
   expect(became(told, later, told.now + 1)).toBeUndefined();
+  // A habit may have kept it in the night.
+  const by = structuredClone(told);
+  for (const x of by.spent) x.by = 9;
+  expect(became({ ...dead, now: dead.now - 1 }, by)).toBe(`You kept your word to ${a.name}. ${b.name} knows everything that ${a.name} knew.`);
+  // Whoever is told about them after that is told about somebody, and no word is kept once more.
+  Object.assign(one(told, heir.id), { trait: 'sings', till: village(told).day + 20 });
+  const more = tellOf({ ...told, now: told.now + 20, ennui: 100 }, heir.id, a.id);
+  expect(more.spent.length).toBeGreaterThan(told.spent.length);
+  expect(became(more, more, told.now + 1)).toMatch(new RegExp(`^${heir.name} has not forgotten what you said about ${a.name}`));
 });
 
 test('what a word takes, until when, and what comes of it is said before it is given and for as long as it is not kept', () => {
