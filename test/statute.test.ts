@@ -5,6 +5,7 @@ import { guess } from '../src/core/habits.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Ctx, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { heads, price } from '../src/pastimes/statute/head.ts';
 import { hint } from '../src/pastimes/statute/hint.ts';
 import { harms, meanings, misses, outcome, type Board, type Day, type Law, type Person } from '../src/pastimes/statute/law.ts';
 import { bad, retold, sayLaw, statute, type Statute } from '../src/pastimes/statute/rules.ts';
@@ -307,4 +308,90 @@ test('whoever had a petition answered by a habit is told that it was one', () =>
     expect(say!({ who: 'Oda', habit: 1 })).toMatch(/habit/);
     expect(say!({ who: 'Oda' })).not.toMatch(/habit/);
   }
+});
+
+/** A board that has been quiet for days, with a line that means a good deal by now, and somebody whom that stops. */
+function tidy(ennui = 200, acts = ['borrow', 'win', 'lead', 'judge', 'eat', 'hat'], more: (s: Statute) => void = () => {}): Life {
+  const life = structuredClone(lived(1, 1200));
+  const s = of(life);
+  life.ennui = ennui;
+  Object.assign(s, { laws: [law('grown', 'take', 'goose')], amends: [...acts.map((a) => as(`act:${a}`, 'act:take')), ...['duck', 'hen', 'pie'].map((t) => as(`thing:${t}`, 'thing:goose'))], petition: null, told: 0, reader: 'here', end: 0, customs: [], head: { ...s.head, open: true, calm: 4, turnips: 0, heat: 0 } });
+  more(s);
+  return life;
+}
+const upended = (life: Life): Life => { const next = pass(deed(life, 'upend', { line: 'L1' }), 8); expect(of(next).last.fest?.line).toBe(1); return next; };
+
+test('a line takes more the more it means, half as much again each time, and less for days with turnips', () => {
+  const takes = (life: Life) => price(of(life), of(life).laws[0]!);
+  const wide = takes(tidy());
+  expect(wide).toBeGreaterThan(takes(tidy(200, [])));
+  expect(takes(tidy(200, undefined, (s) => { Object.assign(s.head, { heat: 2, at: s.time }); }))).toBe(2 * wide);
+  expect(takes(tidy(200, undefined, (s) => { Object.assign(s.head, { heat: 2, at: s.time - 2400 }); }))).toBe(wide);
+  expect(takes(tidy(200, undefined, (s) => { s.head.turnips = 2; }))).toBe(wide - 2);
+  const life = tidy(wide - 1);
+  expect(game.step(life, { do: 'deed', p: 'statute', key: 'upend', args: { line: 'L1' } })).toBe(life);
+  expect(deed(tidy(wide), 'upend', { line: 'L1' }).ennui).toBe(0);
+});
+
+test('for a day everybody does what the line forbids, each something else, and its words lose that', () => {
+  const s = of(upended(tidy()));
+  const all = retold(s);
+  expect(all.length).toBeGreaterThan(2);
+  for (const o of all) {
+    expect(o.end).toBe('fine');
+    expect(['borrow', 'win', 'lead', 'judge', 'eat', 'hat', 'take'].map((a) => `act:${a}`)).toContain(o.way.act);
+  }
+  expect(new Set(all.map((o) => o.way.act)).size).toBe(Math.min(6, all.length));
+  for (const o of all) if (o.way.act !== 'act:take') expect(meanings(s)('act:take', o.way.act)).toBe(false);
+  expect(s.laws).toHaveLength(1);
+});
+
+test('one thing that was done can stay: no line speaks of it any more, and nobody is the worse for it', () => {
+  let life = upended(tidy());
+  const did = of(life).last.fest!.ways.map((w) => w.split(' ')[1]!);
+  life = deed(life, 'custom', { what: did[0]! });
+  expect(of(life).customs.map((c) => c.act)).toEqual([did[0]]);
+  // It is asked once a day, and there is room for two.
+  expect(game.step(life, { do: 'deed', p: 'statute', key: 'custom', args: { what: did[1]! } })).toBe(life);
+  of(life).customs = [{ act: 'act:sit', at: 0 }, { act: 'act:lie', at: 0 }];
+  delete of(life).last.chosen;
+  expect(of(deed(life, 'custom', { what: did[1]! })).customs.map((c) => c.act)).toEqual(['act:lie', did[1]]);
+  const board = { laws: [law('grown', 'take', 'goose')], amends: [as('act:borrow', 'act:take')] };
+  expect(does(board, someone('bird', 9)).end).toBe('turnips');
+  for (const how of ['letter', 'meant'] as const) expect(does({ ...board, how, customs: [{ act: 'act:borrow' }] }, someone('bird', 9))).toMatchObject({ end: 'fine', way: { act: 'act:borrow' } });
+});
+
+test('nobody is asked before all has been well for days with turnips in them, and nothing comes of saying nothing', () => {
+  let life = tidy(200, undefined, (s) => { Object.assign(s.head, { open: false, calm: 0 }); });
+  expect(heads(of(life))).toEqual([]);
+  of(life).cast.forEach((p) => { Object.assign(p, { want: 'bird', wit: 0, since: of(life).day }); });
+  for (let i = 0; i < 400 && !of(life).head.open; i++) {
+    life = structuredClone(pass(life, 5));
+    for (const p of of(life).cast) Object.assign(p, { want: 'bird', wit: 0, since: of(life).day });
+    of(life).petition = null;
+  }
+  expect(of(life).head.open).toBe(true);
+  expect(of(life).laws).toHaveLength(1);
+});
+
+test('a petition that a habit has answered unread can be read, and had back, and then no habit touches it', () => {
+  const life = tidy();
+  of(life).petition = { by: 'Oda', edit: { do: 'word', law: 1, kind: 'when', to: 'when:night' }, day: of(life).day };
+  of(life).can.when = true;
+  const habit = (l: Life) => Object.create(game.look(l, 'statute'), { habit: { value: 7 } }) as Ctx;
+  statute.deeds.refuse!.act(of(life), {}, habit(life));
+  expect(of(life)).toMatchObject({ petition: null, answered: { how: 'refused', habit: 7 } });
+  const back = deed(life, 'reopen', { what: 'petition' });
+  expect(of(back)).toMatchObject({ petition: { by: 'Oda', seen: true }, answered: null });
+  for (const key of ['refuse', 'grant']) expect(statute.deeds[key]!.can(of(back), {}, habit(back))).toBe(false);
+  expect(of(deed(back, 'grant')).laws[0]!.when).toBe('when:night');
+});
+
+test('a board from before any line stood on its head goes on as it was', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8');
+  const was = of((JSON.parse(text) as { life: Life }).life);
+  const { life } = read(text, whole.pastimes);
+  expect(of(life)).toMatchObject({ laws: was.laws, amends: was.amends, day: was.day, how: was.how, customs: [], answered: null, head: { open: false } });
+  expect(of(whole.step(life, { do: 'pass', to: life.now + 120, here: true, at: 'statute' })).day).toBeGreaterThan(was.day);
 });

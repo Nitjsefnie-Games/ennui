@@ -57,6 +57,11 @@
 @keyframes slip { from { border-color: transparent; opacity: 0.35; } 60% { transform: scale(1.12); } to { opacity: 1; } }
 .slate .fits { border-bottom: 2px solid var(--blue); }
 .slate .other { color: var(--pink); }
+/* A line that everybody has to keep the other way round, for a day. */
+.slate .lines .upside { color: var(--yellow); animation: upend 0.9s ease-out; }
+@keyframes upend { from { rotate: 180deg; } }
+.slate .upside .pic svg { rotate: 180deg; }
+.slate .passing { min-height: 32px; padding: 0 0.3em; background: none; border: 0; color: var(--blue); font: inherit; }
 .slate .old { flex: none; margin: 2px auto; font-size: 0.9rem; letter-spacing: 0.06em; color: #6e5a3a; text-shadow: 0 1px 0 rgb(255 255 255 / 0.12), 0 -1px 0 #0e1513; animation: arrive 4s ease-out; }
 .slate .old:empty { display: none; }
 .slate .washed .lines { display: none; }
@@ -69,6 +74,7 @@
 .slate .folk:is([data-n='5'], [data-n='6']) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .slate .folk:is([data-n='7'], [data-n='8']) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .slate .folk:is([data-n='9'], [data-n='10']) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.slate .folk:is([data-n='11'], [data-n='12']) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .slate .folk[data-n='1'] { grid-template-columns: minmax(0, 14rem); justify-content: center; }
 .slate .folk:is([data-n='2'], [data-n='3'], [data-n='4']) { grid-template-columns: repeat(auto-fit, minmax(0, 9rem)); justify-content: center; }
 .slate .one { min-height: 0; min-width: 0; padding: 2px; display: flex; flex-direction: column; align-items: center; background: none; border: 2px solid transparent; border-radius: 6px; line-height: 1.08; color: var(--chalk); overflow: hidden; }
@@ -177,7 +183,7 @@
   .slate .board:is([data-n='4'], [data-n='5'], [data-n='6']) li { line-height: 2; font-size: 0.86rem; }
   .slate.many .folk { height: 6.4rem; }
   /* Two rows of them, each with a body over a name and two lines: the board and the voice give what that takes. */
-  .slate .folk:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8'], [data-n='9'], [data-n='10']) { height: 8.6rem; }
+  .slate .folk:is([data-n='5'], [data-n='6'], [data-n='7'], [data-n='8'], [data-n='9'], [data-n='10'], [data-n='11'], [data-n='12']) { height: 8.6rem; }
   .slate .one { padding-block: 0; }
   .slate.many .left > .goes-on { flex-basis: 4.2rem; min-height: 4.2rem; height: 4.2rem; }
   .slate.words .folk[data-n] { height: 1.9rem; }

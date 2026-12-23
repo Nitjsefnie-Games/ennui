@@ -224,3 +224,17 @@ test('a night from before it is gone through again as the board is read by now',
   expect(retold(statute.settled!(then, now)!)).toHaveLength(then.last.cast.length);
   expect(statuteView.became!(saved(), read_('turns'), 0)).toMatch(/days off/);
 });
+
+test('whoever breaks a line with something to say for themselves is told why that did not count', () => {
+  const said = (why: string, except = '') => {
+    let life = asked();
+    of(life).laws = [1, 2].map((id) => ({ ...of(life).laws[0]!, id, must: false, who: 'who:grown', act: 'act:take', thing: 'thing:goose', when: '', why: except, by: 'you' as const }));
+    of(life).amends = [];
+    life = structuredClone(does(life, 'hour'));
+    of(life).keep.hour!.ways[0] = `who:grown act:take thing:goose when:dusk ${why}`;
+    return of(does(life, 'act', { way: '0' })).keep.hour!.law;
+  };
+  expect(said('why:cough')).toContain('Coughing is no excuse');
+  expect(said('why:cough', 'why:asked')).toContain('Coughing is not asking');
+  expect(said('why:none')).not.toContain('excuse');
+});
