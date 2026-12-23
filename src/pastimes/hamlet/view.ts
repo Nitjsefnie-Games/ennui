@@ -148,7 +148,7 @@ function about(life: Life, at: Place | ''): string {
     case 'hill': return `${names(s)} ${'rule:hamlet.recalled' in life.firsts && s.lost.length === 0 ? 'Whoever reads the stones for a week works out something that was forgotten.' : ''}`.trim();
     case 'school': return 'What one person here knows, the others learn, twice as fast as anywhere else. Children may come early.';
     case 'shrine': return 'They decide here what is holy. Now and then two people make up.';
-    case 'edge': return s.way < POST ? tried(s) : s.customs.includes('post') ? 'Whoever you put here goes out to ask, and is back in a few days with somebody.' : `A post. This is where the light stops.${s.people.length < HANDFUL ? ' There are so few of them that whoever goes out there comes back with somebody.' : ''}`;
+    case 'edge': return s.way < POST ? tried(s) : s.customs.includes('post') ? 'Whoever you put here goes out to ask, and is back in a few days with somebody.' : `A post. This is where the light stops.${life.pastimes.hamlet!.folded ? '' : ' The other one is still out there.'}${s.people.length < HANDFUL ? ' There are so few of them that whoever goes out there comes back with somebody.' : ''}`;
   }
 }
 
@@ -346,7 +346,7 @@ export const hamletView: View = {
         write(b.note, at === '' || (half && there.length > 2) ? '' : caption(s, at, half));
         const can = welcome(s, me, at);
         b.row.hidden = at === '' && there.length === 0;
-        b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && s.way < POST ? ' beyond' : ''}`;
+        b.row.className = `band${can ? ' open' : ''}${at !== '' && lostAt(s, at) ? ' lost' : ''}${at === 'edge' && !life.pastimes.hamlet!.folded ? ' beyond' : ''}`;
         put(b.mark, 'aria-disabled', String(!!me && !can));
         put(b.mark, 'aria-label', can ? `Put ${me!.name} at ${PLACE_SAY[at as Place]}` : at === '' ? 'By the doors' : `${capital(PLACE_SAY[at])}${note && `, ${note}`}`);
         put(b.folk, 'style', `--n:${there.length}`);
