@@ -132,7 +132,7 @@ export function sayHarm(all: readonly Pick<Worth, 'better' | 'p' | 'odds'>[], jo
   // What nobody can say is no bad luck, and what no other night was asked about is not known.
   const [unlucky, torn] = [all.filter((w) => w.p && w.better > 0 && !isTorn(w) && lasting(w) <= 0).length, all.filter(isTorn).length];
   const luck = `${unlucky}${harm > 0 ? ' more' : ''} had bad luck`;
-  const others = torn === 0 ? `${luck}.` : `${unlucky > 0 ? `${luck}, and of` : 'Of'} ${torn} nobody can say.`;
+  const others = torn === 0 ? `${luck}.` : `${unlucky > 0 ? `${luck}, of` : 'Of'} ${torn} nobody can say.`;
   const none = unlucky + torn === 0;
   if (harm === 0) return ['None of your habits is known to do harm.', none ? 'Nor did any of them have bad luck.' : others];
   if (harm === 1) return ['Only one of your habits is known to do harm.', none ? 'None of the others had bad luck.' : others];

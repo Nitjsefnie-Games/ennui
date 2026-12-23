@@ -315,7 +315,7 @@ test('of those that do harm it is told what comes of leaving them all out, and o
   expect(sayHarm([of(1, 0)])).toEqual(['None of your habits is known to do harm.', '1 had bad luck.']);
   expect(sayHarm([of(0, 0)])).toEqual(['None of your habits is known to do harm.', 'Nor did any of them have bad luck.']);
   // Of what nobody can say nobody says that it was bad luck.
-  expect(sayHarm([of(1, 0), torn, torn])).toEqual(['None of your habits is known to do harm.', '1 had bad luck, and of 2 nobody can say.']);
+  expect(sayHarm([of(1, 0), torn, torn])).toEqual(['None of your habits is known to do harm.', '1 had bad luck, of 2 nobody can say.']);
   expect(sayHarm([of(1, 1), torn])).toEqual(['Only one of your habits is known to do harm.', 'Of 1 nobody can say.']);
   expect(sayHarm([of(1, 1)])[1]).toBe('None of the others had bad luck.');
 });
