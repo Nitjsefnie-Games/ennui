@@ -534,7 +534,8 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - The strips are those minutes, with a mark where it happened, and the number is the same number, of that place alone: everything hangs together, and what five minutes do elsewhere is chance. The sentence is about the thing: it does not happen, or all the same, or
     two minutes later, or it does not and something else does. What a hand did is done again at its moment, and where it cannot do it any more, since a changed habit was there first, it is said why.
   - *A reason to try one thing and not another:* while the player reads, every other word on the cards of that habit is tried. A card on which one would have stopped it says so, and what
-    another one there would have brought on. It never says which word. Where none would have, that is said, and there is no need to turn anything. A word that only keeps the habit
+    another one there would have brought on. Which word it is can be had by whoever has tried two others on that card in vain, with what it would have brought on,
+    and is not offered before that. Of each word that does not stop it, it is said why, by the last time it was asked before that: it was not, a card held it back, it could not be done, or it did as it was told and that was no help. Where none would have, that is said, and there is no need to turn anything. A word that only keeps the habit
     from doing anything does not count where the thing does not happen without the habit.
   - *Where no word on it would have,* the page says the last moment at which a hand could still have stopped it, and with what: “give a ring to Rook”. That is something they have met, that could be done at that moment and
     costs no ennui, and what concerns whoever it happened to comes first. The second strip and its number are then those minutes with that hand in them,
@@ -550,6 +551,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - A habit that they have already is not offered to them once more. It is named, with what kept it from doing that in time where those minutes show it.
   - Every answer that says what would have helped says what that would have cost as well, or that nothing else would have gone wrong there. It is the sentence that talks somebody out of a bad cure.
   - It is kept in memory and not in the save, and an absence ends it.
+  - Whenever a changed habit came up and nothing came of it, over these minutes or over a night, it is said what was in its way oftenest: “‘A button’ would not do just then, because you did not have a button on the table.”
 - **Several at once.** From there the last absence can be lived without as many of them as the player likes. It begins with all that did
   harm. A press marks one or unmarks it, and the two strips and a sentence for the whole set stay in sight. The find is a set that is
   not the sum of its lines: a dozen that each did harm and made up for each other, two that could each be spared and not both, three

@@ -1,13 +1,13 @@
 import { again, changes, firstWrong, gain, judge, LOOKS, morning, onAverage, onlyAt, parting, type Change, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
-import { livedWith } from '../core/habits.ts';
-import type { Habit, Life, Pastime } from '../core/types.ts';
+import { isLeave, livedWith } from '../core/habits.ts';
+import type { Habit, Life, Pastime, Tick } from '../core/types.ts';
 import { h, reduced } from './dom.ts';
 import { heldAgainst, keptApart, sayWithKept } from './kept.ts';
 import type { Stretch } from './minutes.ts';
 import type { Session } from './session.ts';
-import { Reasons } from './why.ts';
+import { IN_VAIN, Reasons } from './why.ts';
 import { capital, nameIn, sayDo, sayIf, sayTime, sayWord } from './words.ts';
 
 /** Milliseconds of each frame that may go into living. */
@@ -55,13 +55,13 @@ export interface Trial {
   /** What the two that are held against each other are called. */
   names?: [string, string];
   /** What there is to say about them, if not only which is better. */
-  says?: (was: Night, night: Night) => string;
+  says?: (was: Night, night: Night, why?: Reasons) => string;
   /** The last few minutes, where it is those and no absence: then it is about `p` alone. And where in them the thing happened that it is about, as a share. */
   stretch?: Stretch | undefined;
   mark?: number | undefined;
   /** The absence as it was, where that is known already. */
   was?: Night | undefined;
-  /** `why` is what kept its habits from doing any good, unless the panel is brief. `torn` says that the night that was kept speaks against the last one. */
+  /** `why` is what kept its habits from doing any good, or, where the panel is brief, those of them that have been changed. `torn` says that the night that was kept speaks against the last one. */
   then?: (night: Night, why: Reasons | undefined, torn: boolean, was: Night) => void;
 }
 
@@ -221,7 +221,9 @@ export function panel(game: Game, session: Session, brief = false): Panel {
       // What was written in those minutes is part of how they were, and so they are no minutes with one set of habits.
       .map((x) => ({ ...x, key: !stretch ? livedWith(x.with) : x.row === was ? 'was' : `${stretch.hands.length} ${livedWith(x.with)}`, night: undefined as Night | undefined }));
     const latest = shown.at(-1)!.key;
-    const why = brief || (known.has(latest) && reasons.has(known.get(latest)!)) ? undefined : new Reasons(game);
+    // Over the cards only the reasons of what has been changed are of any use, and there they must not take long.
+    const changed = brief ? new Set(othersIn(habits, before ?? left.habits)) : undefined;
+    const why = changed?.size === 0 || (known.has(latest) && reasons.get(known.get(latest)!)?.covers(changed)) ? undefined : new Reasons(game, changed);
     const living = new Map(shown.filter((x) => !known.has(x.key) || (why && x.key === latest)).map((x) => [x.key, again(game, left, x.with, to, x.key === latest ? why : undefined, stretch && (x.row === was ? stretch.did : stretch.hands))]));
     el.classList.add('living');
     sum.classList.add('living');
@@ -274,15 +276,15 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         hows.textContent = `${then === so ? so : `${called[0]}: ${then} ${called[1]}: ${so}`}${stretch ? ` ${sayChanges(game, whole(changes(a, b), true), judge(a, b).better, p)} That was ${sayTime(to - left.now)}. A night may think otherwise.`.replace('  ', ' ') : ''}`;
       } else if (share !== undefined) for (const x of shown.slice(-2)) cross(x.row.canvas, share);
       parted.textContent = e ? `The bright line is where they part, after ${sayTime(e.at - a.from)}.` : '';
-      const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined));
-      // What is said over the cards already is not said again under them, and of a hand that did something else there is nothing to say where no habit did.
-      verdict.textContent = brief && !e && (!sentence || names?.[1] === BY_HAND) ? '' : differs;
-      const said = sentence ? sentence(a, b) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
+      const differs = quoted(sayDifference(game, session.life, a, b, new Map(habits.map((x) => [x.id, nameIn(game, session.life, x)])), called, stretch ? 'The same' : undefined, reasons.get(known.get(latest)!)));
+      // What is said over the cards already is not said again under them.
+      verdict.textContent = brief && !e ? '' : differs;
+      const said = sentence ? sentence(a, b, reasons.get(known.get(latest)!)) : e || !brief ? sayVerdict(game, a, b, { brief: !!kept, all, last: !brief && between, own: p }) : livedWith(a.habits) === livedWith(b.habits) ? AWAKE : differs;
       tally.replaceChildren(count(game, nights));
       const told = (all: string, torn = false) => {
         line.textContent = all;
         over = mine;
-        then?.(b, reasons.get(b), torn, a);
+        then?.(b, reasons.get(known.get(latest) ?? b), torn, a);
       };
       if (!kept) return told(said);
       // The last absence has been answered, and now the one that was kept is asked the same.
@@ -345,13 +347,13 @@ function cross(canvas: HTMLCanvasElement, at: number) {
 }
 
 /** Where the two nights parted, by which card, and what came of it. `ways` is what the two are called, and `same` what they are for as long as they are one. */
-export function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>, [before, now] = ['Before', 'Now'], same = 'The same night'): string {
+export function sayDifference(game: Game, life: Life, a: Night, b: Night, names: ReadonlyMap<number, string>, [before, now] = ['Before', 'Now'], same = 'The same night', why?: Reasons): string {
   const e = parting(a, b);
   if (!e) {
     if (livedWith(a.habits) === livedWith(b.habits)) return `${same}, to the second. You do nothing differently now.`;
-    const only = (x: Night, y: Night) => x.habits.filter((h) => !y.habits.some((z) => livedWith([h]) === livedWith([z]))).map((h) => h.id);
-    const [gone, changed] = [only(a, b), only(b, a)];
-    return `${same}, to the second. What you have changed ${b.calls.some((c) => changed.includes(c.h)) || a.calls.some((c) => gone.includes(c.h)) ? 'came up, and nothing came of it' : 'never came up'}.`;
+    const [gone, changed] = [othersIn(a.habits, b.habits), othersIn(b.habits, a.habits)];
+    const came = b.calls.filter((c) => changed.includes(c.h));
+    return `${same}, to the second. What you have changed ${came.length > 0 || a.calls.some((c) => gone.includes(c.h) && !b.habits.some((x) => x.on && x.id === c.h)) ? `came up, and nothing came of it. ${sayIdleCalls(game, life, b, a.habits, came, names, why)}`.trim() : 'never came up.'}`;
   }
   const said: string[] = [`${same} for ${sayTime(e.at - a.from)}. Then ${sayWord(game, 'signals', e.when, life)}.`];
   // One that no longer answers goes by the name it had when it did.
@@ -376,6 +378,45 @@ export function sayDifference(game: Game, life: Life, a: Night, b: Night, names:
     said.push(wrong.again ? `${after}, something goes wrong that did not: ${tale}` : `${after}, something does not happen: ${tale}`);
   }
   return said.join(' ');
+}
+
+/** Those of the first that are not among the second as they stand. */
+const othersIn = (some: readonly Habit[], others: readonly Habit[]): number[] => some.filter((h) => !others.some((z) => livedWith([h]) === livedWith([z]))).map((h) => h.id);
+
+/** Why nothing came of a habit when it was called: what was in its way oftenest. */
+function sayIdleCalls(game: Game, life: Life, night: Night, was: readonly Habit[], calls: Night['calls'], names: ReadonlyMap<number, string>, why?: Reasons): string {
+  const often = new Map<string, { n: number; c: Night['calls'][number] }>();
+  for (const c of calls) {
+    const key = `${c.h} ${c.by ?? ''} ${c.card}`;
+    often.set(key, { n: (often.get(key)?.n ?? 0) + 1, c });
+  }
+  const [most] = [...often.values()].sort((x, y) => y.n - x.n);
+  // With several of them nobody would know which one it is about.
+  if (new Set(calls.map((c) => c.h)).size > 1) return '';
+  const habit = most && night.habits.find((x) => x.id === most.c.h);
+  if (!habit) return '';
+  const { by, card } = most.c;
+  const before = was.some((x) => x.id === habit.id);
+  if (by !== undefined) return by === habit.id ? 'It had left it be itself.' : `“${names.get(by) ?? 'A habit since forgotten'}” had left it be.`;
+  if (most.c.did.some(isLeave)) return 'It left it be.';
+  if (card === 0) return before ? 'It did what it had done before.' : 'It did what was done without it.';
+  const held = habit.ifs[card - 1];
+  if (held) return `“${capital(sayIf(game, held, life))}” held it back.`;
+  const reason = (calls.length === 1 ? why?.at(habit.id, most.c.at) : why?.mostly(habit.id, card)) ?? '';
+  const deed = habit.dos[card - habit.ifs.length - 1];
+  // Of several deeds it is said which one it was, and what is no reason is left out.
+  return reason === IN_VAIN ? '' : reason && deed && habit.dos.length > 1 ? `“${capital(sayDo(game, deed, life.pastimes[deed.p]?.s))}”: ${reason}` : reason;
+}
+
+/**
+ * Why a habit did nothing about something that happened `at` this moment: what became of it the last time it was asked before that. Of something that
+ * nobody answered there is no one moment, and then it is what was in its way oftenest.
+ */
+export function sayVain(game: Game, life: Life, was: Night, now: Night, id: number, at: Tick | undefined, names: ReadonlyMap<number, string>, why?: Reasons): string {
+  const all = now.calls.filter((c) => c.h === id && (at === undefined || c.at <= at));
+  if (all.length === 0) return at === undefined ? 'It was not asked in all that time.' : 'It was not asked before that.';
+  const calls = at === undefined ? all : all.slice(-1);
+  return calls.some((c) => c.did.some((d) => !isLeave(d))) ? 'It did as it was told, and that was no help.' : sayIdleCalls(game, life, now, was.habits, calls, names, why);
 }
 
 /** What there is to see before anything has been changed. */

@@ -7,7 +7,9 @@ import type { Habit, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { sayDifference } from '../src/ui/again.ts';
 import { Session } from '../src/ui/session.ts';
+import { Reasons } from '../src/ui/why.ts';
 import { playsWell } from './player.ts';
 import { took } from './speed.ts';
 
@@ -212,4 +214,30 @@ test('whatever a habit made of a real night adds up as well', () => {
     // Each place is rounded by itself.
     expect(Math.abs(sum - gain(as, without))).toBeLessThanOrEqual(Object.keys(as.fared).length);
   }
+});
+
+test('when a changed habit came up and nothing came of it, it is said why', () => {
+  const names = new Map(left.habits.map((h) => [h.id, h.name]));
+  // Whatever has just been written makes itself heard, so both of them have been.
+  const lit = { p: 'ember', key: 'lit', op: 'is' as const, v: 'lit' };
+  const none = live(change(fresh({ ...match, ifs: [lit] }, match.id, left.now)));
+  const still = live(change(fresh({ ...match, ifs: [lit, { p: 'ember', key: 'wick', op: 'atLeast', v: 900 }] }, match.id, left.now)));
+  expect(sayDifference(game, left, none, still, names)).toBe('The same night, to the second. What you have changed came up, and nothing came of it. “If the candle is lit” held it back.');
+  // One that did all it had done before is not said to be of no use.
+  const same = live(change(fresh({ ...match, ifs: [] }, match.id, left.now)));
+  const more = live(change(fresh({ ...match, ifs: [{ ...lit, v: 'out' }] }, match.id, left.now)));
+  expect(sayDifference(game, left, same, more, names)).toMatch(/nothing came of it\. It did what it had done before\.$/);
+  // One that was called all night for nothing and rests now had come up.
+  const idle = fresh({ ...match, ifs: [lit] }, match.id, left.now);
+  const rested = live(change({ ...idle, on: false }));
+  expect(sayDifference(game, left, none, rested, names)).toBe('The same night, to the second. What you have changed came up, and nothing came of it.');
+  // What could not be done says what was in its way, for whoever listened.
+  const cup = fresh({ ...match, dos: [{ p: 'ember', key: 'shield', args: {} }] }, match.id, left.now);
+  const why = new Reasons(game, new Set([match.id]));
+  const going = again(game, left, change({ ...cup, ifs: [] }), to, why);
+  let next = going.next();
+  while (!next.done) next = going.next();
+  expect(sayDifference(game, left, none, next.value, names, undefined, undefined, why)).toMatch(/nothing came of it\. It could not be done, because there was no flame to put a hand round\.$/);
+  // Whoever listened to one of them has nothing to say of the others.
+  expect([why.covers(new Set([match.id])), why.covers(new Set([match.id, 999])), why.covers(), new Reasons(game).covers()]).toEqual([true, false, false, true]);
 });

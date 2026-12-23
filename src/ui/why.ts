@@ -7,7 +7,9 @@ import { capital, sayDo } from './words.ts';
 
 /** What a tale has to be worth to say why something did no good: a match that is struck says so every time. */
 const REASON = 3;
-/** How many of the last times a habit remembers why. */
+/** What is said of what was done where nobody knows why it did no good. */
+export const IN_VAIN = 'It was done, and nothing came of it.';
+/** How many of the last times a habit remembers why, but all of them where only a few are listened to. */
 const LAST = 5;
 
 /** A choice that names somebody or something, and is not a way of finding them. */
@@ -61,6 +63,8 @@ export interface Did {
 /** Listens while a life is lived, and remembers what kept each habit from doing any good, and what it has done to which thing. */
 export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   readonly #game: Game;
+  /** The habits it is about, where it is not about all of them: a reason takes time to find. */
+  readonly of: ReadonlySet<number> | undefined;
   #tales: Tale[] = [];
   readonly #last = new Map<number, { at: number; say: string }[]>();
   /** For each card, and for what was done in vain apart from what could not be done, how often each kind of reason came up, and what it was the last time. */
@@ -68,8 +72,9 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   /** For each thing of a pastime, by the habits that did something to it. */
   readonly #things = new Map<string, Map<number, Did>>();
   #deeds = 0;
-  constructor(game: Game) {
+  constructor(game: Game, of?: ReadonlySet<number>) {
     this.#game = game;
+    this.of = of;
   }
 
   tale(t: Tale): void {
@@ -79,10 +84,11 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   }
 
   stuck(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void {
+    if (this.of && !this.of.has(h.id)) return;
     const tale = tried ? this.#tales.findLast((t) => t.at === ctx.now && t.h === h.id && t.card === card && (t.w >= REASON || this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad)) : undefined;
-    const say = tale ? sayTale(tale, this.#game.pastimes) : tried ? 'It was done, and nothing came of it.' : sayStuck(this.#game, h.dos[card - h.ifs.length - 1]!, s, ctx);
+    const say = tale ? sayTale(tale, this.#game.pastimes) : tried ? IN_VAIN : sayStuck(this.#game, h.dos[card - h.ifs.length - 1]!, s, ctx);
     const last = this.#last.get(h.id) ?? [];
-    this.#last.set(h.id, [...last.filter((x) => x.at !== ctx.now), { at: ctx.now, say }].slice(-LAST));
+    this.#last.set(h.id, [...last.filter((x) => x.at !== ctx.now), { at: ctx.now, say }].slice(this.of ? 0 : -LAST));
     // What differs only in whom it names is the same reason.
     const kind = tale ? tale.kind : say.replace(/(?<!\p{L})\p{Lu}\p{Ll}+/gu, '');
     const of = `${h.id} ${card} ${tried}`;
@@ -106,6 +112,11 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched'> {
   did(p: string, what: string): ReadonlyMap<number, Did> | undefined {
     return this.#things.get(`${p} ${what}`);
   }
+  /** Whether it has listened to all of these, or to everybody where nobody is named. */
+  covers(those?: ReadonlySet<number>): boolean {
+    return !this.of || (!!those && [...those].every((id) => this.of!.has(id)));
+  }
+
   /** Why it did no good at that moment, for whoever was listening then. */
   at(h: number, at: number): string | undefined {
     return this.#last.get(h)?.find((x) => x.at === at)?.say;

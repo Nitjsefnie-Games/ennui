@@ -4,14 +4,14 @@ import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
 import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
-import { BY_HAND, panel, points } from './again.ts';
+import { BY_HAND, panel, points, sayVain } from './again.ts';
 import { h } from './dom.ts';
 import { duel, rivalOf, rivals } from './family.ts';
 import { hurdle, inVain, sayHurdle } from './invain.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
 import { allWeighed, byOccasion, handsIn, isKnown, latestOf, sayAnew, sayHand, sayInShort, sayLatest, sayOthers, skyline, theFew, theHands, type Hand, type Thing } from './many.ts';
 import { inOrder } from './lists.ts';
-import { matterOf, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, search, slowly, type Held, type Matter, type Search, type Wording } from './moment.ts';
+import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -614,6 +614,9 @@ const PATIENCE = 6000;
 
 const COUNTED = ' What you have changed in these minutes is counted in from their beginning.';
 
+/** So many words on a card have to have been tried in vain before the one that would have helped can be had. */
+const TRIED = 2;
+
 /** A habit that does what a hand could have done, for whoever finds out when. It says whom and what as a habit can. */
 function asHabit(game: Game, life: Life, { card, fits }: ByHand): HabitDraft {
   const { args } = firstDo(game, life, card, { p: '', key: '' });
@@ -675,12 +678,39 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   const all = [draft.when, ...draft.ifs, ...draft.dos];
   let marked: object | undefined = all[mark];
   const notes = new Map<object, string>(all.map((c, at) => [c, record(from, at)]));
-  /** What another word on a card would have come to is said on that card, and goes when it is changed. */
-  const hints = new Map<object, HTMLElement>(all.map((c) => [c, h('small', { class: 'hint' })]));
+  /** What another word on a card would have come to is said on that card, for as long as no other card is changed. */
+  const hints = all.map(() => h('small', { class: 'hint' }));
   const oneMore = h('p', { class: 'note' });
+  /** What the search has found so far, the words on each card that did not stop it, and the cards whose word has been said. */
+  let cards: Search['cards'] = new Map();
+  const [vain, saidOf] = [new Map<number, Set<string>>(), new Map<number, string>()];
   /** Where to go on from what is said, where no other word on it would have done. */
   const further = h('div', { class: 'row further' });
-  const hint = (c: object) => asking && hints.get(c);
+  const hint = (at: number) => asking && from.id !== undefined && (isPlain() || changedAt(from, draft) === at) && (at < 0 ? oneMore : hints[at]!);
+  /** Says on a card what is known of its other words. Whoever has tried enough of them in vain can have the word itself. */
+  function sayHint(at: number) {
+    const [found, el] = [cards.get(at), at < 0 ? oneMore : hints[at]];
+    if (!found || !el || !matter) return;
+    const said = saidOf.get(at) ?? quoted(sayFound(game, matter, found, at < 0 ? 'One more card' : undefined));
+    const offers = !saidOf.has(at) && (vain.get(at)?.size ?? 0) >= TRIED;
+    // Under a finger nothing is put anew that has not changed.
+    if (el.dataset.print === said + String(offers)) return;
+    el.dataset.print = said + String(offers);
+    el.replaceChildren(said, offers ? h('button', { onclick: () => {
+      // What has been said stays said, whatever is found after it.
+      saidOf.set(at, quoted(sayWhich(game, matter, from, at, cards.get(at)!, (h, i) => sayCard(game, session.life, h, i))));
+      sayHint(at);
+      (el.closest('.card') ?? [...box.querySelectorAll('.cards > .if')].at(-1) ?? box).querySelector<HTMLElement>('select')?.focus();
+    } }, 'Say which') : '');
+  }
+  /** A word that did not stop it either. */
+  function triedInVain(was: Night, now: Night) {
+    const at = from.id === undefined ? undefined : changedAt(from, draft);
+    if (at === undefined || outcome(was, now, matter!).how === 'gone') return;
+    const words = vain.get(at) ?? new Set<string>();
+    vain.set(at, words.add(wordAt(draft, at)));
+    sayHint(at);
+  }
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}` });
   const note = (c: object) => !!notes.get(c) && h('small', {}, notes.get(c));
 
@@ -770,9 +800,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     return h('li', looks('if', c), grip('if', draft.ifs, i), 'if ',
       choose(`if${i}`, 'What to check', name(c), sensible(game, life, own()).map((s) => [name(s), sayWord(game, 'senses', s, life)!]),
         (v) => { draft.ifs[i] = firstIf(game, life, split(v)); }, 'sense', sayWord(game, 'senses', c, life)),
-      choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); hints.delete(c); }),
-      choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); hints.delete(c); }, undefined, sayValue(game, c)),
-      drop(draft.ifs, i), note(c), hint(c));
+      choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
+      choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }, undefined, sayValue(game, c)),
+      drop(draft.ifs, i), note(c), i < from.ifs.length && hint(i + 1));
   }
 
   function doCard(c: DoCard, i: number) {
@@ -785,7 +815,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       ...(deed.slots ?? []).map((slot) => choose(`do${i}-${slot.name}`, slot.name, c.args[slot.name] ?? '',
         slot.options(life.pastimes[c.p]?.s, true).map((o) => [o.value, o.say]),
         (v) => { draft.dos[i] = { ...c, args: { ...c.args, [slot.name]: v } }; }, undefined, c.args[slot.name] ? sayChoice(game, c, slot.name, life.pastimes[c.p]?.s) : 'nothing to choose')),
-      draft.dos.length > 1 && drop(draft.dos, i), note(c), hint(c));
+      draft.dos.length > 1 && drop(draft.dos, i), note(c), i < from.dos.length && hint(draft.ifs.length + i + 1));
   }
 
   function draw(at = (document.activeElement as HTMLElement | null)?.dataset?.at) {
@@ -803,13 +833,13 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('li', looks('when', draft.when), 'When ',
           choose('when', 'What to wait for', name(draft.when),
             audible(game, life, own()).map((s) => [name(s), sayWord(game, 'signals', s, life)!]),
-            (v) => { draft.when = split(v); }, 'signal', isOpen() ? '…' : sayWord(game, 'signals', draft.when, life)), hint(draft.when)),
+            (v) => { draft.when = split(v); }, 'signal', isOpen() ? '…' : sayWord(game, 'signals', draft.when, life)), hint(0)),
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
         h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(firstIf(game, life, sensible(game, life, own())[0]!)); draw(); } }, '+ if'),
         h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(firstDo(game, life, handless(game, life, own())[0]!, draft.when)); draw(); } }, '+ then')),
-      asking ? oneMore : '',
+      hint(-1) || '',
       h('p', { class: 'note', role: 'status' }, no || `${cardsIn(draft)} cards.${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
@@ -840,7 +870,12 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     night.live({
       habits, p: placeOfMatter(matter), names: ['as it was', shown ? BY_HAND : 'like this'],
       stretch: shown ? { ...stretch, hands: [...stretch.hands, { input: { do: 'deed', ...shown.card }, after: tale!.at - stretch.left.now - shown.before }] } : stretch, ...(tale && { mark: (tale.at - stretch.left.now) / (stretch.to - stretch.left.now) }),
-      says: (was, now) => (isPlain() ? told : isOpen() ? 'Nothing calls it yet.' : sayOutcome(game, life, was, now, matter, asNow) + counted),
+      says: (was, now, why) => {
+        if (isPlain()) return told;
+        if (isOpen()) return 'Nothing calls it yet.';
+        triedInVain(was, now);
+        return sayOutcome(game, life, was, now, matter, asNow, sayVain(game, life, was, now, draft.id ?? life.nextHabit, momentOf(was, now, matter), new Map(life.habits.map((x) => [x.id, nameIn(game, life, x)])), why)) + counted;
+      },
       then: (_, __, ___, was) => look(was),
     });
   }
@@ -908,14 +943,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       tell(sayTried(game, matter, found, over) + (over && !seen ? counted : ''));
       if (over && found.cards.size === 0 && !seen) elsewhere(found);
       // Only what is put on a card: whoever has a list open keeps it.
-      for (const [at, what] of found.cards) {
-        if (at < 0) oneMore.textContent = quoted(sayFound(game, matter, what, 'One more card'));
-        else {
-          // One that has been changed meanwhile has none any more.
-          const el = all[at] && hints.get(all[at]);
-          if (el) el.textContent = quoted(sayFound(game, matter, what));
-        }
-      }
+      cards = found.cards;
+      for (const at of cards.keys()) sayHint(at);
     });
   }
   draw();
