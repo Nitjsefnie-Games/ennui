@@ -51,6 +51,8 @@ export const hint: Hint<Hamlet> = {
         return put(fit.find((p) => p.at === 'field'), 'wood');
       case 'shows':
         return { key: 'see' };
+      case 'word':
+        return { key: 'promise' };
       case 'asked': {
         // Whoever they ask about, or rather somebody nobody down there is like any more.
         const all = tellable(s).filter((d) => it && listens(s, it) && d.trait !== it.trait && ctx.ennui >= price(s, d) + SPARE);
@@ -62,6 +64,12 @@ export const hint: Hint<Hamlet> = {
       case undefined: {
         // The story stands still until somebody looks.
         if (s.waits) return { key: 'see' };
+        if (s.word.who !== 0 && !s.word.given) return { key: 'promise' };
+        const owed = s.word.given && s.dead.find((d) => d.id === s.word.who);
+        if (owed && ctx.ennui >= price(s, owed)) {
+          const heir = s.people.find((p) => listens(s, p) && p.trait !== owed.trait && p.knows === 0) ?? s.people.find((p) => listens(s, p) && p.trait !== owed.trait);
+          if (heir) return { key: 'tell', args: { who: `p${heir.id}`, of: `p${owed.id}` } };
+        }
         // Habits put the one who comes back where they put everyone.
         const soul = s.memory.asking && s.people.find((p) => p.name === s.soul);
         if (soul && soul.wish !== 'edge' && put(soul, soul.wish)) return put(soul, soul.wish);
