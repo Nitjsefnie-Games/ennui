@@ -592,7 +592,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **Harm done together.** Habits that are each right can leave a village without anybody in the Field: one sends whoever is old to teach, one sends somebody to read the stones, one sends
   somebody to learn from the last who knows something. While that is so the page says it, in the place of the weather: “There is nobody in the Field, and little grain. Three of your habits had a
   hand in it: ‘When something is forgotten’, ‘When someone has a week left’ and ‘When the last who knows something grows old’.” Each is called by what it waits for, which is what makes it look
-  good, and opens where it can be rewritten, with whom it took from where and when.
+  good, or by its name where another one waits for the same, and opens where it can be rewritten, with whom it took from where and when.
   - Of more than three the others are counted, those that took most of what is missing come first, and only what is missing still counts. One that is rewritten or rests is no longer named, and one
     alone never is. It goes when it is no longer so. What was well for less than six days is no news when it comes back: the caption of the place is lit all the same, and whoever presses its name reads it.
   - It says what is so and not what to do: to change one of them, to write another one that fills the Field, or to let them go hungry.
