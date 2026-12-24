@@ -9,6 +9,8 @@ import { live, pageBefore, type Answers, type Asked } from './sleeper.ts';
 
 /** Milliseconds of each frame for all of it. */
 export const BUDGET = 12;
+/** For what somebody has just opened, and looks at: it comes before all that the page finds out by itself. */
+export const OPENED = BUDGET + 1;
 /** For what stands further down a page, and waits until what is above it is known. */
 export const BELOW = 6;
 
@@ -22,6 +24,7 @@ interface Job {
 /** Something that a page is finding out. */
 interface Going {
   weight: number;
+  alive(): boolean;
   /** Goes on until this moment at the latest, and says whether it is over. */
   on(until: number): boolean;
   /** The nights that it waits for, the first of them first. */
@@ -35,6 +38,8 @@ let turn = 0;
 
 function frame(): void {
   const until = performance.now() + BUDGET;
+  // Whatever was asked for by a page that is closed goes first, also where there is no time to come to it.
+  all.splice(0, all.length, ...all.filter((x) => x.alive()));
   try { for (const it of [...all]) {
     if (!all.includes(it)) continue;
     const old = it.wants;
@@ -56,9 +61,9 @@ function goOn(): void {
   const mine = ++turn;
   if (all.length > 0) requestAnimationFrame(() => { if (mine === turn) frame(); });
 }
-/** Goes on with something for as long as anybody wants to know. `weight` is how much of a frame it would have if it were the only one: what has less waits for what has more. `each` hears of it in every frame in which it got anywhere, and `busy` lets it rest for a while. */
+/** Goes on with something for as long as anybody wants to know. `weight` is how much of a frame it would have if it were the only one: what has less waits for what has more. `each` hears of it in every frame in which it had a turn, and `busy` lets it rest for a while. */
 export function inFrames<T>(work: Generator<T, T>, alive: () => boolean, weight = BUDGET, { each, busy, clock }: { each?(so: T, over: boolean): void; busy?(): boolean; clock?: { ms: number } } = {}): void {
-  const it: Going = { weight, wants: new Set(), on(until) {
+  const it: Going = { weight, alive, wants: new Set(), on(until) {
     waits = false;
     if (!alive()) return true;
     const begun = performance.now();

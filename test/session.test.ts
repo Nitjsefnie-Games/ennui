@@ -108,3 +108,21 @@ test('how the places went is held against the night before, whatever short break
   expect(later.went(300, { ember: 'Light.' }, 100)).toEqual({ ember: 'Dark.' });
   expect(later.went(300, { ember: 'Light.' }, 200)).toEqual({ ember: 'Light.' });
 });
+
+test('a save that is written a moment later never takes the place of a newer one', () => {
+  const kept: string[] = [];
+  vi.useFakeTimers({ now: 1e12 });
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => setTimeout(f, 16));
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: (_: string, v: string) => kept.push(v) });
+  const session = new Session(createGame(pastimes));
+  session.keepSoon();
+  expect(kept).toHaveLength(0);
+  vi.advanceTimersByTime(100);
+  expect(kept).toEqual([session.text()]);
+  session.keepSoon();
+  session.knows('several');
+  session.keep();
+  vi.advanceTimersByTime(100);
+  expect(kept).toHaveLength(2);
+  expect(kept[1]).toContain('several');
+});

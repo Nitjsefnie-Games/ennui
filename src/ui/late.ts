@@ -1,5 +1,5 @@
 import { quoted } from '../core/chronicle.ts';
-import { h } from './dom.ts';
+import { h, reword } from './dom.ts';
 import { cut } from './words.ts';
 
 /** Something that opens, once there is anything behind it. That it does takes no room, and so nothing moves by it. */
@@ -21,7 +21,7 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
   const line = h('span', { class: 'cut', role: 'status' });
   const door = lateDoor(cls, line, inside ?? h('div', {}));
   let [text, known, all] = [waits, false, false];
-  const cutTo = () => cut(text, (x) => { line.textContent = quoted(x); return line.scrollWidth <= line.clientWidth && line.scrollHeight <= line.clientHeight + 1; });
+  const cutTo = () => cut(text, (x) => { reword(line, quoted(x)); return line.scrollWidth <= line.clientWidth && line.scrollHeight <= line.clientHeight + 1; });
   const fit = () => {
     door.el.classList.remove('more', 'whole');
     let some = cutTo();
@@ -34,7 +34,7 @@ export function lateFold(waits: string, cls: string, inside?: HTMLElement): { el
     const whole = door.el.open || (known && some !== text && door.el.classList.contains('all'));
     if (whole) some = text;
     door.el.classList.toggle('whole', whole);
-    line.textContent = quoted(door.el.open ? text : some);
+    reword(line, quoted(door.el.open ? text : some));
     door.opens(known && (all || some !== text));
   };
   fit();
