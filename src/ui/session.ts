@@ -41,6 +41,7 @@ export class Session {
   read: Tick | undefined;
   /** Habits that were laid to rest together, by their ids, the last of them first. */
   laid: readonly (readonly number[])[] = [];
+  #awake: Readonly<Record<string, Said>> = {};
   /** The life before this one, until something has been done in this one. */
   ended: Ended | undefined;
   /** How long the last absence was, in seconds, until the player has been told. */
@@ -117,6 +118,7 @@ export class Session {
     this.#older = undefined;
     this.read = save.read;
     this.laid = save.laid ?? [];
+    this.#awake = save.awake ?? {};
     this.ended = save.ended;
     this.#told = save.unbored === true;
     this.said = save.said ?? {};
@@ -244,6 +246,15 @@ export class Session {
     return this.laid.map((ids) => this.life.habits.filter((x) => !x.on && ids.includes(x.id))).filter((all) => all.length > 0);
   }
 
+  /** Takes note of what comes of waking these, and gives back what had been said of that when it was first tried. What is awake or gone by now is forgotten. */
+  wakes(all: readonly Habit[], said: Said): Said {
+    const key = (some: readonly Pick<Habit, 'id'>[]) => some.map((x) => x.id).join();
+    const resting = new Set(this.asleep().map(key));
+    const first = this.#awake[key(all)] ?? said;
+    this.#awake = { ...Object.fromEntries(Object.entries(this.#awake).filter(([x]) => resting.has(x))), [key(all)]: first };
+    return first;
+  }
+
   /** Wakes habits again, or as many of them as there is room for. */
   wake(all: readonly Habit[]): void {
     for (const { id } of all) this.send({ do: 'rest', id, on: true });
@@ -260,7 +271,7 @@ export class Session {
     this.judged = undefined;
     this.kept = undefined;
     this.read = undefined;
-    this.laid = [];
+    [this.laid, this.#awake] = [[], {}];
     this.#went = [];
     [this.#evening, this.tried, this.#lacked] = [{}, undefined, {}];
     this.#remember({});
@@ -275,6 +286,7 @@ export class Session {
     this.#remember(this.ended);
     ({ life: this.life, left: this.left, kept: this.kept, read: this.read, laid: this.laid, evening: this.#evening = {}, tried: this.tried, went: this.#went = [], lacked: this.#lacked = {} } = { left: undefined, kept: undefined, read: undefined, laid: [], evening: undefined, tried: undefined, ...this.ended });
     this.ended = undefined;
+    this.#awake = {};
     this.judged = undefined;
     this.minutes.forget();
     this.#listen();
@@ -413,6 +425,7 @@ export class Session {
     if (this.kept) save.kept = this.kept;
     if (this.read !== undefined) save.read = this.read;
     if (this.laid.length > 0) save.laid = this.laid;
+    if (this.laid.length > 0 && Object.keys(this.#awake).length > 0) save.awake = this.#awake;
     if (this.ended) save.ended = this.ended;
     if (this.#told) save.unbored = true;
     if (Object.keys(this.said).length > 0) save.said = this.said;
@@ -445,7 +458,7 @@ export class Session {
     this.judged = undefined;
     this.kept = undefined;
     this.read = undefined;
-    this.laid = [];
+    [this.laid, this.#awake] = [[], {}];
     this.ended = undefined;
     this.#told = false;
     this.said = {};

@@ -1,5 +1,5 @@
 import { MOVED } from '../core/again.ts';
-import { isForetold } from '../core/evening.ts';
+import { isForetold, lastNight, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
@@ -9,7 +9,7 @@ import { points, sayFor as saySide } from './again.ts';
 import { h } from './dom.ts';
 import { ASLEEP, foretoldAlone } from './foretold.ts';
 import { lateFold } from './late.ts';
-import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
+import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sayWaking, tonight, type Minded } from './odds.ts';
 import { helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, ifAwake, inFrames, isGood, isSaidBefore, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
@@ -21,12 +21,18 @@ const FOLDED = 4;
 /** Those that can be left out. */
 export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.filter((x) => x.on && !x.nature);
 
+/** What comes of waking several that rest, in one breath with what is to be done: where nights do not agree and most of them are better for it that is said, and nobody is told that they can rest on. */
+export const sayAwake = (game: Game, odds: Odds): string => !odds.split ? sayWaking(odds, '', 'them')
+  : `${odds.split.better.n > odds.split.worse.n ? 'It might do some good to wake them, and that is not certain:' : 'They can rest on, though that is not certain:'} ${saySplit(game, odds, undefined, 'with them awake')}`;
+/** That it was the other way round when they were laid to rest, with the number that was read then. Both are right, of two evenings. */
+export const sayTurned = ({ better }: Pick<Odds, 'better'>, was: Said): string => better !== 0 && Math.sign(was.by) === -better
+  ? ` On the evening on which you laid them to rest it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. That was asked of other nights, and things have changed since.` : '';
 /** What comes of waking several at once. */
 function awake(game: Game, session: Session, all: readonly Habit[]): HTMLElement | false {
   const { life } = session;
   if (!isForetold(life)) return false;
-  const line = lateFold('You try it on a few nights like this one.', 'cure two');
-  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); line.tell(odds.split ? `They can rest on. ${saySplit(game, odds, undefined, 'with them awake')}` : sayWaking(odds, '', 'them')); })(), () => line.el.isConnected);
+  const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
+  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); line.tell(sayAwake(game, odds) + sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))); })(), () => line.el.isConnected);
   return line.el;
 }
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. */
