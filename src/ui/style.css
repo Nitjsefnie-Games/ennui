@@ -35,6 +35,10 @@ header .ear svg { width: 26px; height: 26px; fill: none; stroke: currentColor; s
 header .ear ellipse { fill: currentColor; stroke: none; }
 header .ear[aria-pressed='true'] { color: var(--light); }
 header .ear[aria-pressed='true'] .struck, header .ear[aria-pressed='false'] .heard { display: none; }
+header .cat { min-width: 34px; padding: 0 4px; display: grid; place-items: center; color: var(--paper); }
+header .cat[hidden] { display: none; }
+header .cat svg { width: 22px; height: 22px; fill: currentColor; }
+header .cat.lies { color: var(--light); }
 header .fresh { position: relative; color: var(--light); }
 header .fresh::after { content: ''; position: absolute; top: 6px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--light); }
 .tabs { margin-right: auto; display: flex; }

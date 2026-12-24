@@ -6,6 +6,7 @@ import { costs as nextRound } from './bazaar/sale.ts';
 import { drying } from './bazaar/signs.ts';
 import { TALE, themes } from './bazaar/story.ts';
 import { chalked, chiselled, DEAREST } from './cipher/chisel.ts';
+import { HOLDS, isHinged, scratches } from './cipher/latch.ts';
 import type { Cipher } from './cipher/rules.ts';
 import { burning, keeps } from './ember/box.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
@@ -113,7 +114,10 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
       ...(costs.length > 0 ? [{ ...one('head', Math.min(...costs), 'a line can be stood on its head', s.head.at > 0), most: Math.max(...costs), small: true as const }] : []),
     ] };
   },
-  cipher: (s: Cipher) => ({ soon: s.cut.open === 0, all: chiselled(s) ? [one('line', chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put)] : [] }),
+  cipher: (s: Cipher) => ({ soon: s.cut.open === 0 || (!!s.own && s.latch.open < 0 && !s.latch.out), all: [
+    ...(chiselled(s) ? [one('line', chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put)] : []),
+    ...(scratches(s) ? [{ ...one('cat', HOLDS, 'to hold the door for the cat', true), ...(!isHinged(s) && { due: 'It has no hinges yet.' }) }] : []),
+  ] }),
   understudy({ folk: { sat, found } }: Understudy) {
     const last = sat?.who === YOU;
     return { soon: !last && !found.some((f) => f.who === YOU), all: [

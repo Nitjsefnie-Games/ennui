@@ -27,6 +27,7 @@ import { sayOtherwise } from './since.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, sayLeaves, type Past } from '../twists/past.ts';
 import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
+import { CAT, catOf, under } from '../twists/cat.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
@@ -533,7 +534,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         else if (many && !thing) arrange();
       },
     },
-    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
+    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', under(life) === habit && h('small', { class: 'lost' }, 'The cat lies on it, and it does not get up.'), astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
       : inVain(life, habit, session) && h('small', { class: 'lost' }, `${capital(sayInVain(session, habit))}. ${sayHurdle(game, session, habit)}`), line)),
     more,
     athome(life, habit) ? cards(game, life, habit, (inVain(life, habit, session) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),
@@ -542,6 +543,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     habit.on && turns(game, life, habit, (before) => { session.send({ do: 'turn', id: habit.id, before }); redraw(); }),
     sad.includes(habit) && h('div', { class: 'row' }, h('button', { class: 'main', onclick: act('thanks', 'thank', { whom: `h${habit.id}` }) }, sad.length > 1 ? 'Thank it and nobody else' : 'Say thank you'),
       h('span', { class: 'note' }, `Until somebody does, it lets ${grievance(life, habit).offended ? 'four of five' : 'two of three'} things pass.${sad.length > 1 ? ' The others who wait for it will notice.' : ''}`)),
+    habit.on && !!catOf(life)?.at && h('div', { class: 'row' }, h('button', { onclick: under(life) === habit ? act(CAT, 'lift') : act(CAT, 'lay', { whom: `h${habit.id}` }) }, under(life) === habit ? 'Lift the cat down' : 'Put the cat on it'),
+      h('span', { class: 'note' }, under(life) === habit ? 'Nobody gets up who has a cat on them.' : 'It does nothing then for ten minutes, or until the cat is lifted down.')),
     so && h('div', { class: 'row' },
       h('span', { class: 'note' }, sayNudge(game, life, habit, so.often)),
       h('button', { onclick: act('nudge', 'poke', { whom: `h${habit.id}` }) }, 'Nudge it'),
