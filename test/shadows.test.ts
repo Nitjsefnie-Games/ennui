@@ -8,9 +8,10 @@ import type { DoCard, Life } from '../src/core/types.ts';
 import { change, type Hall, type Mood, type Picture, restless, runsFrom, type Shape, SIZES, type Size, stageOf, stale, THEIRS } from '../src/pastimes/ember/hall.ts';
 import { JOKES } from '../src/pastimes/ember/jokes.ts';
 import { flame } from '../src/pastimes/ember/kinds.ts';
+import { came, HIGHEST, WISHES } from '../src/pastimes/ember/roofs.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { emberView } from '../src/pastimes/ember/view.ts';
-import { says, theirs } from '../src/pastimes/ember/tells.ts';
+import { house, says, theirs, windows, wishes } from '../src/pastimes/ember/tells.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -94,6 +95,85 @@ test('a save from before it goes on with the candle that it had, and with a wall
   expect(old.pastimes.ember!.s).not.toHaveProperty('hall');
   const life = saved('v12-pastime-2');
   expect(candle(life)).toMatchObject({ ...(old.pastimes.ember!.s as object), hall: { open: false, plays: 0, play: null, worn: {} } });
+});
+
+test('a save in which there are lamps goes on with them, and with roofs on which there is nothing yet', () => {
+  const old = JSON.parse(readFileSync(new URL('./saves/v6-pastime-1.json', import.meta.url), 'utf8')).life as Life;
+  expect(old.pastimes.ember!.v).toBe(6);
+  expect(hall(old)).not.toHaveProperty('roofs');
+  const life = saved('v6-pastime-1');
+  expect(hall(life)).toEqual({ ...hall(old), best: null, roofs: {} });
+  expect(hall(life).lamps).toBeGreaterThan(1);
+  // The next good one is the best so far.
+  const next = structuredClone(does(watch(life, 4), 'raise', { whom: 'them' }));
+  Object.assign(hall(next).play!, { deal: ['dog', 'goose'], folk: [5, 6, 7].map((id) => ({ id, tired: 0 })), still: 9, wish: '' });
+  expect(hall(does(row(next, 'goose', 'thumb', 'dog', 'roofs', 'goose'), 'lower')).roofs[HIGHEST]).toBe('goose');
+});
+
+describe('what an evening leaves behind', () => {
+  const good = (change: Partial<Hall> = {}, folk?: number[]) => does(row(up(['fox', 'hen'], folk, change), 'fox', 'thumb', 'roofs', 'hen'), 'lower');
+  const good1 = { best: { worth: 1, size: 1, mood: '' } } as const;
+
+  test('is on the highest roof for as long as there has been no better one', () => {
+    const life = good();
+    expect(hall(life)).toMatchObject({ roofs: { [HIGHEST]: 'hen' }, best: { size: 2, mood: 'laugh', worth: hall(life).over!.worth } });
+    expect(says(candle(life))).toContain('a hen on the highest roof');
+    expect(house(candle(life), HIGHEST)).toMatch(/a hen, .* larger than the roofs/);
+    const poorer = does(row(does(life, 'raise', { whom: 'them' }), hall(does(life, 'raise', { whom: 'them' })).play!.deal[0]!), 'lower');
+    expect(hall(poorer)).toMatchObject({ best: hall(life).best, roofs: { [HIGHEST]: 'hen' } });
+    expect(hall(good({ best: { worth: 999, size: 1, mood: 'hush' }, roofs: { [HIGHEST]: 'boot' } })).roofs[HIGHEST]).toBe('boot');
+    expect(hall(good({ best: { worth: 2, size: 1, mood: 'hush' }, roofs: { [HIGHEST]: 'boot' } })).roofs[HIGHEST]).toBe('hen');
+  });
+  test('is seen in the windows, which say what they are good for, and go out one after the other', () => {
+    let life = good();
+    const { lamps } = hall(life);
+    expect(windows(candle(life))).toMatch(/bright.*flame stands a little taller/);
+    const seen = new Set<number>();
+    for (let i = 0; i < 700; i++) { seen.add(hall(life).lamps); life = watch(life, 2); }
+    expect([...seen]).toEqual(Array.from({ length: lamps + 1 }, (_, i) => lamps - i));
+    expect(windows(candle(life))).toMatch(/dark/);
+  });
+  test('is what somebody had asked for, or not, and that is said', () => {
+    expect(wishes(candle(good()))).toMatch(/^The child would like one without a fright$/);
+    // Nobody asks who has not seen a good one yet.
+    expect(wishes(candle(up(['hen'])))).toBe('');
+    const calm = does(row(up(['fox', 'hen'], undefined, good1), 'fox', 'hen', 'thumb', 'roofs'), 'lower');
+    expect(hall(calm).roofs).toMatchObject({ 2: 'hen' });
+    expect(says(candle(calm))).toContain('The child has had an evening without a fright, and puts up a hen');
+    expect(house(candle(calm), 2)).toContain('stands on the roof: a hen');
+    expect(wishes(candle(calm))).toContain('that ends with what it began with');
+    const loud = good({ ...good1, roofs: { 1: 'cat' } });
+    expect(hall(loud).roofs[2]).toBeUndefined();
+    expect(says(candle(loud))).toContain('The child had wanted one without a fright.');
+  });
+  test('can be all that any of them wishes for, and nobody gets one that was not that', () => {
+    const plays: Record<string, readonly [deal: Shape[], row: string[]]> = {
+      'without a fright': [['fox', 'hen'], ['fox', 'hen', 'thumb', 'roofs']],
+      'that ends with what it began with': [['fox', 'hen', 'dog'], ['hen', 'fox', 'thumb', 'roofs', 'hen']],
+      'that is over before the soup is cold': [['fox', 'hen'], ['fox', 'thumb', 'roofs', 'hen']],
+      'that ends quietly': [['fox', 'hen'], ['hen', 'fox', 'hen', 'thumb']],
+      'with one and the same thing in it all along': [['dog'], ['dog', 'thumb', 'roofs', 'life']],
+      'at which nobody yawns': [['fox', 'hen', 'dog'], ['hen', 'fox', 'thumb', 'roofs', 'hen', 'thumb']],
+    };
+    expect(Object.keys(plays)).toEqual(WISHES.map((x) => x.one));
+    for (const wish of WISHES) {
+      const [deal, all] = plays[wish.one]!;
+      const roofs = Object.fromEntries(WISHES.filter((x) => x !== wish).map((x) => [x.house, 'cat' as const]));
+      const end = does(row(up(deal, undefined, { best: { worth: 999, size: 1, mood: '' }, roofs }), ...all), 'lower');
+      expect(hall(end).roofs[wish.house], `${wish.one}: ${got(end)}`).toBe(last(end).what);
+      // With the last of them all of the roofs have something on them.
+      expect(end.lately.some((t) => t.kind === 'hall-roofs')).toBe(true);
+      expect(came(wish, { row: [], n: 0, mood: '' }, 7)).not.toBe('got');
+    }
+  });
+  test('says over which picture it would have been a better one, where they had yawned at the end of it', () => {
+    const life = up(['fox', 'hen']);
+    const peak = row(life, 'fox', 'thumb', 'roofs', 'hen');
+    hall(peak).play!.still = 1;
+    const late = does(row(peak, 'thumb', 'life', 'roofs', 'thumb'), 'lower');
+    expect(hall(late).over!.peak).toBeDefined();
+    expect(says(candle(late))).toMatch(/It would have been a good one|They will talk of|it had been nearly perfect/);
+  });
 });
 
 describe('what a change does to them goes by the change and not by the picture', () => {

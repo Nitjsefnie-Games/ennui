@@ -1,4 +1,6 @@
 import type { Guests } from './guests.ts';
+import type { Shape } from './hall.ts';
+import { figure } from './hands.ts';
 import { BURNS, CHAIRS, FINISHED } from './works.ts';
 
 /** The shadows that come and go on the wall behind the candle. All of it is drawn in thousandths of the wall's width, from the ground up. */
@@ -114,6 +116,23 @@ const shape = ({ g, left, floor, u }: Wall, x: number, y: number, size: number, 
 const FOX = [[0, 5], [3, 9], [2.5, 13], [5, 10.5], [7, 13.5], [7.5, 9.5], [12, 9], [22, 9.5], [27, 7], [34, 9], [41, 6], [34, 5], [26, 4.5], [25.5, 0], [24, 0], [23, 5], [12, 4.5], [11, 0], [9.5, 0], [9, 5.5], [5, 6]] as const;
 /** So far below the ground whatever is nearer to the candle stands, and so throws a larger shadow. */
 const NEAR = -34;
+/** What an evening has left on a roof: cut out, and on a pole. Each of them turns as it likes, until a draught comes (`windy`) and all of them look the same way. */
+export function vanes() {
+  const turned = Array<number>(7).fill(0);
+  return (g: CanvasRenderingContext2D, i: number, what: Shape, x: number, y: number, size: number, windy: boolean, t: number, dt: number, paint: string) => {
+    const goal = windy ? 0 : Math.PI * (0.5 + 0.5 * Math.sin(t * 0.16 + i * 1.9));
+    turned[i]! += (goal - turned[i]!) * Math.min(1, dt * (windy ? 7 : 1.2));
+    const side = Math.cos(turned[i]!);
+    const wide = Math.sign(side || 1) * Math.max(0.16, Math.abs(side)) * size * 0.01;
+    [g.strokeStyle, g.fillStyle, g.lineWidth, g.lineCap] = [paint, paint, Math.max(1.2, size * 0.055), 'round'];
+    g.beginPath();
+    g.moveTo(x, y + size * 0.12);
+    g.lineTo(x, y - size * 0.3);
+    g.stroke();
+    figure(g, what, 0, (px, py) => [x + (px - 50) * wide, y - size * 0.26 - Math.max(0, py) * size * 0.01], 'rgba(0,0,0,0)');
+  };
+}
+
 /** The fox, on its way to the hens. */
 export function fox(w: Wall, x: number) {
   const size = 4.4;

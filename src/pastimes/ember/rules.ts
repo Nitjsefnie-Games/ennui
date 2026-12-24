@@ -286,7 +286,7 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 6,
+  v: 7,
   migrations: {
     1: (old) => ({ ...(old as Ember), far: false }),
     2: (old) => ({ ...(old as Ember), struck: 3 }),
@@ -301,6 +301,7 @@ export const ember: Pastime<Ember> = {
       return { ...s, end, guests: noGuests(), works: 0, said: nothingSaid() };
     },
     5: (old) => ({ ...(old as Ember), hall: noHall() }),
+    6: (old) => ({ ...(old as Ember), hall: { ...noHall(), ...(old as Ember).hall } }),
   },
   name: 'Ember',
 
