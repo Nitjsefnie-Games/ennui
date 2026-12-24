@@ -6,7 +6,7 @@ import { read } from '../src/core/save.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { names, sayComes, sayDoing, sheet } from '../src/pastimes/statute/ideas.ts';
 import { boardOf, opener } from '../src/pastimes/statute/law.ts';
-import { advice, comesOfStep, far, taken } from '../src/pastimes/statute/near.ts';
+import { advice, comesOfStep, far, steps, taken } from '../src/pastimes/statute/near.ts';
 import type { Statute } from '../src/pastimes/statute/rules.ts';
 import { markOf, minds, missing, noSides, STEPS, wishOf, type Which } from '../src/pastimes/statute/sides.ts';
 import { QUARRELS } from '../src/pastimes/statute/stories.ts';
@@ -83,8 +83,32 @@ test('a deed is named with whatever it is done to', () => {
 });
 
 test('where the nearest way of doing it is forbidden and another one is not, the ring says so, and letting it in is an answer', () => {
-  const shut = boards.flatMap(({ s, x }) => { const now = missing(s, x)!; return now.laws.length === 0 && now.shut ? [{ s, x, now }] : []; });
+  const shut = boards.flatMap(({ s, x }) => { const now = missing(s, x)!; return now.laws.length === 0 && now.sooner.length > 0 && now.shut ? [{ s, x, now }] : []; });
   expect(shut.length).toBeGreaterThan(0);
   for (const { s, x, now } of shut) expect(sheet(s, now, wishOf(s.sides.open!, x)).rows.some((r) => r.cells.some((c) => c.goal === 'shut'))).toBe(true);
   expect(shut.some(({ s, x }) => advice(s, x).fresh.some((step) => sayComes(comesOfStep(s, x, step)).includes('Lets in')))).toBe(true);
+});
+
+test('once nothing comes sooner the ring is whole, whatever line stands against the nearest way of doing it', () => {
+  let whole = 0;
+  for (const { s: from, x } of boards) {
+    let s = from;
+    for (let k = 0; k < 12; k++) {
+      const now = missing(s, x)!;
+      if (now.laws.length === 0 && now.sooner.length === 0) {
+        whole += Number(!!now.shut);
+        const goals = sheet(s, now, wishOf(s.sides.open!, x)).rows.flatMap((r) => r.cells.flatMap((c) => c.goal ?? []));
+        expect(goals).toContain('open');
+        expect(goals).not.toContain('shut');
+        break;
+      }
+      // By closing what comes sooner, and never by letting the nearest in.
+      const step = steps(s, x).find((y) => !y.again && (!now.shut || y.left.shut)) ?? advice(s, x).fresh[0];
+      if (!step) break;
+      const was = markOf(s);
+      s = structuredClone(taken(s, step.moves, now.p.name)!);
+      s.sides.open!.tried.push({ at: k, was });
+    }
+  }
+  expect(whole).toBeGreaterThan(0);
 });

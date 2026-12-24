@@ -106,7 +106,7 @@ export function hardness({ out, lets, all, by }: Comes): 0 | 1 | 2 {
 export interface Cell {
   /** So many things of that kind come to mind before what is waited for. */
   n: number;
-  /** Whether it is what is waited for, and whether a line forbids that, or the nearest of it. */
+  /** Whether it is what is waited for, and whether a line forbids that, or the nearest of it while something else still comes sooner than what is left open. */
   goal?: 'open' | 'shut';
 }
 export interface Sheet {
@@ -116,15 +116,18 @@ export interface Sheet {
 }
 /** What comes to somebody's mind before what is waited for, by what is done and to what, or when where that is what it is about. What there `had` been has its place in it still, by the words of its row and column. */
 export function sheet(s: Statute, now: Missing, wish: readonly string[], had: readonly (readonly [act: string, col: string])[] = []): Sheet {
-  const { p, sooner, way, shut } = now;
+  const { p, sooner, way } = now;
+  // Once they would do it, a line against another way of doing it is nobody's concern.
+  const done = sooner.length === 0 && now.laws.length === 0;
+  const shut = done ? undefined : now.shut;
   // Of all that would do, the nearest is shown, and the nearest that is left open.
   const near = shut ? [way, shut.way] : [way];
   const want = WANTS[p.want]!;
   const street = streetOf(s.street);
   const by = columns(now, wish);
   const open = opener(boardOf(s), p.name);
+  const goals = waysOf(p.want, p.trait).filter((w) => fits(wish, w) && thinkable(street, w, want) && (!done || open(w)));
   const words = (k: 'act' | 'thing' | 'when') => Object.entries(want[k]).sort((a, b) => a[1] - b[1]).map(([key]) => `${k}:${key}`);
-  const goals = waysOf(p.want, p.trait).filter((w) => fits(wish, w) && thinkable(street, w, want));
   const cols = words(by).filter((c) => near.some((w) => w[by] === c) || sooner.some((w) => w[by] === c) || had.some(([, col]) => col === c));
   return { cols, rows: words('act').map((act) => ({ act, cells: cols.map((c) => {
     const at = (w: Way) => w.act === act && w[by] === c;
