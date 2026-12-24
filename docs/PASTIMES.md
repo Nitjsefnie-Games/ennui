@@ -98,6 +98,8 @@ smallest complete example.
   with all that is only there because of them, and `say` completes “With your own hands you …”. What a habit has changed after the hand is not the hand's, and nobody has to see to that here. The save keeps that text for an evening and a night, so `back` has to take what an older version of `read` has written. A place takes part only where all three are
   so: it is still there after hours, it can be put back by itself, and a night with it differs from one without it in the same direction whatever chance does. A candle that is trimmed, somebody
   who is put somewhere in a village that dies out and is born anew several times a night, and a channel that the sea has worked on since are none of that, and such a place says nothing.
+- **`chosen` names what a player has won or chosen that goes on working by itself:** a thing that hangs over a table, an answer that people live by. Where something goes wrong it is lived again without each of them, as without each habit, and the one without which it would
+  not have is named with what it `does`. So `without` takes it away and leaves nothing in its place, and what is gone is not among them any more. What works once and is over is none.
 - **`settled` puts what a hand has settled for as long as the life lasts into the state in which a night began.** That night can be lived again, and somebody who has just changed what their habits look after
   wants to know what those make of it as it is by now. What was told of the night stays as it was.
 - **`touches` says what on the page a deed does something to,** by the name under which the view asks for it, and what was done, seen from there:
@@ -147,7 +149,7 @@ smallest complete example.
   gets it, and to read well after “By the morning, …”. Beside a night that is drawn stands only the first, since there its end can be seen. Of
   two nights it is said when the worse one has the better morning, but not in the short lists of habits, nor where they come to the same number, or where one
   sentence tells of two pairs of them.
-  `counted` names those parts of which anybody can say how many there are (people), with what each one adds to the part, so that a habit can be told by their number. The morning begins with how many there were, the most in between and how many there are, so they have to be as many as the page says.
+  `counted` names those parts of which anybody can say how many there are (people), with what each one adds to the part, so that a habit can be told by their number. The morning begins with how many there were, the most in between and how many there are, so they have to be as many as the page says. With `wanes` the page finds out by trial whose doing it is that there are fewer and fewer of them, for as long as it says yes.
 - **`lacks` says what there is none of** although it is needed, such as grain, where `fares` can be content all the same. Whoever comes back is told of it once in a while, and goes
   and looks, so it is there only when the page shows the same at that moment. `what` is where on the page it is lacking, by the name that `touches` has for that. A
   deed that leaves a thing with less says in its touch which it was that it took (`less`), by a name of the pastime's own, and `still` tells by that name whether it is missing
