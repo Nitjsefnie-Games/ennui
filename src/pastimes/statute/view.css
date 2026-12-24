@@ -305,6 +305,6 @@
   .slate.sided.tight .board[data-n] .more { min-height: 17px; }
   .slate.sided:not(.unrolled) .left > .goes-on { display: none; }
   .slate.sided .unroll { display: block; }
-  .slate.sided.unrolled .left { flex: 1 0 auto; min-height: 15rem; }
+  .slate.sided.unrolled .left { flex: 0 1 auto; min-height: 15rem; }
   .slate.sided.unrolled > .goes-on { flex: 1 1 0; }
 }

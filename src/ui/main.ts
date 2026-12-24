@@ -876,7 +876,7 @@ function tellFirst() {
   const all = first.flatMap(({ id }) => life.habits.find((x) => x.id === id) ?? []);
   theirs.first = [];
   const [one] = all;
-  if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), { id: one.id, anew: first.some((x) => x.anew) })), false, all.length > 1 ? () => showHabits() : () => edit(one, -1, () => sheet.close()));
+  if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), { id: one.id, anew: first.some((x) => x.anew) })), false, all.length > 1 ? () => { foldUp(); showHabits(); } : () => edit(one, -1, () => sheet.close()));
 }
 /** A night that they had solved for somebody is not any more: that and why stands there once, until it has been read, and leads to it. */
 function tellUndone() {
@@ -1047,7 +1047,7 @@ function buy(key: string) {
   const cost = habitCost(life, `${shown}.${key}`, spec.deeds[key]!.tires);
   // Whoever comes back to an offer that has been taken meanwhile finds none.
   if (cost === Infinity) return sheet.close();
-  if (cardsHeld(life) + roomFor(life, draft ?? asDone(p, key)) > mind(life)) return showHabits();
+  if (cardsHeld(life) + roomFor(life, draft ?? asDone(p, key)) > mind(life)) { foldUp(); return showHabits(); }
   // Nothing ever called for it when a hand did it, and nobody can guess when it is to be done.
   if (!draft) {
     edit(asDone(p, key), -1, () => sheet.close(), undefined, undefined, { cost, take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
