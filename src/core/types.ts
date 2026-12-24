@@ -237,7 +237,12 @@ export interface Pastime<S = unknown> {
     /** Each part by its key, for whoever saw more of it come of one night than of another, and for whoever saw less: “more light”, “less light”. */
     words: Readonly<Record<string, readonly [more: string, less: string]>>;
     /** Those parts of which anybody can say how many there are, by their keys: what each one adds to the part, and what a lot of them are called, as in `TaleSpec.many`. */
-    counted?: Readonly<Record<string, { each: number; many: string }>>;
+    counted?: Readonly<Record<string, {
+      each: number;
+      many: string;
+      /** Whether there are fewer and fewer of them at this moment, with the page saying so. For as long as it is so it is found out by trial whose doing that is. Asked twice a second, and never in a night. */
+      wanes?(s: S): boolean;
+    }>>;
     /** A sentence about a stretch of time that went this well on average, or about the moment at which it ended. */
     say(mean: number): string;
     /** What all of it goes by. Completes “This is the better night, going by …”. */
@@ -271,6 +276,11 @@ export interface Pastime<S = unknown> {
     /** What a hand did to these, as it left them. Completes “With your own hands you …”: “told Osk to hold on”. */
     say(s: S, was: Readonly<Record<string, string>>): string;
   };
+  /**
+   * What a player has won or chosen here that goes on working by itself: something that hangs over a table, an answer that people live by. Where something goes wrong it is lived again without each of them, like without a habit,
+   * and the one without which it would not have is named.
+   */
+  chosen?(s: S): readonly Chosen<S>[];
   /**
    * What a hand has settled here for as long as the life lasts, put into the state as it was when an absence began: whoever goes through that night again wants to know what their habits
    * make of things as they are by now. Undefined where nothing has been settled since. Asked after each deed of a hand.
@@ -335,6 +345,20 @@ export interface TaskSpec<S = unknown> {
 export interface Stay {
   p: string;
   say: string;
+}
+
+/** Something that a player has won or chosen, and that goes on working without them. */
+export interface Chosen<S = unknown> {
+  /** Tells it from all else that there could be: another prize, another answer. */
+  key: string;
+  /** What it is, by itself, for a sentence that goes on after it: “the ladder over the table”. */
+  say: string;
+  /** What it does, in a sentence of its own: whoever reads that it is behind something has to see why. */
+  does: string;
+  /** Where on its page it is, by a name as in `Touch.what`, or '' for the page itself: the line leads there. */
+  at: string;
+  /** Takes it away, with nothing in its place. */
+  without(s: S): void;
 }
 
 /** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others or adds to them, and is never named. */
