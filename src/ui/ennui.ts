@@ -28,11 +28,20 @@ const BY_HEART: readonly (readonly [before: string, after: string])[] = [
   ['The last of it:', 'There is nothing left in it that could be forgotten. There is room for a fifth thing, and after that your head is full.'],
 ];
 
-/** How a hand feels about doing this once more, and that there is nothing in it where nothing has asked for it. */
-export function sayFelt(life: Life, p: string, key: string, { answers }: Pick<DeedSpec<unknown>, 'answers'>): string {
+/** Whether a deed with nothing to choose has no ennui left in it as things stand. Of any other that depends on what is chosen. */
+export function isEmpty({ pastimes, look }: Pick<Game, 'pastimes' | 'look'>, life: Life, p: string, key: string): boolean {
+  const deed = pastimes.get(p)?.deeds[key];
+  return !!life.pastimes[p] && !deed?.slots && deed?.dull?.(life.pastimes[p].s, {}, look(life, p)) === false;
+}
+/** How a hand feels about doing this once more, and that there is nothing in it where nothing has asked for it, or where it is `empty`. */
+export function sayFelt(life: Life, p: string, key: string, { answers }: Pick<DeedSpec<unknown>, 'answers'>, empty = false): string {
+  if (empty) return 'nothing in it';
   const n = felt(life, `${p}.${key}`);
   return n > 0 && boredom(life, n + 1, isAsked(life, p, key, answers)) === 0 ? 'nobody asked' : sayTired(n);
 }
+
+/** What there is in it the next time. Where there can be nothing in it as well, it is no more than that. */
+const sayMore = (n: number, most: boolean): string => (n === 0 ? 'nothing' : most ? `at most ${n}` : String(n));
 
 /** Something large that somebody could want, and where. */
 export interface Wanted extends Want { p: string }
@@ -231,7 +240,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       const deed = game.pastimes.get(p)?.deeds[key];
       // Nobody is bored by what they pay for with it.
       const costs = life.pastimes[p] && deed?.costs?.(life.pastimes[p].s, {}, game.look(life, p));
-      return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${boredom(life, n + 1, isAsked(life, p, key, deed.answers)) || 'nothing'} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
+      return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${sayMore(isEmpty(game, life, p, key) ? 0 : boredom(life, n + 1, isAsked(life, p, key, deed.answers)), !!deed.dull)} more the next time.`)] : [];
     });
     const went = inOne(life.spent).map(({ n, what, by, at }) => {
       const x = life.habits.find((y) => y.id === by);

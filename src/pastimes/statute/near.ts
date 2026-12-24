@@ -1,7 +1,7 @@
 import type { Args } from '../../core/types.ts';
 import { NAMES } from './keeping.ts';
 import { excusing, meanings, misses, sayLaw, versus, type Edit, type Law } from './law.ts';
-import { free, lawOf, nearly, retold, sayEdit, sufferer, valid, with_, type Statute } from './rules.ts';
+import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, type Statute } from './rules.ts';
 import { LINE, markOf, missing, type Missing, type Which } from './sides.ts';
 import { KINDS, sayAtom, type Kind } from './words.ts';
 
@@ -44,7 +44,7 @@ export const taken = (s: Statute, moves: readonly Move[], name: string): Statute
 function opening(s: Statute, now: Missing): Move[][] {
   const { way, laws: [law] } = now.laws.length > 0 || !now.shut ? now : now.shut;
   const { p } = now;
-  if (!law || law.by !== 'you') return [];
+  if (!law || !sharing(s).includes(law)) return [];
   const all: Move[][] = [];
   if (!law.must) {
     const means = meanings(s);
@@ -61,8 +61,8 @@ function closing(s: Statute, { o: { way }, p, i }: Missing): Move[][] {
   const all: Move[][] = excusing(s, way).map((l) => [word(l.id, 'why', '')]);
   const means = meanings(s);
   const named = (law: Pick<Law, 'names'>, id: number): Move[] => (s.how !== 'names' || law.names?.includes(p.name) ? [] : [{ do: 'name', law: id }]);
-  for (const l of s.laws) {
-    if (l.must || l.by !== 'you') continue;
+  for (const l of sharing(s)) {
+    if (l.must) continue;
     const out = misses(l, way, means);
     const counts = (k: Kind) => count(way[k], l[k], k !== 'why');
     all.push([...out.map(counts), ...named(l, l.id)]);
@@ -119,7 +119,7 @@ export function hurt(s: Statute, { moves, left }: Step): string[] {
 export function outOf(s: Statute): Law | undefined {
   if (s.room < 2 || s.laws.length < 2) return undefined;
   const tried = new Set(s.sides.open?.tried.map((t) => t.was));
-  return s.laws.filter((l) => l.by === 'you' && !tried.has(markOf({ ...s, laws: s.laws.filter((x) => x !== l) }))).sort((a, b) => a.used - b.used)[0];
+  return sharing(s).filter((l) => !tried.has(markOf({ ...s, laws: s.laws.filter((x) => x !== l) }))).sort((a, b) => a.used - b.used)[0];
 }
 
 /** A step in words, as they are said about the board. */

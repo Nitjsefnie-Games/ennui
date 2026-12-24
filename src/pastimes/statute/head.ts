@@ -172,6 +172,7 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
       const act = what === NOTHING ? '' : pick(s, what)!;
       s.head.left = [];
       if (!act) return true;
+      leaves(s, ctx);
       const [gone] = s.customs.length >= roomFor(s) ? s.customs : [];
       s.customs = [...s.customs.filter((c) => c !== gone), { act, at: s.time }];
       if (s.last.fest) s.last = { ...s.last, chosen: act };
