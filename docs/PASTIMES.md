@@ -282,6 +282,7 @@ life outside.
    there. Where ink and paper change with the light, they change at the same moment.
 8. **A question says that it is one,** and what comes of saying nothing, on the page and for as long as it can be answered. Whatever is open on the page and waits for the player, a question or the words
    to choose from, is marked `data-asks` on the element that holds the answers, for as long as that is not `hidden`. On a phone the page around it then folds what is on offer and what else there is to do into one line (`src/ui/fold.ts`).
+   Where nothing is open and the screen is low, what is on offer has a low row, or stands beside what there is to do where that is one thing or two. The page of the first pastime keeps the row, since it is read there for the first time.
    Where one or two deeds of that row belong to what is open, the mark names them by their keys (`data-asks="grant refuse"`), and they stay beside the line.
    The question itself can be read whole at 390 by 664 for as long as its answers are on the page: it stands before all else that is said there, and what there is no room for beside it waits. One that is decided without the player says how long it waits, and that time does not run out while a hand is seeing to it.
    An answer that holds for as long as the life lasts is chosen with one key and said with another, further down (`forLife` in `src/ui/forlife.ts`): it comes where there was something to go on with, and no tap that was meant for that may settle it.
