@@ -1,5 +1,5 @@
-import { mix } from '../../core/rand.ts';
 import type { Args } from '../../core/types.ts';
+import { comes, hardness, sayComes, type Comes } from './ideas.ts';
 import { NAMES } from './keeping.ts';
 import { boardOf, excusing, forbidder, meanings, misses, sayLaw, type Edit, type Law, type Way } from './law.ts';
 import { free, lawOf, nearly, retold, sayEdit, sharing, sufferer, valid, with_, wouldGo, type Statute, type WouldBe } from './rules.ts';
@@ -85,6 +85,10 @@ const unsays = (a: Move, b: Move): boolean => a.do === 'count' && b.do === 'coun
 export function steps(s: Statute, x: Which): Step[] {
   const now = missing(s, x);
   if (!now) return [];
+  const first = next(now);
+  return search(s, x, now, opening(s, now), now.laws.length === 0 && first ? closing(s, now, first) : []);
+}
+function search(s: Statute, x: Which, now: Missing, opens: readonly Move[][], closes: readonly Move[][]): Step[] {
   const [seen, found] = [new Set<string>(), [] as Step[]];
   const tried = new Set(s.sides.open!.tried.map((t) => t.was));
   const look = (moves: Move[], mend: boolean) => {
@@ -99,28 +103,62 @@ export function steps(s: Statute, x: Which): Step[] {
     // What closes too much can be put right in the same breath, also where another way of doing it is still open.
     else if (mend && (left.laws.length > 0 || left.shut)) for (const e of opening(then, left)) if (e[0]!.do === 'count' && !moves.some((m) => unsays(m, e[0]!))) look([...moves, ...e], false);
   };
-  for (const e of opening(s, now)) look(e, false);
-  const first = next(now);
-  if (now.laws.length === 0 && first) for (const e of closing(s, now, first)) look(e, true);
+  for (const e of opens) look(e, false);
+  for (const e of closes) look(e, true);
   return found.sort((a, b) => a.left.laws.length - b.left.laws.length || a.left.sooner.length - b.left.sooner.length || a.moves.length - b.moves.length);
+}
+/** So many words can be said in one breath. */
+const BREATH = 3;
+/** What would keep them from everything of one kind that comes sooner, whatever comes first of it: all that is done to one thing, or at one hour, or one deed whatever it is done to. */
+function sweeping(s: Statute, { sooner, p }: Missing): Move[][] {
+  const means = meanings(s);
+  const some = sooner.filter((w) => !s.customs.some((c) => c.act === w.act));
+  const groups = new Map<string, Way[]>();
+  for (const w of some) for (const id of [w.act, w.thing, w.when, w.act + w.thing]) (groups.get(id) ?? groups.set(id, []).get(id)!).push(w);
+  return [...groups.values()].flatMap((all) => sharing(s).flatMap((l): Move[][] => {
+    if (l.must) return [];
+    const said = new Map<string, Move>();
+    for (const w of all) {
+      for (const k of misses(l, w, means)) { const m = count(w[k], l[k], k !== 'why'); said.set(JSON.stringify(m), m); }
+      if (said.size > BREATH) return [];
+    }
+    return [[...said.values(), ...(s.how !== 'names' || l.names?.includes(p.name) ? [] : [{ do: 'name', law: l.id } as const])]];
+  }));
 }
 /** Whether it makes another line of one that there is, or takes one away. */
 const isLarge = ({ moves }: Step): boolean => moves.some((m) => m.do === 'strike' || (m.do === 'word' && (m.kind === 'act' || m.kind === 'thing')));
-/** So many of what leads there are offered, and so many that do more than they should. */
-const [SOME, WRONG] = [2, 2];
+/** So many are offered, no more than can be held against each other, and so many of them at most lead there. The rest do more than they should. */
+const [ALL, SOME] = [3, 2];
 const brief = (a: Step, b: Step) => a.moves.length - b.moves.length;
+/** What a step takes off the sheet of what comes to mind sooner, and what it puts there. */
+export const comesOfStep = (s: Statute, x: Which, { moves, left }: Pick<Step, 'moves' | 'left'>): Comes => comes(s, taken(s, moves, left.p.name)!, missing(s, x)!, left, wishOf(s.sides.open!, x));
+interface Offered { step: Step; harm: number }
 /**
- * Two of them: mostly the one after which least is missing, and another one, which may cost a line. `n` turns with the days. Where what is shortest were always right nobody would read any of it, so every other day it is left
- * out, where there is enough beside it.
+ * Two of them that do not come to the same: the one after which least is missing, and another one, which is the best of those for which nobody is the worse where somebody is for the first. Of all sentences that come to the
+ * same, the one for which fewest are the worse is said, and of those the shortest. What costs a line only comes where nothing else does, or where nobody is the worse for it, and so does what takes many words to tell.
  */
-export function offered(all: readonly Step[], n: number, say: (step: Step) => string, harm: (step: Step) => number = () => 0): Step[] {
-  const [least] = all.map((y) => say(y).length).sort((a, b) => a - b);
-  const some = n % 2 === 1 && all.length > SOME ? all.filter((y) => say(y).length > least!) : [...all];
-  // What costs a line only comes where nothing else does, or where nobody is the worse for it.
-  const fair = some.filter((y) => !isLarge(y) || harm(y) === 0);
-  const [best, ...rest] = fair.some((y) => !isLarge(y)) ? fair : some;
-  return best ? [best, ...(rest.length > 0 ? [rest[(n >>> 1) % rest.length]!] : [])].slice(0, SOME) : [];
+function offered(s: Statute, x: Which, all: readonly Step[], right: (step: Step) => boolean): Step[] {
+  const alike = new Map<string, Offered[]>();
+  const hard = new Map<Offered[], number>();
+  for (const step of all) {
+    const come = comesOfStep(s, x, step);
+    const id = sayComes(come);
+    let l = alike.get(id);
+    if (!l) { alike.set(id, (l = [])); hard.set(l, hardness(come)); }
+    l.push({ step, harm: hurt(s, step).length });
+  }
+  const large = (y: Offered) => Number(isLarge(y.step) && y.harm > 0);
+  const kinds = [...alike.values()].map((l) => l.sort((a, b) => large(a) - large(b) || a.harm - b.harm || a.step.left.sooner.length - b.step.left.sooner.length || Number(isLarge(a.step)) - Number(isLarge(b.step)) || brief(a.step, b.step)))
+    .sort((a, b) => large(a[0]!) - large(b[0]!) || hard.get(a)! - hard.get(b)! || a[0]!.step.left.sooner.length - b[0]!.step.left.sooner.length || a[0]!.harm - b[0]!.harm);
+  const some: Offered[] = [];
+  const pick = (l: typeof kinds) => { for (const k of l) { if (some.length === SOME) return; const y = some.some((z) => k.includes(z)) ? undefined : k.slice(0, TRIES).find((z) => right(z.step)); if (y) some.push(y); if (y && l !== kinds) return; } };
+  pick(kinds.slice(0, 1));
+  if (some[0] && some[0].harm > 0) pick(kinds.slice(1).filter((k) => k[0]!.harm === 0));
+  pick(kinds);
+  return some.filter((y, i) => i === 0 || !large(y)).map((y) => y.step);
 }
+/** Of what comes to the same so many are tried. */
+const TRIES = 3;
 /** Such a yesterday, as it would have gone with it. */
 export const wouldStep = (s: Statute, { moves, left }: Pick<Step, 'moves' | 'left'>): WouldBe => wouldGo(withAll(s), taken(s, moves, left.p.name)!);
 /** Whoever else would be the worse for it. */
@@ -177,13 +215,16 @@ export function advice(s: Statute, x: Which): Advice {
 }
 function advise(s: Statute, x: Which): Advice {
   const all = steps(s, x);
+  const now = missing(s, x);
   const name = s.last.cast.find((p) => p.for === x)?.name ?? '';
-  const say = (y: Step) => sayStep(s, y);
-  const right = all.filter((y) => !y.again && leads(after_(s, y.moves, name), x));
+  const wide = now && now.laws.length === 0 ? search(s, x, now, [], sweeping(s, now)) : [];
+  const said = new Set(all.map((y) => JSON.stringify(y.moves)));
+  const right = (y: Step) => leads(after_(s, y.moves, name), x);
+  const fresh = offered(s, x, [...all, ...wide.filter((y) => !said.has(JSON.stringify(y.moves)))].filter((y) => !y.again), right);
   const been = all.filter((y) => y.again).sort(brief).slice(0, 2);
-  if (right.length > 0) return { fresh: offered(right, mix(s.day, markOf(s)), say, (y) => hurt(s, y).length), wrong: snares(s, x, right), been };
-  const out = s.room < 2 || s.laws.length < 2 ? undefined : sharing(s).find((l) => leads(after_(s, [{ do: 'strike', law: l.id }], name), x));
-  return { fresh: [], wrong: [], been, ...(out && { out }) };
+  // Without a line it is only done where no word that is nearest does it.
+  const out = all.some((y) => !y.again && right(y)) || s.room < 2 || s.laws.length < 2 ? undefined : sharing(s).find((l) => leads(after_(s, [{ do: 'strike', law: l.id }], name), x));
+  return { fresh, wrong: fresh.length > 0 ? snares(s, x, fresh) : [], been, ...(out && { out }) };
 }
 /** The same said so that a line gives up a word for it: another word in the place of one, no hour any more, or no exception. */
 function looser(s: Statute, { p }: Missing, way: Way): Move[][] {
@@ -233,13 +274,19 @@ function snares(s: Statute, x: Which, right: readonly Step[]): Advice['wrong'] {
   if (!first && found.length === 0) for (const { moves } of plainly) for (const a of s.amends) {
     if (a.on && !moves.some((m) => m.do === 'count' && m.atom === a.atom && m.word === a.word) && now.laws.some((l) => l[kindOf(a.word)] === a.word)) look([...moves, count(a.atom, a.word, false)]);
   }
+  // What comes to the same as something else that is offered is no other answer. What can be told in a word comes before what cannot.
+  const heard = new Set(right.map((y) => sayComes(comesOfStep(s, x, y))));
+  const hard = new Map(found.map((y) => [y, hardness(comesOfStep(s, x, y))]));
   found.sort((a, b) => WORST.indexOf(a.is) - WORST.indexOf(b.is) || brief(a, b));
   const nth = new Map<Wrong, number>();
   const turn = new Map(found.map((y) => { const n = nth.get(y.is) ?? 0; nth.set(y.is, n + 1); return [y, n]; }));
   const some: Advice['wrong'] = [];
-  for (const y of found.sort((a, b) => turn.get(a)! - turn.get(b)!)) {
-    if (some.length === WRONG) break;
-    if (leads(after_(s, y.moves, name), x)) some.push(y);
+  for (const y of found.sort((a, b) => hard.get(a)! - hard.get(b)! || turn.get(a)! - turn.get(b)!)) {
+    if (some.length === ALL - right.length) break;
+    const come = sayComes(comesOfStep(s, x, y));
+    if (heard.has(come) || !leads(after_(s, y.moves, name), x)) continue;
+    heard.add(come);
+    some.push(y);
   }
   return some;
 }

@@ -232,6 +232,20 @@
 .slate .dots { display: flex; gap: 5px; margin-top: 5px; }
 .slate .dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; }
 .slate .dots .got { background: currentColor; }
+/* What comes to somebody sooner than what is waited for: a chalk mark for each, struck out once it is gone. */
+.slate .sooner { margin: 2px 0 5px; border-collapse: collapse; font-size: 0.8rem; line-height: 1.2; }
+.slate .sooner :is(th, td) { height: 1.55em; padding: 0 0.7em; border: solid rgb(238 240 228 / 0.14); border-width: 0 0 0 1px; text-align: center; font-weight: normal; white-space: nowrap; }
+.slate .sooner tr > :first-child { padding-left: 0; border-left: 0; text-align: left; }
+.slate .sooner tbody tr > * { border-top-width: 1px; }
+.slate .sooner thead th { color: var(--dim); }
+.slate .sooner [colspan] { color: var(--dim); }
+.slate .sooner .chalked { display: inline-block; width: 2px; height: 0.95em; margin: 0 2.5px; border-radius: 1px; background: var(--yellow); rotate: 8deg; vertical-align: -0.1em; }
+.slate .sooner .off { background: var(--dim); opacity: 0.55; position: relative; }
+.slate .sooner .off::after { content: ''; position: absolute; left: -3px; right: -3px; top: 45%; height: 1.5px; background: inherit; }
+.slate .sooner .ring { display: inline-block; width: 0.95em; height: 0.95em; margin: 0 4px; border: 2px solid var(--blue); border-radius: 48% 52% 55% 45% / 60% 50% 50% 40%; vertical-align: -0.15em; }
+.slate .sooner .shut { border-style: dashed; }
+.slate .thoughts small { font-size: 0.74rem; }
+.slate .thoughts .worse { color: var(--yellow); }
 .slate .who-a { color: var(--blue); }
 .slate .who-b { color: var(--pink); }
 .slate .did b { font-weight: normal; }
