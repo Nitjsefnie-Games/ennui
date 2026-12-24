@@ -102,6 +102,8 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
 /** What a need came to, in as few letters as can be. */
 export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evening' || need.of === 'morning' ? (n ? 'yes' : 'no') : need.of === 'time' ? String(Math.floor(n / 10)) : String(n));
 
+/** What it is about, without for how long: that stands beside its numbers. */
+const nameOf = ({ say }: Need): string => capital(say.replace(/,? for \d.*$/, ''));
 const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);
 export const sumOf = <K>(all: readonly ReadonlyMap<K, number>[]): Map<K, number> => {
   const sum = new Map<K, number>();
@@ -132,7 +134,7 @@ export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: 
     }
     case 'time': {
       // Of several it is said which one.
-      const it = needs.length > 1 ? `${capital(need.say.replace(/,? for \d.*$/, ''))}: it` : 'It';
+      const it = needs.length > 1 ? `${nameOf(need)}: it` : 'It';
       // Where it is about two places, one of them can be as it should while the other is not.
       if (new Set(placesOf(need)).size > 1) {
         // What was so for exactly as long on each night, such as the sea, goes by itself, and nobody can do anything about it.
@@ -216,7 +218,7 @@ function sayMissed(needs: readonly Need[], tried: readonly Tried[]): string {
   const [need, missed] = [needs[i]!, all[i]!];
   if (need.of === 'evening' || need.of === 'morning') return `${capital(need.say)}: not on ${COUNT[missed.length] ?? missed.length} of them.`;
   const n = [...new Set(missed.map((x) => Number(sayCame(need, x))))].sort((a, b) => a - b);
-  return `${capital(need.say)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}.`;
+  return `${nameOf(need)}: ${n.length > 2 ? `between ${n[0]} and ${n.at(-1)}` : n.join(' and ')}.`;
 }
 /** Whether tonight will do, by eight nights that begin as the evening is by now. Four nights that somebody has worked at until they were right say less than others: where four of them were, the next one was as well 95 times of 100 on 36 evenings of players, and on one of those evenings 62 times. */
 export function sayTonight(needs: readonly Need[], tried: readonly Tried[], head = 'And tonight?'): string {
