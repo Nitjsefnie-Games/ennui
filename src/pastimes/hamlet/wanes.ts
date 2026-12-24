@@ -82,7 +82,7 @@ export function sayFew(s: Hamlet, light: number): string {
     case 'mouths': return `Nobody has a child until a bowl is over, since you had said that there are too many of them. ${help}`.trim();
     case 'bread': return isBowls(help) ? help : `${sayBread(s, light)} ${help}`.trim();
     case 'apart': { const two = match(s); return `There is bread for a child, and no two of them go home together. ${two ? `${two.who.name} and ${two.with.name} have nobody, and never meet.` : help}`.trim(); }
-    case 'soon': return `There is bread, and two of them go home together. It takes its time. ${help}`.trim();
+    case 'soon': return help || 'It takes its time.';
     default: return '';
   }
 }
@@ -103,15 +103,22 @@ export function sayHelp(s: Hamlet, light: number): string {
 }
 /** Whether that says how many bowls are filled, which nobody has to read twice. */
 export const isBowls = (help: string): boolean => /bowls? (is|are) filled|no bowl is over/.test(help);
-/** How many bowls are filled, by how many, next year as well where the soil wears out over it, and how many it would be by then with more of them. */
+/** How many bowls are filled, and next year as well where the soil wears out over it. */
+function filled(s: Hamlet, light: number): string {
+  const [mouths, now, next] = [s.people.length, table(s, light).full, later(s, light).full];
+  const [of, wears, goat] = [`of ${spelt(mouths)} bowls`, next < now, mouths > folk(s) ? ', the goat’s among them' : ''];
+  if (Math.min(now, next) > mouths) return `every bowl is filled, and ${Math.min(now, next) - mouths === 1 ? 'one is' : `${spelt(Math.min(now, next) - mouths)} are`} over`;
+  if (Math.min(now, next) === mouths) return `${wears ? 'next year ' : ''}no bowl is over for a child`;
+  if (now >= mouths) return `every bowl is filled, and next year ${spelt(next)} ${of}, since the soil wears out`;
+  return `${now === 0 ? 'none' : spelt(now)} ${of} ${now <= 1 ? 'is' : 'are'} filled${wears ? `, and next year ${spelt(next)}, since the soil wears out` : now > 0 ? goat : ''}`;
+}
+/** The same by itself, beside what was so in all the days before. */
+export const sayFilled = (s: Hamlet, light: number): string => `Now ${filled(s, light)}.`;
+/** The same with how many dig, and how many it would be by next year with more of them. */
 function sayDig(s: Hamlet, light: number, { who, full }: Help): string {
-  const [dig, mouths, now, next] = [s.people.filter((p) => p.at === 'field' && isAble(s, p)).length, s.people.length, table(s, light).full, later(s, light).full];
-  const [over, snow, wears] = [full! - mouths, season(s.day) === 3 ? ', once the snow goes' : '', next < now];
-  const of = `of ${spelt(mouths)} bowls`;
-  const filled = Math.min(now, next) >= mouths ? `${wears && now > mouths ? 'next year ' : ''}no bowl is over for a child` : now >= mouths ? `every bowl is filled, and next year ${spelt(next)} ${of}, since the soil wears out`
-    : `${now === 0 ? 'none' : spelt(now)} ${of} ${now <= 1 ? 'is' : 'are'} filled${wears ? `, and next year ${spelt(next)}, since the soil wears out` : ''}`;
-  const more = `With ${spelt(who.length)} more in the Field ${Math.min(now, next) >= mouths ? `${spelt(over)} would be` : `it would be ${over < 0 ? spelt(full!) : `all of them${over > 0 ? `, and ${spelt(over)} over` : ''}`}`}`;
-  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled}${mouths > folk(s) && now > 0 && now < mouths && !wears ? ', the goat’s among them' : ''}. ${more}${snow}.`;
+  const [dig, over] = [s.people.filter((p) => p.at === 'field' && isAble(s, p)).length, full! - s.people.length];
+  const more = bowls(s, light) >= s.people.length ? `${spelt(over)} would be` : `it would be ${over < 0 ? spelt(full!) : `all of them${over > 0 ? `, and ${spelt(over)} over` : ''}`}`;
+  return `${dig === 0 ? 'Nobody digs' : `${big(dig)} ${dig === 1 ? 'digs' : 'dig'}`}, and ${filled(s, light)}. With ${spelt(who.length)} more in the Field ${more}${season(s.day) === 3 ? ', once the snow goes' : ''}.`;
 }
 /** What comes of going to the Edge once the post is found, and for as long as there are few of them: by the time that somebody is back there may be more. */
 export const comesBack = (s: Hamlet): string => (custom(s, 'post') ? 'Whoever goes out there comes back with somebody.' : `Whoever goes out there comes back with somebody, if there are still fewer than ${spelt(HANDFUL)} of them by then.`);

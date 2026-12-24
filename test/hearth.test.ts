@@ -11,7 +11,7 @@ import { laid, table } from '../src/pastimes/hamlet/table.ts';
 import { undoing } from '../src/pastimes/hamlet/undo.ts';
 import { broke } from '../src/pastimes/hamlet/vow.ts';
 import { befell } from '../src/pastimes/hamlet/moved.ts';
-import { few, helps, sayFew, sayHelp, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
+import { few, helps, isBowls, sayFew, sayFilled, sayHelp, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -164,6 +164,8 @@ test('where nothing more can be done about the bread it is said until when it ta
   const worn = village(town([...of('field', 7), ...of('hill', 8)], 3, { soil: 820, kin: YEAR * 9 }));
   Object.assign(worn.most, { n: 20, day: worn.day - 30, low: { n: 15, day: worn.day - 20 } });
   expect(sayHelp(worn, 700)).toMatch(/^Seven dig, and .* next year \w+.*, since the soil wears out\. With /);
+  // Behind the press the bowls are said once, and in one sentence.
+  expect([isBowls(sayHelp(worn, 700)), sayFilled(village(town([...of('field', 4), 'wood'])), 700)]).toEqual([true, expect.stringMatching(/^Now every bowl is filled, and \w+ are over\.$/)]);
   // In autumn there is something in the barn, and it is not over.
   const autumn = village(town([...of('hill', 8)], 14, { grain: 300 }));
   expect(breadIn(autumn)).not.toBe(0);
