@@ -785,7 +785,7 @@ function die(s: Hamlet, ctx: Ctx, p: Person, how: string, about?: string) {
   ctx.first('failure', how);
   const days = age(s, p);
   // Nobody gives a feast out of what they need themselves.
-  if (custom(s, 'wake') && p.at !== '' && s.grain >= 50 + s.people.length * 10 * LOW && spares(s, 50 + s.people.length * 10)) {
+  if (custom(s, 'wake') && p.at !== '' && s.grain >= 50 + s.people.length * 10 * LOW && spares(s, 50 + s.people.length * 10 * TIGHT)) {
     s.grain -= 50;
     const sour = s.people.filter((x) => x.at === p.at && x.hate !== 0);
     for (const x of sour) x.hate = 0;
@@ -1006,19 +1006,17 @@ function* wintered(s: Hamlet, bleak: number, light: number, after = 0): Generato
   }
 }
 /**
- * Tenths of a sack, or of an armful, that there would have to be more of, so that until the snow goes there is no day on which it is said that there is none, or below 0 what could be spared. Nothing outside of autumn
- * and winter: before that a harvest is still to come.
+ * Tenths of a sack, or of an armful, that will be lacking before the snow goes, or below 0 what will be left over, with so much to be there on every evening (`least`). Nothing outside of autumn and winter: before that a
+ * harvest is still to come.
  */
-function lacking(s: Hamlet, of: 'grain' | 'fuel', bleak = 0, light = 700): number | undefined {
+function lacking(s: Hamlet, of: 'grain' | 'fuel', least = 0, bleak = 0, light = 700): number | undefined {
   if (season(s.day) < 2) return undefined;
-  const need = s.people.length * DAILY[of];
-  let [short, over] = [0, Infinity];
+  let [short, last] = [0, s[of]];
   for (const store of wintered(s, bleak, light)) {
-    over = Math.min(over, store[of] - need);
-    if (store[of] < need) [short, store[of]] = [short + need - store[of], need];
+    if (store[of] < least) [short, store[of]] = [short + least - store[of], least];
+    last = store[of];
   }
-  // On the last day of the snow it has lasted or not.
-  return short || (over === Infinity ? need - s[of] : -over);
+  return short || least - last;
 }
 /** Whether there is none in the first days after the snow, although it lasts until then: what is dug by those who are there now is not enough from the first day on. */
 export function bareAfter(s: Hamlet, light = 700): boolean {
@@ -1027,19 +1025,19 @@ export function bareAfter(s: Hamlet, light = 700): boolean {
   return false;
 }
 /** Days for which something has to be left over, or it is only just enough: in 41 autumns of old saves that were to last by that little, 16 of 22 ended with somebody going without, and 6 of the 19 others. */
-const TIGHT = 1;
-/** Whether what there is lasts until the snow goes. Nothing outside of autumn and winter. */
+const TIGHT = 2;
+/** Whether what there is lasts until the snow goes, and there is no day before that on which the page would say that there is none. Nothing outside of autumn and winter. */
 export function lasting(s: Hamlet, of: 'grain' | 'fuel', bleak = 0, light = 700): { short: number; just: boolean } | undefined {
-  const short = lacking(s, of, bleak, light);
-  return short === undefined ? undefined : { short: Math.max(0, Math.ceil(short / 10)), just: short <= 0 && -short < s.people.length * DAILY[of] * TIGHT };
+  const need = s.people.length * DAILY[of];
+  const short = lacking(s, of, need, bleak, light);
+  return short === undefined ? undefined : { short: Math.max(0, Math.ceil(short / 10)), just: short <= 0 && -short < need * (TIGHT - 1) };
 }
 /** Whether nobody goes without until the snow goes, with so much less, in tenths of a sack, and without water in the soup: what that saves is not there to be given away. Before autumn nobody has to think of that. */
-const spares = (s: Hamlet, less: number): boolean => (lacking(s.without.who === 'all' ? { ...s, without: NOBODY } : s, 'grain') ?? -Infinity) + less <= s.people.length * DAILY.grain;
+const spares = (s: Hamlet, less: number): boolean => (lacking(s.without.who === 'all' ? { ...s, without: NOBODY } : s, 'grain') ?? -Infinity) + less <= 0;
 /** From autumn on the habits hear every other day that it will hardly last, for as long as there is something to be done about it, and for the last time when the snow comes. */
-function wintry(s: Hamlet, ctx: Ctx, now: ReturnType<typeof lasting>) {
+function wintry(s: Hamlet, ctx: Ctx) {
   const day = s.day % YEAR;
-  const lasts = day <= SNOW ? now : undefined;
-  s.short.winter = !!lasts && (lasts.short > 0 || lasts.just);
+  s.short.winter = day <= SNOW && (lacking(s, 'grain') ?? -Infinity) > -s.people.length * DAILY.grain * TIGHT;
   if (!s.short.winter || day % 2 !== 0) return;
   // A night that is only tried leaves nobody any wiser.
   if (ctx.looked) s.hunger.foreseen = true;
@@ -1274,10 +1272,10 @@ function work(s: Hamlet, ctx: Ctx, counts: boolean) {
   const chandlers = holy || !alive(s, 'candles') ? 0 : working(s, 'chandlery');
   const all = hands(s, s.day);
   undone(s, ctx, all, winter);
-  // They only water the soup for as long as the sacks would not last without that.
+  // They only water the soup for as long as the sacks would not last without that, as the page says it of a winter.
   const today = (of: Hamlet) => aDay(of, s, s.day, all, ctx.world('light', 700), Math.floor(ctx.world('cold', 0) / 60));
   const full = today(s.without.who === 'all' ? { ...s, without: NOBODY } : s);
-  const thin = winter && s.without.who === 'all' && (full.grain < 0 || (lacking({ ...s, ...full, without: NOBODY }, 'grain') ?? 0) > 0);
+  const thin = winter && s.without.who === 'all' && (full.grain < 0 || (lacking({ ...s, ...full, without: NOBODY }, 'grain', s.people.length * DAILY.grain) ?? 0) > 0);
   const after = thin ? today(s) : full;
   s.soil = after.soil;
   thins(s, ctx);
@@ -3137,10 +3135,8 @@ export const hamlet: Pastime<Hamlet> = {
     rocks(s, ctx);
     quiet(s, ctx);
     bowls(s, ctx);
-    // Asked once for both, since neither changes anything about it.
-    const lasts = lasting(s, 'grain', 0, ctx.world('light', 700));
-    wintry(s, ctx, lasts);
-    keeps(s, ctx, lasts);
+    wintry(s, ctx);
+    keeps(s, ctx, lasting(s, 'grain', 0, ctx.world('light', 700)));
     counted(s, ctx);
     sits(s, ctx);
     keepsDays(s, ctx, DAY, counts);

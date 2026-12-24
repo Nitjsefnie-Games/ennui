@@ -36,7 +36,8 @@ function takes(s: Hamlet, p: Person, how: Near['how'], to: Place | '', by: numbe
   const teacher = onlyOne(s, FINDINGS.find((f) => f.craft === lesson.what)!.bit);
   if (!teacher || teacher.name !== lesson.from) return;
   const old = s.near[lesson.what];
-  const days = daysOf(s, p, lesson.what, p.lesson);
+  // What somebody has learnt of something else counts for the next thing, and was not learnt here.
+  const days = Math.max(1, Math.min(daysOf(s, p, lesson.what, p.lesson), s.day - Math.max(p.since, teacher.since)));
   if (old && old.lost === undefined && old.of === teacher.id && old.days > days) return;
   s.near[lesson.what] = { of: teacher.id, who: p.name, days, left: daysLeft(s, p, lesson.what), how, to, by, made };
 }
