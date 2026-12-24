@@ -316,7 +316,7 @@ export const cipherView: View = {
     /** What the wall waits for, or what there is of it once it has said everything. */
     const waitsFor = (s: Cipher): string => {
       if (s.read) return 'The wall has said all that it had to say to you. The lines on it were your habits once.';
-      const i = s.lines.length === 0 ? 0 : s.wall.findIndex((_, k) => !s.lines.includes(k));
+      const i = s.wall.findIndex((_, k) => !s.lines.includes(k));
       if (i < 0 || !lineSeen(s, i)) return '';
       const none = s.wall[i]!.row.filter((x) => !readAs(s.gloss, x)).length;
       return `The next line waits for somebody who has the right word under each of its signs. ${none === 0 ? 'All of them have one.' : none === 1 ? 'One of them has none yet.' : `${cap(BLOWS[none] ?? 'many')} of them have none yet.`}`;

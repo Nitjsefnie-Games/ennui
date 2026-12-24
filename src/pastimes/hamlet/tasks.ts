@@ -1,4 +1,4 @@
-import { nightsHad } from '../../core/tasks.ts';
+import { nightsHad, often } from '../../core/tasks.ts';
 import type { TaleData, TaskSpec } from '../../core/types.ts';
 import { POST, type Hamlet } from './rules.ts';
 
@@ -19,7 +19,6 @@ const EACH = 3;
 const ENOUGH = 9;
 /** Light for whoever is out and dark once all are in, of a thousand. Whoever lets it burn only then has 750 of dark and next to none of light, since hardly anybody is ever out: somebody has to go. */
 const [OUT, HOME] = [240, 300];
-const often = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const candle = (v: 'lit' | 'out') => ({ p: 'ember', key: 'lit', op: 'is', v }) as const;
 const snows = (op: 'is' | 'isNot') => ({ p: 'hamlet', key: 'season', op, v: 'winter' }) as const;
 const at = (key: string, op: 'atLeast' | 'under', v: number) => ({ p: 'hamlet', key, op, v }) as const;
@@ -59,7 +58,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     ],
     well: () => 'Some have come, and there was good earth, and the goat has been away so often that it has luggage. Over there somebody has swept before the post. One could hear it from here, very faintly, and then somebody here has swept as well.',
     amiss: [
-      (_, n) => `${n === 0 ? 'Nobody has come over for any grain.' : `Somebody has come over for the grain ${often(n)}.`} The other times there was none, or there was some for the second time running, and that one takes along over there without a word, as one takes a thing that somebody has forgotten.`,
+      (_, n) => `${n === 0 ? 'Nobody has come over for any grain.' : `Somebody has come over for the grain ${often(n)}.`} The other times there was none, or no room for one more at the table, or there was some for the second time running, and that one takes along over there without a word, as one takes a thing that somebody has forgotten.`,
       (_, n) => `${n === 0 ? 'There was no good earth.' : `There was good earth ${often(n)}.`} The rest of the wood stands about over there, or here. Nobody says thank you for the same thing twice running.`,
       (_, n) => (n === 0 ? 'Nobody has asked the goat. It has stood at the post all night, with its hat on, and each time something else had gone in its place.' : `The goat has been over there ${often(n)}. They have kept a bed for it all night, and there was a card on the pillow.`),
     ],
@@ -125,7 +124,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     well: () => 'Whenever one of them was out there was a light. When the last of them was in it went out, and somebody said good night, down the whole street. Nobody had ever said that here before. They had never known when.',
     amiss: [
       (_, n) => (n < 10 ? 'There was nobody out there with a light to go by. They were all in, or they were out and it was dark. A light for nobody is only a candle.' : `There was somebody out there and a light for ${Math.round(n / 10)} of a hundred hours. In the others whoever was out has come home by ear, or nobody had gone.`),
-      (_, n) => `They were all in, and it was dark, for ${Math.round(n / 10)} of a hundred hours. In the others it went on burning for somebody who had long had their boots off, and each time somebody has got up again to see who was missing.`,
+      (_, n) => `They were all in, and it was dark, for ${Math.round(n / 10)} of a hundred hours. In the others somebody was still out, or it went on burning for somebody who had long had their boots off, and then one of them has got up again to see who was missing.`,
     ],
     stays: () => ({ p: 'hamlet', say: 'Beside the last door before the Edge there is a row of nails, one for each of them. Whoever comes home hangs up their hat, and whoever hangs up the last one knocks on the wall, for you.' }),
   },

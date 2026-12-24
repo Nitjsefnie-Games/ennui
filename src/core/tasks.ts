@@ -16,6 +16,8 @@ export const newTally = (from: Tick, needs: readonly Need[]): Tally => ({ from, 
 export const placesOf = (need: Need): string[] => ('name' in need ? [need.name.slice(0, need.name.indexOf('.'))] : need.of === 'time' ? need.so.map((c) => c.p) : [need.so.p]);
 export const placesIn = (needs: readonly Need[]): string[] => [...new Set(needs.flatMap(placesOf))];
 
+/** So many times, for whoever tells of a night. */
+export const often = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 /** How many nights that somebody asked for have been had by now, all of them together: there is something of another kind only for whoever has had some. */
 export const nightsHad = (ctx: Pick<Ctx, 'world'>): number => Object.values(ctx.world<Readonly<Record<string, number>>>('had', {})).reduce((n, x) => n + x, 0);
 

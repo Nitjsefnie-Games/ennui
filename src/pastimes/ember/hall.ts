@@ -296,6 +296,8 @@ export function habitual({ after, known }: Hall, what: Shape): Shape {
 }
 /** What somebody down there is about to hold up, while there is still time. */
 export const coming = ({ hall }: Ember): Shape | undefined => (hall.play?.hand && hall.play.reply > 0 ? habitual(hall, hall.play.what as Shape) : undefined);
+/** What they would make of that. */
+export const madeOf = (s: Ember, what: Shape): Got => { const play = s.hall.play!; const { key, got } = change(play, what, play.size); return felt(s, play, key, got).got; };
 /** One of them holds up a hand as well. It goes on from there, and nobody yawns at their own. */
 function replies(s: Ember, ctx: Ctx) {
   const play = s.hall.play!;
