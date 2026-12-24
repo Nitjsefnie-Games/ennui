@@ -1,0 +1,275 @@
+import { changes, gain, judge, MOVED, parting, withDraft, type Night } from '../core/again.ts';
+import { quoted } from '../core/chronicle.ts';
+import { canLookAhead } from '../core/evening.ts';
+import { NAGGING, type Game } from '../core/game.ts';
+import { livedWith, nameOf, placeOf } from '../core/habits.ts';
+import { OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
+import type { Habit, HabitDraft, Life, WhenCard } from '../core/types.ts';
+import { variants } from '../core/vary.ts';
+import { nightsOf, points, sayChanges, sayDifference, strips } from './again.ts';
+import { h } from './dom.ts';
+import { answerTo } from './habits.ts';
+import { asTold, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, type Cure, type Eve } from './odds.ts';
+import { countedBy, helps, isCounted, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
+import type { Session } from './session.ts';
+import { inFrames } from './verdict.ts';
+import { nameIn, sayWhen } from './words.ts';
+
+/** What comes up on nights like this one and is seen to by nobody: the evening says where they are weak, and not only the morning after. */
+
+/** So many of them are named, and so many of those of which nobody counts how they went are tried at all. */
+const FEW = 3;
+/** A choice of no more than so many is gone through whole: where to put whoever it is about is what matters most, and of a few places taken at random the right one is mostly missing. */
+const SMALL = 10;
+
+/** Something to write that has been tried, and what comes of it. */
+export interface Helps {
+  draft: HabitDraft;
+  odds: Odds;
+  purpose?: Purpose | undefined;
+}
+/** One thing that nobody sees to. */
+export interface Weak {
+  /** What a habit for it would wait for. */
+  when: WhenCard;
+  /** What goes wrong for it and how often in a night, where that is counted. */
+  of?: Subject;
+  n?: number;
+  /** The plainest habit for it, and the best of what has been tried: `null` where nothing did any good, and nothing while that is not known. */
+  plain: HabitDraft;
+  helps?: Helps | null;
+}
+
+const nameIt = ({ p, key }: WhenCard): string => `${p}.${key}`;
+const mean = (all: readonly number[]): number => all.reduce((sum, n) => sum + n, 0) / Math.max(1, all.length);
+
+/** What has been found out in an evening, by the plainest habit for something, and with which habits that was. */
+const known = new WeakMap<Life, Map<string, { with: string; helps: Helps | null }>>();
+const knownOf = (eve: Life) => known.get(eve) ?? known.set(eve, new Map()).get(eve)!;
+const keyOf = ({ when, ifs, dos }: HabitDraft): string => JSON.stringify([when, ifs, dos]);
+
+/** Whether this can be said by now: of fewer habits nobody knows what nights will be like. */
+export const canTell = (session: Session): boolean => canLookAhead(session);
+
+/** What somebody has had a habit wait for until they had it wait for something else is theirs to leave as it is. */
+function leftOnPurpose(session: Session): Set<string> {
+  const [night, { habits }] = [session.night(), session.life];
+  return new Set([...(night ? session.cured(night.to) : []), ...Object.entries(session.evening).flatMap(([id, { was }]) => (was?.on && habits.some((x) => x.on && x.id === Number(id) && nameIt(x.when) !== nameIt(was.when)) ? [nameIt(was.when)] : []))]);
+}
+
+/** All that comes up on every one of these nights and that no habit waits for, by what goes wrong for it: whatever goes wrong most stands first, and after that what nobody counts. */
+function unseen(game: Game, session: Session, nights: readonly Brief[]): Weak[][] {
+  const { life } = session;
+  const [waits, left] = [new Set(life.habits.filter((x) => x.on).map((x) => nameIt(x.when))), leftOnPurpose(session)];
+  const lots = new Map<string, Weak[]>();
+  const often = (name: string) => mean(nights.map((x) => x.unanswered[name] ?? 0));
+  for (const name of new Set(nights.flatMap((x) => Object.keys(x.unanswered)))) {
+    const when = { p: name.slice(0, name.indexOf('.')), key: name.slice(name.indexOf('.') + 1) };
+    const spec = game.pastimes.get(when.p);
+    const signal = spec?.signals[when.key];
+    // Nobody is told of what they have still to meet.
+    if (!signal || !(`signal:${name}` in life.firsts) || signal.quiet || spec!.no <= 0 || waits.has(name) || left.has(name) || nights.some((x) => (x.unanswered[name] ?? 0) < NAGGING)) continue;
+    const plain = answerTo(game, life, when, true);
+    if (!plain) continue;
+    const [of] = subjectsOf(game, { when, dos: [] }) as [Subject];
+    const isWrong = of.shows?.every((key) => wayOf(game, when.p, key) < 0) ?? false;
+    // Of what hardly ever goes wrong there is nothing to see to, however often it comes up.
+    if (isCounted(of) && isWrong && nights.some((x) => timesOf(game, of, x) < NAGGING)) continue;
+    const lot = isWrong ? countedBy(of).join() : name;
+    lots.set(lot, [...(lots.get(lot) ?? []), { when, plain, ...(isWrong && { of, n: Math.round(mean(nights.map((x) => timesOf(game, of, x)))) }) }]);
+  }
+  const all = [...lots.values()].map((lot) => lot.sort((a, b) => often(nameIt(b.when)) - often(nameIt(a.when))));
+  return all.sort((a, b) => (b[0]!.n ?? 0) - (a[0]!.n ?? 0) || often(nameIt(b[0]!.when)) - often(nameIt(a[0]!.when)));
+}
+
+/** The plainest habit for something, and what else comes to mind. Nobody is told to pay for it with ennui each time. */
+function waysOf(game: Game, life: Life, plain: HabitDraft): HabitDraft[] {
+  const [deed] = plain.dos;
+  const slots = deed && game.pastimes.get(deed.p)!.deeds[deed.key]!.slots;
+  const small = (slots ?? []).filter((x) => x.options(life.pastimes[deed!.p]?.s, true).length <= SMALL).map((x) => x.name);
+  const whole = variants(game.pastimes, life, plain).filter(({ card, draft }) => card > draft.ifs.length && small.some((x) => draft.dos[0]!.args[x] !== deed!.args[x])).map((x) => x.draft);
+  const all = [plain, ...whole, ...othersLike(game, life, plain).map((x) => x.draft)].map(({ when, ifs, dos }) => ({ name: nameOf(game.pastimes, { when, dos }), when, ifs, dos }));
+  return all.filter((x, i) => all.findIndex((y) => keyOf(y) === keyOf(x)) === i && !takes(game, life, x.dos).any);
+}
+
+/**
+ * The best of what comes to mind about something: what goes wrong for it does so clearly less often, or most nights are better, and nights are neither worse for it nor is anything lost that somebody minds.
+ * Whatever has done nothing for it on the first night is not asked further, and the best is asked of as many nights again, since the best of many is the luckiest as well.
+ */
+export function* findHelp(game: Game, session: Session, plain: HabitDraft): Generator<void, Helps | null> {
+  const [found, all] = [knownOf(tonight(game, session)), livedWith(session.life.habits)];
+  const old = found.get(keyOf(plain));
+  if (old?.with === all) return old.helps;
+  const helps = yield* search(game, session, plain, old?.helps?.draft);
+  found.set(keyOf(plain), { with: all, helps });
+  return helps;
+}
+function* search(game: Game, session: Session, plain: HabitDraft, first?: HabitDraft): Generator<void, Helps | null> {
+  const { life } = session;
+  const [seconds, was]: [number, Eve] = [nightAhead(session), { life: tonight(game, session), habits: life.habits }];
+  const isGood = function* (draft: HabitDraft): Generator<void, (Helps & { now: Eve; much: number }) | undefined> {
+    const now: Eve = { life: was.life, habits: withDraft(life, draft) };
+    const at = (n: number) => { const all = nightsSoFar(seconds, was, now, n); return { by: mean(all.map(([a, b]) => gain(a, b))), aim: purposeSoFar(game, seconds, was, now, draft, n) }; };
+    yield* liveOthers(game, seconds, [was, now], 1);
+    const { by, aim } = at(1);
+    if (by < MOVED && !(aim && helps(game, { ...aim, differs: aim.now !== aim.was }) > 0)) return undefined;
+    const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
+    const purpose = purposeSoFar(game, seconds, was, now, draft);
+    const way = purpose ? helps(game, purpose) : 0;
+    const isWorse = odds.better < 0 || (!!odds.split && odds.split.worse.n > odds.split.better.n);
+    if (isWorse || (odds.better === 0 && way <= 0) || isMostlyIdle(seconds, now, life.nextHabit) || mindedOf(game, life, seconds, was, now).some((x) => !x.good)) return undefined;
+    return { draft, odds, purpose, now, much: way > 0 ? Math.abs(purpose!.was - purpose!.now) / Math.max(purpose!.was, purpose!.now) : 0 };
+  };
+  const goesOn = function* ({ now, draft, purpose, odds }: Helps & { now: Eve }): Generator<void, boolean> {
+    yield* liveOthers(game, seconds, [was, now], SURE);
+    const more = nightsSoFar(seconds, was, now, SURE).slice(OTHERS);
+    const [of] = subjectsOf(game, draft);
+    const goes = ([a, b]: (typeof more)[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of!, b) - timesOf(game, of!, a)) * (purpose!.now - purpose!.was) > 0);
+    return more.filter(goes).length >= more.length - 1;
+  };
+  // What helped with other habits beside it most likely still does.
+  const old = first && (yield* isGood(first));
+  if (old) return { draft: old.draft, odds: old.odds, purpose: old.purpose };
+  const good: (Helps & { now: Eve; much: number })[] = [];
+  for (const draft of waysOf(game, life, plain)) {
+    const it = yield* isGood(draft);
+    if (it) good.push(it);
+  }
+  for (const it of good.sort((a, b) => b.much - a.much || b.odds.by - a.odds.by).slice(0, 2)) if (yield* goesOn(it)) return { draft: it.draft, odds: it.odds, purpose: it.purpose };
+  return null;
+}
+
+/** Those that are named: whatever something can be done about before the others, and in the order of how much goes wrong. */
+export function chosen(lots: readonly Weak[]): Weak[] {
+  const those = [...lots.filter((x) => x.helps), ...lots.filter((x) => !x.helps)].slice(0, FEW);
+  return lots.filter((x) => those.includes(x));
+}
+
+/** Finds out what nobody sees to and what there is to do about it. `tell` hears of it each time that more is known. */
+export function* weakSpots(game: Game, session: Session, tell: (all: readonly Weak[], over: boolean) => void): Generator<void, void> {
+  const { life } = session;
+  const [eve, seconds] = [tonight(game, session), nightAhead(session)];
+  const base: Eve = { life: eve, habits: life.habits };
+  yield* liveOthers(game, seconds, [base]);
+  const lots = unseen(game, session, nightsSoFar(seconds, base, base).map(([x]) => x));
+  const found = knownOf(eve);
+  /** A habit has been written about the same thing already, only for another occasion: it is brought up only where that leaves something to do. */
+  const isMinded = ({ of }: Weak) => !!of && life.habits.some((x) => x.on && subjectsOf(game, x).some((y) => isCounted(y) && countedBy(y).join() === countedBy(of).join()));
+  const isHeard = ({ when, plain }: Weak) => (session.said[`nobody ${nameIt(when)}`] ?? 0) > 0 && !found.has(keyOf(plain));
+  const shown = new Map<Weak[], Weak>();
+  const say = (over: boolean) => tell(chosen(lots.flatMap((lot) => shown.get(lot) ?? [])), over);
+  for (const lot of lots) if (lot[0]!.of && !isMinded(lot[0]!) && !isHeard(lot[0]!)) shown.set(lot, lot[0]!);
+  say(false);
+  let uncounted = 0;
+  for (const lot of lots) {
+    if (!lot[0]!.of && (uncounted++ >= FEW || [...shown.values()].filter((x) => x.helps).length >= FEW)) continue;
+    let [best, last]: [Weak | undefined, Weak | undefined] = [undefined, undefined];
+    for (const it of lot) {
+      const help = yield* findHelp(game, session, it.plain);
+      last ??= { ...it, helps: help };
+      if (help) { best = { ...it, helps: help }; break; }
+    }
+    if (best) shown.set(lot, best);
+    else if (shown.has(lot)) shown.set(lot, last!);
+    say(false);
+  }
+  // That nothing helps is said for one evening, and nobody is told of it again.
+  for (const x of chosen([...shown.values()])) if (!x.helps && !session.said[`nobody ${nameIt(x.when)}`]) session.saying(`nobody ${nameIt(x.when)}`);
+  say(true);
+}
+
+const often = (n: number): string => (n === 0 ? 'none' : String(n));
+/** What it is, and how often something goes wrong for it. */
+export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
+  const what = sayWhen(game, when, life).replace(/^When (.)/, (_, x: string) => x.toUpperCase());
+  return `“${what}.”${of ? ` ${nameSubject(game, life, of)}: ${n} a night.` : ''}`;
+}
+/** What there is to do about it, and what comes of that. */
+export const sayHelp = (game: Game, life: Life, { of, helps: it }: Weak): string => (it === undefined ? 'What could be done about it is being tried.' : it === null ? 'Nothing that came to mind did any good. Write one yourself.' : sayFound(game, life, it, of));
+/** The same of something that has been found: with `of` it has been said already what is counted. */
+export function sayFound(game: Game, life: Life, { draft, odds, purpose }: Helps, of?: Subject): string {
+  const name = `“${nameOf(game.pastimes, draft, life)}”`;
+  const less = purpose && helps(game, purpose) > 0 ? `${of ? '' : `${nameSubject(game, life, purpose)}: `}${often(purpose.now)}, and not ${often(purpose.was)}, with ${name}.` : '';
+  const better = odds.better > 0 ? `Most nights go better by about ${points(odds.by)}${less ? ' for it' : ` with ${name}`}.` : '';
+  return `${less.replace(/^./, (x) => x.toUpperCase())} ${better}`.trim();
+}
+
+/** The place on the page of habits where that is said, with one press from each to the cards. It has its room from the beginning. */
+export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void): { el: HTMLElement; work: Generator<void, void> } {
+  const { life } = session;
+  const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'Nights like this one are gone through, for what nobody sees to.')];
+  const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; of: Weak }>();
+  const tell = (all: readonly Weak[], over: boolean) => {
+    for (const x of all) {
+      const key = x.of ? countedBy(x.of).join() : nameIt(x.when);
+      const row = rows.get(key) ?? (() => {
+        const [say, does] = [h('span', {}), h('small', {})];
+        const mine = { say, does, of: x, el: h('button', { class: 'wide', onclick: () => edit(mine.of.helps?.draft ?? mine.of.plain) }, say, does) };
+        rows.set(key, mine);
+        return mine;
+      })();
+      row.of = x;
+      row.say.textContent = quoted(sayWeak(game, life, x));
+      row.does.textContent = quoted(sayHelp(game, life, x));
+    }
+    const now = all.map((x) => rows.get(x.of ? countedBy(x.of).join() : nameIt(x.when))!.el);
+    // Under a finger nothing is put anew that has not changed.
+    if (now.length !== list.childElementCount || now.some((x, i) => x !== list.children[i])) list.replaceChildren(...now);
+    line.hidden = all.length > 0;
+    if (over) line.textContent = 'Whatever goes wrong on nights like this one, somebody sees to it.';
+  };
+  return { el: h('section', { class: 'nobody-sees', 'aria-label': 'What nobody sees to' }, h('h3', {}, 'What nobody sees to'), line, list), work: weakSpots(game, session, tell) };
+}
+
+
+/** For each cure that did harm or nothing, something better, if there is anything: the morning finds what the evening does. */
+export function* findBetter(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
+  // One that rests has been offered by nobody but the player.
+  for (const cure of cures) if (cure.harms && !cure.wakes) cure.other((yield* findHelp(game, session, cure.draft)) ?? undefined);
+}
+
+/** The first of the nights that begin like an evening: it stays the same one, so that no night of it is lived twice. */
+const firsts = new WeakMap<Life, Life>();
+const firstOf = (eve: Life): Life => firsts.get(eve) ?? firsts.set(eve, withChances(eve, 1)).get(eve)!;
+
+/** What there is to say of one such night without a habit and with it: whether it goes better for it and in what, what becomes of what the habit is for, and where the two part. */
+export function sayOneNight(game: Game, life: Life, without: Night, has: Night, it: Habit, habits: readonly Habit[]): string {
+  const { better, p } = judge(without, has);
+  const parted = sayDifference(game, life, without, has, new Map(habits.map((x) => [x.id, nameIn(game, life, x)])), ['Without it', 'With it'], 'Both go the same way');
+  if (!parting(without, has)) return `Both go the same way, to the second. ${has.calls.some((c) => c.h === it.id) ? 'It is called, and nothing comes of it.' : 'Nothing calls it.'}`;
+  const [aim] = subjectsOf(game, it);
+  return [`This one ${better === 0 ? 'comes to the same with it' : `goes ${better > 0 ? 'better' : 'worse'} with it`}.`, p && sayChanges(game, changes(without, has).map((x) => ({ ...x, gone: false })), better, placeOf(it)),
+    aim && sayPurposeOnce(game, life, aim, without, has, ['with it', 'without it']), parted].filter(Boolean).join(' ');
+}
+/** For whoever has had no night yet that could be gone through again: one like the night to come, without a habit and with it, behind a press. */
+export function oneNight(game: Game, session: Session): { el: HTMLDetailsElement; live(it: Habit, habits: readonly Habit[]): void } {
+  const [two, said] = [strips(), h('p', { role: 'status' })];
+  two.name('without it', 'with it');
+  let turn = 0;
+  let latest: [Habit, readonly Habit[]] | undefined;
+  const el: HTMLDetailsElement = h('details', { class: 'once-more', ontoggle: () => {
+    if (!el.open) return;
+    show();
+    el.scrollIntoView({ block: 'center' });
+  } }, h('summary', {}, 'A night like this one, without it and with it'), two.el, said, h('p', { class: 'note' }, 'It is one of many. What most of them are like stands over the cards.'));
+  function show() {
+    const mine = ++turn;
+    if (!el.open || !latest) return;
+    const [it, habits] = latest;
+    said.textContent = 'You lie down for a moment, with your eyes open.';
+    inFrames((function* (): Generator<void, void> {
+      const [left, { life }] = [firstOf(tonight(game, session)), session];
+      const [without, has] = (yield* nightsOf(game, left, left.now + nightAhead(session), [habits.filter((x) => x.id !== it.id), habits])) as [Night, Night];
+      if (mine !== turn) return;
+      two.show(without, has, placeOf(it));
+      // There is one number, and that is of most nights.
+      two.weigh({ better: 0, by: 0 });
+      two.sweep();
+      said.textContent = quoted(sayOneNight(game, life, without, has, it, habits));
+    })(), () => mine === turn && el.isConnected);
+  }
+  return { el, live(it, habits) {
+    latest = [it, habits];
+    show();
+  } };
+}

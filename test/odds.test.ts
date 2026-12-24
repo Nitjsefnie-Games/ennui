@@ -9,7 +9,8 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPromised } from '../src/ui/morning.ts';
-import { askAnew, findBetter, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
+import { findBetter } from '../src/ui/nobody.ts';
+import { askAnew, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });

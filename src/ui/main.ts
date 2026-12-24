@@ -14,7 +14,7 @@ import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
-import { nightOf, panel, points } from './again.ts';
+import { nightOf, panel } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
 import { affordable, ennuiSheet, NUMBERS, plenty, sayFelt } from './ennui.ts';
@@ -26,6 +26,7 @@ import { matterFor, matters, sayAsk, sayMatter, slowly, type Matter } from './mo
 import { hurdle, inVain, sayHurdle, sayInVain, stoppedIn } from './invain.ts';
 import { choosing } from './forget.ts';
 import { knowsNames, wondersAt } from './left.ts';
+import { findBetter, sayFound } from './nobody.ts';
 import { called, Nothing } from './nothing.ts';
 import { guilty, Harms, sayBrought, sayTaker, type Harm } from './harm.ts';
 import { hasMany, keepIt, keepKey, keptNight } from './kept.ts';
@@ -50,7 +51,7 @@ import { together } from './together.ts';
 import { sayTook, sumOf, tookSheet, tookSince } from './took.ts';
 import { introduced } from './why.ts';
 import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
-import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
+import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { sayLuck } from './purpose.ts';
 import { crossed, inFrames, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
@@ -1121,7 +1122,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
   }, other(found) {
-    tried.tell(found ? `Most nights go better by about ${points(found.odds.by)} with a suggestion, ${called(found.draft)}.` : `Nothing that came to mind did any good. The suggestion ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
+    tried.tell(found ? sayFound(game, life, found) : `Nothing that came to mind did any good. ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
     if (found) offer(found.draft, 'See to it');
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));

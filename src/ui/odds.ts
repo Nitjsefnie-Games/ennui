@@ -1,7 +1,7 @@
 import { again, gain, withDraft, type Change, type Night } from '../core/again.ts';
 import { lastEvening, lastNight, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
-import { livedWith, nameOf } from '../core/habits.ts';
+import { livedWith } from '../core/habits.ts';
 import { counts, inAll, inBrief, isHopeless, isOpen, moreOf, oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
@@ -346,7 +346,7 @@ export interface Cure {
   /** Hears what most nights say of it, and what becomes of what it is for, or, where that makes no difference and there is no number, what else happens more often for it. One that is `idle` does nothing on most of them, and `against` says that what it is for goes the other way than the nights do. */
   tell(odds: Odds, what: string, idle: boolean, against: boolean): void;
   /** Hears of one that has helped, where the first one does harm or nothing, or that none has. */
-  other(found?: { draft: HabitDraft; odds: Odds }): void;
+  other(found?: { draft: HabitDraft; odds: Odds; purpose?: Purpose | undefined }): void;
   harms?: boolean;
 }
 /** Tries on other nights what is offered, the first of them first. More may be added on the way. Where nobody has been away yet there is no night to try it on. */
@@ -380,21 +380,6 @@ export function othersLike(game: Game, life: Life, draft: HabitDraft): OtherWay[
   const deeds = draft.dos.length > 1 ? [] : Object.entries(game.pastimes.get(draft.when.p)!.deeds).flatMap(([key, d]) => (d.answers === draft.when.key && !d.handOnly && !d.slots && `deed:${draft.when.p}.${key}` in life.firsts && key !== draft.dos[0]?.key ? [{ at: draft.ifs.length + 1, draft: { ...draft, dos: [{ p: draft.when.p, key, args: {} }] } }] : []));
   const ways = [...some(all.filter((x) => x.card > 0 && x.card <= draft.ifs.length), OTHER_WORDS), ...some(all.filter((x) => x.card > draft.ifs.length), OTHER_DEEDS), ...some(asks, OTHER_CARDS)];
   return [...deeds, ...ways.map((x) => ({ at: x.card, draft: x.draft }))].slice(0, OTHER_WORDS + OTHER_DEEDS + OTHER_CARDS);
-}
-/** For each that does harm, the first other one that does good on most nights. It is the last thing to be worked out. */
-export function* findBetter(game: Game, session: Session, cures: readonly Cure[]): Generator<void, void> {
-  // One that rests has been offered by nobody but the player.
-  for (const cure of cures) if (cure.harms && !cure.wakes) {
-    let found: { draft: HabitDraft; odds: Odds } | undefined;
-    for (const { draft: { id: _, ...other } } of othersLike(game, session.life, cure.draft)) {
-      const draft = { ...other, name: nameOf(game.pastimes, other) };
-      const odds = asTold(session.life, yield* oddsFor(game, session, draft));
-      if (odds.better <= 0 || isMostlyIdle(nightAhead(session), { life: tonight(game, session), habits: withDraft(session.life, draft) }, session.life.nextHabit)) continue;
-      found = { draft, odds };
-      break;
-    }
-    cure.other(found);
-  }
 }
 /** What came of trying to wake one that rests, or several of them together. What is to be done comes first: where there is no room for all of it, that is there. `luck` is what makes nights uncertain, where they are and something counted (`what`) is not. */
 export function sayWaking({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', it: 'it' | 'them' = 'it', against = false, luck = ''): string {

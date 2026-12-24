@@ -16,6 +16,7 @@ import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded,
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
+import { canTell, nobodySees, oneNight } from './nobody.ts';
 import { hasSlept, notThen } from './odds.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -337,6 +338,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const sky = many ? skyline(places) : undefined;
   /** On a first evening nobody knows before they have come upon the nights to come. */
   const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
+  /** What nobody sees to is found out last of all: what is wrong with habits that there are comes before it. */
+  const nobody = !thing && canTell(session) ? nobodySees(game, session, (draft) => edit(draft)) : undefined;
   const gone = h('section', { class: 'weighed' }, so, judges && ofWhen(game, session, redraw), sky && sky.el, spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
@@ -469,6 +472,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       for (const y of x ? [x] : life.habits) judged(y);
       tellAll();
     }, own);
+    if (nobody) yield* nobody.work;
   })(), alive);
   /** One habit, to be opened. */
   const rowOf = (habit: Habit): HTMLDetailsElement => {
@@ -642,7 +646,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),
         h('span', { class: 'note' }, `You had it do this ${x.done} ${x.done === 1 ? 'time' : 'times'}.`))))),
     ...visitors,
-    ...(many ? [gone, aloud, standOut, folds, asleep(game, session, redraw), ...notes]
+    ...(many ? [gone, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw), ...notes]
       : [asleep(game, session, redraw), gone, aloud,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
           astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
@@ -650,6 +654,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     judges && h('p', { class: 'note' }, SCALE),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
     ...(many ? [] : places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map(rowOf)])),
+    !many && nobody?.el,
     life.habits.length > 0 && h('button', {
       class: 'wide',
       onclick: () => edit(blank(game, life, own)),
@@ -798,6 +803,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     // It opens at the foot of the sheet, and what it says would be below it.
     once.scrollIntoView({ block: 'center' });
   } }, h('summary', {}, `${nightOf(session.night()!).replace(/^./, (c) => c.toUpperCase())}, once more`)) : undefined;
+  /** Before there has been a night to go through again there is one like the next. */
+  const like = !canAsk && eve && (canLookAhead(session) || isForetold(session.life)) ? oneNight(game, session) : undefined;
   const tell = () => { const { life } = session; if (!asking && once?.open) night!.live({ habits: withDraft(life, structuredClone(draft)), before: life.habits, p: placeOf(draft) }); };
   const topic = h('div', { class: 'topic' });
   /** What is said while nothing has been changed. One that is written from nothing is a change as it stands. */
@@ -1005,7 +1012,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
       asking ? night!.el : eve ? eve.note : '',
-      once && !asking ? once : '',
+      asking ? '' : once ?? like?.el ?? '',
       h('div', { class: 'row foot' }, unread,
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
@@ -1027,6 +1034,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
       // As long as nothing is changed it is the one that they have, with all that it has done.
       const it = (isPlain() && had) || habits.find((x) => x.id === (draft.id ?? life.nextHabit))!;
       if (!isOpen()) eve?.live(it, habits, !isPlain(), had);
+      if (!isOpen()) like?.live(it, habits);
       tell();
     }
     if (!matter || !night) return;
