@@ -26,7 +26,7 @@
 [data-pastime='tide'] .tools button, [data-pastime='tide'] .ask button, [data-pastime='tide'] > .offers button { background: rgb(255 255 255 / 0.4); border-radius: 3px; }
 
 [data-pastime='tide'] .sea { flex: 1; min-height: 0; display: grid; place-items: center; }
-[data-pastime='tide'] .chart { position: relative; box-sizing: content-box; border: 1px solid var(--paper); outline: 3px solid #e4e7de; box-shadow: 0 0 0 4px var(--paper); }
+[data-pastime='tide'] .chart { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; box-sizing: content-box; border: 1px solid var(--paper); outline: 3px solid #e4e7de; box-shadow: 0 0 0 4px var(--paper); }
 [data-pastime='tide'] .chart:focus-visible { outline-color: var(--light); }
 [data-pastime='tide'] .chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 /* What there is to decide takes the place of what there is to read, so that the shore keeps its size under the hand. */
@@ -35,7 +35,8 @@
 [data-pastime='tide'] .ask { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
 [data-pastime='tide'] .slot:has(.alone) { padding-top: 2px; }
 [data-pastime='tide'] .alone { flex: 0 0 100%; margin: 2px 0 0; text-align: center; font-size: 0.74rem; line-height: 1; font-style: italic; color: var(--dim); }
-[data-pastime='tide'] .ask:empty, [data-pastime='tide'] .slot:not(.asked) .ask:not(:empty) + .says, [data-pastime='tide'] .asked .ask { display: none; }
+[data-pastime='tide'] .ask:empty, [data-pastime='tide'] .slot:not(.asked) .ask:not(:empty) + .says, [data-pastime='tide'] .asked .ask, [data-pastime='tide'] .aims .ask:not(:empty) { display: none; }
+[data-pastime='tide'] .slot.aims .ask:not(:empty) + .says { display: block; }
 [data-pastime='tide'] .ask button { color: var(--light); border-color: var(--light); font-size: 0.92rem; line-height: 1.1; padding: 0.2em 0.7em; }
 [data-pastime='tide'] .ask small { display: block; font-size: 0.76rem; line-height: 1.15; margin-top: 2px; color: var(--dim); }
 [data-pastime='tide'] .chips { flex: none; display: flex; justify-content: center; gap: 4px; padding: 0 8px; min-height: 40px; }
@@ -52,6 +53,7 @@
 [data-pastime='tide'] .tools button:has(svg) { min-width: 0; width: 46px; padding: 5px; }
 [data-pastime='tide'] .tools [aria-pressed='true'] { background: var(--paper); color: #eef0e8; border-color: var(--paper); }
 [data-pastime='tide'] .tools .new:not([aria-pressed='true']) { border-color: var(--light); box-shadow: 0 0 0 2px rgb(162 58 30 / 0.3); }
+[data-pastime='tide'] .tools [aria-disabled='true'] { background: none; border-style: dashed; color: var(--dim); }
 /* What is in the bucket is cut to its slant. The bucket itself is drawn over it, and is there when it is empty. */
 [data-pastime='tide'] .pail { position: relative; flex: none; width: 38px; height: 46px; }
 [data-pastime='tide'] .pail svg { position: absolute; inset: 0; }
@@ -74,8 +76,10 @@
 [data-pastime='tide'] .stands { flex: none; font-style: italic; font-size: 0.84rem; line-height: 1.2; color: var(--light); text-align: center; }
 [data-pastime='tide'] .heard { flex: 1; font-size: 0.92rem; line-height: 1.22; padding-top: 3px; }
 [data-pastime='tide'] .heard p + p { margin-top: 3px; }
-[data-pastime='tide'] .filling input { flex: none; width: 100%; height: 34px; margin: 0; accent-color: var(--light); touch-action: none; }
-[data-pastime='tide'] .filling input[hidden] { display: none; }
+[data-pastime='tide'] .pull { flex: none; display: flex; align-items: center; gap: 10px; }
+[data-pastime='tide'] .pull[hidden] { display: none; }
+[data-pastime='tide'] .pull button { flex: none; min-width: 64px; min-height: 42px; background: rgb(255 255 255 / 0.4); border-radius: 3px; }
+[data-pastime='tide'] .filling input { flex: 1; min-width: 0; height: 34px; margin: 0; accent-color: var(--light); touch-action: none; }
 [data-pastime='tide'] .does { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 [data-pastime='tide'] .does button { background: rgb(255 255 255 / 0.4); border-radius: 3px; font-size: 0.92rem; padding: 0.2em 0.7em; min-height: 42px; }
 [data-pastime='tide'] .does .go { color: var(--light); border-color: var(--light); }
@@ -86,7 +90,7 @@
 @media (max-width: 40rem) { [data-pastime='tide'] .tools:has([data-tool='stick']:not([hidden])) { gap: 4px; } [data-pastime='tide'] .tools:has([data-tool='stick']:not([hidden])) button:not(:has(svg)) { min-width: 4rem; } }
 
 [data-pastime='tide'].dark { --paper: #b9d3d2; --dim: #7f9c9e; --light: #6fe0d2; --edge: rgb(185 211 210 / 0.3); background: #0d1a22; }
-[data-pastime='tide'].dark .does button, [data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .offers button { background: rgb(255 255 255 / 0.05); }
+[data-pastime='tide'].dark :is(.does, .pull) button, [data-pastime='tide'].dark .tools button, [data-pastime='tide'].dark .ask button, [data-pastime='tide'].dark > .offers button { background: rgb(255 255 255 / 0.05); }
 [data-pastime='tide'].dark .tools [aria-pressed='true'] { color: #0d1a22; background: var(--paper); }
 [data-pastime='tide'].dark .chart { outline-color: #0d1a22; }
 
