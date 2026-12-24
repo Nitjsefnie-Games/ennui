@@ -107,8 +107,8 @@ export function without(s: Hamlet, light?: number): Set<Person> {
   return new Set([...s.people].sort((a, b) => a.born - b.born).slice(0, empty(s, light)));
 }
 
-/** How it stands with the bowls, for whoever has had them put out: how many are filled, and by whom. What is to be done about it is seen by moving somebody. */
-export function laid(s: Hamlet, light?: number): [string, string] {
+/** How it stands with the bowls, for whoever has had them put out: how many are filled, and by whom. What is to be done about it is seen by moving somebody. `brief` where it is said already how many more there should be in the Field. */
+export function laid(s: Hamlet, light?: number, brief = false): [string, string] {
   const { full, mouths, field, wood, barn } = table(s, light);
   const [n, over] = [spelt, full - mouths];
   const next = later(s, light).full;
@@ -119,7 +119,7 @@ export function laid(s: Hamlet, light?: number): [string, string] {
     const diggers = s.people.filter((p) => p.at === 'field' && isAble(s, p)).length;
     const bowls = (x: number) => (x === 1 ? 'one bowl' : `${n(x)} bowls`);
     return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${bare ? 'would be' : full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}${bare ? ', once they have brought in a year’s' : ''}. Next year it is ${n(next)}, since the soil wears out under so many hands.`,
-      next < mouths ? ways(s, light).map((x) => (x.to === 'wood' ? `With ${n(x.n)} of those at the Wood it would be ${n(x.full)}${x.full === next ? ' as well' : ''}, and the soil would come back.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
+      next < mouths ? ways(s, light).filter((x) => !brief || x.to === 'wood').map((x) => (x.to === 'wood' ? `With ${n(x.n)} of those at the Wood it would be ${n(x.full)}${x.full === next ? ' as well' : ''}, and the soil would come back.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
   }
   const first = bare ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`
     : full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
-import { breadIn, folk, hamlet, HELD, kinOut, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { breadIn, folk, hamlet, HELD, kinOut, POST, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { goesOn } from '../src/pastimes/hamlet/flow.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { noSince, shrunk } from '../src/pastimes/hamlet/since.ts';
@@ -11,7 +11,7 @@ import { laid, table } from '../src/pastimes/hamlet/table.ts';
 import { undoing } from '../src/pastimes/hamlet/undo.ts';
 import { broke } from '../src/pastimes/hamlet/vow.ts';
 import { befell } from '../src/pastimes/hamlet/moved.ts';
-import { few, helps, sayFew, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
+import { few, helps, sayFew, sayHelp, sayWanes, sends, wanes } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -122,7 +122,7 @@ test('that they are getting fewer is said for as long as they are, with what wou
 });
 
 test('whoever goes to the Edge from a village that was larger comes back with all who are left of another one, once a year', () => {
-  const small = (over: Partial<Hamlet> = {}) => { const life = town([...of('field', 3), ...of('hill', 4)], 3, { way: 1, ...over }); const s = village(life); Object.assign(s.most, { n: 12, day: s.day - 12, low: { n: 7, day: s.day - 1 } }); return life; };
+  const small = (over: Partial<Hamlet> = {}) => { const life = town([...of('field', 3), ...of('hill', 4)], 3, { way: POST, ...over }); const s = village(life); Object.assign(s.most, { n: 12, day: s.day - 12, low: { n: 7, day: s.day - 1 } }); return life; };
   const sent = (life: Life) => { const { key, args } = sends(village(life), 700).find((x) => x.args.to === 'edge')!; return deed(life, key, args); };
   // A save from before this has no day on which that was last so.
   expect('kin' in village(saved('v22-pastime-2'))).toBe(false);
@@ -141,6 +141,13 @@ test('whoever goes to the Edge from a village that was larger comes back with al
   // Of those there are not any more so soon, and somebody who went again would bring one, as ever.
   expect(kinOut({ ...village(life), most: { ...village(life).most, n: 20 } })).toBe(false);
   expect(kinOut({ ...village(life), day: village(life).day + YEAR, most: { ...village(life).most, n: 20 } })).toBe(true);
+  // Whoever has set out for them brings them, also where there are more of them by then.
+  let more = sent(small());
+  Object.assign(village(more).most, { n: 8 });
+  more = days(more, 5);
+  expect(more.lately.some((t) => t.kind === 'kin')).toBe(true);
+  // They wait at the post, and nobody has been as far as that.
+  expect(kinOut(village(small({ way: 1 })))).toBe(false);
   // A village that has not been larger has no beds for them.
   expect(kinOut(village(town([...of('field', 7)])))).toBe(false);
 });
@@ -152,10 +159,17 @@ test('where nothing more can be done about the bread it is said until when it ta
   s.people[0]!.love = s.people[1]!.id;
   const in_ = breadIn(s)!;
   expect(in_).toBeGreaterThan(0);
-  expect(sayFew(s, 700)).toMatch(/^There will be bread for a child in .+, as they stand now\.$/);
+  expect(sayFew(s, 700)).toMatch(/^There will be bread for a child in .+ or so\.$/);
+  // Where the soil wears out both numbers are said, and which of them is which.
+  const worn = village(town([...of('field', 7), ...of('hill', 8)], 3, { soil: 820, kin: YEAR * 9 }));
+  Object.assign(worn.most, { n: 20, day: worn.day - 30, low: { n: 15, day: worn.day - 20 } });
+  expect(sayHelp(worn, 700)).toMatch(/^Seven dig, and .* next year \w+.*, since the soil wears out\. With /);
   // In autumn there is something in the barn, and it is not over.
   const autumn = village(town([...of('hill', 8)], 14, { grain: 300 }));
   expect(breadIn(autumn)).not.toBe(0);
+  // And nobody is said to have bread for a child and only nobody to have one with.
+  Object.assign(autumn.most, { n: 16, day: autumn.day - 30, low: { n: 8, day: autumn.day - 20 } });
+  expect(few(autumn)).toBe('bread');
 });
 
 test('what a hand can only do once a habit can go on with, and that is offered where none does', () => {

@@ -99,6 +99,8 @@ export interface Person {
   left?: Place | '';
   /** It was a hand that sent them there, and is waiting to hear what came of it. */
   sent?: true;
+  /** They have set out to ask others who are getting fewer, and those will come, whatever becomes of the village meanwhile. */
+  seeks?: true;
   /** Of how many of the dead they have been told, all of it, and of which of those who have a name left. */
   heard?: number;
   /** Whom they were told about last, and have taken after since, and of whom a hand has paid to tell them. */
@@ -516,17 +518,16 @@ export function ending(s: Hamlet): { say: string; of: Person | Place } | undefin
 export function ebbs(s: Hamlet): 'bread' | 'apart' | undefined {
   // In its first year a village is not old enough for that.
   if (s.day < YEAR) return undefined;
-  const bread = s.grain <= s.people.length * BREAD;
   let [folk, old, pair] = [0, 0, false];
   // Asked every day, and mostly it is not so.
   for (const p of s.people) {
     if (p.love !== 0) pair = true;
-    if ((pair && !bread) || (p.parents.length > 0 && p.name !== s.soul && s.day - p.born < CHILDLESS)) return undefined;
+    if (p.parents.length > 0 && p.name !== s.soul && s.day - p.born < CHILDLESS) return undefined;
     if (p.trait === 'goat') continue;
     folk += 1;
     if (p.till - s.day <= WEEK) old += 1;
   }
-  return old < 2 || old * 100 < folk * LEAVING ? undefined : bread ? 'bread' : 'apart';
+  return old < 2 || old * 100 < folk * LEAVING ? undefined : !feedsOne(s) ? 'bread' : pair ? undefined : 'apart';
 }
 /** What there is none of in the village, as the places say it to whoever asks there. */
 export function lacks(s: Hamlet): Lack[] {
@@ -2053,8 +2054,8 @@ function guest(s: Hamlet, ctx: Ctx): Person {
   return p;
 }
 
-/** Whether whoever goes to the Edge would find others who have been getting fewer as well: only a village that has been larger has beds for all of them, and once a year at most. */
-export const kinOut = (s: Hamlet): boolean => isFewer(s) && s.day - (s.kin ?? -YEAR) >= YEAR;
+/** Whether whoever goes to the Edge would find others who have been getting fewer as well: they wait at the post, only a village that has been larger has beds for all of them, and it is once a year at most. */
+export const kinOut = (s: Hamlet): boolean => post(s) && isFewer(s) && s.day - (s.kin ?? -YEAR) >= YEAR;
 /** All who are left of some other village: two who go home together, and a child. An errand for one more of them was no help: in 32 villages that were getting fewer it came to 0.4 of one over the next year, and this one to more than two. */
 function household(s: Hamlet, ctx: Ctx): [Person, Person, Person] {
   const a = guest(s, ctx);
@@ -2109,6 +2110,7 @@ function home(s: Hamlet, ctx: Ctx) {
     p.since = s.day;
     delete p.left;
     delete p.sent;
+    delete p.seeks;
     if (p.at === '') ctx.signal('grown', `p${p.id}`);
   }
 }
@@ -2127,15 +2129,14 @@ function errands(s: Hamlet, ctx: Ctx) {
   const first = out[0]!;
   const foe = out.find((p) => out.some((q) => q.id === p.hate));
   const far = reach(s, out);
-  // Whoever has been told that somebody could go and ask is not answered with how far it is.
-  if (!foe && far > s.way && !kinOut(s)) {
+  if (!foe && far > s.way) {
     if (s.waits === '') show(s, ctx, far === POST ? 'road' : `way-${far}`, first);
     return;
   }
   if (foe) {
     ctx.first('failure', 'way-quarrel');
     tellErrand(s, ctx, out, 'way-quarrel', 7, { a: foe.name, b: find(s, foe.hate)!.name, it: over(s) });
-  } else if (kinOut(s)) {
+  } else if (out.some((p) => p.seeks) && s.people.length + 3 <= MOST) {
     const [a, b, child] = household(s, ctx);
     s.grain = Math.min(BARN, s.grain + 60);
     ctx.first('rule', 'kin');
@@ -3380,6 +3381,7 @@ export const hamlet: Pastime<Hamlet> = {
         if (to === 'edge') {
           p.left = p.at;
           if (ctx.habit === 0) p.sent = true;
+          if (kinOut(s)) p.seeks = true;
         }
         if (to === 'field' && p.trait !== 'goat') pushes(s, ctx.habit, madeOf(ctx), 'put');
         if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to, ...(p.kept && p.at !== '' && { from: p.at }) });

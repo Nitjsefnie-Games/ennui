@@ -1,5 +1,6 @@
 import type { Habit, HabitDraft, Life } from '../../core/types.ts';
 import { isAble, lacks, lasting, listed, season, spelt, type Hamlet } from './rules.ts';
+import { empty } from './table.ts';
 import { helps } from './wanes.ts';
 
 /** Whom each habit has put in the Field, and taken from there while something grew, by its number and as it was written then: this year, and in the one before it. */
@@ -44,12 +45,12 @@ export function inTime(life: Life): HabitDraft | undefined {
   return { name: 'A new habit', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] };
 }
 
-/** From so many places somebody is called: in 34 villages that were getting fewer there were 1.4 more of them for it in the second year and 1.3 in the third, when nothing was left of what a hand had done once. */
+/** From so many places somebody is called: in 36 villages that were getting fewer there were 1.6 more of them for it in the second year and 1.2 in the third, when nothing was left of what a hand had done once. */
 const CALLS = 3;
 /** What a habit begins with that goes on with what a hand can only do once, where more of them are wanted in the Field and no habit sees to it. */
 export function goesOn(life: Life, light: number): HabitDraft | undefined {
   const s = life.pastimes.hamlet!.s as Hamlet;
-  if (!('signal:hamlet.bowl' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === 'bowl') || !helps(s, light).some((x) => x.to === 'field')) return undefined;
+  if (!('signal:hamlet.bowl' in life.firsts) || life.habits.some((h) => h.on && h.when.p === 'hamlet' && h.when.key === 'bowl') || empty(s, light) === 0 || !helps(s, light).some((x) => x.to === 'field')) return undefined;
   const at = (x: string) => s.people.filter((p) => p.at === x && isAble(s, p)).length;
   const from = s.open.filter((x) => x !== 'edge' && x !== 'field').sort((a, b) => at(b) - at(a)).slice(0, CALLS);
   return { name: 'A new habit', when: { p: 'hamlet', key: 'bowl' }, ifs: [], dos: from.map((x) => ({ p: 'hamlet', key: 'put', args: { who: `@from-${x}`, to: 'field' } })) };
