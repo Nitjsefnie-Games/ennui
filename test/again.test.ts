@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { again, changes, firstWrong, gain, judge, morning, onAverage, parting, withDraft, type Night } from '../src/core/again.ts';
 import { always, BLANK_COST, createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, Life } from '../src/core/types.ts';
+import type { Habit, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
@@ -41,6 +41,39 @@ test('a night lived again with the same habits is the night that was', () => {
   expect(game.step(left, { do: 'pass', to }).story.counts).toEqual(was.counts);
   expect(parting(was, live(left.habits))).toBeUndefined();
   expect(left).toEqual(evening());
+});
+
+test('a night knows which of its signals came of something sent from elsewhere, for how long something was lacking, and what each habit took and put', () => {
+  const tap: Pastime<object> = {
+    id: 'tap', no: 1, name: 'Tap', v: 1, begin: () => ({}), beat: (_, ctx) => (ctx.folded || ctx.crack(), ctx.send('drop', 1), 20), signals: {}, senses: {}, deeds: {}, tales: {},
+  };
+  const jar: Pastime<{ n: number }> = {
+    id: 'jar', no: 2, name: 'Jar', v: 1, begin: () => ({ n: 0 }), beat: (_, ctx) => (ctx.signal('full'), 30),
+    takes: { drop: (s, n, ctx) => { s.n += n; ctx.signal('full'); } }, signals: { full: { say: 'it is full' } }, senses: {}, tales: {},
+    deeds: {
+      dip: { say: 'dip', can: () => true, act: () => true, touches: () => [{ what: 'rim', say: 'took a drop', less: 'drop1' }, { what: 'lid', say: 'moved it' }] },
+      chip: { say: 'chip', can: () => true, act: () => true, touches: () => [{ what: 'rim', say: 'took a chip', less: 'chip1' }] },
+      pour: { say: 'pour', can: () => true, act: () => true, touches: () => [{ what: 'rim', say: 'put a drop there' }] },
+    },
+    fares: {
+      parts: () => [], words: {}, by: '', say: () => '', lacks: ({ n }) => (n > 60 ? [{ key: 'room', say: 'There is no room.', what: 'rim', still: () => false }] : []),
+      moves: { rim: { take: 'drops from the rim', put: 'drops there', is: (less) => less.startsWith('drop') } },
+    },
+  };
+  const kitchen = createGame([tap, jar] as unknown as Pastime[]);
+  const start = kitchen.step(kitchen.begin(1), { do: 'pass', to: 10 });
+  const all = ['dip', 'chip', 'pour'].map((key, i) => fresh({ name: key, when: { p: 'jar', key: 'full' }, ifs: [], dos: [{ p: 'jar', key, args: {} }] }, i + 1, 0));
+  const nights = again(kitchen, start, all, start.now + 2400);
+  let next = nights.next();
+  for (; !next.done; next = nights.next());
+  const { signals, came, lacked, moved } = next.value;
+  // Those that come by themselves in the very moment in which something is sent cannot be told apart.
+  expect(came['jar.full']!['tap.drop']).toBeGreaterThanOrEqual(120);
+  expect(came['jar.full']!['tap.drop']).toBeLessThan(signals['jar.full']!);
+  expect(lacked['jar.room']).toBeGreaterThan(50);
+  expect(lacked['jar.room']).toBeLessThan(70);
+  const n = signals['jar.full']!;
+  expect(moved).toEqual({ 'jar.rim': { 1: [n, 0], 3: [0, n] } });
 });
 
 test('looking back says which card made the difference, when, and that it was for the better', () => {

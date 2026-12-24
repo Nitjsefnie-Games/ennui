@@ -506,12 +506,12 @@ export function lacks(s: Hamlet): Lack[] {
   const nobody = !winter && !s.people.some((p) => p.at === 'field' && p.trait !== 'goat');
   /** Whoever was sent away from there is somewhere else, and is missed there, or it was taken out of the store in these last days. */
   const still = (at: Place, key: string) => (less: string) => (less.startsWith('p') ? s.people.some((p) => `p${p.id}` === less && p.at !== at && (at !== 'field' || key === 'hands' || missed(s, p))) : s.day - Number(less) < FELT);
-  const at = (what: Place, key: string, say: string): Lack => ({ key, say, what, still: still(what, key) });
+  const at = (what: Place, key: string, say: string, when = 'hungry'): Lack => ({ key, say, what, still: still(what, key), when });
   return [
     ...(s.grain < n * 10 ? [at('field', 'grain', 'There is no grain.')] : []),
     ...(nobody && s.grain < n * 30 ? [at('field', 'hands', s.grain < n * 10 ? 'There is nobody in the Field.' : 'There is nobody in the Field, and little grain.')] : []),
-    ...(ebbs(s) === 'bread' ? [at('field', 'children', 'Nobody has a child any more.')] : []),
-    ...(s.fuel < n * 7 && winter ? [at('wood', 'wood', 'There is no wood, and it is winter.')] : []),
+    ...(ebbs(s) === 'bread' ? [at('field', 'children', 'Nobody has a child any more.', 'ebb')] : []),
+    ...(s.fuel < n * 7 && winter ? [at('wood', 'wood', 'There is no wood, and it is winter.', 'cold')] : []),
   ];
 }
 /** What is well there by now and was not: what is known again, whether every place has somebody, and whether there is something to eat. */
@@ -3458,6 +3458,8 @@ export const hamlet: Pastime<Hamlet> = {
     boots: (s, _, ctx) => tell(s, ctx, 'boots', 15),
   },
 
+  sends: { tallow: { what: 'chandlery', say: 'It is made at the Chandlery, by whoever stands there.', less: [{ key: 'put', args: { who: '@from-chandlery', to: 'field' } }] } },
+
   gives: {
     asking,
     owed: (s) => putBy(s) + setBy(s),
@@ -3470,6 +3472,7 @@ export const hamlet: Pastime<Hamlet> = {
     by: 'who was at work, what was in store and what they knew',
     parts,
     lacks,
+    moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
     counted: { people: { each: HEAD, many: 'people' } },

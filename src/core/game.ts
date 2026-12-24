@@ -46,6 +46,8 @@ export interface Witness {
   spent?(h: Habit, n: number, what: string): void;
   /** A habit has done something to these things of a pastime. */
   touched?(h: Habit, at: Tick, p: string, all: readonly Touch[]): void;
+  /** One pastime has sent something to another. Whatever is signalled there in that moment comes of it. */
+  sent?(at: Tick, from: string, key: string, to: string): void;
 }
 
 export interface Game {
@@ -372,6 +374,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           for (const home of going) {
             const take = home.spec.takes?.[key];
             if (!take) continue;
+            witness?.sent?.(life.now, id, key, home.id);
             take(mine(home), n, home.ctx);
             taken = true;
           }

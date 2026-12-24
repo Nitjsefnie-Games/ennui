@@ -126,7 +126,7 @@ test('wherever nights do not agree, what is clear comes first, and then what mak
 });
 
 test('of the last night, and of several that are left out, what goes the other way comes last as well', () => {
-  const night = (light: number, blown: number): Night => ({ from: 0, to: 28_800, habits: [], fared: { ember: [light, light] }, parts: { ember: { light: [light, light] } }, wrong: {}, calls: [{ at: light, h: 1, card: 0, did: [{ p: 'ember', key: 'shield', args: {} }] }], counts: { 'ember.blown': blown }, unanswered: {}, signals: {}, told: {}, wrongs: [], late: [] });
+  const night = (light: number, blown: number): Night => ({ from: 0, to: 28_800, habits: [], fared: { ember: [light, light] }, parts: { ember: { light: [light, light] } }, wrong: {}, calls: [{ at: light, h: 1, card: 0, did: [{ p: 'ember', key: 'shield', args: {} }] }], counts: { 'ember.blown': blown }, unanswered: {}, signals: {}, came: {}, lacked: {}, moved: {}, told: {}, wrongs: [], late: [] });
   const [was, now] = [night(400, 9), night(300, 2)].map((x) => ({ ...x, habits: [fresh(draft, 1, 0)] })) as unknown as [Night, Night];
   const [aim] = subjectsOf(game, draft);
   expect([wentOnce(game, aim!, was, now), wentOnce(game, aim!, now, was), wentOnce(game, aim!, now, now)]).toEqual([1, -1, 0]);

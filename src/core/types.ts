@@ -201,6 +201,8 @@ export interface Pastime<S = unknown> {
   visits?: Readonly<Record<string, VisitSpec<S>>>;
   /** What other pastimes may read through `ctx.world`, folded or not. The names are listed in `pastimes/gifts.ts`. */
   gives?: Readonly<Record<string, (s: S) => unknown>>;
+  /** What it sends elsewhere through `ctx.send`, by the same name, for whoever has too much of that there and does not know where it comes from. */
+  sends?: Readonly<Record<string, Source>>;
   /** What other pastimes may send here through `ctx.send`. */
   takes?: Readonly<Record<string, (s: S, n: number, ctx: Ctx) => void>>;
   /** How it goes here, so that one stretch of time can be held against another. */
@@ -223,6 +225,8 @@ export interface Pastime<S = unknown> {
      * the same. The page has to show it to whoever goes and looks.
      */
     lacks?(s: S): readonly Lack[];
+    /** What habits take away from a thing here and add to it, by its name in `touches`, so that it can be said of all of them together. */
+    moves?: Readonly<Record<string, Moves>>;
     /** What somebody who looks after this place minds more than any number, the dearest first. A habit without which there is less good of it is not said to do harm, whatever all the rest comes to. */
     dear?: readonly Dear[];
     /** What has become well between two states of it, in a sentence each that is true of the second, for whoever comes back. What was well before is no news. */
@@ -285,6 +289,26 @@ export interface Lack {
   what: string;
   /** Whether what was taken from there, by its name in `Touch.less`, is missing still. */
   still(less: string): boolean;
+  /** The signal that a habit would wait for to do something about it. */
+  when?: string;
+}
+
+/** What a pastime sends elsewhere, seen from where there is too much of it. */
+export interface Source {
+  /** Where on its page that is made, by a name in `touches`. */
+  what: string;
+  /** Says so in a sentence, as a cause and never as what to do about it: “It is made at the Chandlery, by whoever stands there.” */
+  say: string;
+  /** Deeds of this pastime that leave less of it to be sent. They are tried, with every choice of a slot that has few, and nobody is told which they are. */
+  less: readonly Omit<DoCard, 'p'>[];
+}
+/** What there is at a thing that habits can take away and add. */
+export interface Moves {
+  /** Completes “Seven of your habits take …”, and “… put …”: “people out of the Field”, “people there”. */
+  take: string;
+  put: string;
+  /** Whether that is what was taken, by its name in `Touch.less`: whatever else was taken there is not counted. */
+  is(less: string): boolean;
 }
 
 /** Something that can be kept from one life to the next. */
