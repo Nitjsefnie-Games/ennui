@@ -2,11 +2,11 @@ import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { from, has, yes } from '../tongue.ts';
 import { pledged } from './keeping.ts';
-import { atomsOf, countsAs, sayLaw, sayWay, wayOf, type Law, type Outcome, type Person } from './law.ts';
+import { atomsOf, countsAs, hourOf, sayLaw, sayWay, wayOf, type Law, type Outcome, type Person } from './law.ts';
 import type { Statute } from './rules.ts';
 import { leaves, putBy } from './sides.ts';
 import { speak } from './tongue.ts';
-import { keyOf, sayAtom, THINGS } from './words.ts';
+import { isCoined, keyOf, sayAtom, THINGS } from './words.ts';
 import { WANTS } from './wants.ts';
 
 /**
@@ -51,7 +51,7 @@ const FORGOTTEN = 2400;
 
 const heat = (s: Statute): number => Math.max(0, s.head.heat - Math.floor((s.time - s.head.at) / COOLS));
 /** All that a line has come to mean, by its two largest words. */
-const senses = (s: Statute, law: Law): { acts: string[]; things: string[] } => ({ acts: countsAs(s, law.act).filter((a) => a !== 'act:wipe' && a !== 'act:add' && a !== 'act:atone'), things: countsAs(s, law.thing).filter((a) => a !== 'thing:word') });
+const senses = (s: Statute, law: Law): { acts: string[]; things: string[] } => ({ acts: countsAs(s, law.act).filter((a) => a !== 'act:wipe' && a !== 'act:add' && a !== 'act:atone' && !isCoined(a)), things: countsAs(s, law.thing).filter((a) => a !== 'thing:word' && !isCoined(a)) });
 /** What it takes: more the more there is to do, half as much again each time, and less for every day of turnips. */
 export function price(s: Statute, law: Law): number {
   const { acts, things } = senses(s, law);
@@ -72,7 +72,7 @@ export function festive(s: Statute, law: Law, ctx: Ctx): string[] {
     return [...more.slice(at), ...more.slice(0, at), ...(all.includes(own) || more.length === 0 ? [own] : [])];
   };
   const [does, to] = [list(acts, law.act, 200), list(things, law.thing, 201)];
-  return s.cast.map((p, i) => atomsOf(wayOf([`who:${WANTS[p.want]!.self ?? 'grown'}`, does[i % does.length]!, to[(i + Math.floor(i / to.length)) % to.length]!, law.when || 'when:day', 'why:none'].join(' '))));
+  return s.cast.map((p, i) => atomsOf(wayOf([`who:${WANTS[p.want]!.self ?? 'grown'}`, does[i % does.length]!, to[(i + Math.floor(i / to.length)) % to.length]!, hourOf(law.when), 'why:none'].join(' '))));
 }
 /** What becomes of somebody on such a day. */
 export function onItsHead(fest: { line: number; ways: string[] }, i: number): Outcome {

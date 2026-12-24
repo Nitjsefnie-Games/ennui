@@ -20,6 +20,7 @@ import { crafts, keeping, price as telling, promised, tellable, type Hamlet } fr
 import { listeners, telling as lifeStory } from './skirmish/bore.ts';
 import type { Skirmish } from './skirmish/rules.ts';
 import { laid, thought, whole as supper } from './skirmish/supper.ts';
+import { coins, wordPrice } from './statute/coined.ts';
 import { stakeOf, useful } from './statute/dare.ts';
 import { heads, price as upending, tempts } from './statute/head.ts';
 import { HOURS, ready, rest as day } from './statute/keeping.ts';
@@ -111,6 +112,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
       ...(ready(s) && s.keep.told < HOURS ? [one('day', day(s), 'a day by your own laws', s.keep.put || s.keep.told > 0)] : []),
       ...(s.sides.open && (s.sides.open.put || brink(s)) ? [one('sides', settling(s), `to sit between ${s.sides.open.a.who} and ${s.sides.open.b.who}${brink(s) ? '' : ', once both are nearly there'}`, true)] : []),
       ...(s.dares.open && !s.dares.open.on && useful(s) ? [{ key: 'stake', n: stakeOf(s), say: `to have something on it that ${s.dares.open.who} does not get past you`, small: true as const }] : []),
+      ...(coins(s).length > 0 ? [one('word', wordPrice(s), 'a word for the board that only somebody there has', true)] : []),
       ...(costs.length > 0 ? [{ ...one('head', Math.min(...costs), 'a line can be stood on its head', s.head.at > 0), most: Math.max(...costs), small: true as const }] : []),
     ] };
   },

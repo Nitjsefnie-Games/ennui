@@ -1,4 +1,4 @@
-import { ACTS, cap, keyOf, kindOf, KINDS, midway, PASSES, sayAct, THINGS, WHEN, WHO, WHY, type Kind } from './words.ts';
+import { ACTS, cap, COINED, isCoined, keyOf, kindOf, KINDS, midway, PASSES, sayAct, THINGS, WHEN, WHO, WHY, type Kind } from './words.ts';
 import { onItsHead } from './head.ts';
 import { fits as wished, streetOf, thinkable } from './street.ts';
 import { WANTS } from './wants.ts';
@@ -186,10 +186,10 @@ export function meanings({ amends }: Pick<Board, 'amends'>): Meanings {
   meant.set(amends, means);
   return means;
 }
-/** Everything that counts as a word, itself first. */
+/** Everything that counts as a word, itself first, where it is anything that somebody could do. */
 export const countsAs = (board: Pick<Board, 'amends'>, word: string): string[] => {
   const means = meanings(board);
-  return [...new Set([word, ...(PASSES[word] ?? []), ...board.amends.filter((a) => a.word === word && a.on).map((a) => a.atom)])].filter((atom) => means(word, atom));
+  return [...new Set([word, ...(PASSES[word] ?? []), ...board.amends.filter((a) => a.word === word && a.on).map((a) => a.atom)])].filter((atom) => means(word, atom) && !isCoined(atom));
 };
 
 /** The words of a law that do not fit what somebody does. With none, it is forbidden. */
@@ -225,7 +225,7 @@ function readAll({ laws, amends, how, customs }: Board): Read[] {
         continue;
       }
       // Whoever goes by what was meant takes no excuse for a reason.
-      for (const atom of [word, ...(how === 'meant' ? [] : PASSES[word] ?? [])]) fits[PLACE.get(atom)!] = yes;
+      for (const atom of [word, ...(how === 'meant' && !isCoined(word) ? [] : PASSES[word] ?? [])]) fits[PLACE.get(atom)!] = yes;
       for (const a of amends) if (a.word === word) fits[PLACE.get(a.atom)!] = a.on ? yes : 1 - yes;
     }
     for (const { act } of customs ?? []) fits[PLACE.get(act)!] = 0;
@@ -252,11 +252,13 @@ export const forbidder = (board: Board, way: Way): Law | undefined => readAll(bo
 export const wayOf = (atoms: string): Way => { const [who, act, thing, when, why] = atoms.split(' ') as [string, string, string, string, string]; return placed({ who, act, thing, when, why, cost: 0 }); };
 export const atomsOf = (w: Way): string => KINDS.map((k) => w[k]).join(' ');
 
+/** An hour at which somebody can do what a line says, whatever its word for that means. */
+export const hourOf = (when: string): string => COINED[when]?.[0] ?? (when || 'when:day');
 /** What a law makes everybody do that they have nothing against, or what stands against it. */
 function duty(law: Law, laws: readonly Read[], day: Day, means: Meanings, words: readonly string[], had?: Way): { way: Way; against?: number } {
-  const list = (kind: 'act' | 'thing') => words.filter((a) => kindOf(a) === kind && means(law[kind], a));
+  const list = (kind: 'act' | 'thing') => words.filter((a) => kindOf(a) === kind && !isCoined(a) && means(law[kind], a));
   const size = (atom: string) => THINGS[keyOf(atom)]!.size;
-  const when = law.when || 'when:day';
+  const when = hourOf(law.when);
   const things = list('thing').sort((a, b) => size(a) - size(b));
   const of = (act: string, thing: string): Way => placed({ who: 'who:grown', act, thing, when, why: 'why:none', cost: 0 });
   let first: { way: Way; against: number } | undefined;
@@ -270,7 +272,7 @@ function duty(law: Law, laws: readonly Read[], day: Day, means: Meanings, words:
     if (!allowed(way)) continue;
     if (act !== 'act:atone' || had) return { way };
     // Whoever has nothing to make up for has to see to that first.
-    if (words.some((w) => w !== act && kindOf(w) === 'act' && allowed(of(w, thing)))) return { way };
+    if (words.some((w) => w !== act && kindOf(w) === 'act' && !isCoined(w) && allowed(of(w, thing)))) return { way };
   }
   return first ?? { way: of(law.act, law.thing), against: law.id };
 }
@@ -410,7 +412,7 @@ export function sayShort(w: Way, want: string, brief: boolean): string {
   return `${{ child: 'a child ', two: 'both ', asleep: 'asleep, ', goat: 'the goat ' }[who === WANTS[want]?.self ? '' : who] ?? ''}${brief && whole.length > BRIEF ? ACTS[keyOf(w.act)]![who === 'two' ? 'base' : 's'] : whole}`;
 }
 /** An exception on a board with little room. */
-const ROOMLESS: Readonly<Record<string, string>> = { own: 'unless their own', asked: 'unless they asked', ill: 'unless for the ill' };
+const ROOMLESS: Readonly<Record<string, string>> = { own: 'unless their own', well: 'unless well meant', asked: 'unless they asked', ill: 'unless for the ill' };
 /** A law as it stands on the board, word by word. */
 export function lawWords(l: Omit<Law, 'id' | 'made' | 'used' | 'by'>, short = false): { kind: Kind; text: string; after?: string }[] {
   const who = WHO[keyOf(l.who)]!;

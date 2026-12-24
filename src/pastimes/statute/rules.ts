@@ -11,11 +11,12 @@ import { begins, calls, costs, EAGER, goal, inTheWay, leaves, minds, nearer, noS
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
+import { coinDeeds, coinTales } from './coined.ts';
 import { TRICKS } from './more.ts';
 import { AGAIN, FOUND, tales } from './tales.ts';
 import { speak, told as worded } from './tongue.ts';
 import { WANTS } from './wants.ts';
-import { keyOf, kindOf, KINDS, sayAtom, sayCount, sayWord, THINGS, WHO, WHY, type Kind } from './words.ts';
+import { EXCEPT, isCoined, keyOf, kindOf, KINDS, sayAtom, sayCount, sayWord, THINGS, WHO, WHY, type Kind } from './words.ts';
 
 /** Seconds without anybody there after which nobody thinks of anything new. */
 const ALONE = 30;
@@ -250,7 +251,7 @@ const named = (s: Statute, edit: Edit): Edit => (edit.do === 'law' && s.how === 
 /** Whom a change would have helped yesterday, and whom not. */
 export const effect = (s: Statute, edit: Edit) => versus(retold(s), retold(s, with_(s, edit)));
 
-function learn(s: Statute, ...atoms: string[]) {
+export function learn(s: Statute, ...atoms: string[]) {
   for (const a of atoms) if (a && a !== 'why:none' && !s.words.includes(a)) s.words.push(a);
 }
 
@@ -670,7 +671,7 @@ function scrawl(s: Statute, ctx: Ctx) {
   const means = meanings(s);
   const ideas = [...Array(16).keys()].flatMap((i) => {
     const word = words[ctx.roll(170 + i, Math.max(1, words.length))];
-    const atoms = word ? known(s, kindOf(word)).filter((a) => !means(word, a) && !YOURS.has(a)) : [];
+    const atoms = word ? known(s, kindOf(word)).filter((a) => !means(word, a) && !YOURS.has(a) && !isCoined(a)) : [];
     const atom = atoms[ctx.roll(190 + i, Math.max(1, atoms.length))];
     return word && atom ? [count(atom, word)] : [];
   }).map((edit) => ({ edit, n: effect(s, edit).worse.length })).sort((a, b) => b.n - a.n);
@@ -920,7 +921,7 @@ function bring(s: Statute, ctx: Ctx) {
     const means = meanings(s);
     for (let i = 0; i < 6 && found.length === 0 && words.length > 0; i++) {
       const word = words[ctx.roll(120 + i, words.length)]!;
-      const atoms = known(s, kindOf(word)).filter((a) => !means(word, a));
+      const atoms = known(s, kindOf(word)).filter((a) => !means(word, a) && !isCoined(a));
       if (atoms.length > 0) found.push({ by: s.cast[ctx.roll(130, s.cast.length)]!.name, edit: count(atoms[ctx.roll(140 + i, atoms.length)]!, word), day: s.day, idle: true });
     }
   }
@@ -1024,7 +1025,7 @@ export function valid(s: Statute, e: Edit): boolean {
       if (!law) return false;
       if (e.to === '') return (e.kind === 'why' || e.kind === 'when') && law[e.kind] !== '';
       if (e.to.startsWith('all:')) return e.kind === 'who' && s.can.must && !(law.must && law.who === e.to.slice(4));
-      return kindOf(e.to) === e.kind && (law[e.kind] !== e.to || (e.kind === 'who' && law.must)) && (e.kind === 'why' ? s.can.why && HONEST_WHY.includes(e.to) : e.kind !== 'when' || s.can.when);
+      return kindOf(e.to) === e.kind && (law[e.kind] !== e.to || (e.kind === 'who' && law.must)) && (e.kind === 'why' ? s.can.why && EXCEPT.includes(e.to) : e.kind !== 'when' || s.can.when);
     }
   }
 }
@@ -1291,7 +1292,7 @@ function vote(s: Statute, ctx: Ctx, edit: Edit): boolean {
 const WHAT_SAY: Readonly<Record<string, string>> = { '@it': 'what they did', '@wish': 'what somebody waits for' };
 /** Before anything can count as anything else there is nothing to choose for a hand, which is asked at every turn whether it could. */
 const atomOptions = (s: Statute, forHabit: boolean): Option[] => (!forHabit && !s.counts ? [] : [
-  ...(forHabit ? [{ value: '@it', say: WHAT_SAY['@it']! }] : []), ...s.words.filter((a) => speaks(s) || !YOURS.has(a)).map((value) => ({ value, say: sayAtom(value) })),
+  ...(forHabit ? [{ value: '@it', say: WHAT_SAY['@it']! }] : []), ...s.words.filter((a) => (speaks(s) || !YOURS.has(a)) && !isCoined(a)).map((value) => ({ value, say: sayAtom(value) })),
 ]);
 const wordOptions = (s: Statute, forHabit: boolean): Option[] => [
   ...(forHabit ? [{ value: '@word', say: 'the word they got past' }] : []),
@@ -1462,7 +1463,7 @@ export const statute: Pastime<Statute> = {
     },
     reason: {
       say: 'their reason', read: (s, ctx) => { const a = about(s, ctx.subject); return a ? keyOf(a.o.way.why) : 'none'; }, show: (v) => (v === 'none' ? 'none' : sayAtom(`why:${v}`)),
-      options: (s) => [...s.words.filter((a) => kindOf(a) === 'why').map((a) => ({ value: keyOf(a), say: sayAtom(a) })), { value: 'none', say: 'none' }],
+      options: (s) => [...s.words.filter((a) => kindOf(a) === 'why' && !isCoined(a)).map((a) => ({ value: keyOf(a), say: sayAtom(a) })), { value: 'none', say: 'none' }],
     },
     ...headSenses,
     ...sideSenses,
@@ -1519,7 +1520,7 @@ export const statute: Pastime<Statute> = {
           name: 'to',
           options: (s, forHabit) => [
             ...(forHabit ? [{ value: '@why', say: 'their reason' }, { value: '@it', say: 'what they did' }] : []),
-            ...s.words.filter((a) => (speaks(s) || !YOURS.has(a)) && (kindOf(a) !== 'why' || (s.can.why && HONEST_WHY.includes(a))) && (kindOf(a) !== 'when' || s.can.when)).map((value) => ({ value, say: `“${sayWord(value)}”` })),
+            ...s.words.filter((a) => (speaks(s) || !YOURS.has(a)) && (kindOf(a) !== 'why' || (s.can.why && EXCEPT.includes(a))) && (kindOf(a) !== 'when' || s.can.when)).map((value) => ({ value, say: `“${sayWord(value)}”` })),
             { value: 'none', say: 'nothing at all' }, ...(s.can.must ? [{ value: 'all:who:grown', say: '“Everybody”' }] : []),
           ],
         },
@@ -1669,6 +1670,7 @@ export const statute: Pastime<Statute> = {
     },
     ...sideDeeds(rests),
     ...dareDeeds(rests, calms),
+    ...coinDeeds(rests),
     ...keepDeeds,
     // Whoever has asked for such a day would like it to begin.
     ...headDeeds((s, ctx) => { if (ctx.habit !== 0) return; [s.hand, s.same] = [ctx.now, 0]; if (s.told === 0 && !waits(s)) s.until = ctx.now + 1; }),
@@ -1854,7 +1856,7 @@ export const statute: Pastime<Statute> = {
     },
   },
 
-  tales: worded({ ...tales, ...keepTales, ...headTales, ...sideTales, ...dareTales }),
+  tales: worded({ ...tales, ...keepTales, ...headTales, ...sideTales, ...dareTales, ...coinTales }),
 };
 
 /** What somebody will think of next, for whoever has asked the one who reads. */
