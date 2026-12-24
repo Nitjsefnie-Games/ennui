@@ -1,0 +1,35 @@
+import type { Tale } from '../core/types.ts';
+import { isSame } from './worked.ts';
+
+/** What is worth less than this is talk, and there is always more of that. */
+const WORTH = 3;
+/** So many of them can be read at once. */
+const MOST = 5;
+
+/** What was told to somebody who was there, and has not stood on the page for as long as it takes to read: something else was in the way, or came right after it. */
+export class Missed {
+  #all: Tale[] = [];
+  #shown = false;
+
+  add(...tales: readonly Tale[]): void {
+    for (const t of tales) {
+      if (t.w < WORTH || this.#all.some((x) => isSame(x, t))) continue;
+      // Whoever has read them knows them by the time there is another.
+      if (this.#shown) [this.#all, this.#shown] = [[], false];
+      this.#all.push(t);
+      if (this.#all.length > MOST) this.#all.splice(this.#all.indexOf(this.#all.reduce((a, b) => (b.w < a.w ? b : a))), 1);
+    }
+  }
+  /** It has been read after all. */
+  reads(tale: Tale): void {
+    this.#all = this.#all.filter((x) => !isSame(x, tale));
+  }
+  /** They are before somebody, the last one first. */
+  show(): readonly Tale[] {
+    this.#shown = this.#all.length > 0;
+    return this.#all.toSorted((a, b) => b.at - a.at);
+  }
+  forget(): void {
+    this.#all = [];
+  }
+}
