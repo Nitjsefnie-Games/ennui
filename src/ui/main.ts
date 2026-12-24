@@ -345,7 +345,7 @@ function tellSpent(least = 1) {
 }
 /** Whoever has far more ennui than they need hears once what it could be for. */
 function tellPlenty() {
-  if (sheet.open || session.away > 0 || resting() || pressing || large || performance.now() < quiet) return;
+  if (sheet.open || session.away > 0 || resting() || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
   const it = plenty(game, session);
   if (!it) return;
   session.saying(it.key);
