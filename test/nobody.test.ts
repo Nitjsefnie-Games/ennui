@@ -72,10 +72,12 @@ test('what is offered has been tried and does good, and once it is written the t
 });
 
 test('what somebody has had a habit wait for until they had it wait for something else is not brought up', () => {
-  const session = page();
-  const it = spots(session)[0]!;
-  session.life = { ...session.life, ennui: 100 };
-  session.send({ do: 'write', habit: it.plain });
+  const before = page();
+  const it = spots(before)[0]!;
+  before.life = { ...before.life, ennui: 100 };
+  before.send({ do: 'write', habit: it.plain });
+  // It has waited for that since before this evening.
+  const session = page(before.life);
   const mine = session.life.habits.at(-1)!;
   session.send({ do: 'write', habit: { ...mine, when: session.life.habits[0]!.when } });
   expect(spots(session).map(nameOf)).not.toContain(nameOf(it));
