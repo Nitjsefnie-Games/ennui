@@ -473,8 +473,10 @@ test('whoever asks why there are fewer of them reads what they were lost to, and
   expect(said).toMatch(/^Since then four have died, of old age\. /);
   expect(said).toContain('“Call a feast” took 20 sacks');
   expect(said).toContain('“Off to the Hill” took one of them from the Field');
-  // A habit that is not there any more is not spoken of, and where none had a hand in it that is said.
-  expect(shrunk(village(life), () => undefined)).toMatch(/No habit took bread or hands away\.$/);
+  // One that is not there any more has no name, and where none had a hand in it that is said.
+  expect(shrunk(village(life), () => undefined)).toMatch(/A habit had a hand in it that is not there any more\.$/);
+  expect(shrunk({ ...village(life), most: { ...village(life).most, since: { ...village(life).most.since, by: {} } } }, names)).toMatch(/No habit took bread or hands away\.$/);
+  expect(shrunk(village(life), () => 'The same')).toMatch(/“The same” took 20 sacks and took one of them from the Field\.$/);
   // Once there are as many again it begins anew.
   village(life).most.n = 1;
   expect(village(day(life)).most.since).toEqual(noSince());
@@ -555,7 +557,7 @@ test('whoever comes back reads that somebody has died whom they had paid for or 
   const life = at(town(9), ['field', 4], ['wood', 3], ['hill', 2]);
   const s = village(life);
   const [a, b, c] = s.people as [Person, Person, Person];
-  Object.assign(a, { paid: true, after: 'Osk', till: s.day + 1 });
+  Object.assign(a, { paid: 'Osk', after: 'Osk', till: s.day + 1 });
   Object.assign(b, { kept: true, till: s.day + 1 });
   c.till = s.day + 1;
   let now = game.step(life, { do: 'pass', to: life.now + 60, here: true, at: 'ember' });
@@ -564,9 +566,17 @@ test('whoever comes back reads that somebody has died whom they had paid for or 
   // It does not go by behind a question.
   const asked = structuredClone(now);
   Object.assign(village(asked), { choice: 'bees', until: village(asked).day + 20 });
-  let later = asked;
-  for (let i = 0; i < 6; i++) later = day(later);
-  expect(mourned(village(later))).not.toBe('');
+  // Nor behind the one about the bread, which is asked anew each day.
+  const hungry = structuredClone(now);
+  Object.assign(village(hungry), { grain: 0, day: YEAR * 9 + 19 });
+  for (const start of [asked, hungry]) {
+    let later = start;
+    for (let i = 0; i < 8; i++) {
+      later = day(later);
+      village(later).grain = start === hungry ? 0 : 800;
+    }
+    expect(mourned(village(later))).toContain(`${a.name} has died at the Field`);
+  }
   for (let i = 0; i < 6; i++) now = day(now);
   expect(mourned(village(now))).toBe('');
 });
@@ -597,4 +607,35 @@ test('a village from before anybody wrote down what became of them goes on, and 
   expect(shrunk(village(life), () => undefined)).toMatch(/^Nobody wrote it down at first\./);
   for (let i = 0; i < 30; i++) life = day(life);
   expect(village(life).day).toBe(was.day + 30);
+});
+
+test('whoever walked off into the dark was not put there', () => {
+  const s = village(town(9));
+  s.losses = [{ who: 'Osk', how: 'walked off into the dark from the Field', read: 0 }];
+  expect(mourned(s)).toBe('Osk has walked off into the dark from the Field, where you had put them.');
+});
+
+test('as many are there as there were, without those who have died and with those who were born and came', () => {
+  for (const name of ['v7-pastime-2', 'v11-pastime-2', 'v16-pastime-2']) {
+    let life = saved(name);
+    village(life).most = { n: folk(village(life)), day: village(life).day, left: 9999, since: noSince() };
+    for (let i = 0; i < 200; i++) {
+      life = day(life);
+      const { n, since: x } = village(life).most;
+      expect(n - x.old - x.hungry - x.dark - x.taken + x.born + x.came, `${name}, day ${village(life).day}`).toBe(folk(village(life)));
+    }
+  }
+});
+
+test('the one who came back does not die behind a question, and can be nodded to before anything else is looked at', () => {
+  const life = town(9);
+  const s = village(life);
+  const soul = Object.assign(s.people[0]!, { name: s.soul, trait: 'looks', at: 'field', wish: 'wood', till: s.day + 3 } satisfies Partial<Person>);
+  Object.assign(s, { choice: 'bees', until: s.day + 30, memory: { ...s.memory, lives: 1, nod: 0, granted: 1, due: 0 } });
+  let now: Life = life;
+  for (let i = 0; i < 8; i++) now = day(now);
+  expect(village(now).people.some((p) => p.id === soul.id)).toBe(true);
+  Object.assign(village(now), { choice: '', waits: 'goat' });
+  expect(questions(village(now), undefined, 700, 0).map((x) => x.key)).toEqual(['nod']);
+  expect(questions(village(hand(now, 'nod')), undefined, 700, 0).map((x) => x.key)).toEqual(['see']);
 });

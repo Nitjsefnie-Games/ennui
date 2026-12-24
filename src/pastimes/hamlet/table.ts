@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { BARN, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilSay, spelt, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
+import { BARN, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
 export interface Table {
@@ -68,7 +68,7 @@ export function ways(s: Hamlet, light?: number): { n: number; to: 'wood' | 'fiel
 }
 /** Whether the bowls are put out without anybody having asked, the first time that the soil goes: some would stay empty over it, and nothing else has to be said first. */
 export const wears = (s: Hamlet, light?: number): boolean => s.laid === 0 && s.soil < THIN && s.day >= COUNTED && season(s.day) !== 3 && s.choice === '' && s.waits === '' && !asked(s)
-  && later(s, light).full < Math.min(s.people.length, table(s, light).full);
+  && starves(s, light ?? 700, 0) === undefined && later(s, light).full < Math.min(s.people.length, table(s, light).full);
 /** From this day on there are so many of them that it says something how many. */
 export const COUNTED = 11;
 

@@ -1,7 +1,7 @@
 import type { Ctx } from '../../core/types.ts';
 import { asked } from './bucket.ts';
-import { answers, faster, hamlet, LAPSES, SORRY, span, NUMBER, YEAR, type Hamlet } from './rules.ts';
-import { FASTING, remedies, starves, type Remedy } from './short.ts';
+import { answers, faster, hamlet, LAPSES, SORRY, span, starves, NUMBER, YEAR, type Hamlet } from './rules.ts';
+import { FASTING, remedies, type Remedy } from './short.ts';
 
 /** Something to say to what is asked, and what anybody there could guess would come of it. Without a deed it is the page that goes on asking. */
 export type Answer = Remedy;
@@ -26,7 +26,7 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   if (at === 'edge' && s.thing) return (['grain', 'wood', 'goat'] as const).filter((x) => can(s, `leave-${x}`))
     .map((x) => plain(`leave-${x}`, GIFTS[x][0], s.gave === x ? 'It is what was left the last time, and nobody wants the same twice.' : GIFTS[x][s.told[`leave-${x}`]?.[0] ? 2 : 1]));
   const short = at === undefined ? [] : remedies(s, at, light, bleak);
-  const chosen = (): Answer => { const told = faster(s); return { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: FASTING, ...(told && { on: true as const }) }; };
+  const chosen = (): Answer => { const told = faster(s); return { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: told?.trait === 'goat' ? 'It has that in writing.' : FASTING, ...(told && { on: true as const }) }; };
   if (short.length > 0) return !short.some((x) => x.key === 'without') ? short : [...short, chosen()];
   // Four answers are as many as there is room for.
   const heard = at === undefined && !busy;
@@ -39,7 +39,8 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
   // Who goes without is asked where everybody sees it, before whatever waits for as long as anybody likes.
   if (asks.length === 0 && heard && starves(s, light, bleak)) return [...remedies(s, 'field', light, bleak).filter((x) => x.key === 'without'), chosen()];
   if (asks.length > 0) return asks;
-  if (can(s, 'see')) return [plain('see', 'see what it is', 'They will not say beforehand. They would like you to look.')];
+  // Whoever has come back does not stay for long, and what there is to see does. Both answers to them are about the same one.
+  if (can(s, 'see') && !can(s, 'nod')) return [plain('see', 'see what it is', 'They will not say beforehand. They would like you to look.')];
   return [
     ...(can(s, 'let') ? [plain('let', 'let them walk past the post', 'There is nothing out there that anybody knows of. They know that as well.')] : []),
     ...(can(s, 'nod') ? [plain('nod', 'nod to the one who came back', 'Whoever has been seen by you holds out for some days longer, it is said.')] : []),
