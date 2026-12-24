@@ -133,6 +133,21 @@ test('habits that go stale, and that one edit repairs, pass them', () => {
   expect(best!.well).toBeGreaterThan(kept);
 });
 
+test('a pastime that comes to next to nothing when it is left alone is ruined, and one that is only worn is not', () => {
+  const left = (least: number) => {
+    const plain = lamp(() => 1);
+    const game = createGame([{
+      ...plain, beat: (s, ctx) => (plain.beat(s, ctx), s.level = Math.max(least, 1000 - Math.floor(ctx.now / 200)), 60),
+      fares: { by: 'the light', parts: (s) => [{ key: 'level', n: s.level }], words: { level: ['more light', 'less light'] }, say: () => 'It burnt.' },
+    } satisfies Pastime<{ level: number }>] as unknown as Pastime[]);
+    return alone(game, game.step(game.begin(1), { do: 'pass', to: 100 }), 'lamp');
+  };
+  expect(left(LIMITS.least - 1)).toMatchObject({ kept: LIMITS.least - 1, ruined: true });
+  expect(left(LIMITS.least)).toMatchObject({ kept: LIMITS.least, ruined: false });
+  // Without a word for how it fares there is nothing that it could come down from.
+  expect(lampAlone(() => 1).ruined).toBe(false);
+});
+
 /** A lamp that is always too low, with so many jars to fill it from, of which one is any good, or none. */
 function lampWith(jars: number, good: number) {
   const plain = lamp(() => 4);

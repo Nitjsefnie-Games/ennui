@@ -22,6 +22,8 @@ export const LIMITS = {
   /** Days a set of habits is left alone before one edit has to help it, by this many hundredths. */
   alone: 3,
   help: 10,
+  /** Of a thousand, what is left of a pastime after them at least, where a pastime says how it fares. In eight lives the worst of the others came to 197, and the three that were ruined to 7, 77 and 81. */
+  least: 150,
   /** Seconds after that over which the two are compared. */
   judged: 6 * HOUR,
   /** Hundredths of its firsts that a later life may have in common with the lives before it. */
@@ -239,6 +241,8 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   return {
     added: added.map((h) => h.name), habits: left.habits.map((h) => ({ ...h, acts: late.acts.get(h.id)! })), fresh, kept, tried, best, ok: !!best && best.well >= enough,
     idle: tried.find((t) => t.stops && t.well >= enough), looked, asked: asked.length,
+    // What only counts how little has gone wrong has nothing to come down from.
+    ruined: game.pastimes.get(id)!.fares !== undefined && kept < LIMITS.least,
   };
 }
 
@@ -358,7 +362,7 @@ function main(args: string[]): number {
       // This judges the pastimes, each at its best. A later life may leave one half done, and that is no fault of the pastime.
       if (manner.leaves && no === 1) for (const [id, life] of Object.entries(run.before)) {
         const result = alone(game, life, id, args.includes('--edits'));
-        const { added, fresh, kept, best, ok, idle, looked, asked } = result;
+        const { added, fresh, kept, best, ok, idle, looked, asked, ruined } = result;
         did(`looking for an edit that helps pastime ${game.pastimes.get(id)!.no}, ${looked} of ${asked}`);
         const helped = ok ? `one edit makes it ${best!.well} (${best!.say})` : `no sensible edit makes it ${LIMITS.help} in 100 better`;
         const said = `pastime ${game.pastimes.get(id)!.no} left alone${added.length > 0 ? `, with habits added to ${added.join(' and ')},` : ''} fares ${fresh} at first and ${kept} after ${LIMITS.alone} days; ${helped}`;
@@ -366,6 +370,7 @@ function main(args: string[]): number {
         if (idle) console.log(`    Not worth doing: it fares ${idle.well} when a habit all but stops (${idle.say}).`);
         if (args.includes('--edits')) gains(result);
         if (!ok) bored.push(`${who}: ${said}, of the ${looked} likeliest of ${asked}.`);
+        if (ruined) bored.push(`${who}: ${said}. That is next to nothing: whoever comes back has to find ${LIMITS.least} at least.`);
       }
       took += spent() - from;
     }

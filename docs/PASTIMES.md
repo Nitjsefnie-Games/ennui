@@ -326,7 +326,8 @@ life is the same each time for the same seed. `--firsts`, `--edits` and `--doing
   none. When none helps, nothing has gone stale or the habits were never good. `--edits` with one player and seed tries
   all of them, and lists every habit with what the best edit of each of its cards gains; a card that nothing gains by
   changing is right, or does not matter, and one without a line had nothing to try or was never called for. "Not worth
-  doing" there means that a habit does more good when it all but stops.
+  doing" there means that a habit does more good when it all but stops. A pastime that says how it `fares` and has come to less
+  than 150 of a thousand by then is ruined, whatever an edit would do for it, and that is a broken limit.
 - **Never done by hand** lists deeds that no player had a use for. A deed only a habit does is fine; one that nobody
   does needs a reason to exist.
 - **Life 2** is the life after the one that the same player has just finished, played to the same limits: `--life 2` plays it
