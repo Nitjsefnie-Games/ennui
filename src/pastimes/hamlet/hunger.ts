@@ -50,15 +50,18 @@ export const livedBy = ({ hunger: { why }, without }: Pick<Hamlet, 'hunger' | 'w
 export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   seed: { say: [
     (d) => `There is no grain again, and ${d.who} remembers the last time. ${d.who} also remembers what is under the floor of the barn. It has gone very quiet. Everybody had known about the seed, and nobody had wanted to be the one.`,
+    (d) => `The barn is empty, and they are all standing in it. ${d.who} stamps on the floor, once, and it sounds of seed down there. They look at you.`,
   ] },
   'seed-eat': { say: [
     () => 'They have eaten the seed. It was good bread, everybody has said so, several times. Nobody has said what is going to come up in the Field now.',
+    () => 'The boards are up, and there has been bread. Somebody has swept the hollow out afterwards, very thoroughly, and has eaten what was on the broom.',
   ] },
   'seed-keep': { say: [
     (d) => `They have put the floor back over the seed, and ${d.who} has moved the bed on top of it. ${d.who} lies there at night and can hear it, they say.`,
+    (d) => `The seed stays where it is. ${d.who} has nailed the board down, with more nails than there are in the rest of the barn, and has given you the hammer.`,
   ] },
-  'seed-gone': { say: [() => 'They have sown what there was. The rows are twice as far apart as they were last year. It looks as if the Field were being polite.'] },
-  'seed-came': { say: [() => 'The seed has come up, all of it, closer together than anybody can remember. They have gone out before breakfast to look at it, in place of breakfast.'] },
+  'seed-gone': { say: [() => 'They have sown what there was. The rows are twice as far apart as they were last year. It looks as if the Field were being polite.', () => 'One can count what has come up in the Field, and somebody has. They say hello to each of them.'] },
+  'seed-came': { say: [() => 'The seed has come up, all of it, closer together than anybody can remember. They have gone out before breakfast to look at it, in place of breakfast.', () => 'What had lain under the floor stands in the Field now, and is taller than whoever wanted to eat it. They go past it without looking up.'] },
   why: { many: 'times that you were asked why', say: [
     (d) => `There is no grain. It is not the first time, and not the second. ${d.who} has asked the light why. It is a fair question, and they have all put down their spoons.`,
     when((d, { nth }) => nth > 1 && !d.was, (d) => `There is no grain, and they had put it to you before, why that is. ${d.who} does not want to press you. ${d.who} has only sat down where you cannot help seeing them.`),
