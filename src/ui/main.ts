@@ -2,7 +2,7 @@ import './style.css';
 import { createGame, NAGGING } from '../core/game.ts';
 import { withDraft } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, mind, nameOf, natural, natureCost, placeOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
+import { cardsHeld, felt, forming, guess, habitCost, HEART, isLeave, mind, nameOf, natural, natureCost, placeOf, priceOf, refusal, roomFor, titleOf, usual } from '../core/habits.ts';
 import { lastNight } from '../core/evening.ts';
 import { isDone, isOver, placesIn } from '../core/lives.ts';
 import type { Habit, HabitDraft, Input, Life, Spent, Story, Tale } from '../core/types.ts';
@@ -122,7 +122,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
+const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { say: habit.id === undefined ? 'Put it on the slate' : 'Only try it', take: slate.put, then: back, at: slate.at, roomless: true, ...(slate.real && { or: { say: 'Change it from now on', take: slate.real } }) }), done: () => refresh() });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
@@ -1068,16 +1068,16 @@ function buy(key: string) {
   const { life } = session;
   const spec = game.pastimes.get(shown)!;
   const [p, draft] = [shown, forming(life, spec, key)];
-  const cost = habitCost(life, `${shown}.${key}`, spec.deeds[key]!.tires);
   // Whoever comes back to an offer that has been taken meanwhile finds none.
-  if (cost === Infinity) return sheet.close();
+  if (habitCost(life, `${shown}.${key}`, spec.deeds[key]!.tires) === Infinity) return sheet.close();
   if (cardsHeld(life) + roomFor(life, draft ?? asDone(p, key)) > mind(life)) { foldUp(); return showHabits(); }
   // Nothing ever called for it when a hand did it, and nobody can guess when it is to be done.
   if (!draft) {
-    edit(asDone(p, key), -1, () => sheet.close(), undefined, undefined, { cost, take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
+    edit(asDone(p, key), -1, () => sheet.close(), undefined, undefined, { take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
     sheet.querySelector('.editor')!.before(h('p', {}, 'You have done this often, and nothing ever called for it. When is it to be done?'));
     return;
   }
+  const cost = priceOf(life, game.pastimes, draft).n;
   const take = () => {
     // On a page that was left open time goes on, and what was read is what is paid for.
     if (JSON.stringify(forming(session.life, spec, key)) !== JSON.stringify(draft)) return buy(key);
@@ -1086,7 +1086,7 @@ function buy(key: string) {
     refresh();
   };
   /** Other words are tried on it before it is anybody's, and whoever leaves it as it was has it before them as it was. */
-  const change = () => edit(draft, -1, () => buy(key), undefined, undefined, { cost, take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
+  const change = () => edit(draft, -1, () => buy(key), undefined, undefined, { take: (as) => session.send({ do: 'form', p, key, habit: as }), then: () => sheet.close() });
   const short = sayShort(life, cost);
   const ways = new Set(life.watched[`${shown}.${key}`]?.map((x) => JSON.stringify(x.args)));
   open('Never again', h('div', {},

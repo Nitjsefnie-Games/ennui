@@ -670,6 +670,8 @@ export interface Habit {
    * everything that the habit does. See `src/twists/right.ts`.
    */
   owed?: { page: readonly string[]; own: boolean };
+  /** Of one that was had for less than any other: how much that was, and the deeds, as `pastime.key`, that a hand was tired of. Once it does none of them any more the rest is due. */
+  paid?: { n: number; by: readonly string[] };
 }
 
 /** Something that has been left be until somebody is back: until then no habit is asked about it again. */
@@ -813,7 +815,7 @@ export type Input =
   /** `here` says that somebody was there to see it, `at` which page they were looking at, and `still` for how many seconds they have touched nothing. */
   | { do: 'pass'; to: Tick; here?: boolean; at?: string; still?: Tick }
   | { do: 'deed'; p: string; key: string; args?: Args }
-  /** The habit that a hand has been following, or for the same price another one: whoever has tried other words on it before it was theirs. */
+  /** The habit that a hand has been following, or another one: whoever has tried other words on it before it was theirs. What it takes goes by what it is by then: see `priceOf`. */
   | { do: 'form'; p: string; key: string; habit?: HabitDraft }
   /** `offer` is what the page had put on its cards, if it had: whoever keeps that as it is has not thought of it. */
   | { do: 'write'; habit: Habit | HabitDraft; offer?: HabitDraft }
