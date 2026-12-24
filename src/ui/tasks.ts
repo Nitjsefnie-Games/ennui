@@ -1,4 +1,5 @@
 import { setBack } from '../core/again.ts';
+import { LONG } from '../core/evening.ts';
 import { BLANK_COST, type Game } from '../core/game.ts';
 import { cardsIn, fresh, nameOf, placeOf, refusal } from '../core/habits.ts';
 import { OTHERS } from '../core/odds.ts';
@@ -7,7 +8,7 @@ import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
 import { needsOf, soFar, specOf, tasksOf, type Asked, type Gift } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
-import { eveOf, leaving, nightAhead } from './odds.ts';
+import { eveOf, leaving, NIGHT, nightAhead } from './odds.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
@@ -205,7 +206,9 @@ export class Nights {
   /** Tries these habits on nights like this one, and tells after each of them what is known. */
   *#tries(habits: readonly Habit[], tell: (all: readonly Tried[]) => void): Generator<void, readonly Tried[]> {
     const { game, session } = this.#to;
-    const [eve, seconds, all]: [Life, Tick, Tried[]] = [this.#evening(), nightAhead(session), []];
+    // A break in the evening is none of the nights that somebody asks for.
+    const ahead = nightAhead(session);
+    const [eve, seconds, all]: [Life, Tick, Tried[]] = [this.#evening(), ahead < LONG ? NIGHT : ahead, []];
     const print = JSON.stringify(habits.filter((x) => x.on).map(({ id, when, ifs, dos }) => [id, when, ifs, dos]));
     for (let i = 1; i <= OTHERS; i++) {
       const key = `${i} ${seconds} ${print}`;

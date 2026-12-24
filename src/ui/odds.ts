@@ -234,7 +234,7 @@ export function mindedOf(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick
 /** Whether this life has had a night yet. A break in the first evening is none. */
 export const hasSlept = (life: Life): boolean => lastEvening(life, undefined) !== undefined;
 /** Seconds that a night is taken to last by whoever has had none. */
-const NIGHT = 8 * 3600;
+export const NIGHT = 8 * 3600;
 /** How long the coming night is taken to be: as long as the last one, whatever short breaks came after it. */
 export function nightAhead(session: Session): Tick {
   const night = lastNight(session.life);

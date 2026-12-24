@@ -1,4 +1,4 @@
-import { lastNight } from '../core/evening.ts';
+import { lastNight, LONG } from '../core/evening.ts';
 import { countDeed, isMet, judgeNight, lookAt, newTally, type Came, type Tally } from '../core/tasks.ts';
 import type { Ctx, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
 
@@ -113,10 +113,10 @@ function asks(s: Tasks, ctx: Ctx) {
   ctx.tell('asks', 9, { what: specOf(ctx.mind!.pastimes, task)!.called(task.d) });
 }
 
-/** The night that has just ended, if nobody has said yet what it came to. */
+/** The night that has just ended, if nobody has said yet what it came to. Nobody gets a night for a walk round the house, whatever else goes by for one in a young life. */
 const unjudged = (s: Tasks, life: Life): Story | undefined => {
   const night = lastNight(life);
-  return night && night.to > s.judged ? night : undefined;
+  return night && night.to > s.judged && night.to - night.from >= LONG ? night : undefined;
 };
 /** What a night came to is known as soon as somebody is back. Of one that began before anybody had asked for it nothing is. */
 function judge(s: Tasks, ctx: Ctx): boolean {
