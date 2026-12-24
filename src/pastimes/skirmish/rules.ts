@@ -1,4 +1,4 @@
-import type { Args, Ctx, Option, Part, Pastime, Touch } from '../../core/types.ts';
+import type { Args, Ctx, Option, Part, Pastime, TaleData, Touch } from '../../core/types.ts';
 import {
   CHECKS, DEEP, fight, MIDDLE, OURS, WIDE,
   type Act, type Check, type Order, type Post, type Result, type Told, type Turn,
@@ -286,6 +286,14 @@ const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
 /** Whether they come only now and then: for a working part of something else, or for nobody. */
 const seldom = (ctx: Ctx) => asleep(ctx) || ctx.now - ctx.here > FORGOTTEN;
 const asleep = (ctx: Ctx) => ctx.folded && !ctx.looked;
+const stance = (line: readonly Foe[]) => JSON.stringify(line.map((f) => [f.x, f.y, f.order, !!f.large]));
+const WAITS: Order = { if: 'always', do: 'wait', else: 'wait' };
+/** How many of a band that makes its old mistake again only stand there by now, or -1 where it stands in some other way. */
+const idling = ({ line, easy }: Clan): number => {
+  const n = line.findIndex((f) => stance([f]) === stance([{ ...f, order: WAITS }]));
+  const idle = n < 0 ? 0 : line.length - n;
+  return stance(line) === stance(easy.map((f, i) => (i < easy.length - idle ? f : { ...f, order: WAITS }))) ? idle : -1;
+};
 const shape = (line: readonly Foe[]) => line.map((f) => `${f.x}${f.y}`).sort().join();
 const same = (a: readonly Spot[], b: readonly Spot[]) =>
   a.every((p, i) => {
@@ -578,12 +586,16 @@ function arrive(s: Skirmish, ctx: Ctx) {
     if (clan.wins >= PROUD) {
       // Whoever wins every time stops trying, makes the old mistake again, and leaves somebody at home.
       const were = clan.line.length;
+      const idle = idling(clan);
       if (clan.easy.length > 2) clan.easy.pop();
       if (clan.easy.length > 0) clan.line = clan.easy.map((f) => ({ ...f }));
+      // Two who have won like that as well do not lift a finger any more, one after the other: or the same two would get in for days.
+      const still = idle >= 0 && clan.line.length === were ? clan.line.slice(-1 - idle) : [];
+      for (const f of still) [f.order, f.read] = [{ ...WAITS }, false];
       clan.wins = 0;
       // They have no use for what they took, either.
       const left = giveBack(s, clan.banner);
-      if (left.things === '') tell(s, ctx, 'careless', 5, { banner: BANNER_SAY[clan.banner], ...(clan.line.length === were - 1 && { fewer: 1 }) });
+      if (left.things === '') tell(s, ctx, 'careless', 5, { banner: BANNER_SAY[clan.banner], ...(clan.line.length === were - 1 && { fewer: 1 }), ...(still.length > 0 && { still: 1 }) });
       else tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
     } else learn(s, ctx, clan);
   }
@@ -614,7 +626,7 @@ function ring(s: Skirmish, ctx: Ctx) {
 
 /** Whether a band stands as on its last visit, so that the page has said already how this one ends. */
 const foretold = (s: Skirmish, { past, line }: Clan): boolean => {
-  const as = (all: readonly Foe[], taken: Past['taken']) => JSON.stringify([all.map((f) => [f.x, f.y, f.order, !!f.large]), taken]);
+  const as = (all: readonly Foe[], taken: Past['taken']) => stance(all) + JSON.stringify(taken);
   // The first band is there to be watched.
   return s.clans.length > 1 && !!past && !s.look && as(past.theirs, past.taken) === as(line, s.taken);
 };
@@ -694,7 +706,9 @@ function after(s: Skirmish, ctx: Ctx) {
   if (result.held) {
     clan.wins = 0;
     clan.home += 1;
-    clan.easy = clan.line.map((f) => ({ ...f }));
+    // Whoever has only stood there and is sent home like that pulls themselves together again.
+    if (idling(clan) > 0) clan.line = clan.easy.map((f) => ({ ...f }));
+    else clan.easy = clan.line.map((f) => ({ ...f }));
     const won = THINGS.find((t) => s.taken[t] === clan.banner);
     const back = giveBack(s, clan.banner);
     const kept = keep(s, ctx, past, won);
@@ -927,6 +941,15 @@ const WHICH: Record<string, { say: string; pick(s: Skirmish, clan: Clan | undefi
 };
 const nightOf = (s: Skirmish, as: string, clan = clanOf(s, s.banner)): Night | undefined => (as.startsWith('n') ? s.nights.find((n) => n.id === Number.parseInt(as.slice(1), 10)) : WHICH[as]?.pick(s, clan));
 
+/** The one card that has stood everybody somewhere on most of the visits that nobody saw, if they know by now what it says, and what a second card could say, and to whom. */
+function learnt(s: Skirmish): TaleData {
+  const [card, use] = Object.entries(s.uses).filter(([, { at }]) => at >= s.raids - s.alone).sort((a, b) => b[1].n - a[1].n)[0] ?? ['', { n: 0 }];
+  const night = card.startsWith('n') ? nightOf(s, card) : undefined;
+  if (use.n * 2 <= s.alone || (!night && use.n < WISE)) return {};
+  const [who, other] = card === '@last' ? ['stands as they did the last time', '@long'] : ['stands in a new way', '@last'];
+  return { card: night ? sayNight(night) : WHICH[card]!.say, whoever: who!, other: WHICH[other!]!.say };
+}
+
 const again = (s: Skirmish) => {
   const p = lastOf(s);
   return p && { p, ...tellAgain(p) };
@@ -1089,7 +1112,9 @@ export const skirmish: Pastime<Skirmish> = {
         // Whatever was going on without them is over first.
         if (s.phase === 'fight') after(s, ctx);
         const lost = s.lost ?? 0;
-        tell(s, ctx, 'morning', 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '' });
+        const why = lost * 2 > s.alone ? learnt(s) : {};
+        // With a reason to tell it is not to be lost among all that is told to whoever comes back.
+        tell(s, ctx, 'morning', why.card ? 12 : 9, { all: times(s.alone), held: times(s.alone - lost), lost: times(lost), goat: s.taken.goat ? BANNER_SAY[s.taken.goat] : '', ...why }, 'edge');
         [s.phase, s.until] = ['quiet', ctx.now];
       }
       s.alone = 0;

@@ -256,6 +256,41 @@ test('a card that always answers them the same way is seen through, and another 
   expect(later(other)).toBeLessThan(later(start));
 });
 
+test('two who always win stop lifting a finger, one after the other, until they are sent home, and then they pull themselves together', () => {
+  // Nobody of ours has been told anything, or changes anything.
+  let life = but(played(18), (s) => {
+    s.line = [someone(0, 5, wait)];
+    const two = [2, 3].map((x) => ({ x, y: 1, order: order('before', 'shove', 'step'), read: false }));
+    s.clans = (['onion', 'boot'] as const).map((banner) => ({ ...s.clans[0]!, banner, line: structuredClone(two), easy: structuredClone(two), beaten: [], wins: 0, card: '', out: 0, home: 0, past: null }));
+    s.until = 0;
+  });
+  const runs: Record<string, number[]> = { onion: [0], boot: [0] };
+  for (let { raids } = of(life); of(life).raids < raids + 60;) {
+    const was = of(life);
+    life = pass(life, 10, false);
+    for (const { banner, out, home, line } of of(life).clans) {
+      const old = clanOf(was, banner)!;
+      if (out > old.out) runs[banner]!.push(runs[banner]!.pop()! + 1);
+      if (home === old.home) continue;
+      runs[banner]!.push(0);
+      expect(line.every((f) => f.order.if !== 'always')).toBe(true);
+    }
+  }
+  for (const all of Object.values(runs)) {
+    expect(all.length).toBeGreaterThan(2);
+    expect(Math.max(...all)).toBeLessThanOrEqual(8);
+  }
+});
+
+test('whoever comes back is told which card has chosen each time, and what a second one could say, but not where it kept them out', () => {
+  const told = (uses: Skirmish['uses'], lost: number) => pass(but(game.begin(1), (s) => Object.assign(s, { raids: 100, alone: 60, lost, uses, nights: [{ id: 4, name: 'the night a boot kept you awake', line: [], used: 0, banner: '' }] })), 2).lately.find((t) => t.kind === 'morning')!.d;
+  const always = { '@long': { n: 80, at: 99 } };
+  expect(told(always, 40)).toMatchObject({ card: 'as these have not seen for longest', whoever: 'stands in a new way', other: 'as when these last went home' });
+  expect(told({ 'n4:x': { n: 40, at: 99 } }, 40)).toMatchObject({ card: 'as when a boot kept you awake' });
+  expect(told({ '@last': { n: 60, at: 99 } }, 40)).toMatchObject({ other: 'as these have not seen for longest' });
+  for (const d of [told(always, 20), told({}, 40), told({ '@long': { n: 49, at: 99 } }, 40), told({ '@long': { n: 80, at: 30 } }, 40)]) expect(d).not.toHaveProperty('card');
+});
+
 test('whoever only came to look can be given soup, and leaves a question behind', () => {
   const fed = deed(but(game.begin(10), (s) => { s.look = true; }), 'soup');
   expect(of(fed)).toMatchObject({ look: false, phase: 'quiet', raids: 0 });
