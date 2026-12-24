@@ -5,13 +5,13 @@ import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { answers } from './answers.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
-import { asked, CALLED, lamps, restless, SIZES, stageOf, worth } from './hall.ts';
+import { asked, CALLED, lamps, NEXT, restless, SIZES, stageOf, worth } from './hall.ts';
 import { flame, flames, smokes } from './kinds.ts';
 import { WATCHED, type Ember } from './rules.ts';
 import { busyAt, chair, dog, flutter, fox, moth, shows, vanes, works, type Wall } from './shadows.ts';
 import { BURNS, CHAIRS, FINISHED, height as raised, stage as built } from './works.ts';
 import { show as handsUp } from './show.ts';
-import { house, windows, wishes } from './tells.ts';
+import { house, lives, windows, wishes } from './tells.ts';
 import { theatre } from './theatre.ts';
 import { called, overnight, owing, vigil } from './vigil.ts';
 
@@ -66,7 +66,7 @@ export const emberView: View = {
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
     const { hall } = state(life);
     if (asked(state(life)) || hall.theirs) return 'They have put a chair there for you, and are looking at it.';
-    if (hall.open && wishes(state(life))) return `${wishes(state(life))}. They have not said so to you, and have looked at your hands.`;
+    if (hall.open && wishes(state(life))) return `${wishes(state(life))}, and looks at your hands, and does not say so.`;
     if (hall.open) return hall.plays === 0 ? 'They sit there on the wall, and look at your hands, as if something were going to come of them.' : 'Nothing here is waiting for you, except whoever has a chair down there.';
     const n = built(state(life));
     if (isDone(life, 'ember') && n > 0 && n < BURNS) return n >= FINISHED ? 'They have finished what they were putting up on the wall, and are waiting for something, and have not said for what.' : 'They are putting something up on the wall, and nobody down there will say what it is going to be.';
@@ -142,11 +142,11 @@ export const emberView: View = {
       if (roofs.hidden || !s.lit) near = undefined;
       says.hidden = near === undefined;
       roofs.dataset.near = String(near ?? '');
-      const seen = JSON.stringify([roofs.hidden, lit, up, near, s.hall.burn <= 45]);
+      const seen = JSON.stringify([roofs.hidden, lit, up, near, s.hall.burn <= NEXT]);
       if (seen !== asks) {
         asks = seen;
         [...roofs.children].forEach((b, i) => {
-          b.setAttribute('aria-label', `${i < lit ? 'A bright window' : 'A dark window'}${up[i] ? `, and ${CALLED[up[i]]} on the roof` : ''}`);
+          b.setAttribute('aria-label', `${lives(i)}, with a ${i < lit ? 'bright' : 'dark'} window${up[i] ? `, and ${CALLED[up[i]]} on the roof` : ''}`);
           b.setAttribute('aria-expanded', String(near === i));
         });
         if (near !== undefined) about.replaceChildren(h('p', {}, house(s, near)), h('p', {}, windows(s)));

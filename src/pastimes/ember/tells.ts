@@ -1,5 +1,5 @@
 import type { Life } from '../../core/types.ts';
-import { asked, CALLED, type Hall, type Mood, type Picture, type Play, SIZES, THEIRS, WHO } from './hall.ts';
+import { asked, CALLED, type Hall, type Mood, NEXT, type Picture, type Play, SIZES, THEIRS, WHO } from './hall.ts';
 import { JOKES } from './jokes.ts';
 import { HIGHEST, WISHES, wanted, wishOf } from './roofs.ts';
 import type { Ember } from './rules.ts';
@@ -130,6 +130,8 @@ export const wishes = (s: Ember): string => {
   return wish ? fill(`{x} would like one ${wish.one}`, WHO[wish.who]!) : '';
 };
 const HOW: Readonly<Record<Mood, string>> = { gasp: 'on a gasp', laugh: 'on a laugh', hush: 'so quietly that one could hear the wick' };
+/** Whose house it is. */
+export const lives = (i: number): string => { const wish = wishOf(i); return wish ? `The house of ${WHO[wish.who]}` : 'The highest house'; };
 /** What there is to be seen of a house on the wall, for whoever presses it. */
 export function house({ hall }: Ember, i: number): string {
   const { best, roofs } = hall;
@@ -144,9 +146,9 @@ const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'All seven']
 /** What the bright windows are there for, and for how long yet. */
 export function windows({ hall: { lamps, burn } }: Ember): string {
   if (lamps === 0) return 'All of the windows are dark. After a good evening they leave a lamp there for you, and your flame stands taller for as long as it burns.';
-  const soon = burn <= 45;
-  return lamps === 1 ? `One window is bright since you held up your hands for them. Your flame stands a little taller for it, for as long as it burns.${soon ? ' That will not be long now.' : ''}`
-    : `${NUMBER[lamps]} windows are bright since they were shown something. Your flame stands a little taller for each of them, for as long as it burns.${soon ? ' They have begun to go out, one after the other.' : ''}`;
+  const soon = burn <= NEXT;
+  return lamps === 1 ? `One window is bright since they were shown something. Your flame stands a little taller for it, for as long as it burns.${soon ? ' That will not be long now.' : ''}`
+    : `${NUMBER[lamps]} windows are bright since they were shown something. Your flame stands a little taller for each of them, for as long as it burns.${soon ? ' They are about to go out, one after the other.' : ''}`;
 }
 export const NEWS: Readonly<Record<NonNullable<NonNullable<Hall['over']>['news']>, string>> = {
   chairs: 'They are going from door to door to borrow chairs. There were some down there who had nothing to sit on.',
