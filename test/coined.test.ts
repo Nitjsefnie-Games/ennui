@@ -7,7 +7,7 @@ import { belowTales, sayCarved } from '../src/pastimes/cipher/below.ts';
 import { cutTales } from '../src/pastimes/cipher/chisel.ts';
 import { tales } from '../src/pastimes/cipher/tales.ts';
 import { goodFor, type Carved } from '../src/pastimes/cipher/carved.ts';
-import { ROOM_FOR, sayWant } from '../src/pastimes/cipher/coined.ts';
+import { ROOM_FOR, sayGuess, sayWant } from '../src/pastimes/cipher/coined.ts';
 import { hint } from '../src/pastimes/cipher/hint.ts';
 import { VERBS } from '../src/pastimes/cipher/made.ts';
 import { cipher, reading, sayReading, type Cipher } from '../src/pastimes/cipher/rules.ts';
@@ -121,16 +121,16 @@ test('a wish waits for whoever has wished it, and for whoever it is about, and t
   expect(of(pass(altered(none, everybody), 24)).bed).toMatchObject({ asked: 'word' });
 });
 
-test('of what is sent down for a word that is wanted it is said how near it comes, and the right one is a word from then on', () => {
+test('of what is sent down for a word that is wanted it is told what it is, and beside the riddle how near it comes, and the right one is a word from then on', () => {
   const life = wanted(second());
   expect(of(life).coined.want!.w).toBe('sleep+sing');
-  const says = (...w: Word[]) => now(ask(life, ...w)).find((x) => x.startsWith('coin'));
-  expect(says('sing', 'sleep')).toBe('coin-turned');
-  expect(says('sleep', 'go')).toBe('coin-head');
-  expect(says('go', 'sing')).toBe('coin-tail');
-  expect(says('sing', 'go')).toBe('coin-near');
-  expect(says('go', 'come')).toBe('coin-other');
-  expect(sayWant(of(ask(life, 'sing', 'sleep')))).toContain('Lull');
+  expect(sayWant(of(life))).toContain('“snore”');
+  const says = (...w: Word[]) => { const next = ask(life, ...w); expect(now(next)).toContain('coin'); return sayGuess(of(next)); };
+  expect(says('sing', 'sleep')).toBe('Not “lull”: the right two, the wrong way round.');
+  expect(says('sleep', 'go')).toContain('only the first');
+  expect(says('go', 'sing')).toContain('only the second');
+  expect(says('sing', 'go')).toContain('in the wrong place');
+  expect(says('go', 'come')).toContain('neither');
   const right = ask(life, 'sleep', 'sing');
   expect(now(right)).toContain('coin-right');
   expect(of(right).coined).toMatchObject({ want: null, found: 1 });

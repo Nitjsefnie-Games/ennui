@@ -6,7 +6,7 @@ import {
 import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, office, DOZE, plainly, sharpens, type Cut, type Own } from './chisel.ts';
 import { asksFor, belowDeeds, belowSenses, belowSignals, belowTales, comesUp, floor, goesAlong, isWornOut, listens, mayBeAbout, noBelow, PLACES, wished, type Below, type Order } from './below.ts';
 import type { Carved } from './carved.ts';
-import { canLay, coins, comesTrue, goesOnBelow, inVogue, joins, laidOn, noCoined, nothing, them, untold, used, type Coined } from './coined.ts';
+import { canLay, coins, comesTrue, goesOnBelow, inVogue, joins, laidOn, noCoined, nothing, tellsOf, them, untold, used, type Coined } from './coined.ts';
 import { IDEAS } from './ideas.ts';
 import { begs, latchDeeds, latchTales, mews, noLatch, reserved, type Latch } from './latch.ts';
 import { attend, newVoice, noticed, type Voice, yes } from '../tongue.ts';
@@ -543,7 +543,7 @@ function utter(s: Cipher, ctx: Ctx, row: readonly Sign[], by: By, wish = false):
     if (o.r !== 'did' || wish) continue;
     // What there is to say of an idea was said when it was found.
     if (isIdea(o.d)) {
-      if (!alone(ctx)) speak(s, ctx, 'idea-known', by === 'you' ? 12 : 4, { w: o.d });
+      if (!alone(ctx)) tellsOf(s, ctx, o.d, by === 'you' ? 12 : 4, { w: o.d }, true);
       continue;
     }
     const [k, kind] = lineOf(o);
@@ -1189,12 +1189,18 @@ function asWished(s: Cipher): Cipher {
   return { ...s, bed: mine(s.bed), below: { ...s.below, next: mine(s.below.next), orders: s.below.orders.map((x) => (x.row && !x.cross ? { ...x, mine: true as const } : x)) } };
 }
 
+/** Each word made of two has a sentence of its own now, so there is one way to tell of each, and nobody has written down when any was last told. */
+function withSentences(s: Cipher): Cipher {
+  const told = Object.fromEntries(Object.entries(s.voice.told).map(([kind, x]) => [kind, /^coin(-head|-tail|-turned|-near|-other)?$/.test(kind) ? x.slice(0, 2) : x]));
+  return { ...s, voice: { ...s.voice, told }, coined: { ...s.coined, said: {} } };
+}
+
 export const cipher: Pastime<Cipher> = {
   id: 'cipher',
   no: 7,
   name: 'Cipher',
-  v: 7,
-  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }) },
+  v: 8,
+  migrations: { 1: (old) => ({ ...(old as Cipher), cut: noCut(), own: null }), 2: (old) => ({ ...(old as Cipher), voice: newVoice(), hand: -99 }), 3: (old) => ({ ...(old as Cipher), below: noBelow() }), 4: (old) => ({ ...asWished(old as Cipher), coined: noCoined() }), 5: (old) => ({ ...(old as Cipher), coined: { ...(old as Cipher).coined, heard: 0 } }), 6: (old) => ({ ...(old as Cipher), latch: noLatch() }), 7: (old) => withSentences(old as Cipher) },
   later: true,
 
   begin(ctx) {
@@ -1230,7 +1236,7 @@ export const cipher: Pastime<Cipher> = {
   },
 
   beats: { looked: BEAT, folded: FOLDED },
-  waits: ({ coined: { want, asked, name, visits } }) => (want ? [{ key: `word ${want.w}`, say: want.w === 'name' ? 'Whoever carves has no name' : `No word yet for “${sayIt(want.w)}”` }] : name && visits === 0 ? [{ key: `name ${asked.length}`, say: `${sayIt(name)} waits to be called` }] : []),
+  waits: ({ coined: { want, asked, name, visits } }) => (want ? [{ key: `word ${want.w}`, say: want.w === 'name' ? 'Whoever carves has no name' : `A riddle: “${sayIt(want.w)}”` }] : name && visits === 0 ? [{ key: `name ${asked.length}`, say: `${sayIt(name)} waits to be called` }] : []),
   beat(s, ctx) {
     if (alone(ctx) && !ctx.folded && ++s.naps % NAPS !== 0) {
       s.gone = true;
