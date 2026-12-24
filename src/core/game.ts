@@ -1,7 +1,7 @@
 import { createBeside, withoutPast } from './beside.ts';
 import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, titleOf, watch, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
-import { aside, dealAfter, goesAlong, goneThrough, isDone, isOver, keepable, learning, MEMORIES, memoryOf, placesIn, twistsAfter } from './lives.ts';
+import { dealAfter, goesAlong, goneThrough, isDone, isOver, keepable, learning, MEMORIES, memoryOf, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
@@ -354,7 +354,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         },
         world: <T>(key: string, otherwise: T): T => {
           // It belongs to no place.
-          if (key === 'aside') return aside(life) as T;
+          if (key === 'reserved') return reserved(life) as T;
           const known = gifts.get(key);
           if (known !== undefined) return known as T;
           for (const { place, spec } of going) {

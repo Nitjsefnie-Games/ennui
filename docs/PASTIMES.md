@@ -72,7 +72,7 @@ smallest complete example.
   A habit can empty the purse in a night, so give it a sense of what is left, and say in `costs` what it takes, which stands on the card before anybody has paid for it.
   Its `because` says “it takes 32 ennui to …, and there was less than that”, in these words: a habit that was short of it three times running is told apart by them, and says so.
   A deed that takes something else that is short says so there as well: “20 sacks”. That stands on its button, too.
-- **What bores a hand has been asked for.** `answers` names the signal that does so, once for each time that it comes, and so does any signal here whose subject is among the choices of the deed. All else that a hand does, everywhere together, has only so much ennui in it (`isAsked` and `IDLE` in
+- **What bores a hand has been asked for.** `answers` names the signal that does so, once for each time that it comes, and so does any signal here whose subject is among the choices of the deed, once for each of those it is about. All else that a hand does, everywhere together, has only so much ennui in it (`isAsked` and `IDLE` in
   `src/core/habits.ts`). So a deed that is good for something has its signal, and no signal comes of itself just because a hand does the same thing over and over.
 - **Not every time is the same thing again.** Where a deed has thirty things to choose from, `dull` says whether it is more of the same to do it like this. What has something
   new in it makes no ennui, and does not bring its habit nearer.
