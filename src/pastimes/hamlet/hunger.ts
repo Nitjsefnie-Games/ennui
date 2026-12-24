@@ -48,7 +48,7 @@ export const livedBy = ({ hunger: { why }, without }: Pick<Hamlet, 'hunger' | 'w
 ];
 
 export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
-  seed: { say: [
+  seed: { so: (s) => s.choice === 'seed', say: [
     (d) => `There is no grain again, and ${d.who} remembers the last time. ${d.who} also remembers what is under the floor of the barn. It has gone very quiet. Everybody had known about the seed, and nobody had wanted to be the one.`,
     (d) => `The barn is empty, and they are all standing in it. ${d.who} stamps on the floor, once, and it sounds of seed down there. They look at you.`,
   ] },
@@ -62,7 +62,7 @@ export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   ] },
   'seed-gone': { say: [() => 'They have sown what there was. The rows are twice as far apart as they were last year. It looks as if the Field were being polite.', () => 'One can count what has come up in the Field, and somebody has. They say hello to each of them.'] },
   'seed-came': { say: [() => 'The seed has come up, all of it, closer together than anybody can remember. They have gone out before breakfast to look at it, in place of breakfast.', () => 'What had lain under the floor stands in the Field now, and is taller than whoever wanted to eat it. They go past it without looking up.'] },
-  why: { many: 'times that you were asked why', say: [
+  why: { so: (s) => s.choice === 'why', many: 'times that you were asked why', say: [
     (d) => `There is no grain. It is not the first time, and not the second. ${d.who} has asked the light why. It is a fair question, and they have all put down their spoons.`,
     when((d, { nth }) => nth > 1 && !d.was, (d) => `There is no grain, and they had put it to you before, why that is. ${d.who} does not want to press you. ${d.who} has only sat down where you cannot help seeing them.`),
     has('was', (d) => `There is no grain, and you had told them that ${d.was}. They have lived by that. ${d.who} would like to put the question again, and to put it more slowly.`),

@@ -5,7 +5,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { enough, isOver, LARGE, nextOf, Standing } from '../src/ui/large.ts';
+import { AT_ONCE, enough, isOver, LARGE, nextOf, Spoken, Standing } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
@@ -41,6 +41,23 @@ test('whoever looks up after minutes finds it, and has time to read it', () => {
   expect(line.stirs(251_000)).toBe(true);
 });
 
+test('whoever gives a sign only now and then, or has been at a sheet meanwhile, has read it in the end as well', () => {
+  const seldom = new Standing(0, 10_000);
+  const read = Array.from({ length: 6 }, (_, i) => { seldom.passes((i + 1) * 60_000, true); return seldom.stirs((i + 1) * 60_000); });
+  expect(read).toEqual([false, false, false, true, true, true]);
+  const line = new Standing(0, 10_000);
+  line.passes(6000, true);
+  line.stirs(6000);
+  line.passes(11_000, true);
+  // A minute at a sheet, in which it could not be seen.
+  for (let t = 11_000; t <= 71_000; t += 5000) {
+    line.passes(t, false);
+    expect(line.stirs(t)).toBe(false);
+  }
+  line.passes(77_000, true);
+  expect(line.stirs(77_000)).toBe(true);
+});
+
 test('behind a sheet nobody reads it', () => {
   const line = new Standing(0, 10_000);
   line.stirs(0);
@@ -55,7 +72,7 @@ const kinds = (all: readonly Tale[]) => all.map((t) => t.kind);
 function said(all: readonly Tale[]): string[] {
   const out: string[] = [];
   for (let left = all; ;) {
-    const x = nextOf(left, (t) => -t.w, (t) => t.w >= 12);
+    const x = nextOf(left, (t) => 99 - t.w, (t) => t.w >= 12);
     if (!x) return out;
     out.push(x.next.kind);
     left = x.rest;
@@ -71,6 +88,27 @@ test('of one place what happened first is told first, and what is not worth wait
   expect([next.kind, kinds(rest)]).toEqual(['now', ['later']]);
   expect(nextOf([tale('later', 20)], () => Infinity, () => true)).toBeUndefined();
   expect(nextOf([], () => 0, () => true)).toBeUndefined();
+});
+
+test('what is to be said at once waits for nothing that came before it, and that is said afterwards', () => {
+  const all = [tale('river', 12), tale('talk', 3), tale('won', 5), tale('after', 3)];
+  const { next, rest } = nextOf(all, (t) => (t.kind === 'won' ? AT_ONCE : 2), (t) => t.w >= 12)!;
+  expect([next.kind, kinds(rest)]).toEqual(['won', ['river', 'after']]);
+});
+
+test('nothing is said twice in the same words, and what has several is said in others', () => {
+  const heard = new Spoken();
+  const say = [() => 'It rains.', () => 'It rains again.'];
+  const text = (t: Tale) => say[t.way ?? 0]!();
+  const told = { ...tale('rain', 5), way: 1 };
+  const said = Array.from({ length: 3 }, () => { const t = heard.fresh(told, { say }, text); if (t) heard.says(t, text); return t && text(t); });
+  expect(said).toEqual(['It rains again.', 'It rains.', undefined]);
+  // Which of them is so on this occasion only the place can say.
+  const some = [say[0]!, Object.assign(say[1]!, { fits: () => true })];
+  heard.forget();
+  heard.says(told, text);
+  expect(heard.fresh(told, { say: some }, text)).toBeUndefined();
+  expect(heard.fresh({ ...told, p: 'tide' }, { say: some }, text)).toBeDefined();
 });
 
 test('however many large things wait to be read, small ones are still told beside them, and only the least of those are left out', () => {

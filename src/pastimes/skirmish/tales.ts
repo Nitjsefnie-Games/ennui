@@ -195,7 +195,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     () => 'It got to the candle, and looked back to see whether anybody was watching. Then it blew.',
     has('row', (d) => `The ones with ${d.banner} have put the candle out again. They knew where it was.`),
     has('home', (d) => `The ones with ${d.banner} went home with nothing, the last time, and have thought about it since. One of them has blown the candle out, and the others nodded.`),
-    has('soup', (d) => `The candle is out, and the ones with ${d.banner} have brought word about your soup. It wanted salt.`),
+    has('soup', (d) => `The candle went out, and the ones with ${d.banner} have brought word about your soup. It wanted salt.`),
     has('goat', (d) => `The ones with ${d.banner} have found the candle, and have blown it out. The goat lives with them now, and had told them where everything is.`),
     has('door', () => 'Somebody came in where the door used to be, and blew the candle out, and then looked for something to shut behind it.'),
     is('as', 'match', () => 'It was the ones with a match who blew the candle out. At home they practise the other thing.'),
@@ -211,7 +211,7 @@ export const tales: Readonly<Record<string, TaleSpec<Skirmish>>> = {
     ),
     () => 'The candle has gone out in a draught. The draught had legs.',
     from(10, () => 'They have put the candle out so often that there is a place worn into the floor in front of it. One stands in it without thinking.'),
-    from(25, () => 'The candle is out. They do not bend down for it any more. They have got into the way of doing it in passing.'),
+    from(25, () => 'The candle went out. They do not bend down for it any more. They have got into the way of doing it in passing.'),
   ] },
   knocked: { bad: true, many: 'candles knocked over', say: [
     (d) => `${d.who} was pushed into the candle. Strictly speaking, it was ${d.mid ?? d.who} who put it out.`,

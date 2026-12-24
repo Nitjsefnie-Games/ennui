@@ -291,7 +291,7 @@ export const bucketTales: Readonly<Record<string, TaleSpec>> = {
     (d) => `You have just noticed that ${d.who} is at ${d.at}. They had hoped that it would take you longer.`,
     from(6, (d) => `${d.who} has gone to ${d.at}, and has left word for you, in case you ever ask. Nobody could say what the word was.`),
   ] },
-  cross: { many: 'people who would have fallen out, and came to you instead', say: [
+  cross: { so: (s, { a }) => ((s as Hamlet).people.find((p) => p.name === a)?.asked ?? 0) > 0, many: 'people who would have fallen out, and came to you instead', say: [
     (d) => `${d.a} and ${d.b} had nothing to fall out over. ${d.a} thought about that for a while, and is cross with you now, and would rather be at ${d.at}.`,
     (d) => `${d.a} has found out what is wrong with ${d.b}. It is you. ${d.a} would like to be at ${d.at}, and to have that noted.`,
     (d) => `${d.a} has looked ${d.b} up and down for something to hold against them. There was nothing. So it is about ${d.at}, and about you.`,

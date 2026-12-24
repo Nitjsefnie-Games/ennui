@@ -324,7 +324,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     () => 'The eel has gone. There is no longer a way through, and it will not walk.',
     () => 'The eel came to where the water stopped, and turned round. You could tell that it had counted on you.',
   ] },
-  'left-beaver': { many: 'times the beaver left', say: [
+  'left-beaver': { so: (s) => !s.folk.beaver, many: 'times the beaver left', say: [
     () => 'The beaver has gone. It has run out of reeds, having used them all.',
     () => 'There is no beaver any more. The river has noticed, and has begun to talk louder.',
   ] },

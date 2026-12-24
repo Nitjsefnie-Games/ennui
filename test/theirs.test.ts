@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read, write } from '../src/core/save.ts';
 import type { HabitDraft, Life, Pastime, Tale } from '../src/core/types.ts';
+import type { Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -183,6 +184,28 @@ test('it is still theirs when the page has been closed over it, and a save from 
   const { sent, ...before } = JSON.parse(saved);
   expect(sent).toHaveLength(1);
   expect(read(JSON.stringify(before), roads.pastimes).sent).toBeUndefined();
+});
+
+test('how it ended is theirs also where it ends with their own press, and what somebody else had set going in a life that is brought is not', () => {
+  const life = structuredClone(read(text, all.pastimes).life);
+  const s = life.pastimes.bazaar!.s as Bazaar;
+  const rival = { id: 1, name: 'Dov', road: 'hills' as const, trait: '', last: 2, sign: 'end' as const, line: 0 };
+  s.sale = { lot: 'parrot', rivals: [rival], round: 0, paid: 0, skips: 0, at: 0, asked: true };
+  const session = sits(all, { ...life, habits: [], ennui: 50, here: life.now });
+  const sit = () => session.send({ do: 'deed', p: 'bazaar', key: 'stay', args: { long: 'round' } });
+  expect([sit(), session.theirs.awaits, session.theirs.sent.length]).toEqual([true, true, 1]);
+  expect([sit(), session.theirs.awaits]).toEqual([true, false]);
+  expect(session.theirs.unread.map((t) => t.kind)).toEqual(['sale-won']);
+  session.bring(session.text());
+  expect(session.theirs.sent).toEqual([]);
+});
+
+test('whoever takes part in something hears how it ends: every deed for that names all of its ends', () => {
+  const comes = (p: string, key: string, args = {}) => all.pastimes.get(p)!.deeds[key]!.comes!(args);
+  const statute = all.pastimes.get('statute')!;
+  for (const key of ['side', 'settle', 'seat']) expect(new Set(comes('statute', key))).toEqual(new Set([...Object.keys(statute.tales).filter((x) => x.startsWith('got-')), 'sides-rest']));
+  for (const kind of comes('statute', 'dare', { what: 'yes' })) expect(statute.tales[kind], kind).toBeDefined();
+  expect(comes('statute', 'dare', { what: 'no' })).toEqual([]);
 });
 
 test('nobody is told in the evening after of what a habit did while they were gone', () => {

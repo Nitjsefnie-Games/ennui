@@ -1,5 +1,5 @@
-import type { TaleSpec } from '../../core/types.ts';
-import { ebbs, scant, season, soilGoes, THIN, urgent, type Hamlet, type Trait } from './rules.ts';
+import type { TaleData, TaleSpec } from '../../core/types.ts';
+import { CRAFT_SAY, crafts, ebbs, faster, FINDINGS, LOW, scant, season, soilGoes, THIN, urgent, type Hamlet, type Person, type Trait } from './rules.ts';
 import { either, from, has, is, once, when } from './tongue.ts';
 
 /** At the beginning of a sentence. */
@@ -7,6 +7,19 @@ export const cap = (x: string | number | undefined): string => String(x).replace
 
 /** “An Agnes”. */
 const an = (name: string | number | undefined): string => `${/^[AEIOU]/.test(String(name)) ? 'an' : 'a'} ${name}`;
+
+/** What is told can wait behind other things, and whoever it is about has died meanwhile, or somebody knows it again. */
+type So = NonNullable<TaleSpec<Hamlet>['so']>;
+const one = (s: Hamlet, name: TaleData[string] | undefined): Person | undefined => s.people.find((p) => p.name === name);
+/** Whether so many of them know this, as it is called in what is told, and these are among them. */
+const knowers = (s: Hamlet, what: TaleData[string] | undefined): Person[] => s.people.filter((p) => crafts(p.knows).some((c) => CRAFT_SAY[c] === what));
+/** All that went with somebody is still forgotten. */
+const stillLost: So = (s, { what }) => FINDINGS.every((f) => !String(what).includes(CRAFT_SAY[f.craft]) || s.lost.includes(f.craft));
+const stillLast: So = (s, { who, what }) => { const all = knowers(s, what); return all.length === 1 && all[0]!.name === who; };
+const isAlive: So = (s, { who }) => one(s, who) !== undefined;
+const stillAsks: So = (s, { who, of }) => one(s, who)?.id === s.asks.who && s.dead.some((x) => x.id === s.asks.of && x.name === of);
+const stillWishes: So = (s, { who, a }) => { const p = one(s, who ?? a); return !!p && p.asked > 0 && p.at !== p.wish; };
+const noBread = (s: Hamlet): boolean => s.grain < s.people.length * 10;
 
 /** What the narrator makes of the village. `WAS` is what somebody was like. */
 export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, TaleSpec<Hamlet>> => ({
@@ -141,8 +154,8 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     is('ta', 'counts', (d) => `${d.a} counted to ten first, as one should, and then hit ${d.b}.`),
     has('hurt', (d) => `${d.b} has been lying down before, and knew where. ${d.a} is still standing, and has begun to look as if they were sorry.`),
   ] },
-  'asked-first': { say: [(d) => `${d.who} has asked the light what ${d.of} was like. Nobody down there remembers it as you do. You remember all of it. That is rather the trouble.`] },
-  asked: { many: 'questions about the dead', say: [
+  'asked-first': { so: stillAsks, say: [(d) => `${d.who} has asked the light what ${d.of} was like. Nobody down there remembers it as you do. You remember all of it. That is rather the trouble.`] },
+  asked: { so: stillAsks, many: 'questions about the dead', say: [
     (d) => `${d.who} is sitting up late, and would like to hear about ${d.of}.`,
     (d) => `“What was ${d.of} like,” says ${d.who}, to nobody, and waits.`,
     (d) => `${d.who} has found something that belonged to ${d.of}, and is holding it up to the light.`,
@@ -160,7 +173,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     has('foe', (d) => `${d.who} has asked ${d.foe} what ${d.of} was like, and has been told. Now ${d.who} would like to hear it from somebody else.`),
     has('unheard', (d) => `${d.who} would like to know what ${d.of} was like. The last one who asked has given up, and gone to bed.`),
   ] },
-  'asked-kin': { many: 'children asking after their parents', say: [
+  'asked-kin': { so: stillAsks, many: 'children asking after their parents', say: [
     (d) => `Everyone says that ${d.who} has ${d.of}’s ears. ${d.who} would like to know about the rest.`,
     (d) => `${d.who} wants to know what ${d.of} did all day, before there was ${an(d.who)}.`,
     (d) => `${d.who} does something with their left hand, and everybody looked at each other. ${d.who} wants to know what ${d.of} used to do with theirs.`,
@@ -343,14 +356,14 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `${d.who} is dead. They have done it before, and had everything ready.`,
     (d) => `${d.who} has died again, and has asked for a stone nearer the path this time, to save everybody the way.`,
   ] },
-  putoff: { many: 'mornings on which somebody put off dying', say: [
+  putoff: { so: isAlive, many: 'mornings on which somebody put off dying', say: [
     (d) => `${d.who} ought to be dead, and ${d.others ? `nobody who knows ${d.what} has long left` : `is the only one who knows ${d.what}`}. They have asked whether it can wait until you are back.`,
     (d) => `${d.who} is holding on to the doorpost, and to ${d.what}. ${d.others ? 'Whoever else has it has not long left either' : 'Nobody else has it'}, and you are not there.`,
     (d) => `${d.who} has been dead tired for days, and stays up. It is about ${d.what}. They have told the others that you will be back.`,
     (d) => `They came to fetch ${d.who}, and ${d.who} said: not now. There is ${d.what} to see to first, and you are not there.`,
     from(3, (d) => `${d.who} is waiting for you as well. There is a bench for it by now. It is about ${d.what}.`),
   ] },
-  waited: { many: 'people who waited for you', say: [
+  waited: { so: stillLast, many: 'people who waited for you', say: [
     once((d) => `${d.who} is ${d.days} days old, and had not known that one could be. They had been asked to wait until you were back. It is about ${d.what}, which nobody else knows. After that they would like to sit down.`),
     (d) => `${d.who} has put off dying for as long as you were away, and has got quite good at it. They are ${d.days} days old, and nobody else knows ${d.what}.`,
     (d) => `You are back, and ${d.who} has let go of the doorpost. Nobody else knows ${d.what}. At ${d.days} days one does not do that twice.`,
@@ -382,8 +395,8 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `There was somebody else out there in the dark, as lost as ${d.who}. They have decided to be lost here. It is ${d.guest}, who ${d.trait}.`,
     (d) => `${d.who} has come back with ${d.guest}. They do not agree on who found whom. ${d.guest} ${d.trait}.`,
   ] },
-  hunger: { say: [(d) => `The last sack is empty. It has always been the oldest who goes without, so that the others need not. ${d.goat ? 'The oldest is the goat. It has eaten the sack.' : 'The oldest never go without for long.'}`] },
-  without: { many: 'people who were told to go without', say: [
+  hunger: { so: noBread, say: [(d) => `The last sack is empty. It has always been the oldest who goes without, so that the others need not. ${d.goat ? 'The oldest is the goat. It has eaten the sack.' : 'The oldest never go without for long.'}`] },
+  without: { so: (s, { who }) => faster(s)?.name === who, many: 'people who were told to go without', say: [
     when((d) => !d.habit, (d) => `You have told ${d.who} to go without. ${d.who} asked who else, and then asked nothing else.`),
     (d) => `It is ${d.who} who goes without. The others are being very nice to ${d.who}, at a distance.`,
     (d) => `${d.who} is to go without. They have put out one bowl fewer, and then put it back, and left it empty.`,
@@ -397,25 +410,25 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     is('temper', 'thrifty', (d) => `${d.who} is to go without, and had some put by, of course. They have shared it out. It was a crust, and a button.`),
     when((d) => !!d.kept && !d.habit, (d) => `It was you who put ${d.who} there, and now it is you who say that ${d.who} is to go without. ${d.who} would like to know what else there is.`),
   ] },
-  'without-all': { many: 'soups that were made longer', say: [
+  'without-all': { so: (s) => s.without.who === 'all', many: 'soups that were made longer', say: [
     () => 'Everybody goes without, a little. They have put water in the soup, and then a stone, for the look of it.',
     () => 'It is shared out now, crumb by crumb, so that nobody has nothing. Nobody has anything, either. Every evening they are all a little older than they should be.',
     () => 'They all go without, a little. It is very fair, and they have agreed not to say so for longer than two evenings.',
     () => 'There is a slice for everybody. If you hold it up you can see the others through it.',
     from(3, () => 'Everybody a little, again. The stone for the soup has a place of its own by now, on the shelf.'),
   ] },
-  thin: { many: 'winters that began with water in the soup', say: [
+  thin: { so: (s) => s.without.who === 'all', many: 'winters that began with water in the soup', say: [
     () => 'Once it snows there will be water in the soup. They have all been told, and have all had a second helping today, to be on the safe side.',
     () => 'It is agreed: as soon as the snow is here everybody gets half. Somebody has gone out to look for a stone of the right size.',
     (d) => `They have drawn a line on the inside of every bowl${d.habit ? ', out of habit' : ''}. That is how far it is going to be filled in the snow. The line is quite far down.`,
     from(3, () => 'They have taken the stone for the soup off its shelf, and dusted it. One can tell by that what the winter is going to be like.'),
   ] },
-  'without-oldest': { many: 'times it was the oldest again', say: [
+  'without-oldest': { so: (s) => s.without.who === '' && s.grain < s.people.length * 10 * LOW, many: 'times it was the oldest again', say: [
     (d) => (d.goat ? 'It is the oldest again who goes without. That is the goat. It has been told, and has eaten what it was told with.' : 'It is the oldest again who goes without. The oldest had only just sat down to supper.'),
     (d) => (d.goat ? 'The oldest is to go without, and they all looked at the goat. The goat looked at the sacks.' : 'The oldest is to go without after all. Somebody has gone to tell them, and is walking slowly.'),
     (d) => `As it always was, then: the oldest goes without. ${d.goat ? 'The goat has no objection. It was not listening.' : 'They say that they are not hungry at that age. They are.'}`,
   ] },
-  'without-goat': { many: 'times it was to be the goat', say: [
+  'without-goat': { so: (s) => faster(s)?.trait === 'goat', many: 'times it was to be the goat', say: [
     () => 'You have told the goat to go without. It has been written down for the goat, so that there can be no mistake. The goat is reading it, beginning with a corner.',
     from(2, () => 'It is to be the goat again. They have written it on something thicker this time.'),
   ] },
@@ -423,7 +436,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `The goat has gone without for three days, all but the paper on which it said so. Now nobody can prove anything. ${d.old} is the oldest, and has been looked at.`,
     from(2, (d) => `The goat has eaten what it was told again. It took it three days, because of the thickness. They are all looking at ${d.old}.`),
   ] },
-  'without-thaw': { many: 'springs without grain', say: [
+  'without-thaw': { so: noBread, many: 'springs without grain', say: [
     () => 'The snow has gone, and what you had said about going without was said about the snow. There is no more grain than there was. It is the oldest again, unless you say otherwise.',
     has('all', () => 'It is spring, and they have taken the stone out of the soup. There is not much left in it. From now on it is the oldest who goes without, unless you say it again.'),
     () => 'The winter is over, and nobody has any grain. They have kept to what you had said for as long as it was winter. Now they are looking at the oldest, and at you.',
@@ -510,7 +523,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     has('at', (d) => `There are ${d.n} of them at ${d.at} and ${d.few} in the Field, and the grain will not last the winter. It is not snowing yet.`),
     from(3, () => 'It is the old sum again: the sacks, by the mouths, by the days until the snow goes. It does not come out. There are still some days before it begins.'),
   ] },
-  'ebb-apart': { many: 'times that nobody went home with anybody', bad: true, say: [
+  'ebb-apart': { so: (s) => ebbs(s) === 'apart', many: 'times that nobody went home with anybody', bad: true, say: [
     (d) => `There is bread enough for a child, and nobody to have one with. No two of them go home together, and ${d.old} of them have not much time left to begin.`,
     (d) => `Nobody goes home with anybody. ${cap(d.old)} of them are old, and say that in their time one stood next to somebody at work, and that was that.`,
     (d) => `The sacks are full enough and the cradle is empty. Everybody here has somebody whom they cannot stand, or nobody. ${cap(d.old)} of them are too old to be choosy.`,
@@ -521,7 +534,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `The rows stand a little further apart than they did. Nobody has done anything wrong. ${cap(d.n)} of them have done it every day, that is all.`,
     from(3, (d) => `The Field is going again, and says so in the only way it has. It is ${d.soil}. There are ${d.n} of them digging, and one would think that they had met it before.`),
   ] },
-  tired: { better: 'fewer', many: 'times the soil gave out', say: [
+  tired: { so: (s) => s.tired, better: 'fewer', many: 'times the soil gave out', say: [
     () => 'The field gives less each time it is asked. It might like to be left alone.',
     () => 'The Field has gone the colour of the sky on a bad day. They keep asking it for more.',
     from(2, () => 'The soil has gone grey again. The Field remembers the last time, and had hoped that they would.'),
@@ -543,14 +556,14 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   'goat-hill': { say: [() => 'The goat has eaten the flowers off the Hill, one grave at a time, like someone reading.'] },
   'goat-school': { say: [() => 'The goat ate the alphabet. Lessons are suspended while they try to remember what was on it.'] },
   'goat-shrine': { say: [() => 'The goat stood in the Shrine for a whole day without moving. There has been a meeting about it, and it is now holy.'] },
-  cough: { many: 'coughs that came from nowhere', say: [
+  cough: { so: (s, { who }) => (one(s, who)?.ill ?? 0) > s.day, many: 'coughs that came from nowhere', say: [
     (d) => `${d.who} has a cough. ${d.alone ? `There is nobody else at ${d.at} to ask whether it is catching.` : `At ${d.at} they are all standing very close and asking whether it is catching.`}`,
     when((d) => !d.alone, (d) => `${d.who} has a cough, and says that it is only dust. They have all begun to sweep.`),
     when((d) => !d.alone, (d) => `There is a cough at ${d.at}. It is ${d.who}’s, and ${d.who} is being very polite about handing it round.`),
     has('alone', (d) => `${d.who} has a cough, and is alone at ${d.at}, and says sorry each time all the same.`),
     from(3, (d) => `The cough is back. It asked for nobody in particular, and ${d.who} has opened the door.`),
   ] },
-  spread: { many: 'coughs passed on', bad: true, say: [
+  spread: { so: (s, { b }) => (one(s, b)?.ill ?? 0) > s.day, many: 'coughs passed on', bad: true, say: [
     (d) => `${d.b} has the cough now. ${d.b} was standing next to ${d.a}.`,
     (d) => `The cough has gone round ${d.at}, from ${d.a} to ${d.b}, like good news.`,
     (d) => `${d.b} has caught it from ${d.a}. They share everything at ${d.at}.`,
@@ -558,13 +571,13 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     has('love', (d) => `${d.a} has given ${d.b} the cough. They go home together, and share a handkerchief.`),
     has('hate', (d) => `${d.b} has ${d.a}’s cough. They are not on speaking terms, so it must have been meant.`),
   ] },
-  dark: { many: 'times the sky went out', say: [
+  dark: { so: (s) => s.dark > 0, many: 'times the sky went out', say: [
     () => 'The sun has gone out. You know why. They have theories.', (d) => `Dark at noon. Down there they are blaming ${d.goatless ? 'each other' : 'the goat'}.`,
     has('lantern', () => 'The sky has gone out. They have each lit their own, and are looking up rather smugly.'),
     has('watch', () => 'It has gone dark. From the Watch somebody calls out that nobody is to go and look for it. It is always somebody.'),
     from(3, () => 'The sky is out again. Nobody screams any more. They have sat down where they were, and are waiting for you to remember.'),
   ] },
-  lost: { many: 'things nobody knows any more', bad: true, say: [
+  lost: { so: stillLost, many: 'things nobody knows any more', bad: true, say: [
     (d) => `${d.who} was the last who knew ${d.what}. Nobody had thought to ask.`,
     (d) => `Nobody alive knows ${d.what} any more. It went with ${d.who}.`,
     (d) => `${d.who} has gone, and has taken ${d.what} along. It was probably not on purpose.`,
@@ -581,7 +594,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     when((d) => Number(d.times) > 1, (d) => `${cap(d.what)} went with ${d.who}. That has happened before. Nobody remembers what they did about it.`),
     when((d) => Number(d.times) > 1 && !!d.hill, (d) => `They have mislaid ${d.what} once more, with ${d.who}. It will be in the last place where they look, and that is the Hill.`),
   ] },
-  lostnear: { many: 'things nearly passed on', bad: true, say: [
+  lostnear: { so: stillLost, many: 'things nearly passed on', bad: true, say: [
     (d) => `${d.who} was the last who knew ${d.what}, and was teaching ${d.pupil}. ${d.pupil} ${d.far}.`,
     (d) => `${d.who} ${d.away ? 'was gone' : 'died'} in the middle of explaining ${d.what} to ${d.pupil}, who ${d.far}.`,
     when((d) => d.far === 'was halfway', (d) => `${d.pupil} has the first half of ${d.what}. The other half was ${d.who}.`),
@@ -590,19 +603,19 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     when((d) => String(d.far).startsWith('was a day'), (d) => `${d.pupil} was a day or two away from ${d.what}. ${d.who}, who knew it, was nearer to something else.`),
     when((d) => Number(d.times) > 1, (d) => `${cap(d.what)}: nobody knows it any more, and it is not the first time. ${d.who} had got quite far with ${d.pupil}, who ${d.far}.`),
   ] },
-  'lost-many': { many: 'people who took all they knew along', bad: true, say: [
+  'lost-many': { so: stillLost, many: 'people who took all they knew along', bad: true, say: [
     (d) => `There was nobody but ${d.who} who knew ${d.what}. They had all been going to ask, one of these days.`,
     (d) => `With ${d.who} went ${d.what}. They are standing round the place where it all was.`,
     (d) => `${d.who} knew ${d.what}, and nobody else did. It has got very quiet at supper.`,
     (d) => `They have asked each other about ${d.what}. Each of them had thought that another one knew. It was ${d.who}.`,
     (d) => `${d.who} is gone, and so is ${d.what}. There was a list of who knows what. ${d.who} had it.`,
   ] },
-  'lostnear-many': { many: 'lives that were nearly explained in time', bad: true, say: [
+  'lostnear-many': { so: stillLost, many: 'lives that were nearly explained in time', bad: true, say: [
     (d) => `${d.who} had begun to teach ${d.pupil} all of it: ${d.what}. ${d.pupil} ${d.far}, and that was with the first.`,
     (d) => `${d.who} ${d.away ? 'was gone' : 'died'} in the middle of explaining things to ${d.pupil}, who ${d.far}. That was the last of ${d.what}.`,
     (d) => `${d.pupil} had asked ${d.who} to begin at the beginning, and ${d.far} with that. The rest was ${d.what}.`,
   ] },
-  last: { many: 'people who were the last to know something', help: (s, { who }) => { const p = s.people.find((x) => x.name === who); return p && urgent(s, p) ? `p${p.id}` : undefined; }, say: [
+  last: { so: stillLast, many: 'people who were the last to know something', help: (s, { who }) => { const p = s.people.find((x) => x.name === who); return p && urgent(s, p) ? `p${p.id}` : undefined; }, say: [
     (d) => `${d.who} is the only one left who knows ${d.what}, and has begun to lose their keys.`,
     (d) => `If anything happens to ${d.who}, nobody will know ${d.what}. Things do happen to ${d.who}.`,
     (d) => `Only ${d.who} knows ${d.what}, and explains it every evening to a chair.`,
@@ -655,7 +668,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     is('craft', 'faith', (d) => `${d.who} knows what you want of them. It is something else than the last time.`),
     is('craft', 'road', (d) => `${d.who} has been to see where the light stops. There was a post there, for whoever forgets.`),
   ] },
-  wish: { many: 'requests', say: [
+  wish: { so: stillWishes, many: 'requests', say: [
     (d) => `${d.who} ${d.trait}, and would like it noted that there is work at ${d.at}.`,
     (d) => `${d.who} keeps looking over at ${d.at}.`,
     (d) => `${d.who} has mentioned ${d.at}, and later mentioned having mentioned it.`,
@@ -675,7 +688,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `${d.who} has packed, for ${d.at}. It is one sock.`,
     has('from', (d) => `${d.who} has drawn how one gets from ${d.from} to ${d.at}. It is a straight line, with an arrow on it, and you.`),
   ] },
-  strike: { many: 'people sitting down on purpose', bad: true, say: [
+  strike: { so: (s, { who }) => one(s, who)?.sulks === true, many: 'people sitting down on purpose', bad: true, say: [
     (d) => `${d.who} asked for ${d.to} three times. Now ${d.who} is sitting down at ${d.at} until somebody moves them, and is quite good at it.`,
     (d) => `${d.who} has sat down at ${d.at} and will not work there. There was a request, about ${d.to}. There were several.`,
     (d) => `${d.who} is sitting at ${d.at} with their back to it. It is about ${d.to}. It has been about ${d.to} for some time.`,
@@ -796,40 +809,40 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     () => 'There was a feast, and nobody had anything to forgive. They have agreed to save it up.',
     () => 'It was a very good feast. Somebody asked what it was for, and was given another helping.',
   ] },
-  'hint-candles': { many: 'remarks about string', say: [
+  'hint-candles': { so: isAlive, many: 'remarks about string', say: [
     (d) => `${d.who} saves string. There is a good deal of fat going to waste at ${d.at}.`, (d) => `${d.who} has a pocket full of string, and asks what is done with the fat at ${d.at}. Nothing is done with it.`,
     (d) => `${d.who} has set fire to a sausage, to see. It burnt for longer than one would think. At ${d.at} there is fat that nobody would miss.`,
   ] },
-  'hint-watching': { many: 'nights lain awake', say: [
+  'hint-watching': { so: isAlive, many: 'nights lain awake', say: [
     (d) => `${d.who} does not sleep. If they were out at ${d.at} at night they could at least be useful.`, (d) => `${d.who} was up again all night, listening. It would be all the same to ${d.who} to do that at ${d.at}.`,
     (d) => `${d.who} can tell you what every noise in the night was. Most of them came from ${d.at}, says ${d.who}, and nobody was there to ask them.`,
   ] },
-  'hint-calendar': { many: 'complaints of having nothing left to count', say: [
+  'hint-calendar': { so: isAlive, many: 'complaints of having nothing left to count', say: [
     (d) => `${d.who} has run out of spoons to count, and has heard that ${d.at} is full of things.`, (d) => `${d.who} has counted everybody twice, and there are still as many. At ${d.at} there would be more to count.`,
     (d) => `${d.who} has counted the stairs, going up and going down, and it is not the same. At ${d.at} things stay where they are.`,
   ] },
-  'hint-feasts': { many: 'opinions about dinner', say: [
+  'hint-feasts': { so: isAlive, many: 'opinions about dinner', say: [
     (d) => `${d.who} has opinions about dinner, and would sooner tell them to ${d.at} than to the wall.`, (d) => `${d.who} has described a dinner, from the soup on. At ${d.at} they might have listened to the end.`,
     (d) => `${d.who} was found asleep over an empty plate, smiling. At ${d.at} there would at least be something behind the smile.`,
   ] },
-  'hint-graves': { many: 'thoughts about the dead behind the houses', say: [
+  'hint-graves': { so: isAlive, many: 'thoughts about the dead behind the houses', say: [
     (d) => `There are dead behind the houses with nothing over them. ${d.who} thinks about it. It would be on the way to ${d.at}.`, (d) => `${d.who} went round behind the houses again, and stood there. There is nothing to read. It is a short way from there to ${d.at}.`,
     (d) => `${d.who} has taken their hat off behind the houses, and did not know which way to face. One goes past there on the way to ${d.at}.`,
   ] },
-  'hint-lullaby': { many: 'songs at noon', say: [
+  'hint-lullaby': { so: isAlive, many: 'songs at noon', say: [
     (d) => `${d.who} sings at noon, when nobody needs it. The nights at ${d.at} are very quiet.`, (d) => `${d.who} has been asked to sing somewhere else, or later. At ${d.at} it is late already.`,
     (d) => `${d.who} sings all day, and by the evening there is nothing left for those who lie awake. At ${d.at} they would get it fresh.`,
   ] },
-  'hint-letters': { many: 'questions, all of them why', say: [
+  'hint-letters': { so: isAlive, many: 'questions, all of them why', say: [
     (d) => `${d.who} asked why four times before breakfast. Somebody at ${d.at} might be bored enough to answer.`, (d) => `${d.who} wants to know why it is called a why. They have more time for that at ${d.at}.`,
     has('others', (d) => `“Why,” says ${d.who}, and has now asked everybody. There is somebody at ${d.at} who has not had their turn yet.`),
     (d) => `${d.who} has asked why the door is called a door, and has been shown out through it. It is not far from there to ${d.at}.`,
   ] },
-  'hint-faith': { many: 'rumours about you', say: [
+  'hint-faith': { so: isAlive, many: 'rumours about you', say: [
     (d) => `${d.who} says they know something about you, and will tell anyone at ${d.at}.`, (d) => `${d.who} has begun a sentence about you, and stopped. It would be finished at ${d.at}, if anybody asked.`,
     (d) => `${d.who} says that you have said something. It will be told at ${d.at}, to whoever happens to be passing.`,
   ] },
-  'hint-road': { many: 'walks round the houses', say: [
+  'hint-road': { so: isAlive, many: 'walks round the houses', say: [
     (d) => `${d.who} has walked round the houses eleven times, and has started looking at how far ${d.at} goes on.`, (d) => `${d.who} has been to the end of the street and back, to see whether it was still the end. Nobody has seen the end of ${d.at}.`,
     (d) => `${d.who} has worn out a pair of shoes on the way to the well. ${cap(d.at)} would take longer.`,
   ] },
@@ -867,7 +880,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `${d.who} ought to be dead by now, and has put it off. There is something they want you to see first.`,
     has('hill', (d) => `They have measured ${d.who} for the Hill, and ${d.who} has asked them to come back later. There is something that you are to see first.`),
   ] },
-  goatgone: { say: [
+  goatgone: { so: (s) => !s.people.some((p) => p.trait === 'goat'), say: [
     () => 'The goat is dead. Nobody will say who cried. It has been given the largest stone.',
     from(2, () => 'The goat is dead, this one too. They had a plan for that, from the last time, and nobody could go through with it.'),
     () => 'There is no goat any more. Somebody has left the gate open, in case.',

@@ -400,9 +400,12 @@ const meant = (s: Statute, who = ''): Which | undefined => {
   const near: Which = q.b.step > q.a.step ? 'b' : 'a';
   return who === '@near' ? near : who === '@far' ? other(near) : undefined;
 };
+/** However it ends for whoever has had anything to do with it. */
+const ENDS: readonly string[] = [...Object.keys(QUARRELS).flatMap((key) => ['a', 'b', 'both'].map((how) => `got-${key}-${how}`)), 'got-still', 'sides-rest'];
 export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record<string, DeedSpec<Statute>>> => ({
   side: {
     say: 'take the side of {who}', chore: 'taking sides', answers: 'sides', light: true,
+    comes: () => ENDS,
     called: ({ who = '' }) => `take the side of ${WHICH[who] ?? 'one of them'}`,
     starts: () => ({ who: '@near' }),
     slots: [{ name: 'who', options: (s, forHabit) => [...(forHabit ? Object.entries(WHICH).map(([value, say]) => ({ value, say })) : []), ...(s.sides.open ? BOTH.map((value) => ({ value, say: s.sides.open![value].who })) : [])] }],
@@ -419,6 +422,7 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
   },
   settle: {
     say: 'sit between the two of them until it is light', answers: 'brink', light: true,
+    comes: () => ENDS,
     costs: (s) => `${settling(s)} ennui`,
     can: (s, _, ctx) => brink(s) && ctx.ennui >= settling(s) + (ctx.habit === 0 ? 0 : kept(s) + keptElsewhere(ctx, 'pledged')),
     because: (s, _, ctx) => (!s.sides.open ? 'nobody wanted anything of anybody' : !brink(s) ? 'they were not both one thing short of it' : ctx.ennui < settling(s) ? `it takes ${settling(s)} ennui to sit between them, and there was less than that` : 'what there was had been put by for something else'),
@@ -430,7 +434,7 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
     },
   },
   seat: {
-    say: 'call in a large favour for the two of them', answers: 'sides', light: true, needs: (s) => s.dares.large.length > 0,
+    say: 'call in a large favour for the two of them', answers: 'sides', light: true, comes: () => ENDS, needs: (s) => s.dares.large.length > 0,
     can: (s) => sitting(s) !== undefined,
     because: (s) => (!s.sides.open ? 'nobody wanted anything of anybody' : s.dares.large.length === 0 ? 'nobody owed you a large favour' : s.sides.open.a.step === 0 || s.sides.open.b.step === 0 ? 'one of them had not got anything yet' : 'whoever owed you one was one of the two'),
     act(s, _, ctx) {

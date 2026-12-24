@@ -228,6 +228,7 @@ const limit = (x = '') => (x.startsWith('up') ? Number(x.slice(2)) : 0);
 export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
   stay: {
     say: 'sit beside the table {long}', answers: 'sale', light: true,
+    comes: () => ['sale-won', 'sale-lost'],
     called: ({ long = '' }) => (long === 'round' ? 'sit on' : `sit on for ${limit(long)} ennui at most`),
     costs: (s, { long }) => (long === 'round' ? s.sale && `${costs(s.sale)} ennui` : `up to ${limit(long)} ennui`) || undefined,
     slots: [{ name: 'long', options: (s, forHabit) => (forHabit ? (s.sales.held > 0 ? UP_TO.map((n) => ({ value: `up${n}`, say: `until it has cost ${n} ennui` })) : []) : s.sale ? [{ value: 'round', say: 'one round more' }, ...(s.sale.round > 0 ? [{ value: 'up', say: 'no longer' }] : [])] : []) }],

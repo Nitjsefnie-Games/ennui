@@ -425,8 +425,8 @@ const all: Record<string, TaleSpec<Statute>> = {
     from(2, (d) => `“${d.what}.” Nobody had been there to say anything against it, says ${d.who}, who had come at night.`),
   ] },
   snuffed: { bad: true, many: 'times the candle was put out so that somebody could sleep', say: [
-    (d) => `It is dark. ${d.who} put out your candle, and is asleep. The law had nothing against it.`,
-    from(2, (d) => `Your candle is out. It was ${d.who}, who sleeps very well, and cannot be asked before morning.`),
+    (d) => `It went dark. ${d.who} put out your candle, and has been asleep since. The law had nothing against it.`,
+    from(2, (d) => `Your candle went out. It was ${d.who}, who sleeps very well, and cannot be asked before morning.`),
     from(3, (d) => `${d.who} came for the candle, and has wished it a good night.`),
   ] },
 
