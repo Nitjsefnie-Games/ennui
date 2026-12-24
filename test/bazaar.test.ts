@@ -922,6 +922,20 @@ describe('where a habit gives away what a hand was after', () => {
     expect(say((s) => { s.snatch!.kind = 'flowers'; })).toMatch(/^Flowers are gone\. A habit has given them to/);
     for (const { say: all } of Object.values(snatchTales)) for (const one of all) expect(one({ what: 'flowers', who: 'Oda', paid: 'flowers' })).not.toMatch(/flowers (is|has)|there is flowers/i);
   });
+  test('and so is something that ends a row of people, each time, and with it back the row is there again', () => {
+    const row = (got: number) => { const life = structuredClone(known(pencil(['bell', 'wool'], { aim: 'for-food' }, (s) => { stands('egg', 'loud')(s); s.roads = ['village']; }))); Object.assign(at(life).signs, { got, hard: 3 }); return looks(game.step(life, { do: 'write', habit: act('bell') }), 4); };
+    const life = row(3);
+    expect(at(life).snatch).toMatchObject({ kind: 'bell', why: 'row', got: 3 });
+    expect(at(life).signs.got).toBe(0);
+    expect(sayTaken(at(life)).join(' ')).toContain('If you have it back the painter will not have seen it.');
+    const back = does(life, 'recall', { what: 'bell' });
+    expect([lies(back).includes('bell'), at(back).signs.got]).toEqual([true, 3]);
+    // Whoever has another sentence by then has no row of that one.
+    const other = structuredClone(life);
+    Object.assign(at(other).signs, { aim: 'for-loud', got: 1 });
+    expect(at(does(other, 'recall', { what: 'bell' })).signs.got).toBe(1);
+    expect(at(row(1)).snatch).toBeNull();
+  });
   test('they wait at the bend for as long as it can be answered, and go on once it has been', () => {
     const back = (life: Life) => at(life).due.find((d) => d.id === 90)!.at - at(life).n;
     expect(back(lost())).toBe(10);

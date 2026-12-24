@@ -210,12 +210,13 @@ export function minds(s: Bazaar, ctx: Ctx, seconds: number, back: boolean, someb
   Object.assign(parcels, { now: null, rest: REST });
   parcels.kept[key] = times(parcels, key) + 1;
   s.word += (1000 - s.word) >> 3;
-  ctx.first('rule', `kept-${key}${again(key, ctx)}`);
+  const first = ctx.first('rule', `kept-${key}${again(key, ctx)}`);
+  // Whoever has looked after it wants to know who has come for it: the first time that stands there until it has been read.
   // The coat is in it until there is room for a coat.
   const who = key === YOURS ? 'The parcel' : somebody();
   const gift = thanks(who, key === YOURS ? 'coat' : undefined);
-  if (now.also === '') tell(s, ctx, `fetched-${key}${again(key, ctx)}`, key === YOURS ? 16 : 10, { who, gift });
-  else tell(s, ctx, 'fetched-again', 6, { who, what: whatOf(now).say, gift });
+  if (now.also === '') tell(s, ctx, `fetched-${key}${again(key, ctx)}`, first ? 16 : 12, { who, gift });
+  else tell(s, ctx, 'fetched-again', 12, { who, what: whatOf(now).say, gift });
 }
 
 const line = (say: (d: TaleData) => string): Pick<TaleSpec, 'say'> => ({ say: [say] });
