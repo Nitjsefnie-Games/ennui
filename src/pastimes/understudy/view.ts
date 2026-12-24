@@ -2,6 +2,7 @@ import './view.css';
 import { passes } from '../../core/habits.ts';
 import { isDone } from '../../core/lives.ts';
 import type { Life, Lived } from '../../core/types.ts';
+import { beyond } from '../../ui/beyond.ts';
 import { h } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import type { Mark, Op } from './curtain.ts';
@@ -21,6 +22,10 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2,
 const DRAUGHT = ['', 'a sigh', 'a gust', 'a gale'];
 /** Never rounded up: what reads 3.0 is at least 3 tenths. */
 const tenths = (v: number) => (Math.floor(v / 10) / 10).toFixed(1);
+/** A strip that is lower than so many pixels says nothing any more. */
+const LOW = 24;
+/** What an evening is called where its name has to do in the place of its picture. */
+const shortly = (name: string) => name.replace(/, .*| of theirs$/, '').replace(/^(\d+) evenings ago$/, '$1 ago').replace(/^(An evening|Another one|A third one) from before$/, (_, x: string) => ({ 'An evening': 'Before', 'Another one': 'Before 2', 'A third one': 'Before 3' })[x]!).replace(/^In your own book: /, '').replace(/^From behind the clock$/, 'The clock').replace(/^The same evening by your cards$/, 'Yours');
 type Sense = (typeof READ)[number];
 type Part = Sense | 'when';
 /** What is changed about a card, part by part. Nobody does it at all where the *when* is `none`. */
@@ -91,6 +96,8 @@ export const understudyView: View = {
     /** The mark was moved by a key, which is exact where a finger is not. */
     let keyed = false;
     let [page, at, open] = ['', 0, 0];
+    /** The evening that is drawn where there is no room to draw all of them, by the name of its strip. */
+    let turned = '';
     /** The line that was touched last, and whether somebody is about to leave them alone tonight. */
     let [line, sure] = ['' as Sense | '', false];
     let changes: Changes = {};
@@ -123,15 +130,19 @@ export const understudyView: View = {
     let pressed: (Record<Sense, number> & { at: number; where: string }) | undefined;
     let drawn = '';
     const again = () => { drawn = ''; };
-    const reset = () => { asks = false; [refused, leaf, whose] = ['', 0, -1]; [page, at, open, changes, gone, line, sure] = ['', 0, 0, {}, '', '', false]; again(); };
+    const reset = () => { asks = false; turned = ''; [refused, leaf, whose] = ['', 0, -1]; [page, at, open, changes, gone, line, sure] = ['', 0, 0, {}, '', '', false]; again(); };
     const wish = h('p', { class: 'wish' });
     const book = h('button', { class: 'sheaf', 'data-want': 'glue page', hidden: true, onclick: () => { reset(); [reads, mine] = [true, false]; } });
     const home = h('button', { class: 'sheaf own', 'data-asks': '', hidden: true, onclick: () => { reset(); [reads, mine] = [false, true]; } }, 'Your wall', h('small', {}, 'somebody was here'));
     const strips = h('div', { class: 'eves' });
+    /** What each of them is called, for a screen on which only one can be drawn. */
+    const names = h('div', { class: 'by-name', role: 'group', 'aria-label': 'Which evening is drawn' });
     const now = h('p', { class: 'reads', 'aria-live': 'polite' });
     const what = h('button', { class: 'what', 'aria-label': 'What the marks mean', onclick: () => { asks = !asks; again(); } }, '?');
     const meant = h('div', { class: 'meant', hidden: true, 'data-still': true });
     const wall = h('div', { class: 'papered' });
+    /** Where the cards and the evening do not both fit, the cards go on below. */
+    const hung = beyond(wall, () => wall.querySelectorAll('.pinned, .none, .guests'));
     let edits = () => {};
     /** What a card that is open does with a curtain: whoever draws it says where that is. */
     let hang: (part: Part, key: string) => void = () => {};
@@ -142,7 +153,7 @@ export const understudyView: View = {
     const leave = h('button', { class: 'leave', hidden: true });
     const leaves = h('div', { class: 'leaves' });
     const pen = h('button', { class: 'pen', hidden: true });
-    const root = h('div', { class: 'nextdoor' }, h('div', { class: 'noted' }, wish, home, book), strips, h('div', { class: 'told' }, now, what), meant, said, wall, four.el, whens, h('div', { class: 'acts' }, leave, leaves, pen, go));
+    const root = h('div', { class: 'nextdoor' }, h('div', { class: 'noted' }, wish, home, book), names, strips, h('div', { class: 'told' }, now, what), meant, said, hung.el, four.el, whens, h('div', { class: 'acts' }, leave, leaves, pen, go));
     stage.append(root);
 
     const life = () => host.life();
@@ -244,6 +255,28 @@ export const understudyView: View = {
       return b - a >= LONG * STEP ? `dark from ${clock(a)} to ${clock(b)}` : `goes out at ${clock(gone[0]!)}`;
     }
 
+    /** Where the strips would be too low to be read one of them is drawn, and the others are their names, each with how many noes there are on it. The last that was pressed, by its name or in its picture, is the one. */
+    function fold() {
+      const all = [...strips.children] as HTMLElement[];
+      root.classList.remove('folded-eves', 'scant');
+      for (const el of all) el.classList.remove('turned');
+      const low = all.length > 1 && all.some((el) => { const { clientHeight, clientWidth } = el.querySelector('canvas')!; return clientWidth > 0 && clientHeight < LOW; });
+      root.classList.toggle('folded-eves', low);
+      if (low) byName(all);
+      root.classList.toggle('scant', all.length > 0 && root.scrollHeight > root.clientHeight + 1);
+      hung.look();
+    }
+    function byName(all: readonly HTMLElement[]) {
+      // With a card on their wall tonight is only drawn as it would be with that.
+      const of = all.filter((_, i) => i > 0 || !all[1]!.classList.contains('mine'));
+      const now = of.find((el) => el.dataset.id === (page || turned)) ?? of[0]!;
+      now.classList.add('turned');
+      const held = [...names.children].indexOf(document.activeElement!);
+      names.replaceChildren(...of.map((el) => h('button', { class: el.classList.contains('found') ? 'found' : '', 'aria-pressed': String(el === now), 'aria-label': el.querySelector('b')!.textContent + (el.dataset.noes === '0' ? '' : `, ${el.dataset.noes} times no`), onclick: () => { [turned, page] = [el.dataset.id!, '']; again(); } },
+        shortly(el.querySelector('b')!.textContent!), el.dataset.noes !== '0' && h('i', {}, el.dataset.noes))));
+      if (held >= 0) (names.children[held] as HTMLElement | undefined)?.focus({ preventScroll: true });
+    }
+
     /** Lays the strips out and draws them. `about` is the habit whose rings are shown, and `sense` what is written at each. */
     function lay(s: Understudy, list: Strip[], about: (x: Strip) => Card | undefined, sense: Sense | undefined, no: (x: Strip, saw: Record<string, number>) => boolean | undefined) {
       const beside = host.beside()!;
@@ -268,7 +301,7 @@ export const understudyView: View = {
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, (page === x.id ? at : 0) + by))];
             again();
           });
-          return h('div', { class: `eve${i === 0 ? ' tonight' : ''}${x.id === 'mine' || x.id === 'is' ? ' mine' : ''}` }, h('span', {}, h('b', {}, x.name), h('em', { class: 'shown' }), (x.habits && list[0]!.id !== 'tonight') || !who(x.e) ? '' : ` ${who(x.e)}`), canvas, h('p', { class: 'unseen' }));
+          return h('div', { 'data-id': x.id, class: `eve${i === 0 ? ' tonight' : ''}${x.id === 'mine' || x.id === 'is' ? ' mine' : ''}` }, h('span', {}, h('b', {}, x.name), h('em', { class: 'shown' }), (x.habits && list[0]!.id !== 'tonight') || !who(x.e) ? '' : ` ${who(x.e)}`), canvas, h('p', { class: 'unseen' }));
         }));
       }
       let told = '';
@@ -295,10 +328,11 @@ export const understudyView: View = {
           const there = [comes && `${DRAUGHT[comes.force]} arrives`, read(night, 'hand', t) as unknown === 'up' && 'a hand is round the flame', read(night, 'lent', t) as unknown === 'lent' && 'no match in the house'].filter(Boolean).map((q) => `. ${cap(String(q))}`).join('');
           told = `${x.name}, ${clock(cursor)}${snap ? `, ${lower(say(card!.when))}` : ''}: wick ${tenths(v.wick)}, tallow ${tenths(v.wax)}, air ${v.stale} old, last draught ${DRAUGHT[v.force] || 'none'}${out ? ', out' : ''}${there}`;
         }
-        const box = strips.children[i]!;
+        const box = strips.children[i] as HTMLElement;
         const found = x.id.startsWith('book') && x.habits && !x.unread ? shows(live(beside, x.e, x.wall), night) : undefined;
         box.querySelector('.shown')!.textContent = found ? ` ${found}` : '';
         box.classList.toggle('found', !!found);
+        box.dataset.noes = String(rings.filter((d) => d.no).length);
         paint(box.querySelector('canvas')!, night, x.e, all, cursor, i === 0 || x.id === 'mine', { shown: found ? effect(live(beside, x.e, x.wall), night) : undefined, unread: x.unread });
         if (x.unread) { box.querySelector('.unseen')!.textContent = 'Nobody has shown you this one.'; return; }
         const gone = outs(night);
@@ -792,7 +826,7 @@ export const understudyView: View = {
       draw(life) {
         const s = state(life);
         if (!host.beside()) return;
-        const print = () => JSON.stringify([s.evenings, s.slipped, s.unread, s.tonight, s.own, s.pens, s.peeks, s.shown, mine, s.wall, s.end, !!s.writing, page, at, open, line, sure, asks, doorOf(s), s.fronts.length, reads, leaf, whose, changes, gone, refused, s.folk, life.ennui, life.habits.length, life.habits.map((x) => (x.when.p === 'understudy' ? x.calls.at(-1)?.at : 0)), strips.clientWidth, strips.clientHeight]);
+        const print = () => JSON.stringify([s.evenings, s.slipped, s.unread, s.tonight, s.own, s.pens, s.peeks, s.shown, mine, s.wall, s.end, !!s.writing, page, turned, at, open, line, sure, asks, doorOf(s), s.fronts.length, reads, leaf, whose, changes, gone, refused, s.folk, life.ennui, life.habits.length, life.habits.map((x) => (x.when.p === 'understudy' ? x.calls.at(-1)?.at : 0)), strips.clientWidth, strips.clientHeight]);
         if (print() === drawn) return;
         working = false;
         let editing = false;
@@ -840,6 +874,7 @@ export const understudyView: View = {
           const all = [...root.querySelectorAll<HTMLButtonElement>('button:not(:disabled, [hidden])')];
           (all.find((x) => x.dataset.key === key) ?? all.find((x) => x.dataset.key === (key === 'more' ? 'less' : 'more')) ?? (go.hidden ? all[0] : go))?.focus({ preventScroll: true });
         }
+        fold();
         // Only once the strips are there do they have a width.
         drawn = !working && [...strips.querySelectorAll('canvas')].every(isSharp) && (!editing || four.isSharp()) ? print() : '';
       },
