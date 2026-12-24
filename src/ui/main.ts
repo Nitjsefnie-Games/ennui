@@ -53,7 +53,7 @@ import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts'
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
 import { behindIt, doerOf, isSeenTo, isShared, sayDoerOf, sayProof, type Doer } from './doer.ts';
-import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
+import { foremost, lostBeside, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -1813,6 +1813,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // What a place lacks now goes before what is over, but for what somebody had been promised.
   const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
   const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
+  const lost = first && lostBeside(game, first.worst, worst);
   /** What there is to do about that, and what else helps, which stands by itself: what is said under a trouble is about whoever has caused it. */
   const [thing, other] = [remedy('The page looks for what would have helped.', 'against'), remedy('The page looks for what helps most nights most.', 'else')];
   /** What a press does at once is said where it was, with the way back, on the same sheet laid out anew: all else on it goes by that. */
@@ -1846,9 +1847,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // What was lent has its line where it is said what went wrong, if anything did.
   const lent = asked && asked.lent;
   if (lent && !worst && lacks.length === 0) asked.el.append(lent);
+  const lossOf = (m: Outcome | undefined) => (m?.line && m.h ? [h('p', { class: 'lost' }, m.p !== worst?.p && placed(m.p), tellers.say(m.line, sayHere(m.line.t, met)), ' ', wayIn(`“${nameIn(game, session.life, m.h)}”`, () => edit(m.h!, m.line!.t.card, back, back)), ' did that.')] : []);
   const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
-    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : [])], lacking(true), [...(against ? [thing.el] : []), ...lacking(false)]) : lacks.length > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lacking(false), lent),
+    worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : [])], lacking(true), [...(against ? [thing.el] : []), ...lossOf(lost), ...lacking(false)]) : lacks.length + (lost ? 1 : 0) > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lossOf(lost), ...lacking(false), lent),
     best && outcome('What went best', best, 'best', [], [doers(best, back)]),
   ];
   /** One of what the player wants said first of a night has its place there, and a sentence or two that nobody has heard. */
@@ -1862,7 +1864,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const few = paid.length > 0 && sentences.length > 0 ? 0 : 1;
   const [lastingHere, lastingElsewhere] = [news.slice(0, few), news.slice(few)];
   const toFriends = (all: readonly Tale[]) => all.map((t) => h('p', { class: 'became' }, placed(t.p), sayHere(t, met)));
-  const isTold = ({ t }: { t: Tale }) => [...news, ...sentences, ...firsts.map((x) => x.t), ...[worst, best].flatMap((m) => m?.line?.t ?? [])].some((x) => x.p === t.p && x.kind === t.kind);
+  const isTold = ({ t }: { t: Tale }) => [...news, ...sentences, ...firsts.map((x) => x.t), ...[worst, lost, best].flatMap((m) => m?.line?.t ?? [])].some((x) => x.p === t.p && x.kind === t.kind);
   const others = all.lines.filter((x) => !isTold(x));
   const rest = all.rest.filter((x) => !isTold(x));
   const lines = others.filter(({ t }) => !but.some((x) => x.at === t.at && x.p === t.p && x.kind === t.kind));

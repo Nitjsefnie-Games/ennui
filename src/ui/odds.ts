@@ -141,6 +141,8 @@ export interface Minded {
   of?: string;
   often?: Often;
   else?: string;
+  /** It is one of those things that had better never happen, and there is more of it. */
+  loss?: true;
 }
 /** Whether these nights leave it open that something is clearly minded on more of them: as soon as two of them go different ways, or one is the same, it cannot be. */
 export function mayMind(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick, was: Eve, now: Eve, n: number): boolean {
@@ -158,6 +160,7 @@ const PART = 10;
 /**
  * What there is clearly more of or less of on these nights for having left in the second evening, of all that is `dear` to whoever looks after a place, the dearest first. Nearly everything moves
  * births a little on some night, and what is only a quarter more on four of them is as often less on the next. So only what goes the same way on every one of them counts, and a tale by half.
+ * What had better never happen is told as well where nobody has met it yet: whoever loses somebody to a habit wants to have known, and how that goes is left for the night to tell.
  */
 export function mindedOf(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick, was: Eve, now: Eve, n = OTHERS): Minded[] {
   const nights = nightsSoFar(seconds, was, now, n);
@@ -173,8 +176,8 @@ export function mindedOf(game: Pick<Game, 'pastimes'>, life: Life, seconds: Tick
       return [{ say: `${many}, ${now === 0 ? 'none' : now} and ${was === 0 ? 'none' : was} without it`, good, of: `${p}.${x.part}`, often: { say: many, was, now, there: true } }];
     }
     const key = `${p}.${x.tale}`;
-    const more = `tale:${key}` in life.firsts ? moreOf(nights, (y) => y === key, HALF) : undefined;
-    return more ? [{ say: `${game.pastimes.get(p)!.tales[x.tale]!.many}, ${more.now === 0 ? 'none' : more.now} a night and ${more.was === 0 ? 'none' : more.was} without it`, good: more.now > more.was !== (x.bad ?? false), of: key, often: { say: game.pastimes.get(p)!.tales[x.tale]!.many!, was: more.was, now: more.now } }] : [];
+    const more = x.bad || `tale:${key}` in life.firsts ? moreOf(nights, (y) => y === key, HALF) : undefined;
+    return more ? [{ ...(x.bad && more.now > more.was && { loss: true as const }), say: `${game.pastimes.get(p)!.tales[x.tale]!.many}, ${more.now === 0 ? 'none' : more.now} a night and ${more.was === 0 ? 'none' : more.was} without it`, good: more.now > more.was !== (x.bad ?? false), of: key, often: { say: game.pastimes.get(p)!.tales[x.tale]!.many!, was: more.was, now: more.now } }] : [];
   }));
 }
 

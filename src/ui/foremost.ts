@@ -184,6 +184,10 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
   return { worst, best, sentences };
 }
 
+/** Whom a habit has lost beside what went most wrong (`but`): somebody who is gone for it is not left for whoever unfolds all the rest. */
+export const lostBeside = (game: Pick<Game, 'pastimes'>, worst: readonly Outcome[], but: Outcome | undefined): Outcome | undefined =>
+  worst.find((x) => x !== but && !!x.line && x.line.t.h > 0 && !!x.h && !!game.pastimes.get(x.p)!.fares?.dear?.some((y) => 'tale' in y && y.bad && x.kinds.includes(`${x.p}.${y.tale}`)));
+
 /** That something was called all night for nothing, by its name, and that whatever had been promised of it is not to be counted on. */
 export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>
   `${name} was called ${vain} times and did nothing.${promised === undefined ? '' : ` You had been told that it would make most nights better by about ${points(promised)}. That is taken back.`}`;

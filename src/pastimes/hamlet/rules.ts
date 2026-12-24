@@ -3760,7 +3760,7 @@ export const hamlet: Pastime<Hamlet> = {
     parts,
     lacks,
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
-    dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { part: 'known' }, { part: 'places' }],
+    dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { tale: 'fasted-habit', bad: true }, { tale: 'fasted', bad: true }, { tale: 'taken', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
     counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined } },
     words: {
