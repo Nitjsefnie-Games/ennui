@@ -20,6 +20,8 @@ const PAGES: readonly [Page, string][] = [['stone', 'The stone'], ['own', 'Your 
 /** Seconds for which what somebody has done can be seen. */
 const TRACED = 9;
 const APART = 'Like that these are two sentences, one after the other. In another order the same signs would be one.';
+/** What has happened takes more letters than there is room for beside the keys, unless it is written smaller. */
+const LONG = 90;
 /** The longest row somebody can lay out. */
 const LONGEST = 7;
 
@@ -226,12 +228,12 @@ export const cipherView: View = {
       return h('section', { class: `page own-page${lays ? ' lays' : ''}`, 'aria-label': 'Your words' },
         h('div', { class: 'laid', role: 'group', 'aria-label': 'What you are going to say' },
           h('div', { class: 'signs' }, ...(row.length > 0 ? row.map((x, i) => signButton(s, x, `row-${i}`, () => { row.splice(i, 1); redraw(); }, 'Take it out.'))
-            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, aloud ? `${SAID_ALOUD} ` : '', sayWant(s)) : h('p', { class: 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
+            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, sayWant(s)) : h('p', { class: lays && last && happened(last).length > LONG ? 'note much' : 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
           h('div', { class: 'ways' }, lays && h('button', { class: 'main lay', 'data-at': 'lay', 'aria-disabled': String(!two), onclick: () => (two ? lay() : host.hinder('It takes two signs for that, the one and then the other.')) }, two ? mark(row.join('*')) : false, 'One on the other', two && s.coined.want ? h('small', {}, s.coined.want.w === 'name' ? 'a name?' : `“${sayIt(s.coined.want.w)}”?`) : false),
             h('button', { class: lays ? '' : 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
             been > 0 && h('button', { class: '', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
         // This line is always there and as high as ever, so that no sign moves under a finger.
-        lays && h('div', { class: 'below-laid' }, row.length === 0 ? found > 0 && h('button', { class: 'found', 'data-at': 'found', onclick: () => go('words') }, found === 1 ? 'One word is made of two signs so far' : `${found} words are made of two signs so far`)
+        lays && h('div', { class: 'below-laid' }, row.length === 0 && aloud && sayWant(s) !== '' ? h('p', { class: 'note' }, SAID_ALOUD) : row.length === 0 ? found > 0 && h('button', { class: 'found', 'data-at': 'found', onclick: () => go('words') }, found === 1 ? 'One word is made of two signs so far' : `${found} words are made of two signs so far`)
           : isApart(s, row) ? h('p', { class: 'note' }, APART) : two ? h('p', { class: 'note' }, sayJoined(s, row) || sayReading(s, row)) : h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row))),
         !lays && row.length > 0 && h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row)),
         !lays && isApart(s, row) && h('p', { class: 'note' }, APART),

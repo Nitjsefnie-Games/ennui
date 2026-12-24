@@ -30,16 +30,29 @@ export function rowsOf(text: Element): Boxed[] {
 export function beyond(of: HTMLElement, items: () => Iterable<Boxed>, uncut = items): { el: HTMLElement; look(): void } {
   const go = (by: 1 | -1) => h('button', { class: by < 0 ? 'over' : 'under', 'data-at': by < 0 ? 'over' : 'under', hidden: true, onclick: () => of.scrollBy({ top: by * of.clientHeight * 0.8, behavior: reduced() ? 'auto' : 'smooth' }) });
   const [up, down] = [go(-1), go(1)];
-  const look = () => {
+  const cut = () => {
     const boxes = (all: Iterable<Boxed>) => [...all].map((x) => x.getBoundingClientRect()).filter((x) => x.height > 0);
-    const { above, below, foot } = cutOff(of.getBoundingClientRect(), boxes(items()), boxes(uncut()));
+    return cutOff(of.getBoundingClientRect(), boxes(items()), boxes(uncut()));
+  };
+  /** Going on in it changes nothing about how much of it there is, and is not to be held up by asking. */
+  const look = (scrolls = false) => {
+    const at = of.scrollTop;
+    // Where they have a row of their own it is taken from the window, so it is asked first whether anything is cut off without it.
+    if (!scrolls) up.hidden = down.hidden = true;
+    let { above, below, foot } = cut();
+    if (!scrolls && above + below > 0) {
+      [up.hidden, down.hidden] = [above === 0, below === 0];
+      if (of.scrollTop !== at) of.scrollTop = at;
+      ({ above, below, foot } = cut());
+    }
     for (const [el, n, way] of [[up, above, '▴'], [down, below, '▾']] as const) {
       el.hidden = n === 0;
-      el.textContent = `${way} ${n} more`;
+      const say = `${way} ${n} more`;
+      if (el.textContent !== say) el.textContent = say;
     }
     of.style.clipPath = foot > 0 ? `inset(0 0 ${foot + EDGE}px)` : '';
   };
-  of.addEventListener('scroll', look, { passive: true });
-  new ResizeObserver(look).observe(of);
-  return { look, el: h('div', { class: 'goes-on' }, of, up, down) };
+  of.addEventListener('scroll', () => look(true), { passive: true });
+  new ResizeObserver(() => look()).observe(of);
+  return { look: () => look(), el: h('div', { class: 'goes-on' }, of, up, down) };
 }

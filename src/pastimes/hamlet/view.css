@@ -43,6 +43,12 @@
 
 /* Where each place is, and how large everybody there is drawn, is worked out for all of them together: see rows.ts. */
 [data-pastime='hamlet'] .picture { flex: 1 1 0; min-height: 0; }
+/* That there are more places has a row of its own below them, and lies on nobody's head. */
+[data-pastime='hamlet'] .picture.goes-on { display: grid; grid-template: minmax(0, 1fr) auto / 1fr auto; }
+[data-pastime='hamlet'] .picture > .places { grid-column: 1 / -1; }
+#game[data-pastime='hamlet'] .picture > :is(.over, .under) { position: static; grid-row: 2; justify-self: end; margin: 1px 4px; min-height: 24px; line-height: 24px; }
+#game[data-pastime='hamlet'] .picture > .over { grid-column: 1; }
+#game[data-pastime='hamlet'] .picture > .under { grid-column: 2; }
 [data-pastime='hamlet'] .places { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
 [data-pastime='hamlet'] .places > .ground { display: block; width: 1px; }
 [data-pastime='hamlet'] .band {
@@ -261,7 +267,7 @@
   [data-pastime='hamlet'] .evening { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   [data-pastime='hamlet'] .round:has(.one:nth-child(19)) { flex: 0 0 158px; overflow: hidden auto; }
   [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) { gap: 5px; padding-inline: 4px; }
-  [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .situp { padding-inline: 0.6em; font-size: 0.8rem; white-space: nowrap; }
+  [data-pastime='hamlet'] .nights:has(> :not([hidden]) ~ :not([hidden]) ~ :not([hidden])) .situp { flex: 0 1 auto; min-width: 0; padding: 1px 0.5em; font-size: 0.8rem; line-height: 1.05; }
   [data-pastime='hamlet'] .answers b { font-size: 0.86rem; }
 }
 /* With two rows of buttons under it as well, everything gives a little, so that the dark stays in sight. */
@@ -288,7 +294,7 @@
   [data-pastime='hamlet'] .answers button:only-child small { font-size: 0.68rem; }
   /* Whoever is asked something is asked for nothing else meanwhile. */
   [data-pastime='hamlet'] :is(.answers:not([hidden]) + .nights, .reads .nights) { display: none; }
-  [data-pastime='hamlet'] .situp { position: relative; min-height: 30px; margin: 0; font-size: 0.84rem; }
+  [data-pastime='hamlet'] .situp { position: relative; min-height: 32px; margin: 0; font-size: 0.84rem; }
   [data-pastime='hamlet'] .situp::after { content: ''; position: absolute; inset: -2px 0 -7px; }
   [data-pastime='hamlet'] .evening { gap: 0; }
   [data-pastime='hamlet'] .evening .hour { font-size: 0.78rem; line-height: 1.2; }
