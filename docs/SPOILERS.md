@@ -404,15 +404,33 @@ the daylight is still the candle.
   the goat included. Only the buried come back as ghosts, and the goat is never in the village and on the table at once.
 - **Things live together badly:** cats and fish, geese and bread, hens and grain. Hens lay and cows give milk while there is
   room. Fish turns, milk becomes cheese, and the goat, who is back, eats what it likes.
-- **Habits** are links: *when someone stops, give grain to whoever brings wool.* A set of them is a chain. Broader words come
-  later: something you have two of, what has lain longest, what nobody sitting needs, whatever they will take.
+- **Habits** are links: *when someone stops, give grain to whoever brings wool.* A set of them is a chain. *Whatever they will take* is a word from the first minute on, *something you have two of* from the second, *whatever has lain there longest* from the fifth, *something nobody sitting
+  needs* once somebody wants two things. A card that names a thing does something about once a night, since then there is none of it. In the night after a first evening at the table 212 people leave with what they came with; with *whatever they will take* it is 20, and the table fares 310 of a thousand and
+  not 80, because the road soon knows that rule. With another card before it, that one gets part of the deals, and it fares 510, or 680.
+  - *What goes on without you* stands at the foot of the page for as long as no habit gives anything away there, and says what comes of that. Later it says how many the habits have let go in the last night, and what those had wanted, and never which card would do.
 - **Failing:** somebody invents money. Everyone takes it for four minutes, then somebody asks what it is for.
 - **Drift:** left alone, the road works out the rule that makes most of the deals and brings rubbish for it, until that card says
   something else, or until another rule makes three times as many. On each of the next three days they dare a little more, and it is told: more of it is rubbish, and from the second day on each such deal takes twice as much from what is said of the table.
-  - *It is talked down to a table that nobody has heard of, and no further.* What a known rule takes stops at what is said of a new one. In eight simulated lives a table that fared 609 to 873 on the first day alone fared 330 to 478 on the fourth.
-  - *Another word on that one card is what helps*, and the morning after several days names it. The road has been wrong about the table, starts afresh with all of its rules, and does not say again within a day that it knows one. In eight more lives any other word on it brought the table to 786 at least.
+  - *It is talked down to a table that nobody has heard of, and no further.* What a known rule takes stops at what is said of a new one. In eight simulated lives a table that fared 868 to 907 on the first day alone fared 249 to 335 on the fourth. Whoever gets up from the bench without what they came for takes a quarter of it when somebody sees that, and an eighth when nobody does.
+  - *Another word on that one card is what helps*, and the morning after several days names it. The road has been wrong about the table, starts afresh with all of its rules, and does not say again within a day that it knows one. In four of those lives any other word on it brought the table to 857 at least.
   - *A cat for a cat is the end of it.* Whoever is given a cat comes back with a cat, and where everything on the table passes for food they are given a cat for it. They go home then: eight people who went round like that would leave nobody else a turn.
   - Fashions change too: out goes what you gave away most (nobody takes it, except one crank), and each fashion has an errand that most come on. Roads close, and nobody believes a voice that calls people to an empty table.
+- **On another page** the table goes on. Whoever stood there is gone after some minutes, folded or not, and whoever comes back is told who has not waited, or which two of them have done without the table. Something has been left there meanwhile.
+- **What is left there for somebody.** From minute 22 on, or at a finished table, somebody leaves something until it is fetched: one thing at a time, five minutes after the last, or whenever the player comes back from another page. It is nobody's to swap, and is particular about what lies on the table.
+  Once it has had that for a minute in all, while everything else goes on, it is fetched, and whoever fetches it leaves something that somebody who sits there lacks. What lies under the table it does not see, and *something nobody sitting needs* leaves alone what it needs. It cannot go wrong, and nothing is lost by leaving it.
+
+  | what | wants | | what | wants |
+  |---|---|---|---|---|
+  | somebody's uncle, asleep | nothing loud | | a good mood, in a paper bag | something sweet |
+  | something round, in a scarf | something warm | | an appetite, on a string | nothing to eat |
+  | a shadow, folded in four | something bright | | a stone, shy | something alive |
+  | a pot with somebody's temper in it | nothing sharp | | a trunk that is homesick | something old |
+  | a whisper | something that holds things | | a very small cloud | something soft |
+  | a piece of last winter | nothing warm | | a parcel with the player's name on it | something warm, and nothing loud |
+
+  - What the table has not got comes first, and nothing that a sign makes impossible. The parcel is the last of the twelve, and nobody fetches it: there is a coat in it with all its buttons. After that they come again, each with two wishes.
+  - Somebody who plays well takes one to eight minutes for each, those that want nothing of a kind the longest, and an hour and a half for all of them. A habit can wait for *what was left here lacks something*, and ask what that is.
+- **Whoever sits is given what is in the hand,** with all the rest they came for. What is not all of it they nod at and leave lying there, and what they have not come for they look at and shake their head, and say what is missing.
 - **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
   the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.
 - **What is said** at the table is not said again in the same words within an hour of anybody being there, nor in the morning after it was said in the evening. What comes back changed is told once, once more in other words, and is then only

@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, Option, TaleSpec } from '../../core/types.ts';
+import type { Ctx, DeedSpec, Option, TaleSpec, Waiting } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { has, is, serial } from '../tongue.ts';
 import type { Road } from './goods.ts';
@@ -34,6 +34,9 @@ export interface Sale {
   /** The habits have heard of it. */
   asked: boolean;
 }
+/** For how long the third stool stays free yet. */
+export const closes = ({ at }: Sale): Required<Pick<Waiting, 'left' | 'within'>> => { const within = Math.max(1, WAITS - at); return { left: minutes(within), within }; };
+export const minutes = (seconds: number): string => (seconds < 90 ? 'a minute' : `${Math.round(seconds / 60)} minutes`);
 /** What is remembered from one sale to the next. */
 export interface Sales {
   /** Seconds of company since the last one. */

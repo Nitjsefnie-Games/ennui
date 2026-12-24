@@ -85,3 +85,21 @@ export function person(id: number, road: Road, sitting = false): string {
   return `<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="${body}" fill="${C[coat]}"/><path d="${band}" fill="${C[trim]}"/>`
     + `<path d="${disc(50, 44, 15)}" fill="${SKIN[(id * 3) % SKIN.length]}"/><path d="${disc(45, 45, 1.7) + disc(55, 45, 1.7)}" fill="${C.ink}"/>${draw(HAT[road])}</svg>`;
 }
+
+const STRING: readonly Shape[] = [['~brown', 'M24 8v34M7 25h34M24 8c-9-9-14 1 0 0 14 1 9-9 0 0']];
+/** What was left here until it is fetched, as far as one can see any of it. */
+const PARCEL: Readonly<Record<string, readonly Shape[]>> = {
+  uncle: [['ink', 'M12 14h20v5H12zM15 4h14v11H15z'], ['rose', disc(22, 22, 7)], ['olive', 'M8 44c0-12 5-16 14-16s14 4 14 16z'], ['~ink', 'M17 22h3M24 22h3M36 14h5l-5 6h5M42 5h4l-4 5h4']],
+  scarf: [['cream', disc(24, 26, 16)], ['red', 'M8 24c10 6 22 6 32 0v8c-10 6-22 6-32 0zM32 32l9 3-3 9-9-4z'], ['~cream', 'M10 29c10 5 18 5 28 0']],
+  shadow: [['ink', 'M10 12h28v26H10z'], ['~grey', 'M24 12v26M10 25h28'], ['ink', 'M10 38l28 0 6 6H4z']],
+  temper: [['brown', 'M9 20h30l-4 23H13z'], ['ink', 'M7 14h34v6H7z'], ['ink', 'M20 9h8v5h-8z'], ['~red', 'M8 9L4 4M14 7l-2-5M40 9l4-5M34 7l2-5']],
+  whisper: [['~ink', 'M8 26c5-8 9 6 14-2s9 6 14-2M14 36c4-5 7 4 11-1s7 3 9-1M12 15c4-5 7 4 11-1s7 3 9-1']],
+  winter: [['brown', 'M7 14h34v28H7z'], ['~cream', 'M24 18v20M15 23l18 10M33 23L15 33'], ['cream', 'M5 12c8-6 30-6 38 0v5H5z']],
+  mood: [['gold', 'M12 14h24l3 30H9z'], ['gold', 'M12 14l4-7 4 5 4-6 4 6 4-5 4 7z'], ['~brown', 'M17 31c4 5 10 5 14 0M18 23v2M30 23v2']],
+  appetite: [['~brown', 'M4 6c10 2 12 8 16 12'], ['red', disc(28, 29, 14)], ['cream', 'M17 26h22l-3 4-4-4-4 4-4-4-4 4zM19 36l4-4 5 4 5-4 4 4z']],
+  stone: [['grey', 'M5 40c-1-14 8-26 21-25 11 1 17 12 17 25z'], ['~ink', 'M17 30h3M27 30h3']],
+  trunk: [['brown', 'M5 18h38v24H5z'], ['brown', 'M5 18c0-12 38-12 38 0z'], ['gold', 'M10 10h4v32h-4zM34 10h4v32h-4zM21 20h6v8h-6z']],
+  cloud: [['cream', disc(15, 22, 9) + disc(26, 17, 11) + disc(35, 23, 8) + 'M12 22h26v9H12z'], ['~grey', 'M24 32c-2 5 2 8 0 13']],
+  yours: [['gold', 'M7 11h34v31H7z'], ...STRING, ['cream', 'M27 29h11v9H27z']],
+};
+export const parcel = (key: string): string => `<svg viewBox="0 0 48 48" aria-hidden="true">${draw(PARCEL[key]!)}</svg>`;

@@ -54,6 +54,16 @@
 [data-pastime='bazaar'] .sitter.chosen, [data-pastime='bazaar'] .sitter.ready { background: rgb(242 171 39 / 0.35); }
 [data-pastime='bazaar'] .sitter.ready .who { animation: hop 0.5s ease-in-out infinite alternate; }
 
+/* What was left here until it is fetched: no larger than it has to be. */
+[data-pastime='bazaar'] .sitter.parcel { flex: 0 1 auto; border-bottom: 3px dashed var(--paper); }
+[data-pastime='bazaar'] .sitter.parcel .who { width: 40px; height: 44px; padding-bottom: 4px; }
+[data-pastime='bazaar'] .sitter.parcel .list { min-width: 0; }
+[data-pastime='bazaar'] .sitter.parcel .marks { flex: 1 0 100%; padding: 0; border: 0; background: none; }
+[data-pastime='bazaar'] .sitter.parcel .marks i { border-color: var(--paper); }
+[data-pastime='bazaar'] .sitter.parcel .marks i.got { background: var(--paper); }
+[data-pastime='bazaar'] .parcel.uneasy .who svg { animation: rattles 0.24s linear infinite alternate; }
+@keyframes rattles { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
+
 /* Whoever cannot sleep, with their eyes open, and then less so. Under the table they are a hat, and what they say. */
 [data-pastime='bazaar'] .sitter.nap { border-bottom-color: #4b3f8f; }
 [data-pastime='bazaar'] .nap .nights { border-color: transparent; background: none; padding-inline: 0; font-style: italic; }

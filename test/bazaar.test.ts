@@ -5,6 +5,7 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
+import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.ts';
 import { bazaar, easy, fits, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
@@ -924,6 +925,105 @@ test('a table from before habits were asked about what they take goes on as it w
   const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
   expect(old.v).toBe(6);
   const { life } = read(text, whole.pastimes);
-  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '' });
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), snatch: null, spare: '', parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {} } });
   expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).signs.aim).toBe(at(life).signs.aim);
+});
+
+test('a table from before anything was left there for somebody goes on as it was', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const text = readFileSync(new URL('./saves/v7-pastime-3.json', import.meta.url), 'utf8');
+  const old = (JSON.parse(text) as { life: Life }).life.pastimes.bazaar!;
+  expect(old.v).toBe(7);
+  const { life } = read(text, whole.pastimes);
+  expect(at(life)).toEqual({ ...(old.s as Bazaar), parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {} } });
+  expect(at(whole.step(life, { do: 'pass', to: life.now + 40, here: true, at: 'bazaar' })).table.filter((t) => t)).toHaveLength(5);
+});
+
+describe('whoever comes back to the table after some minutes', () => {
+  const whole = createGame(pastimes, twists, rooms);
+  const saved = (name: string) => read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), whole.pastimes).life;
+  const look = (life: Life, seconds: number, page: string) => { for (const to = life.now + seconds; life.now < to;) life = whole.step(life, { do: 'pass', to: life.now + 2, here: true, at: page }); return life; };
+
+  test('finds others there than when they went, open or folded, and is told so', () => {
+    for (const name of ['v6-pastime-3', 'v7-pastime-3']) {
+      const before = look({ ...saved(name), habits: [] }, 40, 'bazaar');
+      const stood = at(before).guests.map((g) => g.id);
+      expect(stood.length).toBeGreaterThan(0);
+      const after = look(look(before, 420, 'ember'), 6, 'bazaar');
+      expect(at(after).guests.filter((g) => stood.includes(g.id)), name).toEqual([]);
+      expect(at(after).guests.length).toBeGreaterThan(0);
+      expect(after.lately.filter((t) => t.kind === 'meanwhile' && t.at > before.now)).toHaveLength(1);
+      // Whoever has only turned the page for a moment is told nothing.
+      expect(look(look(before, 60, 'ember'), 6, 'bazaar').lately.filter((t) => t.kind === 'meanwhile' && t.at > before.now)).toEqual([]);
+    }
+  });
+  test('finds something that was left there, once the road knows the table', () => {
+    const left = (life: Life) => { const was = at(life); was.parcels.rest = 9999; return at(look(look(life, 200, 'ember'), 6, 'bazaar')).parcels.now; };
+    expect(left(saved('v6-pastime-3'))).not.toBeNull();
+    expect(left(saved('v7-pastime-3'))).toBeNull();
+  });
+});
+
+describe('what was left here until it is fetched', () => {
+  const kept = (key: string, kinds: Kind[], change: (s: Bazaar) => void = () => {}) => table(kinds, (s) => { s.parcels.now = { key, also: '', from: 'Sal', well: 0, calm: false }; change(s); });
+  const looks = (life: Life, seconds: number) => { for (const to = life.now + seconds; life.now < to;) life = game.step(life, { do: 'pass', to: life.now + 4, here: true, at: 'bazaar' }); return life; };
+
+  test('is fetched once it has had for a minute what it wants, and not before, and whoever fetches it leaves something', () => {
+    expect(at(looks(kept('scarf', ['egg']), 120)).parcels).toMatchObject({ now: { well: 0 } });
+    const life = looks(kept('scarf', ['wool']), 40);
+    expect(at(life).parcels.now!.well).toBeGreaterThan(5);
+    const after = at(looks(life, 40));
+    expect(after.parcels).toMatchObject({ now: null, kept: { scarf: 1 } });
+    expect(after.table.filter((t) => t?.gift)).not.toEqual([]);
+  });
+  test('does not see what lies under the table', () => {
+    const uncle = (kinds: Kind[], under?: Kind) => at(looks(kept('uncle', kinds, (s) => { if (under) { s.past.home = 0; s.under = { kind: under, since: s.n }; } }), 80)).parcels.now;
+    expect(uncle(['bell', 'egg'])).toMatchObject({ well: 0 });
+    expect(uncle(['egg'], 'bell')).toBeNull();
+  });
+  test('keeps the one thing that it needs from a habit that spares what is needed', () => {
+    const life = kept('scarf', ['wool'], (s) => { s.past['home-sits'] = 0; stands('egg', 'soft')(s); });
+    const give = (l: Life, what: string) => { const next = pass({ ...l, habits: [fresh({ name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: what, who: '@any' } }] }, 1, l.now)] }, 4); return at(next).deals.filter((d) => d.habit).flatMap((d) => d.gave); };
+    expect(give(life, '@spare')).toEqual([]);
+    expect(give(life, '@fit')).toContain('wool');
+    const two = kept('scarf', ['wool', 'wool'], (s) => { s.past['home-sits'] = 0; stands('egg', 'soft')(s); });
+    expect(give(two, '@spare')).toEqual(['wool']);
+  });
+  test('is another thing each time until there has been one of each, the last of them for the player, and then they want two things', () => {
+    let life = table(['egg', 'wool'], (s) => { s.seen = 9999; s.past['cow-sits'] = 0; });
+    const keys: string[] = [];
+    for (let i = 0; i < PARCEL_KEYS.length + 4; i++) {
+      life = structuredClone(life);
+      Object.assign(at(life), { sitters: [], waits: '', nap: null });
+      at(life).parcels.rest = 0;
+      for (let k = 0; k < 10 && !at(life).parcels.now; k++) life = looks(life, 4);
+      const { key, also } = at(life).parcels.now!;
+      keys.push(key);
+      expect(also !== '').toBe(i >= PARCEL_KEYS.length);
+      // It never wants something and none of the same.
+      const needs = needsOf({ key, also }).map((x) => x.split('-')[1]);
+      expect(new Set(needs).size).toBe(needs.length);
+      life = structuredClone(life);
+      at(life).parcels = { ...at(life).parcels, now: null, kept: { ...at(life).parcels.kept, [key]: (at(life).parcels.kept[key] ?? 0) + 1 } };
+    }
+    expect(new Set(keys.slice(0, PARCEL_KEYS.length))).toEqual(new Set(PARCEL_KEYS));
+    expect(keys[PARCEL_KEYS.length - 1]).toBe('yours');
+    expect(keys.slice(PARCEL_KEYS.length)).not.toContain('yours');
+  });
+  test('tells a habit what is wrong with it', () => {
+    const sees = (life: Life) => bazaar.senses.wrong!.read(at(life), game.look(life, 'bazaar'));
+    expect(sees(kept('scarf', ['egg']))).toBe('with-warm');
+    expect(sees(kept('uncle', ['bell']))).toBe('without-loud');
+    expect(sees(kept('uncle', ['egg']))).toBe('nothing');
+    expect(bazaar.senses.wrong!.show!('with-warm')).toBe('without something warm');
+  });
+});
+
+test('a card can say from the first minutes on that somebody is to be given whatever they will take, and then few leave with what they came with', () => {
+  const life = table(['egg', 'wool', 'bell'], (s) => { s.past['cow-sits'] = 0; });
+  const give = bazaar.deeds.swap!.slots![0]!.options(at(life), true).map((x) => x.value);
+  expect(give[0]).toBe('@fit');
+  const night = (habits: Life['habits']) => pass({ ...life, habits }, 8 * 3600).story.counts['bazaar.left'] ?? 0;
+  const none = night([]);
+  expect(night([fresh({ name: 'x', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: '@fit', who: '@any' } }] }, 1, 0)]) * 4).toBeLessThan(none);
 });
