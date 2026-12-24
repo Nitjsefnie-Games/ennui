@@ -3138,7 +3138,8 @@ export const hamlet: Pastime<Hamlet> = {
     },
     undo: {
       say: 'put {who} back where they were', handOnly: true, light: true,
-      slots: [{ name: 'who', options: (s) => { const p = undoing(s); return p ? [{ value: `p${p.id}`, say: p.name }] : []; } }],
+      // It is among nothing that there is to do: the page has it where it says whom that would be.
+      slots: [{ name: 'who', options: () => [] }],
       can: (s, args) => args.who === `p${undoing(s)?.id}`,
       act(s, _, ctx) {
         s.hand = ctx.now;
