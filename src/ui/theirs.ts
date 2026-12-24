@@ -47,10 +47,12 @@ export class Theirs {
   /** Those that have done it for the first time, until somebody has been told. */
   first: { id: number; anew: boolean }[] = [];
 
-  constructor(game: Pick<Game, 'pastimes'>, { habits }: Pick<Life, 'habits'>, sent: readonly Sent[] = []) {
+  /** `then` are the habits of the evening before: one that has been rewritten since had done it as well. */
+  constructor(game: Pick<Game, 'pastimes'>, { habits }: Pick<Life, 'habits'>, sent: readonly Sent[] = [], then: readonly Habit[] = []) {
     [this.#game, this.sent] = [game, sent];
     this.#tales = sent.flatMap(({ told: t }) => (t ? [{ t, out: true as const }] : []));
-    for (const h of habits) if (h.done > 0) this.#known.add(does(h)); else if (h.made > 0) this.#new.set(h.id, { to: new Map(), anew: false });
+    for (const h of [...then, ...habits]) if (h.done > 0) this.#known.add(does(h));
+    for (const h of habits) if (h.made > 0 && !this.#known.has(does(h))) this.#new.set(h.id, { to: new Map(), anew: false });
   }
 
   /** A hand has written this one, or has written it `anew`. */

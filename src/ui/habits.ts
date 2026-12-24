@@ -113,6 +113,11 @@ export function cameOf(game: Game, life: Life, x: Pick<Habit, 'id' | 'calls'>, {
 /** Seconds for which somebody wonders. */
 const WONDERS = 90;
 
+/** Of one that has not done anything. It may have before it was rewritten, and what it is worth goes by nights like this one. */
+export function sayNotYet({ left }: Pick<Session, 'left'>, { id, heard, made }: Pick<Habit, 'id' | 'heard' | 'made'>, v?: Pick<Verdict, 'acts'>): string {
+  const [was, { did = 0, nights = 1 } = {}] = [left?.habits.find((x) => x.id === id), v?.acts];
+  return `${heard === 0 ? 'Not called yet' : 'Has not done anything yet'}${was && was.made < made ? ' since you rewrote it' : ''}${did > 0 ? `. On a night like this one it does something ${times(Math.max(1, Math.round(did / nights)))}` : ''}`;
+}
 /** The last times it was called, and what became of each. `reason` says why it did no good at a moment, if anybody was listening. */
 export function why(game: Game, life: Life, habit: Habit, reason: (at: number) => string | undefined, asked: () => void = () => {}): HTMLDetailsElement {
   const because = (call: Call) => (call.asked ? `It was asked out of turn. ${became(call)}` : became(call));
@@ -304,7 +309,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const acted = (habit: Habit) => {
     if (habit.nature || inVain(life, habit, session)) return '';
     const last = habit.calls.findLast((c) => c.by === undefined && c.card === 0);
-    return habit.done === 0 ? (habit.heard === 0 ? `. Not called yet${life.now - habit.made < 60 ? '' : `, in the ${sayTime(life.now - habit.made)} since you wrote it, without those in which you were reading`}` : '. Has not done anything yet') : `. Acted ${times(habit.done)}${last ? `, and it last went well ${sayTime(life.now - last.at)} ago` : ''}`;
+    return habit.done === 0 ? `. ${sayNotYet(session, habit, verdictOf(game, session, habit))}` : `. Acted ${times(habit.done)}${last ? `, and it last went well ${sayTime(life.now - last.at)} ago` : ''}`;
   };
   /** Its cards in one line, without the one it is named after, unless that is one of several things it does. */
   const brief = (habit: Habit) => {
@@ -525,6 +530,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const blamed = at && !v?.word ? complainedOf(game, session, x) : '';
     if (blamed) return at!.line.replaceChildren(quoted(`${blamed} The page tries what is to be done about it.`));
     if (!at || !v) return;
+    if (x.done === 0) at.row.querySelector('.its-cards')!.replaceChildren(...brief(x));
     const number = numberOf(game, v);
     const much = () => { const el = h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number); looksLike(el, howOf(v)); return el; };
     // What it was before it was asked again, for whoever has that in mind.
@@ -638,7 +644,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         else if (many && !thing) arrange();
       },
     },
-    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', {}, ...brief(habit)), ' ', under(life) === habit && h('small', { class: 'lost' }, 'The cat lies on it, and it does not get up.'), astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
+    h('summary', {}, h('span', {}, nameIn(game, life, habit), ' ', h('small', { class: 'its-cards' }, ...brief(habit)), ' ', under(life) === habit && h('small', { class: 'lost' }, 'The cat lies on it, and it does not get up.'), astray.includes(habit) ? h('small', { class: 'lost' }, sayLost(game, life, habit))
       : inVain(life, habit, session) && h('small', { class: 'lost' }, `${capital(sayInVain(session, habit))}.`, h('span', { class: 'hurdle' }, ` ${sayHurdle(game, session, habit)}`)), line)),
     more,
     athome(life, habit) ? cards(game, life, habit, (inVain(life, habit, session) ? hurdle(habit) : habit.calls.at(-1)?.card) || -1) : h('p', {}, away(habit)),

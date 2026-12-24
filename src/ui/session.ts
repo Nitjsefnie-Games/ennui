@@ -158,7 +158,7 @@ export class Session {
     this.judged = save.judged;
     this.wall = save.wall || Date.now();
     this.waits = save.waits ?? [];
-    this.theirs = new Theirs(this.#game, this.life, save.sent);
+    this.theirs = new Theirs(this.#game, this.life, save.sent, this.left?.habits);
     this.catchUp();
     this.#listen(this.theirs);
   }
@@ -387,7 +387,7 @@ export class Session {
     this.#awake = {};
     this.judged = undefined;
     this.minutes.forget();
-    this.#listen(new Theirs(this.#game, this.life, sent));
+    this.#listen(new Theirs(this.#game, this.life, sent, this.left?.habits));
     this.keep();
   }
 

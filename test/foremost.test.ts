@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { titleOf } from '../src/core/habits.ts';
-import type { Habit, HabitDraft } from '../src/core/types.ts';
+import type { Habit, HabitDraft, IfCard } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -141,17 +141,24 @@ test('what went most wrong and what went best is what was not so the night befor
   for (const t of sentences) expect(foremost(game, session, [t]).sentences.some((x) => x.p === t.p && x.kind === t.kind)).toBe(false);
 });
 
-test('a habit is said to have done something less often only where it has', () => {
+test('a habit is said to have done something less often only where it has, and only once somebody has changed it', () => {
   const session = page();
   let claims = 0;
+  const isBad = (name: string) => { const [p, kind] = name.split(/\.(.*)/s) as [string, string]; return game.pastimes.get(p)!.tales[kind]!.bad === true; };
+  const said = () => [...foremost(game, session).worst, ...foremost(game, session).best].filter((y) => y.less);
   for (let i = 0; i < 6; i++) {
+    // Whatever went wrong for a habit does so less often once that one waits for a dark evening.
+    const dark: IfCard = { p: 'ember', key: 'lit', op: 'is', v: 'out' };
+    const wrong = i < 3 || !session.night() ? [] : happenedIn(game.pastimes, session.life, session.night()!).flat().flatMap(({ t }) => (isBad(`${t.p}.${t.kind}`) ? [t.h] : []));
+    for (const x of session.life.habits) if (x.on && wrong.includes(x.id) && x.ifs.length < 2) session.send({ do: 'write', habit: { ...draftOf(x), ifs: [...x.ifs, dark] } });
     sleep(session);
     look(session);
     const [{ life }, night] = [session, session.night()!];
     const last = before(life, night)!;
     if (!askedIn(life, last)) continue;
     const by = (story: typeof night, name: string, id: number) => happenedIn(game.pastimes, life, story).flat().find(({ t }) => `${t.p}.${t.kind}` === name && t.h === id)?.n ?? 0;
-    for (const x of [...foremost(game, session).worst, ...foremost(game, session).best].filter((y) => y.less)) {
+    if (wrong.length === 0) expect(said().filter((x) => isBad(x.kinds[0]!))).toEqual([]);
+    for (const x of said()) {
       claims++;
       expect(by(night, x.kinds[0]!, x.h!.id)).toBeLessThan(by(last, x.kinds[0]!, x.h!.id));
     }

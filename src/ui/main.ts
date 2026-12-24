@@ -55,7 +55,7 @@ import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts'
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
 import { behindIt, doerOf, isSeenTo, isShared, sayDoerOf, sayProof, type Doer } from './doer.ts';
-import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
+import { foremost, sayBoth, sayDoer, sayShare, sayVainly, thatNight, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -1575,7 +1575,7 @@ function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => vo
   if (tale.h === 0) return story === session.life.story ? plain('') : h('p', { class: 'note' });
   const habit = session.life.habits.find((x) => x.id === tale.h);
   if (!habit) return plain(story === session.night() && wasLent(session.left, tale.h) ? ` ${sayLent(tale.h)}` : ' Behind it was a habit you have since forgotten.');
-  if (habit.made > tale.at) return plain(` Behind it was “${nameIn(game, session.life, habit)}”, as it was before you rewrote it.`);
+  if (habit.made > tale.at) return plain(` Behind it was ${story === session.night() ? thatNight(game, session, habit).name.replace(/,$/, '') : `“${nameIn(game, session.life, habit)}”, as it was before you rewrote it`}.`);
   // It is about the habit, and not about something that it did.
   if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
   const deed = habit.dos[tale.card - habit.ifs.length - 1];
@@ -1731,15 +1731,21 @@ const whatLeads = (night: Story) => ({ news: forGood(game.pastimes, session.life
 /** The name of a place before what is said of it, and the way there. */
 const placed = (p: string) => h('small', { class: 'of' }, wayTo(p, game.pastimes.get(p)!.name), ': ');
 
+/** By the name that it had that night, which is the way to its cards. */
+function linkTo(x: Pick<Habit, 'id'>, go: (now: Habit) => void): { name: string; link: (string | HTMLElement)[]; now?: Habit | undefined } {
+  const { name, now } = thatNight(game, session, x);
+  const end = name.lastIndexOf('”') + 1 || name.length;
+  return { name, now, link: now ? [wayIn(quoted(name.slice(0, end)), () => go(now)), name.slice(end)] : [quoted(name)] };
+}
 /** Whose doing the best of a morning was: the habit, and all of those that were changed for the same. */
 function doers(m: Outcome, back: () => void): HTMLElement {
-  const { life } = session;
-  const now = life.habits.find((x) => x.id === m.h!.id);
-  const name = `“${now ? nameIn(game, life, now) : m.h!.name}”`;
-  const say = quoted(sayDoer(name, m));
-  const all = [m.h!, ...m.with].flatMap((x) => life.habits.find((y) => y.id === x.id) ?? []);
-  return all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say)), h('ul', {}, ...all.map((x) => h('li', {}, wayIn(`“${nameIn(game, life, x)}”`, () => edit(x, -1, back, back))))))
-    : h('p', {}, now ? h('span', {}, wayIn(name, () => edit(now, -1, back, back)), say.slice(name.length)) : say);
+  const of = (x: Habit) => ({ ...linkTo(x, (y) => edit(y, -1, back, back)), also: sayBoth(game, session, x, 1) });
+  const [first, ...others] = [m.h!, ...m.with].map(of);
+  const say = quoted(sayDoer(first!.name, m));
+  const also = (x: ReturnType<typeof of>) => (x.also ? ` ${x.also}` : '');
+  const all = [first!, ...others].filter((x) => x.now);
+  return all.length > 1 ? h('details', { class: 'doers' }, h('summary', {}, h('span', {}, say, also(first!))), h('ul', {}, ...all.map((x) => h('li', {}, ...x.link, x === first ? '' : also(x)))))
+    : h('p', {}, h('span', {}, ...first!.link, say.slice(first!.name.length), also(first!)));
 }
 /** Milliseconds for which nobody can have read what they press. */
 const UNSEEN = 700;
@@ -1779,11 +1785,11 @@ function blamed(m: Outcome, night: Story, thing: Remedy, does: (say: string, key
   if (!x) return { who: [wasLent(session.left, id) ? sayLent(id!) : 'Behind it was a habit you have since forgotten.'], els: [] };
   const card = t?.card ?? m.card ?? 0;
   const deed = x.dos[card - x.ifs.length - 1];
-  const name = `“${nameIn(game, life, x)}”`;
+  const [name, { name: called, link }] = [`“${nameIn(game, life, x)}”`, linkTo(x, () => edit(x, card, back, back))];
   const since = !x.on || x.made >= night.to;
   const holds = !since && card > 0 && card <= x.ifs.length ? `${capital(sayCard(game, life, x, card))}` : '';
-  const say = quoted(m.vain !== undefined ? sayVainly(name, m) : !t ? `${name} ${sayShare(m)}.` : `${name} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : 'had this to do with it.'}`);
-  const who = [wayIn(name, () => edit(x, card, back, back)), `${say.slice(name.length)}${since ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}`];
+  const say = quoted(m.vain !== undefined ? sayVainly(called, m) : !t ? `${called} ${sayShare(m)}.` : `${called} ${deed && isLeave(deed) ? 'left it be, and nobody after it was asked.' : card === 0 || holds ? 'did as it was told.' : 'had this to do with it.'}`);
+  const who = [...link, `${say.slice(called.length)}${since && x.made < night.to ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}`];
   const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
   // What would have done it is said by the answer below.
   const wait = reason && { h: x, card, tell: (all: string) => reason.tell(bookOf(session)?.why.would(x.id, card)?.say ?? all) };
@@ -1910,7 +1916,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // What was lent has its line where it is said what went wrong, if anything did.
   const lent = asked && asked.lent;
   if (lent && !worst && lacks.length === 0) asked.el.append(lent);
-  const lossOf = (m: Outcome | undefined) => (m?.line && m.h ? [h('p', { class: 'lost' }, m.p !== worst?.p && placed(m.p), tellers.say(m.line, sayHere(m.line.t, met)), ' ', wayIn(`“${nameIn(game, session.life, m.h)}”`, () => edit(m.h!, m.line!.t.card, back, back)), ' did that.')] : []);
+  const lossOf = (m: Outcome | undefined) => (m?.line && m.h ? [h('p', { class: 'lost' }, m.p !== worst?.p && placed(m.p), tellers.say(m.line, sayHere(m.line.t, met)), ' ', ...linkTo(m.h, (x) => edit(x, m.line!.t.card, back, back)).link, ` did that. ${sayBoth(game, session, m.h, -1)}`.trimEnd())] : []);
   const lacking = (here: boolean) => lacks.filter((x) => (x.p === worst?.p) === here).map(({ p, say }) => h('p', {}, !here && placed(p), wayIn(say, () => leaveFor(p))));
   const [most, finest] = [
     worst ? outcome('What went most wrong', worst, 'worst', blame!.who, [...blame!.els, ...(lent ? [lent] : [])], lacking(true), [...(against ? [thing.el] : []), ...lossOf(lost), ...lacking(false)]) : lacks.length + (lost ? 1 : 0) > 0 && h('section', { class: 'foremost worst' }, h('h3', {}, 'What is wrong now'), ...lossOf(lost), ...lacking(false), lent),

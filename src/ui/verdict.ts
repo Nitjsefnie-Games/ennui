@@ -997,6 +997,20 @@ export function sayInFull(game: Game, life: Life, x: Habit, v: Verdict, most = 0
   return [quoted(main), quoted(more)];
 }
 
+/**
+ * What is said of a habit right after a night has been told as its doing, where that is not all there is to it: what it is worth goes by more than one thing, and whoever reads the list next is told nothing else there. `way` is whether it has just been praised (1) or blamed (-1).
+ * Nothing where the list says the same.
+ */
+export function sayAlso(game: Game, life: Life, x: Habit, v: Verdict, way: 1 | -1): string {
+  const goes = side(game, v);
+  if (way < 0) return goes > 0 && v.word === 'leave' ? quoted(`Keep it all the same${forWish(game, v)}. ${sayFacts(game, life, x, v)}`) : '';
+  if (v.word === 'redo') return 'All the same it had better be rewritten, or rest.';
+  if (v.word === undefined || goes >= 0) return '';
+  const costs = v.wish ? '' : sayBeside(game, x, v, -1, 1, true);
+  const why = costs ? ` ${costs} That weighs more than this.` : '';
+  return quoted(v.word === 'rest' ? `Let it rest all the same${forWish(game, v)}.${why}` : `All the same ${v.wish ? `it is in the way of ${sayWanted(game, v.wish)}` : 'it does harm'}.${why}`);
+}
+
 /** Who does most for what is wanted, and who is most in the way of it, whichever of them the page knows of. That is asked of each by itself, and of those that wait for the same together. */
 export function sayForWish(game: Game, session: Session): string {
   if (!session.wish) return '';

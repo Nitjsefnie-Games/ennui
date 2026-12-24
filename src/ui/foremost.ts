@@ -8,8 +8,8 @@ import { points } from './again.ts';
 import { stoppedIn } from './invain.ts';
 import { countedBy, isCounted, subjectsOf } from './purpose.ts';
 import type { Session } from './session.ts';
-import { keyOf, type Worth } from './verdict.ts';
-import { capital } from './words.ts';
+import { keyOf, sayAlso, settled, verdictOf, type Found, type Verdict, type Worth } from './verdict.ts';
+import { capital, doneBy, nameIn } from './words.ts';
 
 /**
  * What somebody who has just come back wants to know before anything else: what went most wrong and what went best, whose doing that was, and a sentence or two that they would tell a friend. All of it is known at once, from
@@ -75,13 +75,29 @@ export function lastLike(life: Life, night: Story): Story | undefined {
 }
 
 /** What was known of each habit in the evening before a night, by how it was written then. It is of that evening, and has to be asked for before anything is found out about the next one. */
-const saidThen = new WeakMap<Life, ReadonlyMap<string, Worth>>();
-function knownThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, Worth> {
+const saidThen = new WeakMap<Life, ReadonlyMap<string, Verdict>>();
+function knownThen({ left, judged }: Pick<Session, 'left' | 'judged'>): ReadonlyMap<string, Verdict> {
   const known = saidThen.get(left!);
   if (known) return known;
-  const all = new Map((judged?.at ?? Infinity) <= left!.now ? (judged!.worth as [string, Worth][]) : []);
+  const { worth, words } = judged && judged.at <= left!.now ? judged : { worth: [], words: [] };
+  const found = new Map(words as [string, Found][]);
+  const all = new Map((worth as [string, Worth][]).map(([key, x]) => [key, { ...x, word: 'leave' as const, ...found.get(key) }]));
   saidThen.set(left!, all);
   return all;
+}
+/** What a habit was called that night, which is what it is called now unless it has been rewritten or forgotten since: then that is said with it. */
+export function thatNight(game: Game, session: Session, { id }: Pick<Habit, 'id'>): { name: string; now?: Habit | undefined } {
+  const { life, left } = session;
+  const [now, was, at] = [life.habits.find((x) => x.id === id), left?.habits.find((x) => x.id === id), session.night()!.to - 1];
+  return { ...doneBy(game, life, { by: id, at, ...((!now || now.made > at) && was && { as: nameIn(game, left!, was) }) }), now };
+}
+/** What else there is to say of one that has just been praised (1) or blamed (-1) for a night: what the page of habits says of it, by now or else as that evening left it. Nothing of one that has been rewritten since. */
+export function sayBoth(game: Game, session: Session, { id }: Pick<Habit, 'id'>, way: 1 | -1): string {
+  const x = session.life.habits.find((y) => y.id === id);
+  if (!x || x.made >= session.night()!.to) return '';
+  const [now, then] = [verdictOf(game, session, x), x.on && session.left ? knownThen(session).get(keyOf(x)) : undefined];
+  const v = now?.word ? now : then && settled(then);
+  return v ? sayAlso(game, session.life, x, v, way) : '';
 }
 
 const WRITTEN: readonly How[] = ['new', 'rewritten', 'instead'];
@@ -157,7 +173,9 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     const more = rise(name) * (bad ? -1 : 1) * way;
     const behind = all.filter((r) => r.t.h > 0).sort((a, b) => b.n - a.n);
     const gone = bad ? way > 0 : way < 0;
-    const h = gone ? fell(name) : life.habits.find((x) => x.id === behind[0]?.t.h);
+    const had = gone ? fell(name) : life.habits.find((x) => x.id === behind[0]?.t.h);
+    // One that nobody has changed is not to be praised for having done less of it.
+    const h = gone && way > 0 && had && !isMine(had) ? undefined : had;
     // Whoever is there against it is not to blame for what got past them on a night that nobody can hold against another.
     if (!last && way < 0 && h && kindsOf.get(left.habits.find((x) => x.id === h.id)!)?.includes(name)) return [];
     // Nobody can say whose doing it was, or it is as it was.
