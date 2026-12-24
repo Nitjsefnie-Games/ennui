@@ -9,6 +9,7 @@ import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { rowsOf } from '../src/ui/beyond.ts';
 import { Browser, browser, on, type Page } from './browser.ts';
 import { unreadable } from './legible.ts';
 
@@ -131,7 +132,7 @@ for (const size of SIZES) for (const { name } of SIGHTS)
 seen('what cannot be read is found', async () => {
   const page = await chrome!.page(SIZES[0]);
   await on(page, () => {
-    document.body.innerHTML = `<div id="game" style="background: #fff; color: #000; font: 16px/20px serif">
+    document.body.innerHTML = `<div id="game" style="position: fixed; inset: 0; overflow: hidden; background: #fff; color: #000; font: 16px/20px serif">
       <p class="fine">All of this can be read.</p>
       <p class="short" style="height: 26px; overflow: hidden; width: 90px; margin: 0">Two lines of a text, of which one is cut through.</p>
       <p class="under" style="margin: 0">What lies below.</p><i class="lid" style="position: relative; top: -20px; display: block; height: 14px; width: 60px; background: #ccc"></i>
@@ -140,5 +141,19 @@ seen('what cannot be read is found', async () => {
       <div style="background: #fff"><p class="faint" style="color: #aaa">It is too pale.</p></div></div>`;
   });
   expect((await on(page, unreadable)).map(({ how, at }) => `${how} ${at}`).sort()).toEqual(['covered .under', 'cut .short', 'outside .wide', 'over b', 'pale div .faint']);
+  await page.close();
+});
+
+seen('the rows of a text are its lines, and not the paragraphs that they are in', async () => {
+  const page = await chrome!.page(SIZES[0]);
+  await page.ask('Runtime.evaluate', { expression: `var rowsOf = ${rowsOf}` });
+  const high = await on(page, () => {
+    document.body.innerHTML = '<div><div style="width: 200px; font: 16px/20px serif"><p>One of them has gone to look, <b>and nobody has asked</b> where that was to be, or whether.</p></div></div>';
+    const rows = (globalThis as unknown as { rowsOf(x: Element): { getBoundingClientRect(): DOMRect }[] }).rowsOf(document.body);
+    return rows.map((x) => x.getBoundingClientRect().height);
+  });
+  expect(high.length).toBeGreaterThan(2);
+  // A paragraph of three lines among them would be cut off as a whole, and none of its lines by itself.
+  expect(Math.max(...high)).toBeLessThan(30);
   await page.close();
 });
