@@ -94,7 +94,7 @@ export function shortLots(game: Game, session: Session): Lot[] {
     const can = takers.filter((y) => !y.nature);
     const all = can.length > 1 ? can : [];
     return { key: `short ${x.p}.${x.what}`, all, good: [], loud: isLoud(session), named: true as const, say: sayShort(game, x),
-      who: 'those that take', also: [...new Set([...takers, ...x.puts.map((y) => y.x)])].filter((y) => !all.includes(y)), does: new Map([...x.takes, ...x.puts].map(({ x: { id } }) => [id, [...x.takes.filter((y) => y.x.id === id).map((y) => `takes ${y.n} a night`), ...x.puts.filter((y) => y.x.id === id).map((y) => `puts ${y.n} there`)].join(', ')])),
+      who: 'those that take from there', also: [...new Set([...takers, ...x.puts.map((y) => y.x)])].filter((y) => !all.includes(y)), does: new Map([...x.takes, ...x.puts].map(({ x: { id } }) => [id, [...x.takes.filter((y) => y.x.id === id).map((y) => `takes ${y.n} a night`), ...x.puts.filter((y) => y.x.id === id).map((y) => `puts ${y.n} there`)].join(', ')])),
       ...beginning(game, life, x.when) };
   });
 }
@@ -130,7 +130,7 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
 }
 /** The good ones among them, who stay. */
 export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
-export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, lot.who ? sayLot(game, lot, x, life).replace(/\b(with|without)( all of)? them\b/i, `$1 ${lot.who}`) : sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
+export const quoteLot = (game: Game, life: Life, lot: Lot, x: Without | undefined): string => quoted([lot.say, lot.who ? sayLot(game, lot, x, life).replace(/^Without( all of)? them\b/, `Without ${lot.who},`).replace(/\b(with|without|miss)( all of)? them\b/, `$1 ${lot.who}`) : sayLot(game, lot, x, life), sayGoodOnes(lot)].filter(Boolean).join(' '));
 
 /** Counts what of one place is among them. `whole` says that it is all there is of the place. */
 export function sayOthers(name: string, all: readonly Habit[], whole = false): string {
