@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import type { Pastime } from '../src/core/types.ts';
+import { cardsHeld, refusal } from '../src/core/habits.ts';
+import { variants } from '../src/core/vary.ts';
+import { pastimes } from '../src/pastimes/index.ts';
 import { alone, excess, gaps, LIMITS } from './bored.ts';
-import { MANNERS, missing, play } from './players.ts';
+import { edits, MANNERS, missing, play } from './players.ts';
 
 /** Something to answer every ten seconds, something new every so often, and a crack after an hour and a half. */
 const chore = (often: number, crack = 540): Pastime<{ n: number }> => ({
@@ -128,4 +131,16 @@ test('habits that go stale, and that one edit repairs, pass them', () => {
   expect(ok).toBe(true);
   expect(kept).toBeLessThan(fresh);
   expect(best!.well).toBeGreaterThan(kept);
+});
+
+test('every edit that the editor allows is among the edits, and no other', () => {
+  const game = createGame(pastimes);
+  const { life } = play(game, MANNERS[2]!, 1, { now: 2400 });
+  const { habits } = life;
+  expect(habits.length).toBeGreaterThan(5);
+  for (const wonder of [life.wonder, 4 * cardsHeld(life) - 24]) {
+    const tight = { ...life, wonder };
+    const allowed = habits.flatMap((h) => variants(game.pastimes, tight, h)).filter((v) => !refusal(tight, game.pastimes, v.draft));
+    expect(edits(game, tight).map((v) => [v.draft.id, v.say])).toEqual(allowed.map((v) => [v.draft.id, v.say]));
+  }
 });
