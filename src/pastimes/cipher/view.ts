@@ -7,7 +7,7 @@ import type { View } from '../../ui/view.ts';
 import { bodyArt, carverArt, crackArt, HEIGHT, shapeOf, signArt, traceArt, WIDTH } from './art.ts';
 import { isWornOut, leftBelow, sayFloor } from './below.ts';
 import { chiselled, DEAREST, EACH, ROOM, sayOffice } from './chisel.ts';
-import { sayJoined, sayThem, sayWant } from './coined.ts';
+import { SAID_ALOUD, sayJoined, sayThem, sayWant } from './coined.ts';
 import { agrees, lineRead, lineSeen, sayReading, SHELF, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
 import { isDoing, isMade, isSingle, isThing, partsOf, readAs, sayEvent, sayIt, sayOrder, sayOut, the, type Sign, type Single, type Word } from './tongue.ts';
 import { belowPage, newPile } from './under.ts';
@@ -92,6 +92,8 @@ export const cipherView: View = {
     /** Whether the words under other signs are laid out as well. */
     let every = false;
     let row: Sign[] = [];
+    /** Whether two signs that could have been a new word were only said aloud. */
+    let aloud = false;
     /** Whether pressing a sign among one's own writes under it, or lays it out. */
     let writing = false;
     /** The sign that has been drawn on the wall in chalk, and not cut yet. */
@@ -180,6 +182,7 @@ export const cipherView: View = {
       if (sayWant(s) !== '') writing = false;
       if (s.step <= from('water')) return h('section', { class: 'page own-page', 'aria-label': 'Your words' }, h('p', { class: 'note' }, 'You do not know enough of it yet to say anything yourself.'));
       const say = () => {
+        aloud = s.coined.want !== null && sayJoined(s, row) !== '';
         host.deed('speak', { who: `=${row.join(' ')}`, does: 'name', whom: 'none' });
         row = [];
         redraw();
@@ -189,6 +192,7 @@ export const cipherView: View = {
       const { wish, been } = s.below;
       const no = row.length === 0 ? 'Nothing is laid out yet that could be said.' : isWornOut(s, host.life().now) ? 'The chisel lies on the floor down there. Whoever carves would like not to be asked for anything, for a while.' : undefined;
       const ask = () => {
+        aloud = false;
         host.deed('ask', { who: `=${row.join(' ')}`, does: 'name', whom: 'none' });
         row = [];
         redraw();
@@ -197,12 +201,12 @@ export const cipherView: View = {
         h('div', { class: 'laid', role: 'group', 'aria-label': 'What you are going to say' },
           h('div', { class: 'signs' }, ...(row.length > 0 ? row.map((x, i) => signButton(s, x, `row-${i}`, () => { row.splice(i, 1); redraw(); }, 'Take it out.'))
             : [h('p', { class: 'note' }, been > 0 && s.below.last === '' ? 'Lay out signs in a row, and say them. Down the crack they are taken for what you would like to have cut: a name, or a row as it is.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
-          h('div', { class: 'ways' }, h('button', { class: 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
+          h('div', { class: 'ways' }, h('button', { class: s.coined.want && sayJoined(s, row) !== '' ? '' : 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
             been > 0 && h('button', { class: 'main', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
         row.length > 0 && !(sayWant(s) !== '' && sayJoined(s, row)) && h('p', { class: 'read' }, h('small', {}, row.length === LONGEST ? 'As much as fits into one breath: ' : 'As you read it: '), sayReading(s, row)),
         sayJoined(s, row) !== '' && h('p', { class: 'note' }, sayJoined(s, row)),
         !!wish && h('p', { class: 'note' }, `${wish.left === 1 ? 'One more stone is' : `${wish.left} more stones are`} going to be about ${wish.no ? 'anybody but ' : ''}${the(wish.w)}, as you have asked.`),
-        sayWant(s) !== '' ? sayJoined(s, row) === '' && h('p', { class: 'want' }, sayWant(s)) : h('div', { class: 'mode', role: 'group', 'aria-label': 'What touching a sign does' }, h('small', {}, 'Touch a sign to'),
+        sayWant(s) !== '' ? sayJoined(s, row) === '' && h('p', { class: 'want' }, aloud ? `${SAID_ALOUD} ` : '', sayWant(s)) : h('div', { class: 'mode', role: 'group', 'aria-label': 'What touching a sign does' }, h('small', {}, 'Touch a sign to'),
           ...([[false, 'lay it out'], [true, 'write under it']] as const).map(([on, say2]) => h('button', { class: 'chip', 'data-at': `mode-${on}`, 'aria-pressed': String(writing === on), onclick: () => { writing = on; redraw(); } }, say2))),
         h('div', { class: 'tray', role: 'group', 'aria-label': 'Every sign you have seen', ...(sayWant(s) !== '' && { 'data-asks': true }) }, ...laidOut(s).map((x) => signButton(s, x, `tray-${x}`,
           () => { if (writing) return open(x); if (row.length < LONGEST) row.push(x); redraw(); }, writing ? 'Write under it.' : 'Add it.'))));

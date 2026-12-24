@@ -269,8 +269,10 @@ const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What two signs would be if one lay on top of the other, for whoever has laid them out: only what has been tried is known. */
 export function sayJoined(s: Cipher, row: readonly Sign[]): string {
   const w = s.below.been > 0 ? joins(s, row) : undefined;
-  return !w ? '' : isNamed(w) ? `Somebody could be called ${sayIt(w)}.` : s.coined.tried.includes(w) ? `One on top of the other: “${sayIt(w)}”.` : 'One on top of the other: nobody has tried that yet.';
+  return !w ? '' : isNamed(w) ? `Somebody could be called ${sayIt(w)}.` : s.coined.tried.includes(w) ? `One on top of the other: “${sayIt(w)}”.` : 'Down the crack they would lie one on top of the other. Nobody has tried that yet.';
 }
+/** For whoever has said two signs aloud while somebody is waiting for a word made of two: aloud nothing new comes of them. */
+export const SAID_ALOUD = 'Aloud, those were two words, one after the other. Down the crack one comes to lie on top of the other.';
 type Near = 'head' | 'tail' | 'turned' | 'near' | 'other';
 function nearness(w: Made, want: Made): Near {
   const [[a, b], [x, y]] = [partsOf(w), partsOf(want)];
