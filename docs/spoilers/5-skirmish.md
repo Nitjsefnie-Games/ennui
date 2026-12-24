@@ -22,20 +22,23 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   and the hungry do nothing for two beats while the soup is gone. The goat does as it likes, always in the same way.
 - **Five bands,** each with a banner and a way of its own: the onion (walks and shoves), the boot (throws), the ladle (holds on, in a row,
   and later brings a large one), the goose (goes round and changes places), the pillow (lies down and helps up).
-- **They learn.** Before a band comes back it tries a few changes, a word or a place each (sixteen with somebody there, four without, two dozen against a card that they have seen through), against the line-up that sent it home
-  last, and brings what wins; where nothing does, and they are fewer than your people, it brings a cousin. A band that has won twice running stops trying, makes its old
+- **They learn.** Before a band comes back it tries a few changes, a word or a place each, against the line-up that sent it home last, and brings what wins; where nothing does, and they are fewer than your people, it brings a cousin.
+  With somebody there it is sixteen tries, and with nobody one. Every second time that they have met that line-up is one more, and so is every seventh time that one card has answered them, up to two dozen. So a line-up is a riddle at first
+  and a habit of theirs in the end, and whoever changes nothing is found out first of all. A card that has said the same fifty times is known by heart: they prepare for the very night that it is going to call, for as long as it has its say.
+- **Whoever got in comes the same way again,** which is what a habit can answer: another night, or somebody put where they got through. Where a card has mended that seven times and more they look at what it has left, and for another way in, the harder the
+  oftener it has. A band that has won twice running stops trying, makes its old
   mistake again with one fewer, and leaves what it took. Where nobody else can stay at home and they win like that as well, one of them only stands there from then on, and after two more wins the next, so no band gets in for good. Sent home like that, they pull
   themselves together, and stand as they did before.
 - **Nights** are the line-ups that worked, by the name they earned (*as when Bram lay down*). The eight last of use come to mind, and a
-  habit can still call two dozen. The last visit of every band is kept as well, and the hem of its flag shows whether the people as they
-  stand now would have kept it out: five questions to one answer. A line-up worked out too late can be remembered as the night a boot kept you
+  habit can still call two dozen. The last visit of every band is kept as well, and the hem of its flag shows whether it would be kept out if it came like that again: five questions to one answer.
+  The hem reckons with the habits that will have their say first, and a small card on the flag says so. While a hand is at it, or an old visit is open, it shows how the people stand, and the line under a fight that was mended adds that a habit will have them stand otherwise. A line-up worked out too late can be remembered as the night a boot kept you
   awake, and the next of them by what was changed: the night Bram was told to hold on. While an old visit is open nobody comes, whatever
   the habits say, until three minutes after a hand last moved.
 - **What is known already** takes less than half the time: a visit for which a habit has called a night, and one in which a band stands as it
   did the last time. The first band alone is always there to be watched.
 - **A card that names a night** is good for one visit, since the band thinks of something. The first time that happens, the way out is told:
-  a card can also ask for the night these have not seen for longest.
-- **Habits** call nights (that one, the one these have not seen for longest, the one that sent them home last), by banner, by whether they
+  a second card can see to whoever comes again the way they got in, and put whoever had least to do there.
+- **Habits** call nights (that one, the one that sent these home last, which is what is offered, or of all that ever did the one they have not seen for longest), by banner, by whether they
   stand as they did, by what put the candle out. They can also change an order (*when they have got through, tell whoever fell
   first to hold on*), put somebody where they got through (which is what is offered to whoever has lost: one word more to one of them mostly takes a good line-up apart), and remember what would have worked: a line-up that repairs itself. No habit
   changes anything, or lets anybody come, for half a minute after a hand has, and what a hand last worked out can always be called back.
@@ -77,12 +80,25 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   look and can be offered soup, the night they would all come if they were asked (how many were kept out is told each time), somebody who would like to stand in another's place,
   and one of theirs who has not
   gone home: given a hat, it sits by the wall and reads the others' cards out.
-- **Drift:** what worked is answered, a card that has answered them fifty times is seen through until another takes its place, and with nobody there one of the people goes home about once a day, and somebody with another temper
+- **Drift:** what worked is answered, better each time that it is seen, a card that has answered them fifty times is seen through until another takes its place, and with nobody there one of the people goes home about once a day, and somebody with another temper
   stands there with the same card.
   After eight days of nobody they hardly bother: a raid every four hours.
 - **Whoever comes back** is told how often they came and how often they got in. Where they got in more often than not, and one card alone has stood everybody somewhere for every band that came and they have seen through it, the line says which card that was and
-  what to write beside it: a second habit for whoever stands in a new way, which goes back to what sent these home last (or, where that is the card they know, to what they have not seen for longest).
-  Left alone for three days, the lives of ten seeds come to 370 of 1000 on average, and to 460 with that second habit. A line-up that puts whoever had least to do where they got through, and calls no night at all, comes to nearly 800. Two people who know four nights come out about even whatever is written, and are told nothing of the kind until their card is known.
+  what to write beside it: a second habit for whoever stands in a new way, which goes back to what sent these home last (or, where that is the card they know, one for whoever stands as before, which puts whoever had least to do where they got through).
+  To whoever has no habit that tells anybody anything it says that yours have stood the same way all along.
+- **What a habit is worth** alone, in visits of a hundred that come to nothing, over the lives of ten seeds, first day and seventh:
+
+    | habits | first | seventh |
+    |---|---|---|
+    | none | 31 | 29 |
+    | a night by name | 41 | 33 |
+    | the night these have not seen for longest | 38 | 39 |
+    | the night that sent these home last | 48 | 39 |
+    | somebody put where they got through | 50 | 40 |
+    | that night, and somebody in the gap for whoever comes as before | 55 | 48 |
+    | that night for whoever stands in a new way, and somebody in the gap when they have got through | 58 | 48 |
+  Two hold together because each sees to what the other cannot: the night that sent these home last is for whoever stands in a new way, and somebody in the gap is for whoever comes as before. A third one that calls another night undoes the second. There is
+  more than one good answer: another night whenever they have got through is worth as much, and so is nearly anything that asks whether the candle is still burning. With somebody there the order is the same, at 30 for none, 40 for one card and 50 for two.
 - **Crack:** nobody comes. Far off there is a small light, and they are standing round it as you stood on one of your own nights, down to
   the mistake, in your words. Ten beats of looking at each other, after which both candles are
   said to be burning still, and that it is five steps from their light to yours. For the first time somebody has to go over there. When their

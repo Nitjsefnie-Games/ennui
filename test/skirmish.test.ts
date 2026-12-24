@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import { nameOf } from '../src/core/habits.ts';
+import { withChances } from '../src/core/odds.ts';
+import { read } from '../src/core/save.ts';
 import type { Args, Ctx, Life } from '../src/core/types.ts';
 import { causeOf } from '../src/pastimes/skirmish/cause.ts';
 import { fight, type Act, type Check, type Order, type Post, type Told } from '../src/pastimes/skirmish/fight.ts';
-import { against, clanOf, lastOf, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
+import { against, clanOf, lastOf, recalled, seatsOf, tellAgain, waiting, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import { flipped, turned } from '../src/pastimes/skirmish/twin.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 
@@ -293,7 +296,7 @@ test('whoever comes back is told which card has chosen each time, and what a sec
   expect(told({ 'n4:x': { n: 50, at: 99 } }, 40)).toMatchObject({ card: 'as when a boot kept you awake' });
   // A night that has been forgotten since is still on the card.
   expect(told({ 'n9:as when it rained': { n: 50, at: 99 } }, 40)).toMatchObject({ card: 'as when it rained' });
-  expect(told({ '@last': { n: 60, at: 99 } }, 40)).toMatchObject({ other: 'as these have not seen for longest' });
+  expect(told({ '@last': { n: 60, at: 99 } }, 40)).toMatchObject({ whoever: 'stands as they did the last time', other: 'put whoever had least to do where they got through' });
   expect(told(always, 40, '@long')).toHaveProperty('card');
   // Whoever has written the second one already is not told to, nor where one band was left to another card.
   for (const d of [told({ ...always, '@last': { n: 9, at: 98 } }, 40), told(always, 40, '@last'), told(always, 20), told({}, 40), told({ '@long': { n: 49, at: 99 } }, 40), told({ 'n4:x': { n: 49, at: 99 } }, 40), told({ '@long': { n: 80, at: 30 } }, 40)]) expect(d).not.toHaveProperty('card');
@@ -523,6 +526,7 @@ test('the first time that a card which names a night is seen through, a way out 
   const life = structuredClone(raid(deed(raid(game.begin(1)), 'tell', { who: 's0', what: 'do:shove' })));
   const s = of(life);
   const [night, clan] = [s.nights[0]!, clanOf(s, 'onion')!];
+  s.uses[`n${night.id}:x`] = { n: 1, at: s.raids };
   clan.card = `n${night.id}:x`;
   // They have thought of something since: two abreast, where one was.
   clan.line = [{ ...clan.line[0]!, x: 0 }, { ...clan.line[0]!, x: 4 }];
@@ -644,4 +648,87 @@ test('what is offered to whoever has let them through does not take a line-up ap
   const { deeds } = game.pastimes.get('skirmish')!;
   expect(Object.entries(deeds).filter(([, d]) => d.answers === 'lost').map(([key]) => key)).toEqual(['place']);
   expect(deeds.place!.starts!('lost')).toEqual({ who: '@idle', to: '@through' });
+});
+
+/** Five people, the goat, and two of a band who have stayed, with a habit that has said the same for hundreds of visits. */
+const older = () => readFileSync(new URL('./saves/v23-pastime-5.json', import.meta.url), 'utf8');
+type Card = [when: string, does: string, args: Args, known?: 'yes' | 'no'];
+/** That life with these habits and no others that tell anybody anything. */
+const its = (...cards: Card[]): Life => {
+  const { life } = read(older(), game.pastimes);
+  life.habits = life.habits.filter((h) => h.when.key !== 'edge');
+  return cards.reduce((l, [key, does, args, known]) => game.step({ ...l, ennui: 1000 }, {
+    do: 'write', habit: { name: `${key} ${does}`, when: { p: 'skirmish', key }, ifs: known ? [{ p: 'skirmish', key: 'known', op: 'is', v: known }] : [], dos: [{ p: 'skirmish', key: does, args }] },
+  }), life);
+};
+const LAST: Card = ['edge', 'stand', { as: '@last' }];
+const LONG: Card = ['edge', 'stand', { as: '@long' }];
+const MEND: Card = ['lost', 'place', { who: '@idle', to: '@through' }];
+
+test('a save from before anybody counted what they had seen goes on, and no card of it is worse known than any other that is known', () => {
+  const was = JSON.parse(older()).life.pastimes.skirmish as { v: number; s: { uses: Skirmish['uses']; clans: { met: Record<string, number> }[] } };
+  expect(was.v).toBe(5);
+  expect(was.s.uses['@long']!.n).toBeGreaterThan(100);
+  const { life } = read(older(), game.pastimes);
+  expect(of(life).uses['@long']).toEqual({ n: 50, at: was.s.uses['@long']!.at });
+  of(life).clans.forEach((c, i) => expect(c.met).toEqual(Object.fromEntries(Object.entries(was.s.clans[i]!.met).map(([id, at]) => [id, { n: 1, at }]))));
+  expect(of(pass(life, 86_400, false)).raids).toBeGreaterThan(of(life).raids + 20);
+});
+
+test('one habit is better than none, two that work together are better than one, and what nobody changes gets worse', () => {
+  /** Visits that came to nothing of a hundred, in the first half of four days alone and in the second. */
+  const held = (...cards: Card[]) => {
+    const life = its(...cards);
+    const halves = [0, 0].map(() => [0, 0] as [number, number]);
+    for (let k = 1; k <= 6; k++) {
+      let [l, all, lost] = [game.step(withChances(life, k), { do: 'leave' }), 0, 0];
+      for (const half of halves) {
+        l = pass(l, 2 * 86_400, false);
+        const s = of(l);
+        half[0] += s.alone - all - ((s.lost ?? 0) - lost);
+        half[1] += s.alone - all;
+        [all, lost] = [s.alone, s.lost ?? 0];
+      }
+    }
+    return halves.map(([n, of]) => (100 * n) / of) as [number, number];
+  };
+  const mean = ([a, b]: [number, number]) => (a + b) / 2;
+  const [none, long, last, mend, both] = [held(), held(LONG), held(LAST), held(MEND), held([LAST[0], LAST[1], LAST[2], 'no'], MEND)];
+  for (const one of [long, last, mend]) {
+    expect(mean(one)).toBeGreaterThan(mean(none) + 3);
+    expect(mean(both)).toBeGreaterThan(mean(one) + 5);
+  }
+  for (const [soon, later] of [none, last, both]) expect(later).toBeLessThan(soon);
+  // Worn, and not ruined.
+  expect(Math.min(...none)).toBeGreaterThan(15);
+});
+
+test('nobody prepares for a card that does not say anything any more', () => {
+  const life = its();
+  expect(of(life).clans.some((c) => c.card === '@long')).toBe(true);
+  const later = pass(life, 2 * 86_400, false);
+  expect(of(later).clans.filter((c) => c.past && c.past.id > of(life).raids).map((c) => c.card)).toEqual(of(later).clans.filter((c) => c.past && c.past.id > of(life).raids).map(() => ''));
+  expect(later.story.counts['skirmish.wise'] ?? 0).toBeLessThan(pass(its(LONG), 2 * 86_400, false).story.counts['skirmish.wise']!);
+});
+
+test('those who have stayed with yours do not make one night into many, and what these have not seen for longest is another one each time', () => {
+  let life = its(LONG);
+  const called: Record<string, string[]> = {};
+  for (let { raids } = of(life); called.boot === undefined || called.boot.length < 6;) {
+    life = pass(life, 60, false);
+    const s = of(life);
+    if (s.raids === raids) continue;
+    raids = s.raids;
+    const { banner, ours } = lastOf(s)!;
+    (called[banner] ??= []).push(JSON.stringify(ours.slice(0, 5)));
+  }
+  expect(new Set(called.boot!.slice(0, 4)).size).toBeGreaterThan(2);
+  const told = recalled(of(life)).map((n) => JSON.stringify(n.line.filter((_, i) => i < 5 || i > 6)));
+  expect(new Set(told.slice(-2)).size).toBe(2);
+});
+
+test('whoever gets in where a habit always mends it comes another way in the end', () => {
+  const later = pass(its(MEND), 4 * 86_400, false);
+  expect(later.story.counts['skirmish.dodge']).toBeGreaterThan(0);
+  expect(later.firsts).toHaveProperty(['failure:skirmish.dodge']);
 });

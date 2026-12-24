@@ -91,7 +91,7 @@ export const hint: Hint<Skirmish> = {
     const clan = s.clans.find((c) => c.banner === s.banner)!;
     // They have prepared for what they saw last. Anything else will do better.
     if (!lost && clan.beaten.length > 0 && !clan.past?.far) {
-      const at = (id: number) => clan.met[id] ?? 0;
+      const at = (id: number) => clan.met[id]?.at ?? 0;
       const night = recalled(s).reduce((a, b) => (at(b.id) < at(a.id) ? b : a));
       const move = { key: 'stand', args: { as: nightArg(night) } };
       if (JSON.stringify(arranged(s, night.line).filter((p) => p.on)) !== JSON.stringify(s.line.filter((p) => p.on)) && s.nights.length > 1) return move;
