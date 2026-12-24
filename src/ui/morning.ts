@@ -162,7 +162,8 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     if (!x || !v || !top) return;
     const [of] = subjectsOf(game, x);
     const aim = v.odds.better >= 0 && of && through?.was ? sayPurposeLast(game, life, of, through.was, 'it', v.purpose) : '';
-    const worth = asked?.did[x.id] ? sayWorth(v) : '';
+    // Where there is no room for what is clear nobody is told that it goes either way: behind the line it says what is.
+    const worth = asked?.did[x.id] && !(v.odds.better === 0 && v.purpose?.differs) ? sayWorth(v) : '';
     const short = `You ${didTo(top.name, top.how)}.`;
     // No number is cut off by a long name.
     const ways = [...(aim ? [`${short} ${aim}`] : []), !asked ? rule! : `${rule}${worth}.`, worth ? `${short} ${worth.replace(/^, and (it )?/, 'It ')}.` : short];
