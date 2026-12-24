@@ -9,7 +9,7 @@ import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
-import { countedBy, helps, isCounted, isOfDays, outweighs, sayPurpose } from './purpose.ts';
+import { countedBy, helps, isCounted, isOfDays, nameSubject, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
@@ -74,7 +74,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const number = before ? numberOf(game, { ...before, wish: undefined }) : '';
   /** Two numbers for the same thing that are apart, and mean nothing by it. */
   const mine = numberOf(game, { ...worth, word: 'leave', wish: undefined });
-  const few = other && isCounted(other) && !other.differs && other.was !== other.now ? [often(other.now), often(other.was)] as const : mine && number && mine !== number ? [mine, number] as const : undefined;
+  const few = other && isCounted(other) && !other.differs && other.was !== other.now ? [`${often(other.now)} ${nameSubject(game, life, other).replace(/^./, (x) => x.toLowerCase())}`, often(other.was)] as const : mine && number && mine !== number ? [mine, number] as const : undefined;
   const than = !before ? '' : evens ? sayEven(number, sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && (other?.differs || wished) ? '' : sayBefore(change, number, more, few);
   const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
   /** With these words what it is for goes the other way than the nights do: then that is the last to be said, after what weighs more. */
