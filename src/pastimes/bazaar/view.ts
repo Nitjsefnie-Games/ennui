@@ -430,8 +430,8 @@ export const bazaarView: View = {
     /** A habit has given away what a hand had been after: whose it was to be, and what there is to be done about it. */
     function taken(s: Bazaar): (Node | string)[] {
       const { kind } = s.snatch!;
-      const [gone, how] = sayTaken(s);
-      return [h('p', { role: 'status' }, h('b', {}, `${gone} `), `${how} `, host.habits(kind, GOODS[kind].say) ?? ''),
+      const [gone, how, then] = sayTaken(s);
+      return [h('p', { role: 'status' }, h('b', {}, `${gone} `), host.habits(kind, GOODS[kind].say) ?? how, ` ${then}`),
         h('div', { class: 'ways' }, ...(canReturn(s) ? [chip('Have it back', true, () => act('recall', { what: kind }))] : []), chip('Keep the next one', false, () => act('keepnext', { what: kind })), chip('Let them', false, () => act('letgo', { what: kind })))];
     }
 
