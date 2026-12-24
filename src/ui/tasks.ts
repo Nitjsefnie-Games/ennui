@@ -1,4 +1,5 @@
 import { LONG } from '../core/evening.ts';
+import { quoted } from '../core/chronicle.ts';
 import { BLANK_COST, type Game } from '../core/game.ts';
 import { cardsIn, livedWith, placeOf, refusal } from '../core/habits.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
@@ -7,7 +8,7 @@ import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
 import { GIFTS, isFor, lastSlate, loanOf, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
-import { asTold, eveOf, isEvening, leaving, mindedOf, NIGHT, nightAhead, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded } from './odds.ts';
+import { asTold, eveOf, isEvening, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
@@ -408,21 +409,28 @@ export class Nights {
     const [n, awake] = [slate.drafts.length, slate.struck.length];
     if (n + awake === 0) return undefined;
     const what = [n > 0 && `${n === 1 ? 'What was lent to you is' : `The ${n} that were lent to you are`} gone again`, awake > 0 && `${awake === 1 ? 'the one' : `the ${awake}`} that rested for it ${awake === 1 ? 'is' : 'are'} awake`].filter(Boolean).join(', and ').replace(/^./, (x) => x.toUpperCase());
-    const line = lateFold(`${what}. The page tries what comes of that.`, 'cure two');
+    const all = h('p', {}, `${what}.`);
+    const line = lateFold('The page tries what nights are without what was lent to you.', 'cure two', all);
     return { el: line.el, work: (function* (): Generator<void, void> {
       const [eve, seconds] = [tonight(game, session), nightAhead(session)];
       const [has, without]: [Eve, Eve] = [{ life: eve, habits: withSlate(life.habits, slate, life.now) }, { life: eve, habits: life.habits }];
       const odds = asTold(life, yield* oddsBetween(game, seconds, has, without));
-      line.tell(`${what}. ${sayGone(game, odds, mindedOf(game, life, seconds, has, without))}`);
+      const said = sayGone(game, odds, mindedOf(game, life, seconds, has, without), moreSoFar(game, life, seconds, has, without));
+      all.textContent = quoted(`${said} ${what}.`);
+      line.tell(said);
     })() };
   }
 }
-/** What comes of doing without it again. */
-export function sayGone(game: Game, odds: Odds, minded: readonly Minded[]): string {
+/** What comes of doing without what was lent: the verdict first, then what somebody would mind, or else what happens more often without it, or less. */
+export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?: Often): string {
   const { better, by, torn, split, changes } = odds;
-  const lost = minded.filter((x) => !x.good).map((x) => (x.often ? sayOften({ ...x.often, was: x.often.now, now: x.often.was }, ' without it') : `${capital(x.say)}.`)).slice(0, 1);
+  // The nights without it are the second of the two here, and everywhere else the first.
+  const both = (x: Often) => sayOften({ ...x, was: x.now, now: x.was }, ' without it');
+  const [lost] = minded.filter((x) => !x.good);
   const [why] = sayFor(game, changes, better);
-  return [torn ? (split ? saySplit(game, odds, undefined, 'without it') : 'Without it nights go either way.') : better === 0 ? 'Most nights come to the same without it.' : `Most nights are ${better > 0 ? 'better' : 'worse'} without it, by ${points(by)}${why ? `: ${why}` : ''}.`, ...lost].join(' ');
+  const it = 'without what was lent to you';
+  return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights go either way.`) : better === 0 ? `${capital(it)} most nights come to the same.` : `${capital(it)} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`,
+    lost ? (lost.often ? both(lost.often) : `${capital(lost.say)}.`) : more && both(more)].filter(Boolean).join(' ');
 }
 /** So many habits are named before the rest. */
 const FEW = 6;

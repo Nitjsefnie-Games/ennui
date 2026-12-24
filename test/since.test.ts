@@ -10,6 +10,7 @@ import { twists } from '../src/twists/index.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { sayOtherwise, whatMoved } from '../src/ui/since.ts';
+import { sayGone } from '../src/ui/tasks.ts';
 import { stillSo } from '../src/ui/trial.ts';
 import { ifAwake } from '../src/ui/verdict.ts';
 
@@ -35,6 +36,10 @@ test('a night that was solved stays so for as long as nothing has changed, and w
   expect(ask(life)).toBeUndefined();
   const later = game.step(life, { do: 'pass', to: life.now + 300, here: true, at: 'ember' });
   expect(ask(later)).toBeUndefined();
+  // The evening is what has moved on where the nights of the first one are as they were.
+  const of = leaving(game, later, 'ember');
+  const harder = (x: Life): Life => { const y = asked(x); return x !== of ? y : { ...y, pastimes: { ...y.pastimes, [TASKS]: { ...y.pastimes[TASKS]!, s: { ...tasksOf(y)!, now: { ...tasksOf(y)!.now!, d: { n: 0 } } } } } }; };
+  expect(whole(stillSo(game, later, { was: { eve, ...was }, of, asked: harder, slate: NOTHING, seconds: NIGHT }))).toEqual({ why: expect.stringMatching(/^the evening has moved on since, /), moved: true });
   // Two are changed, and one of them has nothing to do with it.
   const more = fresh(candle('dark', 'light'), 950, 0);
   const careless = fresh(candle('draught', 'shield'), 903, 0);
@@ -75,4 +80,12 @@ test('what an evening has more or less of than another is said in the words of t
   expect(whole(whatMoved(game, leaving(game, lit, 'ember'), leaving(game, out, 'ember'), ['ember']))).toBe('less light in the Ember');
   const later = game.step(lit, { do: 'pass', to: lit.now + 600, here: true, at: 'ember' });
   expect(whole(whatMoved(game, leaving(game, lit, 'ember'), leaving(game, later, 'ember'), ['ember']))).toBe('');
+});
+
+test('what nights are without what was lent begins with the verdict, and says what there is less of', () => {
+  const same = { better: 0, by: 0, changes: [] } as const;
+  expect(sayGone(game, same, [])).toBe('Without what was lent to you most nights come to the same.');
+  expect(sayGone(game, same, [], { say: 'fights', was: 21, now: 12 })).toMatch(/ Fights: 21 a night with it, and 12 without it\.$/);
+  expect(sayGone(game, { better: -1, by: -50, changes: [{ p: 'ember', key: 'light', by: -50, gone: false }] }, [{ say: 'births, 1 a night and 4 without it', good: false, often: { say: 'births', was: 4, now: 1 } }]))
+    .toBe('Without what was lent to you most nights are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
 });
