@@ -1,4 +1,4 @@
-import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, scant, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
 /** A few names, and how many more there are. */
 export const some = (all: readonly string[]): string => listed(all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} others`] : all);
@@ -47,6 +47,18 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
 const FEW = 4;
 /** For how long it holds what was said about that. */
 const HOLDS = (s: Hamlet) => `That is until there is something over again${season(s.day) === 3 ? ', or the snow goes' : ''}.`;
+/** Whether what there is will not last until the snow goes, or only just, so that it can be seen in autumn already. */
+function falls(s: Hamlet): boolean {
+  const lasts = season(s.day) === 2 ? lasting(s, 'grain') : undefined;
+  return !!lasts && (lasts.short > 0 || lasts.just);
+}
+/** What the winter is going to eat, and what there will be of it, for whoever asks the Field from summer on. */
+export function winterEats(s: Hamlet): string {
+  const lasts = lasting(s, 'grain');
+  if (season(s.day) === 0 || season(s.day) === 3) return '';
+  const eats = `The winter eats ${wintering(s)} sacks with so many of them`;
+  return !lasts ? `${eats}.` : lasts.short > 0 ? `${eats}, and with everybody where they are now it is ${lasts.short} short.` : lasts.just ? `${eats}, and with everybody where they are now it is only just enough.` : `${eats}, and there will be enough.`;
+}
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
@@ -76,9 +88,9 @@ const runsOut = (o: Outlook) => o.out !== undefined && o.out < o.till;
 /** What a place says of itself that has run out of what everybody needs, or soon will have: whether what is done there is enough, until when, and what the lack does to whom. */
 export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [string, string] | undefined {
   const n = Math.max(1, s.people.length);
-  if (at === 'field' && (s.grain < n * 10 * LOW || scant(s))) {
+  if (at === 'field' && (s.grain < n * 10 * LOW || falls(s))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
-    return [`${none ? 'There is no grain. ' : ''}${grain(s, o, none)}`, none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
+    return [`${none ? 'There is no grain. ' : ''}${falls(s) ? `${winterEats(s)} ` : ''}${grain(s, o, none)}`, none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];
@@ -96,13 +108,17 @@ export interface Remedy {
   /** It is so already. */
   on?: true;
 }
+/** So few days are hardly worth the way. */
+const BRIEF = 4;
 /** Somebody who could go and see to it: whoever has nothing to do where they are, and then one of where there are most of them. */
 function hand(s: Hamlet, to: Place, from: readonly (Place | '')[]): Person | undefined {
   // Whoever cannot stand somebody who is there would not stay.
   const odds = (p: Person) => Number(s.people.some((x) => x.id === p.hate && x.at === to));
+  // Whoever has hardly any days left would only die there.
+  const brief = (p: Person) => Number(p.till - s.day <= BRIEF);
   const can = (p: Person) => isAble(s, p) && !rooted(p) && p.name !== s.soul && mayStand(s, p, to);
   for (const at of from) {
-    const all = s.people.filter((p) => p.at === at && can(p)).sort((a, b) => odds(a) - odds(b) || Number(a.kept) - Number(b.kept) || a.since - b.since || a.id - b.id);
+    const all = s.people.filter((p) => p.at === at && can(p)).sort((a, b) => odds(a) - odds(b) || brief(a) - brief(b) || Number(a.kept) - Number(b.kept) || a.since - b.since || a.id - b.id);
     if (all[0]) return all[0];
   }
   return undefined;
@@ -114,7 +130,7 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
   const most = s.open.filter((x) => x !== 'edge' && x !== 'field' && x !== 'wood').sort((a, b) => working(s, b) - working(s, a)).filter((x) => working(s, x) > 1);
   const to: Place = at === 'wood' || winter ? 'wood' : 'field';
   // More than is eaten can be too little for the winter all the same.
-  const early = at === 'field' && scant(s);
+  const early = at === 'field' && falls(s);
   const enough = at === 'field' && !winter && !early && outlook(s, 'grain', light, bleak).share >= 115;
   const p = enough ? undefined : hand(s, to, to === 'wood' ? ['', 'field'] : ['', ...most, 'wood']);
   const left = !p || p.at === '' || (p.at === 'field' && winter) ? '' : ` There would be one less at ${PLACE_SAY[p.at]}.`;

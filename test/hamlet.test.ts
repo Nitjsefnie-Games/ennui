@@ -727,12 +727,12 @@ test('a habit answers whoever asks until there is nothing left to tell it with, 
 test('a card that costs something says what it takes, as far as that is known before anybody calls it', () => {
   const { life, s } = asking();
   const costs = (of: string) => hamlet.deeds.tell!.costs!(s, { who: '@it', of }, game.look(life, 'hamlet'));
-  expect(costs('@last')).toBe('30 ennui whenever there is that much, as things stand, for all of Una, and half of that in winter');
-  expect(costs('@asked')).toBe('21 to 30 ennui whenever there is that much, as things stand, and half of that in winter');
+  expect(costs('@last')).toBe('30 ennui whenever there is that much, as things stand, for all of Una, and half of that in winter. It hands on what they were like, and not what they knew');
+  expect(costs('@asked')).toBe('21 to 30 ennui whenever there is that much, as things stand, and half of that in winter. It hands on what they were like, and not what they knew');
   s.day += 10;
-  expect(costs('@is-afraid')).toBe('11 ennui whenever there is that much, as things stand, for all of Ulf, and twice that once the snow goes');
+  expect(costs('@is-afraid')).toBe('11 ennui whenever there is that much, as things stand, for all of Ulf, and twice that once the snow goes. It hands on what they were like, and not what they knew');
   s.dead = [];
-  expect(costs('@last')).toBe('one ennui for each day that they had, and half of that in winter');
+  expect(costs('@last')).toBe('one ennui for each day that they had, and half of that in winter. It hands on what they were like, and not what they knew');
 });
 
 test('that telling is about to get dearer is said once a winter, in time, to whoever is there and has somebody to tell of', () => {
@@ -900,7 +900,7 @@ test('no habit spends on anybody else what is put by for a word that was given',
   expect(can(given, 1, 21 + age)).toBe(true);
   // The card says both, and does not promise that a word is cheaper to keep in winter.
   const costs = (of: string) => hamlet.deeds.tell!.costs!(village(given), { who: '@it', of }, game.look(given, 'hamlet'));
-  expect(costs('p902')).toBe(`21 ennui whenever there is that much beside the ${age} that are put by for ${a.name}, as things stand, for all of Ulf, and half of that in winter`);
+  expect(costs('p902')).toBe(`21 ennui whenever there is that much beside the ${age} that are put by for ${a.name}, as things stand, for all of Ulf, and half of that in winter. It hands on what they were like, and not what they knew`);
   expect(costs('@word')).toBe(`${age} ennui whenever there is that much, as things stand, for all of ${a.name}, who has your word, and no less in winter`);
   expect(hamlet.deeds.tell!.costs!(s, { who: '@it', of: '@word' }, game.look(life, 'hamlet'))).toBe('one ennui for each day that they had, and no less in winter');
   const owed = buried(given, a.id);
@@ -1108,7 +1108,9 @@ test('what came of an errand that a hand had sent somebody on can be read again,
 test('what befalls somebody whom a hand has put somewhere is kept with it, talk is not, and there is an end to it', () => {
   const { life, a } = justPut({ who: '@pupil', to: 'hill' });
   one(life, a.id).till = village(life).day + 1;
-  const { yours } = village(watch(life, 20));
+  // They are there for some days after they have been put there, and ask for nothing in that time.
+  village(life).word.till = 9999;
+  const { yours } = village(watch(life, 80));
   expect(yours.map((x) => x.d.who)).toEqual([a.name]);
   let now = life;
   for (let i = 0; i < 60; i++) {
@@ -1203,7 +1205,7 @@ test('a place is called empty once those who wait for a death have been asked, a
     // Nobody else stands there, and somebody is idle.
     for (const x of village(life).people) if (x !== p && x.at !== 'wood') x.at = '';
     let now: Life = { ...life, habits };
-    for (let i = 0; i < 3; i++) now = watch(now, 20);
+    for (let i = 0; i < 6; i++) now = watch(now, 20);
     const tale = now.lately.find((t) => t.kind === 'yours-3')!;
     expect(tale.d.who).toBe(p.name);
     expect(village(now).yours.filter((x) => x.kind === 'yours-3')).toHaveLength(1);
