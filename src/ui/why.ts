@@ -1,7 +1,7 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game, Witness } from '../core/game.ts';
 import { isLeave } from '../core/habits.ts';
-import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, SlotSpec, Tale, Tick, Touch } from '../core/types.ts';
+import type { Ctx, DoCard, Habit, HabitDraft, IfCard, Life, Option, SlotSpec, Tale, Tick, Touch } from '../core/types.ts';
 import { possible } from '../core/vary.ts';
 import { capital, sayDo } from './words.ts';
 
@@ -17,13 +17,13 @@ const plain = (v: string | undefined): v is string => !!v && !v.startsWith('@');
 const quote = (text: string) => `“${capital(text.replace(/^“(.*)”$/, '$1'))}”`;
 
 /** The choices on a card with which it could be done at this moment, if one of them were another one. */
-function instead(game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { slot: SlotSpec<unknown>; say?: string } | undefined {
+function instead(game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): { slot: SlotSpec<unknown>; option?: Option } | undefined {
   const deed = game.pastimes.get(p)!.deeds[key]!;
   for (const slot of deed.slots ?? []) {
     const fit = slot.options(s, true).filter((o) => o.value !== args[slot.name] && deed.can(s, { ...args, [slot.name]: o.value }, ctx));
     // Only a way of finding somebody is as good on another day.
-    const say = fit.find((o) => !plain(o.value))?.say;
-    if (fit.length > 0) return { slot, ...(say !== undefined && { say }) };
+    const option = fit.find((o) => !plain(o.value));
+    if (fit.length > 0) return { slot, ...(option && { option }) };
   }
   return undefined;
 }
@@ -35,20 +35,28 @@ const because = (game: Game, { p, key, args }: DoCard, s: unknown, ctx: Ctx): st
   const say = game.pastimes.get(p)!.deeds[key]!.because?.(s, args, ctx);
   return say ? `, because ${say}` : '';
 };
+/** What would have done it at that moment in the place of what the card says. */
+export interface Would {
+  slot: string;
+  value: string;
+  say: string;
+}
+const sayWould = ({ say }: Would): string => ` ${quote(say)} would have.`;
 /** What kept a deed from being done, at the moment it was asked for. */
-export function sayStuck(game: Game, card: DoCard, s: unknown, ctx: Ctx): string {
-  if (isLeave(card)) return 'Somebody was there.';
+function stuckOn(game: Game, card: DoCard, s: unknown, ctx: Ctx): { say: string; would?: Would } {
+  if (isLeave(card)) return { say: 'Somebody was there.' };
   const spec = game.pastimes.get(card.p);
   const deed = spec?.deeds[card.key];
-  if (!spec || !deed || s === undefined) return 'There was nowhere to do it.';
+  if (!spec || !deed || s === undefined) return { say: 'There was nowhere to do it.' };
   const gone = deed.slots?.some((slot) => missing(card.args[slot.name] ?? '', slot.options(s, true)));
   const other = instead(game, card, s, ctx);
-  if (gone && !other) return 'What it goes on about was not there.';
+  if (gone && !other) return { say: 'What it goes on about was not there.' };
   if (other) {
     const was = other.slot.options(s, true).find((o) => o.value === card.args[other.slot.name])?.say;
-    return `${was ? `${quote(was)} would not do just then${because(game, card, s, ctx)}.` : 'What it goes on about was not there.'}${other.say ? ` ${quote(other.say)} would have.` : ''}`;
+    const { value, say } = other.option ?? {};
+    return { say: was ? `${quote(was)} would not do just then${because(game, card, s, ctx)}.` : 'What it goes on about was not there.', ...(value !== undefined && { would: { slot: other.slot.name, value, say: say! } }) };
   }
-  return `It could not be done${because(game, card, s, ctx) || ' just then'}.`;
+  return { say: `It could not be done${because(game, card, s, ctx) || ' just then'}.` };
 }
 
 /** What a habit did to a thing: how often, and when and what the last time. */
@@ -68,7 +76,7 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
   #tales: Tale[] = [];
   readonly #last = new Map<number, { at: number; say: string }[]>();
   /** For each card, and for what was done in vain apart from what could not be done, how often each kind of reason came up, and what it was the last time. */
-  readonly #often = new Map<string, Map<string, { n: number; say: string }>>();
+  readonly #often = new Map<string, Map<string, { n: number; say: string; would?: Would | undefined }>>();
   /** For each thing of a pastime, by the habits that did something to it. */
   readonly #things = new Map<string, Map<number, Did>>();
   /** The same of what a habit would have done to it if it had been a hand: what the player has decided kept it from that. */
@@ -90,15 +98,16 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
   stuck(h: Habit, card: number, tried: boolean, s: unknown, ctx: Ctx): void {
     if (this.of && !this.of.has(h.id)) return;
     const tale = tried ? this.#tales.findLast((t) => t.at === ctx.now && t.h === h.id && t.card === card && (t.w >= REASON || this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad)) : undefined;
-    const say = tale ? sayTale(tale, this.#game.pastimes) : tried ? IN_VAIN : sayStuck(this.#game, h.dos[card - h.ifs.length - 1]!, s, ctx);
+    const on = tried ? undefined : stuckOn(this.#game, h.dos[card - h.ifs.length - 1]!, s, ctx);
+    const say = tale ? sayTale(tale, this.#game.pastimes) : on ? `${on.say}${on.would ? sayWould(on.would) : ''}` : IN_VAIN;
     if (!tried) this.#yields(h, h.dos[card - h.ifs.length - 1]!, s, ctx);
     const last = this.#last.get(h.id) ?? [];
     this.#last.set(h.id, [...last.filter((x) => x.at !== ctx.now), { at: ctx.now, say }].slice(this.of ? 0 : -LAST));
     // What differs only in whom it names is the same reason.
     const kind = tale ? tale.kind : say.replace(/(?<!\p{L})\p{Lu}\p{Ll}+/gu, '');
     const of = `${h.id} ${card} ${tried}`;
-    const often = this.#often.get(of) ?? new Map<string, { n: number; say: string }>();
-    often.set(kind, { n: (often.get(kind)?.n ?? 0) + 1, say });
+    const often = this.#often.get(of) ?? new Map<string, { n: number; say: string; would?: Would | undefined }>();
+    often.set(kind, { n: (often.get(kind)?.n ?? 0) + 1, say, would: on?.would });
     this.#often.set(of, often);
   }
 
@@ -147,7 +156,15 @@ export class Reasons implements Pick<Witness, 'tale' | 'stuck' | 'touched' | 'sp
   }
   /** What most often kept a card from doing any good: when it was done (`tried`), when it could not be, or either way. */
   mostly(h: number, card: number, tried?: boolean): string | undefined {
-    return [true, false].filter((x) => tried === undefined || x === tried).flatMap((x) => [...(this.#often.get(`${h} ${card} ${x}`)?.values() ?? [])]).reduce<{ n: number; say: string } | undefined>((a, b) => (a && a.n >= b.n ? a : b), undefined)?.say;
+    return this.#most(h, card, tried)?.say;
+  }
+  /** The same without what would have done it, and that by itself. */
+  would(h: number, card: number): { say: string; would: Would } | undefined {
+    const { say, would } = this.#most(h, card) ?? {};
+    return would && { say: say!.slice(0, -sayWould(would).length), would };
+  }
+  #most(h: number, card: number, tried?: boolean): { n: number; say: string; would?: Would | undefined } | undefined {
+    return [true, false].filter((x) => tried === undefined || x === tried).flatMap((x) => [...(this.#often.get(`${h} ${card} ${x}`)?.values() ?? [])]).reduce<{ n: number; say: string; would?: Would | undefined } | undefined>((a, b) => (a && a.n >= b.n ? a : b), undefined);
   }
 }
 

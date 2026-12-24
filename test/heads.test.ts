@@ -54,7 +54,7 @@ test('the morning says how many there were at bedtime, the most or the fewest in
   // Nine, then nineteen, and in the morning twelve.
   expect(sayBetween({ was: 9, now: 12 }, [9, 14, 19, 12])).toBe('19 at the most.');
   expect(sayBetween({ was: 12, now: 11 }, [12, 4, 13, 11])).toBe('4 at the fewest.');
-  expect(sayBetween({ was: 9, now: 12 }, [9, 10, 13, 12])).toBe('Never fewer than 9, and never more than 13.');
+  expect(sayBetween({ was: 9, now: 12 }, [9, 10, 13, 12])).toBe('Between 9 and 13 all the while.');
   expect(sayBetween({ was: 9, now: 9 }, [9, 9])).toBe('It was never otherwise.');
   expect(first(session, function* (book) { return between(game, heads, book); })).toMatch(/\d/);
 });
@@ -75,7 +75,7 @@ test('a rule of the evening of which every night says the same is named, and whe
   const hand = named()!;
   expect(changed(session.left!.habits, session.tried!).map((x) => x.id)).toContain(hand.h.id);
   expect(hand.by).toBeLessThan(-0.5);
-  expect([sayHand('“X”', { by: 2 }), sayHand('“X”', { by: -2 })]).toEqual(['More thanks to “X”.', 'Fewer because of “X”.']);
+  expect([sayHand('19 at the most.', '“X”', { by: 2 }), sayHand('19 at the most.', '“X”', { by: -2 })]).toEqual(['19 at the most, and fewer without “X”.', '19 at the most, and more without “X”.']);
   sleep(session);
   expect(named()).toBeUndefined();
 });
@@ -103,11 +103,12 @@ test('an answer says its number first, and whether the thing itself would have h
   const h = life.habits.find((x) => x.on)!;
   const worth = { odds: { better: 1 as const, by: 90, changes: [] }, gains: [], minded: [], idle: false };
   const say = (more: Partial<Answer>, vain = false) => sayAnswer(game, life, h, { worth, word: 'rest', by: 52, was: 28, then: 28, ...more }, vain);
-  expect(say({})).toBe('Better by about 5 most nights: let it rest.');
-  expect(say({ then: 0 })).toBe('Better by about 5 most nights, and none of this: let it rest.');
-  expect(say({ then: 15 })).toBe('Better by about 5 most nights, and this 15 times, not 28: let it rest.');
-  expect(say({ then: 30 })).toBe('Better by about 5 most nights, but this 30 times, not 28: let it rest.');
+  expect(say({})).toBe('Better by about 5 most nights without it.');
+  expect(say({ then: 0 })).toBe('Better by about 5 most nights without it, and none of this.');
+  expect(say({ then: 15 })).toBe('Better by about 5 most nights without it, and this 15 times, not 28.');
+  expect(say({ then: 30 })).toBe('Better by about 5 most nights without it, but this 30 times, not 28.');
   expect(say({ word: 'change', way: { at: h.ifs.length + 1, draft: { ...draftOf(h), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })).toBe('Better by about 5 most nights: “trim the wick” instead.');
   expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. Most nights it does good all the same, by about 9.');
+  expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('“The one it is about” would have done something, and most nights are no better for it.');
   expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('Nothing that came to mind would have helped. It can rest, or be rewritten.');
 });

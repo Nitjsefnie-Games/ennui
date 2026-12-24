@@ -37,7 +37,7 @@ import { Offers, type Offer } from './offers.ts';
 import { LARGE, nextOf, Standing } from './large.ts';
 import { lateFold } from './late.ts';
 import { bestFor, sayAnswer, type Answer } from './answer.ts';
-import { between, handIn, headsOf, sayHand, sayHeads } from './heads.ts';
+import { between, handIn, headsOf, mineAt, NOBODY, sayHand, sayHeads } from './heads.ts';
 import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
 import { morning, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
@@ -1201,7 +1201,8 @@ function blamed(m: Outcome, night: Story, back: () => void): { who: (string | HT
   const who = [wayIn(name, () => edit(x, card, back, back)), `${say.slice(name.length)}${since ? ' You have done something about it since.' : holds ? ` “${holds}” held it back.` : ''}`];
   if (since) return { who, els: [] };
   const reason = m.vain !== undefined && deed ? lateFold('What was in its way is not known yet.', 'reason two') : undefined;
-  const wait = reason && { h: x, card, tell: reason.tell };
+  // What would have done it is said by the answer below.
+  const wait = reason && { h: x, card, tell: (all: string) => reason.tell(bookOf(session)?.why.would(x.id, card)?.say ?? all) };
   // Nobody can change what they do not notice, and of one that came in by itself overnight there is no night without it.
   if (x.nature || !session.left!.habits.some((y) => y.id === x.id)) return { who, els: reason ? [reason.el] : [], wait };
   const [text, does] = [h('span', {}, 'You look for what would have helped.'), h('small', {})];
@@ -1240,7 +1241,10 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
   const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
   const blame = worst && blamed(worst, story, back);
-  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), blame?.ask?.h.id);
+  // How many there are of those whom somebody looks after is what they want to know first, and whatever else went best can wait then, unless it is of the evening.
+  const heads = story === night ? headsOf(game, session) : undefined;
+  const later = !!heads && !best?.did;
+  const mine = story === night && morning(game, session, (x) => edit(x, -1, back, back), (x) => showVerdict(x, back), blame?.ask?.h.id, best && !later ? [best.h, ...best.with].flatMap((x) => x?.id ?? []) : []);
   const reasons: { h: Habit; card: number; tell(say: string): void }[] = blame?.wait ? [blame.wait] : [];
   const why = (x: Habit, card: number, tell: (say: string) => void) => { reasons.push({ h: x, card, tell }); };
   const met = new Set<string>();
@@ -1298,18 +1302,15 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // Where there is nothing to begin with, as on a first morning, the story is told at once.
   const plainly = !worst && !best && lacks.length === 0;
   const said = !!mine.deeds || !!most || !!finest;
-  // How many there are of those whom somebody looks after is what they want to know first, and whatever else went best can wait then, unless it is of the evening.
-  const heads = headsOf(game, session);
   const doing = h('p', {});
-  const range = heads && lateFold('You count them through the night once more.', 'finest two', doing);
+  const range = heads && lateFold('You count them through the night once more.', `finest${mineAt(session, heads.p).length > 0 ? ' two' : ''}`, doing);
   const count = heads && h('section', { class: 'foremost' }, h('p', {}, wayTo(heads.p, game.pastimes.get(heads.p)!.name), sayHeads(heads)), range!.el);
-  const later = !!heads && !best?.did;
   let answered = false;
   const soon = function* (book: Book): Generator<void, void> {
     const how = heads && between(game, heads, book);
     if (how) range!.tell(how, false);
     if (blame?.ask) {
-      const answer = yield* bestFor(game, session, book, blame.ask.h, worst!.kinds);
+      const answer = yield* bestFor(game, session, book, blame.ask.h, worst!.kinds, blame.wait?.card);
       blame.ask.tell(answer);
       if (answer.word === 'child') kin.without(blame.ask.h.id);
     }
@@ -1318,9 +1319,9 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     kin.tell(book);
     yield* mine.judge();
     const hand = heads && (yield* handIn(game, session, heads, book));
-    if (!hand) return;
+    if (!hand) return void (how && mineAt(session, heads!.p).length > 0 && range!.tell(`${how} ${NOBODY}`, false));
     const [now, name] = [session.life.habits.find((x) => x.id === hand.h.id), `“${nameIn(game, session.life, hand.h)}”`];
-    const say = `${how} ${sayHand(name, hand)}`;
+    const say = sayHand(how!, name, hand);
     const at = say.indexOf(name);
     doing.append(say.slice(0, at), now ? wayIn(name, () => edit(now, -1, back, back)) : name, '. So it is on other nights that begin like that one.');
     range!.tell(say, true);
