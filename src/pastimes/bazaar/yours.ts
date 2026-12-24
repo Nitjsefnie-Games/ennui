@@ -13,16 +13,19 @@ export type Way = 'cloth' | 'either';
 export const isWay = (x: string | undefined): x is Way => x === 'cloth' || x === 'either';
 
 const ODD: readonly Kind[] = ['goat', 'mud', 'coin', 'smell'];
+const USUAL = KINDS.filter((k) => !ODD.includes(k));
 const GOOD: readonly Kind[] = ['ring', 'honey', 'blanket', 'coat', 'mirror', 'goose', 'bell', 'letter', 'secret', 'cheese', 'drum', 'lock'];
+/** What would help with the line in pencil. */
+function forLine(s: Bazaar): Kind[] {
+  const { aim, wet } = s.signs;
+  if (aim === '' || wet) return [];
+  if (sortOf(aim) === 'becomes') return pathOf(aim).filter((_, i) => steps(s)[i] === false);
+  return sortOf(aim) === 'for' || (sortOf(aim) === 'is' && far(s) < many(aim, s.signs)) ? USUAL.filter((k) => isLike(s, k, aim.split('-')[1] as Quality)) : [];
+}
 /** What would help with each of the things that there are to work towards: whoever sits there, the line in pencil, what was left here. */
 export function goals(s: Bazaar): Kind[][] {
-  const usual = KINDS.filter((k) => !ODD.includes(k));
-  const { aim, wet } = s.signs;
-  const q = aim.split('-')[1] as Quality;
-  const line = aim === '' || wet ? [] : sortOf(aim) === 'becomes' ? pathOf(aim).filter((_, i) => steps(s)[i] === false)
-    : sortOf(aim) === 'for' || (sortOf(aim) === 'is' && far(s) < many(aim, s.signs)) ? usual.filter((k) => isLike(s, k, q)) : [];
   const [how, needs] = (wrong(s) ?? '').split('-') as [string, Quality];
-  const all = [...s.sitters.map((x) => usual.filter((k) => covered(s, x.wants, -1, k) > covered(s, x.wants))), line, how === 'with' ? usual.filter((k) => isLike(s, k, needs)) : []];
+  const all = [...s.sitters.map((x) => USUAL.filter((k) => covered(s, x.wants, -1, k) > covered(s, x.wants))), forLine(s), how === 'with' ? USUAL.filter((k) => isLike(s, k, needs)) : []];
   return all.map((some) => some.filter((k) => !s.table.some((t) => t?.kind === k))).filter((some) => some.length > 0);
 }
 /** Something that lies there will do for it, best of all more than one thing, or one that is kept for somebody: what is given for it is half of the choice. */
@@ -64,11 +67,11 @@ const cap = (x: unknown) => String(x).replace(/^./, (c) => c.toUpperCase());
 /** What else is so of what has just been put down, before it was: who has been waiting for it, or for the one that they have kept. */
 export const unveiled = (s: Bazaar, kind: Kind, kept?: Kind): TaleData => yes({
   kind, alive: GOODS[kind].is.includes('alive'), junk: kind === 'button' || kind === 'boot',
-  sitter: s.sitters.find((x) => covered(s, x.wants, -1, kept ?? kind) > covered(s, x.wants))?.name, sign: s.signs.aim !== '' && !lacking(s, kind) && goals(s).some((some) => some.includes(kind)),
+  sitter: s.sitters.find((x) => covered(s, x.wants, -1, kept ?? kind) > covered(s, x.wants))?.name, sign: !lacking(s, kind) && forLine(s).includes(kind),
 });
 export const yoursTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'under-cloth': { say: [(d) => `${d.who} has put something on the edge of your table, with a cloth over it, and will not say what it is. It is for you to decide, they say, and not for anybody who does it out of habit.`] },
-  either: { say: [(d) => `${d.who} has brought two things, and means to go home with one of them. Which one is for you to say. They have had a look at your habits, and would rather deal with somebody who hesitates.`] },
+  either: { say: [(d) => `${d.who} has brought two things, and means to go home with one of them. Which one is for you to say. They have asked for somebody who hesitates.`] },
   'cloth-off': { many: 'things that had been under a cloth', say: [
     (d) => `${d.who} takes the cloth off. It is ${d.what}. They look as surprised as you do, and stop a little sooner.`,
     (d) => `Under the cloth was ${d.what}. ${d.who} folds the cloth, and takes it along. That had been the good part, they say.`,
@@ -88,7 +91,7 @@ export const yoursTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     (d) => `“Good,” says ${d.who}, and holds on to ${d.other}. That was the one they could not have parted with. They only say so now.`,
     (d) => `${cap(d.what)} it is, then. ${d.who} explains to ${d.other} that it was close.`,
     has('sitter', (d) => `You have ${d.what}. ${d.sitter} has looked after ${d.other} as far as the bend, and is still looking at the bend.`),
-    has('sitter', (d) => `${d.who} goes, and so does ${d.other}. “No, no,” says ${d.sitter}, whom nobody has asked. “It is your table.”`),
+    has('sitter', (d) => `${d.who} has gone, and has taken ${d.other} along. “No, no,” says ${d.sitter}, whom nobody has asked. “It is your table.”`),
     from(4, (d) => `${d.who} has ${d.other} still. They say that one hears about you: you take a long time, and then you take ${d.what}.`),
   ] },
 };

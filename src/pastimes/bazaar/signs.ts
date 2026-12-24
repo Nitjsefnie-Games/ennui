@@ -139,6 +139,7 @@ function wiped(s: Bazaar, ctx: Ctx, d: Record<string, string>) {
   // Whoever has hardly begun has lost nothing.
   if (signs.got > 1) tell(s, ctx, 'sign-wiped', 6, { n: NUMBER[signs.got]!, ...d });
   signs.got = 0;
+  delete signs.hand;
 }
 /** Somebody who stood there has been given something. */
 export function gave(s: Bazaar, ctx: Ctx, kind: Kind) {
@@ -223,6 +224,7 @@ export const signDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     can: ({ signs }, { line = '' }) => signs.aim === '' && signs.offer.includes(line),
     act(s, { line = '' }, ctx) {
       Object.assign(s.signs, { aim: line, got: 0 });
+      delete s.signs.hand;
       tell(s, ctx, 'sign-aim', ASKED, { line: sayLine(line) });
       check(s, ctx);
       return true;

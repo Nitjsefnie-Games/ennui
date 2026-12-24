@@ -669,13 +669,18 @@ function wished(s: Bazaar, ctx: Ctx): Quality | undefined {
     .sort((a, b) => b.by - a.by).slice(0, 3);
   return ways[ctx.roll(40, Math.max(1, ways.length))]?.q;
 }
-/** Something good for whoever is looking: what somebody who sits there lacks, or a treasure. Where there is no room, it takes the place of what is of no use to anybody, or is held until there is some. What somebody waits for is of use. */
-function present(s: Bazaar, ctx: Ctx, salt: number): { gift: Kind; place: number; sitter?: Sitter | undefined } {
+/** What whoever sits there first and has not got all of it lacks, and who that is, if anything that people bring would do for it. */
+export function wanting(s: Bazaar): { sitter: Sitter; lack: Kind[] } | undefined {
   const sitter = s.sitters.find((x) => !x.ready);
   const lack = sitter ? KINDS.filter((k) => k !== 'goat' && k !== 'mud' && covered(s, sitter.wants, -1, k) > covered(s, sitter.wants)) : [];
-  const all = lack.length > 0 ? lack : TREASURES;
+  return sitter && lack.length > 0 ? { sitter, lack } : undefined;
+}
+/** Something good for whoever is looking: what somebody who sits there lacks, or a treasure. Where there is no room, it takes the place of what is of no use to anybody, or is held until there is some. What somebody waits for is of use. */
+function present(s: Bazaar, ctx: Ctx, salt: number): { gift: Kind; place: number; sitter?: Sitter | undefined } {
+  const some = wanting(s);
+  const all = some?.lack ?? TREASURES;
   const free = s.table.indexOf(null);
-  return { gift: all[ctx.roll(salt, all.length)]!, place: free >= 0 ? free : s.table.findIndex((t, i) => !GOODS[t!.kind].then && !t!.mine && !kept(s, i) && !needs(s, foreseen(s), i)), sitter: lack.length > 0 ? sitter : undefined };
+  return { gift: all[ctx.roll(salt, all.length)]!, place: free >= 0 ? free : s.table.findIndex((t, i) => !GOODS[t!.kind].then && !t!.mine && !kept(s, i) && !needs(s, foreseen(s), i)), sitter: some?.sitter };
 }
 function puts(s: Bazaar, ctx: Ctx, kind: Kind, place: number, who: string) {
   if (lay(s, ctx, kind, place)) s.table[place]!.gift = true;
@@ -1289,7 +1294,7 @@ const midway = (name: string): string => name.replace(/^The /, 'the ');
 /** Why a habit does not touch what lies there. */
 const UP_TO_YOU = 'it was up to you what became of that';
 /** The same of the place that it lies in. */
-const upTo = (s: Bazaar, place: number): string => { const who = !s.table[place]?.mine && !justGot(s, s.table[place]) && spokenFor(s, place); return who ? `that had been kept for ${midway(who)}` : s.table[place] && breaks(s, place) ? 'that would have ended a row of people that you had begun' : UP_TO_YOU; };
+const upTo = (s: Bazaar, place: number): string => { const who = !s.table[place]?.mine && !justGot(s, s.table[place]) && spokenFor(s, place); return who ? `that had been kept for ${midway(who)}` : s.table[place] && breaks(s, place) ? 'that would have ended a row of people that you had added to' : UP_TO_YOU; };
 /** Why nobody who stands there is meant. */
 const notThere = (s: Bazaar, who: string, ctx: Ctx): string => (who === '@it' && said(ctx.subject, 'g') === 0 ? 'it was not about anybody at the table' : s.guests.length === 0 ? 'nobody stood at the table'
   : s.guests.some((g) => g.yours && meant(who, g, ctx)) ? 'whoever stood there wanted to deal with you, and with nobody else' : who === '@has-' ? 'everybody who stood there had brought something' : who.startsWith('@has-') ? `nobody who stood there had brought ${GOODS[who.slice(5) as Kind]?.say ?? 'that'}` : gone(s, who === '@it' ? ctx.subject : who));
@@ -1297,7 +1302,8 @@ const notThere = (s: Bazaar, who: string, ctx: Ctx): string => (who === '@it' &&
 const gone = (s: Bazaar, who: string): string => { const d = s.deals.findLast((x) => x.guest === said(who, 'g')); return !d ? 'they had gone, and nobody here had given them anything' : d.habit ? 'one of your habits had served them already' : 'you had served them already'; };
 const lacks = (what: string): string => `you did not have ${GOODS[what as Kind]?.say ?? 'that'} on the table`;
 /** Why nobody gets anything, as `match` goes about it. */
-function mismatch(s: Bazaar, { give = '', who = '' }: Args, ctx: Ctx): string {
+function mismatch(s: Bazaar, args: Args, ctx: Ctx): string {
+  const [give, who] = [args.give ?? '', whom(args)];
   if (busy(s, ctx)) return BUSY;
   const there = s.guests.filter((g) => reaches(who, g, ctx));
   if (there.length === 0) return notThere(s, who, ctx);

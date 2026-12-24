@@ -7,7 +7,7 @@ import { draped, icon, lot, parcel, person } from './art.ts';
 import { CARRIED, errand, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, sayWant, type Kind, type Quality, type Road, type Want } from './goods.ts';
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
-import { calling, complete, debtors, doubted, fits, handsOver, isTended, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
+import { calling, complete, debtors, doubted, fits, handsOver, isTended, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, wanting, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
 import { sayTheme, sayUse, TALE, themes } from './story.ts';
 import { disturbs, DOTS, dots, fetched, lacks, needsOf, sayNeeds, sayWrong, whatOf, wrong, YOURS, type Parcel } from './parcel.ts';
 import { canReturn, isOpen, sayTaken } from './snatch.ts';
@@ -398,7 +398,7 @@ export const bazaarView: View = {
       if (kept !== '') put(el, 'data-for', kept);
       mark(el, 'instead', !chosen && isOpen(s) && s.snatch!.paid.includes(t.kind));
       put(el, 'aria-pressed', String(me));
-      put(el, 'aria-label', `${capital(GOODS[t.kind].say)}. ${t.mine ? 'Your habits keep off it. ' : ''}${about(s, t.kind)}${g && suits(s, t.kind, g) ? ` ${g.name} would take it.` : ''}`);
+      put(el, 'aria-label', `${capital(GOODS[t.kind].say)}. ${t.mine ? 'Your habits keep off it. ' : kept !== '' ? `Kept ${kept}. ` : ''}${about(s, t.kind)}${g && suits(s, t.kind, g) ? ` ${g.name} would take it.` : ''}`);
       return el;
     }
 
@@ -478,7 +478,7 @@ export const bazaarView: View = {
         if (c.give && g.other) return [h('p', {}, h('b', {}, `${g.name} `), `takes ${GOODS[c.give].say}, and parts with one of the two for it. Which is it to be?`), h('div', { class: 'ways' }, ...[g.has as Kind, g.other].map((k) => chip(capital(GOODS[k].say), true, () => give(c.give!, g.id, k === g.other ? k : undefined))), chip('Neither', false, () => choose(undefined)))];
         const from = c.not ? ` They look at ${GOODS[c.not].say} and shake their head.${c.not === s.dud ? ' Not this season.' : ''}`
           : g.yours === 'cloth' ? ` ${clue(g)} What it is they only say once it is yours.` : g.yours === 'either' ? ' Which of them it is to be is for you to say, and what you give for it.'
-          : g.yours ? ` Anything on the table will do for that. What comes of it is another matter. If it is that, they leave something ${s.sitters.some((x) => !x.ready) ? `that ${s.sitters.find((x) => !x.ready)!.name.replace(/^The /, 'the ')} is waiting for` : 'good'}.${s.table.every((t) => t && GOODS[t.kind].then) && s.voice.told['sought-yes'] ? ' With the table as full as it is, they would have to hold what they bring you for it.' : ''}` : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
+          : g.yours ? ` Anything on the table will do for that. What comes of it is another matter. If it is that, they leave something ${wanting(s) ? `that ${wanting(s)!.sitter.name.replace(/^The /, 'the ')} is waiting for` : 'good'}.${s.table.every((t) => t && GOODS[t.kind].then) && s.voice.told['sought-yes'] ? ' With the table as full as it is, they would have to hold what they bring you for it.' : ''}` : g.because ? ` You gave them ${GOODS[g.because].say} before.` : '';
         return [h('p', {}, h('b', {}, `${g.name}, `), `from ${ROAD_SAY[g.road]}, brings ${brings(g)} and wants ${sayWish(g)}${g.want in GOODS ? ' and nothing else' : ''}.${from}${room}`),
           (s.past.waved !== undefined || s.guests.length === 3) && chip('Wave them on', false, () => act('wave', { who: `g${g.id}` }))].filter((x) => x !== false);
       }
@@ -687,7 +687,7 @@ export const bazaarView: View = {
           }))] : []));
         if (open && (had || say.contains(focus))) book.querySelector('button')?.focus();
       }
-      const what = JSON.stringify([chosen, chosen?.what === 'parcel' && [wrong(s), disturbs(s)], isTended(life), missed(s) > SOME, chosen?.what === 'signs' && [s.signs, gotTo(s), spoils(s), life.ennui < drying(s.signs)], s.gifts, s.table.includes(null), s.sale && [s.sale.round, s.sale.lot, life.ennui < costs(s.sale)], s.nail && hangs(s), s.nail?.lot, s.past.hold, chosen?.what === 'guest' && s.sitters.find((x) => !x.ready)?.id, chosen?.what === 'thing' && [s.table.map((t) => t?.mine), stays(s, chosen.id as Kind)], chosen?.what === 'cry' && s.cries, s.by > 0, chosen?.what === 'guest' && s.guests.some((g) => g.id === (chosen as { id: number }).id && spills(s, g)), s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, s.spare, !chosen && isOpen(s) && sayTaken(s), debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
+      const what = JSON.stringify([chosen, chosen?.what === 'parcel' && [wrong(s), disturbs(s)], isTended(life), missed(s) > SOME, chosen?.what === 'signs' && [s.signs, gotTo(s), spoils(s), life.ennui < drying(s.signs)], s.gifts, s.table.includes(null), s.sale && [s.sale.round, s.sale.lot, life.ennui < costs(s.sale)], s.nail && hangs(s), s.nail?.lot, s.past.hold, chosen?.what === 'guest' && wanting(s)?.sitter.id, chosen?.what === 'thing' && [s.table.map((t) => t?.mine), stays(s, chosen.id as Kind)], chosen?.what === 'cry' && s.cries, s.by > 0, chosen?.what === 'guest' && s.guests.some((g) => g.id === (chosen as { id: number }).id && spills(s, g)), s.nap && chosen?.what === 'nap' && [s.nap.nights, s.nap.put, s.nap.told.length, s.nap.over, enough(s.nap, life.ennui)], s.how, s.spare, !chosen && isOpen(s) && sayTaken(s), debtors(s).map((d) => d.id), s.past.book, s.past.drop, s.cry, s.cries > 0, doubted(s, s.doubt), s.post, s.shut, s.dud, s.rage, s.known.length, s.past.voice, s.past.post, s.over?.card, s.over?.left, choice(s).map(cardKey),
         chosen?.what === 'sitter' && handsOver(s, s.sitters.find((x) => x.id === (chosen as { id: number }).id)!), chosen?.what === 'sitter' && chosen.not && s.table.map((t) => t?.kind)]);
       if (what !== said) {
         said = what;
