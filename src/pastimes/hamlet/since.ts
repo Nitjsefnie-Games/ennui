@@ -124,8 +124,8 @@ export interface Loss {
   /** Days for which the page has said so by now. */
   read: number;
 }
-/** For so many days it stands on the page, not counting those on which something else has to be said there first: twice as long as it takes to read. */
-const READ = 2;
+/** For so many days it stands on the page, not counting those on which something else has to be said there first: twice as long as it takes to read. For so many nobody is given their name. */
+const [SHOWN, READ] = [2, 6];
 /** So many are remembered, the last of them. */
 const KEPT = 6;
 export function loses(s: Hamlet, loss: Omit<Loss, 'read'>): void {
@@ -141,7 +141,7 @@ export function readLosses(s: Hamlet): void {
 }
 /** What there is to say of them, whoever has cost something first. */
 export function mourned(s: Hamlet): string {
-  const { losses } = s;
+  const losses = s.losses.filter((x) => x.read < SHOWN);
   const name = (x: Loss) => late(s, { name: x.who, trait: x.trait });
   const [paid, put] = [losses.filter((x) => x.of !== undefined), losses.filter((x) => x.of === undefined)];
   return [
