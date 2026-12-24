@@ -33,6 +33,8 @@ const HOWS: readonly How[] = ['all', 'bad', 'none'];
 
 const AHEAD = 60;
 const OFTEN = 20;
+/** Seconds after which it is noticed that somebody has turned the page over something written: what they do on the next one is something else. */
+const SOON = 4;
 /** Seconds before it happens in which a habit is told. */
 const NOTICE = 8;
 /** With nobody there it is written by the hour, and only for a habit that reads it. */
@@ -75,7 +77,7 @@ export const foretold: Twist<Foretold> = {
       look(s, ctx, away ? HOUR : AHEAD);
     }
     const next = Math.min(...(away ? [s.until] : []), ...s.written.map((w) => (w.bad && !w.warned ? w.at - NOTICE : w.at + 1)));
-    return Math.max(1, Math.min(next - ctx.now, away ? HOUR : OFTEN));
+    return Math.max(1, Math.min(next - ctx.now, away ? HOUR : s.written.length > 0 ? SOON : OFTEN));
   },
 
   did(s, { h, cards: [card] }, ctx) {
@@ -165,7 +167,8 @@ function readsAgain(s: Foretold, ctx: Ctx) {
     s.crossed += 1;
     const first = ctx.first('rule', 'crossed');
     if (s.crossed === 5 && ctx.first('rule', 'sour')) ctx.tell('sour', 10);
-    else ctx.tell('crossed', first ? 12 : 5, { text, did: hand.did });
+    // It is the answer to a hand, and is worth no less for having come before.
+    else ctx.tell('crossed', first ? 12 : 5, { text, did: hand.did }, undefined, { way: s.crossed });
   }
 }
 
