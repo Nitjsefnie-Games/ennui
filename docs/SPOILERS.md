@@ -382,7 +382,7 @@ the daylight is still the candle.
   later: something you have two of, what has lain longest, what nobody sitting needs, whatever they will take.
 - **Failing:** somebody invents money. Everyone takes it for four minutes, then somebody asks what it is for.
 - **Drift:** left alone, the road works out the rule that makes most of the deals and brings rubbish for it, until that card says
-  something else. Fashions change too: out goes what you gave away most (nobody takes it, except one crank), and each fashion has
+  something else. On each of the next three days they dare a little more, and it is told: more of it is rubbish, and from the second day on each such deal costs twice as much of what is said of the table. In seven simulated lives that were left alone for three days the day after them was mostly a quarter to two fifths worse for it, and another word on that one card made each of them better by a quarter at least. Fashions change too: out goes what you gave away most (nobody takes it, except one crank), and each fashion has
   an errand that most come on. Roads close, and nobody believes a voice that calls people to an empty table.
 - **After an absence** the caravan has been, and has left three things. One may be kept. Whoever was seen sitting there waits, and
   the morning tells what the rules traded. While somebody watches, each deal a rule makes is shown and said.

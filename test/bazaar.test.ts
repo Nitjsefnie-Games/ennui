@@ -269,10 +269,15 @@ test('a rule left to itself is worked out by the road, until it is another rule'
   life = pass(life, 3 * DAY);
   expect(at(life).trick).toBe('@fit @any');
   expect(life.story.counts['bazaar.worn']).toBeGreaterThan(0);
+  // Day by day they dare more, and it is told, until the card says something else.
+  expect(at(life).dared).toBe(2);
+  expect(life.story.counts['bazaar.worn-more']).toBe(2);
   const same = pass(life, DAY / 2);
   const other = pass(game.step(life, rule('@old', life.habits[0]!.id)), DAY / 2);
   expect(at(same).trick).toBe('@fit @any');
   expect(at(other).trick).not.toBe('@fit @any');
+  expect(at(other).dared).toBe(0);
+  expect(at(other).word).toBeGreaterThan(at(same).word * 1.1);
 });
 
 const act = (give: string, who = '@any') => ({ name: 'r', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give, who } }] });

@@ -17,6 +17,7 @@ const LONG = 150;
 const IDLE = 30;
 const FOLDED = 180;
 const HOUR = 3600;
+const DAY = 24 * HOUR;
 const MINUTE = 60 / BEAT;
 export const PLACES = 5;
 const STANDING = 3;
@@ -201,6 +202,9 @@ export interface Bazaar {
   /** How often each rule has made a deal, the one that the road has worked out, and how well it still remembers it. */
   uses: Record<string, number>;
   trick: string;
+  /** When it did, and for how many days they have dared more and more, as far as that has been told. */
+  since: number;
+  dared: number;
   memory: number;
   /** The errand that most come on while a fashion lasts. */
   season: string;
@@ -526,7 +530,7 @@ function stranger(s: Bazaar, ctx: Ctx): Guest {
 }
 
 function carried(s: Bazaar, ctx: Ctx, road: Road): Kind | '' {
-  if (s.trick !== '' && ctx.roll(47, 10) < 3) return RUBBISH[ctx.roll(48, RUBBISH.length)]!;
+  if (s.trick !== '' && ctx.roll(47, 10) < 3 + dares(s, ctx)) return RUBBISH[ctx.roll(48, RUBBISH.length)]!;
   if (done(s, 'poor') && s.boom === 0 && ctx.roll(11, 100) < 9) return '';
   if (s.boom > 0 && ctx.roll(9, 10) < 7) return 'coin';
   const wet = s.sitters.some((x) => x.key.startsWith('jar'));
@@ -897,18 +901,24 @@ function sitters(s: Bazaar, ctx: Ctx) {
   sits(s, ctx, s.order);
 }
 
+/** For how many days they have known a rule and it has gone on as it was: they dare a little more on each, up to the third. */
+const dares = (s: Bazaar, ctx: Ctx): number => Math.min(3, Math.floor((ctx.now - s.since) / DAY));
 /** A rule that is always there is found out in the end. Whether this one has been. */
 function worn(s: Bazaar, ctx: Ctx, rule: string, what: string): boolean {
   if (lotOf(s) === 'hat') return false;
   if (s.trick === rule) {
     s.memory = MEMORY;
+    if (dares(s, ctx) > s.dared) {
+      s.dared = dares(s, ctx);
+      tell(s, ctx, 'worn-more', 8, { what });
+    }
     return true;
   }
   // As long as somebody is there to see it, nobody dares.
   if (watched(ctx)) return false;
   s.uses[rule] = (s.uses[rule] ?? 0) + 1;
   if (s.trick !== '' || s.uses[rule] < KNOWN) return false;
-  [s.trick, s.memory] = [rule, MEMORY];
+  [s.trick, s.memory, s.since, s.dared] = [rule, MEMORY, ctx.now, 0];
   ctx.first('failure', 'worn');
   ctx.tell('worn', 10, { what });
   ctx.signal('worn');
@@ -917,7 +927,7 @@ function worn(s: Bazaar, ctx: Ctx, rule: string, what: string): boolean {
 function forget(s: Bazaar, ctx: Ctx) {
   if (s.trick === '' || (s.memory -= watched(ctx) ? 5 : 2) > 0) return;
   delete s.uses[s.trick];
-  s.trick = '';
+  [s.trick, s.dared] = ['', 0];
   ctx.first('rule', 'unworn');
   ctx.tell('unworn', 7);
 }
@@ -1217,14 +1227,15 @@ export const bazaar: Pastime<Bazaar> = {
     // What has happened there before is not told as if it were the first time.
     3: (s) => ({ ...(s as object), ...unspoken(), voice: { company: 0, told: Object.fromEntries(Object.entries((s as Bazaar).told).map(([kind, n]) => [kind, [n, -99]])) } }),
     4: (s) => ({ ...(s as object), ...noSales(), eyes: false, pause: 0 }),
-    5: (s) => ({ ...(s as object), signs: newSigns(), gifts: [] }),
+    // Whatever the road knew by then it has only just found out.
+    5: (s, life) => ({ ...(s as object), signs: newSigns(), gifts: [], since: life.now, dared: 0 }),
   },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [],
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [],
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1422,7 +1433,7 @@ export const bazaar: Pastime<Bazaar> = {
         if (ctx.habit !== 0 && s.eyes) slowly(s, ctx);
         const trick = ctx.habit !== 0 && worn(s, ctx, `${args.give} ${args.who}`, GIVES[args.give ?? '']?.say ?? GOODS[kind].say);
         // What the road says of the table is not about those who only come because somebody is looking.
-        if (!g.yours) s.word += trick ? 0 - (s.word >> 6) : (1000 - s.word) >> 6;
+        if (!g.yours) s.word += trick ? 0 - (s.word >> (s.dared > 0 ? 5 : 6)) : (1000 - s.word) >> 6;
         s.guests.splice(s.guests.indexOf(g), 1);
         if (g.has !== '') gets(s, ctx, g.has, place);
         if (g.more !== '' && !gets(s, ctx, g.more)) {
