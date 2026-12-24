@@ -92,7 +92,7 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
     yield;
   }
   // What goes wrong at all hours was not what put an end to it for happening in the same minute.
-  needs.forEach((need, i) => { if (need.of === 'time') for (const [key, n] of behind[i]!.wrongs) if (n * 2 < bad.get(key)!) behind[i]!.wrongs.delete(key); });
+  needs.forEach((need, i) => { if (need.of === 'time' || need.of === 'morning') for (const [key, n] of behind[i]!.wrongs) if (n * 2 < bad.get(key)!) behind[i]!.wrongs.delete(key); });
   return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, acts, asked, last };
 }
 
@@ -125,7 +125,7 @@ export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: 
     case 'morning': {
       const there = behind.filter((x) => x.first !== undefined);
       if (there.length === 0) return { say: `${capital(need.say)}: it never came to that, at any hour.` };
-      return who ? { say: `${capital(need.say)}: it had come to that on ${times(there.length).replace('once', 'one').replace('twice', 'two').replace(' times', '')} of them, and was over again before the morning. Mostly it was ${name(who[0])}.`, by: who[0] } : { say: `${capital(need.say)}: it had come to that, and was over again before the morning.${many ? ` ${capital(many)}: ${perNight(worst[1])} a night.` : ''}` };
+      return who && !(many && worst[1] >= who[1]) ? { say: `${capital(need.say)}: it had come to that on ${times(there.length).replace('once', 'one').replace('twice', 'two').replace(' times', '')} of them, and was over again before the morning. Mostly it was ${name(who[0])}.`, by: who[0] } : { say: `${capital(need.say)}: it had come to that, and was over again before the morning.${many ? ` ${capital(many)}: ${perNight(worst[1])} a night.` : ''}` };
     }
     case 'time': {
       // Of several it is said which one.

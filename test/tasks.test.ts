@@ -8,7 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { soFar, specOf, staysIn, TASKS, tasks, tasksOf, withSlate } from '../src/twists/tasks.ts';
-import { tryNight } from '../src/ui/trial.ts';
+import { inTheWay, tryNight } from '../src/ui/trial.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
 
@@ -197,6 +197,44 @@ test('what was lent can still be kept when somebody asks for something else', ()
   for (let i = 0; i < 5; i++) day = game.step(game.step(game.step(day, { do: 'leave' }), { do: 'pass', to: day.now + 900 }), { do: 'return' });
   expect(tasksOf(day)!.loan).toHaveLength(1);
   expect(tasksOf(sleep(day))!.loan).toEqual([]);
+});
+
+/** What the page says was in the way of a night, with these habits. */
+function wayOf(life: Life, p: string, key: string, habits: readonly HabitDraft[]): string {
+  const place = life.pastimes[TASKS]!;
+  const asked = { p, key, d: { n: key === 'box' ? 12 : 0 }, at: life.now, nights: 0 };
+  const eve = game.step({ ...life, habits: as(habits), pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: asked, gifts: ['chalk', 'egg'], tally: null, was: null } } } }, { do: 'leave' });
+  const spec = specOf(game.pastimes, asked)!;
+  const all = [1, 2].map((i) => {
+    const tries = tryNight(game, withChances(eve, i), eve.habits, NIGHT);
+    let next = tries.next();
+    while (!next.done) next = tries.next();
+    return next.value;
+  });
+  return inTheWay(game, eve, spec.needs(asked.d), all, eve.habits, (i, n) => spec.amiss[i]!(asked.d, n))!.say;
+}
+const timer = (when: string, p: string, key: string, args = {}, ...ifs: IfCard[]): HabitDraft => ({ name: `${when} ${key}`, when: { p: when === 'rings' ? TASKS : 'ember', key: when }, ifs, dos: [{ p, key, args }] });
+
+test('what was in the way is what put an end to it, and not whoever did something in the same minute', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const late = [timer('dark', TASKS, 'turn', { long: '3600' }, { p: TASKS, key: 'egg', op: 'is', v: 'still' }), timer('rings', 'ember', 'light'), candle('smoke', 'trim'), candle('low', 'feed')];
+  expect(wayOf(life, 'ember', 'box', late)).toContain('a draught put it out');
+});
+
+test('of two places it is said which one was not as it should be', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  expect(wayOf(life, 'hamlet', 'shift', everybody)).toContain('the candle is out');
+});
+
+test('a place that has opened since the last night that was had asks first', () => {
+  const life = pass(load('v7-pastime-3'), 60);
+  const { pastimes: all } = life;
+  const swaps: HabitDraft = { name: 'swap', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: '@two', who: '@any' } }] };
+  const put = (key: string, to: string): HabitDraft => ({ name: to, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@idle', to } }] });
+  const had = (to: number) => ({ ...tasksOf(life)!, shut: true, now: null, done: { 'ember.box': 1 }, last: { task: { p: 'ember', key: 'box', d: { n: 12 }, at: 0, nights: 1 }, came: [], ok: true, to } });
+  const asks = (to: number) => tasksOf(deed({ ...life, habits: as([...everybody, put('grown', 'field'), put('died', 'wood'), swaps]), pastimes: { ...all, [TASKS]: { ...all[TASKS]!, s: had(to) } } }, 'open'))!.now?.p;
+  expect(asks(all.bazaar!.opened - 1)).toBe('bazaar');
+  expect(asks(life.now)).toBe('hamlet');
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {

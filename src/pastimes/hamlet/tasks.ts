@@ -44,7 +44,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'It was dark once, and for long enough, and nobody struck anything. They have counted the stars together and out loud, and have come to one more than there are. It was you, at the window, with a match in your hand and no idea what to do with it.'
       : 'They have seen the stars. Somebody was disappointed that they do nothing, and has stayed up until the end in case they did. Then it was light again, and everybody has read half a page and gone to sleep over it.'),
     amiss: [
-      (_, came) => `It was dark for ${Math.round(came / 10)} of a hundred hours. Each time that somebody had found the Bear, or the Goose, or whatever it was, one of your habits was so kind as to put the light on.`,
+      (_, came) => came < 5 ? 'It was never dark. They have stood at the window all night, and have seen a candle in it, and themselves.' : `It was dark for ${Math.round(came / 10)} of a hundred hours. Each time that somebody had found the Bear, or the Goose, or whatever it was, one of your habits was so kind as to put the light on.`,
       (_, came) => `They have had their stars. They have had them for so long that somebody has begun to give them names, and has run out of relatives. It was light for ${Math.round(came / 10)} of a hundred hours, and nobody has got to the end of a page.`,
       () => 'There were stars, and there was light to read by, and in the morning it was dark. Somebody has gone out by the window. They say that the door is not where it was.',
       (_, came) => `The stars were there, and in between somebody struck a match, ${came} times. They have the names of eleven stars now, and nine of those were you.`,
@@ -63,7 +63,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     ],
     well: () => 'When it got dark the Watch went home, and when it got light it came back. Somebody has asked what it has been watching for all these years, if it can go home when it gets dark. The question has been put on the list.',
     amiss: [
-      (_, came) => `It was dark with nobody at the Watch for ${Math.round(came / 10)} of a hundred hours. For the rest of the dark somebody sat there and watched it. They report that it was dark.`,
+      (_, came) => `It was dark with nobody at the Watch for ${Math.round(came / 10)} of a hundred hours. In all the others it was light, or somebody sat there and watched the dark. They cannot say any more which of the two it was.`,
       (_, came) => `The Watch has gone home, and it was so nice there that hardly anybody came back. It was light with somebody there for ${Math.round(came / 10)} of a hundred hours. In the others it may have been light. Nobody has seen it.`,
       () => 'They went home in the dark, and came back in the light, and in the morning it was dark again. The Watch has gone home. It would like to know whether that is what you had meant.',
     ],
