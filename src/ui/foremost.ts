@@ -95,9 +95,10 @@ export function thatNight(game: Game, session: Session, { id }: Pick<Habit, 'id'
 export function sayBoth(game: Game, session: Session, { id }: Pick<Habit, 'id'>, way: 1 | -1): string {
   const x = session.life.habits.find((y) => y.id === id);
   if (!x || x.made >= session.night()!.to) return '';
+  // Once it has a number of now what that evening said is over, also while nobody knows yet what is to be done.
   const [now, then] = [verdictOf(game, session, x), x.on && session.left ? knownThen(session).get(keyOf(x)) : undefined];
-  const v = now?.word ? now : then && settled(then);
-  return v ? sayAlso(game, session.life, x, v, way) : '';
+  const v = now ?? (then && settled(then));
+  return v?.word ? sayAlso(game, session.life, x, v, way) : '';
 }
 
 const WRITTEN: readonly How[] = ['new', 'rewritten', 'instead'];
