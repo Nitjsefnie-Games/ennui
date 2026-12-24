@@ -1,4 +1,4 @@
-import type { Args, Ctx, DeedSpec, Option, Part, Pastime, Touch, Value } from '../../core/types.ts';
+import type { Args, Ctx, DeedSpec, Option, Part, Pastime, Touch, Value, Waiting } from '../../core/types.ts';
 import { attend, hears, newVoice, type Voice } from '../tongue.ts';
 import * as so from './occasion.ts';
 import { asks, backAgain, IN, knocks, lateOff, noOff, offDeeds, offSenses, offSignals, peakOf, promised, stands, stood, tires, type Off } from './off.ts';
@@ -578,6 +578,17 @@ const COMING = Object.keys(CHOICES).filter((k) => k !== 'raft');
 const CALLED: Readonly<Record<string, string>> = {
   whale: 'The large one', boat: 'The boat', geese: 'The geese', egg: 'The egg', raft: 'The otter', chair: 'The chair', mole: 'The mole', jar: 'The one with the jar', light: 'The light at sea', storm: 'The storm',
 };
+/** The same for whoever is somewhere else. */
+const STANDS: Readonly<Record<string, string>> = {
+  whale: 'A whale lies on the sand', boat: 'A boat stands in the way', geese: 'The geese discuss dinner', egg: 'There is an egg on the sand', raft: 'The otter waits to hear', chair: 'There is a chair on the sand', mole: 'A mole has come up',
+  jar: 'Somebody is there with a jar', light: 'A light goes up and down', storm: 'A storm makes up its mind',
+};
+/** Who waits on the shore for an answer. */
+function waiting(s: Tide): Waiting[] {
+  if (s.waits !== '') return [{ key: `see ${s.waits}`, say: 'Something waits to be seen' }];
+  const n = Math.max(1, s.until - tideNo(s));
+  return ways(s).length === 0 ? [] : [{ key: `${s.choice} ${s.until}`, say: STANDS[s.choice]!, left: n === 1 ? 'one tide' : `${n} tides`, within: n * TIDE - (s.t % TIDE) }];
+}
 /** Tides a choice is left to a hand before it is made without one. */
 const CHOOSING = 2;
 /** Tides by which the first ones have come. */
@@ -1281,6 +1292,7 @@ export const tide: Pastime<Tide> = {
     },
   },
 
+  waits: waiting,
   signals: {
     turn: { say: 'the tide turns' },
     full: { say: 'the tide is full' },

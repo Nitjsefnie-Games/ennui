@@ -1234,15 +1234,23 @@ changed, and it notices: see “Kept for last”.
   - *A habit that they have written has done for the first time what it is for.* Where that is to keep something from happening it is said once it has done its deed: “‘Strike a match’ was called, and came, and did it. One gets used to that sooner than one thinks.” Where something is to come of it (`better: 'more'` on a tale in `shows`), that is waited for: Yarrow, whom it has sent to the Hill, gets up from in front of the stone, and
     under that stands “That is what ‘Put the youngest at the Hill, to read how to make candles’ was written for.” The line leads to the habit. With another card for when, it is new as it is written now, and is said to be only that; with the same words for when and what it is no first time. Of a night the morning tells.
   - In an hour each of three old saves, in which every word was given and kept, that was twelve to twenty lines.
+  - *What has come of whatever they have set going* (`comes` on a deed): whom they have sent to the Edge, what turns up on the post after they have left something there, whoever was in the cradle. It stands there on whatever page they are, however little it weighs, also when the page was closed over it or they were gone for a few minutes, and once for all who went together. Whom a habit has sent is no
+    concern of theirs.
+- **Whoever waits for an answer on another page** (`waits` of a pastime, `src/ui/waiting.ts`) is named beside the number for ennui on every page, with how long they wait: “Una would like your word, 8 days”, “Somebody has to go without, 4 days”, “Moss has brought a petition, 2 days”. A press leads to the answers, and the name of that page has its *!* for as long.
+  - On a phone that is the room that is left over in the second line at the top, and for as long as somebody has it the button for habits does without its numbers. So the page has no line more than before. Whoever is over first is the one that is named, however many there are.
+  - What waits for as long as anybody likes, such as something to be shown, is named until its page has been looked at. A word that is owed to somebody who has died is named once there is enough ennui for it, or when six days are left.
+  - They are asked who goes without wherever the player is, and wait their four days for that as well. Before that whoever was not on the page of the village heard nothing of it, and the oldest went without.
+  - Over an hour each in three old saves with somebody who answers nothing somebody is named for 43 to 90 minutes of a hundred.
 - **What is large** stands on the page until somebody has read it, between two thin lines, as if it were lit from above: that there is another light out there, that somebody has been as far as it goes, the first death of somebody whom a hand had put there, the first thing that nobody knows any more, or three at once, each death of the one who comes back, a cow for a button.
   A pastime says so by what a tale weighs, and it comes to six or seven times in an hour for whoever takes their time, and to fourteen for whoever hurries.
   - Nobody has to close it. It goes when somebody who was there for as long as it takes to read presses something else, or at a touch, and after twice that time for whoever only moves the mouse. Whoever looks up after minutes finds it, and has that time from then on. On another page the touch leads to where it happened.
   - Until there has been time to read it only what a hand does is answered beside it. After that other things are said as well, one at a time, and it is there again after each. The page says no more for it: 5.1 lines a minute and not 5.2 on two young saves.
   - After it has gone it can be had back once, with “And before that?”, and the Chronicle keeps it among what is worth reading twice.
-- **What happened first is told first** in each place. What is small is left out once something later has been told, or a hand has done something with whomever it is about. What has been answered is not asked any more.
+- **What happened first is told first** in each place. What is small is left out once something later has been told, or a hand has done something with whomever it is about. What has been answered is not asked any more, and a line that stands there goes as soon as a hand has seen to what it says, or once it is no longer so and there has been time to read it. That somebody has died is not said to whoever has told somebody
+  else about them meanwhile.
 - **Trouble on another page** is said while something can still be done about it. The pastime says where (`help`). The line comes before everything else but what somebody has worked for, and leads there. The name of that page has a *!* until somebody has been there, and leads to the same place. What nobody can help any more
   is not said on another page at all. It takes the place of the next thing that would have been said from elsewhere, so the page is as quiet as it was: 2.2 to 3.6 lines a minute on two old saves.
-- **Whose doing it was** is said on the spot where a habit has changed what a hand had chosen: “‘Call for something old’ called out for those who bring something old” stands with what is called out, and leads to that habit.
+- **Whose doing it was** is said on the spot where a habit has changed what a hand had chosen: “‘Call for something old’ called out for those who bring something old” stands with what is called out, and leads to that habit. Any line that speaks of a habit without naming it leads to it as well.
 
 ## Forgetting
 
@@ -1318,9 +1326,11 @@ take no room in the mind. Elbows and turns are not dealt together.
   - Whoever comes back hears of those who lay awake (*when a child has lain awake*). Once in a life the first parent that gave way is
     heard of again, when it has watched its child do it five times.
   - A habit can answer as well: *when a habit has had a child, if it wants to ask one thing less, let the child have its way.*
-- **The Chronicle** is written before the events. It says what will be told within the next minute if nobody does anything. Whoever does
-  something makes it cross that out. A habit can wait for something bad to be written. After
+- **The Chronicle** is written before the events. It says what will be told within the next minute if nobody does anything. A habit can wait for something bad to be written. After
   a day with nobody there to read it, it stops.
+  - *A hand crosses it out, and is told so at once:* “Crossed out: ‘Marl is gone, and so is how to stay awake.’ You had to put Marl at the Edge.” After each thing that a hand has done the next minute is lived through once more, and only what does not happen any more at the very place where that was done is crossed out, with what it was. So it is seen what can be kept from happening, and by what.
+  - What only happens later, or in other words, because somebody has turned the page stands there as it is by then, and what does not happen after all is dropped without a word. In half an hour of the save of a player who turned the page every minute and a half and did nothing else 30 of 111 things had been crossed out by nobody.
+  - The line leads to a page that says whose doing that is, what is written at this moment, and how much of it is to be written beforehand: everything, only what goes wrong, or nothing. The Chronicle leads there as well.
 
 - **Elbows.** A habit that has done something nudges the one below it in the same place, and that one looks at its cards and does its own
   thing, whatever it waits for, and nudges the next. So a draught ends in the wick being trimmed and the dish filled until the flame

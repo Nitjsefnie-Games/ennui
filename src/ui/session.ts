@@ -139,8 +139,9 @@ export class Session {
     [this.wish, this.wished] = [save.wish, save.wished];
     this.judged = save.judged;
     this.wall = save.wall || Date.now();
+    this.theirs = new Theirs(this.#game, this.life, save.sent);
     this.catchUp();
-    this.#listen();
+    this.#listen(this.theirs);
   }
 
   /** An evening begins, and nothing has been done in it. */
@@ -173,8 +174,8 @@ export class Session {
   }
 
   /** What is known of habits is of this life, and begins now. */
-  #listen() {
-    [this.why, this.listens, this.theirs] = [new Reasons(this.#game), this.life.now, new Theirs(this.#game, this.life)];
+  #listen(theirs = new Theirs(this.#game, this.life)) {
+    [this.why, this.listens, this.theirs] = [new Reasons(this.#game), this.life.now, theirs];
   }
 
   send(input: Input): boolean {
@@ -206,8 +207,12 @@ export class Session {
       for (const h of next.habits) if (h.id === id) this.theirs.wrote(h, this.life.habits.some((x) => x.id === id));
     }
     // What a hand has just done is answered in any case.
-    if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600);
-    else if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told);
+    if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600, next.lately.filter((t) => t.at > this.life.now));
+    else {
+      this.theirs.comes(told);
+      if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told);
+      else if (changed && input.do === 'deed') this.theirs.waits(input.p, this.#game.pastimes.get(input.p)!.deeds[input.key]!.comes?.(input.args ?? {}) ?? [], next.now);
+    }
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
       const old = this.#evening;
@@ -475,6 +480,7 @@ export class Session {
     Object.assign(save, this.#remembered());
     if (Object.keys(this.#lacked).length > 0) save.lacked = this.#lacked;
     if (this.judged) save.judged = this.judged;
+    if (this.theirs.sent.length > 0) save.sent = this.theirs.sent;
     Object.assign(save, this.#wanted());
     return write(save);
   }

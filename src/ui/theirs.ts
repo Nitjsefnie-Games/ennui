@@ -1,10 +1,11 @@
 import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
+import type { Sent } from '../core/save.ts';
 import type { DoCard, Habit, HabitDraft, Life, Tale, TaleData, Tick, Touch } from '../core/types.ts';
 import { wantsOf } from '../pastimes/wants.ts';
 import { isSame, REMEMBERED } from './worked.ts';
 
-/** What is somebody's own concern stands on the page until they have seen it: whom they have promised something or paid for, and what a habit does for the first time that they have written. */
+/** What is somebody's own concern stands on the page until they have seen it: whom they have promised something or paid for, what came of whatever they have set going, and what a habit does for the first time that they have written. */
 
 /** What is told of somebody who has been promised something is worth so much at least, or it is only talk. Of whom ennui was only paid for that is as much as a pastime gives what has to be said in any case. */
 const [PROMISED, PAID] = [5, 12];
@@ -35,6 +36,8 @@ export function concerns(life: Pick<Life, 'now' | 'spent' | 'pastimes'>, { p, d,
 /** What a habit does, whatever it asks before that. */
 const does = ({ when, dos }: Pick<HabitDraft, 'when' | 'dos'>): string => JSON.stringify([when, dos]);
 
+/** A tale that concerns the player: `want` is what they mean to do about it, by its key in `wantsOf`, `by` the habit that has done with it what it was written for, and `out` says that it is what came of something that they have set going. */
+interface Concern { t: Tale; want?: string; by?: number; out?: true }
 /** What concerns the player, as far as somebody was there to see it happen. */
 export class Theirs {
   readonly #game: Pick<Game, 'pastimes'>;
@@ -43,12 +46,14 @@ export class Theirs {
   /** What has been done once by a habit of theirs is nothing new, whichever habit does it next. */
   readonly #known = new Set<string>();
   readonly #said = new Map<string, Tick>();
-  #tales: { t: Tale; want?: string; by?: number }[] = [];
+  #tales: Concern[] = [];
+  /** What a hand has set going and has not heard of since. */
+  sent: readonly Sent[];
   /** Those that have done it for the first time, until somebody has been told. */
   first: { id: number; anew: boolean }[] = [];
 
-  constructor(game: Pick<Game, 'pastimes'>, { habits }: Pick<Life, 'habits'>) {
-    this.#game = game;
+  constructor(game: Pick<Game, 'pastimes'>, { habits }: Pick<Life, 'habits'>, sent: readonly Sent[] = []) {
+    [this.#game, this.sent] = [game, sent];
     for (const h of habits) if (h.done > 0) this.#known.add(does(h)); else if (h.made > 0) this.#new.set(h.id, { to: new Map(), anew: false });
   }
 
@@ -78,6 +83,22 @@ export class Theirs {
     const did = this.#new.get(id)?.to;
     if (did) for (const name of all.flatMap((x) => namesIn(x.say))) if (at - (did.get(name) ?? -COMES) >= COMES) did.set(name, at);
   }
+  /** A hand has set something going, and one of these will tell what came of it. */
+  waits(p: string, kinds: readonly string[], at: Tick): void {
+    if (kinds.length > 0) this.sent = [...this.sent, { p, at, kinds }].slice(-REMEMBERED);
+  }
+  /** Those of these that tell what came of something that a hand had set going. Several who went together come back together. */
+  comes(told: readonly Tale[]): void {
+    for (const t of told) {
+      const mine = this.sent.filter((x) => x.p === t.p && t.at > x.at && x.kinds.includes(t.kind));
+      if (mine.length === 0) continue;
+      this.sent = this.sent.filter((x) => !mine.includes(x));
+      this.#keeps({ t, out: true });
+    }
+  }
+  #keeps(it: Concern): void {
+    this.#tales = [...this.#tales, it].slice(-REMEMBERED);
+  }
   /** Time has passed, and this was told meanwhile. `life` is as it was before that. */
   tell(life: Life, habits: readonly Habit[], told: readonly Tale[]): void {
     for (const t of told) {
@@ -90,7 +111,7 @@ export class Theirs {
       const mine = about && namesIn(sayTale(t, this.#game.pastimes)).includes(about.name) ? about : undefined;
       if (by !== undefined) this.#proves(habits.find((x) => x.id === by)!);
       else if (!mine || !this.#isNews(`${t.p}.${t.kind} ${mine.name}`, t.at)) continue;
-      this.#tales = [...this.#tales, { t, ...(mine?.want !== undefined && { want: mine.want }), ...(by !== undefined && { by }) }].slice(-REMEMBERED);
+      if (!this.of(t)) this.#keeps({ t, ...(mine?.want !== undefined && { want: mine.want }), ...(by !== undefined && { by }) });
     }
   }
   #isNews(what: string, at: Tick): boolean {
@@ -99,12 +120,13 @@ export class Theirs {
     this.#said.set(what, at);
     return true;
   }
-  /** What makes a tale the player's own concern: what they want to do about it, by its key in `wantsOf`, or the habit that has done with it what it was written for. */
-  of(t: Pick<Tale, 'at' | 'p' | 'kind' | 'd'>): { t: Tale; want?: string; by?: number } | undefined {
+  /** What makes a tale the player's own concern. */
+  of(t: Pick<Tale, 'at' | 'p' | 'kind' | 'd'>): Concern | undefined {
     return this.#tales.find((x) => isSame(x.t, t) && JSON.stringify(x.t.d) === JSON.stringify(t.d));
   }
-  /** An absence has gone by, and what habits did in it is told by whoever tells of it. After a `long` one the evening before is over as well. */
-  slept(habits: readonly Habit[], long: boolean): void {
+  /** An absence has gone by, and what habits did in it is told by whoever tells of it. After a `long` one the evening before is over as well. What came of whatever was set going is among the last that was `told` in it, if it is known still. */
+  slept(habits: readonly Habit[], long: boolean, told: readonly Tale[]): void {
+    this.comes(told);
     if (long) this.first = [];
     for (const h of habits) if (h.done > 0 && this.#new.has(h.id)) this.#proves(h);
   }

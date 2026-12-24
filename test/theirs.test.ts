@@ -121,6 +121,47 @@ test('where something is to come of it, it has done what it is for once that has
   expect(known.map((t) => session.theirs.of(t)?.by)).toEqual([undefined, id, undefined]);
 });
 
+/** Somebody goes out to look, and is back after a while, whoever has sent them. */
+const road: Pastime<{ out: number }> = {
+  id: 'road', no: 2, name: 'Road', v: 1, begin: () => ({ out: 0 }), senses: {}, signals: { dawn: { say: 'it is dawn' } },
+  tales: Object.fromEntries(['back', 'lost', 'dust'].map((x) => [x, { say: [() => `There is ${x}.`] }])),
+  beat(s, ctx) {
+    ctx.signal('dawn');
+    if (s.out > 0 && --s.out === 0) ctx.tell('back', 3);
+    if (ctx.now % 7 === 0) ctx.tell('dust', 3);
+    return 1;
+  },
+  deeds: { go: { say: 'send somebody', can: (s) => s.out === 0, comes: ({ far }) => (far ? [] : ['back', 'lost']), act: (s) => { s.out = 20; return true; } } },
+};
+const roads = createGame([road as Pastime]);
+const comesOf = (session: Session) => session.life.lately.filter((t) => session.theirs.of(t)?.out).map((t) => t.kind);
+
+test('what comes of something that a hand has set going is theirs, once, however little it weighs, and nothing that a habit has', () => {
+  const session = sits(roads);
+  session.send({ do: 'deed', p: 'road', key: 'go' });
+  passes(session, 40, 'elsewhere');
+  expect(comesOf(session)).toEqual(['back']);
+  expect(session.theirs.sent).toEqual([]);
+  session.life = { ...session.life, ennui: 50 };
+  session.send({ do: 'write', habit: { name: 'go', when: { p: 'road', key: 'dawn' }, ifs: [], dos: [{ p: 'road', key: 'go', args: {} }] } });
+  passes(session, 60, 'elsewhere');
+  expect(session.life.lately.filter((t) => t.kind === 'back').length).toBeGreaterThan(2);
+  expect(comesOf(session)).toEqual(['back']);
+});
+
+test('it is still theirs when the page has been closed over it, and a save from before anybody took note of that has nothing to say', () => {
+  let session = sits(roads);
+  session.send({ do: 'deed', p: 'road', key: 'go' });
+  const saved = session.text();
+  vi.stubGlobal('localStorage', { getItem: () => saved, setItem() {} });
+  vi.setSystemTime(1e12 + 300_000);
+  session = new Session(roads);
+  expect([session.away, comesOf(session)]).toEqual([300, ['back']]);
+  const { sent, ...before } = JSON.parse(saved);
+  expect(sent).toHaveLength(1);
+  expect(read(JSON.stringify(before), roads.pastimes).sent).toBeUndefined();
+});
+
 test('nobody is told in the evening after of what a habit did while they were gone', () => {
   const session = sits(game);
   passes(session, 3, 'bell');

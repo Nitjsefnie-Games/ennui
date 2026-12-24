@@ -8,6 +8,7 @@ import { empty, missed as missedAt, starved, table, wears } from './table.ts';
 import { tales } from './tales.ts';
 import { ALONE, attend, tell, told } from './tongue.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
+import { waits } from './waits.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -317,7 +318,7 @@ const HURRY = 3;
 /** Days somebody with nothing to do waits to be told before they read what is written. */
 const HEED = 3;
 /** So many days are left at most to keep a word when somebody who is on another page is told of it. */
-const HASTE = 6;
+export const HASTE = 6;
 /** Days that it takes to read off a stone what was forgotten. */
 export const READING = 8;
 /** Days for which no habit undoes what a hand has done on purpose, nor does a hand that does things by itself: enough for the longest thing that can be waited for in one place, beside a lesson. */
@@ -979,12 +980,12 @@ export const PATIENT = 4;
 const MOMENT = 2;
 /** For how many days yet nobody goes without, since they are waiting to be told who. */
 export const patient = ({ day, without: { who, hand, till } }: Hamlet): number => (who === '' && !hand ? Math.max(0, till - day) : 0);
-/** Whoever has the page before them is asked who goes without, and until they have had time to say so nobody does. That time does not run out over another question, nor while a hand is seeing to it. */
+/** Whoever is there is asked who goes without, on whatever page they are, and until they have had time to say so nobody does. That time does not run out over another question, nor while a hand is seeing to it. */
 function asksBread(s: Hamlet, ctx: Ctx) {
   const { without: w } = s;
   if (w.who !== '' || w.hand || s.grain >= s.people.length * 10 || !heard(ctx)) return;
   if (w.till === 0) {
-    if (ctx.looked && eldest(s)!.trait !== 'goat' && goesShort(outlook(s, 'grain', ctx.world('light', 700)))) w.till = s.day + PATIENT;
+    if (eldest(s)!.trait !== 'goat' && goesShort(outlook(s, 'grain', ctx.world('light', 700)))) w.till = s.day + PATIENT;
   } else if (s.day <= w.till) w.till = Math.max(w.till, s.day + (s.choice !== '' || asked(s) ? PATIENT : ctx.now - s.hand <= LOOKING ? MOMENT : 0));
 }
 
@@ -2764,6 +2765,8 @@ const madeOf = (ctx: Ctx): number => (ctx.habit > 0 ? (ctx.habits.find((h) => h.
 /** Something of theirs for the thing on the post. What comes of it depends on what it was, and nobody wants the same twice. */
 const leave = (gift: string, what: string, can: (s: Hamlet) => boolean, short: (s: Hamlet) => string, go: (s: Hamlet, ctx: Ctx) => void, wasted: (s: Hamlet) => void): DeedSpec<Hamlet> => ({
   say: `leave ${what}`, answers: 'post', about: ['gave'],
+  // What somebody has left for it the next time.
+  comes: () => ['left-2', 'left-3', 'left-4'],
   needs: posted, can: (s) => s.thing && can(s),
   because: (s) => (s.thing ? short(s) : 'there was nothing on the post'),
   touches: (s) => [{ what: 'edge', say: `left ${what.replace(/ (on|at) the post$/, '')} there` },
@@ -3079,6 +3082,7 @@ export const hamlet: Pastime<Hamlet> = {
   deeds: {
     put: {
       say: 'put {who} {to}',
+      comes: ({ to }) => (to === 'edge' ? ['way-1', 'way-2', 'way-3', 'way-4', 'found-road', 'way-quarrel', 'way-same', 'way-idle', 'alone', 'brought', 'met'] : []),
       chore: 'telling people where to stand',
       called: ({ who: whom = '', to = '' }) => `put ${whom.startsWith('p') ? 'somebody' : sayWho(whom)} ${sayWhere(to)}`,
       answers: 'grown',
@@ -3337,6 +3341,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     cradle: {
       say: 'give the cradle to {who}',
+      comes: () => ['cradle-born', 'cradle-none', 'cradle-back'],
       chore: 'deciding who gets the cradle',
       called: ({ who: whom = '' }) => `give the cradle to ${whom.startsWith('p') ? 'somebody' : sayWho(whom)}`,
       answers: 'snow',
@@ -3496,6 +3501,7 @@ export const hamlet: Pastime<Hamlet> = {
     ...bucketDeeds(() => PLACE_SAY),
   },
 
+  waits,
   memories: {
     offer: (s) => [
       ...s.people.filter((p) => grown(s, p) && !(p.trait === 'goat' && elsewhere(s, p))).sort((a, b) => crafts(b.knows).length - crafts(a.knows).length || a.id - b.id).map((p): Keepsake => ({
