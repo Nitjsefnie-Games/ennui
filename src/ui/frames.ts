@@ -129,7 +129,7 @@ function sleepers(): Sleeper[] {
         it.at = undefined;
         sendOut();
       });
-      for (const wrong of ['error', 'messageerror']) it.worker.addEventListener(wrong, (e) => failed((e as ErrorEvent).message));
+      for (const wrong of ['error', 'messageerror']) it.worker.addEventListener(wrong, (e) => failed((e as ErrorEvent).message ?? 'nobody else could be had'));
       those.push(it);
     }
   } catch (error) { failed(String(error)); }
