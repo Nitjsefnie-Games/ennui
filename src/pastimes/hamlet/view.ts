@@ -734,6 +734,8 @@ export const hamletView: View = {
     }
     function drawAnswers(s: Hamlet) {
       list = late || heard ? [] : questions(s, asked, ...sky(), pail || bowls || (chosen !== 0 && !asksYou(s, chosen)));
+      // Whoever has the player's word can be told that it is nothing, and what that comes to stands under it.
+      if (chosen !== 0 && chosen === s.word.who && s.word.given && list.length === 0 && !late && !heard) list = [{ key: 'release', args: { of: `p${chosen}` }, say: 'take your word back', guess: `It costs nothing, and cannot be said again. Nobody asks for your word for ${YEAR} days after that.` }];
       // Whoever wants to know why they are getting fewer is told what would help.
       if (bowls && !late && !heard && chosen === 0 && list.length === 0) list = sends(s, light * 1000);
       const print = JSON.stringify(list.map((x) => [x.key, x.args, x.say]));

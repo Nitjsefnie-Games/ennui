@@ -229,7 +229,7 @@ two minutes, so that a night away is a dozen generations and not fifty.
     - Until when it is to be kept, that no day counts on which nobody is there, and that nobody asks again for two years if it is broken stands beside the question, on whoever has it, and with the dead for as long as it is owed.
     - What it takes is the same number wherever it is said, all the days that they are going to have, also while they are alive. What is put by for it is what they have lived so far.
     - One at a time has it. No habit spends on anybody else what is put by for it. It can be taken back, which nobody holds against you for long, or forgotten, and then nobody asks for two years.
-      It is taken back on the evening itself, beside whoever has it, and first it is said what would be lost with that. Under the finger that has asked lies *Keep it*.
+      It is taken back while they are alive by whoever has them in hand, and else on the evening itself, beside whoever has it, and first it is said what would be lost with that. Under the finger that has asked lies *Keep it*.
     - Whoever is there is asked in spring, summer or autumn, and whoever has been away when nothing else has waited for them that has to be decided. They wait to die until they have heard, and no word runs out while
       nobody is there.
     - Once in a life somebody has it without asking: the first who has been told by hand about three of the dead while nobody else has it.
@@ -1246,7 +1246,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - *Woken together:* “Awake, “Give them your word” takes about 34 ennui, later; “Call a feast” takes 20 sacks.” Whatever has a price on its card is named, promises first, and beside “Wake them all again” another press wakes the others alone.
   - *Laid to rest together:* “No other habit does this: “Put the one it is about at the School”, when the last who knows something grows old.” Named is one that has done something on an occasion on which nobody who stays does the same, or on which nobody who stays does it with whom the occasion is about. The press that lays only the others to rest is the one that is lit.
     Of the eight lots that a player had at rest two had nobody like that, five had one or two, and one of eleven had seven, five of them the clerk of the sixth place.
-  - *A promise is told as it is given,* on whatever page somebody is, and stands there until it has been read: “Ibb has your word, and has asked for nothing else. “Give them your word” has promised that in your name. It takes about 25 ennui, later.” The line leads to the habit, which can be laid to rest there. After a night one line says how often it was.
+  - *A promise is told as it is given,* on whatever page somebody is, and stands there until it has been read: “Ibb has your word, and has asked for nothing else. “Give them your word” has promised that in your name. It takes about 25 ennui, later.” The line leads to the habit, which can be laid to rest there, and from there to whom it has been promised, where it can be kept or taken back. After a night one line says how often it was.
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
   the one before has left them. Every one says after and before which others it comes, and the
   list says it in short: “3rd of 22 to be asked”. Where they disagree, the last of them is right. A card that finds nobody is passed over, and

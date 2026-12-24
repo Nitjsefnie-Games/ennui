@@ -155,7 +155,7 @@ function sitDown() {
 }
 /** Of all that was told since then, the one thing that mattered most is said now, however long ago it was. */
 function tellMissed(since: number) {
-  const known = (t: Tale) => [...waiting, ...(large?.tale ? [large.tale] : [])].some((x) => isSame(x, t));
+  const known = (t: Tale) => isStanding(t) || waiting.some((x) => isSame(x, t));
   const news = mostOf(session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0 && !known(t)).flatMap(hear), (t) => earned.has(t));
   // Beside what is large and before them already, only what they have worked for matters.
   if (news && (earned.has(news) || !(large || waiting.some(stays)))) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
@@ -504,6 +504,10 @@ const earned = new WeakSet<Tale>();
 const answers = new WeakSet<Tale>();
 /** The large line that stands there until somebody has read it. */
 let large: { tale?: Tale | undefined; el: HTMLElement; text: string; of: HTMLElement | false; ask: (() => void) | undefined; long: number; stands: Standing } | undefined;
+/** The one that a promise of a habit has taken the place of: it stands there again once that has been read. */
+let beneath: typeof large;
+/** Whether it stands there, or will again. */
+const isStanding = (t: Tale): boolean => [large, beneath].some((x) => x?.tale && isSame(x.tale, t));
 /** The last of those that was said. */
 const unread = new Unread<{ text: string; long: number; of: HTMLElement | false; ask: (() => void) | undefined; until: number }>();
 /** What was told of other pages that something can still be done about, until somebody has been there. */
@@ -745,7 +749,7 @@ function showTook({ id }: Habit) {
   const x = session.life.habits.find((y) => y.id === id);
   if (!x) return showEnnui();
   const redraw = () => showTook(x);
-  open(`“${nameIn(game, session.life, x)}”`, tookSheet(game, session, x, { edit: (card) => edit(x, card, redraw), close: () => sheet.close(), redraw }));
+  open(`“${nameIn(game, session.life, x)}”`, tookSheet(game, session, x, { edit: (card) => edit(x, card, redraw), close: () => sheet.close(), redraw, lead: (p, want) => { sheet.close(); leadTo(p, want); } }));
 }
 
 /** When a hand last did it. */
@@ -800,7 +804,7 @@ function isPast({ p, kind }: Tale): boolean {
 }
 /** What came of something that they had set going they hear of in any case, however often the page is closed over it. */
 function tellUnread() {
-  waiting.push(...session.theirs.unread.filter((t) => !(large?.tale && isSame(large.tale, t)) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
+  waiting.push(...session.theirs.unread.filter((t) => !isStanding(t) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
 }
 /** Whether what the lines on the page say is so still, for those of which that can change, and until when each has had the time that it takes to read. */
 const truths = new WeakMap<Element, { so(): boolean; until: number }>();
@@ -893,12 +897,13 @@ function tellUndone() {
 function tellVows() {
   const { vows, life } = session;
   const [vow] = vows;
-  if (!vow || sheet.open || session.away > 0 || pressing || resting() || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  if (!vow || sheet.open || session.away > 0 || pressing || resting() || (large && (beneath || !large.stands.rested)) || performance.now() < quiet || !voice.checkVisibility()) return;
   vows.shift();
   const { text, of } = sayVow(game, life, vow);
   const { told } = vow;
   if (told) waiting.splice(0, waiting.length, ...waiting.filter((t) => t.at !== told.at || t.p !== told.p || t.kind !== told.kind));
-  stand(quoted(text), false, of && (() => showTook(of)));
+  beneath = large;
+  stand(quoted(text), false, () => (of ? showTook(of) : showEnnui()));
 }
 /** What somebody has said that they would do, as far as they have been reminded of it since it can be done. */
 const reminded = new Set<string>();
@@ -942,6 +947,12 @@ function letGo() {
   if (voice.lastElementChild === el) quiet = 0;
   el.remove();
   unread.said({ text, long, of, ask, until: performance.now() });
+  if (beneath) {
+    [large, beneath] = [beneath, undefined];
+    // Nobody has seen it meanwhile.
+    large.stands.passes(performance.now(), false);
+    return hush();
+  }
   fitVoice();
 }
 /** That a word is enough is no news to whoever has just said it, and what comes of that is to be seen. */
@@ -952,7 +963,7 @@ function isSaid() {
 /** It is of another day, or of another life. */
 function forgets() {
   large?.el.remove();
-  large = undefined;
+  large = beneath = undefined;
 }
 /** Nothing that was said is there any more, but for what is large and has not been read. */
 function hush() {

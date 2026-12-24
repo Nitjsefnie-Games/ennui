@@ -969,6 +969,16 @@ test('an absence neither lets a question for your word go by nor breaks one that
   const back = game.step(owed, { do: 'deed', p: 'hamlet', key: 'release', args: { of: `p${a.id}` } });
   expect(village(back).word.who).toBe(0);
   expect(village(back).word.till).toBeLessThan(village(year).word.till);
+  // The same can be said to them while they are alive, at the same price, and a card has to say which of the two it means.
+  const given = does(life, 'promise');
+  const [dead, alive] = ['@word', '@alive'].map((of) => ({ of })) as [{ of: string }, { of: string }];
+  const can = (l: Life, args: { of: string }) => hamlet.deeds.release!.can(village(l), args, game.look(l, 'hamlet'));
+  expect([given, owed].map((l) => [can(l, dead), can(l, alive)])).toEqual([[false, true], [true, false]]);
+  const unsaid = game.step(given, { do: 'deed', p: 'hamlet', key: 'release', args: { of: `p${a.id}` } });
+  expect(village(unsaid).word).toMatchObject({ who: 0, given: false, till: village(given).day + 24 });
+  expect(unsaid.ennui).toBe(given.ennui);
+  expect(unsaid.lately.at(-1)!.kind).toBe('word-unsaid');
+  expect(can(unsaid, alive)).toBe(false);
   // Whoever says nothing is not asked by the same one for ever.
   expect(village(Array.from({ length: 9 }).reduce((l: Life) => watch(l, 20), life)).word.who).toBe(0);
 });

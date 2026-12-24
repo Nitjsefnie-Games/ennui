@@ -3400,13 +3400,13 @@ export const hamlet: Pastime<Hamlet> = {
       // It is not among what there is to do: the page has it where it is said what would come of it.
       slots: [{
         name: 'of',
-        options: (s, forHabit) => (forHabit ? [{ value: '@word', say: 'whoever has it' }] : s.word.given ? s.dead.filter((d) => d.id === s.word.who).map((d) => ({ value: `p${d.id}`, say: d.name })) : []),
+        options: (s, forHabit) => (forHabit ? [{ value: '@word', say: 'whoever has it and has died' }, { value: '@alive', say: 'whoever has it and is alive' }] : promised(s) ? [{ value: `p${s.word.who}`, say: promised(s)!.name }] : []),
       }],
-      can: (s, { of = '@word' }) => s.word.given && s.dead.some((d) => d.id === s.word.who && (of === '@word' || of === `p${d.id}`)),
-      because: (s) => (promised(s) ? `${midway(promised(s)!)} was alive, and could have heard it` : 'nobody had your word'),
+      can: (s, { of = '@word' }) => s.word.given && (of === '@alive' || of === '@word' ? !!find(s, s.word.who) === (of === '@alive') && !!promised(s) : of === `p${s.word.who}` && !!promised(s)),
+      because: (s) => (promised(s) ? `${midway(promised(s)!)} ${find(s, s.word.who) ? 'was alive, and could have heard it' : 'was dead already'}` : 'nobody had your word'),
       act(s, _, ctx) {
         if (ctx.habit === 0) s.hand = ctx.now;
-        tell(s, ctx, 'word-back', 9, { of: promised(s)!.name, ...(!s.open.includes('hill') && { bare: 1 }) });
+        tell(s, ctx, find(s, s.word.who) ? 'word-unsaid' : 'word-back', 9, { of: promised(s)!.name, ...(!s.open.includes('hill') && { bare: 1 }) });
         Object.assign(s.word, { who: 0, given: false, till: s.day + YEAR });
         return true;
       },

@@ -265,6 +265,11 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `You have taken it back, about ${d.of}. ${d.bare ? 'They have talked about something else since, and a little louder than they need to.' : 'They have turned the stone a little, so that it does not face you.'}`,
     (d) => `You will not be telling anybody about ${d.of}. You had said that you would, and now you have said this. They have written down neither.`,
   ] },
+  'word-unsaid': { many: 'words that were taken back', say: [
+    (d) => `${d.of} does not have your word any more. ${d.of} has nodded, and gone to tell the others, who had never believed it.`,
+    (d) => `You have said to ${d.of} that nobody will be told after all. “Better now than afterwards,” says ${d.of}. Afterwards nobody would have had to hear it.`,
+    (d) => `You have taken it back. ${d.of} has asked whether the part with the goose could stay all the same, and has not waited for the answer.`,
+  ] },
   'word-soon': { many: 'words that were nearly forgotten', help: (s, { of }) => (s.word.given && s.dead.some((x) => x.id === s.word.who && x.name === of) ? '' : undefined), say: [
     (d) => `You gave ${d.of} your word, and ${d.days} days are left for it. Nobody has said anything. They have only stopped talking when your name comes up.`,
     (d) => `Nobody has been told about ${d.of} yet. There are ${d.days} days left in which somebody could be. You had said that somebody would.`,

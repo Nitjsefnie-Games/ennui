@@ -1,6 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { reserved } from '../core/lives.ts';
 import type { Habit, Life, Spent } from '../core/types.ts';
+import { wantsOf } from '../pastimes/wants.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
 import { takes } from './odds.ts';
@@ -52,12 +53,14 @@ export function keeping(game: Game, session: Pick<Session, 'life' | 'send'>, red
 }
 
 /** What a habit took, on its own sheet, with what can be done about it. */
-export function tookSheet(game: Game, session: Session, x: Habit, { edit, close, redraw }: { edit: (card: number) => void; close: () => void; redraw: () => void }): HTMLElement {
+export function tookSheet(game: Game, session: Session, x: Habit, { edit, close, redraw, lead }: { edit: (card: number) => void; close: () => void; redraw: () => void; lead: (p: string, want: string) => void }): HTMLElement {
   const { life } = session;
   const at = x.dos.findIndex((d) => takes(game, life, [d]).any);
   const card = at < 0 ? -1 : x.ifs.length + at + 1;
   return h('div', {},
     h('ul', {}, ...inOne(life.spent.filter((y) => y.by === x.id)).map((y) => h('li', {}, `${y.n} ennui ${y.what}, ${sayTime(life.now - y.at)} ago.`))),
+    ...x.dos.flatMap(({ p, key }) => { const s = life.pastimes[p]?.s; return (s === undefined ? [] : wantsOf(p, s).all).filter((y) => y.by === key).map((y) => ({ p, want: y })); })
+      .map(({ p, want: { key, n, say = 'something' } }) => h('div', { class: 'owed' }, h('p', {}, `Something that has been promised is still to be paid for: ${say}, ${n} ennui.`), h('button', { onclick: () => lead(p, key) }, 'Keep it, or take it back'))),
     cards(game, life, x, card),
     keeping(game, session, redraw),
     h('div', { class: 'row' },

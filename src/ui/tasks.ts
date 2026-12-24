@@ -320,7 +320,7 @@ export class Nights {
         h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest from now on'), h('button', { onclick: again }, 'Have it back')));
     });
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
-    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, !life.habits.some((y) => y.id === x.id) ? `${cardsIn(x)} cards. Not yours yet` : 'In other words. Yours goes on as you wrote it')),
+    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, sayPlace(life.habits.find((y) => y.id === x.id), x))),
       this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : 'Once all four nights are what they want, everything here is lent to you for the night, for nothing.');
@@ -446,8 +446,8 @@ export class Nights {
     const [loan, { life }] = [loanOf(session.left), session];
     if (!loan) return undefined;
     const cards = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
-    const slate: Slate = { drafts: loan.drafts.filter((x) => !life.habits.some((y) => y.on && cards(y) === cards(x))).map(({ name, when, ifs, dos }) => ({ name, when, ifs, dos })), struck: loan.struck.filter((id) => life.habits.some((x) => x.id === id && x.on)) };
-    const [n, awake] = [slate.drafts.length, slate.struck.length];
+    const slate: Slate = { drafts: loan.drafts.filter((x) => !life.habits.some((y) => y.on && cards(y) === cards(x))), struck: loan.struck.filter((id) => life.habits.some((x) => x.id === id && x.on)) };
+    const [n, awake] = [slate.drafts.length, slate.struck.length + slate.drafts.filter((x) => life.habits.some((y) => y.id === x.id && y.on)).length];
     if (n + awake === 0) return undefined;
     const what = [n > 0 && `${n === 1 ? 'What was lent to you is' : `The ${n} that were lent to you are`} gone again`, awake > 0 && `${awake === 1 ? 'the one' : `the ${awake}`} that rested for it ${awake === 1 ? 'is' : 'are'} awake`].filter(Boolean).join(', and ').replace(/^./, (x) => x.toUpperCase());
     const all = h('p', {}, `${what}.`);
@@ -473,6 +473,9 @@ export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?
   return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights go either way.`) : better === 0 ? `${capital(it)} most nights come to the same.` : `${capital(it)} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`,
     lost ? (lost.often ? both(lost.often) : `${capital(lost.say)}.`) : more && both(more)].filter(Boolean).join(' ');
 }
+/** What there is to say of one on the slate: whether it is nobody's yet, or how the one stands by now whose place it takes (`own`). */
+const sayPlace = (own: Habit | undefined, x: HabitDraft): string => (!own ? `${cardsIn(x)} cards. Not yours yet` : !own.on ? 'In other words. Yours rests by now, and this does not'
+  : isAlike(own, x) ? 'Yours says the same by now' : 'In other words. Yours goes on as you have written it');
 /** Whether both say the same, whatever they are called. */
 const isAlike = (a: Pick<Habit, 'when' | 'ifs' | 'dos'>, b: Pick<Habit, 'when' | 'ifs' | 'dos'>): boolean => JSON.stringify([a.when, a.ifs, a.dos]) === JSON.stringify([b.when, b.ifs, b.dos]);
 /** So many habits are named before the rest. */

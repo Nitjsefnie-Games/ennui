@@ -34,6 +34,8 @@ export interface Want {
   say?: string;
   /** Of what somebody has begun with: when it will be paid for, or until when, in a sentence. */
   due?: string;
+  /** The deed by which it has been promised, where a habit can do that: whoever hears of that can go from there and keep it, or take it back. */
+  by?: string;
   /** It comes again and again, and does not have to be saved for. */
   small?: true;
 }
@@ -61,7 +63,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
     return { soon: m.open === 0, all: [
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
-      ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
+      ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), by: 'promise', ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
       ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };
   },
