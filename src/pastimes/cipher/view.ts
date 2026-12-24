@@ -1,4 +1,4 @@
-import { isHinged, scratches } from './latch.ts';
+import { HOLDS, isHinged, scratches } from './latch.ts';
 import './view.css';
 import { isDone } from '../../core/lives.ts';
 import type { Life } from '../../core/types.ts';
@@ -70,7 +70,7 @@ export const cipherView: View = {
     const s = state(life);
     const waits = !isHinged(s);
     return !scratches(s) ? [] : [{
-      want: 'cat', deed: 'hold', say: 'Hold the door for the cat', note: waits ? 'it would like to go out, and there are no hinges yet' : 'it would like to go out',
+      want: 'cat', deed: 'hold', say: 'Hold the door for the cat', note: s.latch.put && life.ennui < HOLDS ? `you have ${life.ennui} of ${HOLDS} ennui for it` : waits ? 'it would like to go out, and there are no hinges yet' : `it would like to go out, and that takes ${HOLDS} ennui`,
       lead: `A cat does not go through a door that is open. It sits in it. Somebody has to hold it until the cat has made up its mind, and that is not before it is light. After that it is out, in this life and in every other, and goes wherever it likes, and lies down on whatever is warm. That is mostly one of your habits, and nobody gets up who has a cat on them.${waits ? ' Whoever carves is still cutting the hinges. That takes some minutes.' : ''}`,
       choices: [{ args: { what: 'door' }, say: 'Hold it', note: 'It is a heavy door, and there is a draught.' }],
       put: s.latch.put ? { deed: 'wont', args: { what: 'door' }, say: 'Tell it that it has to wait' } : { deed: 'will', args: { what: 'door' }, say: 'Tell it that you will' },
