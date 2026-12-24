@@ -8,6 +8,7 @@ import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
 import { headsIn, helps, outweighs, purposeOf, sayPurpose, type Purpose } from './purpose.ts';
+import { sayHadIt } from './since.ts';
 import { ifSure } from './verdict.ts';
 import { Reasons } from './why.ts';
 import { isAgainst, sayWished, wishBetween, type Told } from './wish.ts';
@@ -361,7 +362,7 @@ export function oftenOf(game: Game, life: Life, nights: readonly (readonly [Pick
 /** `without` says what the other number is of, where that is no change. */
 export const sayOften = ({ say, was, now, there }: Often, without = ''): string => `${capital(say)}: ${now === 0 ? 'none' : `${now}${there ? '' : ' a night'}`}${without && ' with it'}, and ${without ? `${was === 0 ? 'none' : was}${without}` : was === 0 ? 'none before' : `not ${was}`}.`;
 /** What happens more or less often on all of the other nights. */
-export const moreSoFar = (game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): Often | undefined => oftenOf(game, life, nightsSoFar(seconds, was, now));
+export const moreSoFar = (game: Game, life: Life, seconds: Tick, was: Eve, now: Eve, n = OTHERS): Often | undefined => oftenOf(game, life, nightsSoFar(seconds, was, now, n));
 export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): string {
   const more = moreSoFar(game, life, seconds, was, now);
   return more ? sayOften(more, ' without it') : '';
@@ -444,8 +445,10 @@ export interface Cure {
   wakes?: true;
   /** Hears what most nights say of it, and what becomes of what it is for, or, where that makes no difference and there is no number, what else happens more often for it. One that is `idle` does nothing on most of them, and `against` says that what it is for goes the other way than the nights do. */
   tell(odds: Told, what: string, idle: boolean, against: boolean): void;
+  /** Where it is what somebody had until the evening before the last night: that it is, and what has changed since. */
+  had?: string;
   /** Hears of one that has helped, where the first one does harm or nothing, or that none has. */
-  other(found?: { draft: HabitDraft; odds: Told; purpose?: Purpose | undefined; there?: HabitDraft }): void;
+  other(found?: { draft: HabitDraft; odds: Told; purpose?: Purpose | undefined; there?: HabitDraft; had?: string }): void;
   harms?: boolean;
 }
 /** Tries on other nights what is offered, the first of them first. More may be added on the way. Where nobody has been away yet there is no night to try it on. */
@@ -460,6 +463,7 @@ export function* tryCures(game: Game, session: Session, cures: readonly Cure[]):
     const idle = !cure.wakes && isMostlyIdle(seconds, now, session.life.nextHabit);
     const mainly = purposeSoFar(game, seconds, was, now, cure.draft);
     // What makes no difference is no cure either, nor is what goes either way and does nothing for what it is for.
+    cure.had = yield* sayHadIt(game, session, cure.draft);
     cure.harms = isAgainst(odds) || idle || (!odds.wish && odds.better === 0 && !(mainly && helps(game, mainly) > 0));
     cure.tell(odds, odds.wish ? sayWished(game, session.life, odds.wish) : mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '', idle, !!mainly && odds.better !== 0 && helps(game, mainly) === -odds.better);
   }

@@ -161,6 +161,11 @@ export function loanOf(left: Life | undefined): (Slate & { own: Habit[] }) | und
   if (!left || !out || out.lent.length + out.rest.length === 0) return undefined;
   return { drafts: s.slate.drafts, struck: out.rest.filter((id) => !s.slate.drafts.some((x) => x.id === id)), own: left.habits.filter((h) => !out.lent.includes(h.id)).map((h) => (out.rest.includes(h.id) ? { ...h, on: true } : h)) };
 }
+/** What is going to be lent for the night, if somebody leaves now. */
+export function lentTonight(life: Pick<Life, 'pastimes'>): Slate | undefined {
+  const s = tasksOf(life);
+  return s?.now && s.slate.lent && !s.out ? s.slate : undefined;
+}
 /** Whether a habit with this number was only lent for the night that began with this life. */
 export const wasLent = (left: Pick<Life, 'pastimes'> | undefined, id: number | undefined): boolean => id !== undefined && !!left && !!tasksOf(left)?.out?.lent.includes(id);
 

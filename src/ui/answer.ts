@@ -200,6 +200,8 @@ export interface Tried {
   draft: HabitDraft;
   /** What has helped is a deed of another place. That there is one is said, and where, but not which: finding it is the player's, and `draft` is what they begin with. */
   there?: HabitDraft;
+  /** As in `Helps`. */
+  had?: string | undefined;
   wakes?: true;
   by: number;
   wish?: Wished | undefined;
@@ -215,14 +217,14 @@ export function sayMost(game: Game, life: Life, most: Most): string {
   if ('x' in most) {
     const { x, v } = most;
     if (v.way?.child) return `${v.gains ? `On most nights ${sayMuch(game, v.gains)}` : `Better by about ${points(v.by!)} most nights`}: let the child of “${nameIn(game, life, x)}” have its way.`;
-    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, turned: v.turned, of: x, by: v.by ?? 0, wish: v.gains, ...(v.gains && { costs: v.costs ?? 0 }), was: 0, then: 0 });
+    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, turned: v.turned, of: x, by: v.by ?? 0, wish: v.gains, ...(v.gains && { costs: v.costs ?? 0 }), was: 0, then: 0 }) + (v.turnedOver ? ` ${v.turnedOver}` : '');
   }
-  const { draft, there, by, wish } = most;
+  const { draft, there, by, wish, had = '' } = most;
   const wakes = most.wakes ?? life.habits.some((x) => x.id === draft.id && !x.on);
   const name = `“${wakes ? nameIn(game, life, { id: draft.id!, name: draft.name }) : nameOf(game.pastimes, draft, life)}”`;
   // One of the same name waits for something else.
   const when = !wakes && life.habits.some((x) => `“${nameIn(game, life, x)}”` === name) ? `, ${sayWhen(game, draft.when, life).replace(/^W/, 'w')}` : '';
   const what = there ? `something that can be done in the ${game.pastimes.get(placeOf(there))!.name}` : wakes ? `${name} awake` : `a new habit, ${name}${when}`;
   const old = wakes && life.habits.find((x) => x.id === draft.id);
-  return `${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}. ${old ? sayGivers(game, life, giversIn(game, life, [old])) : ''}`.trim();
+  return `${wish ? `On most nights ${sayMuch(game, wish)}` : `Better by about ${points(by)} most nights`}, with ${what}. ${old ? sayGivers(game, life, giversIn(game, life, [old])) : had}`.trim();
 }

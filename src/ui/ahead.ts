@@ -9,7 +9,7 @@ import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
-import { countedBy, helps, isOfDays, outweighs, sayPurpose } from './purpose.ts';
+import { countedBy, helps, isCounted, isOfDays, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
@@ -36,12 +36,12 @@ export function figure(): { el: HTMLElement; draw(number: string, bad?: boolean)
 /** The number for whoever cannot see it. */
 export const spoken = (number: string): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
 
-/** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, and `more` by how much its own number is larger than that one: the two are of other nights, and where they do not say the same nobody is told to believe one of them. */
-export function sayBefore(change: Odds, had: string, more?: number): string {
+/** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, and `more` by how much its own number is larger than that one: the two are of other nights, and where they do not say the same nobody is told to believe one of them. `apart` are two numbers that somebody reads there all the same, the one with these words and the one before: whether one of them is the better one is what they want to know. */
+export function sayBefore(change: Odds, had: string, more?: number, apart?: readonly [string, string]): string {
   const was = had && ` (${had})`;
   if (change.torn) return `Held against what you had${was} it goes either way.`;
   // It is about the whole night, whatever has become of the one thing that the habit is for.
-  return change.better === 0 || (more !== undefined && Math.sign(more) !== change.better) ? `It comes to the same as you had it${was}.` : `Most nights are ${change.better > 0 ? 'better' : 'worse'} like that than as you had it${was}.`;
+  return change.better === 0 || (more !== undefined && Math.sign(more) !== change.better) ? `It comes to the same as you had it${apart ? `: ${apart[0]}, and not ${apart[1]}, is no more than chance` : was}.` : `Most nights are ${change.better > 0 ? 'better' : 'worse'} like that than as you had it${was}.`;
 }
 /** The same where the one thing that it is for has clearly become better by these words (`good`), or worse, and nights as a whole have not: what makes up for it is named, or somebody believes one of the two and wonders about the other. */
 export function sayEven(had: string, others: readonly string[], good: boolean): string {
@@ -49,6 +49,7 @@ export function sayEven(had: string, others: readonly string[], good: boolean): 
   const [other] = others;
   return `All in all it comes to much the same as you had it${was}: ${other ? `${other} ${good ? 'takes that back' : 'makes up for that'}` : 'that weighs little beside the rest of the night'}.`;
 }
+const often = (n: number): string => (n === 0 ? 'none' : String(n));
 /** Its number, as it is read. */
 const worthIn = ({ better, by }: Odds): number => (better === 0 ? 0 : better * points(by));
 
@@ -71,7 +72,10 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const goes = other ? helps(game, other) : 0;
   const evens = goes !== 0 && !change.torn && (change.better === 0 || (change.better === goes && Math.sign(more) === -goes));
   const number = before ? numberOf(game, { ...before, wish: undefined }) : '';
-  const than = !before ? '' : evens ? sayEven(number, sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && (other?.differs || wished) ? '' : sayBefore(change, number, more);
+  /** Two numbers for the same thing that are apart, and mean nothing by it. */
+  const mine = numberOf(game, { ...worth, word: 'leave', wish: undefined });
+  const few = other && isCounted(other) && !other.differs && other.was !== other.now ? [often(other.now), often(other.was)] as const : mine && number && mine !== number ? [mine, number] as const : undefined;
+  const than = !before ? '' : evens ? sayEven(number, sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && (other?.differs || wished) ? '' : sayBefore(change, number, more, few);
   const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
   /** With these words what it is for goes the other way than the nights do: then that is the last to be said, after what weighs more. */
   const against = !!other && !wished && change.better !== 0 && helps(game, other) === -change.better;

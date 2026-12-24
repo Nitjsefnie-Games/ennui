@@ -1513,8 +1513,8 @@ function asleep(x: Habit, back: () => void): HTMLElement {
   const wake = waking(x, back);
   const tried = lateFold('Nobody has tried yet what comes of waking it.', 'cure two');
   const cure: Offered = { draft: x, wakes: true, other() {}, tell(odds, what, _, against) {
-    if (!isAgainst(odds)) cure.helps = { draft: x, wakes: true, by: odds.better * odds.by, wish: odds.wish };
-    tried.tell(sayWaking(odds, what, 'it', against));
+    if (!isAgainst(odds)) cure.helps = { draft: x, wakes: true, had: cure.had, by: odds.better * odds.by, wish: odds.wish };
+    tried.tell(`${sayWaking(odds, what, 'it', against)} ${cure.had ?? ''}`.trim());
     wake.hidden = isAgainst(odds);
   } };
   cures.push(cure);
@@ -1538,13 +1538,13 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; warn(); };
   let did = 'did nothing';
   const cure: Offered = { draft, tell(odds, what, idle, against) {
-    if (!isAgainst(odds) && !idle) cure.helps = { draft, by: odds.better * odds.by, wish: odds.wish };
+    if (!isAgainst(odds) && !idle) cure.helps = { draft, had: cure.had, by: odds.better * odds.by, wish: odds.wish };
     did = idle ? 'did nothing' : isAgainst(odds) ? 'did harm' : odds.torn ? 'made some nights better, and some worse' : 'made little difference';
-    tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against));
+    tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : `${sayCure(called(draft), odds, what, against)} ${cure.had ?? ''}`.trim());
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (isAgainst(odds) || idle) offer(own, 'Write one yourself');
   }, other(found) {
-    if (found) cure.helps = { draft: found.there ? own : found.draft, ...(found.there && { there: found.there }), by: found.odds.better * found.odds.by, wish: found.odds.wish };
+    if (found) cure.helps = { draft: found.there ? own : found.draft, ...(found.there && { there: found.there }), had: found.had, by: found.odds.better * found.odds.by, wish: found.odds.wish };
     tried.tell(found ? sayFound(game, life, found) : `Nothing that the page tried did any good. The suggestion ${called(draft)} ${did}.`);
     offer(found?.there ? own : found?.draft ?? own, found && !found.there ? 'See to it' : 'Write one yourself');
   } };
