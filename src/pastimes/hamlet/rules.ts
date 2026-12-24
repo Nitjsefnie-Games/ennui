@@ -2305,7 +2305,8 @@ function omens(s: Hamlet, ctx: Ctx) {
   } else if (s.day % 12 === 5 && s.left > 0 && !heard(ctx)) onPost(s, ctx);
   if (s.waits !== '') return;
   // Somebody out there has noticed the post. The first time there is something to decide about it.
-  if (post(s) && s.left < LEFT && s.story - s.lastFind >= 4 && s.story % 4 === 0 && timely(s, ctx, `left-${s.left + 1}`)) {
+  // The first of them lies there on the very next morning: whoever has looked for the end of it all this time sees that something begins there.
+  if (post(s) && s.left < LEFT && (s.left === 0 ? s.story > s.lastFind : s.story - s.lastFind >= 4 && s.story % 4 === 0) && timely(s, ctx, `left-${s.left + 1}`)) {
     s.left += 1;
     return show(s, ctx, `left-${s.left}`);
   }
