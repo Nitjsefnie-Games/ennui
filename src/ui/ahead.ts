@@ -5,7 +5,7 @@ import type { Habit } from '../core/types.ts';
 import { points } from './again.ts';
 import { h } from './dom.ts';
 import { asTold, hasSlept, justNow, nightAhead, oddsBetween, purposeSoFar, sayHeldUp, sayUntried, tonight, type Eve } from './odds.ts';
-import { helps, isCounted, outweighs, sayPurpose } from './purpose.ts';
+import { helps, isCounted, outweighs, sayLuck, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { doesHarm, inFrames, judgeOne, judgeWhole, numberOf, sayFacts, sayLittle, sayUndoes, sayUndone, sayVerdict, side, verdictOf, type Verdict } from './verdict.ts';
 
@@ -32,7 +32,7 @@ export function sayBefore(change: Odds, had: string, more?: number): string {
   const was = had && ` (${had})`;
   if (!change.torn && change.better !== 0 && more !== undefined && Math.sign(more) !== change.better) return `All in all it comes to much the same as you had it${was}.`;
   // It is about the whole night, whatever has become of the one thing that the habit is for.
-  if (change.torn) return `All in all some nights are better than as you had it${was}, and some worse.`;
+  if (change.torn) return `All in all any difference to what you had${was} is luck.`;
   return change.better === 0 ? `All in all most nights come to the same as you had it${was}.` : `All in all most nights are ${change.better > 0 ? 'better' : 'worse'} than as you had it${was}.`;
 }
 /** Its number, as it is read. */
@@ -48,7 +48,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const before = had && (verdictOf(game, session, had) ?? (yield* judgeOne(game, session, life.habits, had)));
   /** What becomes of what it is for with these words, and not with those that they had. */
   const other = before && purposeSoFar(game, seconds, was, now, it);
-  const than = before ? sayBefore(change, numberOf(before), worthIn(worth.odds) - worthIn(before.odds)) : '';
+  const than = !before ? '' : change.torn && other?.differs ? sayLuck(game, change) : sayBefore(change, numberOf(before), worthIn(worth.odds) - worthIn(before.odds));
   const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
   /** With these words what it is for goes the other way than the nights do: then that is the last to be said, after what weighs more. */
   const against = !!other && change.better !== 0 && helps(game, other) === -change.better;

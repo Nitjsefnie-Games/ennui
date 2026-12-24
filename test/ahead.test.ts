@@ -62,7 +62,7 @@ test('a word is held against the one that somebody had, by what most nights say 
   expect(sayBefore(change(-20), '+3')).toBe('All in all most nights are worse than as you had it (+3).');
   // A little more is no reason to change a word.
   expect(sayBefore(change(0), '+3')).toBe('All in all most nights come to the same as you had it (+3).');
-  expect(sayBefore(change(0, true), '+3')).toBe('All in all some nights are better than as you had it (+3), and some worse.');
+  expect(sayBefore(change(0, true), '+3')).toBe('All in all any difference to what you had (+3) is luck.');
   // One that has no number in the list has none here.
   expect(sayBefore(change(120), '')).toBe('All in all most nights are better than as you had it.');
   // Two numbers that do not say the same as the nights on which one was held against the other: nobody is told to believe either.

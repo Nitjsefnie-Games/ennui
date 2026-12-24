@@ -64,6 +64,14 @@ test('more nights are asked only where the first four leave it open, and no more
   expect([[30, 0], [30, 0, 30, 30, 0], [30, 0, 30, 30, 30], [0, 0]].map((x) => isHopeless(nights(...x)))).toEqual([false, true, false, true]);
 });
 
+test('where nights do not agree it is known which place makes them so, if one does more than all others', () => {
+  const two = (ember: number, hamlet: number): Fare => ({ fared: { ember: [ember], hamlet: [hamlet] }, parts: {}, wrongs: { length: 0 } });
+  const odds = (...by: [number, number][]) => oddsOf(by.map(([a, b]) => [two(500, 500), two(500 + a, 500 + b)] as const));
+  expect(odds([20, 90], [25, -80], [20, 60], [22, -90])).toMatchObject({ torn: true, unsure: 'hamlet' });
+  expect(odds([90, 90], [-80, -80], [60, 60], [-90, -90])!.unsure).toBeUndefined();
+  expect(odds([20, 40], [25, 40], [20, 40], [22, 40])).not.toHaveProperty('unsure');
+});
+
 test('a few other nights have other chances each, and never those of the night to come', () => {
   const { life } = read(old, game.pastimes);
   const seeds = Array.from({ length: OTHERS }, (_, i) => withChances(life, i + 1).seed);

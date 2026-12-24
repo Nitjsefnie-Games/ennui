@@ -1,5 +1,5 @@
 import type { Night } from '../core/again.ts';
-import { standsOut } from '../core/odds.ts';
+import { standsOut, type Odds } from '../core/odds.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, Life, WhenCard } from '../core/types.ts';
 import { capital, sayWord } from './words.ts';
@@ -114,6 +114,8 @@ export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was,
 }
 /** What there is more to than what speaks against it: whatever that is stands first, or whoever reads the other number first takes it for the verdict. */
 export const outweighs = (more: string, less: string): string => `${more} That weighs more than this: ${less[0]!.toLowerCase()}${less.slice(1)}`;
+/** What makes nights uncertain, for whoever has just read what is certain about them. That some are better and some are worse would be taken for a word on that. */
+export const sayLuck = (game: Pick<Game, 'pastimes'>, { unsure }: Pick<Odds, 'unsure'>): string => `What else becomes of ${unsure === undefined ? 'the night' : `the ${game.pastimes.get(unsure)!.name}`} for it is luck.`;
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
   const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];

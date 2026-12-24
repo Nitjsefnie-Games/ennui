@@ -49,6 +49,7 @@ import { together } from './together.ts';
 import { introduced } from './why.ts';
 import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen } from './words.ts';
 import { findBetter, foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
+import { sayLuck } from './purpose.ts';
 import { crossed, inFrames, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
@@ -1054,7 +1055,7 @@ function asleep(x: Habit, back: () => void): HTMLElement {
   const wake = waking(x, back);
   const tried = lateFold('Nobody has tried yet what comes of waking it.', 'cure two');
   cures.push({ draft: x, wakes: true, other() {}, tell(odds, what, _, against) {
-    tried.tell(sayWaking(odds, what, 'it', against));
+    tried.tell(sayWaking(odds, what, 'it', against, sayLuck(game, odds)));
     wake.hidden = odds.better < 0;
   } });
   return h('div', {}, h('div', { class: 'row' }, h('span', { class: 'note' }, `“${nameIn(game, session.life, x)}” is resting.`), wake), tried.el);
@@ -1073,7 +1074,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   let vain = false;
   cures.push({ draft, tell(odds, what, idle, against) {
     vain = idle;
-    tried.tell(idle ? `Nothing came of ${called(draft)} when it was tried.` : sayCure(called(draft), odds, what, against));
+    tried.tell(idle ? `Nothing came of ${called(draft)} when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
   }, other(found) {

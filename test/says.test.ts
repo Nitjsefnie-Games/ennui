@@ -11,11 +11,11 @@ import { twists } from '../src/twists/index.ts';
 import { sayNight } from '../src/ui/again.ts';
 import { judgeWords } from '../src/ui/ahead.ts';
 import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
-import type { Minded } from '../src/ui/odds.ts';
-import { sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
-import { outweighs, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
+import { sayCure, sayWaking, type Minded } from '../src/ui/odds.ts';
+import { clearOf, sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
+import { outweighs, sayLuck, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
-import { sayWithout } from '../src/ui/together.ts';
+import { sayTogether, sayWithout } from '../src/ui/together.ts';
 import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -43,6 +43,7 @@ function faults(number: string, say: string): string[] {
   if (up && /All of what it does is taken back/.test(say)) all.push('it does good, and none of it stays');
   const each = say.split(/(?<=\.) (?=\p{Lu})/u);
   if (new Set(each).size < each.length) all.push('it is said twice');
+  if (/some worse|either way/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
   if (/, but not on every night/.test(say)) all.push('luck is told as a difference');
   for (const { name, now, was, less } of pairs(say)) {
     const way = ways.get(name);
@@ -61,6 +62,7 @@ test('whoever reads a sentence that contradicts itself finds that out', () => {
   expect(faults('+5', 'Keep it. Without it: less light, by 5. That weighs more than this: coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
   expect(faults('+5', 'Let it rest.')).toHaveLength(1);
   expect(faults('', 'Nothing hangs on it. Coughs passed on: 11 a night with it, and 25 without it.')).toHaveLength(1);
+  expect(faults('', 'What you have changed: some nights are better for it, and some worse. Times that a draught put it out: 11 a night, and not 92.')).toHaveLength(1);
   expect(faults('+13', 'Keep it. All of what it does is taken back in the same moment, 25 times a night.')).toHaveLength(1);
 });
 
@@ -100,7 +102,27 @@ test('what is promised of an evening tells its price after what weighs more', ()
   expect(say(220, -1)).toBe('What you have changed since the last night: most nights go better for it, by about 22 (more good said of the table in the Bazaar). That weighs more than this: people who left with what they came with: 13 a night, and not 5.');
   expect(say(220, 1)).toMatch(/^People who left with what they came with: 13 a night, and not 5\. What you have changed .* by about 22/);
   expect(say(220, 0, [minds(false)])).toMatch(/That weighs more than this: births, 1 a night and 8 without it\.$/);
-  expect(sayPromiseShort(1, odds(220), [], -1)).toBe('Your change: better by 22, at a price.');
+  // What the nights do not agree on is told after what is clear, and by its name: 11 and 92 are no “some better, and some worse”.
+  const blown = { say: 'Times that a draught put it out', was: 92, now: 11 };
+  const torn = { better: 0 as const, by: 0, torn: true as const, changes: [] };
+  expect(sayPromise(game, 2, { ...torn, unsure: 'hamlet' }, [], blown)).toBe('Times that a draught put it out: 11 a night, and not 92. That comes of what you have changed since the last night, both together. What else becomes of the Hamlet for it is luck.');
+  expect(sayPromise(game, 1, torn, [], undefined, true, blown, 1)).toMatch(/^Times that a draught put it out: 11 a night, and not 92\. .* What else becomes of the night for it is luck\.$/);
+  expect(sayPromise(game, 1, torn)).toBe('What you have changed since the last night: some nights are better for it, and some worse.');
+  expect(sayPromiseShort(2, torn, clearOf([], blown))).toBe('Fewer times that a draught put it out.');
+});
+
+test('wherever nights do not agree, what is clear comes first, and then what makes them uncertain', () => {
+  const torn = { better: 0 as const, by: 0, torn: true as const, changes: [] };
+  const [what, luck] = ['Times that a draught put it out: 11 a night with it, and 92 without it.', sayLuck(game, { unsure: 'hamlet' })];
+  const x = counts('ember', 'draught', 'blown', 92, 11);
+  const v: Verdict = { odds: { ...torn, unsure: 'hamlet' }, minded: [], idle: false, word: 'leave', purpose: x };
+  const all = [sayWaking(torn, what, 'it', false, luck), sayCure('“X”', torn, what, false, luck), sayWithout(game, [x], torn, what, sayTogether(game, { ...torn, unsure: 'hamlet' }, [], [0], true)), sayVerdict(game, life, fresh(draft, 900, 0), v, 2)];
+  for (const say of all) {
+    expect(faults('', say)).toEqual([]);
+    expect(say).toMatch(/11 a night with it, and 92 without it\..* What else becomes of the Hamlet( for it)? is luck\.$/);
+  }
+  // Where nothing is clear that is what is said.
+  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: awake, it would make some nights better, and some worse.', 'Nights go either way with “X”.', 'Without it some nights are better, and some worse.']);
 });
 
 test('of the last night, and of several that are left out, what goes the other way comes last as well', () => {
@@ -162,6 +184,7 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
       let said = '';
       const v = whole(judgeWords(game, session, habits, it, x, (_, say) => { said = say; }));
       // How it does beside what somebody had is another question, and has its answer in the same line.
+      expect(/some worse|either way/.test(said) && pairs(said).length > 0, said).toBe(false);
       expect(faults(numberOf(v), said.replace(/ ?All in all [^.]*as you had it[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
       const { purpose } = v;
       if (purpose?.shows) without.set(purpose.shows.join(), (without.get(purpose.shows.join()) ?? new Set()).add(purpose.was));
