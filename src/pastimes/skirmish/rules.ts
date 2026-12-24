@@ -409,7 +409,8 @@ function learn(s: Skirmish, ctx: Ctx, clan: Clan) {
     }
     if (r.close < close) [best, close] = [line, r.close];
   }
-  if (clan.line.length < s.people.length) {
+  // The place of whoever sits by the wall is kept.
+  if (clan.line.length < s.people.length && s.listens?.banner !== clan.banner) {
     // Nothing they know is enough, so they bring a cousin.
     const open = [...Array(WIDE * 2).keys()].filter((c) => !clan.line.some((f) => f.y * WIDE + f.x === c));
     const c = open[ctx.roll(3, open.length)]!;
@@ -586,7 +587,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
       else tell(s, ctx, 'leave', 7, { banner: BANNER_SAY[clan.banner], ...left });
     } else learn(s, ctx, clan);
   }
-  if (watched || s.listens) backAgain(s, ctx, clan.banner, s.people.length);
+  backAgain(s, ctx, clan.banner, s.people.length);
   s.banner = clan.banner;
   if (s.reader) for (const f of clan.line) f.read = true;
   s.dark = ctx.world('light', 1000) < DIM;

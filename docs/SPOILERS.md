@@ -564,7 +564,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
     | when it is called, each time | 480 | 510 |
 
     One shore differs from the next by more than that. With the sea outside the reeds take everything, and with the sea far in the river shuts.
-- **Sitting still** (`friend.ts`), from the eighth tide on. Whoever is bored enough to be taken for a post, which takes 30 ennui, has one of those who live here stay whatever is done to the place: the heron beside the spade, the swan when its young have gone, the eel where there is hardly any water. The beaver builds wherever the hand was last from then on. Only a flood or a death takes them away.
+- **Sitting still** (`friend.ts`), from the eighth tide on. Whoever is bored enough to be taken for a post, which takes 30 ennui, has one of those who live here stay whatever is done to the place: the heron beside the spade, the swan when its young have gone, the eel where there is hardly any water. The beaver builds wherever the hand was last from then on. Only a flood, a death, or a hand that shouts or goes in after something takes them away, and whoever lives in the hut comes back after a flood, the same one.
   - It is one at a time, and whoever it was before sees it and goes on the same evening. What the new one is like as a friend is told three tides later.
 - **By candlelight** it is a chart; with the candle out, moving water shines. In the Hamlet's winter still water freezes.
 - **Crack:** from the twenty-seventh tide the ebb writes on the sand, five lines side by side, and each wants an answer from the

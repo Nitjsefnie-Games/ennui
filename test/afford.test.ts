@@ -103,6 +103,23 @@ test('whoever is sat beside stays when somebody digs there, and goes when somebo
   expect(at<Tide>(next, 'tide').friend?.kind).toBe(other);
 });
 
+test('whoever is flooded out of the hut comes back to it, and is the same one', () => {
+  const life = structuredClone(start('tide'));
+  const s = at<Tide>(life, 'tide');
+  const [one] = at<{ people: { id: number; name: string }[] }>(life, 'hamlet').people.slice(-3) as [{ id: number; name: string }];
+  Object.assign(s.folk.folk!, { id: one.id, name: one.name });
+  const now = structuredClone(deed(life, 'tide', 'beside', { whom: 'folk' }));
+  const t = at<Tide>(now, 'tide');
+  t.water[t.folk.folk!.at] = 200;
+  let then = pass(now, 'tide', 8);
+  expect(at<Tide>(then, 'tide').folk.folk).toBeUndefined();
+  for (let i = 0; i < 40 && !at<Tide>(then, 'tide').folk.folk; i++) then = pass(then, 'tide', 30);
+  const back = at<Tide>(then, 'tide');
+  // They are only not the same one where the first has died meanwhile.
+  expect(back.folk.folk).toBeDefined();
+  expect(back.folk.folk!.id === one.id).toBe(back.friend?.kind === 'folk');
+});
+
 test('one of a band that hears about the player’s life is missing on five visits, and comes back with somebody', () => {
   let life = start('skirmish');
   for (let i = 0; i < 60 && listeners(at<Skirmish>(life, 'skirmish')).length === 0; i++) life = pass(life, 'skirmish', 5);
@@ -114,8 +131,14 @@ test('one of a band that hears about the player’s life is missing on five visi
   expect(listeners(at<Skirmish>(next, 'skirmish'))).toEqual([]);
   const told: Told[] = [];
   let then = next;
-  for (let i = 0; i < 200 && at<Skirmish>(then, 'skirmish').listens; i++) then = pass(then, 'skirmish', 30, told);
+  let most = 0;
+  for (let i = 0; i < 200 && at<Skirmish>(then, 'skirmish').listens; i++) {
+    most = Math.max(most, clan(then).line.length);
+    then = pass(then, 'skirmish', 30, told);
+  }
   expect(told.filter((t) => t.kind === 'bored-back')).toHaveLength(1);
+  // Nobody takes that place meanwhile, whatever they try.
+  expect(most).toBe(clan(next).line.length);
   expect(clan(then).line.length).toBeGreaterThanOrEqual(clan(next).line.length);
 });
 
@@ -127,6 +150,9 @@ test('what is new bores whoever has put something by and has not enough for it, 
   const firsts = Object.fromEntries(Object.entries(life.firsts).filter(([id]) => id !== 'sense:tide.bucket'));
   const dig = (ennui: number, put = true) => { const l = structuredClone({ ...life, ennui, firsts, known: {} }); at<Ember>(l, 'ember').end.put = put; return deed(l, 'tide', 'dig', { at: 'c70' }).ennui - ennui; };
   const dull = dig(20, false);
+  // To do it for the first time is new as well.
+  const l = structuredClone({ ...life, ennui: 20, known: {}, firsts: Object.fromEntries(Object.entries(life.firsts).filter(([id]) => id !== 'deed:tide.dig')) });
+  expect(deed(l, 'tide', 'dig', { at: 'c70' }).ennui - 20 - dull).toBe(EAGER);
   // It is never more than what is missing.
   expect([dig(20), dig(80), dig(60 - dull - 1)].map((n) => n - dull)).toEqual([EAGER, 0, 1]);
 });
