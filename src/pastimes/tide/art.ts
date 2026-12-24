@@ -93,7 +93,7 @@ export const TOOL: Record<'bell' | 'door' | 'stone' | 'stick', string> = {
   bell: 'It rings when water gets to it. Things can be told to listen for that.',
   door: 'Water goes through towards the sea. The sea does not come back the same way, and nobody else goes through at all.',
   stone: 'What it stands on does not wear away. Nor can it be dug, and nobody walks through it.',
-  stick: 'The sea comes up to this, and no further, however high the ground is on which it stands.',
+  stick: 'The sea comes up to this, however high the ground is on which it stands, and a step further on a big tide.',
 };
 
 /** In a box 38 by 46: the sides, the rim, and the handle hanging over it. */

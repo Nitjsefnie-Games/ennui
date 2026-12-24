@@ -337,7 +337,7 @@ export function knocks(s: Tide, ctx: Ctx) {
 const SEA_SAY = [{ value: 'sea', say: 'the sea' }];
 const HOWS: readonly { value: Exclude<How, ''>; say: string; more: string }[] = [
   { value: 'mine', say: 'as you did it', more: 'With every place at which you stopped to listen, in and out, for as long as this life lasts.' },
-  { value: 'stick', say: 'as far as a stick', more: 'You put it in the sand, you or a habit, and it comes up to there. However high that is.' },
+  { value: 'stick', say: 'as far as a stick', more: 'You put it in the sand, you or a habit, and it comes up to there, and a step further on a big tide.' },
   { value: 'call', say: 'when it is called', more: 'It stays out until somebody lets it in. The longer it has waited, the higher it comes.' },
   { value: 'same', say: 'as it always has', more: 'It knows how that goes.' },
 ];

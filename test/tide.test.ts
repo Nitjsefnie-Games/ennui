@@ -3,11 +3,14 @@ import { describe, expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Life, Pastime } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
 import { hamlet, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
-import { KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
+import { floods, KINDS, road, ROOM, sea, SPACE, standing, TAKES, tide, TIDE, used, USED, wanting, ways, WHERE, wetSand, would, type Tide } from '../src/pastimes/tide/rules.ts';
 import { beside, drawn, lapse, type Box } from '../src/pastimes/tide/chart.ts';
 import { ahead, front, STORY, type March } from '../src/pastimes/tide/march.ts';
 import { base, carve, N, run, W, type Land } from '../src/pastimes/tide/water.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 
 const game = createGame([tide as unknown as Pastime]);
 const of = (l: Life) => l.pastimes.tide!.s as Tide;
@@ -273,6 +276,105 @@ test('whoever is asked about says what is wrong now, by the same rule by which t
     }
   }
   expect(told).toBeGreaterThan(10);
+});
+
+describe('a nest', () => {
+  /** A shore on which the river is at the island by the time the swan comes. */
+  const all = createGame(pastimes, twists, rooms);
+  const old = read(readFileSync(new URL('./saves/v4-pastime-5.json', import.meta.url), 'utf8'), all.pastimes).life;
+  const goes = (l: Life, seconds: number) => all.step(l, { do: 'pass', to: l.now + seconds, here: true, at: 'tide' });
+  /** So many tides with somebody there who does this with a nest every few seconds. */
+  const nests = (tides: number, tend: (l: Life, at: number) => Life) => {
+    const [came, told] = [{ hatched: 0, drowned: 0, unsaid: 0 }, [] as string[]];
+    let [life, said] = [old, false];
+    for (let k = 0; k < tides * (TIDE / 4); k++) {
+      const { swan } = of(life).folk;
+      if (swan) {
+        life = tend(life, swan.at);
+        said = !!standing(of(life), 'swan', false).soon;
+      }
+      const next = goes(given(life, (s) => { Object.assign(s, { choice: '', waits: '' }); }), 4);
+      if (swan && !of(next).folk.swan) {
+        if (of(next).past.swan!.why === 'drowned') { came.drowned += 1; came.unsaid += Number(!said); told.push(standing(of(next), 'swan', false).say); } else came.hatched += 1;
+      }
+      life = next;
+    }
+    return { ...came, told };
+  };
+
+  test('that will go under is spoken of before it does', () => {
+    const { drowned, unsaid, told } = nests(30, (l) => l);
+    expect(drowned).toBeGreaterThan(1);
+    expect(unsaid).toBe(0);
+    // And afterwards it is said what would have helped.
+    for (const say of told) expect(say).toMatch(/^The (river|sea) went over the nest\. \w+ spadefuls? more|^A habit of yours had dug at the nest/);
+  });
+
+  test('stays dry for whoever heaps up as much under it as the page says', () => {
+    const { hatched, drowned } = nests(30, (life, at) => {
+      for (let n = floods(of(life), at)?.more ?? 0; n > 0; n--) life = all.step(given(life, (s) => { s.bucket = 's'; }), { do: 'deed', p: 'tide', key: 'heap', args: { at: `c${at}` } });
+      return life;
+    });
+    expect(hatched).toBeGreaterThan(1);
+    expect(drowned).toBe(0);
+  });
+
+  test('that went under before that was remembered is spoken of as any other', () => {
+    const before = given(old, (s) => { delete s.folk.swan; s.past.swan = { why: 'drowned', hand: false, at: 5, high: 0, id: 0, drills: 0, n: { drowned: 1 } }; s.away.swan = Math.floor(s.t / TIDE); });
+    expect(standing(of(before), 'swan', false).say).not.toMatch(/undefined|went over/);
+  });
+
+  test('that a habit digs away is spoken of as that', () => {
+    const at = 9 * W + 5;
+    const nest = given(old, (s) => { s.bucket = ''; s.stone = -1; s.folk = { swan: { at, since: Math.floor(s.t / TIDE), sour: 0, name: 'Somebody', id: 0 } }; s.isle = at; });
+    const s = of(nest);
+    const ctx = { ...all.look(nest, 'tide'), habit: 7, first: () => false, tell() {}, signal() {} } as unknown as Parameters<(typeof tide.deeds)['dig']['act']>[2];
+    expect(tide.deeds.dig!.touches!(s, { at: '@isle' }, ctx)).toContainEqual(expect.objectContaining({ what: 'swan' }));
+    tide.deeds.dig!.act(s, { at: '@isle' }, ctx);
+    expect(standing(s, 'swan', false)).toMatchObject({ say: expect.stringMatching(/^A habit of yours digs at the nest/), soon: true });
+    // A hand knows what it has done.
+    delete s.folk.swan!.cut;
+    tide.deeds.dig!.act(s, { at: '@isle' }, { ...ctx, habit: 0 });
+    expect(standing(s, 'swan', false).say).not.toMatch(/habit/);
+  });
+
+  test('can be asked after whichever place a habit digs at, also one that is nowhere just now', () => {
+    const nest = given(old, (s) => { Object.assign(s, { isle: -1, gull: -1, broke: -1 }); s.folk.swan = { at: 9 * W + 5, since: 0, sour: 0, name: 'Somebody', id: 0 }; });
+    const ctx = { ...all.look(nest, 'tide'), habit: 7 };
+    const digs = Object.keys(WHERE).filter((at) => tide.deeds.dig!.touches!(of(nest), { at }, ctx).some((x) => x.what === 'swan'));
+    expect(digs).toContain('@nest');
+    expect(digs).not.toContain('@isle');
+  });
+
+  test('is not made where the river runs already', () => {
+    const island = given(old, (s) => { s.isle = 9 * W + 5; s.water[s.isle] = 7; delete s.folk.swan; });
+    expect(standing(of(island), 'swan', false)).toMatchObject({ at: 9 * W + 5, lack: expect.stringMatching(/river/) });
+  });
+});
+
+test('the page asks first after whoever lives here and will not be able to stay, and shows a place for whoever would come', () => {
+  let life = pass(game.begin(15), 60);
+  expect(wanting(of(life), false)).toBe('crab');
+  for (let i = 0; i < 20; i++) {
+    life = pass(life, TIDE / 2 + 1);
+    const s = of(life);
+    const kind = wanting(s, false);
+    if (!kind) continue;
+    expect(s.met.includes(kind) || s.tracks.includes(kind)).toBe(true);
+    expect(standing(s, kind, false).at, kind).toBeGreaterThanOrEqual(0);
+  }
+  const nest = given(life, (s) => { s.folk = { swan: { at: 12 * W + 5, since: 0, sour: 0, name: 'Somebody', id: 0 } }; s.ground[12 * W + 5] = 150; });
+  expect(wanting(of(nest), false)).toBe('swan');
+});
+
+test('nothing is put where it is already, and a habit does not say so either', () => {
+  const life = given(pass(game.begin(22), 2), (s) => { s.stick = 9 * W + 5; s.names.push('@stick'); });
+  const moved = spade(life, 'stick', 10 * W + 5);
+  expect(of(moved).stick).toBe(10 * W + 5);
+  expect(tide.deeds.stick!.fits!(of(life), { at: `c${10 * W + 5}` }, game.look(life, 'tide'))).not.toContain('at=@stick');
+  const places = (key: string) => tide.deeds[key]!.slots![0]!.options(of(life), true).map((x) => x.value);
+  expect(places('stick')).not.toContain('@stick');
+  expect(places('heap')).toContain('@stick');
 });
 
 test('what is said of the sand reads as a sentence however much of it the sea gets over', () => {

@@ -27,7 +27,8 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
     digs within two steps of it;
   - somebody from the Hamlet, by name, for dry ground. They put up a hut and are gone from the village, and go back when it is
     flooded. They die when they would have died there, and the hut stands empty until somebody else comes;
-  - a swan, for an island at high water. Six tides on the nest, if it stays dry. Before there is one, a gull stands in the
+  - a swan, for an island at high water that the river does not run over at low water. Six tides on the nest, if it stays dry. Whether it will is found out by letting the river come down as after rain and the sea
+    come in as far as in any of the next seven tides, and said beforehand, with the spadefuls that are missing, also under a finger that holds the stick. Most nests are lost to the river, and for two tides after that the page says what went over it and how much was missing, or that a habit had dug there, with the way to that habit. Before there is an island, a gull stands in the
     water where the least would do it, looking let down, and a habit can be told to heap there;
   - an eel, for a way through from the sea to the hills. It keeps the bar open, until the heron sees it. It needs less water
     when the candle is out;
@@ -65,7 +66,7 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   - Then out again, further than the sea has ever gone. There is the chair, and beside it a puddle with one small wave in it, asleep.
 - **How it comes in from then on** is said to the puddle, and holds for the life.
   - *As you did it:* the tide has the shape that the hand gave it, with every place at which it stopped to listen. *When the sea stops to listen* is a moment of its own.
-  - *As far as a stick,* which a hand or a habit puts into the sand like the bell. It comes up to the ground on which that stands, up to five rows further in than it ever did, and the sand that it throws up there lifts the stick with it.
+  - *As far as a stick,* which a hand or a habit puts into the sand like the bell. It comes up to the ground on which that stands, and a step further on a big tide, up to five rows further in than it ever did, and the sand that it throws up there lifts the stick with it.
   - *When it is called:* it stays out until somebody lets it in (*when the sea would like to come in*), comes higher for each tide that it has waited, and by itself after three.
   - *As it always has.*
   - How well the shore did, of a thousand, over sixteen nights in each of five saves, with the habits as they were and with the best of up to four other ones:

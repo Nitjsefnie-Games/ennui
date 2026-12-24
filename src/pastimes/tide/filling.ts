@@ -17,7 +17,7 @@ export function overnight(s: Tide, since: number): string | undefined {
   if (s.off.at < since || s.off.how === '') return undefined;
   switch (s.off.how) {
     case 'mine': return 'It was the first night on which the sea came in as you did. It has not left out a single place at which you had stopped.';
-    case 'stick': return s.stick < 0 ? 'The sea has asked in the night where the stick is. You have it in your hand.' : 'It was the first night with the stick. The sea has come as far as that each time, and not a step further.';
+    case 'stick': return s.stick < 0 ? 'The sea has asked in the night where the stick is. You have it in your hand.' : 'It was the first night with the stick. The sea has come as far as that each time, and on the big tide a step further, to see what was behind it.';
     case 'call': return `It was the first night on which the sea waited to be called. ${s.off.missed > 0 ? 'It is waiting still.' : 'It has only just been in.'}`;
     default: return undefined;
   }
