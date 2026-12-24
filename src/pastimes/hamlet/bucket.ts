@@ -120,12 +120,12 @@ export function matter(s: Hamlet, ctx: Ctx) {
   if (m.open === 0) {
     if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || busyElsewhere(ctx, 'asking') || (ctx.again === 0 && s.story < STORY)) return;
     [m.open, m.before] = [s.day, m.n];
-    tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
+    tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name, whom: '' });
     return;
   }
   if (m.whose !== '' && s.day - m.since >= AFTER && ctx.first('rule', 'bucket-after')) {
     const [a, b] = m.whose === 'second' ? [m.sides[1]!, m.sides[0]!] : [m.sides[0]!, m.sides[1]!];
-    tell(s, ctx, `after-${m.whose === 'second' ? 'first' : m.whose}`, 12, { a: a.name, b: b.name });
+    tell(s, ctx, `after-${m.whose === 'second' ? 'first' : m.whose}`, 12, { a: a.name, b: b.name, whom: '' });
   }
 }
 
@@ -207,7 +207,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       ctx.spend(share(s), 'to hear about the bucket');
       m.told += 1;
       if (m.told < PARTS) return true;
-      tell(s, ctx, ctx.again > 0 ? 'bucket-heard-again' : 'bucket-heard', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name });
+      tell(s, ctx, ctx.again > 0 ? 'bucket-heard-again' : 'bucket-heard', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name, whom: '' });
       return true;
     },
   },
@@ -225,7 +225,7 @@ export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<
       // They have nothing left against each other.
       if (whose === 'nobody') for (const p of s.people) p.hate = 0;
       if (whose === 'yours') ctx.first('sense', 'bucket');
-      tell(s, ctx, `whose-${whose === 'second' ? 'first' : whose}`, 16, { a: a.name, b: b.name });
+      tell(s, ctx, `whose-${whose === 'second' ? 'first' : whose}`, 16, { a: a.name, b: b.name, whom: '' });
       return true;
     },
   },

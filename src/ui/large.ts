@@ -1,9 +1,12 @@
+import { quoted } from '../core/chronicle.ts';
 import type { Pastime, Tale, TaleSpec, Tick } from '../core/types.ts';
+import { asksItself } from '../pastimes/tongue.ts';
+import { ofWhom } from '../twists/right.ts';
 
 /** What a tale weighs from which on it is large: a handful in an hour. The pastime says so by its weight, and what has faded in the telling is none any more. */
 export const LARGE = 16;
-/** Milliseconds without a sign of anybody after which they may have been looking elsewhere, and then so many of those count as looked at: whoever gives a sign once a minute has read it in the end. */
-const [AWAY, GLANCE] = [45_000, 4000];
+/** Milliseconds without a sign of anybody after which they were looking elsewhere, and then so many of those count as looked at. Whoever presses something once a minute has been there in between. */
+const [AWAY, GLANCE] = [150_000, 4000];
 /** The turn of what is said before everything else: what a press has brought about, and how something has ended that the player took part in. */
 export const AT_ONCE = -2;
 
@@ -17,10 +20,11 @@ export class Standing {
   #at: number;
   /** For how much of that somebody was there, how long it had been in sight when they last moved, and when that was. */
   #read = 0;
-  #then: number | undefined;
-  #moved = 0;
+  #then = 0;
+  #moved: number;
   readonly #long: number;
-  constructor(now: number, long: number) { [this.#at, this.#long] = [now, long]; }
+  /** `moved` is when somebody had last given a sign as it was put there. */
+  constructor(now: number, long: number, moved = now) { [this.#at, this.#long, this.#moved] = [now, long, moved]; }
 
   /** Time goes by, up to now. */
   passes(now: number, inSight: boolean): void {
@@ -29,7 +33,7 @@ export class Standing {
   }
   /** Somebody has moved, there or on a sheet that lies over it. Whether they have read it, or could have so many times over. */
   stirs(now: number, times = 1): boolean {
-    const seen = this.#seen - (this.#then ?? this.#seen);
+    const seen = this.#seen - this.#then;
     this.#read += now - this.#moved > AWAY ? Math.min(seen, GLANCE) : seen;
     [this.#then, this.#moved] = [this.#seen, now];
     return this.#read >= times * this.#long;
@@ -68,17 +72,20 @@ export function enough<T>(waiting: readonly T[], stays: (t: T) => boolean, worth
   }
 }
 
+/** Whether these are about one and the same somebody. */
+const isAbout = (a: Pick<Tale, 'd'>, b: Pick<Tale, 'd'>): boolean => { const names = ofWhom(b.d); return ofWhom(a.d).some((x) => names.includes(x)); };
+
 /**
- * Which of these is said next, by `turn`, the least first, and what is not said any more after it: of one place what happened first is told first. What is `due` is said in any case, and so before whatever came
- * after it; the rest is left out once something later has been told. Only what is to be said `AT_ONCE` waits for nothing that came before it, and that is said afterwards.
+ * Which of these is said next, by `turn`, the least first, and what is not said any more after it: of those that have the same turn the one that is worth most, and of several like that the first. What befell somebody first is told first,
+ * if it is `due`, which is said in any case; the rest of the same place is left out once something later has been told. Only what is to be said `AT_ONCE` waits for nothing that came before it, and that is said afterwards.
  */
-export function nextOf<T extends { readonly p: string }>(waiting: readonly T[], turn: (t: T) => number, due: (t: T) => boolean): { next: T; rest: T[] } | undefined {
+export function nextOf<T extends Pick<Tale, 'p' | 'w' | 'd'>>(waiting: readonly T[], turn: (t: T) => number, due: (t: T) => boolean): { next: T; rest: T[] } | undefined {
   const turns = waiting.map(turn);
-  const best = turns.indexOf(Math.min(...turns));
-  if (best < 0 || turns[best] === Infinity) return undefined;
-  const { p } = waiting[best]!;
-  const first = turns[best]! <= AT_ONCE ? -1 : waiting.findIndex((t, i) => i < best && t.p === p && due(t) && turns[i]! < Infinity);
-  const at = first < 0 ? best : first;
+  const least = Math.min(...turns);
+  if (least === Infinity) return undefined;
+  let at = waiting.reduce((best, t, i) => (turns[i] === least && (best < 0 || t.w > waiting[best]!.w) ? i : best), -1);
+  const { p } = waiting[at]!;
+  if (least > AT_ONCE) for (let i = at - 1; i >= 0; i--) if (waiting[i]!.p === p && due(waiting[i]!) && turns[i]! < Infinity && isAbout(waiting[i]!, waiting[at]!)) at = i;
   return { next: waiting[at]!, rest: waiting.filter((t, i) => i > at || (i < at && (t.p !== p || due(t)))) };
 }
 
@@ -88,19 +95,63 @@ export function isOver({ kind, d }: Pick<Tale, 'kind' | 'd'>, { tales }: Pick<Pa
   return stays?.(s) === false || so?.(s, d) === false;
 }
 
-/** What has been said aloud since the last night, word for word: nothing is said twice in the same words within an evening. */
+/** Seconds after which something that was told is not said any more as if it had only just happened, those after which it is not said at all, and the same of what stands there until it has been read. */
+const [LATE, OLD, OLDEST] = [90, 180, 600];
+/** Whether so many seconds after it was told it is still worth saying. What asks something of its own first goes on being so. */
+export const isStale = (age: Tick, spec: Pick<TaleSpec, 'stays' | 'so' | 'help'>, stays: boolean): boolean => age > (stays ? OLDEST : OLD) && !asksItself(spec);
+/** Whether it has to be said that this was a while ago. */
+export const isLate = (age: Tick, spec: Pick<TaleSpec, 'stays' | 'so' | 'help'>): boolean => age > LATE && !asksItself(spec);
+
+/** So many words of a sentence are enough for whoever has read it. */
+const FEW_WORDS = 6;
+export function brief(text: string): string {
+  const words = text.split(' ');
+  return words.length <= FEW_WORDS + 1 ? text : `${words.slice(0, FEW_WORDS).join(' ').replace(/[\s,.;:!?“”‘’]+$/, '')} …`;
+}
+
+/** What the Chronicle has said to be coming, in a life in which it is written beforehand. */
+const isAhead = ({ p, kind }: Pick<Tale, 'p' | 'kind'>): boolean => p === 'foretold' && (kind === 'soon' || kind === 'first');
+const isCrossed = ({ p, kind }: Pick<Tale, 'p' | 'kind'>): boolean => p === 'foretold' && kind === 'crossed';
+
+/** What has been said aloud since the last night, word for word: nothing is said twice in the same words within an evening, whatever stands round them. That it was coming, that it has come and that it was crossed out is all about one sentence. */
 export class Spoken {
   readonly #all = new Map<string, Tick>();
+  /** Those that were said to be coming, and of which nothing has been heard since. */
+  readonly #ahead = new Map<string, Tick>();
+  /** Something that was said to be coming, in whichever of its tellings: the words that somebody has read then. */
+  #foreseen(tale: Tale, { say }: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): string | undefined {
+    return this.#ahead.size === 0 ? undefined : [text(tale), ...say.map((_, way) => text({ ...tale, way }))].find((x) => this.#ahead.has(x));
+  }
   /**
    * The words for it, by which telling it is: those that it was told in, or where they have been heard already, others that are as true. A pastime that has some for one occasion only has chosen those itself, and nobody
-   * else can. Nothing where all of them have been heard.
+   * else can. Nothing where all of them have been heard. What somebody has read as something that was coming is not told once more as it comes, and as it is crossed out it is only named. Of what nobody had read only that
+   * is crossed out which would have been `bad`: nobody is told of a pleasure that they have missed.
    */
-  fresh(tale: Tale, { say }: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): Tale | undefined {
-    const ways = tale.way === undefined || say.some((x) => 'fits' in x) ? [tale] : say.map((_, i) => ({ ...tale, way: (tale.way! + i) % say.length }));
-    return ways.find((t) => !this.#all.has(`${t.p} ${text(t)}`));
+  fresh(tale: Tale, spec: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): Tale | undefined {
+    const words = String(tale.d.text);
+    if (isAhead(tale)) return this.#all.has(words) ? undefined : tale;
+    if (isCrossed(tale)) return this.#ahead.has(words) ? { ...tale, d: { ...tale.d, text: brief(words) } } : tale.d.bad && !this.#all.has(words) ? tale : undefined;
+    if (this.#foreseen(tale, spec, text) !== undefined) return undefined;
+    const ways = tale.way === undefined || spec.say.some((x) => 'fits' in x) ? [tale] : spec.say.map((_, i) => ({ ...tale, way: (tale.way! + i) % spec.say.length }));
+    return ways.find((t) => !this.#all.has(text(t)));
   }
-  says(tale: Tale, text: (t: Tale) => string, now: Tick): void { this.#all.set(`${tale.p} ${text(tale)}`, now); }
+  /** It happens, and somebody has read that it would: that it has come is all there is to say, and only of something grave. */
+  comes(tale: Tale, spec: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): string | undefined {
+    const words = this.#foreseen(tale, spec, text);
+    if (words === undefined) return undefined;
+    this.#ahead.delete(words);
+    return quoted(`As it was written: “${brief(words)}” That is so now.`);
+  }
+  /** It was said, `as` it was told or in other words. */
+  says(tale: Tale, text: (t: Tale) => string, now: Tick, as = tale): void {
+    this.#all.set(text(as), now);
+    if (!isAhead(tale) && !isCrossed(tale)) return;
+    const words = String(tale.d.text);
+    this.#all.set(words, now);
+    if (isAhead(tale)) this.#ahead.set(words, now);
+    else this.#ahead.delete(words);
+  }
   /** Nobody was there from then on, so all that was said since can be said once more. */
-  unsays(since: Tick): void { for (const [words, at] of this.#all) if (at >= since) this.#all.delete(words); }
-  forget(): void { this.#all.clear(); }
+  unsays(since: Tick): void { for (const all of [this.#all, this.#ahead]) for (const [words, at] of all) if (at >= since) all.delete(words); }
+  forget(): void { this.#all.clear(); this.#ahead.clear(); }
 }

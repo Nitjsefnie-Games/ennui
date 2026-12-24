@@ -1,14 +1,16 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { sayTale } from '../src/core/chronicle.ts';
 import { createGame } from '../src/core/game.ts';
 import type { Pastime, Tale } from '../src/core/types.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { AT_ONCE, enough, isOver, LARGE, nextOf, Spoken, Stack, Standing } from '../src/ui/large.ts';
+import { AT_ONCE, enough, isLate, isOver, isStale, LARGE, nextOf, Spoken, Stack, Standing } from '../src/ui/large.ts';
 import { Session } from '../src/ui/session.ts';
 import { MANNERS, play } from './players.ts';
 
+const game = createGame(pastimes, twists, rooms);
 /** What is large is there until somebody has read it, what happened first is told first, and little is large. */
 
 test('it stands until somebody who was there for long enough goes on to something else', () => {
@@ -42,20 +44,26 @@ test('whoever looks up after minutes finds it, and has time to read it', () => {
 });
 
 test('whoever gives a sign only now and then, or has been at a sheet meanwhile, has read it in the end as well', () => {
+  // Whoever presses something once a minute has been there in between, and is not told the same thing four times over.
   const seldom = new Standing(0, 10_000);
-  const read = Array.from({ length: 6 }, (_, i) => { seldom.passes((i + 1) * 60_000, true); return seldom.stirs((i + 1) * 60_000); });
-  expect(read).toEqual([false, false, false, true, true, true]);
+  seldom.passes(60_000, true);
+  expect(seldom.stirs(60_000)).toBe(true);
+  // Whoever was elsewhere as it came, or for minutes, has had a glance at it.
+  for (const line of [new Standing(300_000, 10_000, 0), new Standing(0, 10_000)]) {
+    const read = [1, 2, 3].map((i) => { line.passes(i * 300_000 + 300_000, true); return line.stirs(i * 300_000 + 300_000); });
+    expect(read).toEqual([false, false, true]);
+  }
   const line = new Standing(0, 10_000);
-  line.passes(6000, true);
-  line.stirs(6000);
-  line.passes(11_000, true);
+  line.passes(4000, true);
+  line.stirs(4000);
+  line.passes(8000, true);
   // A minute at a sheet, in which it could not be seen.
-  for (let t = 11_000; t <= 71_000; t += 5000) {
+  for (let t = 8000; t <= 68_000; t += 5000) {
     line.passes(t, false);
     expect(line.stirs(t)).toBe(false);
   }
-  line.passes(77_000, true);
-  expect(line.stirs(77_000)).toBe(true);
+  line.passes(71_000, true);
+  expect(line.stirs(71_000)).toBe(true);
 });
 
 test('behind a sheet nobody reads it', () => {
@@ -68,21 +76,15 @@ test('behind a sheet nobody reads it', () => {
 
 const tale = (kind: string, w: number, p = 'hamlet'): Tale => ({ at: 0, p, kind, d: {}, w, h: 0, card: 0 });
 const kinds = (all: readonly Tale[]) => all.map((t) => t.kind);
-/** What is said, one after the other, by weight, where nothing keeps anything back. */
-function said(all: readonly Tale[]): string[] {
-  const out: string[] = [];
-  for (let left = all; ;) {
-    const x = nextOf(left, (t) => 99 - t.w, (t) => t.w >= 12);
-    if (!x) return out;
-    out.push(x.next.kind);
-    left = x.rest;
-  }
-}
 
-test('of one place what happened first is told first, and what is not worth waiting for is left out', () => {
-  expect(said([tale('river', 12), tale('small', 3), tale('went', 14), tale('after', 3)])).toEqual(['river', 'went', 'after']);
+test('the better of two that wait is told first, what befell somebody first before what befell them later, and what is not worth waiting for is left out', () => {
+  const turn = () => 2;
+  const all = (some: readonly Tale[]): string[] => { const x = nextOf(some, turn, (t) => t.w >= 12); return x ? [x.next.kind, ...all(x.rest)] : []; };
+  expect(all([tale('river', 12), tale('small', 3), tale('went', 14), tale('after', 3)])).toEqual(['went', 'river', 'after']);
+  const about = (kind: string, w: number, who: string): Tale => ({ ...tale(kind, w), d: { who } });
+  expect(all([about('proposes', 12, 'Reed'), tale('river', 13), about('dies', 16, 'Reed'), about('comes', 12, 'Una')])).toEqual(['proposes', 'dies', 'river', 'comes']);
   // Another place has its own order.
-  expect(said([tale('cake', 4, 'bazaar'), tale('went', 14)])).toEqual(['went', 'cake']);
+  expect(all([tale('cake', 4, 'bazaar'), tale('went', 14)])).toEqual(['went', 'cake']);
   // What nobody is to hear yet waits, and nothing is lost by that.
   const { next, rest } = nextOf([tale('later', 20), tale('now', 4)], (t) => (t.w === 20 ? Infinity : 0), (t) => t.w >= 12)!;
   expect([next.kind, kinds(rest)]).toEqual(['now', ['later']]);
@@ -122,12 +124,61 @@ test('nothing is said twice in the same words, and what has several is said in o
   heard.forget();
   heard.says(told, text, 9);
   expect(heard.fresh(told, { say: some }, text)).toBeUndefined();
-  expect(heard.fresh({ ...told, p: 'tide' }, { say: some }, text)).toBeDefined();
   // What was said with nobody there nobody has heard.
   heard.unsays(10);
   expect(heard.fresh(told, { say: some }, text)).toBeUndefined();
   heard.unsays(9);
   expect(heard.fresh(told, { say: some }, text)).toBe(told);
+});
+
+/** A life in which the Chronicle is written beforehand, and a place in which it rains. */
+function written() {
+  const say = [() => 'It was a duck, Kit says, and it was too late to show anybody.', () => 'Kit has seen it, and it was a duck.'];
+  const heard = new Spoken();
+  const chronicle = game.pastimes.get('foretold')!.tales;
+  const text = (t: Tale) => (t.p === 'foretold' ? sayTale(t, game.pastimes) : say[t.way ?? 0]!());
+  const duck = { ...tale('duck', 5), way: 0 };
+  const of = (kind: string, d: Tale['d'] = {}): Tale => ({ ...tale(kind, 5, 'foretold'), d: { text: say[0]!(), ...d }, way: 0 });
+  /** What is said of it, if anything is. */
+  const says = (t: Tale) => {
+    const spec = t.p === 'foretold' ? chronicle[t.kind]! : { say };
+    const come = heard.comes(t, spec, text);
+    const as = come === undefined ? heard.fresh(t, spec, text) : undefined;
+    if (as || come) heard.says(t, text, 0, as);
+    return come ?? (as && text(as));
+  };
+  return { heard, duck, of, says };
+}
+
+test('a sentence that has been read does not come back, whether it was coming, has come or has been crossed out', () => {
+  const { duck, of, says } = written();
+  expect(says(duck)).toMatch(/^It was a duck/);
+  for (const again of [of('soon'), of('first'), of('crossed', { did: 'hush' }), of('crossed', { did: 'hush', bad: 1 })]) expect(says(again), again.kind).toBeUndefined();
+  // In other words it is another sentence.
+  expect(says({ ...duck, way: 1 })).toMatch(/^Kit has seen it/);
+});
+
+test('what was said to be coming is only said to have come, and named by its first words where it has been crossed out', () => {
+  const { of, duck, says } = written();
+  expect(says(of('soon'))).toMatch(/^Before long: “It was a duck/);
+  expect(says({ ...duck, way: 1 })).toBe('As it was written: “It was a duck, Kit says …” That is so now.');
+  const other = written();
+  other.says(of('soon'));
+  expect(other.says(of('crossed', { did: 'hush' }))).toBe('Crossed out: “It was a duck, Kit says …” You had to hush.');
+  expect(other.says(of('crossed', { did: 'hush', bad: 1 }))).toBeUndefined();
+});
+
+test('of what nobody had read only trouble is crossed out before their eyes', () => {
+  const { of, says } = written();
+  expect(says(of('crossed', { did: 'hush' }))).toBeUndefined();
+  expect(says(of('crossed', { did: 'hush', bad: 1 }))).toMatch(/It was a duck, Kit says, and it was too late to show anybody/);
+});
+
+test('what has waited for minutes is said to be a while ago, and then not at all, unless it is known to be so still', () => {
+  const [plain, asks] = [{}, { so: () => true }];
+  expect([30, 120, 200].map((age) => [isLate(age, plain), isStale(age, plain, false), isStale(age, plain, true)])).toEqual([[false, false, false], [true, false, false], [true, true, false]]);
+  expect(isStale(700, plain, true)).toBe(true);
+  expect([isLate(700, asks), isStale(700, asks, false)]).toEqual([false, false]);
 });
 
 test('however many large things wait to be read, small ones are still told beside them, and only the least of those are left out', () => {

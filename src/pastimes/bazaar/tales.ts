@@ -634,7 +634,7 @@ export const tales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   money: { say: [(d) => `${d.who} has had an idea. It is small, round and flat, and it is worth anything. Everyone has seen at once how much simpler this is. They are all making them.`] },
   moneyagain: { many: 'inventions of money', say: [(d) => `${d.who} has invented money. Nobody can think why this was not done before.`] },
   bust: { many: 'ends of money', bad: true, say: [(d) => `Somebody asked what the coins were for. It went quiet, all the way down the road. You own ${d.n} of them.`] },
-  'bust-none': { many: 'ends of money, watched from outside', say: [() => 'Somebody asked what the coins were for, and there was no answer, and that was the end of money. You did not have any. You are looked at as if you had known.'] },
+  'bust-none': { many: 'ends of money, watched from outside', say: [(d) => (d.n === 'one' ? 'Somebody asked what the coins were for, and there was no answer, and that was the end of money. You have one. It is a small, round, flat thing now, and nobody looks at it.' : 'Somebody asked what the coins were for, and there was no answer, and that was the end of money. You did not have any. You are looked at as if you had known.')] },
 
   // The one with wet shoes.
   'sits-jar1': { say: [() => 'Somebody with wet shoes has sat down. They want a jar of muddy water. They say it again, slowly, so that you need not ask. A jar. Of muddy water.'] },

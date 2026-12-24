@@ -1,6 +1,6 @@
 import { sayTale } from '../core/chronicle.ts';
-import { sayDo } from '../core/say.ts';
-import type { Ctx, DoCard, Life, Option, Tale, Twist } from '../core/types.ts';
+import { sayChoice, sayDo } from '../core/say.ts';
+import type { Ctx, DoCard, Life, Option, Tale, TaleData, Twist } from '../core/types.ts';
 
 /** The Chronicle is written before the events. It says what will happen if nobody does anything about it. */
 interface Written {
@@ -42,8 +42,6 @@ const HOUR = 3600;
 /** After a day nobody can be expected to read it, and it stops. */
 const UNREAD = 86_400;
 const WORTH = 4;
-/** What is worth so much is said as it happens, whether or not it had been written: nobody has to have read that. */
-const GRAVE = 12;
 /** What was to happen by a certain moment and happens so many seconds after it has only taken its time. */
 const LATE = 20;
 
@@ -96,7 +94,8 @@ export const foretold: Twist<Foretold> = {
     if (i < 0) return true;
     s.written.splice(i, 1);
     s.right += 1;
-    return tale.w >= GRAVE;
+    // Whether anybody has read it there only the page knows, and it says nothing twice.
+    return true;
   },
 
   signals: { ill: { say: 'the Chronicle has something bad to say' } },
@@ -119,8 +118,8 @@ export const foretold: Twist<Foretold> = {
     },
   },
   tales: {
-    soon: { say: [(d) => `Before long: “${d.text}”`, (d) => `It is written already: “${d.text}”`] },
-    first: { say: [(d) => `The Chronicle has got ahead of itself. It says: “${d.text}” That has not happened.`] },
+    soon: { so: isWritten, say: [(d) => `Before long: “${d.text}”`, (d) => `It is written already: “${d.text}”`] },
+    first: { so: isWritten, say: [(d) => `The Chronicle has got ahead of itself. It says: “${d.text}” That has not happened.`] },
     right: { say: [() => 'It happened as it was written. The Chronicle does not look surprised.'] },
     crossed: { many: 'things that you have kept from happening', say: [
       (d) => (d.did ? `Crossed out: “${d.text}” You had to ${d.did}.` : `“${d.text}” That did not happen. It has been crossed out, very neatly.`),
@@ -134,10 +133,17 @@ export const foretold: Twist<Foretold> = {
   },
 };
 
+/** Whether what was said to be coming is still to come. */
+function isWritten({ written }: Foretold, { text }: TaleData): boolean { return written.some((w) => w.text === text); }
+
 /** What a hand has done, as an order, or nothing where nobody can say to whom. */
 function sayHand(card: DoCard, ctx: Ctx): string {
   const { life, pastimes } = ctx.mind!;
-  const say = Object.values(card.args).includes('') ? '' : sayDo({ pastimes }, card, life.pastimes[card.p]?.s, false);
+  const state = life.pastimes[card.p]?.s;
+  // It has been done by now. Where one word has taken the place of another, what was chosen goes by the new one already, and it is said without either.
+  const chosen = Object.keys(card.args).map((name) => sayChoice({ pastimes }, card, name, state, false));
+  const anew = chosen.some((x, i) => chosen.some((y, j) => i !== j && y !== '' && x.includes(y)));
+  const say = Object.values(card.args).includes('') ? '' : (anew && pastimes.get(card.p)!.deeds[card.key]!.called?.(card.args)) || sayDo({ pastimes }, card, state, false);
   // Some choices are only for the page to read.
   return /\S[.:+]\S|@|not here/.test(say) ? '' : say;
 }
@@ -164,13 +170,13 @@ function readsAgain(s: Foretold, ctx: Ctx) {
     else gone.push(w);
   }
   s.written = s.written.filter((w) => !gone.includes(w));
-  for (const { p, text } of gone) {
+  for (const { p, text, bad } of gone) {
     if (p !== hand?.p) continue;
     s.crossed += 1;
     const first = ctx.first('rule', 'crossed');
     if (s.crossed === 5 && ctx.first('rule', 'sour')) ctx.tell('sour', 10);
     // It is the answer to a hand, and is worth no less for having come before.
-    else ctx.tell('crossed', first ? 12 : 5, { text, did: hand.did }, undefined, { way: s.crossed });
+    else ctx.tell('crossed', first ? 12 : 5, { text, did: hand.did, ...(bad && { bad: 1 }) }, undefined, { way: s.crossed });
   }
 }
 

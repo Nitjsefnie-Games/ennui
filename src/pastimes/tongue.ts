@@ -65,8 +65,12 @@ interface Manner<S> {
   answers(s: S, ctx: Ctx, w: number): boolean;
   /** What only goes along with an answer, or is to be seen on the page as well: it is left out rather than said again. */
   aside?: readonly string[];
+  /** Whoever a line names, for as long as it may wait: what there is to know of them at that moment (`whom`, put into its data), and whether every line that says so can be said still. No tale has to ask for it. */
+  names?: { whom(s: S, d: TaleData): string; there(s: S, whom: string): boolean };
 }
-export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
+/** Whether a tale asks anything of its own before it is said, beside what is asked of whomever it names: of that it is known that it is so still. */
+export const asksItself = ({ stays, so, help }: Pick<TaleSpec, 'stays' | 'so' | 'help'>): boolean => !!stays || !!help || (!!so && !('byName' in so));
+export function tongue<S>({ of, day, answers, aside = [], names }: Manner<S>) {
   /** All that can be told, with whether any of it is only so on some occasions, and which of them has to have been heard before each. */
   const TALES = new Map<string, { all: readonly Telling[]; many: boolean; some: boolean; after: readonly (readonly [kind: string, way: number] | undefined)[] }>();
   /** Takes note of all the tales there are. One from an older save says nothing of what else was so then, and is told in words that are always true. */
@@ -77,12 +81,21 @@ export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
       const all = say as readonly Telling[];
       TALES.set(kind, { all, many: !!many, some: all.some((x) => x.fits), after: all.map((x) => x.after && where(x.after)) });
     }
-    return Object.fromEntries(Object.entries(tales).map(([kind, tale]) => {
+    return Object.fromEntries(Object.entries(tales).map(([kind, spec]) => {
+      const tale = named(spec);
       const all = tale.say as readonly Telling[];
       const plain = all.filter((x) => !x.fits);
       if (plain.length === all.length) return [kind, tale];
       return [kind, { ...tale, say: all.map((x, i) => (x.fits ? Object.assign((d: TaleData) => (d.nth === undefined ? plain[i % plain.length]! : x)(d), { fits: x.fits, ...(x.once && { once: true as const }) }) : x)) }];
     }));
+  }
+
+  /** The same tale, and it is over as well once whoever it names is not what they were. */
+  function named(tale: TaleSpec<S>): TaleSpec<S> {
+    if (!names) return tale;
+    const there = (s: S, { whom }: TaleData) => !whom || names.there(s, String(whom));
+    const { so } = tale;
+    return { ...tale, so: so ? (s, d) => so(s, d) && there(s, d) : Object.assign((s: S, d: TaleData) => there(s, d), { byName: true as const }) };
   }
 
   /**
@@ -91,12 +104,14 @@ export function tongue<S>({ of, day, answers, aside = [] }: Manner<S>) {
    */
   function tell(s: S, ctx: Ctx, kind: string, w: number, d: TaleData = {}, about?: string | number, more?: () => TaleData): { d: TaleData; way?: number } {
     const { all, many, some, after } = TALES.get(kind)!;
+    const here = hears(ctx);
+    const whom = here && d.whom === undefined && names?.whom(s, d);
+    if (whom) Object.assign(d, { whom });
     // It has one way of being told, and is no everyday thing.
     if (all.length < 2 && !many) {
       ctx.tell(kind, w, d, about);
       return { d };
     }
-    const here = hears(ctx);
     const voice = of(s);
     const heard = (voice.told[kind] ??= [0, -99]);
     while (heard.length < all.length + 2) heard.push(-1);
