@@ -88,10 +88,10 @@ test('where there is no room for it the shorter way to say it is taken, before a
   expect(fitted(o, (_, note) => note.length < 32)).toEqual({ say: o.say, note: 'for 8 ennui: “Dig, … looks”' });
 });
 
-test('a sentence that is too long keeps its last part and what it costs, and never makes one name of two', () => {
+test('a sentence that is too long keeps its last part, and never makes one name of two', () => {
   const short = (text: string, n: number) => ended(text, (x) => x.length <= n);
   expect(short('and stay until they do not mind you any more, for 30 ennui', 44)).toBe('and stay until they do not… for 30 ennui');
-  expect(short('for an afternoon and 14 ennui, and it stands wherever you say', 44)).toBe('for an afternoon and 14 ennui, and it…');
+  expect(short('it stands wherever you say, for an afternoon and 14 ennui', 50)).toBe('it stands… for an afternoon and 14 ennui');
   expect(short('“Put the oldest at the Field” would take no room: for 5 ennui', 50)).toBe('“Put … the Field” would take no room: for 5 ennui');
   expect(short('“Let the cat in”, “Put the oldest at the Field”. One leaves in a minute', 40)).toBe('“Let …” One leaves in a minute');
   // A habit may have a name with another in it.

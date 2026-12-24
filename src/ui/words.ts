@@ -89,8 +89,6 @@ export function ended(text: string, fits: (text: string) => boolean): string {
   const part = text.lastIndexOf(', ');
   if (name === 0 && part > 0) {
     const before = text.slice(0, part).split(' ');
-    // What it costs is not what is left out.
-    if (/\d/.test(text.slice(0, part)) && !/\d/.test(text.slice(part))) return cut(text, fits);
     return most(before.length + 1, (n) => `${begun(before, n)} ${text.slice(part + 2)}`, fits) || cut(text, fits);
   }
   const head = name || 1;

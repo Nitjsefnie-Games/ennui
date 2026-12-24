@@ -444,7 +444,7 @@ export const hamletView: View = {
     const s = state(life);
     const counts = isCounting(s);
     return [...(unsat(s) ? [{
-      want: 'bench', deed: 'bench', say: 'Sit on the bench', note: `for an afternoon and ${AFTERNOON} ennui, and it stands wherever you say`,
+      want: 'bench', deed: 'bench', say: 'Sit on the bench', note: `it stands wherever you say, for an afternoon and ${AFTERNOON} ennui`,
       lead: 'Two who cannot stand each other do not fall out where it stands: they sit down at either end of it. And whoever gets old goes there by themselves, for their last days, and explains things to whoever is about. It stays where you put it.',
       choices: benchChoices(s),
     }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
