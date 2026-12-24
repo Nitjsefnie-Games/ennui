@@ -90,6 +90,16 @@ export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
   return undefined;
 };
 
+/** Everything that a row has anybody meet, and the words of the life in which all of it was met when that was last asked. Nothing is ever forgotten, so there is nothing more to meet in that one. */
+const WORDS = ['deed:nudge.stay', 'rule:nudge.nudged', 'deed:nudge.poke', 'rule:nudge.wall', 'signal:nudge.wall'];
+let met: Life['firsts'] | undefined;
+function allMet({ firsts }: Life): boolean {
+  if (met === firsts) return true;
+  if (!WORDS.every((x) => x in firsts)) return false;
+  met = firsts;
+  return true;
+}
+
 /** Whether they are sitting down in the place of a habit, so that nobody there nudges anybody. */
 export const sitting = (life: Life, h: Readonly<Habit>): boolean => life.now < ((life.pastimes.nudge?.s as Nudge | undefined)?.sit[placeOf(h)] ?? 0);
 
@@ -130,8 +140,9 @@ export const nudge: Twist<Nudge> = {
     const { p } = rowOf(life, h);
     if (by !== undefined) {
       s.fell = withOne(s.fell, meOf(h.id, ctx.subject));
-      ctx.first('deed', 'stay');
-      if (ctx.first('rule', 'nudged')) ctx.tell('first', 12, { who: nameOf(by, h, ctx), next: called(h, ctx) });
+      const all = allMet(life);
+      if (!all) ctx.first('deed', 'stay');
+      if (!all && ctx.first('rule', 'nudged')) ctx.tell('first', 12, { who: nameOf(by, h, ctx), next: called(h, ctx) });
       else if (!good && cards.length === h.dos.length && ctx.mind!.pastimes.get(p)!.no > 0 && ((life.story.counts['nudge.pushed'] ?? 0) < TOLD || ctx.roll(h.id, ONE_IN) === 0)) {
         s.sore = true;
         ctx.first('failure', 'pushed');
@@ -266,7 +277,7 @@ const counted = (s: Nudge, me: string): number => (s.times[me] = (s.times[me] ??
 function openPlaces(s: Nudge, ctx: Ctx) {
   const { life, pastimes } = ctx.mind!;
   // They open one after the other, so that the next one says whether any is missing.
-  if (s.places.length === 0 || life.pastimes[life.deal[s.places.length] ?? '']) s.places = placesIn(life, pastimes);
+  if (s.places.length === 0 || (s.places.length < life.deal.length && life.pastimes[life.deal[s.places.length]!])) s.places = placesIn(life, pastimes);
 }
 const placesIn = (life: Life, pastimes: ReadonlyMap<string, Pastime>): Option[] =>
   life.deal.filter((id) => life.pastimes[id]).map((id) => ({ value: `@${id}`, say: `the first of the ${pastimes.get(id)!.name}` }));
@@ -283,14 +294,17 @@ function push(s: Nudge, h: Habit, about: string, ctx: Ctx): boolean {
   if (did) return true;
   s.end = h.id;
   const { life } = ctx.mind!;
+  const all = allMet(life);
   // Of one that did not move nobody has heard before one did.
-  if (!('rule:nudge.nudged' in life.firsts)) return false;
+  if (!all && !('rule:nudge.nudged' in life.firsts)) return false;
   openPlaces(s, ctx);
-  // A hand does it where the habits are, and is not asked to.
-  ctx.first('deed', 'poke');
-  if (ctx.first('rule', 'wall')) ctx.tell('wall', 9, { who: called(h, ctx) });
+  if (!all) {
+    // A hand does it where the habits are, and is not asked to.
+    ctx.first('deed', 'poke');
+    if (ctx.first('rule', 'wall')) ctx.tell('wall', 9, { who: called(h, ctx) });
+  }
   // Every row ends like this, and most of the time nobody waits for it.
-  if ('signal:nudge.wall' in life.firsts && !isAwaited(life)) return false;
+  if ((all || 'signal:nudge.wall' in life.firsts) && !isAwaited(life)) return false;
   s.walls[`h${h.id}`] = about;
   ctx.signal('wall', `h${h.id}`);
   return false;
