@@ -99,6 +99,7 @@ const migrations: Record<number, (life: Old) => Old> = {
   9: (life) => ({ ...life, taken: [] }),
   10: (life) => ({ ...life, hands: { since: life.now, all: [] } }),
   11: (life) => ({ ...life, learnt: {} }),
+  12: (life) => ({ ...life, shut: false }),
 };
 
 export function migrate(life: Old, pastimes: Known): Life {

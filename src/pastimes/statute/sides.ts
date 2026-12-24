@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, SenseSpec, SignalSpec } from '../../core/types.ts';
-import { putByElsewhere } from '../gifts.ts';
+import { keptElsewhere } from '../gifts.ts';
 import { HOUR } from '../tongue.ts';
 import { pledged as kept } from './keeping.ts';
 import { boardOf, forbidder, KEEN, meanings, tell, waysOf, type Law, type Outcome, type Person, type Way } from './law.ts';
@@ -282,7 +282,7 @@ export const sideDeeds = (hold: (s: Statute, ctx: Ctx) => void): Readonly<Record
   settle: {
     say: 'sit between the two of them until it is light', answers: 'brink', light: true,
     costs: (s) => `${settling(s)} ennui`,
-    can: (s, _, ctx) => brink(s) && ctx.ennui >= settling(s) + (ctx.habit === 0 ? 0 : kept(s) + putByElsewhere(ctx, 'pledged')),
+    can: (s, _, ctx) => brink(s) && ctx.ennui >= settling(s) + (ctx.habit === 0 ? 0 : kept(s) + keptElsewhere(ctx, 'pledged')),
     because: (s, _, ctx) => (!s.sides.open ? 'nobody wanted anything of anybody' : !brink(s) ? 'they were not both one thing short of it' : ctx.ennui < settling(s) ? `it takes ${settling(s)} ennui to sit between them, and there was less than that` : 'what there was had been put by for something else'),
     act(s, _, ctx) {
       ctx.spend(settling(s), `to sit between ${s.sides.open!.a.who} and ${s.sides.open!.b.who}`);

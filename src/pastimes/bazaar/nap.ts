@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, keptElsewhere } from '../gifts.ts';
 import { GOODS, ROAD_SAY, sayWant, errand, type Road, type Want } from './goods.ts';
 import type { Bazaar, Guest } from './rules.ts';
 import { tell } from './tongue.ts';
@@ -118,7 +118,7 @@ export const napDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     slots: [{ name: 'what', options: (s, forHabit) => (forHabit ? (s.past.asleep === undefined ? [] : DREAMS) : awake(s) ? TOPICS[s.nap!.told.length]!.map(({ key, say }) => ({ value: key, say })) : []) }],
     can: (s, { what }, ctx) => {
       const nap = awake(s);
-      return !!nap && (ctx.habit === 0 ? TOPICS[nap.told.length]!.some((x) => x.key === what) && enough(nap, ctx.ennui) : DREAMS.some((x) => x.value === what) && ctx.ennui >= left(nap) + putByElsewhere(ctx, 'saving'));
+      return !!nap && (ctx.habit === 0 ? TOPICS[nap.told.length]!.some((x) => x.key === what) && enough(nap, ctx.ennui) : DREAMS.some((x) => x.value === what) && ctx.ennui >= left(nap) + keptElsewhere(ctx, 'saving'));
     },
     because: (s, _, ctx) => { const nap = awake(s); return !nap ? 'nobody there was awake who wanted to sleep' : ctx.ennui < left(nap) ? `it takes ${left(nap)} ennui to bore ${nap.name} to sleep, and there was less than that` : 'what there was had been put by for something else'; },
     act(s, { what = '' }, ctx) {

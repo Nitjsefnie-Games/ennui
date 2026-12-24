@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, Option, TaleSpec } from '../../core/types.ts';
-import { putByElsewhere } from '../gifts.ts';
+import { keptElsewhere } from '../gifts.ts';
 import { has, is, serial } from '../tongue.ts';
 import type { Road } from './goods.ts';
 import { awake, saving } from './nap.ts';
@@ -215,7 +215,7 @@ export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     called: ({ long = '' }) => (long === 'round' ? 'sit on' : `sit on for ${limit(long)} ennui at most`),
     costs: (s, { long }) => (long === 'round' ? s.sale && `${costs(s.sale)} ennui` : `up to ${limit(long)} ennui`) || undefined,
     slots: [{ name: 'long', options: (s, forHabit) => (forHabit ? (s.sales.held > 0 ? UP_TO.map((n) => ({ value: `up${n}`, say: `until it has cost ${n} ennui` })) : []) : s.sale ? [{ value: 'round', say: 'one round more' }, ...(s.sale.round > 0 ? [{ value: 'up', say: 'no longer' }] : [])] : []) }],
-    can: (s, { long = '' }, ctx) => !!s.sale && (ctx.habit === 0 ? (long === 'up' ? s.sale.round > 0 : long === 'round' && ctx.ennui >= costs(s.sale)) : limit(long) > 0 && s.sale.round === 0 && ctx.ennui >= limit(long) + saving(s) + putByElsewhere(ctx, 'saving')),
+    can: (s, { long = '' }, ctx) => !!s.sale && (ctx.habit === 0 ? (long === 'up' ? s.sale.round > 0 : long === 'round' && ctx.ennui >= costs(s.sale)) : limit(long) > 0 && s.sale.round === 0 && ctx.ennui >= limit(long) + saving(s) + keptElsewhere(ctx, 'saving')),
     because: (s, { long = '' }, ctx) => (!s.sale ? 'nobody was sitting beside the table for anything' : s.sale.round > 0 ? 'you were sitting there yourself' : ctx.ennui < limit(long) ? `it takes ${limit(long)} ennui to sit there for that long, and there was less than that` : 'what there was had been put by for something else'),
     act(s, { long = '' }, ctx) {
       const sale = s.sale!;
