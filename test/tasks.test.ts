@@ -414,6 +414,59 @@ test('what did it the first time does not do it the second time, and is where th
   for (const met of comes(life, 'hamlet', 'stars', 1, [...no, snuff, thaw])) expect(met).toEqual([true, true]);
 });
 
+test('each of the others takes a thought of its own: the plain card for it is not enough, and there are two ways that are', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const card = (when: string, ifs: readonly string[], ...dos: string[]): HabitDraft => {
+    const at = (x: string) => { const [p, key] = x.split('.') as [string, string]; return { p, key }; };
+    const sense = (x: string): IfCard => { const [word, op, v] = x.split(' ') as [string, 'is', string]; return { ...at(word), op, v: /^\d+$/.test(v) ? Number(v) : v }; };
+    return { name: `${when} ${dos.join()}`, when: at(when), ifs: ifs.map(sense), dos: dos.map((x) => { const [deed, ...args] = x.split(' ') as [string, ...string[]]; return { ...at(deed), args: Object.fromEntries(args.map((y) => y.split('='))) }; }) };
+  };
+  const snip = ['ember.trim', 'ember.trim'];
+  const [sup, small] = [card('ember.thief', [], 'ember.thief how=join'), card('ember.fox', [], 'ember.fox how=dog')];
+  const [moth, dusk] = [card('ember.moth', ['ember.air is still'], 'ember.moth how=catch'), card('ember.fox', [], 'ember.fox how=dark')];
+  const left = (what: string, ...ifs: string[]) => card('hamlet.post', ifs, `hamlet.leave-${what}`);
+  const [lamp, snuff] = [card('ember.dark', ['hamlet.at-edge atLeast 1'], 'ember.light'), card('ember.draught', ['hamlet.at-edge under 1'], ...snip)];
+  const bare = everybody.filter((x) => x.dos[0]!.key !== 'shield');
+  // Somebody has to dig, or there is nothing that could be left anywhere.
+  const fed = [...everybody, card('hamlet.grown', [], 'hamlet.put who=@it to=@missed')];
+  const nights: readonly [p: string, key: string, n: number, plain: readonly HabitDraft[], ...ways: readonly HabitDraft[][]][] = [
+    ['ember', 'thirteen', 13, [...everybody, card('hamlet.snow', [], ...snip)],
+      [...everybody, card('ember.draught', [`${TASKS}.marks under 13`], ...snip, `${TASKS}.mark`)], [...everybody, card('hamlet.snow', [], ...snip), card('hamlet.thaw', [`${TASKS}.marks under 3`], ...snip, `${TASKS}.mark`)]],
+    ['ember', 'guests', 0, [...everybody, sup, small],
+      [...everybody, card('ember.thief', ['ember.wax under 500'], 'ember.feed'), sup, card('ember.fox', ['ember.flame atLeast 600'], 'ember.trim'), small], [...everybody, card('ember.draught', ['ember.wax under 550'], 'ember.feed'), sup, card('ember.draught', ['ember.wick atLeast 400'], 'ember.trim'), small]],
+    ['ember', 'hand', 150, [...bare, moth],
+      [...bare, moth, dusk], [...bare, card('ember.moth', ['ember.air is moving'], 'ember.moth how=wave'), moth, dusk, card('ember.thief', ['ember.wax atLeast 500'], 'ember.thief how=join')]],
+    ['hamlet', 'rounds', 0, [...fed, left('grain'), left('wood'), left('goat')],
+      [...fed, left('grain', 'hamlet.gave is goat'), left('wood', 'hamlet.gave is grain'), left('goat', 'hamlet.gave is wood'), left('grain', 'hamlet.gave isNot grain')], [...fed, left('wood', 'hamlet.gave is goat'), left('grain', 'hamlet.gave is wood'), left('goat', 'hamlet.gave isNot goat')]],
+    ['hamlet', 'lamp', 0, [...fed.slice(1), lamp, snuff],
+      [...fed.slice(1), lamp, snuff, card(`${TASKS}.rings`, [], `${TASKS}.turn long=1200`, 'hamlet.put who=@oldest to=edge'), card('ember.draught', [`${TASKS}.egg is still`], `${TASKS}.turn long=1200`)], [...fed.slice(1), lamp, snuff, card('hamlet.post', [], 'hamlet.put who=@idle to=edge', 'hamlet.put who=@oldest to=edge')]],
+  ];
+  for (const [p, key, n, plain, ...ways] of nights) {
+    for (const some of [everybody, plain]) for (const met of comes(life, p, key, n, some)) expect(met, `${key}: ${some.length}`).toContain(false);
+    for (const [i, way] of ways.entries()) for (const met of comes(life, p, key, n, way)) expect(met, `${key}, way ${i}`).not.toContain(false);
+  }
+});
+
+test('what is of another kind is asked for once some nights have been had, and from one place after the other', () => {
+  const life = pass({ ...load('v19-pastime-2'), habits: as(everybody) }, 60);
+  const place = life.pastimes[TASKS]!;
+  const next = (done: Record<string, number>) => {
+    const had = { ...tasksOf(life)!, shut: true, now: null, last: null, gifts: ['chalk' as const, 'egg' as const], done };
+    return tasksOf(deed({ ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: had } } }, 'open'))!.now?.key;
+  };
+  const asked: string[] = [];
+  const done: Record<string, number> = {};
+  for (let key = next(done); key && asked.length < 9; key = next(done)) {
+    asked.push(key);
+    const name = `${['box', 'thirteen', 'guests', 'hand'].includes(key) ? 'ember' : 'hamlet'}.${key}`;
+    done[name] = (done[name] ?? 0) + 1;
+  }
+  expect(asked[0]).toBe('box');
+  for (const key of ['thirteen', 'guests', 'hand', 'rounds', 'lamp', 'stars']) expect(asked).toContain(key);
+  // No more than two running are about the candle alone.
+  expect(asked.join(' ')).not.toMatch(/(?:(?:box|thirteen|guests|hand)(?: |$)){3}/);
+});
+
 test('there is as much ennui in the second one as in the first, and it is counted by its own words', () => {
   const life = evening(careful.with(1, candle('smoke', 'trim', { p: 'ember', key: 'wick', op: 'atLeast', v: 800 })));
   const place = life.pastimes[TASKS]!;
@@ -444,7 +497,7 @@ test('a place that has opened since the last night that was had asks first', () 
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
-  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0], drawn: [0] }[key] ?? [0, 1]) {
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75] }[key] ?? [0, 1]) {
     const needs = spec.needs({ n });
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {
