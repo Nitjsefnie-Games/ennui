@@ -100,6 +100,7 @@ export interface Gift {
   kind: Kind;
   who: string;
 }
+type Missed = Partial<Record<Want, number>>;
 interface Due {
   id: number;
   name: string;
@@ -244,8 +245,11 @@ export interface Bazaar {
   parcels: Parcels;
   /** When somebody last looked at the table, and who has gone since with what they had come with. */
   away: { at: Tick; left: Pick<Guest, 'name' | 'has' | 'want'>[] };
-  /** What those had wanted who went home with what they came with, the last time that nobody was there for more than an hour: `on` for as long as that is now. */
-  missed: { on: boolean; by: Partial<Record<Want, number>>; /** Whether a habit gave anything away here then. */ tended: boolean };
+  /**
+   * What those had wanted who went home with what they came with, from the moment at which somebody was last there: `early` for as long as that is no more than an hour ago, and then all of them are the last
+   * time (`by`). A shorter absence leaves that as it was. `tended`: a habit gave things away here then.
+   */
+  missed: { here: Tick; early: Missed; on: boolean; by: Missed; tended: boolean };
   /** What a habit has last given away that a hand was after, and what is to be kept for the hand as soon as there is one. */
   snatch: Snatch | null;
   spare: Kind | '';
@@ -773,6 +777,7 @@ function ask(s: Bazaar, ctx: Ctx, come: number) {
   for (const g of s.guests) if (g.id !== come && !g.yours && served(s, g)) ctx.signal('comes', `g${g.id}`);
 }
 
+export const noMissed = (here: Tick): Bazaar['missed'] => ({ here, early: {}, on: false, by: {}, tended: false });
 /** Whether any habit gives anything away here. */
 export const isTended = ({ habits }: Pick<Ctx, 'habits'>): boolean => habits.some((x) => x.on && x.dos.some((d) => d.p === 'bazaar' && d.key === 'swap'));
 /** Whether somebody has been on another page for a while and is back. Then they are told who has not waited for them. */
@@ -804,13 +809,14 @@ function leaving(s: Bazaar, ctx: Ctx) {
     const g = s.guests[i]!;
     if (s.n >= g.till) {
       s.guests.splice(i, 1);
-      if (s.missed.on) s.missed.by[g.want] = (s.missed.by[g.want] ?? 0) + 1;
       const unseen = ctx.now - s.away.at > 3 * BEAT && watched(ctx);
       const stays = went(s, ctx, g);
       if (unseen && s.away.left.length < 4) s.away.left.push({ name: g.name, has: stays ? '' : g.has, want: g.want });
       // Nobody has kept them waiting who has been sent off before their time.
       if (!unseen || !ctx.folded) s.word -= s.word >> (s.table.some((t) => t && fits(s, t.kind, g.want)) ? 6 : 7);
       s.past.waved ??= s.seen;
+      const gone = s.missed.on ? s.missed.by : s.missed.early;
+      if (!stays) gone[g.want] = (gone[g.want] ?? 0) + 1;
       if (stays) leavesBehind(s, ctx, g);
       // Whoever comes back is told of all of them at once.
       else if (unseen) ctx.tell('left', 1, { who: g.name, what: sayWant(g.want) }, 'comes', { way: 0, quiet: true });
@@ -1303,14 +1309,14 @@ export const bazaar: Pastime<Bazaar> = {
     // Whatever the road knew by then it has only just found out.
     5: (s, life) => ({ ...(s as object), signs: newSigns(), gifts: [], since: life.now, dared: 0 }),
     6: (s) => ({ ...(s as object), snatch: null, spare: '' }),
-    7: (s, life) => ({ ...(s as object), parcels: noParcels(), away: { at: life.now, left: [] }, missed: { on: false, by: {}, tended: false } }),
+    7: (s, life) => ({ ...(s as object), parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) }),
   },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: UNHEARD, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: { on: false, by: {}, tended: false },
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: noMissed(ctx.now),
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1323,8 +1329,8 @@ export const bazaar: Pastime<Bazaar> = {
     const away = !ctx.folded && ctx.now - ctx.here > HOUR;
     if (!away) s.alone = 0;
     if (watched(ctx)) s.traded = 0;
-    const alone = ctx.now - ctx.here > HOUR;
-    if (alone !== s.missed.on) s.missed = alone ? { on: true, by: {}, tended: isTended(ctx) } : { ...s.missed, on: false };
+    if (s.missed.here !== ctx.here) Object.assign(s.missed, { here: ctx.here, early: {}, on: false });
+    if (!s.missed.on && ctx.now - ctx.here > HOUR) Object.assign(s.missed, { early: {}, on: true, by: s.missed.early, tended: isTended(ctx) });
     if (away && ++s.idle * IDLE < LONG) return IDLE;
     s.idle = 0;
     const seconds = Math.min(FOLDED, ctx.now - (s.last ?? ctx.now));
