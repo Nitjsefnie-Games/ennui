@@ -24,13 +24,18 @@ export function nameIn(game: Game, life: Life, h: Pick<Habit, 'id' | 'name'>): s
   return names.get(h.id) ?? h.name;
 }
 
-const seen = new WeakMap<Life, Life>();
+const [seen, written] = [new WeakMap<Life, Life>(), new WeakMap<Life, Life>()];
 /** A life as the page of a pastime is given it: a habit has the same name there as on every other page. The names are looked for once somebody reads one. */
 export function asNamed(game: Game, life: Life): Life {
   let named = seen.get(life);
-  if (!named) seen.set(life, (named = { ...life, habits: life.habits.map((h) => ({ ...h, get name() { return nameIn(game, life, h); } })) }));
+  if (!named) {
+    seen.set(life, (named = { ...life, habits: life.habits.map((h) => ({ ...h, get name() { return nameIn(game, life, h); } })) }));
+    written.set(named, life);
+  }
   return named;
 }
+/** The same life with the names as the rules know them, for a page that holds names against each other: those that tell habits apart are not in them. */
+export const asWritten = (life: Life): Life => written.get(life) ?? life;
 
 /** The habit that did something at that time, by its number: in the words that it had then (`as`), whatever has become of it since. It completes “… put them at the Edge”. */
 export function doneBy(game: Game, life: Life, { by, at, as }: Pick<Touched, 'by' | 'at' | 'as'>): { name: string; h?: Habit } {
