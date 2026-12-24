@@ -292,7 +292,7 @@ const opposite = (p: Past, line: readonly Spot[]): readonly Foe[] => (p.now === 
 
 export const clanOf = (s: Skirmish, banner: Banner) => s.clans.find((c) => c.banner === banner);
 export const lastOf = (s: Skirmish): Past | null => (s.latest === '' ? null : clanOf(s, s.latest)!.past);
-const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
+const COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const times = (n: number) => ['never', 'once', 'twice'][n] ?? `${n} times`;
 const isFar = (s: Skirmish) => s.banner === 'light';
 const here = (ctx: Ctx) => ctx.now - ctx.here <= ALONE;
@@ -360,6 +360,8 @@ export const against = (s: Skirmish, p: Past, line: readonly Spot[] = s.line): b
 export function worked(s: Skirmish, banner: Banner): readonly Spot[] | undefined {
   const line = s.mine?.[banner];
   if (line?.length !== s.line.length) return undefined;
+  // Those who are there already may stand otherwise than the last time.
+  if (s.phase === 'edge' && banner === s.banner) return trial(s, line).held !== isFar(s) ? line : undefined;
   const past = clanOf(s, banner)?.past;
   return !past || against(s, past, line) ? line : undefined;
 }
@@ -493,6 +495,11 @@ function add(s: Skirmish, ctx: Ctx, banner: Banner, quietly = false): Clan {
   return clan;
 }
 
+/** How many of a hundred line-ups would be enough for two bands that come as one, or 0 where the one that is going to stand there is. */
+function riddle(s: Skirmish, ctx: Ctx, line: readonly Foe[]): number {
+  const ours = s.mine?.both?.length === s.line.length ? s.mine.both : s.line;
+  return meet(s.people, ours, line, 'both', s.taken).held ? 0 : odds(s, ctx, line, 'both');
+}
 /** Everybody anywhere, told anything. */
 function anyhow(s: Skirmish, ctx: Ctx, salt: number): Spot[] {
   const line: Spot[] = [];
@@ -646,7 +653,7 @@ function arrive(s: Skirmish, ctx: Ctx) {
     dodge(s, ctx, clan);
   }
   const bands = shown && ctx.folded && !goesOn(s) ? foes(s).filter((c) => c.past && isBand(c.banner)) : [];
-  if (!clan && pairDue(s, bands)) clan = paired(s, ctx, bands, () => add(s, ctx, 'both', true), (line) => (meet(s.people, s.line, line, 'both', s.taken).held ? 0 : odds(s, ctx, line, 'both')), EVEN);
+  if (!clan && pairDue(s, bands)) clan = paired(s, ctx, bands, () => add(s, ctx, 'both', true), (line) => riddle(s, ctx, line), EVEN);
   if (!clan) {
     // Those with a match have a time of their own, and so have two at once.
     const known = foes(s).filter((c) => isBand(c.banner));
@@ -692,8 +699,8 @@ function arrive(s: Skirmish, ctx: Ctx) {
 /** Tells the habits who has come. */
 function ring(s: Skirmish, ctx: Ctx) {
   s.rang = ctx.now;
-  // There is nothing left to wait for. The first band is there to be watched.
-  if (s.clans.length > 1 && ctx.now >= s.hand + BUSY && worked(s, s.banner)) [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
+  // How it ends is known, and there is nothing left to wait for. Whoever stands in a new way is there to be looked at.
+  if (ctx.now >= s.hand + BUSY && foretold(s, clanOf(s, s.banner)!) && worked(s, s.banner)) [s.until, s.ready] = [Math.min(s.until, ctx.now + READY), true];
   if (s.banner === 'match') ctx.signal('like', s.banner);
   // What keeps people out is of no use at the other light, so no habit is asked for it.
   ctx.signal(isFar(s) ? 'other' : 'edge', s.banner);
@@ -1519,7 +1526,7 @@ export const skirmish: Pastime<Skirmish> = {
       can: (s, _, ctx) => s.asked >= 0 && !laid(s) && s.phase !== 'fight' && s.rush.length === 0 && !clanOf(s, 'light') && !busy(s, ctx) && (ctx.habit === 0 || here(ctx)),
       because: (s, _, ctx) => (busy(s, ctx) ? BUSY_SAY : laid(s) ? 'they were sitting at the table' : s.phase === 'fight' || s.rush.length > 0 ? 'they were there already' : clanOf(s, 'light') ? 'they had all been there, and would not come like that again' : s.asked < 0 ? 'there were not enough of them to ask yet' : 'you were not there to see them'),
       act(s, _, ctx) {
-        s.rush = foes(s).filter((c) => c.banner !== 'light').map((c) => c.banner);
+        s.rush = foes(s).filter((c) => c.banner !== 'light' && c.banner !== 'both').map((c) => c.banner);
         s.asked = s.rush.length;
         s.kept = 0;
         arrive(s, ctx);

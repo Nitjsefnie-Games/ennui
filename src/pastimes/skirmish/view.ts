@@ -206,7 +206,7 @@ export const skirmishView: View = {
     };
     let hand = false;
     /** What the flags reckon with besides how everybody stands. */
-    const rules = (life: Life) => JSON.stringify(asked(life).map((h) => [h.when.key, h.ifs, h.dos]));
+    const rules = (life: Life) => `${life.now < state(life).hand + BUSY}${JSON.stringify(asked(life).map((h) => [h.when.key, h.ifs, h.dos]))}`;
     let says = '';
     /** What is going on cannot be changed. What has been can. */
     const live = (s: Skirmish) => s.phase === 'fight' && !pinned;
