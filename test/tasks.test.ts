@@ -267,6 +267,12 @@ test('somebody agrees to a night once, and has to again for another slate or ano
   // It is the same night, whether anybody has said so or not.
   expect(tasksOf(sleep(life))!.last!.came).toEqual(tasksOf(sleep(old))!.last!.came);
 });
+test('what somebody asks for is said until they have been told that it will be seen to', () => {
+  const so = (life: Life) => tasks.tales.asks!.so!(tasksOf(life)!, {});
+  const life = evening(everybody);
+  expect(so(life)).toBe(true);
+  expect(so(deed(life, 'take'))).toBe(false);
+});
 test('what has been left is untouched until it is on a card, also on one that was only tried', () => {
   const life = evening(everybody);
   const has = (some: Partial<Tasks>, habits = life.habits) => untouched({ habits, pastimes: { [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, ...some } } } });
