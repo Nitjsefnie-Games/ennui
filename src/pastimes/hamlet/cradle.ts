@@ -32,6 +32,7 @@ export const cradleTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     has('with', (d) => `${d.who} has thanked them for the cradle, and asked what else one needs. They have all looked at ${d.with}.`),
     has('none', (d) => `${d.who} has the cradle, and nobody to go home with, and has looked round at everybody. Everybody has looked at the ceiling. It may stay empty.`),
     has('none', (d) => `They have carried the cradle over to ${d.who}, who lives alone, and who has asked whether anything else comes with it. Without that it is a box on rockers.`),
+    has('full', (d) => `${d.who} has the cradle. There are ${d.full} of them, and that is all that there is room for. Somebody would have to go before the snow does. ${d.who} looks round, and then at the floor.`),
     is('temper', 'thrifty', (d) => `${d.who} has the cradle, and has looked underneath it for the label, and has kept the label.`),
     is('temper', 'counts', (d) => `The cradle is at ${d.who}’s. ${d.who} has measured it, and says that it holds one.`),
     is('temper', 'afraid', (d) => `${d.who} has the cradle, and has put a candle on each side of it, and one underneath.`),

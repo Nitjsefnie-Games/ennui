@@ -16,18 +16,23 @@ function last(s: Hamlet, folded: boolean): Moved[] {
 export function takenAway(s: Hamlet, folded: boolean): { p: Person; from: Place; to: Place }[] {
   return last(s, folded).flatMap(({ who, from, to }) => { const p = from && from !== to && s.people.find((x) => x.name === who); return p ? [{ p, from, to }] : []; });
 }
+/** One thing that befell them: `away` is somebody whom a habit has taken from where a hand had put them. */
+export interface Befell { what: 'lost' | 'died' | 'away' | 'moved'; says: string }
 /**
- * What befell people today, for whoever has not heard it said. `by` says of somebody which habit has taken them away from where a hand had put them, where that is known. With `leads` the page says that of the last of them
+ * What befell people today, for whoever has not heard it said, what is new today first. `by` says of somebody which habit has taken them away from where a hand had put them, where that is known. With `leads` the page says that of the last of them
  * itself, right after it. `some` puts several names into one.
  */
-export function lately(s: Hamlet, folded: boolean, some: (all: readonly string[]) => string = listed, by: (p: Person) => string | undefined = () => undefined, leads = false): string {
+export function befell(s: Hamlet, folded: boolean, some: (all: readonly string[]) => string = listed, by: (p: Person) => string | undefined = () => undefined, leads = false): Befell[] {
   const lost = mourned(s);
-  if (s.day - s.just.day > (folded ? 0 : 1)) return lost;
+  const all: Befell[] = lost ? [{ what: 'lost', says: lost }] : [];
+  if (s.day - s.just.day > (folded ? 0 : 1)) return all;
   const away = takenAway(s, folded);
   const others = last(s, folded).filter((m) => !away.some((x) => x.p.name === m.who));
   const to = [...new Set(others.map((m) => m.to))].map((x) => `${some(others.filter((m) => m.to === x).map((m) => m.who))} to ${PLACE_SAY[x]}`);
   // Whoever is spoken of as somebody the player knew is not counted among the others.
+  const died = s.just.died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`);
+  const taken = away.map(({ p, from, to: there }, i) => { const [put, how] = [`You had put ${p.name} at ${PLACE_SAY[from]}`, by(p)]; return leads && i === away.length - 1 ? `${put}.` : how ? `${put}. ${how}` : `${put}, and a habit has moved them to ${PLACE_SAY[there]}.`; });
   // What is new today comes first: they have been gone for longer.
-  return [...s.just.died.filter((d) => !s.losses.some((x) => x.who === d.who)).slice(0, 2).map((d) => `${d.who} ${d.at === '' ? 'is gone' : `${d.at.startsWith('into') ? 'walked off' : 'died'} ${d.at}`}.`), to.length > 0 && `${to.join(', ')}, out of habit.`, lost,
-    ...away.map(({ p, from, to: there }, i) => { const [put, how] = [`You had put ${p.name} at ${PLACE_SAY[from]}`, by(p)]; return leads && i === away.length - 1 ? `${put}.` : how ? `${put}. ${how}` : `${put}, and a habit has moved them to ${PLACE_SAY[there]}.`; })].filter(Boolean).join(' ');
+  return [...(died.length > 0 ? [{ what: 'died' as const, says: died.join(' ') }] : []), ...(taken.length > 0 ? [{ what: 'away' as const, says: taken.join(' ') }] : []), ...(to.length > 0 ? [{ what: 'moved' as const, says: `${to.join(', ')}, out of habit.` }] : []), ...all];
 }
+export const lately = (...x: Parameters<typeof befell>): string => befell(...x).map(({ says }) => says).join(' ');

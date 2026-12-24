@@ -1,7 +1,7 @@
-import { folk, HANDFUL, isAble, mayStand, rooted, season, spelt, type Hamlet, type Person, type Place } from './rules.ts';
+import { folk, HANDFUL, isAble, mayStand, rooted, season, soilGoes, spelt, type Hamlet, type Person, type Place } from './rules.ts';
 import type { Remedy } from './short.ts';
 import { because } from './since.ts';
-import { isFewer, later, moved, table } from './table.ts';
+import { empty, isFewer, later, moved, table } from './table.ts';
 
 /** From so few on somebody comes by every day, and there are hardly ever fewer. */
 const LEAST = 4;
@@ -47,10 +47,12 @@ export function helps(s: Hamlet, light: number): Help | undefined {
   return walker && { to: 'edge', who: [walker], over: false };
 }
 
+/** Whether more bowls would be filled with more of them in the Field, also where the soil gets worse under those who are there: whoever hears of the one has to hear of the other. */
+export const wantsHands = (s: Hamlet, light = 700): boolean => empty(s, light) > 0 && helps(s, light)?.to === 'field';
 /** What helps most, in a sentence, where anything does. */
 export function sayHelp(s: Hamlet, light: number): string {
   const help = helps(s, light);
-  return !help ? '' : help.to === 'edge' ? 'Somebody who goes to the Edge and brings somebody back would help most.' : `${help.who.length === 1 ? 'One' : spelt(help.who.length).replace(/^./, (x) => x.toUpperCase())} more in the Field would help most.`;
+  return !help ? '' : help.to === 'edge' ? 'Somebody who goes to the Edge and brings somebody back would help most.' : `${help.who.length === 1 ? 'One' : spelt(help.who.length).replace(/^./, (x) => x.toUpperCase())} more in the Field would help most${soilGoes(s).six < 0 && season(s.day) !== 3 ? ', worn soil and all' : ''}.`;
 }
 const heads = (s: Hamlet): string => `${spelt(folk(s)).replace(/^./, (x) => x.toUpperCase())} of them`;
 const inDays = (days: number): string => (days === 1 ? 'a day' : `${spelt(days)} days`);

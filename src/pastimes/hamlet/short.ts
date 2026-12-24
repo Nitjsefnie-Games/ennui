@@ -1,4 +1,5 @@
-import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { bareAfter, BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, lasting, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, season, soilSay, spent, wintering, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { broke } from './vow.ts';
 
 /** A few names, and how many more there are. */
 export const some = (all: readonly string[]): string => listed(all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} others`] : all);
@@ -22,7 +23,7 @@ function foraged(s: Hamlet): string {
   const { all } = workers(s, 'wood');
   if (all.length === 0) return '';
   const fed = Math.floor(all.length / 3);
-  return `What ${some(all)} ${all.length === 1 ? 'finds' : 'find'} in the Wood feeds ${fed === 0 ? 'hardly anybody' : NUMBER[fed]}. `;
+  return fed === 0 ? '' : `What ${some(all)} find in the Wood feeds ${NUMBER[fed]}. `;
 }
 /** Whether what is brought in is enough, and until when it goes on like that. */
 function grain(s: Hamlet, o: Outlook, none: boolean): string {
@@ -32,10 +33,10 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
   const gone = o.out === undefined ? 'will do for a good while' : `will be gone ${inDays(o.out)}`;
   if (o.winter) {
     const goes = `the snow goes, ${inDays(o.till)}`;
-    const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : `What there is lasts until ${goes}.`;
+    const now = none ? `Nothing grows until ${goes}.` : o.out !== undefined && o.out < o.till ? `What there is ${gone}, and nothing grows until ${goes}.` : lasting(s, 'grain')!.short > 0 ? `What there is will be gone just before the snow is, ${inDays(o.till)}.` : `What there is lasts until ${goes}${bareAfter(s) ? ', and no longer' : ''}.`;
     const found = none ? foraged(s) : '';
     if (all.length === 0) return `${now} ${found}${nobody}`;
-    return `${now} ${found}Then ${enough ? `the Field brings in ${more}${o.over === undefined ? '' : `, and there is something over again ${inDays(o.over)}`}` : `what the Field brings in will feed ${part(o.share)}`}.`;
+    return `${now} ${found}Then the Field ${enough ? 'feeds all of them' : `will feed ${part(o.share)}`}.`;
   }
   if (all.length === 0) return `${nobody} Next to nothing comes in${none ? '' : `, and what there is ${gone}`}.`;
   const soon = o.over !== undefined && o.over < o.till ? `there is something over again ${inDays(o.over)}` : undefined;
@@ -47,17 +48,18 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
 const FEW = 4;
 /** For how long it holds what was said about that. */
 const HOLDS = (s: Hamlet) => (s.without.who === 'all' && season(s.day) >= 2 ? 'That is until the snow goes.' : `That is until there is something over again${season(s.day) === 3 ? ', or the snow goes' : ''}.`);
-/** Whether what there is will not last until the snow goes, or only just, so that it can be seen in autumn already. */
+/** Whether what there is will not last until the snow goes, or only just, so that it can be seen before there is none. */
 function falls(s: Hamlet): boolean {
-  const lasts = season(s.day) === 2 ? lasting(s, 'grain') : undefined;
-  return !!lasts && (lasts.short > 0 || lasts.just);
+  const lasts = lasting(s, 'grain');
+  return !!lasts && (lasts.short > 0 || lasts.just || bareAfter(s));
 }
 /** What the winter is going to eat, and what there will be of it, for whoever asks the Field from summer on. */
 export function winterEats(s: Hamlet): string {
   const lasts = lasting(s, 'grain');
-  if (season(s.day) === 0 || season(s.day) === 3) return '';
+  const but = lasts && lasts.short > 0 && broke(s) ? `It would have lasted, but ${broke(s)}.` : '';
+  if (season(s.day) === 0 || season(s.day) === 3) return but;
   const eats = `The winter eats ${wintering(s)} sacks with so many of them${s.without.who === 'all' ? ', or half of that as thin soup' : ''}`;
-  return !lasts ? `${eats}.` : lasts.short > 0 ? `${eats}, and with everybody where they are now it is ${lasts.short} short.${s.vow.why ? ` It would have lasted, but ${s.vow.why}.` : ''}` : lasts.just ? `${eats}, and with everybody where they are now it is only just enough.` : `${eats}, and there will be enough.`;
+  return !lasts ? `${eats}.` : lasts.short > 0 ? `${eats}, and with everybody where they are now it is ${lasts.short} short.${but && ` ${but}`}` : bareAfter(s) ? `${eats}, and with everybody where they are now that is all there is: it is gone when the snow is.` : lasts.just ? `${eats}, and with everybody where they are now it is only just enough.` : `${eats}, and there will be enough.`;
 }
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
@@ -65,12 +67,12 @@ function hunger(s: Hamlet, o: Outlook): string {
   const told = faster(s);
   // Whatever has been said about it stands under this, so it says until when nobody has to.
   if (s.without.who === 'all' && o.winter) return `They have thin soup, so that it lasts twice as long. For as long as it would not last otherwise each of them is two days older every evening, and not one. ${HOLDS(s)} Nobody has a child.`;
-  if (!goesShort(o)) return 'Nobody goes without for as long as what comes in is enough for the day, but nobody has a child either.';
+  if (!goesShort(o)) return 'Nobody goes without as yet, but nobody has a child either.';
   if (s.without.who === 'all') return `They all go without, a little, and every evening each of them is two days older and not one. ${HOLDS(s)} Nobody has a child.`;
   if (patient(s) > 0) return `Nobody goes without yet. They wait ${NUMBER[patient(s)]} ${patient(s) === 1 ? 'day' : 'days'} more to be told who. Nobody has a child.`;
   const p = told ?? eldest(s)!;
-  // Who it is stands on the answers under it as well.
-  return `${p.trait === 'goat' ? 'The goat goes without.' : `${p.name} goes without${told ? `, ${s.without.hand ? 'because you said so' : 'out of habit'}` : ''}: a day of that is as long as five.${told ? ` ${HOLDS(s)}` : ''}`} Nobody has a child.`;
+  // What it costs them stands on the answers under it.
+  return `${p.trait === 'goat' ? 'The goat' : p.name} goes without${told ? `, ${s.without.hand ? 'because you said so' : 'out of habit'}. ${HOLDS(s)}` : '.'} Nobody has a child.`;
 }
 
 function wood(s: Hamlet, o: Outlook, none: boolean): string {
@@ -91,7 +93,7 @@ export function shortAt(s: Hamlet, at: string, light: number, bleak: number): [s
   const n = Math.max(1, s.people.length);
   if (at === 'field' && (s.grain < n * 10 * LOW || falls(s))) {
     const [o, none] = [outlook(s, 'grain', light, bleak), s.grain < n * 10];
-    return [`${none ? 'There is no grain. ' : ''}${falls(s) ? `${winterEats(s)} ` : ''}${grain(s, o, none)}`, none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
+    return [[none && 'There is no grain.', falls(s) && winterEats(s), grain(s, o, none)].filter(Boolean).join(' '), none ? hunger(s, o) : `${s.grain <= n * BREAD ? 'Nobody has a child on so little. ' : ''}The soil is ${soilSay(s.soil)}.`];
   }
   if (at === 'wood' && s.fuel < n * 7 * LOW && season(s.day) >= 2) {
     const [o, none] = [outlook(s, 'fuel', light, bleak), s.fuel < n * 7];
@@ -109,6 +111,8 @@ export interface Remedy {
   /** It is so already. */
   on?: true;
 }
+/** So many days before somebody has to go without it can be said who. */
+const SOON = 5;
 /** So few days are hardly worth the way. */
 const BRIEF = 4;
 /** Somebody who could go and see to it: whoever has nothing to do where they are, and then one of where there are most of them. */
@@ -139,12 +143,14 @@ export function remedies(s: Hamlet, at: string, light: number, bleak: number): R
     guess: `${at === 'wood' ? (!winter ? 'What is cut now need not be cut in the snow.' : s.fuel < s.people.length * 7 ? 'What is cut today is burnt today.' : 'The pile would last for longer.') : winter ? 'Where nothing grows, three who look find enough for one.' : early ? 'What comes in now is there when it snows.' : 'What comes in is eaten on the same day.'}${left}` }] : [];
   // In autumn it can be said beforehand, and nobody has to go without bread altogether.
   if (early && s.short.winter && s.grain >= s.people.length * 10 * LOW) return [...all, { key: 'thin', args: {}, say: 'thin soup, once it snows', guess: 'It lasts twice as long. Each day of it makes every one of them a day older, for as long as there would not be enough otherwise.', ...(s.without.who === 'all' && { on: true as const }) }];
-  if (at !== 'field' || s.grain >= s.people.length * 10 * LOW) return all;
+  // Nobody is told to go without while there is something for some days yet, unless somebody has been.
+  const soon = outlook(s, 'grain', light, bleak).out;
+  if (at !== 'field' || s.grain >= s.people.length * 10 * LOW || (s.grain >= s.people.length * 10 && (soon ?? Infinity) > SOON && s.without.who === '' && !s.without.hand)) return all;
   const old = eldest(s)!;
   const last = old.trait === 'goat' ? undefined : crafts(old.knows).find((c) => s.people.every((x) => x === old || !crafts(x.knows).includes(c)));
   return [...all,
     { key: 'without', args: { who: '@oldest' }, say: old.trait === 'goat' ? 'the goat goes without' : `${old.name} goes without`, ...(s.without.who !== 'all' && !faster(s) && (s.without.hand || old.trait === 'goat') && { on: true as const }),
-      guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. It would not take long${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
+      guess: old.trait === 'goat' ? 'It is the oldest, and eats the sacks.' : `The oldest. A day of it is as long as five${last ? `, and nobody else knows ${CRAFT_SAY[last]}` : ''}.` },
     { key: 'without', args: { who: '@all' }, say: 'everybody, a little', guess: `Nobody dies of it at once. They all get old sooner, ${winter ? 'as long as the snow lies' : 'until there is some again'}.`, ...(s.without.who === 'all' && { on: true as const }) },
   ];
 }

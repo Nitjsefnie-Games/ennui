@@ -120,7 +120,7 @@ test('thin soup can be said in autumn, makes the grain last, takes days off all 
 });
 
 test('what is said of the winter holds, unless something happens, and then it is said what', () => {
-  const life = town([...of('hill', 6), ...of('field', 2)], 13, { grain: 520, found: { feasts: 1 }, customs: ['lantern', 'wake'] });
+  const life = town([...of('hill', 6), ...of('field', 2)], 13, { grain: 610, found: { feasts: 1 }, customs: ['lantern', 'wake'] });
   village(life).people.forEach((p) => { p.knows = 8; });
   const now = day(life);
   expect(lasting(village(now), 'grain')!.short).toBe(0);

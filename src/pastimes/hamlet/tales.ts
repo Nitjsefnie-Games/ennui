@@ -531,6 +531,8 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   thins: { many: 'times that the soil began to go', help: (s) => (s.soil < THIN && season(s.day) !== 3 && soilGoes(s).six < 0 ? '' : undefined), say: [
     (d) => `The Field was black, and is ${d.soil} now. They are ${d.n} in there, and at night it does not get back what they take out by day.`,
     (d) => `Somebody has picked up a handful of the Field, looked at it, and put it back. It has begun to give less. With ${d.n} of them at it, it is not going to stop at that.`,
+    has('more', (d) => `The Field is ${d.soil} now, and gets back less at night than the ${d.n} in there take out by day. It would take more of them all the same. There are bowls that stay empty.`),
+    has('more', () => 'The Field has begun to give less, and they need more than it gives as it is. Whoever goes there next wears it out a little faster, and is wanted there.'),
     (d) => `The rows stand a little further apart than they did. Nobody has done anything wrong. ${cap(d.n)} of them have done it every day, that is all.`,
     from(3, (d) => `The Field is going again, and says so in the only way it has. It is ${d.soil}. There are ${d.n} of them digging, and one would think that they had met it before.`),
   ] },

@@ -9,19 +9,24 @@ export const EARNED = 4;
 /** So much of what came of it can be read again. */
 export const REMEMBERED = 12;
 
+/** What a deed is about is spoken of as itself (“put them at the Field”). The other things that it touches were only where that was (“put Nell there”): whoever does the same there with somebody else has undone nothing. */
+const isAbout = ({ say }: Touch): boolean => /\b(them|their|it)\b/.test(say);
+
 /**
  * What a hand has done something to with somebody there. What comes of that is theirs also when a habit has the last word in it: whoever has brought together three things wants to know what became of them,
  * whoever handed them over.
  */
 export class Worked {
   /** When a hand last did something to each, and whether no habit has since. */
-  readonly #things = new Map<string, { at: Tick; mine: boolean }>();
+  readonly #things = new Map<string, { at: Tick; mine: boolean; scene: boolean }>();
 
   hand(p: string, all: readonly Touch[], at: Tick): void {
-    for (const { what } of all) {
+    const about = all.some(isAbout);
+    for (const x of all) {
+      const { what } = x;
       const key = `${p} ${what}`;
       this.#things.delete(key);
-      this.#things.set(key, { at, mine: true });
+      this.#things.set(key, { at, mine: true, scene: about && !isAbout(x) });
     }
     for (const key of this.#things.keys()) {
       if (this.#things.size <= THINGS) break;
@@ -44,8 +49,8 @@ export class Worked {
   /** What habits have done to things that a hand was still working with, the last of each, by its number. Of what it did in that moment it is said with a name in it, where there is one: “put Orrin there”. */
   against({ hands }: Pick<Life, 'hands'>): ReadonlyMap<number, Touched> {
     const all = new Map<number, Touched>();
-    for (const [key, { at, mine }] of this.#things) {
-      const x = mine ? undefined : hands.all.findLast((y) => `${y.p} ${y.what}` === key && y.at >= at);
+    for (const [key, { at, mine, scene }] of this.#things) {
+      const x = mine || scene ? undefined : hands.all.findLast((y) => `${y.p} ${y.what}` === key && y.at >= at);
       if (!x || x.at - at > BUSY || (all.get(x.by)?.at ?? -1) >= x.at) continue;
       all.set(x.by, hands.all.find((y) => y.by === x.by && y.at === x.at && y.p === x.p && /[A-Z]/.test(y.say)) ?? x);
     }

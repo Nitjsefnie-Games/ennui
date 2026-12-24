@@ -39,13 +39,18 @@ function broken(s: Hamlet, dark: boolean): { why: string; who?: string; at?: str
   const more = s.people.find((x) => !vow.all.includes(x.id));
   return more && { why: `${more.name} has come, and eats as well`, who: more.name, kind: 'more' };
 }
+/** What has come between, where it was going to last yesterday and does not any more, or did not some days ago and does not since: nobody has to wait for the evening to read it. */
+export function broke(s: Hamlet, light = 700): string {
+  return s.vow.why || (s.vow.holds && (lasting(s, 'grain', 0, light)?.short ?? 0) > 0 ? broken(s, out(s, light))?.why ?? '' : '');
+}
+const out = (s: Hamlet, light: number): boolean => !custom(s, 'lantern') && light < THIN_SKY;
 /** Looks once a day whether it will still last, and says to whoever is there what has come in between, once a winter. */
 export function keeps(s: Hamlet, ctx: Ctx, lasts: ReturnType<typeof lasting>) {
   if (!lasts) {
     if (s.vow.holds || s.vow.why) s.vow = noVow();
     return;
   }
-  const dark = !custom(s, 'lantern') && ctx.world('light', 700) < THIN_SKY;
+  const dark = out(s, ctx.world('light', 700));
   if (lasts.short === 0) {
     s.vow = { holds: true, all: s.people.map((p) => p.id), fed: s.people.filter((p) => feeds(s, p)).map((p) => ({ id: p.id, at: p.at as Place })), dark, took: '', why: '' };
     return;

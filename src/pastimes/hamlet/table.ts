@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { BARN, BREAD, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
+import { BARN, BREAD, custom, folk, goatAt, hands, isAble, mayStand, MOST, MUSHROOMS, RICH, rooted, season, soilGoes, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
 export interface Table {
@@ -138,5 +138,6 @@ export const isFewer = (s: Hamlet): boolean => folk(s) * 4 <= s.most.n * 3 && s.
 /** How many there are, for whoever looks, and how many there were not long ago where that was many more, unless something else has to be read there (`brief`). */
 export function heads(s: Hamlet, brief = false): string {
   const big = spelt(folk(s)).replace(/^./, (x) => x.toUpperCase());
+  if (s.people.length >= MOST) return `${big} of them${s.people.length > folk(s) ? ' and the goat' : ''}, and no room for another`;
   return !brief && isFewer(s) ? `${big} of them, and there were ${spelt(s.most.n)}` : `${big} of them`;
 }
