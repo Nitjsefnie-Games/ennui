@@ -67,6 +67,17 @@ test('they are there once the next candle is poured, or once nobody has wanted t
   expect(hall(does(later, 'raise', { whom: 'them' })).play).not.toBe(null);
 });
 
+test('what a lamp in a window is for is said once, with the first of them, whenever that is and whatever else is new', () => {
+  const first = (l: Life) => 'rule:ember.hall-lamp' in l.firsts;
+  const told = (l: Life) => l.lately.filter((t) => t.kind.startsWith('hall-lamp')).length;
+  // Nobody has seen anything yet that would be worth one.
+  const poor = does(row(up(['fox', 'hen']), 'fox'), 'lower');
+  expect([hall(poor).over!.lamps, first(poor), told(poor)]).toEqual([0, false, 0]);
+  const good = does(row(up(['fox', 'hen'], undefined, { plays: 2, fame: 2 }), 'fox', 'thumb', 'roofs', 'hen'), 'lower');
+  expect(hall(good).over!.lamps).toBeGreaterThan(0);
+  expect([hall(good).over!.news, first(good), told(good)]).toEqual(['chairs', true, 1]);
+});
+
 test('whoever cannot see the wall hears what is on it, how many sit there, and what an end would leave', () => {
   const life = row(up(['fox', 'hen']), 'fox', 'thumb', 'roofs', 'hen');
   expect(emberView.describe({ ...life, at: 'ember' })).toMatch(/a hen, larger than the roofs\. 5 of them sit there, and \d windows are bright\./);

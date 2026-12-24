@@ -92,12 +92,10 @@ const WHY = {
 } as const;
 const LAMPS = ['Nobody has left a lamp in the window.', 'There is one lamp in a window.', 'There are two lamps in the windows.', 'In three windows there is a lamp.', 'They have left four lamps burning.', 'Five of the windows are bright.', 'There is hardly a dark window.', 'Every window down there has a lamp in it.'];
 
-/** What the lamps are, for whoever has not asked: said with the first of them, and then now and again. */
-const KINDLY = 'That is their thanks, and your candle has it easier while they burn.';
 /** How it has ended, and what has come of it. */
 function ends({ over, plays }: Hall): string {
-  const { how, mood, same, late, bored, lamps, had, news } = over!;
-  const lit = `${LAMPS[lamps]!}${lamps > 0 && !news && plays % 4 === 1 ? ` ${KINDLY}` : ''}`;
+  const { how, mood, same, late, bored, lamps, had } = over!;
+  const lit = LAMPS[lamps]!;
   if (how === 'empty') return 'The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.';
   if (how === 'dark') return mood === 'gasp' && !bored ? `The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught. ${lit}` : `The light goes out, and that was that. One hears them look for their chairs, and find each other’s. ${lit}`;
   if (mood === '') return `You take your hands down. They wait for it to begin. ${lit}`;

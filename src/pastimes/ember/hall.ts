@@ -335,6 +335,8 @@ export function over(s: Ember, ctx: Ctx, how: How) {
   // Whoever has yawned at it does not know how it ended.
   hall.ended = bored ? '' : play.mood;
   hall.over = { how, worth: much, lamps: lit, folk: play.folk.map((x) => x.id), mood: play.mood, had: play.had.length, same, late: restless(play) === 2, bored, row: play.row };
+  // What a lamp is there for nobody can see.
+  if (lit > 0 && ctx.first('rule', 'hall-lamp')) news(ctx, 'hall-lamp', 12);
   const was = stageOf(hall);
   hall.fame += Math.max(Number(play.n > 2 && how !== 'empty'), lit);
   const is = stageOf(hall);
@@ -558,6 +560,8 @@ export function evening(s: Ember, ctx: Ctx): void {
 
 export const hallTales: Readonly<Record<string, TaleSpec<Ember>>> = {
   hall: { say: [() => 'They have never taken the chairs in again. In the evening they sit there before the houses, and look at you. Not at the candle: at your hands, which have had nothing to do for a while.'] },
+  'hall-lamp': { say: [() => 'Somebody down there has left a lamp in the window for you. They do that after a good evening, the more of them the better it was, and for as long as one burns your candle has it a little easier.'] },
+  'hall-lamp-again': { say: [() => 'There is a lamp in a window down there. They thank you like that in this life as well, one for each who has had a good evening, and your candle has it a little easier for as long as they burn.'] },
   'hall-chairs': { say: [() => 'They have been from door to door down there, and have come back with chairs. Two of them are only stools, and one is somebody’s bed.'] },
   'hall-sign': { say: [() => 'There is a board on two posts now, between the roofs, with a curtain made of something that was a sail. Beside it hangs a sign. Somebody has drawn on it what they would like to see tonight.'] },
   'hall-answer': { say: [() => 'Somebody on one of the chairs has held up a hand of their own. It was very small, and it was a hen. They have all turned round to see who it was, and it was all of them.'] },
