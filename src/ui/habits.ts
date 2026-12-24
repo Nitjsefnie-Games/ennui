@@ -20,7 +20,7 @@ import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded,
 import { inOrder, inSorts, metOnly, namedOn, nobodyIs, type Bearing } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
-import { sayMeaning } from './meaning.ts';
+import { meaning } from './meaning.ts';
 import { nobodySees, oneNight } from './nobody.ts';
 import { hasSlept, notThen, twinOf } from './odds.ts';
 import type { Session } from './session.ts';
@@ -985,6 +985,8 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   let began = false;
   const put = <T extends object>(c: T): T => { if (from.id === undefined) { added.add(c); asCame.add(c); } return c; };
   /** What stands in the place of a card that somebody has put there has been put there as well. */
+  /** The card on which somebody has chosen last what it asks about: they want to know what that is. */
+  let chosen: IfCard | undefined;
   const tried = (old: object, now: object) => { if (added.has(old)) added.add(now); };
   const looks = (kind: string, c: object) => ({ class: `card ${kind}${marked === c ? ' marked' : ''}${isLeft(c) ? ' as-it-came' : ''}`, onfocusin: (e: Event) => { if ((e.target as HTMLElement).tagName === 'SELECT' && asCame.delete(c)) { began = true; countLeft(); } } });
   const note = (c: object) => [!!notes.get(c) && h('small', {}, notes.get(c)), isLeft(c) ? h('small', { class: 'left-over' }, added.has(c) ? 'put here by you, not looked at yet' : 'came with it, not looked at yet') : added.has(c) && h('small', {}, 'put here by you, to try it')];
@@ -1086,10 +1088,10 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     const asValue = (v: string): Value => (sense.steps ? Number(v) : v);
     return h('li', looks('if', c), grip('if', draft.ifs, i), 'if ',
       choose(`if${i}`, 'What to check', name(c), sensible(game, life, own()).map((s) => [name(s), sayWord(game, 'senses', s, life)!]),
-        (v) => { tried(c, (draft.ifs[i] = firstIf(game, life, split(v)))); }, 'sense', sayWord(game, 'senses', c, life)),
+        (v) => { tried(c, (draft.ifs[i] = chosen = firstIf(game, life, split(v)))); }, 'sense', sayWord(game, 'senses', c, life)),
       choose(`if${i}-op`, 'How', c.op, ops.map((o) => [o, OPS[o]]), (v) => { c.op = v as Op; notes.delete(c); }),
       choose(`if${i}-v`, 'Against what', String(c.v), values, (v) => { c.v = asValue(v); notes.delete(c); }, undefined, sayValue(game, c)),
-      drop(draft.ifs, i), ...note(c), h('small', { class: 'means' }, sayMeaning(game, life, c)), i < from.ifs.length && hint(i + 1));
+      drop(draft.ifs, i), ...note(c), meaning(game, life, c, c === chosen), i < from.ifs.length && hint(i + 1));
   }
 
   function doCard(c: DoCard, i: number) {
@@ -1135,7 +1137,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         ...draft.ifs.map(ifCard),
         ...draft.dos.map(doCard)),
       h('div', { class: 'row' },
-        h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(put(another())); draw(); } }, '+ if'),
+        h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push((chosen = put(another()))); draw(); } }, '+ if'),
         h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(put(firstDo(game, life, handless(game, life, own())[0]!, draft.when))); draw(); } }, '+ then')),
       hint(-1) || '',
       h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}${isDear(cost, life.ennui) ? ` ${sayLeft(cost, life.ennui)}` : ''}`}${or ? ' On the slate it is only tried, and yours goes on as it was.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),

@@ -5,13 +5,13 @@ import { read } from '../src/core/save.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayMeaning } from '../src/ui/meaning.ts';
+import { meaningOf } from '../src/ui/meaning.ts';
 
 /** What a card can ask about can be understood where it is chosen. */
 
 const game = createGame(pastimes, twists, rooms);
 const { life } = read(readFileSync(new URL('./saves/v19-pastime-2.json', import.meta.url), 'utf8'), game.pastimes);
-const say = (p: string, key: string) => sayMeaning(game, life, { p, key, op: 'atLeast', v: 0 });
+const say = (p: string, key: string) => { const { now, means } = meaningOf(game, life, { p, key, op: 'atLeast', v: 0 }); return `${now} ${means}`.trim(); };
 
 test('what counts in something of its own says what that is, and what it is now', () => {
   for (const p of pastimes) for (const [key, x] of Object.entries(p.senses)) if (x.steps?.some((v) => x.show?.(v).includes('breath'))) expect(x.means, `${p.id}.${key}`).toMatch(/A breath is/);
