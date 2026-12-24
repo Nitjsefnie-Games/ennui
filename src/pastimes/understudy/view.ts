@@ -413,7 +413,7 @@ export const understudyView: View = {
         const about = (x: Way) => readingOf(x.key, chosen!);
         const free = [...new Set(ways.filter((x) => !known(x) && about(x) === about(w)).map((x) => sayKind(x.kind)))];
         const others = [...new Set(ways.filter((x) => !known(x) && about(x) !== 'when' && about(x) !== about(w) && uses!.has(about(x))).map((x) => SENSE[about(x)]))];
-        return `They know that one: this card has fooled them with ${sayKind(w.kind)}. ${free.length > 0 && about(w) !== 'when' ? `${cap(free.join(', or '))}: that would be news to them.` : others.length > 0 ? `About ${others.join(' and ')} they know nothing yet.` : 'It will have to be another card.'}`;
+        return `They know that one: this card has fooled them with ${sayKind(w.kind)}. ${free.length > 0 && about(w) !== 'when' ? `${cap(free.join(', or '))}: that would be news to them.` : others.length > 0 ? `There is something about ${others.join(' and ')} that they do not know.` : ways.some((x) => x.card === 0 && !known(x) && uses!.has(x.key)) ? 'It could wait for something else.' : 'It will have to be another card.'}`;
       };
       const uses = chosen && !whose ? use(s, tonight, chosen) : undefined;
       const nothing = uses && line && !uses.has(line) && !changes[line];
@@ -568,7 +568,7 @@ export const understudyView: View = {
       wish.textContent = door === 'shut' ? 'Nobody has been at your wall since.' : 'The door is open.';
       now.textContent = refused || lay(s, s.mine.toReversed().map((e, i): Strip => ({ id: `kept${i}`, name: `In your own book: ${lower(e.n < BEFORE ? 'an evening from before' : ago(s, e))}`, e, wall: s.wall })), () => undefined, undefined, () => false)
         || (door === 'shut' ? 'Leave the door open, and they come over as soon as they have thought of something for one of your cards.'
-          : door === 'stuck' ? 'They can think of nothing for your cards as they are. They try again tomorrow evening, or once you have written one of them anew.' : 'They have your cards before them, and are thinking. That takes some minutes, and goes on while you play next door. Once they have been here a red sheet says so.');
+          : door === 'stuck' ? 'They can think of nothing for your cards as they are. They try again tomorrow evening.' : 'They have your cards before them, and are thinking. That takes some minutes, and goes on while you play next door. Once they have been here a red sheet says so.');
       said.replaceChildren(h('p', {}, n === 0 ? 'You have not found out yet what they did here.' : `You have found out ${n === 1 ? 'one of the cards' : `${n} of the cards`} that they changed here.${s.pens > 0 ? ' These you have kept. Open a card next door, change it, and slip it in with “In their hand”: they hang it up without trying it on their book.' : ' Each leaves you a card in their own hand, and you have used them all.'}`));
       wall.replaceChildren(...inHand(s));
       set(leave, '‹ Next door', () => { reset(); mine = false; });
