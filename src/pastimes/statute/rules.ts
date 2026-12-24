@@ -217,12 +217,11 @@ export const free = (s: Statute) => s.room + Number(s.how === 'turns') + Number(
 /** What waits until somebody has seen to it, for as long as there is somebody. The board without a law waits for them however long it takes. */
 export const waits = (s: Statute): 'petition' | 'reader' | 'line' | 'custom' | 'still' | undefined =>
   (s.last.still && s.end < DONE_WITH ? 'still' : s.petition && !s.petition.seen && valid(s, s.petition.edit) ? 'petition' : s.reader === 'offer' ? 'reader' : s.unread && lawOf(s, s.theirs) ? 'line' : undecided(s) ? 'custom' : undefined);
-/** Who has brought a petition that can be answered. While somebody is there no morning comes before it has been read, so for how long only its days are said. */
+/** Who has brought a petition that can be answered. Nobody is lost by one, so it is named only until its page has been looked at, and not for how long it waits. */
 function brings(s: Statute): Waiting[] {
   const { petition: p } = s;
   if (!p || theirs(s) || !valid(s, p.edit)) return [];
-  const n = Math.max(1, SILENCE - (s.day - p.day));
-  return [{ key: `petition ${p.day}`, say: `${p.by} has brought a petition`, left: n === 1 ? 'one day' : `${n} days` }];
+  return [{ key: `petition ${p.day}`, say: `${p.by} has brought a petition` }];
 }
 /** Days as they were last told, and by which board. Lines, words and what they mean are never changed in place, or only added to. */
 const telling = new WeakMap<Day, { laws: readonly Law[]; amends: readonly Amend[]; n: number; customs: Board['customs']; street: Board['street']; wish: Board['wish']; all: (Outcome | undefined)[] }>();
