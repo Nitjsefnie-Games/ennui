@@ -178,7 +178,9 @@ function shutting(s: Statute, x: Which): Step[] {
   const first = now && now.laws.length === 0 ? next(now) : undefined;
   if (!now || !first) return [];
   const tried = new Set(s.sides.open!.tried.map((t) => t.was));
-  return closing(s, now, first).filter((e) => e.every((m) => m.do === 'count')).flatMap((moves): Step[] => {
+  // Two lines with a word in common are widened by the same word, which is said once.
+  const all = [...new Map(closing(s, now, first).map((e) => [JSON.stringify(e), e])).values()];
+  return all.filter((e) => e.every((m) => m.do === 'count')).flatMap((moves): Step[] => {
     const then = taken(s, moves, now.p.name);
     const left = then && missing(then, x);
     return left && left.laws.length > 0 && forbidder(boardOf(then), now.way) && !tried.has(markOf(then)) ? [{ moves, left, again: false }] : [];
