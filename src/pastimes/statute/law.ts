@@ -306,7 +306,7 @@ export function outcome(board: Board, day: Day, person: Person, words: readonly 
     if (!thinkable(street, way, spec)) continue;
     // Nobody thinks of asking before somebody has.
     if (way.why === 'why:asked' && (!met[ASKED] || person.dares)) continue;
-    if (day.shy && way.cost > 0 && !way.at!.every((n) => met[n])) continue;
+    if (day.shy && way.cost > 0 && !(met[way.at![0]!]! & met[way.at![1]!]! & met[way.at![2]!]! & met[way.at![3]!]! & met[way.at![4]!]!)) continue;
     const law = day.dark && way.when === 'when:night' ? undefined : laws.find((l) => forbids(l, way))?.law;
     if (!law) {
       done = way;
