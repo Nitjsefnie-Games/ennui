@@ -126,7 +126,9 @@ export function unreadable(): Line[] {
       for (const [z, n] of over) {
         // What stays in sight lies over whatever goes on under it: at the foot in whole rows, and at the head whoever reads on has read that.
         const stays = isPage(el) && [...up(z)].find((x) => getComputedStyle(x).position === 'sticky');
-        if (stays && (n >= asked * 0.9 || stays.getBoundingClientRect().top < box.top)) continue;
+        // What is painted over the rest of such a row answers to no finger.
+        const reaches = stays ? stays.getBoundingClientRect().top - (parseFloat(getComputedStyle(stays, '::before').height) || 0) : 0;
+        if (stays && (n >= asked * 0.9 || reaches < box.top)) continue;
         if (n > asked * 0.06) worst ??= { how: 'covered', by: `${path(z)} “${(z.textContent ?? '').trim().slice(0, 30)}”` };
       }
       lines.push({ box, el, text: short });
