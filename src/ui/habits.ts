@@ -192,10 +192,8 @@ const opened = new Set<string>();
 /** The door behind which all is that does not stand on the first screen: open, or shut by whoever has few enough to find it open. */
 const [GATE, SHUT] = [' gate', ' shut'];
 const FEW = 4;
-/** So many new words are named, and the rest counted. */
-const SOME = 4;
-/** And on the key that begins one, which stands on the first screen. */
-const FEWER = 2;
+/** So many new words are named, and the rest counted: they stand on the first screen. */
+const SOME = 2;
 
 /** So many are named of those who take turns, beginning with the next. */
 const TURNS = 3;
@@ -772,10 +770,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const fresh = words.length > SOME ? h('details', { class: 'new-words' }, h('summary', {}, `New words to write with: ${quote(words.slice(0, SOME))}, and ${words.length - SOME} more.`), h('p', {}, `${quote(words.slice(SOME))}.`))
     : words.length > 0 && h('p', { class: 'new-words' }, `New words to write with: ${quote(words)}.`);
   const free = `Trying it out is free. To keep it takes ${BLANK_COST} ennui, or less where it does something that you are tired of.`;
-  const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(game, life, own)) }, 'Write one from nothing', h('small', {}, many && words.length > 0 ? `New words for it: ${quote(words.slice(0, FEWER))}${words.length > FEWER ? `, and ${words.length - FEWER} more` : ''}.` : free));
+  const anew = life.habits.length > 0 && h('button', { class: 'wide', onclick: () => edit(blank(game, life, own)) }, 'Write one from nothing', h('small', {}, many && words.length > 0 ? `New words for it: ${quote(words.slice(0, SOME))}${words.length > SOME ? `, and ${words.length - SOME} more` : ''}.` : free));
   if (many) {
     first.append(...[anew, ways].filter((x) => x !== false));
-    gate.append(h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, ...(nobody ? [nobody.el] : []), folds, ...[asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }, woken), later, words.length > FEWER && fresh, ...notes, judges && h('p', { class: 'note' }, SCALE), words.length > 0 && h('p', { class: 'note' }, free)].filter((x): x is HTMLElement => !!x));
+    gate.append(h('section', { class: 'find-one' }, field, found, hits), gone, woken, aloud, standOut, ...(nobody ? [nobody.el] : []), folds, ...[asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }, woken), later, words.length > SOME && fresh, ...notes, judges && h('p', { class: 'note' }, SCALE), words.length > 0 && h('p', { class: 'note' }, free)].filter((x): x is HTMLElement => !!x));
   }
   page.append(...[
     // Whoever has seen the dot on the button comes for these. Of many habits they stand with the way to write one.
@@ -789,10 +787,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     ...(many ? [first, gate]
       : [night, ways, asleep(game, session, (all) => { wokeNow(game, session, all); redraw(); }), gone, aloud,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
-          astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),
-        ...notes, judges && h('p', { class: 'note' }, SCALE)]),
+          astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`))]),
     life.habits.length === 0 && h('p', {}, 'You have no habits yet. Do something until you are sick of it.'),
-    ...(many ? [] : [...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map(rowOf)]), nobody?.el, anew]),
+    ...(many ? [] : [...places.flatMap(({ p, all }) => [places.length > 1 && h('h3', {}, game.pastimes.get(p)?.name ?? ''), calm(p), ...all.map(rowOf)]), nobody?.el, anew, ...notes, judges && h('p', { class: 'note' }, SCALE)]),
   ].filter((x): x is HTMLElement => !!x));
   if (many && sought !== '') look(sought);
   return page;

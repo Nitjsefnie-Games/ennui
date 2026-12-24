@@ -171,7 +171,7 @@ function tellMissed(since: number) {
   const known = (t: Tale) => isStanding(t) || waiting.some((x) => isSame(x, t));
   const all = session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0 && !known(t)).flatMap(hear);
   const { news, left } = lookingUp(all, (t) => earned.has(t), !!lines.top || waiting.some(stays));
-  missed.add(...left);
+  misses(...left);
   if (!news) return;
   waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
   whenever.add(news);
@@ -891,9 +891,14 @@ function takesBack() {
     fitVoice();
   }
 }
+/** They are for the Chronicle, but for what a night that was asked for has left by the door: the morning has told that. */
+function misses(...some: readonly Tale[]) {
+  const to = session.night()?.to ?? Infinity;
+  missed.add(...some.filter((t) => t.p !== TASKS || t.at < to || t.at > to + 60));
+}
 /** Only these are said yet. The others are in the Chronicle. */
 function leaves(some: readonly Tale[]) {
-  missed.add(...waiting.filter((t) => !some.includes(t)));
+  misses(...waiting.filter((t) => !some.includes(t)));
   waiting.splice(0, waiting.length, ...some);
 }
 function speak() {
@@ -905,7 +910,7 @@ function speak() {
   const isOld = (t: Tale) => isPast(t) || isGone(t) || (!isDue(t) && session.life.now - t.at > STALE) || ((!here(t) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
   waiting.splice(0, waiting.length, ...waiting.filter((t) => {
     // What is not so any more, or has been seen to, is no loss.
-    if (!isPast(t) && isOld(t) && !helpOf(t)) missed.add(t);
+    if (!isPast(t) && isOld(t) && !helpOf(t)) misses(t);
     return !isOld(t);
   }));
   // With too much to say, it leaves out what matters least, and what is not on screen first.
@@ -1106,7 +1111,7 @@ let brief: (Parameters<typeof unread.said>[0] & { tale: Tale }) | undefined;
 function aloud(text: string, long: number, of: HTMLElement | false = false, ask?: () => void, mine = false, tale?: Tale): HTMLElement {
   if (brief && performance.now() < brief.until) {
     if (brief.tale.w >= EARNED) unread.said(brief);
-    missed.add(brief.tale);
+    misses(brief.tale);
   }
   brief = undefined;
   const line = h('p', { style: `--said: ${Math.max(STANDS, long + 1000)}ms`, 'data-text': text }, ...(ask ? [h('button', { class: 'ask', onclick: ask }, of, text)] : [of, text]));
