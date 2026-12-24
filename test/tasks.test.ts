@@ -502,7 +502,7 @@ test('the answers to earlier nights do not bring the later ones about, and two o
     ['hamlet', 'guard', { n: 4 }, [[...fed, fill, off]],
       [...fed, swap, fill, off], [...fed, fill, card('hamlet.died', [], home, put('@from-wood', 'watch')), off]],
     ['hamlet', 'rounds', { n: 2 }, [[...fed, left('grain', 'hamlet.gave is goat'), left('wood', 'hamlet.gave is grain'), left('goat', 'hamlet.gave is wood'), left('grain', 'hamlet.gave isNot grain')]],
-      [...fed, card('hamlet.post', [spring], 'hamlet.leave-goat', mark), card('hamlet.post', [autumn, marks('atLeast', 2)], 'hamlet.leave-grain', wipe), left('wood', autumn)], [...fed, left('goat', spring), left('grain', autumn, 'hamlet.grain atLeast 300'), left('wood', autumn)]],
+      [...fed, card('hamlet.post', [spring], 'hamlet.leave-goat', mark), card('hamlet.post', [autumn, marks('atLeast', 2)], 'hamlet.leave-grain', wipe), left('wood', autumn)], [...fed, left('goat', spring), left('wood', autumn, 'hamlet.fuel atLeast 700'), left('grain', autumn)]],
     ['hamlet', 'lamp', { n: 1 }, [[...lamp, card('hamlet.died', ['hamlet.at-edge under 1'], put('@oldest', 'edge'))], [...lamp, card('hamlet.post', [], put('@idle', 'edge'), put('@oldest', 'edge'))]],
       [...lamp, card('hamlet.died', [no, 'hamlet.season isNot autumn'], put('@oldest', 'edge'))], [...lamp, card('hamlet.thaw', [], put('@oldest', 'edge')), card('ember.smoke', ['hamlet.season is summer', 'hamlet.at-edge under 1'], put('@oldest', 'edge')), card('ember.smoke', [spring], put('@oldest', 'edge'))]],
   ];
