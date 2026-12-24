@@ -8,13 +8,13 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { bestFor, sayAnswer, type Answer } from '../src/ui/answer.ts';
-import { doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
+import { bestFor, mostOf, sayAnswer, sayMost, type Answer } from '../src/ui/answer.ts';
+import { doerOf, isDoing, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
-import { between, handIn, headsOf, sayBetween, sayHand, sayHeads } from '../src/ui/heads.ts';
+import { between, handIn, headsOf, sayBetween, sayHand, sayHeads, sayHeadsFor } from '../src/ui/heads.ts';
 import { Session } from '../src/ui/session.ts';
-import { allJudged, doesHarm, judgeAll, verdictOf } from '../src/ui/verdict.ts';
+import { allJudged, doesHarm, judgeAll, verdictOf, type Verdict } from '../src/ui/verdict.ts';
 import { goThrough, type Book } from '../src/ui/worth.ts';
 import { playsWell } from './player.ts';
 
@@ -86,6 +86,7 @@ test('a rule of the evening of which every night says the same is named, and whe
   expect(named()).toBe(hand);
   expect(hand.by).toBeGreaterThan(0.5);
   expect([sayHand('19 at the most.', '“X”', { by: 2 }), sayHand('19 at the most.', '“X”', { by: -2 })]).toEqual(['19 at the most, and fewer without “X”.', '19 at the most, and more without “X”.']);
+  expect([sayHeadsFor({ by: 1.2 }, 'people'), sayHeadsFor({ by: -3 }, 'people')]).toEqual(['More people for it on nights to come, by 1.', 'Fewer people for it on nights to come, by 3.']);
   sleep(session);
   expect(named()).toBeUndefined();
 });
@@ -131,6 +132,8 @@ test('of a trouble that many had a hand in the one is named without which there 
   const [what, doer] = first(session, function* (book) { return [lackedAt(book, worst), yield* doerOf(game, session, book, worst)] as const; });
   expect(what).toBe('field');
   expect(doer!.without).toBeLessThan(doer!.now);
+  // Fourteen against thirteen is nobody's doing.
+  expect([isDoing(14, 13), isDoing(25, 17), isDoing(1, 0), isDoing(0, 0)]).toEqual([false, true, true, false]);
   expect(handsIn(game, session, { p: 'hamlet', what: 'field' }).filter((y) => y.did).map((y) => y.x.id)).toContain(doer!.h!.id);
   // It stays named whatever is done about it, and so it is known that this has been seen to.
   expect(isSeenTo(session, session.night()!, doer!.h!)).toBe(false);
@@ -167,9 +170,34 @@ test('where nothing helped it says what was tried, and what did only that night 
   const say = (more: Partial<Answer>) => sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, ...more });
   expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Nothing helped of what the page tried: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Nothing helped of what the page tried: leaving it out.');
+  // What to do has to be read whole: whoever only wants that is not told all that was tried.
+  expect(sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, tried: { ways: 9, numbers: 1, out: 3 } }, false, true)).toBe('Nothing helped of what the page tried.');
   // It would have spared them that, and that is no reason to do it.
   expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Nothing helped of what the page tried: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Nothing that came to mind would have helped.');
   expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Other nights go either way.');
   expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);
+});
+
+test('where nothing helps against the worst the one thing to do is what helps most nights most, whatever it is about, and it says so in few words', () => {
+  const { life } = page();
+  const [a, b, c] = life.habits.filter((x) => x.on) as [Habit, Habit, Habit];
+  const v = (more: Partial<Verdict>): Verdict => ({ odds: { better: -1, by: -90, changes: [] }, minded: [], idle: false, ...more });
+  const known = new Map([[a, v({ word: 'rest', by: 40 })], [b, v({ word: 'change', by: 90, way: { at: b.ifs.length + 1, draft: { ...draftOf(b), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })], [c, v({ word: 'leave' })]]);
+  const most = (all: readonly Habit[], tried: Parameters<typeof mostOf>[2] = []) => mostOf(all, (x) => known.get(x), tried);
+  expect(most([a, b, c])).toMatchObject({ x: b });
+  expect(sayMost(game, life, most([a, b, c])!)).toMatch(/^Better by about 9 most nights: “trim the wick” instead, on “.+”\.$/);
+  expect(sayMost(game, life, most([a, c])!)).toMatch(/^Better by about 4 most nights without “.+”\.$/);
+  // Something that has been offered against what nobody answered can be the best of all.
+  const { id: _, ...draft } = draftOf(c);
+  expect(sayMost(game, life, most([a, b], [{ draft, by: 120 }])!)).toMatch(/^Better by about 12 most nights, with a new habit, “.+”/);
+  // What helps in another place is not given away.
+  const elsewhere = sayMost(game, life, { draft, there: { ...draft, dos: [{ p: 'hamlet', key: 'feast', args: {} }] }, by: 120 });
+  expect(elsewhere).toBe('Better by about 12 most nights, with something that can be done in the Hamlet.');
+  // Where there is one of that name already it says what the new one would wait for.
+  expect(sayMost(game, life, { draft, by: 120 })).toMatch(/, with a new habit, “.+”, when .+\.$/);
+  expect(most([c], [{ draft, by: 2 }])).toBeUndefined();
+  // What does something for what is wanted comes before any number.
+  const wish = { of: { p: 'hamlet', key: '' }, part: 'people', way: 1 as const, by: 1, was: 9, now: 10 } as unknown as NonNullable<Verdict['gains']>;
+  expect(most([a, b], [{ draft, by: 0, wish }])).toMatchObject({ wish });
 });
