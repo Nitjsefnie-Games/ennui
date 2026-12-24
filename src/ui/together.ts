@@ -12,7 +12,7 @@ import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
 import { helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, ifAwake, inFrames, isGood, judgeAll, numberOf, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
+import { allJudged, ifAwake, inFrames, isGood, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 
 /** From so many on of which there is nothing to say they are folded up. */
@@ -63,7 +63,7 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
   const { better, by, torn, changes } = without;
   const lost = minded.filter((x) => x.good).map((x) => `${capital(/ without it$/.test(x.say) ? x.say.replace(/it$/, them) : `${x.say} with ${them}`)}.`).slice(0, 1);
   const [why] = saySide(game, changes, better);
-  const it = torn && (clear || lost.length > 0) ? sayLuck(game, without).replace(' for it ', ' ') : torn ? `Without ${them} some nights are better, and some worse.` : better === 0 ? `Without ${them} it comes to the same.`
+  const it = torn && (clear || lost.length > 0) ? sayLuck(game, without).replace(' for it ', ' ') : torn ? (without.split ? saySplit(game, without, undefined, `without ${them}`) : `Without ${them} some nights are better, and some worse.`) : better === 0 ? `Without ${them} it comes to the same.`
     : `Without ${them} most nights are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`;
   // What several come to that is not the sum of each of them is what somebody looks for here.
   const odd = n < 2 || torn ? '' : better < 0 && alone.every((x) => x > 0) ? 'They make up for each other.' : better < 0 && alone.every((x) => x > -2 * MOVED) ? 'Any one of them could be spared. All of them cannot.'
@@ -209,4 +209,5 @@ export function together(game: Game, session: Session, own: string, back: () => 
   requestAnimationFrame(live);
   return body;
 }
-const opposite = ({ better, by, torn, unsure, changes }: Odds): Odds => ({ better: better === 0 ? 0 : better > 0 ? -1 : 1, by: -by, ...(torn && { torn }), ...(unsure !== undefined && { unsure }), changes: changes.map((x) => ({ ...x, by: -x.by })) });
+const turned = <T extends { by: number; changes: Odds['changes'] }>(x: T): T => ({ ...x, by: -x.by, changes: x.changes.map((y) => ({ ...y, by: -y.by })) });
+const opposite = (odds: Odds): Odds => ({ ...turned(odds), better: odds.better === 0 ? 0 : odds.better > 0 ? -1 : 1, ...(odds.split && { split: { better: turned(odds.split.worse), worse: turned(odds.split.better) } }) });

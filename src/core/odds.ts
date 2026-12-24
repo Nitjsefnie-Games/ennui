@@ -16,6 +16,12 @@ export const ACT = 20;
  */
 export const COUNTS = 50;
 
+/** Those of several nights that go one way for something: how many, by how much on average, of 1000, and in what. */
+export interface Side {
+  n: number;
+  by: number;
+  changes: readonly Change[];
+}
 /** What something comes to on most nights, whatever came of it on one. */
 export interface Odds {
   /** Whether most nights go better (1) or worse (-1) for it, and by how much, of 1000. Nothing where most of them come to the same. */
@@ -25,6 +31,8 @@ export interface Odds {
   torn?: true;
   /** The place that makes them disagree most of all, where one does so more than all the others together. */
   unsure?: string;
+  /** Where they do not agree: those that are better for it, and those that are worse. Which nights those are is luck: what set eight of them apart did not do so on sixteen others. */
+  split?: { better: Side; worse: Side };
   /** How many nights have been asked. */
   nights?: number;
   /** What those nights are better and worse in. */
@@ -92,6 +100,13 @@ function asOne(nights: readonly Fare[]): Fare {
   return { fared, parts: Object.fromEntries(Object.keys(fared).map((p) => [p, all((x) => x.parts[p])])), wrongs: { length: nights.reduce((sum, x) => sum + x.wrongs.length, 0) } };
 }
 
+/** By how much they go better or worse all together, and in what, down to changes of `least`. */
+export function inAll(nights: readonly (readonly [was: Fare, now: Fare])[], least = MOVED): { by: number; changes: Change[] } {
+  const [was, now] = [0, 1].map((k) => asOne(nights.map((x) => x[k]!))) as [Fare, Fare];
+  // The morning after most nights is no one morning.
+  return { by: gain(was, now), changes: changes(was, now, judge(was, now).p, least).map((x) => ({ ...x, gone: false })) };
+}
+
 /** By how much each of them goes better or worse, as far as that is any difference at all. */
 const signs = (nights: readonly (readonly [was: Fare, now: Fare])[]): number[] => nights.map(([was, now]) => { const by = gain(was, now); return Math.abs(by) < MOVED ? 0 : Math.sign(by); });
 /** Whether the first few leave it open: nearly all of them say the same, and it would be worth something. */
@@ -114,15 +129,18 @@ export function oddsOf(nights: readonly (readonly [was: Fare, now: Fare])[]): Od
   const n = nights.length;
   if (n < OTHERS) return undefined;
   const unsure = whoVaries(nights);
-  const torn: Odds = { better: 0, by: 0, torn: true, ...(unsure !== undefined && { unsure }), nights: n, changes: [] };
   const says = signs(nights);
+  const sideOf = (way: number): Side => {
+    const mine = nights.filter((_, i) => says[i] === way);
+    const { by, changes: what } = inAll(mine);
+    return { n: mine.length, by, changes: what };
+  };
+  const torn = (): Odds => ({ better: 0, by: 0, torn: true, ...(unsure !== undefined && { unsure }), split: { better: sideOf(1), worse: sideOf(-1) }, nights: n, changes: [] });
   const those = (way: number) => says.filter((x) => x === way).length;
   const better = ([1, -1] as const).find((way) => those(way) >= n - Math.floor(n / SURE));
-  if (better === undefined) return those(0) * OTHERS >= NEARLY * n ? { better: 0, by: 0, nights: n, changes: [] } : torn;
-  const [was, now] = [0, 1].map((k) => asOne(nights.map((x) => x[k]!))) as [Fare, Fare];
-  const by = gain(was, now);
+  if (better === undefined) return those(0) * OTHERS >= NEARLY * n ? { better: 0, by: 0, nights: n, changes: [] } : torn();
+  const { by, changes: what } = inAll(nights);
   // One night that says something else has to weigh little beside the others.
-  if (by * better < (those(better) === n ? MOVED : ACT)) return torn;
-  // The morning after most nights is no one morning.
-  return { better, by, nights: n, changes: changes(was, now, judge(was, now).p).map((x) => ({ ...x, gone: false })) };
+  if (by * better < (those(better) === n ? MOVED : ACT)) return torn();
+  return { better, by, nights: n, changes: what };
 }

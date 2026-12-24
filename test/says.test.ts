@@ -9,7 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayNight } from '../src/ui/again.ts';
-import { judgeWords } from '../src/ui/ahead.ts';
+import { judgeWords, sayEven } from '../src/ui/ahead.ts';
 import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
 import { sayCure, sayWaking, type Minded } from '../src/ui/odds.ts';
 import { clearOf, sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
@@ -160,16 +160,18 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
   const awake = session.life.habits.filter((x) => x.on);
   const all = awake.map((x) => ({ x, v: verdictOf(game, session, x)! }));
   const told = () => all.map(({ x }) => { const v = verdictOf(game, session, x)!; return [numberOf(v), sayVerdict(game, session.life, x, v, 2)] as const; });
-  const was = told();
+  // How long ago it was is another thing a minute later.
+  const still = () => told().map(([number, say]) => [number, say.replace(/(?:a moment|\d+ \w+) ago/g, 'then')]);
+  const [was, then] = [told(), still()];
   expect(was.flatMap(([number, say]) => faults(number, say))).toEqual([]);
   // With all habits the same thing is so on as many nights, beside whichever of them it stands.
   const seen = new Map<string, number>();
   for (const { name: of, now } of was.flatMap(([, say]) => pairs(say))) expect(seen.get(of) ?? now, of).toBe(seen.set(of, seen.get(of) ?? now).get(of));
-  if (all.some(({ v }) => v.word !== 'leave' || v.blamed || v.undone)) expect(sayAll(game, session)).not.toMatch(/^All of them can stay/);
+  if (all.some(({ v }) => v.word !== 'leave' || v.undone)) expect(sayAll(game, session)).not.toMatch(/^All of them can stay/);
   // It stays said for as long as nothing has changed.
   session.life = { ...session.life, now: session.life.now + 50 };
   whole(judgeAll(game, session, () => {}));
-  expect(told()).toEqual(was);
+  expect(still()).toEqual(then);
 
   const some = awake.filter((x) => variants(game.pastimes, session.life, x).length >= WORDINGS && verdictOf(game, session, x)!.purpose?.shows).slice(0, HABITS);
   expect(some.length).toBeGreaterThan(0);
@@ -191,4 +193,10 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
     }
     for (const [of, numbers] of without) expect([...numbers], `${called}: ${of}`).toHaveLength(1);
   }
+});
+
+test('where one thing has become worse by a word and nights have not, it is said what makes up for it', () => {
+  expect(sayEven(game, {}, '+34', ['more light in the Ember'], false)).toBe('All in all it comes to much the same as you had it (+34): more light in the Ember makes up for that.');
+  expect(sayEven(game, {}, '', ['less light in the Ember'], true)).toBe('All in all it comes to much the same as you had it: less light in the Ember takes that back.');
+  expect(sayEven(game, { torn: true, unsure: 'hamlet' }, '+34', [], false)).toBe('All in all that is no worse than what you had (+34): the rest of the Hamlet goes either way, and by more.');
 });
