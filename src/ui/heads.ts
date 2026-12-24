@@ -42,12 +42,12 @@ export function headsOf({ pastimes }: Pick<Game, 'pastimes'>, session: Pick<Sess
 const count = (n: number) => (n === 0 ? 'none' : String(n));
 /** After the name of the place: “Hamlet, people: 9 when you left, 12 now.” */
 export const sayHeads = ({ many, was, now }: Pick<Heads, 'many' | 'was' | 'now'>): string => `, ${many}: ${count(was)} when you left, ${count(now)} now.`;
-/** The most or the fewest that there were in between, where that is news, or else how far it went both ways. */
+/** The most or the fewest that there were in between, where that is news, or else how far it went both ways. The night is looked at now and then, and the place itself may know of one more or one fewer, so nothing is said to be the utmost. */
 export function sayBetween({ was, now }: Pick<Heads, 'was' | 'now'>, all: readonly number[]): string {
   const [least, most, low, high] = [Math.min(...all), Math.max(...all), Math.min(was, now), Math.max(was, now)];
   const [up, down] = [most - high, low - least];
-  if (up >= down && isNews(most, high)) return `${most} at the most.`;
-  if (isNews(least, low)) return `${capital(count(least))} at the fewest.`;
+  if (up >= down && isNews(most, high)) return `${most} for a while.`;
+  if (isNews(least, low)) return `${capital(count(least))} for a while.`;
   return least === most ? 'It was never otherwise.' : `Between ${count(Math.min(least, low))} and ${Math.max(most, high)} all the while.`;
 }
 const eachLook = (game: Pick<Game, 'pastimes'>, { p, part }: Pick<Heads, 'p' | 'part'>, { parts }: Pick<NonNullable<Book['was']>, 'parts'>): number[] => (parts[p]?.[part] ?? []).map((n) => Math.round(n / game.pastimes.get(p)!.fares!.counted![part]!.each));

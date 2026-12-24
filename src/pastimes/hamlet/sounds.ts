@@ -13,7 +13,7 @@ export const hamletSounds: Sounds = {
     died: [{ pitch: 2600, to: 1300, air: 0.9, up: 0.12, out: 0.4, loud: 0.03 }],
     cough: [{ pitch: 1000, air: 1.6, up: 0.01, out: 0.08, loud: 0.03 }, { at: 0.17, pitch: 880, to: 700, air: 1.6, up: 0.01, out: 0.11, loud: 0.03 }],
   },
-  told: { born: unfolds, stranger: unfolds, brought: unfolds },
+  told: { born: unfolds, stranger: unfolds, brought: unfolds, kin: unfolds },
   // Crumpled.
   wrong: [0, 0.05, 0.1, 0.17, 0.25, 0.35].map((at, i) => ({ at, pitch: 3800 * 0.8 ** i, air: 2.5, out: 0.05 + i * 0.015, loud: 0.09 })),
 };
