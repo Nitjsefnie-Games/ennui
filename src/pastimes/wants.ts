@@ -6,7 +6,7 @@ import { costs as nextRound } from './bazaar/sale.ts';
 import { drying } from './bazaar/signs.ts';
 import { TALE, themes } from './bazaar/story.ts';
 import { chalked, chiselled, DEAREST } from './cipher/chisel.ts';
-import { HOLDS, isHinged, scratches } from './cipher/latch.ts';
+import { HOLDS, scratches } from './cipher/latch.ts';
 import type { Cipher } from './cipher/rules.ts';
 import { burning, keeps } from './ember/box.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
@@ -116,7 +116,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
   },
   cipher: (s: Cipher) => ({ soon: s.cut.open === 0 || (!!s.own && s.latch.open < 0 && !s.latch.out), all: [
     ...(chiselled(s) ? [one('line', chalked(s) || DEAREST, 'a line of your own on the wall', s.cut.put)] : []),
-    ...(scratches(s) ? [{ ...one('cat', HOLDS, 'to hold the door for the cat', true), ...(!isHinged(s) && { due: 'It has no hinges yet.' }) }] : []),
+    ...(scratches(s) ? [{ ...one('cat', HOLDS, 'to hold the door for the cat', true), ...(!s.latch.hinged && { due: 'It has no hinges yet.' }) }] : []),
   ] }),
   understudy({ folk: { sat, found } }: Understudy) {
     const last = sat?.who === YOU;
