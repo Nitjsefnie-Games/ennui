@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { freshly, type Kind } from './kinds.ts';
 import type { Ember } from './rules.ts';
 
@@ -65,7 +65,7 @@ export const PARTS = WATCHED.length;
 /** Whether it can be watched, or has been, and the next one is not poured yet. */
 export const ending = (s: Ember): boolean => s.end.open > 0 && s.kind === '';
 /** Whether anybody else had better not ask for such a thing now. Whoever will not settle this for so long, and has not said that they will, is asked all the same. */
-export const asks = (s: Ember): boolean => ending(s) && (s.end.put || s.end.rest < POLITE);
+export const asks = (s: Ember): boolean => ending(s) && !s.end.put && s.end.rest < POLITE;
 /** How far off it is that somebody thinks of it, of a thousand: at the end it is only a matter of what else has to be settled first. */
 export const nearing = ({ end }: Ember): number => Math.min(1000, Math.floor((end.sat * 1000) / FROM));
 /** What all of it takes: as much as there is candle, up to the scratch if there is one. */
@@ -92,10 +92,9 @@ export function company(s: Ember, ctx: Ctx, ticks: number) {
   if (end.open > 0) end.rest += ticks;
   // It is watched from the wall as well, and so only once somebody has been seen there.
   if (end.open > 0 || !s.met.people) return;
-  // Whoever is saving for something is asked for nothing else.
-  const saves = putByElsewhere(ctx, 'kept') > 0;
-  end.rest = saves || busyElsewhere(ctx, 'ending') ? 0 : end.rest + ticks;
-  if (saves || end.sat < FROM || (end.rest < PAUSE && end.sat < FROM + POLITE)) return;
+  // Whoever is asked for something else, or saves for two things, is not asked for this.
+  end.rest = busyElsewhere(ctx, 'ending') ? 0 : end.rest + ticks;
+  if (savesForTwo(ctx, 'kept') || end.sat < FROM || (end.rest < PAUSE && end.sat < FROM + POLITE)) return;
   [end.open, end.rest] = [ctx.now, 0];
   ctx.tell(ctx.again > 0 ? 'end-again' : 'end', 14);
 }

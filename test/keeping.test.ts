@@ -3,7 +3,8 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Life } from '../src/core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../src/pastimes/gifts.ts';
+import { busyElsewhere, putByElsewhere, savesForTwo } from '../src/pastimes/gifts.ts';
+import type { Ember } from '../src/pastimes/ember/rules.ts';
 import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { DEAREST, evening, HOURS, keepTales, pledged, ready, turned, whole } from '../src/pastimes/statute/keeping.ts';
@@ -68,17 +69,27 @@ test('it takes more ennui the more the words have come to mean, and no habit spe
   expect(does(poor, 'hour')).toBe(poor);
 });
 
-test('nobody else asks for as much while it is open, and somebody who will not settle something else is asked all the same in the end', () => {
+test('nobody else asks for as much while it is open and not put by for, and somebody who will not settle something else is asked all the same in the end', () => {
   const life = asked();
   expect(busyElsewhere(game.look(life, 'ember'), 'ending')).toBe(true);
+  // Whoever saves for one such thing can be asked for another, or there would be nothing to choose, and with two they are left in peace.
+  const saves = structuredClone(does(life, 'vow'));
+  expect(busyElsewhere(game.look(saves, 'ember'), 'ending')).toBe(false);
+  expect(savesForTwo(game.look(saves, 'ember'), 'kept')).toBe(false);
+  Object.assign((saves.pastimes.hamlet!.s as Hamlet).bucket, { open: 1, whose: '', put: true });
+  expect(savesForTwo(game.look(saves, 'ember'), 'kept')).toBe(true);
   expect(putByElsewhere(game.look(does(life, 'vow'), 'ember'), 'kept')).toBe(DEAREST);
   const busy = saved();
   (busy.pastimes.hamlet!.s as Hamlet).bucket.whose = '';
   of(busy).keep.sat = 1500;
   expect(ready(of(watch(busy, 100)))).toBe(true);
-  // Whoever is saving for the other is left in peace.
+  // Whoever is saving for the other has something to choose from.
   (busy.pastimes.hamlet!.s as Hamlet).bucket.put = true;
-  expect(ready(of(watch(busy, 100)))).toBe(false);
+  expect(ready(of(watch(busy, 100)))).toBe(true);
+  // Whoever saves for two things is asked for no third, however long they have been there.
+  Object.assign((busy.pastimes.ember!.s as Ember), { kind: '' });
+  Object.assign((busy.pastimes.ember!.s as Ember).end, { open: 1, put: true, takes: 50, told: 0 });
+  expect(ready(of(watch(busy, 400)))).toBe(false);
 });
 
 test('in every hour there is a way that the board has nothing against, and one that it has, where it has a view at all', () => {

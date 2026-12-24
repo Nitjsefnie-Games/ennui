@@ -201,8 +201,11 @@ test('what ennui is is said once as soon as there is any, and then once each wha
   expect(says(3, {})).toBe('ennui');
   expect(says(39, { ennui: 1 })).toBeUndefined();
   expect(says(40, { ennui: 1 })).toBe('heart');
-  expect(says(154, { ennui: 1, heart: 1 })).toBeUndefined();
-  expect(says(45, { ennui: 1 }, { ...life, learnt: { ember: { n: 1, at: 1 } } })).toBeUndefined();
+  // Then there is something large that nobody has spoken of yet, one at a time.
+  const [soon] = [says(154, { ennui: 1, heart: 1 })!];
+  expect(soon).toMatch(/^soon /);
+  expect(says(154, { ennui: 1, heart: 1, [soon]: 1 })).toBeUndefined();
+  expect(says(45, { ennui: 1 }, { ...life, learnt: { ember: { n: 1, at: 1 } } })).toBe(soon);
 });
 
 test('whoever has some to spare hears once of each large thing that there is to want, also where it takes more than that, and not while they have put something by', () => {

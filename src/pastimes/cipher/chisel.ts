@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import type { Cipher } from './rules.ts';
 import { speak } from './voice.ts';
 import { isJoined, isThing, parse, readAs, saySentence, shapeOf, the, wordOf, type Clause, type Sentence, type Sign, type Thing } from './tongue.ts';
@@ -53,7 +53,7 @@ export const DOZE = 180;
 export const noCut = (): Cut => ({ sat: 0, rest: 0, open: 0, put: false, smooth: false, row: [], at: 0 });
 /** Whether there is a chisel, and no line yet. */
 export const chiselled = (s: Cipher): boolean => s.cut.open > 0 && !s.own;
-export const asks = (s: Cipher): boolean => chiselled(s) && (s.cut.put || s.cut.rest < POLITE);
+export const asks = (s: Cipher): boolean => chiselled(s) && !s.cut.put && s.cut.rest < POLITE;
 /** What no habit touches: all that it can still take. */
 export const chalked = (s: Cipher): number => (chiselled(s) && s.cut.put ? (s.cut.smooth ? EACH * (ROOM + 1 - s.cut.row.length) : DEAREST) : 0);
 
@@ -68,10 +68,9 @@ export function sharpens(s: Cipher, ctx: Ctx, ticks: number, far: boolean) {
   }
   if (cut.open > 0 || !far) return;
   cut.sat += ticks;
-  // Whoever is saving for something is asked for nothing else, and whoever will not settle something for long enough is asked all the same.
-  const saves = putByElsewhere(ctx, 'chalked') > 0;
-  cut.rest = saves || busyElsewhere(ctx, 'carving') ? 0 : cut.rest + ticks;
-  if (saves || (cut.rest < PAUSE && cut.sat < POLITE)) return;
+  // Whoever is asked for something else, or saves for two things, is not asked for this, and whoever will not settle something for long enough is asked all the same.
+  cut.rest = busyElsewhere(ctx, 'carving') ? 0 : cut.rest + ticks;
+  if (savesForTwo(ctx, 'chalked') || (cut.rest < PAUSE && cut.sat < POLITE)) return;
   Object.assign(cut, { open: ctx.now, rest: 0 });
   ctx.tell(ctx.again > 0 ? 'room-again' : 'room', 14);
 }

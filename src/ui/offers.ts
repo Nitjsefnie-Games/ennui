@@ -18,6 +18,8 @@ export interface Offer {
   later?: true;
   /** It is news, and comes before all else for as long as it is. */
   first?: true;
+  /** It is what somebody saves for, and stays before all that is only on offer until it is had. */
+  goal?: boolean;
   go(): void;
 }
 
@@ -57,8 +59,11 @@ export class Met {
   }
 }
 
-/** Those of which it is news that they can be had, then the others, and then whatever cannot be had yet. */
-export const ranked = <T extends Pick<Offer, 'first' | 'later'>>(all: readonly T[]): T[] => [...all.filter((o) => o.first), ...all.filter((o) => !o.first && !o.later), ...all.filter((o) => !o.first && o.later)];
+/** Those of which it is news that they can be had, then what somebody saves for, the others, and then whatever cannot be had yet. */
+export function ranked<T extends Pick<Offer, 'first' | 'goal' | 'later'>>(all: readonly T[]): T[] {
+  const rank = (o: T) => (o.first ? 0 : o.goal ? 1 : o.later ? 3 : 2);
+  return [...all].sort((a, b) => rank(a) - rank(b));
+}
 
 /** What there is room for of an offer. What it is comes before what comes of it, no word is ever cut through, and how a sentence ends is said before what stands in its middle. */
 export function fitted({ say, note, brief = note }: Pick<Offer, 'say' | 'note' | 'brief'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {

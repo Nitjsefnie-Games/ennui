@@ -1820,7 +1820,7 @@ export const statute: Pastime<Statute> = {
     return { ...then, how: now.how, keep: { ...now.keep }, laws: now.how === 'names' ? laws.map((l) => ({ ...l, names: lawOf(now, l.id)?.names ?? namesOf(then, l) })) : laws, rota: [], off: 0 };
   },
 
-  gives: { order: well, wondering: (s) => wonders(s) || putBy(s) > 0, pledged: (s) => pledged(s) + putBy(s) },
+  gives: { order: well, wondering: wonders, pledged: (s) => pledged(s) + putBy(s) },
 
   fares: {
     parts: (s) => [{ key: 'order', n: well(s) }],

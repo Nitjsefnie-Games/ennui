@@ -113,8 +113,8 @@ test('a deed that nothing ever called for becomes a habit once somebody says whe
   expect(now.ennui).toBe(life.ennui - habitCost(life, 'hamlet.carry'));
 });
 
-test('what is news comes before all else that is on offer, and what cannot be had yet after it', () => {
-  const [a, b, late, news]: { later?: true; first?: true }[] = [{}, {}, { later: true }, { first: true }];
-  const all = ranked([a!, late!, b!, news!]);
-  expect(all.map((x) => [news, a, b, late].indexOf(x))).toEqual([0, 1, 2, 3]);
+test('what is news comes before all else that is on offer, then what somebody saves for, and what cannot be had yet after all of it', () => {
+  const [a, b, goal, late, news]: { later?: true; first?: true; goal?: boolean }[] = [{}, {}, { goal: true }, { later: true }, { first: true }];
+  const all = ranked([a!, late!, b!, goal!, news!]);
+  expect(all.map((x) => [news, goal, a, b, late].indexOf(x))).toEqual([0, 1, 2, 3, 4]);
 });

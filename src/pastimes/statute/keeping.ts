@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleData, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { atomsOf, boardOf, countsAs, forbidder, meanings, misses, sayLaw, sayWay, wayOf, waysOf, type Board, type How, type Law, type Way } from './law.ts';
 import { cap, keyOf, KINDS, sayAtom, sayCount, WHEN } from './words.ts';
 import type { Statute } from './rules.ts';
@@ -156,7 +156,7 @@ export const wondered = (s: Statute): boolean => s.keep.open > 0 && (s.how ?? ''
 /** Whether that can be seen to as things stand. */
 export const ready = (s: Statute): boolean => wondered(s) && (s.keep.told > 0 || (!away(s) && s.laws.length >= LINES));
 /** Whether anybody else had better not ask for such a thing now. */
-export const asks = (s: Statute): boolean => ready(s) && (s.keep.put || s.keep.rest < POLITE);
+export const asks = (s: Statute): boolean => ready(s) && !s.keep.put && s.keep.rest < POLITE;
 /** How many things the words on a board have come to mean, beside themselves. */
 const grown = (s: Board): number => [...new Set(s.laws.flatMap((l) => KINDS.map((k) => l[k]).filter(Boolean)))].reduce((n, word) => n + countsAs(s, word).length - 1, 0);
 /** What all of it takes: more, the more there is to know by heart. */
@@ -190,11 +190,10 @@ export function thinks(s: Statute, ctx: Ctx, far: boolean) {
   }
   if (!far || away(s) || s.laws.length < LINES) return;
   keep.sat += 1;
-  // Whoever is saving for something is asked for nothing else, and whoever will not settle something for long enough is asked all the same.
-  const saves = putByElsewhere(ctx, 'pledged') > 0;
-  keep.rest = saves || busyElsewhere(ctx, 'wondering') ? 0 : keep.rest + 1;
+  // Whoever is asked for something else, or saves for two things, is not asked for this, and whoever will not settle something for long enough is asked all the same.
+  keep.rest = busyElsewhere(ctx, 'wondering') ? 0 : keep.rest + 1;
   // One of them asks at a time.
-  if (saves || s.petition || (keep.rest < PAUSE && keep.sat < POLITE)) return;
+  if (savesForTwo(ctx, 'pledged', s.sides.open?.put === true) || s.petition || (keep.rest < PAUSE && keep.sat < POLITE)) return;
   const kid = s.cast.find((p) => p.want === 'kid')?.name ?? ['Una', 'Pim', 'Tove'][ctx.roll(310, 3)]!;
   Object.assign(keep, { open: ctx.now, by: kid, rest: 0 });
   ctx.tell(ctx.again > 0 ? 'keeps-again' : 'keeps', 14, { by: kid });

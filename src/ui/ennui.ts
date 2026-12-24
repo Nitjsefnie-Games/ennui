@@ -3,7 +3,7 @@ import { backFor, boredom, bores, fedUp, felt, givesBack, HEART, idle, isAsked }
 import { GOES, gone, isOver, learning, mostGone, placesIn } from '../core/lives.ts';
 import type { DeedSpec, DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
 import { putByElsewhere } from '../pastimes/gifts.ts';
-import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
+import { LARGE, wantsOf, type Soon, type Want } from '../pastimes/wants.ts';
 import { counts, EAGER, isOpen, PAYS, rightOf, ROW } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
 import { sayAge } from './ahead.ts';
@@ -19,6 +19,8 @@ const NTH = ['', '', '', 'third', 'fourth', 'fifth'];
 export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 /** With so much somebody has some to spare: they are told as well where nobody has asked for anything yet, and once what else there is. */
 const SPARE = 40;
+/** With so much they have more than small things take, and there is something large to want. */
+const MORE = 25;
 /** So many pages are named where there is some to be had, and so many things to do on each. */
 const [PAGES, DEEDS] = [3, 3];
 /** So often a thing can be done in one go before it has come to harm, or is not there to be done any more. */
@@ -92,6 +94,16 @@ export const tooDear = (life: Life): number[] =>
 export const affordable = (life: Life): string[] =>
   [...wanted(life).filter((x) => !x.small && x.at === undefined && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...(canLearn(life) && learning(life)! <= life.ennui ? [`heart ${gone(life)}`] : [])];
 
+/** What could be paid for now or later that is large, and nothing that somebody has every day. */
+const bigOnes = (life: Life): Wanted[] => wanted(life).filter((x) => !x.small && x.at === undefined && x.n >= LARGE[0]);
+/** Something large that nobody has spoken of yet, for whoever has fewer than `most` such things to want. It is the one that takes the least: over three lives of a simulated player that came after 22 minutes, and the one of the oldest place after 43. */
+export function toCome(life: Life, most = 2): (Soon & { p: string }) | undefined {
+  if (life.ennui < MORE || bigOnes(life).length >= most) return undefined;
+  return life.deal.flatMap((p) => { const soon = life.pastimes[p] && wantsOf(p, life.pastimes[p].s).soon; return soon ? [{ ...soon, p }] : []; }).sort((a, b) => a.n - b.n)[0];
+}
+/** Whether it is what somebody saves for: they have said so, or they have enough for it by now. */
+export const isGoal = (life: Life, p: string, key: string): boolean => wanted(life).some((x) => x.p === p && x.key === key && !x.small && (x.put || (x.n >= LARGE[0] && x.n <= life.ennui)));
+
 /** How much somebody has put by, wherever that is. */
 const putByIn = (game: Pick<Game, 'look'>, life: Life): number => putByElsewhere({ world: game.look(life, life.deal[0]!).world });
 /** Whether whoever has put something by has not enough for it, and something new would count just now. */
@@ -145,6 +157,8 @@ export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Sess
   if (want) return { keys: news(game, session), text: `You have ${ennui} ennui. For ${want.n} there is something in the ${game.pastimes.get(want.p)!.name}${want.say ? `: ${want.say}` : ''}.${others.length === 0 ? '' : others.length === 1 ? ' There is one other thing like that.' : ` There are ${others.length} other things like that.`}` };
   const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
   if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
+  const soon = putByIn(game, life) > 0 ? undefined : toCome(life, 1);
+  if (soon && !said[`soon ${soon.p} ${soon.say}`]) return { keys: [`soon ${soon.p} ${soon.say}`], text: `You have ${ennui} ennui. There is still to come, in the ${game.pastimes.get(soon.p)!.name} and for about ${soon.n}: ${soon.say}.` };
   return undefined;
 }
 
@@ -291,17 +305,18 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
   function wants(): HTMLElement | undefined {
     const { life } = session;
     const all = wanted(life);
-    const large = all.filter((x) => !x.small);
+    // What somebody saves for comes first, and then what there is to want for the longest.
+    const large = all.filter((x) => !x.small).sort((a, b) => Number(!!b.put) - Number(!!a.put) || b.n - a.n);
     const due = large.filter((x) => x.at === undefined);
     const sum = due.reduce((n, x) => n + x.n, 0);
     const putBy = putByIn(game, life);
-    const soon = life.ennui < SPARE ? [] : life.deal.filter((p) => life.pastimes[p] && wantsOf(p, life.pastimes[p].s).soon).map((p) => `the ${name(p)}`);
-    if (all.length + soon.length === 0) return undefined;
+    const soon = toCome(life);
+    if (all.length === 0 && !soon) return undefined;
     return h('div', { class: 'on-offer' }, h('h3', {}, 'What it could be for'),
       ...large.map(sayWant), due.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
+      soon && h('button', { class: 'wide', onclick: () => goTo(soon.p) }, h('span', {}, `${name(soon.p)}: ${soon.say}`), h('small', {}, `still to come, for about ${soon.n} ennui`)),
       putBy > life.ennui && h('p', { class: 'note' }, `You have put by for something, and ${putBy - life.ennui} ${putBy - life.ennui === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui each time that you do something for the first time that a habit could do as well, up to ${NUMBERS[ROW]!} times in a row and then once in a minute. While that counts there is a ring before the word Ennui.`),
-      ...all.filter((x) => x.small).map(sayWant),
-      soon.length > 0 && h('p', { class: 'note' }, `In ${listed(soon)} something large is still to come. It will take between ${LARGE[0]} and ${LARGE[1]}.`));
+      ...all.filter((x) => x.small).map(sayWant));
   }
 
   /** What is missing for something can be had from a habit, and then a hand has its work again. */
@@ -368,10 +383,11 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       const who = x ? h('button', { class: 'who-did', onclick: () => see(x) }, called) : called;
       return h('li', {}, `${n} ${what}, `, ...(by === 0 ? [] : ['by ', who, ', ']), `${sayTime(life.now - at)} ago.`);
     });
+    const isLarge = wanted(life).some((x) => !x.small) || !!toCome(life);
     const [some, more, keep] = [wants(), heart.draw(), keeping(game, session, () => { refresh(); main(); })];
     draw(
       h('p', {}, 'It is how bored you are of doing by hand what you have done before, and all the money there is.'),
-      justNow(), some, more && h('div', {}, h('h3', {}, 'What you could know by heart'), heart.el), short(),
+      ...(isLarge ? [some, justNow()] : [justNow(), some]), more && h('div', {}, h('h3', {}, 'What you could know by heart'), heart.el), short(),
       (went.length > 0 || keep) && h('div', {}, h('h3', {}, 'Where it goes, beside habits'), went.length > 0 && h('ul', {}, ...went), keep),
       (!!some || more || went.length > 0 || !!keep) && h('h3', {}, 'Where it comes from'),
       h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),

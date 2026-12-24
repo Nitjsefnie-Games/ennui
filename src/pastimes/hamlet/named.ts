@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, Memory, SignalSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import { asked, matters } from './bucket.ts';
 import { FINDINGS, isAble, isHeld, kin, mayStand, rooted, season, tellable, YEAR, WAS, type Dead, type Hamlet, type Person, type Trait } from './rules.ts';
 import { ALONE, from, tell } from './tongue.ts';
@@ -44,7 +44,7 @@ export const nameless = (s: Hamlet): boolean => s.calendar.open >= 0 && !mine(s)
 /** Seconds of company until they have counted them once more. */
 export const countedIn = (s: Hamlet): number => Math.max(0, s.calendar.open + COUNTS - s.company);
 export const isCounting = (s: Hamlet): boolean => countedIn(s) > 0;
-export const wonders = (s: Hamlet): boolean => nameless(s) && (s.calendar.put > 0 || s.company - s.calendar.open < POLITE);
+export const wonders = (s: Hamlet): boolean => nameless(s) && s.calendar.put === 0 && s.company - s.calendar.open < POLITE;
 /** What no habit touches. */
 export const setAside = (s: Hamlet): number => (nameless(s) ? s.calendar.put : 0);
 export const willAsk = (s: Hamlet): boolean => s.bucket.whose !== '' && s.calendar.open < 0 && s.calendar.days.length < MOST;
@@ -139,10 +139,9 @@ export function keepsDays(s: Hamlet, ctx: Ctx, ticks: number, counts: boolean): 
     }
   }
   if (c.open >= 0 || mine(s) || ctx.now - ctx.here > ALONE) return;
-  const saves = putByElsewhere(ctx, 'owed') > 0;
-  c.rest = saves || busyElsewhere(ctx, 'asking') || matters(s) || asked(s) || s.word.given ? 0 : c.rest + ticks;
+  c.rest = busyElsewhere(ctx, 'asking') || matters(s) || asked(s) ? 0 : c.rest + ticks;
   // Whoever comes back in another life has not been there for as long, and has done it before.
-  if (saves || c.rest < PAUSE || s.company < FROM || s.bucket.whose === '' || s.day - s.bucket.since < YEARS * YEAR || s.choice !== '' || s.waits !== '' || candidates(s).length < 2 || c.days.length >= MOST) return;
+  if (savesForTwo(ctx, 'owed', s.word.given) || c.rest < PAUSE || s.company < FROM || s.bucket.whose === '' || s.day - s.bucket.since < YEARS * YEAR || s.choice !== '' || s.waits !== '' || candidates(s).length < 2 || c.days.length >= MOST) return;
   c.open = s.company;
   tell(s, ctx, 'day-asked', 14, c.days[0] ? { old: c.days.map((x) => `${x.who}’s day`).join(' and '), ...(c.days.length > 1 && { two: 1 }) } : {});
 }

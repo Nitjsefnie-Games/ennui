@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, SenseSpec, TaleSpec } from '../../core/types.ts';
-import { busyElsewhere } from '../gifts.ts';
+import { busyElsewhere, savesForTwo } from '../gifts.ts';
 import type { Hamlet, Person, Place, Trait } from './rules.ts';
 import { from, is, tell } from './tongue.ts';
 
@@ -43,7 +43,7 @@ export interface Quarrel {
 }
 
 /** What it takes at first, and at most: one more with every quarrel. */
-const LEAST = 45;
+export const LEAST = 45;
 export const MOST = 65;
 /** Quarrels, and days of the story, before anybody thinks of having it settled. Whoever has been here before has heard of it before. */
 const QUARRELS = 2;
@@ -113,12 +113,12 @@ export function gaveWay(s: Hamlet, ctx: Ctx, a: Person, b: Person, say: (at: Pla
 /** Whether somebody is waiting to hear whether they have the player's word. Nobody asks for two such things at a time. */
 export const asked = (s: Hamlet): boolean => s.word.who !== 0 && !s.word.given;
 /** Whether somebody waits for an answer here, or there is something that takes a great deal and is not settled yet. */
-export const asking = (s: Hamlet): boolean => asked(s) || matters(s);
+export const asking = (s: Hamlet): boolean => asked(s) || (matters(s) && !s.bucket.put);
 /** What there is to say of it on a day on which somebody is there. */
 export function matter(s: Hamlet, ctx: Ctx) {
   const { bucket: m } = s;
   if (m.open === 0) {
-    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || busyElsewhere(ctx, 'asking') || (ctx.again === 0 && s.story < STORY)) return;
+    if (m.sides.length < 2 || m.n < QUARRELS || !s.asks.ever || asked(s) || s.waits !== '' || s.choice !== '' || busyElsewhere(ctx, 'asking') || savesForTwo(ctx, 'owed', s.word.given) || (ctx.again === 0 && s.story < STORY)) return;
     [m.open, m.before] = [s.day, m.n];
     tell(s, ctx, ctx.again > 0 ? 'bucket-again' : 'bucket', 14, { a: m.sides[0]!.name, b: m.sides[1]!.name, whom: '' });
     return;

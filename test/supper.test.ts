@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Args, Ctx, Life } from '../src/core/types.ts';
-import { busyElsewhere, putByElsewhere } from '../src/pastimes/gifts.ts';
+import { busyElsewhere, putByElsewhere, savesForTwo } from '../src/pastimes/gifts.ts';
 import { hamlet, tellable, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { arranged, clanOf, nightArg, skirmish, type Skirmish } from '../src/pastimes/skirmish/rules.ts';
@@ -59,7 +59,7 @@ test('in a save from before it somebody has looked at the table twice by the tim
   expect(thought(of(life))).toBe(true);
 });
 
-test('it takes more ennui the more there are to ask, no habit spends what is put by, and nobody else asks for as much meanwhile', () => {
+test('it takes more ennui the more there are to ask, no habit spends what is put by, and nobody else asks for as much before that is put by', () => {
   const life = asked();
   const few = structuredClone(life);
   of(few).clans = of(few).clans.slice(0, 1);
@@ -67,6 +67,12 @@ test('it takes more ennui the more there are to ask, no habit spends what is put
   expect(whole(of(few))).toBeLessThan(whole(of(life)));
   expect(whole(of(life))).toBeLessThanOrEqual(60);
   expect(busyElsewhere(game.look(life, 'ember'), 'ending')).toBe(true);
+  // Whoever saves for one such thing can be asked for another, or there would be nothing to choose, and with two they are left in peace.
+  const saves = structuredClone(does(life, 'invite'));
+  expect(busyElsewhere(game.look(saves, 'ember'), 'ending')).toBe(false);
+  expect(savesForTwo(game.look(saves, 'ember'), 'kept')).toBe(false);
+  Object.assign((saves.pastimes.hamlet!.s as Hamlet).bucket, { open: 1, whose: '', put: true });
+  expect(savesForTwo(game.look(saves, 'ember'), 'kept')).toBe(true);
   const put = does(life, 'invite');
   expect(putByElsewhere(game.look(put, 'ember'), 'kept')).toBe(whole(of(life)));
   expect(putByElsewhere(game.look(does(put, 'uninvite'), 'ember'), 'kept')).toBe(0);
