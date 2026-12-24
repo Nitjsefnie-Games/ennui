@@ -668,7 +668,8 @@ test('whoever has begun to swap things can choose between three aims of three ki
 
 test('what is written there in pencil is painted once it is so, and not before', () => {
   expect(sign(pencil(['egg', 'bread'], { aim: 'is-food' })).wet).toBe(false);
-  expect(sign(pencil(['egg', 'bread', 'cake', 'boot'], { aim: 'is-food' })).wet).toBe(false);
+  expect(sign(pencil(['egg', 'bread', 'cake', 'boot'], { aim: 'is-food', hard: 1 })).wet).toBe(false);
+  expect(sign(pencil(['egg', 'bread', 'cake', 'boot'], { aim: 'is-food' })).wet).toBe(true);
   expect(sign(pencil(['egg', 'bread', 'cake'], { aim: 'is-food' })).wet).toBe(true);
   // Three in a row are given that, and anything else in between is the end of the row.
   const queue = (s: Bazaar) => { for (const id of [90, 91, 92]) stands('boot', 'food', id)(s); };

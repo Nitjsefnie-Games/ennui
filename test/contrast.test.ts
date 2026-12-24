@@ -87,7 +87,7 @@ describe.each(Object.entries(LIGHTS))('%s', (_, { names, grounds, more = [] }) =
 
 test('so can what stands on something of its own', () => {
   const header = /> header \{[^}]*--dim: (#\w+)/.exec(statute)![1]!;
-  for (const [ink, ground] of [[inks(bazaar, page('bazaar'))['--paper']!, '#5fb7ba'], [header, '#3b2a1c'], ['#eef0e4', '#3b2a1c'], ['#1f3a40', '#e4e7de'], ['#3a2c22', '#f2c14e']] as const)
+  for (const [ink, ground] of [[inks(bazaar, page('bazaar'))['--paper']!, '#5fb7ba'], [header, '#3b2a1c'], ['#eef0e4', '#3b2a1c'], ['#1f3a40', '#e4e7de'], ['#3a2c22', '#f2c14e'], ['#2c1b3d', '#ecca92'], ['#fff4da', '#1d5f5e']] as const)
     expect(contrast(rgb(ink), rgb(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(ENOUGH);
 });
 
