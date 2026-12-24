@@ -35,6 +35,8 @@ const LOOKING = 60;
 const KNOWN = 60;
 /** So many times as many deals another rule has to make before they turn to that one. */
 const OUTDONE = 3;
+/** What is said of a table that nobody has heard of. Whoever knows a rule talks it down to that, and no further. */
+const UNHEARD = 300;
 /** What it takes to forget a rule that makes no more deals: five each beat while somebody watches, two while nobody does. */
 const MEMORY = 120;
 /** What is good enough for somebody whose answer is known beforehand. */
@@ -208,7 +210,7 @@ export interface Bazaar {
   /** How often each rule has made a deal, the one that the road has worked out, and how well it still remembers it. */
   uses: Record<string, number>;
   trick: string;
-  /** When it did, and for how many days they have dared more and more, as far as that has been told. */
+  /** When it did, or forgot the last one, or 0, and for how many days they have dared more and more, as far as that has been told. */
   since: number;
   dared: number;
   memory: number;
@@ -921,12 +923,15 @@ function worn(s: Bazaar, ctx: Ctx, rule: string, what: string): boolean {
     if (!watched(ctx)) s.uses[rule]! += 1;
     if (dares(s, ctx) > s.dared) {
       s.dared = dares(s, ctx);
-      tell(s, ctx, 'worn-more', 8, { what });
+      // Of several nights the last is as much worth telling as the first, and more than what was traded in them.
+      tell(s, ctx, 'worn-more', watched(ctx) ? 8 : 8 * (s.dared + 1), { what });
     }
     return true;
   }
   // As long as somebody is there to see it, nobody dares.
   if (watched(ctx)) return false;
+  // Whoever has only just been wrong about a table does not say again so soon that they know it.
+  if (s.trick === '' && s.since > 0 && ctx.now - s.since < DAY) return false;
   s.uses[rule] = (s.uses[rule] ?? 0) + 1;
   // Another one that makes far more deals than the one they know is the one to know.
   if (s.uses[rule] < KNOWN || (s.trick !== '' && s.uses[rule] <= OUTDONE * s.uses[s.trick]!)) return false;
@@ -938,8 +943,9 @@ function worn(s: Bazaar, ctx: Ctx, rule: string, what: string): boolean {
 }
 function forget(s: Bazaar, ctx: Ctx) {
   if (s.trick === '' || (s.memory -= watched(ctx) ? 5 : 2) > 0) return;
-  delete s.uses[s.trick];
-  [s.trick, s.dared] = ['', 0];
+  // They start afresh with all of them, or the next one would be known in the moment that a card is rewritten.
+  s.uses = {};
+  [s.trick, s.since, s.dared] = ['', ctx.now, 0];
   ctx.first('rule', 'unworn');
   ctx.tell('unworn', 7);
 }
@@ -1247,7 +1253,7 @@ export const bazaar: Pastime<Bazaar> = {
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
-      swaps: 0, word: 300, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
+      swaps: 0, word: UNHEARD, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
       gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '',
     };
     lay(s, ctx, 'button', 2);
@@ -1449,7 +1455,7 @@ export const bazaar: Pastime<Bazaar> = {
         if (ctx.habit !== 0 && s.eyes) slowly(s, ctx);
         const trick = ctx.habit !== 0 && worn(s, ctx, `${args.give} ${args.who}`, GIVES[args.give ?? '']?.say ?? GOODS[kind].say);
         // What the road says of the table is not about those who only come because somebody is looking.
-        if (!g.yours) s.word += trick ? 0 - (s.word >> (s.dared > 0 ? 5 : 6)) : (1000 - s.word) >> 6;
+        if (!g.yours) s.word += trick ? 0 - (Math.max(0, s.word - UNHEARD) >> (s.dared > 0 ? 4 : 5)) : (1000 - s.word) >> 6;
         s.guests.splice(s.guests.indexOf(g), 1);
         if (g.has !== '' && gets(s, ctx, g.has, place) && g.hand) s.table[place]!.gift = true;
         const two = g.more !== '' && gets(s, ctx, g.more);
@@ -1461,7 +1467,8 @@ export const bazaar: Pastime<Bazaar> = {
         if (g.has === kind && ctx.first('rule', 'same')) ctx.tell('same', 8, { who: g.name, what: GOODS[kind].say });
         if (s.swaps === 2) ctx.first('sense', 'free');
         if (g.yours) s.due.push({ id: g.id, name: g.name, road: g.road, because: kind, owes: '', found: '', pressed: false, at: s.n + 3 + ctx.roll(30, 2), sought: g.yours });
-        else if (g.want !== 'any' && (GOODS[kind].then || g.has === '')) {
+        // A cat for a cat, and back with a cat: where that goes on for ever, nobody else gets a turn.
+        else if (g.want !== 'any' && !(kind === g.has && turns(s, kind)?.[0] === kind) && (GOODS[kind].then || g.has === '')) {
           const owes = g.has === '';
           if (s.due.length > 8) s.due.splice(Math.max(0, s.due.findIndex((d) => d.owes === '')), 1);
           s.due.push({
