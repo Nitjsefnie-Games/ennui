@@ -6,7 +6,7 @@ import {
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
-import { challenges, dareDeeds, dares, dareSignals, dareTales, daring, noDares, settlesDare, thinksOn, type Dares } from './dare.ts';
+import { challenges, dareDeeds, dareSignals, dareTales, daring, noDares, settlesDare, thinksOn, type Dares } from './dare.ts';
 import { begins, calls, EAGER, goal, inTheWay, leaves, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
@@ -280,11 +280,12 @@ function victim(s: Statute, ctx: Ctx, p: Person, salt: number): string {
 function turnTo(s: Statute, ctx: Ctx, p: Person, want: string, salt: number) {
   [p.want, p.since, p.wit, p.of] = [want, s.day, WIT, victim(s, ctx, p, salt)];
   delete p.for;
+  delete p.dares;
 }
 /** Whoever has wanted the same for longest, of those who mean well or of those who do not. Nobody is taken away in the middle of something. */
 function longest(s: Statute, nice: boolean): Person {
   const busy = new Set(retold(s).flatMap((o, i) => (bad(o) ? [s.last.cast[i]!.name] : [])));
-  return s.cast.filter((p) => !!WANTS[p.want]!.nice === nice && !WANTS[p.want]!.self).sort((a, b) => Number(!!a.for || dares(s, a)) - Number(!!b.for || dares(s, b)) || Number(busy.has(a.name)) - Number(busy.has(b.name)) || a.since - b.since)[0]!;
+  return s.cast.filter((p) => !!WANTS[p.want]!.nice === nice && !WANTS[p.want]!.self).sort((a, b) => Number(!!a.for || !!a.dares) - Number(!!b.for || !!b.dares) || Number(busy.has(a.name)) - Number(busy.has(b.name)) || a.since - b.since)[0]!;
 }
 /** A word that somebody has been thinking about while nobody was there: one that could get past a law. */
 function overheard(s: Statute, ctx: Ctx) {
@@ -543,6 +544,7 @@ function dawn(s: Statute, ctx: Ctx) {
   if (!seen) s.alone += 1;
   // The board does not dry until somebody is there to see it.
   if ((s.end === 6 && !seen) || waits(s) === 'still') {
+    if (s.alone === 1 && !here(ctx)) ctx.tell('kept-waiting', 12);
     s.until = ctx.now + LONG;
     return;
   }
@@ -562,7 +564,7 @@ function dawn(s: Statute, ctx: Ctx) {
   const trouble = [...had.values()].filter(bad).length;
   // Nobody wants the same for ever, and what they turn to has been seen before.
   s.cast.forEach((p, i) => {
-    if (p.for || dares(s, p)) return;
+    if (p.for || p.dares) return;
     // Where nobody is after that any more, whoever still was turns to something else, or takes up what nobody has thought of yet.
     if (streetOf(s.street).gone.has(p.want)) {
       const others = (all: string[]) => all.filter((w) => !WANTS[w]!.nice && !WANTS[w]!.self && !streetOf(s.street).gone.has(w));
@@ -728,7 +730,15 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
   // While the board is a matter between them and you, those two wait.
   if (!theirs(s)) {
     nearer(s, ctx, all, here(ctx));
-    settlesDare(s, ctx, all, here(ctx));
+    settlesDare(s, ctx, all, here(ctx), (p) => {
+      const free = harmless(s).filter((w) => !s.cast.some((q) => q.want === w));
+      const few = s.cast.filter((q) => !WANTS[q.want]!.nice && !WANTS[q.want]!.self).length <= ENOUGH;
+      const other = few ? longest(s, true) : undefined;
+      const want = p.want;
+      turnTo(s, ctx, p, free[ctx.roll(525, Math.max(1, free.length))] ?? 'cook', 526);
+      // There is always somebody who has been waiting for the place.
+      if (other) turnTo(s, ctx, other, want, 528);
+    });
   } else if (s.sides.open) s.sides.open.since = s.day;
   let dark = false;
   // Of several who find something new on one day, only one is made much of.

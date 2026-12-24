@@ -8,7 +8,7 @@ import { ON_ITS_WAY } from '../../ui/offers.ts';
 import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
 import { countsAs, edited, sayShort, type Board } from './law.ts';
-import { guesses, NEED } from './dare.ts';
+import { guesses, NEED, useful } from './dare.ts';
 import { advice, deedOf, hurt, sayStep, type Step } from './near.ts';
 import {
   bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe,
@@ -612,7 +612,7 @@ export const statuteView: View = {
       if (!law) return [h('p', { class: 'did' }, `The line is gone, and ${who} is looking at the place where it was.`)];
       if (!d.on) return [h('p', { class: 'did side-a' }, `“${sayLaw(law)}.” `, h('b', {}, `${who} will be past that on ${many(NEED)} mornings of ${many(2 * NEED - 1)}.`)),
         h('div', { class: 'acts' }, h('button', { 'data-key': 'dare-yes', class: 'main', onclick: () => does('dare', { what: 'yes' }) }, `Let ${who} try`), h('button', { 'data-key': 'dare-no', onclick: () => does('dare', { what: 'no' }) }, 'Not now')),
-        h('p', {}, `If not, ${who} owes you a favour, and there is always somebody who waits for one. If so, nobody minds any more what ${who} got past you with.`),
+        h('p', {}, `${useful(s) ? `If not, ${who} owes you a favour, and there will be somebody who waits for one.` : `If not, ${who} means no harm to anybody from then on.`} If so, nobody minds any more what ${who} got past you with.`),
         h('p', { class: 'dim' }, `${who} thinks a little further every night, so it is no use to forbid only what was done yesterday. One word a morning is fair. With each one more that you say ${who} thinks further as well.`)];
       const last = d.marks.at(-1);
       const i = s.last.cast.findIndex((p) => p.name === who);

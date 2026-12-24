@@ -4,6 +4,7 @@ import { roomFor } from './head.ts';
 import { boardOf, edited, forbidders, KEEN, meanings, misses, opener, outcome, sayLaw, waysOf, type Board, type Edit, type Law, type Outcome, type Person, type Way } from './law.ts';
 import { sharing, valid, type Statute } from './rules.ts';
 import { streetOf, thinkable } from './street.ts';
+import { QUARRELS } from './stories.ts';
 import { speak } from './tongue.ts';
 import { cap, kindOf, sayAtom, sayCount } from './words.ts';
 import { WANTS } from './wants.ts';
@@ -44,7 +45,7 @@ export const noDares = (): Dares => ({ open: null, owes: [], next: 0, was: '' })
 
 /** Whoever has so many mornings first has it. */
 export const NEED = 3;
-const PACES = [3, 4, 5, 7, 9, 12] as const;
+const PACES = [2, 3, 4, 5, 7, 9, 12] as const;
 /** Days between two of them, after one that was turned down, and for which it is asked. */
 const REST = 1;
 const DECLINED = 6;
@@ -56,8 +57,6 @@ const MOST = 8;
 const OWED = 3;
 
 const darer = (s: Statute, d: Dare): Person | undefined => s.cast.find((p) => p.name === d.who);
-/** Whether nobody may give them anything else to want. */
-export const dares = (s: Statute, p: Person): boolean => s.dares.open?.who === p.name;
 /** Whether that is going on. */
 export const daring = (s: Statute): Dare | undefined => (s.dares.open?.on ? s.dares.open : undefined);
 
@@ -67,7 +66,7 @@ export function ideas(s: Statute, law: Law, p: Person, board: Board = s): Idea[]
   const means = meanings(board);
   const nearest = new Map<string, number>();
   for (const way of waysOf(p.want, p.trait)) {
-    if (!thinkable(streetOf(s.street), way, WANTS[p.want]!) || (way.why === 'why:asked' && !s.words.includes(way.why))) continue;
+    if (!thinkable(streetOf(s.street), way, WANTS[p.want]!) || way.why === 'why:asked') continue;
     for (const k of misses(law, way, means)) if (!nearest.has(way[k])) nearest.set(way[k], way.cost);
   }
   return [...nearest].map(([atom, cost]) => { const kind = kindOf(atom); return { cost, edit: { do: 'count' as const, atom, word: law[kind], on: kind !== 'why' } }; }).filter(({ edit }) => edit.atom !== edit.word && valid({ ...s, amends: board.amends } as Statute, edit));
@@ -94,7 +93,7 @@ export function goes(s: Statute, law: Law, p: Person, from: number, pace: number
     const all = ideas(s, law, p, board);
     const word = ahead ? all[0]?.edit : all.find((x) => did && did[kindOf(x.edit.atom)] === x.edit.atom)?.edit;
     if (word) board = { ...board, ...edited(boardOf(board), word, 0, s.day) };
-    const o = outcome(boardOf(board), { ...day, dark: false, shy: false, keen: false }, { ...p, wit: from + pace * n }, s.words);
+    const o = outcome(boardOf(board), { ...day, dark: false, shy: false, keen: false }, { ...p, dares: true, wit: from + pace * n }, s.words);
     did = got(o) ? o.way : undefined;
     if (did) theirs += 1;
     else mine += 1;
@@ -107,7 +106,7 @@ export function fair(s: Statute, p: Person, turn: number): Pick<Dare, 'line' | '
   const ways = waysOf(p.want, p.trait).filter((w) => thinkable(streetOf(s.street), w, WANTS[p.want]!));
   const line = ways[0] && forbidders(board, ways[0], p.name).find((l) => !l.must && l.by === 'you' && sharing(s).includes(l));
   const open = opener(board, p.name);
-  const first = line && ways.find(open);
+  const first = line && ways.find((w) => w.why !== 'why:asked' && open(w));
   if (!line || !first) return undefined;
   const from = Math.max(0, first.cost - 1);
   for (const pace of [...PACES.slice(turn), ...PACES.slice(0, turn)]) {
@@ -126,6 +125,7 @@ export function challenges(s: Statute, ctx: Ctx, after: readonly string[], turnT
     const is = fair(s, { ...p, want }, ctx.roll(521, PACES.length));
     if (!is) continue;
     if (want !== p.want) turnTo(p, want);
+    p.dares = true;
     s.dares.open = { who: p.name, ...is, on: false, day: s.day, marks: '', said: 0, at: 0, more: 0, last: '' };
     ctx.first('rule', 'dare');
     speak(s, ctx, 'dares', 12, { who: p.name, law: sayLaw(s.laws.find((l) => l.id === is.line)!) });
@@ -148,10 +148,13 @@ export function thinksOn(s: Statute, keen: boolean) {
   if (p) p.wit = Math.max(0, (d.on ? reach(d) : d.from) - (keen ? KEEN : 0));
 }
 function over(s: Statute, rest: number) {
+  for (const p of s.cast) delete p.dares;
   s.dares = { ...s.dares, open: null, next: s.day + rest, was: s.dares.open!.who };
 }
-/** A day has been lived. `seen` says that somebody was there. */
-export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: boolean) {
+/** Whether anybody will ever wait for a favour again: once every two of them have what they wanted, both of them and for good, nobody does. */
+export const useful = (s: Statute): boolean => Object.keys(QUARRELS).some((key) => s.sides.ends[key]?.how !== 'both');
+/** A day has been lived. `seen` says that somebody was there. Where nobody waits for a favour whoever has lost mends their ways, as they had staked: `mends` gives them something else to want. */
+export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen: boolean, mends: (p: Person) => void) {
   const d = s.dares.open;
   if (!d) return;
   const law = s.laws.find((l) => l.id === d.line);
@@ -172,6 +175,11 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
   if (n < NEED) { if (!past) speak(s, ctx, 'dare-held', 6, { who: d.who, n }); return; }
   over(s, REST);
   ctx.first('rule', past ? 'dare-lost' : 'dare-won');
+  if (!past && !useful(s)) {
+    mends(darer(s, d)!);
+    speak(s, ctx, 'dare-mends', 14, { who: d.who });
+    return;
+  }
   if (!past) {
     s.dares.owes = [...s.dares.owes, d.who].slice(-OWED);
     speak(s, ctx, 'dare-won', 14, { who: d.who });
@@ -255,6 +263,11 @@ export const dareTales: Readonly<Record<string, TaleSpec<Statute>>> = {
     (d) => `Three of the mornings are yours. ${d.who} has shaken your hand, and owes you a favour, and has had that written down by somebody with a good hand.`,
     (d) => `${d.who} has lost, and says that it was close, and shows with two fingers how close. You have a favour owing. Between the fingers there is room for a goose.`,
     (d) => `“A favour, then,” says ${d.who}. “It will have to be a small one.” Then ${d.who} has asked what you do all day, to know such things.`,
+  ] },
+  'dare-mends': { better: 'more', many: 'people who have mended their ways', say: [
+    (d) => `That was your third morning. ${d.who} had said what would happen then, and is a person of principle: from today ${d.who} means no harm to anybody. It suits them badly.`,
+    (d) => `${d.who} has lost, and has mended their ways before lunch. Somebody has asked whether it hurts.`,
+    (d) => `You were ahead three times, and ${d.who} has gone over to those who mean no harm. They have moved up a little on the bench, and are holding on to their things.`,
   ] },
   'dare-lost': { bad: true, many: 'dares that you lost', say: [
     (d) => `${d.who} has got past you for the third time, and has bowed. They clapped, all of them, and so nobody can very well mind ${d.act} any more.${gone(d.gone)}`,

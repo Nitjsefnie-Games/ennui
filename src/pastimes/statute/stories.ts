@@ -12,8 +12,8 @@ export interface Story {
    * whoever counts one thing a day as another never gets there, since one half of it has been closed by then. `w` is whoever waits, `o` the other one.
    */
   waits: readonly (readonly [wish: readonly string[], why: string])[];
-  /** What is seen of them after the first, and after the second. */
-  came: readonly [string, string];
+  /** What is seen of them after the first, and after the second, and after either the next time. */
+  came: readonly [string, string, string, string];
   /** They have got there first. */
   end: string;
 }
@@ -21,10 +21,11 @@ export interface Story {
  * Six quarrels, each about something that can only be had by one of the two, unless somebody sees to both: how it begins, and how once more, when `p` would like to have back what `q` has, how it ends when you
  * have `sat` between them, and when both have it in any case.
  */
-export const QUARRELS: Readonly<Record<string, { open: string; again: string; sat: string; both: string; a: Story; b: Story }>> = {
+export const QUARRELS: Readonly<Record<string, { open: string; again: readonly [string, string]; sat: string; both: string; a: Story; b: Story }>> = {
   night: {
     open: '{a} has not slept since the bell went up. {b} has not slept either, and would not like to be alone with it. They live wall to wall.',
-    again: '{p} has thought about it all night, which is not hard, as things are, and would like to go through it with {q} once more.',
+    again: ['{p} has thought about it all night, which is not hard, as things are, and would like to go through it with {q} once more.',
+      '{p} has knocked on the wall, and has said that it was only about the wall. {q} has knocked back.'],
     sat: 'You have sat between them until it was light, with your back to the wall.',
     both: '{a} has slept. {b} has heard somebody breathe all night, on the other side of the wall, and that was enough.',
     a: {
@@ -37,7 +38,8 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:borrow', 'when:dusk'], 'A light that has been lent is somebody else’s. {w} could lie down, knowing that.'],
         [['act:talk', 'when:day'], 'By day a light has nothing to do, and would listen. {w} has thought of everything except who goes.'],
       ],
-      came: ['{w} has yawned. It was a small one, and everybody has seen it.', '{w} was found with both eyes shut, standing up. It was only to try it.'],
+      came: ['{w} has yawned. It was a small one, and everybody has seen it.', '{w} was found with both eyes shut, standing up. It was only to try it.',
+        '{w} has put on a nightshirt at noon, and goes about in it, to be ready.', '{w} has counted geese, and has got as far as the one that was taken. There used to be a law about that.'],
       end: '{w} sleeps. Nobody gets up after dark any more for anything that is not theirs, so as not to wake {w}. Next door {o} lies awake, very quietly, and counts them all.',
     },
     b: {
@@ -50,13 +52,15 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:sing', 'thing:door'], 'Somebody used to sing to {w}’s door when it was small. The door was small.'],
         [['act:knock', 'when:dawn'], 'If somebody knocked before breakfast, {w} could say, “I was awake already.” {w} has the sentence ready.'],
       ],
-      came: ['{w} has knocked back, once, and has lain there with a hand on the wall.', '{w} has moved the bed to where one hears more.'],
+      came: ['{w} has knocked back, once, and has lain there with a hand on the wall.', '{w} has moved the bed to where one hears more.',
+        'There was a light at {w}’s, and after that one across the road. They have not been introduced.', '{w} has coughed, and from a long way off somebody has said, “Bless you.”'],
       end: '{w} is not the only one. Nobody is the worse for a noise any more, whatever the hour, and it goes from house to house until it is light. {o} has asked for wool, and has put some into the ears of the dolls as well.',
     },
   },
   asking: {
     open: '{a} would like to be asked, for once, before things are gone. {b} has been asking all life long, and would like to stop. It is about the same ladder.',
-    again: '{p} has asked {q} whether they might go through it once more. Or has not asked, but said so. That is just what it is about.',
+    again: ['{p} has asked {q} whether they might go through it once more. Or has not asked, but said so. That is just what it is about.',
+      'There is a please lying about in the street, and nobody can say whose it is. {p} says that it is not theirs. {q} has not picked it up.'],
     sat: 'You have sat on the ladder, between them, until it was light.',
     both: '“May I?” said {b}. “You need not ask,” said {a}. They have said it again several times, and the other way round.',
     a: {
@@ -69,7 +73,8 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:lean', 'when:dawn'], 'Before breakfast {w} is at home, and one would only have to turn round.'],
         [['act:stand', 'thing:bed'], 'Whoever stands on a bed can be seen from the road. {w} would come in, and wait to be asked.'],
       ],
-      came: ['Somebody has looked at {w} and opened their mouth. It was a yawn. But it was in the right direction.', '“May I,” somebody has said to {w}, and has gone before the end of it. {w} is keeping it.'],
+      came: ['Somebody has looked at {w} and opened their mouth. It was a yawn. But it was in the right direction.', '“May I,” somebody has said to {w}, and has gone before the end of it. {w} is keeping it.',
+        '{w} has practised a face for when somebody asks. It has frightened a child, and is being made smaller.', 'Somebody has stopped at {w}’s gate and has looked for a knocker. There is none. {w} is having one put up.'],
       end: '{w} has been asked. It was about a spoon. Whoever wants something thinks of asking first, since then, and {w} has not got round to saying no. {o} has had to ask whether that is really so.',
     },
     b: {
@@ -82,13 +87,15 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:wade', 'when:dawn'], 'Before breakfast there is nobody up to be asked. {w} would like it to be shown that it goes well.'],
         [['act:hide', 'when:dusk'], 'Nobody has asked them to hide, and they have not asked. {w} finds that very pure.'],
       ],
-      came: ['{w} has left a please off the end of something. It was heard as far as the well.', '{w} has taken the larger piece, and looked round, and nothing has happened.'],
+      came: ['{w} has left a please off the end of something. It was heard as far as the well.', '{w} has taken the larger piece, and looked round, and nothing has happened.',
+        '{w} has said, “I shall just,” and has not said what. Everybody has stepped aside.', 'A spoon of {o}’s has been seen at {w}’s. It was lying there quite openly.'],
       end: '“That is mine,” {w} has said, about a ladder, and then it was. What somebody says is theirs is theirs, since then. {o} goes through the house in the evening and says it to everything.',
     },
   },
   sending: {
     open: '“Go and fetch it,” says {b}, and {a} has gone, for years. {a} would like to stay where they are, once. {b} would like to see anybody do anything by themselves.',
-    again: '{p} is standing at {q}’s door. It is not over, and nobody had to be sent to say so.',
+    again: ['{p} is standing at {q}’s door. It is not over, and nobody had to be sent to say so.',
+      '{p} has sent somebody to {q} to say that it is not over. It was a mistake, and {p} knows it.'],
     sat: 'You have sat there until it was light, and nobody has sent you for anything.',
     both: 'In the end {b} got up and went for the milk, and {a} had gone as well. They have met at the well, each with a jug, and neither of them had been told to.',
     a: {
@@ -101,7 +108,8 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:drink', 'thing:cake'], 'Nobody can be sent to drink a cake for somebody else. {w} would like to see it once, to be sure.'],
         [['act:taste', 'when:dusk'], 'At dusk {w} has taken their shoes off, and whoever wants to taste something would have to walk.'],
       ],
-      came: ['{w} was told to go, and has asked, “Who?” It has done something to everybody.', '{w} has sat down in the middle of the road with somebody’s basket. It was still warm.'],
+      came: ['{w} was told to go, and has asked, “Who?” It has done something to everybody.', '{w} has sat down in the middle of the road with somebody’s basket. It was still warm.',
+        '{w} was called, twice, and has called back, “Yes?” and nothing else.', '{w} has hung the basket on a nail. It is rather a high nail.'],
       end: '“Go yourself,” {w} has said. It was as simple as that. Nobody sends a child or a goat any more, and the road is full of grown people with baskets, greeting each other. {o} had not known that it was so far.',
     },
     b: {
@@ -114,13 +122,15 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:draw', 'thing:curtain'], 'There are people who have their curtains drawn for them. {w} has the names.'],
         [['act:lean', 'when:dawn'], 'Whoever is up before breakfast, and leans there, was not woken by anybody. {w} would know what to think of them.'],
       ],
-      came: ['Somebody has carried something without calling for a hand. {w} has written down who.', '{w} has stopped saying “Shall we?” and says “Well.”'],
+      came: ['Somebody has carried something without calling for a hand. {w} has written down who.', '{w} has stopped saying “Shall we?” and says “Well.”',
+        'Somebody has shut a gate behind them. {w} has gone to look at it, and has opened it and shut it again.', '{w} has come upon a thing that was done already, and does not know by whom. It has been a beautiful day.'],
       end: 'Nobody does anything in twos any more, or asleep. {w} walks down the street, and nobody needs any help. Nobody has said good morning, either. {o} was sent to ask how it is going, by somebody who had got lonely.',
     },
   },
   memory: {
     open: 'Eleven years ago {a} lent something to {b}, and they do not agree about what it was. {a} would like it to be written down. {b} would like it to be over.',
-    again: 'It was not that at all, says {p}. {q} had just sat down.',
+    again: ['It was not that at all, says {p}. {q} had just sat down.',
+      'Something else has occurred to {p}. {q} has asked whether it would not keep.'],
     sat: 'You have sat between them until it was light, and have held the pencil.',
     both: '{a} has written all of it down, and {b} has read it, and then they have put it on the fire together. {a} knows it by heart. {b} asks, now and then, what it was, and is told.',
     a: {
@@ -133,7 +143,8 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:hold', 'when:dusk'], 'The ink only shows against a low light. {w} has been waiting for the right evening since spring.'],
         [['act:recite', 'thing:diary'], 'A diary that somebody knew by heart could not be lost. {w} has several in mind.'],
       ],
-      came: ['{w} has found a date. It is nothing but the date, but it was a Tuesday.', '{w} has sharpened four pencils, and has laid them in a row, by length.'],
+      came: ['{w} has found a date. It is nothing but the date, but it was a Tuesday.', '{w} has sharpened four pencils, and has laid them in a row, by length.',
+        '{w} has found somebody who was there. It was on another day, but they have signed.', '{w} has bought a folder. There is nothing in it, and it is aired on Sundays.'],
       end: 'It was a spoon. It has been written down, and since then no word loses its meaning by itself. {w} has read it out to {o}, twice. {o} says that it was a nice spoon.',
     },
     b: {
@@ -146,13 +157,15 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:whisper', 'thing:diary'], 'What is only whispered is gone by the morning. {w} would have them whisper all of it, page by page.'],
         [['act:sing', 'thing:diary'], 'Once there is a tune to it, nobody listens to the words. {w} has thought about this a good deal.'],
       ],
-      came: ['Somebody has looked at {w}, and could not think what it was about {w}.', '“Was it not you who …” somebody has begun, and has gone on about the weather.'],
+      came: ['Somebody has looked at {w}, and could not think what it was about {w}.', '“Was it not you who …” somebody has begun, and has gone on about the weather.',
+        'Somebody has greeted {w} by the wrong name, and {w} has thanked them.', '{w} was asked how things are. It was meant quite generally.'],
       end: 'Nobody knows any more what it was. Nor does {w}, who has slept on it. So does everybody, since then: whoever goes without does not think any further. {o} wakes up at night with one hand held out.',
     },
   },
   board: {
     open: 'There is not room for everything on the board, says {a}. There is far too much on it, says {b}. Each has brought a measure to show it, and it is the same measure.',
-    again: '{p} has measured it once more. {q} has gone to fetch the other measure.',
+    again: ['{p} has measured it once more. {q} has gone to fetch the other measure.',
+      '“By how much, exactly?” {p} has asked {q}, and now there is no going back.'],
     sat: 'You have sat between them until it was light, with both measures across your knees.',
     both: 'The board is longer now by a gate, and it says on the new part that one can leave that empty.',
     a: {
@@ -165,7 +178,8 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:mend', 'when:dusk'], 'It would have to be done at dusk, when one cannot see where the new part begins.'],
         [['act:straighten', 'thing:gate'], 'There is a gate with a bend in it. Otherwise it would be perfect. {w} has stood before it with one eye shut.'],
       ],
-      came: ['{w} has bought chalk, for later.', 'There are four new holes in the ground beside the board. {w} knows nothing about it.'],
+      came: ['{w} has bought chalk, for later.', 'There are four new holes in the ground beside the board. {w} knows nothing about it.',
+        '{w} has walked round the board with a piece of string, and has carried the string home at that length.', 'A plank has been delivered to {w}. It is for a shelf, says {w}, and there is nothing to go on the shelf.'],
       end: 'The board is longer by the width of a gate. There is room for one line more, and {w} stands before it with the chalk and cannot think of anything. {o} has a garden that one can simply walk into.',
     },
     b: {
@@ -178,13 +192,15 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:find', 'thing:egg'], 'Whoever finds an egg has not done anything yet. {w} would like to see who says so.'],
         [['act:win', 'thing:hen'], 'To win is no crime, says {w}, and with a hen it is hardly winning.'],
       ],
-      came: ['Somebody was about to say something to somebody, and has let it be. {w} has thanked them.', '{w} has sat in the sun for an hour, and nobody has asked what that was for.'],
+      came: ['Somebody was about to say something to somebody, and has let it be. {w} has thanked them.', '{w} has sat in the sun for an hour, and nobody has asked what that was for.',
+        'Two people have met in the road, and neither of them has said what the other ought to do. {w} was behind the hedge, and has wept a little.', '{w} has read out a word from the board, and somebody has said, “Well, yes,” and has gone on with their bread.'],
       end: 'There is room for one thing more, since then, that nobody minds, and such a thing is what is left of a day on which a line stands on its head. {w} was asked which it should be, and said that it did not matter. {o} has gone home and has made a list of everything that it could have been.',
     },
   },
   table: {
     open: '{a} has a long table and would like everybody to come. {b} has a short one, and would like a chair that nobody else has ever sat on. There is a wall between them, and it is thin.',
-    again: '{p} has moved a chair by the width of a hand, and has looked at {q}.',
+    again: ['{p} has moved a chair by the width of a hand, and has looked at {q}.',
+      'Chairs were heard at {q}’s until late, and {p} has moved one as well, so as to be heard.'],
     sat: 'You have sat on the wall between them until it was light.',
     both: '{a}’s table goes as far as {b}’s chair now, but for a hand’s breadth. Nobody puts anything there.',
     a: {
@@ -197,7 +213,8 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:swap', 'thing:duck'], '{w} has a button put by. It ought to be possible to get a duck for it.'],
         [['act:lead', 'thing:egg'], 'Somebody ought to come with an egg, and walk slowly. {w} would see from far off that there was a guest.'],
       ],
-      came: ['{w} has laid three places, and has put one away again.', '{w} has set two doors on trestles. They belong to other people, who are invited.'],
+      came: ['{w} has laid three places, and has put one away again.', '{w} has set two doors on trestles. They belong to other people, who are invited.',
+        '{w} has borrowed seven spoons, and was asked what for, and has said, “Thursday.”', 'Somebody was early. They have said at {w}’s door that they could come back later, and {w} has not let go of the sleeve.'],
       end: 'There are nineteen of them at the table, and that is supper seen to. The soup is thin. {w} goes round behind the chairs and touches each of them. {o} has come as well, and has brought a chair.',
     },
     b: {
@@ -210,24 +227,35 @@ export const QUARRELS: Readonly<Record<string, { open: string; again: string; sa
         [['act:fall', 'when:dawn'], 'Before breakfast nobody is there to say that there is room for one more, says {w}.'],
         [['act:stand', 'thing:bed'], 'Nobody can stand on a bed together. {w} has tried it, with a number of people.'],
       ],
-      came: ['{w} has written a name under something, where one would have to lie down to read it.', '{w} has shut a door from the inside, to hear what that sounds like.'],
+      came: ['{w} has written a name under something, where one would have to lie down to read it.', '{w} has shut a door from the inside, to hear what that sounds like.',
+        '{w} has painted a line on the floor, and has stood on the right side of it for some time.', 'Somebody has knocked at {w}’s, and has then waited. {w} has let them wait. It was very pleasant.'],
       end: 'Everybody has a yard and a chair of their own, since then. {w} sits on theirs, in theirs. By the evening it has moved a little, towards the wall behind which {o} has the long table.',
     },
   },
 };
 
+/** Whoever had it has it still, after having been asked to give it back. */
+const KEPT: readonly string[] = [
+  '{o} has asked for it back, and {w} has kept it, so {s}. They have shaken hands, rather longer than one does.',
+  'It stays with {w}, and {s}. {o} says that it was only a question.',
+  '{o} has come for it with a cart. It was a large cart, and it has gone home empty: {s}.',
+  '{w} was asked nicely, and has said no nicely, and so {s}. People have come from the other end of the street to hear it.',
+  '“We shall see,” says {o}. {w} has seen already, and has it, and {s}.',
+  '{w} has it still, and {s}. There will be another time, says {o}, and has gone to look for the date.',
+];
 /** A sentence with the names in it. */
 export const put = (text: string, names: Readonly<Record<string, unknown>>): string => text.replace(/\{(\w)\}/g, (_, k: string) => String(names[k]));
 const waits = (s: Statute): boolean => !!s.sides.open && s.sides.open.a.step === 2 && s.sides.open.b.step === 2;
 export const sideTales: Readonly<Record<string, TaleSpec<Statute>>> = {
   ...Object.fromEntries(Object.entries(QUARRELS).flatMap(([key, it]): [string, TaleSpec<Statute>][] => [
-    [`sides-${key}`, { say: [(d) => put(d.again ? it.again : it.open, d)] }],
+    [`sides-${key}`, { say: [(d) => put(d.again ? it.again[Number(d.again) % 2 === 0 ? 1 : 0] : it.open, d)] }],
     ...(['a', 'b'] as const).flatMap((x): [string, TaleSpec<Statute>][] => [
-      [`nearer-${key}-${x}`, { say: [(d) => put(it[x].came[d.n === 2 ? 1 : 0], d)] }],
+      [`nearer-${key}-${x}`, { say: [(d) => put(it[x].came[((d.n === 2 ? 1 : 0) + (d.next ? 2 : 0)) as 0 | 1 | 2 | 3], d)] }],
       [`got-${key}-${x}`, { say: [(d) => put(it[x].end, d)] }],
     ]),
     [`got-${key}-both`, { say: [(d) => `${d.sat ? `${it.sat} ` : ''}${put(it.both, d)} Since then ${STAYS[`${key}.a`]!.say}, and ${STAYS[`${key}.b`]!.say}.`] }],
   ])),
+  'got-still': { many: 'things that somebody has kept', say: KEPT.map((x) => (d) => put(x, d)) },
   brink: { many: 'times that two people were both one thing short of it', stays: waits, help: (s) => (waits(s) ? '' : undefined), say: [
     (d) => `${d.a} and ${d.b} are both one thing short of it. They have begun to greet each other, as one does before something.`,
     (d) => `One thing more would do for ${d.a}, and one for ${d.b}. Everybody has begun to walk down the middle of the street.`,

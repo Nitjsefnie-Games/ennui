@@ -443,6 +443,7 @@ const all: Record<string, TaleSpec<Statute>> = {
   yes: said('You asked. They went through yesterday with it, all of them, moving their lips, and nobody could find anything against it. It is a law now, and you did not write it. You only wanted it.'),
   washed: said('To make room for it they have washed the whole board, with a sponge, down to the wood.'),
   still: said('For one day there is no law at all. Nobody takes anything. Nobody has any idea how to go about it, with nothing in the way. They stand before the empty board, because it is not quite empty.'),
+  'kept-waiting': { stays: (s) => s.end < 9, help: (s) => (s.end < 9 ? '' : undefined), say: [() => 'Nobody has gone home. They have fetched blankets, and are standing before the board, on which there is nothing, until you have seen it.'] },
   anew: said('It has taken them one night to remember how it is done. The board is as empty as it was. Somebody has put the chalk where you can reach it, and somebody else is standing next to it.'),
   remembered: said('They have written the old lines down again, from memory. They had expected it to take longer, and are fairly sure of most of the words.'),
   restored: said('The old lines are back, word for word. They nod. Nobody says that it is a pity.'),
