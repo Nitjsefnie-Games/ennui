@@ -553,7 +553,7 @@ export class Nights {
     const share = (tried: readonly Tried[]) => {
       const { some, none } = othersOn(tried, life.habits, drafts.map(placeOf));
       const row = ({ x, what, n }: (typeof some)[number]) => h('div', { class: 'in-hand', 'data-row': `h${x.id}` }, h('button', { class: 'wide', onclick: (e: Event) => this.#change(x, here(e)) }, h('span', {}, `“${nameIn(game, life, x)}”`), h('small', {}, `${game.pastimes.get(placeOf(x))!.name}. Changes ${sayWord(game, 'senses', what, life)}, ${times(n)} a night`)), without(x));
-      shared.replaceChildren(...(some.length > 0 ? [h('h3', {}, 'Who else changes what these go by'), ...some.slice(0, FEW).map(row), some.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${some.length - FEW} more`), ...some.slice(FEW).map(row)) : ''] : []), none.length > 0 ? h('p', { class: 'note' }, sayUnmoved(game, life, none)) : '');
+      shared.replaceChildren(...(some.length > 0 ? [h('h3', {}, 'Who else changes what these go by'), ...some.slice(0, FEW).map(row), some.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${some.length - FEW} more`), ...some.slice(FEW).map(row)) : ''] : []), h('p', { class: 'note' }, sayUnmoved(game, life, none)));
     };
     const answer = (say: string, key: string, then: () => void) => h('button', { class: key === 'take' && 'main', onclick: () => { deed(key); then(); } }, say);
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },

@@ -295,7 +295,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const acted = (habit: Habit) => {
     if (habit.nature || inVain(life, habit, session)) return '';
     const last = habit.calls.findLast((c) => c.by === undefined && c.card === 0);
-    return habit.done === 0 ? (habit.heard === 0 ? `. Not called yet${life.now - habit.made < 60 ? '' : `, in the ${sayTime(life.now - habit.made)} since you wrote it`}` : '. Has not done anything yet') : `. Acted ${times(habit.done)}${last ? `, and it last went well ${sayTime(life.now - last.at)} ago` : ''}`;
+    return habit.done === 0 ? (habit.heard === 0 ? `. Not called yet${life.now - habit.made < 60 ? '' : `, in the ${sayTime(life.now - habit.made)} since you wrote it, without those in which you were reading`}` : '. Has not done anything yet') : `. Acted ${times(habit.done)}${last ? `, and it last went well ${sayTime(life.now - last.at)} ago` : ''}`;
   };
   /** Its cards in one line, without the one it is named after, unless that is one of several things it does. */
   const brief = (habit: Habit) => {

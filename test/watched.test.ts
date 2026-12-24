@@ -12,7 +12,7 @@ import { twists } from '../src/twists/index.ts';
 import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
-import { othersOn, sayAsWell, sayOthers } from '../src/ui/shared.ts';
+import { othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
 import { Nights } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
@@ -57,6 +57,13 @@ test('the slate names every habit that changes what its cards go by, wherever th
   expect(sayAsWell(game, life, slate[0], tried, life.habits)).toContain('marks');
   expect(sayAsWell(game, life, slate[1], tried, life.habits)).toBe('');
   expect(othersOn(nights([...own.map((x) => ({ ...x, on: x !== wipes })), ...slate], STARS).tried, life.habits, ['ember']).some).toEqual([]);
+});
+test('that no other habit changes something is not said of what another one is there to do something about, whatever came of it on these few nights', () => {
+  const [stale, egg] = [{ p: 'ember', key: 'stale' }, { p: TASKS, key: 'egg' }];
+  const life = evening(as([candle('door', 'shield')]), STARS);
+  expect(sayUnmoved(game, life, [stale])).toBe('');
+  expect(sayUnmoved(game, life, [stale, egg])).toMatch(/^No other habit changes [^,]*egg timer[^,]*\.$/);
+  expect(sayUnmoved(game, { ...life, habits: [] }, [stale])).toBe('No other habit changes the air in your hand.');
 });
 test('whoever turns an egg timer that is running changes it, although it runs before and after that', () => {
   const slate = as([candle('dark', 'light', { p: TASKS, key: 'egg', op: 'is', v: 'still' }), card('ember', 'dark', [`${TASKS}.turn.3600`], { p: TASKS, key: 'egg', op: 'is', v: 'still' })], SLATE);
