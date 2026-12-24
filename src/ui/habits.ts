@@ -1,7 +1,7 @@
 import { withDraft, type Night } from '../core/again.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
 import { always, BLANK_COST, fray, type Game } from '../core/game.ts';
-import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, refusal, roomFor, titleOf, UNNAMED, waitsLike } from '../core/habits.ts';
+import { cardsHeld, cardsIn, isLeave, leaves, MIND, mind, MOST_CARDS, nameOf, NATURAL, natureCost, OPS, placeOf, priceOf, refusal, roomFor, titleOf, UNNAMED, waitsLike, type Price } from '../core/habits.ts';
 import { canLookAhead, isForetold } from '../core/evening.ts';
 import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offered, Value, WhenCard } from '../core/types.ts';
 import { possible, variants } from '../core/vary.ts';
@@ -33,7 +33,7 @@ import { asleep, saysSomething, spared } from './together.ts';
 import { allJudged, crossed, harms, ifWithout, inFrames, isAstray, isBad, judgeAll, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayVerdict, toDo, verdictOf, weightOf } from './verdict.ts';
 import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
-import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
+import { capital, listed, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { whole } from './whole.ts';
 import { goThrough, sayAsked, times, type Book } from './worth.ts';
 
@@ -734,7 +734,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     life.habits.length > 0 && h('button', {
       class: 'wide',
       onclick: () => edit(blank(game, life, own)),
-    }, 'Write one from nothing', h('small', {}, `Trying it out is free. To keep it takes ${BLANK_COST} ennui.`)),
+    }, 'Write one from nothing', h('small', {}, `Trying it out is free. To keep it takes ${BLANK_COST} ennui, or less where it does something that you are tired of.`)),
   ].filter((x): x is HTMLElement => !!x));
   if (many && sought !== '') look(sought);
   return page;
@@ -859,16 +859,23 @@ function otherWords(game: Game, life: Life, h: HabitDraft, first: number): Wordi
 
 /** What a habit is to be had for that is nobody's yet. */
 export interface Offer {
-  /** What it takes: until then nothing has been paid, and nothing is missing. */
-  cost: number;
-  /** Pays for it as it stands by then. Says whether it could. */
+  /** Pays for it as it stands by then, unless it says something else. Says whether it could. */
   take(as: HabitDraft): boolean;
   /** What the button says that takes it, where that is not to pay for it. */
   say?: string;
-  /** It takes no room in the mind: it goes on a slate. */
+  /** It takes no ennui, and no room in the mind: it goes on a slate. */
   roomless?: true;
   /** The other thing that can be done with it as it stands, for one's own that is only tried in other words otherwise. Says whether it could. */
   or?: { say: string; take(as: HabitDraft): boolean };
+}
+/** What a habit takes as it stands on its cards, where that is another number than it was, or than anybody would think. `was` is what it took before any word on it was changed. */
+export function sayPrice(game: Game, life: Life, draft: HabitDraft, was?: Price): string {
+  const price = priceOf(life, game.pastimes, draft);
+  const said = (by: string) => `“${sayDeed(game, { p: by.slice(0, by.indexOf('.')), key: by.slice(by.indexOf('.') + 1) })}”`;
+  const paid = life.habits.find((x) => x.id === draft.id)?.paid;
+  if (paid) return price.n > 0 ? `It was only ${paid.n} for ${listed(paid.by.map(said))}, which it does not do any more. The rest is due.` : '';
+  if (draft.id !== undefined || price.by === was?.by) return '';
+  return price.by ? `Only ${price.n}, since you are tired of ${said(price.by)}.` : `It was only ${was!.n} for ${said(was!.by!)}, which is on no card any more.`;
 }
 /** How much of that is missing, for whoever is still trying words on it. */
 export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string => (ennui < cost ? `It takes ${cost} ennui, and you have ${ennui}.` : '');
@@ -876,12 +883,14 @@ export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string =
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, and `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
-  { cost, take, say, roomless, or }: Offer = { cost: BLANK_COST, take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft): HTMLElement {
+  { take, say, roomless, or }: Offer = { take: (habit) => { const offer = as ?? (from.id === undefined ? from : undefined); return session.send({ do: 'write', habit, ...(offer && { offer }) }); } }, as?: HabitDraft): HTMLElement {
   const draft: HabitDraft = structuredClone({
     id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
     ...(as && { when: as.when, ifs: as.ifs, dos: as.dos, name: titleOf(game.pastimes, from) === nameOf(game.pastimes, from) ? nameOf(game.pastimes, as) : from.name }),
   }) as HabitDraft;
   if (draft.id === undefined) delete draft.id;
+  /** What it took before any word on it was changed. */
+  const first = priceOf(session.life, game.pastimes, from);
   const box = h('div', { class: 'editor' });
   const canAsk = canLookBack(session);
   /** What has just gone wrong with it, and whether it is that which is asked about, or the last absence. */
@@ -1088,7 +1097,9 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   function draw(at = (document.activeElement as HTMLElement | null)?.dataset?.at) {
     const { life } = session;
     const no = isOpen() ? 'It does not know when yet.' : refusal(life, game.pastimes, draft, roomless && 0) ?? '';
-    const short = draft.id === undefined ? sayShort(life, cost) : '';
+    const cost = roomless ? 0 : priceOf(life, game.pastimes, draft).n;
+    const short = sayShort(life, cost);
+    const dear = roomless ? '' : sayPrice(game, life, draft, first);
     const idle = no ? '' : sayIdle(game, life, draft);
     const full = cardsIn(draft) >= MOST_CARDS;
     // As many lines as the name takes, and it is one name all the same.
@@ -1113,16 +1124,16 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('button', { 'data-at': 'add', disabled: full, onclick: () => { draft.ifs.push(put(firstIf(game, life, sensible(game, life, own())[0]!))); draw(); } }, '+ if'),
         h('button', { 'data-at': 'add-do', disabled: full, onclick: () => { draft.dos.push(put(firstDo(game, life, handless(game, life, own())[0]!, draft.when))); draw(); } }, '+ then')),
       hint(-1) || '',
-      h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ` It is not yours yet, and trying it out is free.${isDear(cost, life.ennui) ? ` ${sayLeft(cost, life.ennui)}` : ''}` : ''}`}${or ? ' On the slate it is only tried, and yours goes on as it was.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
+      h('p', { class: 'note', role: 'status' }, no || `${short || `${cardsIn(draft)} cards.${draft.id === undefined ? ' It is not yours yet, and trying it out is free.' : ''}${isDear(cost, life.ennui) ? ` ${sayLeft(cost, life.ennui)}` : ''}`}${or ? ' On the slate it is only tried, and yours goes on as it was.' : ''}${from.on === false ? ' It is resting, and does nothing until you wake it.' : ''} ${sayTurn(game, life, draft)}${seeks(draft) ? ' A card that finds nobody and nothing is passed over, and what comes after it is done all the same.' : ''}`),
       idle && h('p', { class: 'idle', role: 'status' }, idle),
       h('label', { class: 'named' }, 'What you call it', field),
       asking ? night!.el : eve ? eve.note : '',
       asking ? '' : once ?? like?.el ?? '',
-      h('div', { class: 'row foot' }, unread,
+      h('div', { class: 'row foot' }, dear && h('span', { class: 'unread', role: 'status' }, dear), unread,
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
           onclick: () => { if (take(draft)) close(true); },
-        }, say ?? (draft.id === undefined ? `So be it (${cost} ennui)` : 'So be it')),
+        }, say ?? (draft.id === undefined || cost > 0 ? `So be it (${cost} ennui)` : 'So be it')),
         !!or && h('button', { disabled: isOpen() || refusal(life, game.pastimes, draft) !== undefined, onclick: () => { if (or.take(draft)) close(true); } }, or.say),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
     if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);

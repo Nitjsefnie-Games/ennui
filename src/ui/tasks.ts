@@ -1,13 +1,13 @@
 import { LONG } from '../core/evening.ts';
 import { quoted } from '../core/chronicle.ts';
-import { BLANK_COST, type Game } from '../core/game.ts';
-import { cardsIn, livedWith, placeOf, refusal } from '../core/habits.ts';
+import type { Game } from '../core/game.ts';
+import { cardsIn, livedWith, placeOf, priceOf, refusal } from '../core/habits.ts';
 import { OTHERS, type Odds } from '../core/odds.ts';
 import { isMet, placesIn, soThat } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
 import { GIFTS, isFor, lastSlate, loanOf, MOST, needsOf, PAYS, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
-import { blank } from './habits.ts';
+import { blank, sayShort } from './habits.ts';
 import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
@@ -397,14 +397,16 @@ export class Nights {
   #pay({ id, ...x }: HabitDraft, gone: () => void, or: string): HTMLElement {
     const { game, session, done } = this.#to;
     const { life } = session;
-    // To say one's own in other words takes nothing.
+    // To say one's own in other words takes nothing, or little.
     if (life.habits.some((y) => y.id === id && !y.nature)) {
-      const no = refusal(life, game.pastimes, { ...x, id: id! });
-      return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: { ...x, id: id! } })) { gone(); done(); } } }, 'Have it like that from now on'),
+      const { n } = priceOf(life, game.pastimes, { ...x, id: id! });
+      const no = sayShort(life, n) || refusal(life, game.pastimes, { ...x, id: id! });
+      return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: { ...x, id: id! } })) { gone(); done(); } } }, `Have it like that from now on${n > 0 ? ` (${n} ennui)` : ''}`),
         h('button', { onclick: gone }, or), !!no && h('span', { class: 'note' }, no));
     }
-    const no = life.ennui < BLANK_COST ? `It takes ${BLANK_COST} ennui, and you have ${life.ennui}.` : refusal(life, game.pastimes, x);
-    return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: x })) { gone(); done(); } } }, `Keep it (${BLANK_COST} ennui)`),
+    const cost = priceOf(life, game.pastimes, x).n;
+    const no = sayShort(life, cost) || refusal(life, game.pastimes, x);
+    return h('div', { class: 'row' }, h('button', { disabled: !!no, onclick: () => { if (session.send({ do: 'write', habit: x })) { gone(); done(); } } }, `Keep it (${cost} ennui)`),
       h('button', { onclick: gone }, or), !!no && h('span', { class: 'note' }, no));
   }
   /** What had been lent for the last night, for as long as nobody has kept it or let it go. */

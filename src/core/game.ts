@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, refusal, REST, rest, roomFor, titleOf, watch, wordsOn, written } from './habits.ts';
+import { BLANK_COST, bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, pay, priceOf, refusal, REST, rest, roomFor, titleOf, watch, wordsOn, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
@@ -12,7 +12,7 @@ export const VERSION = 13;
 /** Signals answered in one moment before the game decides that habits are chasing each other. */
 const KNOT = 64;
 /** What a habit from a blank page costs. */
-export const BLANK_COST = 10;
+export { BLANK_COST };
 
 /** How often something comes up in one story before it cannot be overheard. */
 export const NAGGING = 3;
@@ -942,21 +942,18 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       case 'form': {
         const spec = pastimes.get(input.p);
         const id = `${input.p}.${input.key}`;
-        const cost = habitCost(life, id, spec?.deeds[input.key]?.tires);
         const draft = spec && forming(life, spec, input.key);
         // Where nothing ever called for it while a hand did it, somebody has to say when.
         const chosen = input.habit ?? draft;
-        if (!spec || !chosen || cost > life.ennui || spec.deeds[input.key]?.handOnly) return undefined;
+        if (!spec || !chosen || habitCost(life, id, spec.deeds[input.key]?.tires) === Infinity || spec.deeds[input.key]?.handOnly) return undefined;
         // It is a new one, whatever it was tried as.
         const { id: _, ...mine } = chosen;
-        if (cardsHeld(life) + roomFor(life, mine) > mind(life) || (input.habit && refusal(life, pastimes, mine))) return undefined;
-        life.ennui -= cost;
-        life.tired[id] = 0;
-        life.rested[id] = 0;
-        life.watched = { ...life.watched, [id]: [] };
-        r.first('habit', id);
+        const price = priceOf(life, pastimes, mine);
+        if (price.n > life.ennui || cardsHeld(life) + roomFor(life, mine) > mind(life) || (input.habit && refusal(life, pastimes, mine))) return undefined;
+        const kept = pay(life, price);
+        r.first('habit', price.by ?? 'blank');
         if (!draft || JSON.stringify([mine.when, mine.ifs, mine.dos]) !== JSON.stringify([draft.when, draft.ifs, draft.dos])) r.first('habit', 'edited');
-        life.habits = written(life.habits, { ...settled(mine, life), owed: owing(mine, draft ? wordsOn(draft) : []) });
+        life.habits = written(life.habits, { ...settled(mine, life), ...kept, owed: owing(mine, draft ? wordsOn(draft) : []) });
         break;
       }
       case 'write': {
@@ -964,14 +961,16 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const offer = input.offer ? wordsOn(input.offer) : [];
         const at = life.habits.findIndex((h) => h.id === draft.id);
         if (refusal(life, pastimes, draft)) return undefined;
+        const price = priceOf(life, pastimes, draft);
+        if (price.n > life.ennui) return undefined;
+        if (price.by) r.first('habit', price.by);
         if (at < 0) {
-          if (life.ennui < BLANK_COST) return undefined;
-          life.ennui -= BLANK_COST;
-          life.habits = written(life.habits, { ...settled(draft, life), owed: owing(draft, offer) });
+          life.habits = written(life.habits, { ...settled(draft, life), ...pay(life, price), owed: owing(draft, offer) });
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
-          life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);
+          const kept = price.n > 0 || price.by ? pay(life, price, was) : was.paid && { paid: was.paid };
+          life.habits = written(life.habits, { ...settled(draft, life), ...kept, id: was.id, on: was.on, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);
           // Whoever is rewritten is somebody else, and has left nothing be.
           life.quiet = life.quiet.filter((x) => x.by !== was.id);
           r.first('habit', 'edited');

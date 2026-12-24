@@ -126,6 +126,33 @@ export function habitCost(life: Life, deed: string, tires = 3): number {
   return n < (first ? tires : 3) ? Infinity : Math.max(3, Math.ceil(24 / n));
 }
 
+/** What any habit takes that does nothing a hand is tired of. */
+export const BLANK_COST = 10;
+/** What a habit takes as it stands. Where that is less than for any other it is so `by` a deed that a hand is tired of, whichever card that stands on. */
+export interface Price { n: number; by?: string }
+/** What it takes to have it like that. One that somebody has already takes nothing, unless it was cheap for the sake of what it would not do any more. */
+export function priceOf(life: Life, pastimes: ReadonlyMap<string, Pastime>, { id, dos }: Pick<HabitDraft, 'id' | 'dos'>): Price {
+  const does = new Set(dos.map((d) => `${d.p}.${d.key}`));
+  const old = id === undefined ? undefined : life.habits.find((h) => h.id === id);
+  if (old && !old.paid?.by.every((x) => !does.has(x))) return { n: 0 };
+  let price: Price = { n: BLANK_COST };
+  for (const { p, key } of dos) {
+    const n = habitCost(life, `${p}.${key}`, pastimes.get(p)?.deeds[key]?.tires);
+    if (n < price.n) price = { n, by: `${p}.${key}` };
+  }
+  return old ? { ...price, n: Math.max(0, price.n - old.paid!.n) } : price;
+}
+/** Takes that, and says what of it is to be kept with the habit. The hand begins anew with whatever that was so cheap for. */
+export function pay(life: Life, { n, by }: Price, old?: Pick<Habit, 'paid'>): Pick<Habit, 'paid'> {
+  life.ennui -= n;
+  if (by !== undefined) {
+    life.tired[by] = life.rested[by] = 0;
+    life.watched = { ...life.watched, [by]: [] };
+  }
+  const paid = { n: (old?.paid?.n ?? 0) + n, by: [...(old?.paid?.by ?? []), ...(by === undefined ? [] : [by])] };
+  return paid.n < BLANK_COST ? { paid } : {};
+}
+
 const known = (life: Life, deed: string) => `habit:${deed}` in life.known;
 /** Whoever was sick of it in another life is soon sick of it again: once is like the fourth time. */
 export const weary = (life: Life, deed: string): number => {

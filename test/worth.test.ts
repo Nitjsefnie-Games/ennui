@@ -135,7 +135,7 @@ test('other words are tried on an offer before it is anybody’s, and what is ta
   for (const [short, habit] of [[{ ...ready, ennui: cost - 1 }, other], [ready, { ...other, when: { p: 'ember', key: 'nothing' } }], [{ ...ready, wonder: 0 }, { ...other, ifs: Array(6).fill(other.ifs[0]) }]] as [Life, HabitDraft][])
     expect(game.step(short, { do: 'form', p: 'ember', key: 'feed', habit })).toBe(short);
   // One of that number may be there already. It stays, and this is another one.
-  const again = game.step({ ...now, ennui: cost, tired: { 'ember.feed': 9 }, watched: ready.watched }, { do: 'form', p: 'ember', key: 'feed', habit: { ...other, id: now.habits[0]!.id, dos: [{ p: 'ember', key: 'trim', args: {} }] } });
+  const again = game.step({ ...now, ennui: cost, tired: { 'ember.feed': 9 }, watched: ready.watched }, { do: 'form', p: 'ember', key: 'feed', habit: { ...other, id: now.habits[0]!.id, dos: [{ p: 'ember', key: 'trim', args: {} }, ...other.dos] } });
   expect(again.habits.map((x) => x.dos[0]!.key)).toEqual(['feed', 'trim']);
 });
 
