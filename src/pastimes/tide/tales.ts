@@ -14,6 +14,8 @@ const hens = serial(
 );
 
 /** The words for everything that happens on the shore. */
+/** Whether they still wait for an answer. */
+const asked = (s: Tide): boolean => !!s.march?.asks;
 export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
   ...offTales,
   ...friendTales,
@@ -569,7 +571,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     is('turns', 'by turns', () => 'There are boots on the sand again. These go left and then right, so that nobody is offended.'),
     from(4, () => 'More boots. The hills must be nearly empty.'),
   ] },
-  order: { say: [() => 'The last boat has come back empty. On the bench lies a sheet of wet paper, folded small. It is the order. It is the last line off the sand, copied out fair, and under it a bucketful of mud has been patted flat. They had kept it.'] },
+  order: { so: asked, say: [() => 'The last boat has come back empty. On the bench lies a sheet of wet paper, folded small. It is the order. It is the last line off the sand, copied out fair, and under it a bucketful of mud has been patted flat. They had kept it.'] },
   'did-resign': { say: [() => 'You patted it flat again. Up in the hills somebody said “Left”, and somebody else said “Right”. They will be along.'] },
   'did-fold': { say: [() => 'You folded it into a boat. It floats. In the morning there were boots all along the tideline, side by side, with sand in them, and something green coming up out of the sand. Nobody has told them to do anything since.'] },
   'feet-1': { say: [() => 'Footprints, five abreast, bare, up out of the sea and as far as the wet goes. Up by the hills their boots are standing in a row. So that is how they got away: they left the boots where they had been told to stand.'] },
@@ -609,7 +611,7 @@ export const tales: Readonly<Record<string, TaleSpec<Tide>>> = {
     is('last', 'well', () => 'More feet have come up out of the sea. The last ones found theirs, and have told everybody that one only has to keep to the wet.'),
     from(4, () => 'There are more of them, barefoot. It is getting to be a very clean piece of sand.'),
   ] },
-  shod: { say: [() => 'They have all got boots on now, and stand up there in a row, facing inland. Nobody has said anything. One after another they have begun to look at you.'] },
+  shod: { so: asked, say: [() => 'They have all got boots on now, and stand up there in a row, facing inland. Nobody has said anything. One after another they have begun to look at you.'] },
   'did-dismiss': { say: [() => 'They looked at each other, and then down. Then they went, every one of them somewhere else, out of step. You had not known that boots could sound like that.'] },
   'did-silence': { say: [() => 'You said nothing. They waited until the tide turned. Then somebody said it for you, in your voice, and they went.'] },
 };

@@ -5,6 +5,8 @@ import { ofWhom } from '../twists/right.ts';
 
 /** What a tale weighs from which on it is large: a handful in an hour. The pastime says so by its weight, and what has faded in the telling is none any more. */
 export const LARGE = 16;
+/** From here on something is part of a story, and waits as well for somebody who is on another page. */
+export const STORY = 14;
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, and then so many of those count as looked at. Whoever presses something once a minute has been there in between. */
 const [AWAY, GLANCE] = [150_000, 4000];
 /** The turn of what is said before everything else: what a press has brought about, and how something has ended that the player took part in. */
@@ -38,6 +40,8 @@ export class Standing {
     [this.#then, this.#moved] = [this.#seen, now];
     return this.#read >= times * this.#long;
   }
+  /** Whether they have, by the last time that they moved. */
+  get read(): boolean { return this.#read >= this.#long; }
   /** It has stood for as long as it takes to read. If nobody has moved it goes on standing, and other things are said meanwhile. */
   get rested(): boolean { return this.#seen >= this.#long; }
 }
@@ -57,6 +61,12 @@ export class Stack<T extends { readonly stands: Standing }> {
     this.top?.stands.passes(now, false);
     return this.top;
   }
+  /** Those of the two that belong somewhere else now are taken off, and given back, the one that came first before the other. */
+  takes(which: (line: T) => boolean): T[] {
+    const all = [this.under, this.top].flatMap((x) => x ?? []);
+    [this.top, this.under] = all.filter((x) => !which(x)).reverse();
+    return all.filter(which);
+  }
   forget(): void { this.top = this.under = undefined; }
 }
 
@@ -70,6 +80,19 @@ export function enough<T>(waiting: readonly T[], stays: (t: T) => boolean, worth
     if (small.length <= FEW) return all;
     all.splice(all.indexOf(small.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
   }
+}
+
+/** So many wait on the page of one place for somebody to come, and so many of them that are only part of a story: whoever comes wants to go on there, and not to read all evening. */
+const [MOST, PARTS] = [3, 1];
+/** Of what is `kept` for a page those that are `worth` most, and of what is worth the same the latest. Whatever is not kept for any is no concern of this. */
+export function atMost<T extends Pick<Tale, 'p'>>(waiting: readonly T[], kept: (t: T) => boolean, worth: (t: T) => number): T[] {
+  const all = [...waiting];
+  for (const p of new Set(waiting.filter(kept).map((t) => t.p))) for (;;) {
+    const there = all.filter((t) => t.p === p && kept(t));
+    if (there.length <= MOST && there.filter((t) => worth(t) < LARGE).length <= PARTS) break;
+    all.splice(all.indexOf(there.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
+  }
+  return all;
 }
 
 /** Whether these are about one and the same somebody. */
@@ -142,6 +165,8 @@ export class Spoken {
     const ways = tale.way === undefined || spec.say.some((x) => 'fits' in x) ? [tale] : spec.say.map((_, i) => ({ ...tale, way: (tale.way! + i) % spec.say.length }));
     return ways.find((t) => !this.#all.has(text(t)));
   }
+  /** Whether there is nothing to say of it that they have not read. */
+  knows(tale: Tale, spec: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): boolean { return this.#foreseen(tale, spec, text) === undefined && this.fresh(tale, spec, text) === undefined; }
   /** It happens, and somebody has read that it would: that it has come is all there is to say, and only of something grave. */
   comes(tale: Tale, spec: Pick<TaleSpec, 'say'>, text: (t: Tale) => string): string | undefined {
     const words = this.#foreseen(tale, spec, text);

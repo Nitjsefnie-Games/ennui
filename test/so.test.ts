@@ -87,3 +87,23 @@ test('in a village that goes on, what waits is said for as long as it is so, and
   // A condition that is never met would keep it from ever being said. What a habit sees to in the same moment is over by then.
   for (const [kind, { n, so }] of told) if (n > 3) expect(so, kind).toBeGreaterThan(0);
 });
+
+/** What is asked on a page, and what its place is like while that is open and once it has been settled. */
+const ASKED: readonly [p: string, kinds: readonly string[], open: object, settled: object][] = [
+  ['tide', ['order', 'shod'], { march: { asks: true } }, { march: { asks: false } }],
+  ['skirmish', ['twin-asks-late', 'twin-asks-now'], { twin: { asks: true } }, { twin: { asks: false } }],
+  ['bazaar', ['over-asks-old', 'over-asks-mirror'], { over: { asks: true } }, { over: { asks: false } }],
+  ['bazaar', ['nap', 'nap-again'], { nap: { over: '' } }, { nap: null }],
+  ['bazaar', ['sale-first'], { sale: { round: 0 } }, { sale: null }],
+  ['bazaar', ['sign', 'sign-again'], { signs: { aim: '', offer: ['leaves'] } }, { signs: { aim: 'leaves', offer: ['leaves'] } }],
+  ['cipher', ['room', 'room-again'], { cut: { open: 9 }, own: null }, { cut: { open: 9 }, own: {} }],
+  ['cipher', ['want-name'], { coined: { want: { w: 'name' } } }, { coined: { want: null } }],
+  ['ember', ['end', 'end-again'], { end: { open: 9 }, kind: '' }, { end: { open: 9 }, kind: 'bees' }],
+  ['statute', ['keeps', 'keeps-again'], { keep: { open: 9 }, how: '' }, { keep: { open: 9 }, how: 'names' }],
+  ['hamlet', ['bucket', 'bucket-again'], { bucket: { open: 9, whose: '' } }, { bucket: { open: 9, whose: 'yours' } }],
+  ['hamlet', ['cradle-made'], { day: 20, cradle: { who: 0 } }, { day: 20, cradle: { who: 7 } }],
+];
+test('what asks for something is not said any more once that has been settled', () => {
+  for (const [p, kinds, open, settled] of ASKED) for (const kind of kinds)
+    expect([open, settled].map((s) => isOver({ kind, d: {} }, game.pastimes.get(p)!, s)), `${p}.${kind}`).toEqual([false, true]);
+});

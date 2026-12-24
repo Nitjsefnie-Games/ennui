@@ -257,8 +257,8 @@ export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
     },
   },
 };
-export const saleTales: Readonly<Record<string, TaleSpec>> = {
-  'sale-first': { say: [(d) => `Three stools stand beside your table, and before them ${d.lot}. It goes to whoever gets up last. Two of them are taken. Everybody has looked at you, and then at the third.`] },
+export const saleTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
+  'sale-first': { so: (s) => s.sale?.round === 0, say: [(d) => `Three stools stand beside your table, and before them ${d.lot}. It goes to whoever gets up last. Two of them are taken. Everybody has looked at you, and then at the third.`] },
   sale: { many: 'times there were three stools beside the table', say: [
     (d) => `The three stools are there again. This time it is ${d.lot}, for whoever gets up last.`,
     (d) => `${String(d.lot).replace(/^./, (c) => c.toUpperCase())} stands beside the table, with two people sitting before it, and a stool on which nobody is.`,

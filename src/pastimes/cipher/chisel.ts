@@ -193,9 +193,10 @@ export const cutDeeds: Readonly<Record<string, DeedSpec<Cipher>>> = {
 };
 
 const said = (text: string, again = text): TaleSpec => ({ say: [(d) => (d.again ? again : text)] });
-export const cutTales: Readonly<Record<string, TaleSpec>> = {
-  room: said('Below the last line there is room for one more. It has always been there, at about the height at which you would write. A chisel comes through the slot, with the handle towards you.'),
-  'room-again': said('A chisel comes through the slot, with the handle towards you. It is not a new one. Somebody has worn it down, just where you would hold it.'),
+const open = (text: string): TaleSpec<Cipher> => ({ ...said(text), so: chiselled });
+export const cutTales: Readonly<Record<string, TaleSpec<Cipher>>> = {
+  room: open('Below the last line there is room for one more. It has always been there, at about the height at which you would write. A chisel comes through the slot, with the handle towards you.'),
+  'room-again': open('A chisel comes through the slot, with the handle towards you. It is not a new one. Somebody has worn it down, just where you would hold it.'),
   marked: said('You have drawn a chalk line across the smooth part of the wall, to write on. It has become quiet behind it, as it does where somebody finds out that they are not the only one who writes.', 'You have drawn a chalk line across the smooth part of the wall. Your hand knew how long it had to be.'),
   wiped: said('You have wiped the chalk off with your sleeve. Behind the wall somebody has let out their breath.'),
   smoothed: said('You rub the place smooth. There was something there already, cut very lightly, and rubbed out by somebody with as much patience as you. You blow the dust away, and then you will never know.', 'You rub the place smooth. Before that you have looked whether there was anything there. There was. You have not read it, so as to be fair to it.'),

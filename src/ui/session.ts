@@ -85,6 +85,8 @@ export class Session {
   /** What is their own concern: whom they have promised something, and what habits do for the first time. */
   theirs: Theirs;
   earned: readonly Tale[] = [];
+  /** What waits on the page of its place until somebody has read it there. The page knows. */
+  waits: readonly Tale[] = [];
   #lacked: Readonly<Record<string, Lacked>> = {};
   /** What the player wants most, if they have said so, and what they wanted when they left for the last night. */
   wish: Wish | undefined;
@@ -155,6 +157,7 @@ export class Session {
     this.#begun = save.begun ?? [];
     this.judged = save.judged;
     this.wall = save.wall || Date.now();
+    this.waits = save.waits ?? [];
     this.theirs = new Theirs(this.#game, this.life, save.sent);
     this.catchUp();
     this.#listen(this.theirs);
@@ -202,7 +205,7 @@ export class Session {
 
   /** What is known of habits is of this life, and begins now. */
   #listen(theirs = new Theirs(this.#game, this.life)) {
-    if (theirs !== this.theirs) this.vows = [];
+    if (theirs !== this.theirs) [this.vows, this.waits] = [[], []];
     [this.why, this.listens, this.theirs] = [new Reasons(this.#game), this.life.now, theirs];
   }
 
@@ -534,6 +537,7 @@ export class Session {
     if (this.#begun.length > 0) save.begun = this.#begun;
     if (this.judged) save.judged = this.judged;
     if (this.theirs.sent.length > 0) save.sent = this.theirs.sent;
+    if (this.waits.length > 0) save.waits = this.waits;
     Object.assign(save, this.#wanted());
     return write(save);
   }
@@ -560,6 +564,7 @@ export class Session {
     for (const key of ['promise', 'arranged', 'stayed', 'stayedAt', 'tried', 'promised', 'foretold', 'stood', 'wished'] as const) delete save[key];
     // Nor has a hand here set anything going, whatever came of it.
     delete save.sent;
+    delete save.waits;
     // Nor has whoever brings it been told what ennui is.
     const { ennui: _, ...said } = save.said ?? {};
     this.#take({ ...save, said, evening: {} });

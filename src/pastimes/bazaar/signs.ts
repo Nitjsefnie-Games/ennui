@@ -262,9 +262,10 @@ export const signDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
   },
 };
 
+const isOffered = ({ signs }: Bazaar): boolean => signs.aim === '' && signs.offer.length > 0;
 export const signTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
-  sign: { say: [() => 'Somebody with a pot of paint has stopped, and is looking at the air over your table, where there is no sign. They only paint what is true, and had to leave the town because of it. They have brought a few sentences that are not true yet.'] },
-  'sign-again': { say: [() => 'Somebody with a pot of paint is standing at the table, who only paints what is true. They have painted for you before, they say, and have brought a few sentences that are not true yet. You do not remember them. They nod, and write that on the lid.'] },
+  sign: { so: isOffered, say: [() => 'Somebody with a pot of paint has stopped, and is looking at the air over your table, where there is no sign. They only paint what is true, and had to leave the town because of it. They have brought a few sentences that are not true yet.'] },
+  'sign-again': { so: isOffered, say: [() => 'Somebody with a pot of paint is standing at the table, who only paints what is true. They have painted for you before, they say, and have brought a few sentences that are not true yet. You do not remember them. They nod, and write that on the lid.'] },
   'sign-more': { many: 'times the painter came back', say: [
     () => 'The painter is back, and has some more sentences that are not true. There is no shortage of them, they say.',
     () => 'The painter has come by to see whether what they wrote is still so. It is. It has to be. They have brought something else that is not.',

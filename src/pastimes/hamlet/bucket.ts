@@ -257,9 +257,9 @@ export const bucketSense = (say: () => Readonly<Record<Place, string>>): SenseSp
   options: (s) => (mine(s) ? [{ value: 'doors', say: 'by the doors' }, ...s.open.filter((x) => x !== 'edge').map((x) => ({ value: x, say: say()[x] }))] : []),
 });
 
-export const bucketTales: Readonly<Record<string, TaleSpec>> = {
-  bucket: { say: [(d) => `They are not speaking again, and it is about the bucket. It has been about the bucket since ${d.a} and ${d.b}, and nobody has ever heard all of it. It would take somebody who has the time. They have all looked up.`] },
-  'bucket-again': { say: [(d) => `They are not speaking again, and it is about the bucket. It is always about a bucket, in every life. They say that this is another one. It has been about this one since ${d.a} and ${d.b}, and they have all looked up.`] },
+export const bucketTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
+  bucket: { so: matters, say: [(d) => `They are not speaking again, and it is about the bucket. It has been about the bucket since ${d.a} and ${d.b}, and nobody has ever heard all of it. It would take somebody who has the time. They have all looked up.`] },
+  'bucket-again': { so: matters, say: [(d) => `They are not speaking again, and it is about the bucket. It is always about a bucket, in every life. They say that this is another one. It has been about this one since ${d.a} and ${d.b}, and they have all looked up.`] },
   'bucket-put': { say: [
     () => 'You have said that you will hear it, all of it, from the beginning, by both sides. They have gone to fetch those who know how it begins. There are a good many of those, and they do not agree on it.',
     from(2, () => 'You will hear it after all. Those who know how it begins have been fetched again, and have had time to disagree about something else.'),

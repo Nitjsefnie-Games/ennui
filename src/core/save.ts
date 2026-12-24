@@ -45,6 +45,8 @@ export interface Save {
   earned?: readonly Tale[];
   /** What a hand has set going, until somebody has read what came of it. */
   sent?: readonly Sent[];
+  /** What waits on the page of its place until somebody has been there and has read it. */
+  waits?: readonly Tale[];
   /** What each place lacked when somebody was last told of it, and when that was. */
   lacked?: Readonly<Record<string, Lacked>>;
   /** What the player wants most, and what that was when they left for the last night. */
@@ -190,7 +192,7 @@ interface Raw {
 }
 
 export function read(text: string, pastimes: Known): Save {
-  const raw = JSON.parse(text) as Raw & { wall?: unknown; awake?: unknown; ended?: Raw; unbored?: unknown; said?: unknown; judged?: Partial<Judged> };
+  const raw = JSON.parse(text) as Raw & { wall?: unknown; awake?: unknown; ended?: Raw; unbored?: unknown; said?: unknown; judged?: Partial<Judged>; waits?: unknown };
   if (!raw || typeof raw !== 'object' || typeof raw.life !== 'object' || !raw.life) throw new Error('This is not a save.');
   const isRecord = (x: unknown): x is Record<string, never> => typeof x === 'object' && x !== null && !Array.isArray(x);
   const isSaid = (x: unknown): x is Said | null => x === null || (isRecord(x) && typeof x.by === 'number' && typeof x.to === 'number');
@@ -234,7 +236,7 @@ export function read(text: string, pastimes: Known): Save {
     };
   };
   const isJudged = (x: Partial<Judged> | undefined): x is Judged => typeof x?.at === 'number' && Array.isArray(x.worth) && Array.isArray(x.words) && typeof x.tried === 'string';
-  return { wall: Number(raw.wall) || 0, ...one(raw), ...(isRecord(raw.awake) && { awake: Object.fromEntries(Object.entries(raw.awake as Record<string, unknown>).filter((x): x is [string, Said] => !!x[1] && isSaid(x[1]))) }), ...(isJudged(raw.judged) && { judged: raw.judged }), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
+  return { wall: Number(raw.wall) || 0, ...one(raw), ...(isRecord(raw.awake) && { awake: Object.fromEntries(Object.entries(raw.awake as Record<string, unknown>).filter((x): x is [string, Said] => !!x[1] && isSaid(x[1]))) }), ...(isJudged(raw.judged) && { judged: raw.judged }), ...(Array.isArray(raw.waits) && { waits: raw.waits.filter(isTale) }), ...(raw.ended && { ended: one(raw.ended) }), ...(raw.unbored === true && { unbored: true as const }),
     ...(typeof raw.said === 'object' && raw.said !== null ? { said: Object.fromEntries(Object.entries(raw.said).filter(([, n]) => typeof n === 'number')) as Record<string, number> } : {}) };
 }
 
