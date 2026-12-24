@@ -242,7 +242,7 @@ export class Nights {
         this.#keeps(slate, all);
         const besides = (x: Way | undefined, nights: number = OTHERS) => {
           // Over the cards of a habit it is said what has to do with that one.
-          const said_ = [(!brief || x?.past?.h === id) && x?.past?.say, brief ? id !== undefined && sayAsWell(game, names, habits.find((y) => y.id === id), all, habits) : good < OTHERS && sayOthers(game, names, othersOn(all, habits, slate.drafts.map(placeOf)).some.filter((y) => !slate.drafts.some((z) => placeOf(z) === placeOf(y.x))))].filter(Boolean).join(' ');
+          const said_ = [(!brief || x?.past?.h === id) && x?.past?.say, good < OTHERS && (brief ? id !== undefined && sayAsWell(game, names, habits.find((y) => y.id === id), all, habits) : sayOthers(game, names, othersOn(all, habits, slate.drafts.map(placeOf)).some.filter((y) => !slate.drafts.some((z) => placeOf(z) === placeOf(y.x)))))].filter(Boolean).join(' ');
           more.textContent = nights === 1 ? ofOne(said_) : said_;
           more.hidden = said_ === '';
         };
