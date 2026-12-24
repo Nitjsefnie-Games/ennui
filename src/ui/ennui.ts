@@ -4,7 +4,7 @@ import { GOES, gone, isOver, learning, mostGone, placesIn } from '../core/lives.
 import type { DeedSpec, DoCard, Habit, HabitDraft, Life } from '../core/types.ts';
 import { putByElsewhere } from '../pastimes/gifts.ts';
 import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
-import { EAGER, isOpen, PAYS } from '../twists/right.ts';
+import { counts, EAGER, isOpen, PAYS, rightOf, ROW } from '../twists/right.ts';
 import { bare, canLearn, heartOf, linesOf, nameOf, sayMoment, toLearn, whoIn, WORD, type Moment } from '../twists/heart.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
@@ -92,6 +92,8 @@ export const affordable = (life: Life): string[] =>
 
 /** How much somebody has put by, wherever that is. */
 const putByIn = (game: Pick<Game, 'look'>, life: Life): number => putByElsewhere({ world: game.look(life, life.deal[0]!).world });
+/** Whether whoever has put something by has not enough for it, and something new would count just now. */
+export const isEager = (game: Pick<Game, 'look'>, life: Life): boolean => putByIn(game, life) > life.ennui && counts(rightOf(life), life.now);
 /** What is large that could be had, or put by for, and that nobody has spoken of yet. Whoever has put something by knows what they want, and hears of no other thing meanwhile. */
 const newlyWanted = (game: Pick<Game, 'look'>, { life, said }: Pick<Session, 'life' | 'said'>): Wanted[] => (putByIn(game, life) > 0 ? [] : wanted(life).filter((x) => !x.small && x.at === undefined && !x.by && !said[keyOf(x)]));
 const keyOf = ({ p, key }: Wanted): string => `want ${p}.${key}`;
@@ -295,7 +297,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     if (all.length + soon.length === 0) return undefined;
     return h('div', { class: 'on-offer' }, h('h3', {}, 'What it could be for'),
       ...large.map(sayWant), due.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
-      putBy > life.ennui && h('p', { class: 'note' }, `You have put by for something, and ${putBy - life.ennui} ${putBy - life.ennui === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui for something that you do for the first time and that a habit could do as well, once in a minute and wherever that is.`),
+      putBy > life.ennui && h('p', { class: 'note' }, `You have put by for something, and ${putBy - life.ennui} ${putBy - life.ennui === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui each time that you do something for the first time that a habit could do as well, up to ${NUMBERS[ROW]!} times in a row and then once in a minute. While that counts there is a ring before the word Ennui.`),
       ...all.filter((x) => x.small).map(sayWant),
       soon.length > 0 && h('p', { class: 'note' }, `In ${listed(soon)} something large is still to come. It will take between ${LARGE[0]} and ${LARGE[1]}.`));
   }
