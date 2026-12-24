@@ -141,12 +141,39 @@ export const REST = 3600;
 /** After that whatever it had gone numb with feels as it did the third time. Its habit is on offer as it was, for no more than it was. */
 export function rest(life: Life): void {
   delete life.tired[GIVEN];
+  delete life.tired[UNASKED];
   for (const id of Object.keys(life.tired)) if (felt(life, id) > NUMB) life.rested[id] = weary(life, id) - 3;
 }
 /** How often a hand feels that it has done it. */
 export const felt = (life: Life, deed: string): number => weary(life, deed) - (life.rested[deed] ?? 0);
 /** Ennui gained by doing a deed for the nth time. */
 export const tedium = (n: number): number => (n <= NUMB ? n - 1 : Math.max(1, 2 * NUMB - 1 - n));
+
+/** So much ennui is in all that a hand does without having been asked, whatever that is. An hour away brings all of it back, and each thing that is met for the first time in any life one. */
+const IDLE = 20;
+/** What of it has been had, among how often a hand has done each deed. */
+const UNASKED = `${MIND}.unasked`;
+export const idle = (life: Life): number => IDLE - (life.tired[UNASKED] ?? 0);
+export function meetsNews(life: Life): void {
+  const had = life.tired[UNASKED];
+  if (had) life.tired[UNASKED] = had - 1;
+}
+/** Whether what a deed is the answer to has come since a hand last did it, or anything about whomever it is done to, and not of what that hand did. */
+export function isAsked({ heard, watched }: Life, p: string, key: string, answers: string | undefined, args: Args = {}): boolean {
+  const last = watched[`${p}.${key}`]?.at(-1)?.at ?? -1;
+  const about = Object.values(args);
+  return heard.some((x) => !x.own && x.at > last && (x.key === `${p}.${answers}` || (x.subject !== '' && about.includes(x.subject) && x.key.startsWith(`${p}.`))));
+}
+/** Ennui that there is in doing this now, for the nth time. */
+export const boredom = (life: Life, n: number, asked: boolean): number => (asked ? tedium(n) : Math.min(tedium(n), idle(life)));
+/** A hand has done something once more, and is bored by it. Whoever pays for something with ennui is `not`. */
+export function bores(life: Life, id: string, asked: boolean, not: boolean): void {
+  life.tired[id] = (life.tired[id] ?? 0) + 1;
+  if (not) return;
+  const n = boredom(life, felt(life, id), asked);
+  life.ennui += n;
+  if (!asked) life.tired[UNASKED] = (life.tired[UNASKED] ?? 0) + n;
+}
 
 export const OPS: Record<Op, string> = { atLeast: 'is at least', under: 'is under', is: 'is', isNot: 'is not' };
 

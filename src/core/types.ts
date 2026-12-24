@@ -663,6 +663,8 @@ export interface Life {
   firsts: Record<string, Tick>;
   wonder: number;
   ennui: number;
+  /** The player has said that no habit may use any of it. */
+  shut: boolean;
   /** What has been gone through to know it by heart, so that more than usual can be kept of it: by its pastime how often, and when last. The last of them stands last. */
   learnt: Readonly<Record<string, { n: number; at: Tick }>>;
   /** The last few times that a deed has used some of it up, the oldest first. What habits were bought with is not among them. */
@@ -672,8 +674,8 @@ export interface Life {
   /** How many of those times a long absence has made a hand forget. What a habit costs goes by all of them. */
   rested: Record<string, number>;
   watched: Record<string, Sample[]>;
-  /** The last signals heard, newest first, for guessing what a hand is answering. */
-  heard: { at: Tick; key: string; subject: string }[];
+  /** The last signals heard, newest first, for guessing what a hand is answering. `own` are those that a deed of its own has brought about at once. */
+  heard: { at: Tick; key: string; subject: string; own?: true }[];
   story: Story;
   past: Story[];
   /** The habits an absence was last lived again with, as `livedWith` tells them apart. */
@@ -695,6 +697,8 @@ export type Input =
   | { do: 'turn'; id: number; before: number }
   /** Makes a habit second nature, or breaks it again. */
   | { do: 'nature'; id: number; on: boolean }
+  /** From now on no habit uses up any ennui, or they may again. */
+  | { do: 'shut'; on: boolean }
   /**
    * An absence is lived again: the first time, that is something new. Once it has been lived to its end, `unanswered` is
    * what was left so in it, as in `Story`. With `lately` it is the last few minutes and no absence, and with `ahead` the night to come: each is something new of its own.

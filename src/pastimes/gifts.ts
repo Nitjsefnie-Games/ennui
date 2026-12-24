@@ -15,6 +15,8 @@ export interface Gifts {
   ending: boolean;
   /** How much ennui is put by there. No habit spends it on anything else. */
   kept: number;
+  /** How much no habit may use whatever it is for, since the player has said so or is learning this life by heart. No place gives it: it is asked of the life itself. */
+  aside: number;
   /** Everyone alive in pastime 2: a name, a trait and a place, all from its `rules.ts`. */
   people: readonly { id: number; name: string; trait: string; at: string }[];
   /** How many have died there, ever. */
@@ -64,5 +66,7 @@ const OPEN = ['asking', 'ending', 'wakeful', 'wondering', 'carving', 'drying', '
 const PUT_BY = ['owed', 'kept', 'saving', 'pledged', 'chalked', 'ebbed', 'served'] as const;
 /** Whether another pastime has something open that takes a great deal. `mine` is what this one gives itself. */
 export const busyElsewhere = (ctx: Pick<Ctx, 'world'>, mine: (typeof OPEN)[number]): boolean => OPEN.some((x) => x !== mine && ctx.world(x, false));
-/** How much ennui is put by in other pastimes. No habit spends it. */
+/** How much ennui is put by in other pastimes. No habit spends it: see `keptElsewhere`. */
 export const putByElsewhere = (ctx: Pick<Ctx, 'world'>, mine?: (typeof PUT_BY)[number]): number => PUT_BY.reduce((n, x) => (x === mine ? n : n + ctx.world(x, 0)), 0);
+/** All that a habit may not spend here, beside what is put by for something in this pastime itself. */
+export const keptElsewhere = (ctx: Pick<Ctx, 'world'>, mine?: (typeof PUT_BY)[number]): number => putByElsewhere(ctx, mine) + ctx.world('aside', 0);

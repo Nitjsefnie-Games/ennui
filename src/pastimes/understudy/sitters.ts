@@ -1,6 +1,6 @@
 import { passes } from '../../core/habits.ts';
 import type { Args, Beside, Ctx, DeedSpec, IfCard, Lived, Value } from '../../core/types.ts';
-import { putByElsewhere, type Gifts } from '../gifts.ts';
+import { keptElsewhere, type Gifts } from '../gifts.ts';
 import { cardBy } from './deal.ts';
 import { ANY_TIME, live, READ, SPAN, STEP, withWay, type Card, type Evening } from './hour.ts';
 import type { Understudy } from './rules.ts';
@@ -229,7 +229,7 @@ const MORE = 4;
 export const GLUE = 40;
 export const priceOf = (sat: Sat): number => (sat.open === 0 ? GLUE : PRICE + MORE * sat.paid);
 /** What a hand can spend, and what a habit can. */
-const purse = (ctx: Ctx) => (ctx.habit === 0 ? ctx.ennui : ctx.ennui - putByElsewhere(ctx));
+const purse = (ctx: Ctx) => (ctx.habit === 0 ? ctx.ennui : ctx.ennui - keptElsewhere(ctx));
 
 function known(s: Understudy, ctx: Ctx) {
   const { folk } = s;
