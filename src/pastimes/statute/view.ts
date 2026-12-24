@@ -7,7 +7,8 @@ import { h, reduced } from '../../ui/dom.ts';
 import { ON_ITS_WAY } from '../../ui/offers.ts';
 import type { View } from '../../ui/view.ts';
 import { person, thing } from './art.ts';
-import { countsAs, edited, excusing, sayShort, type Board } from './law.ts';
+import { countsAs, edited, meanings, sayShort, type Board } from './law.ts';
+import { deedOf, hurt, offered, outOf, sayStep, steps, type Step } from './near.ts';
 import {
   bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe,
   type Edit, type Law, type Outcome, type Person, type Statute,
@@ -16,13 +17,14 @@ import { done, heads, helped, loses, price, roomFor, tempts } from './head.ts';
 import { NAMES, ready, timeOf, turned } from './keeping.ts';
 import { FOUND, tales } from './tales.ts';
 import { aboutDay, invited, overnight, owing, walk } from './walk.ts';
-import { between, brink, inTheWay, sayWish, settling, spoils, STEPS, storyOf, waiting, type Which } from './sides.ts';
+import { between, brink, sayWish, settling, spoils, STEPS, storyOf, waiting, wishOf, type Between, type Which } from './sides.ts';
 import { closes, STAYS } from './street.ts';
 import { WANTS } from './wants.ts';
 import { cap, keyOf, kindOf, midway, sayAct, sayAtom, sayCount, sayWord, THINGS, WHO, type Kind } from './words.ts';
 
 const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const many = (n: number) => NUM[n] ?? String(n);
 const state = (life: Life) => life.pastimes.statute!.s as Statute;
 /** Milliseconds for which what a hand has opened is not taken away by a new day: somebody, or a word. */
 const READING = 15_000;
@@ -266,22 +268,14 @@ export const statuteView: View = {
     };
 
     /** What a hand can do about a way round: a word that it is to count as, another word, or a line of its own. */
-    function closing(s: Statute, o: Outcome, i: number, every = false): (Node | string | false | undefined)[] {
-      // What is a custom no line speaks of.
-      const custom = s.customs.find((c) => c.act === o.way.act);
-      if (custom) return [h('button', { 'data-key': `mind-${custom.act}`, onclick: () => does('object', { what: custom.act }) }, `Mind ${sayAtom(custom.act)} again`)];
-      // Whoever has passed because a line excuses them is stopped by the same line without that.
-      const pass = every && o.end === 'fine' ? excusing(s, o.way) : [];
-      if (pass.length > 0) return pass.map((l) => offer(s, { do: 'word', law: l.id, kind: 'why', to: '' }, `${sayLaw({ ...l, why: '' })}, without exception`));
+    function closing(s: Statute, o: Outcome, i: number): (Node | string | false | undefined)[] {
       const slip = slipOf(s, o);
-      const line = every || !slip || o.misses.length > 1 ? s.laws.filter((l) => !l.must && l.by === 'you') : [];
-      // A line of its own is written against what was done that day.
-      const own = s.counts && s.room > 1 && free(s) > 0 && JSON.stringify(o.way) === JSON.stringify(retold(s)[i]!.way) && act('forbid', s.end === 5 ? 'Ask for a line of its own' : 'Give it a line of its own', () => does('forbid', { what: `p${i}`, over: 'room' }), allowed(s, { do: 'law', law: s.laws[0]! }));
+      const line = !slip || o.misses.length > 1 ? s.laws.filter((l) => !l.must && l.by === 'you') : [];
       return [
         slip && s.counts && offer(s, { do: 'count', atom: slip.atom, word: slip.word, on: slip.kind !== 'why' }, sayCount(slip.atom, slip.word, slip.kind !== 'why'), s.can.why ? '' : 'main'),
         slip && slip.kind !== 'why' && o.misses.length === 1 && offer(s, { do: 'word', law: slip.law.id, kind: slip.kind, to: slip.atom }, `Write “${slip.kind === 'act' ? sayAct(slip.atom, slip.law.thing) : sayWord(slip.atom)}” instead`),
-        own,
-        ...(s.counts ? line.map((l) => ({ l, edits: under(s, l, o.way).filter((e) => valid(s, e)) })).filter(({ l, edits }) => edits.length > (every && l !== slip?.law ? 0 : 1) && edits.length < 4)
+        s.counts && s.room > 1 && free(s) > 0 && act('forbid', s.end === 5 ? 'Ask for a line of its own' : 'Give it a line of its own', () => does('forbid', { what: `p${i}`, over: 'room' }), allowed(s, { do: 'law', law: s.laws[0]! })),
+        ...(s.counts ? line.map((l) => ({ l, edits: under(s, l, o.way).filter((e) => valid(s, e)) })).filter(({ edits }) => edits.length > 1 && edits.length < 4)
           .map((x) => ({ ...x, n: retold(s, x.edits.reduce<Board>((b, e) => edited(b, e, 0, s.day), { laws: s.laws, amends: s.amends, how: s.how })).filter(bad).length })).sort((a, b) => a.n - b.n).slice(0, 3).map(({ l, edits }) => {
           return act(`under-${l.id}`, `${s.end === 5 ? 'Ask: ' : ''}${edits.map((e) => (e.do === 'count' ? sayCount(e.atom, e.word, e.on) : '')).join('. ')}.`, () => edits.forEach((e) => { if (now().end !== 6) doEdit(e); }), edits.every((e) => allowed(s, e)));
         }) : []),
@@ -501,36 +495,71 @@ export const statuteView: View = {
       }
       slate.classList.toggle('quarrel', !!q);
     }
+    /** What one of them would do, as a thing to be named: “standing in a soup”. */
+    const doing = (s: Statute, x: Which): string => { const wish = wishOf(s.sides.open!, x); return list(wish.map(sayAtom)); };
+    /** What is right already about what they do in its place, and what is not. Nobody who waits goes by what the board says that it is. */
+    function short(s: Statute, x: Which, { o: { way } }: Between): string {
+      const means = meanings(s);
+      const wish = wishOf(s.sides.open!, x);
+      const [right, wrong] = [wish.filter((a) => way[kindOf(a)] === a), wish.filter((a) => way[kindOf(a)] !== a)];
+      const said = wrong.some((a) => means(a, way[kindOf(a)]) || means(way[kindOf(a)], a));
+      const no = wrong.map((a, i) => { const x = sayCount(way[kindOf(a)], a, false); return i === 0 && right.length === 0 ? x : `${x.charAt(0).toLowerCase()}${x.slice(1)}`; }).join(', and ');
+      return `${right.length > 0 ? `${cap(sayAtom(right[0]!))} it is, but ${no}` : no}${said ? ', whatever the board says' : ''}.`;
+    }
+    /** What there is between them and it. */
+    function missingWords(s: Statute, x: Which, it: Between): string {
+      const { p: { name }, laws: [law], sooner: { length: n }, way } = it;
+      const nights = it.nights ? `It has not occurred to ${name} yet: that takes ${many(it.nights)} ${it.nights === 1 ? 'evening' : 'evenings'} with turnips.` : '';
+      switch (it.why) {
+        case 'done': { const off = spoils(s, x); return `By this board ${name} would do it${off ? `, but not tomorrow: “${sayLaw(off)}” has its day off then` : ''}.`; }
+        case 'law': {
+          const as = law!.must ? [] : (['act', 'thing', 'when', 'who'] as const).filter((k) => law![k] !== '' && law![k] !== way[k]).map((k) => (countsAs(s, law![k]).includes(way[k]) ? sayCount(way[k], law![k], true) : `${cap(sayAtom(way[k]))} is nearly ${sayAtom(law![k])}`));
+          return `${name} may not: “${sayLaw(law!)}.”${as.map((x) => ` ${x}.`).join('')}`;
+        }
+        case 'nearer': return `${sayWay(it.p, it.o.way)}. ${short(s, x, it)} ${n > 1 ? `${cap(many(n - 1))} more ${n === 2 ? 'thing like that comes' : 'things like that come'} to ${name} sooner.` : `Nothing else comes to ${name} sooner any more.`}`;
+        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} that nobody has forbidden would still come to ${name} sooner.` : `Nothing would come to ${name} sooner any more. ${nights}`;
+      }
+    }
+    /** What a hand can do about it, with what would be missing after that, and who else would be the worse for it. */
+    function nearing(s: Statute, x: Which, it: Between): (Node | string)[] {
+      if (it.why !== 'law' && it.why !== 'nearer') return [];
+      const all = steps(s, x);
+      const [fresh, been] = [all.filter((y) => !y.again), all.filter((y) => y.again)];
+      const { name } = it.p;
+      const small = ({ left: { laws, sooner: { length: n } } }: Step) => (laws.length > 0 ? 'then another line still forbids it' : n === 0 ? 'then nothing comes sooner' : it.why === 'law' ? `then ${name} may, and ${many(n)} ${n === 1 ? 'thing comes' : 'things come'} sooner` : `then ${many(n)} ${n === 1 ? 'is' : 'are'} left`);
+      const button = (step: Step) => {
+        const worse = hurt(s, step);
+        return h('button', { 'data-key': `n-${JSON.stringify(step.moves)}`, onclick: () => { for (const m of step.moves) { const { key, args } = deedOf(m, it.i); does(key, args); } } }, sayStep(s, step), h('small', {}, `${step.again ? 'as it was before' : small(step)}${worse.length > 0 ? `, and ${list(worse)} would be the worse for it` : ''}`));
+      };
+      if (fresh.length > 0) return [h('div', { class: 'acts' }, ...offered(fresh).map(button)), ...(been.length > 0 ? [h('p', { class: 'dim' }, `The board has been like this already: ${list(offered(been).slice(0, 2).map((y) => `“${sayStep(s, y)}”`))}.`)] : [])];
+      const out = outOf(s);
+      return [h('p', {}, been.length > 0 ? 'This way leads nowhere: whatever is left to be said here has been tried.' : `This way leads nowhere: whatever would stop that would forbid ${doing(s, x)} as well.`),
+        h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”, and begin again`)] : []), ...offered(been).slice(0, 2).map(button))];
+    }
     /** What somebody is after for longer than a day, and what is between them and the next of it. */
     function aboutSide(s: Statute, x: Which): (Node | string)[] {
       const q = s.sides.open!;
-      const { who } = q[x];
+      const { who, step } = q[x];
       const { wish, why } = waiting(q, x)!;
+      const { theme, wants } = storyOf(q, x);
       const it = between(s, x);
-      const name = it?.p.name ?? '';
-      const nights = it?.nights ? `It has not occurred to ${name} yet. That takes ${NUM[it.nights] ?? it.nights} ${it.nights === 1 ? 'evening' : 'evenings'} with turnips.` : '';
       const n = settling(s);
       const enough = host.life().ennui >= n;
-      const { put, mine } = q;
-      const i = it ? s.last.cast.indexOf(it.p) : -1;
+      const { put } = q;
+      const mine = q.mine === x;
       const had = s.sides.ends[q.key];
-      if (s.end > 0 && s.end < 7) return [h('p', { class: `did side-${x}` }, `${who} ${storyOf(q, x).wants}.`), h('p', {}, 'While there is a line on the board that is not yours, the two of them wait.')];
-      const reason = h('p', { class: 'quip' }, `${why}${q[x].step === 0 ? ' It does not count if they have to.' : ''}`);
-      const spoiler = it?.why === 'done' ? spoils(s, x) : undefined;
-      const now = h('p', { class: 'now' }, !it ? 'Nobody knows yet who that could be.' : it.why === 'done' ? `By this board ${name} would do it${spoiler ? `, but not tomorrow: “${sayLaw(spoiler)}” has its day off then` : ''}.` : it.why === 'law' ? `${name} may not: “${sayLaw(it.law!)}.” ${nights}` : it.why === 'nearer' ? `${sayWay(it.p, it.way)}. That is nearer.` : nights);
+      if (s.end > 0 && s.end < 7) return [h('p', { class: `did side-${x}` }, `${who} ${wants}.`), h('p', {}, 'While there is a line on the board that is not yours, the two of them wait.')];
+      const reason = h('p', { class: 'quip' }, `${why}${step === 0 ? ' It does not count if they have to.' : ''}`);
+      const now = h('p', { class: 'now' }, it ? missingWords(s, x, it) : 'Nobody knows yet who that could be.');
       const stays = h('p', {}, `If ${who} gets there first, ${STAYS[`${q.key}.${x}`]!.say}.${brink(s) ? ' If you sit between them, both of them have what they wanted, for good.' : ''}`);
       return [
-        h('p', { class: `did side-${x}` }, `${who} ${storyOf(q, x).wants}. `, h('b', {}, `${['First', 'Next', 'Last'][q[x].step]} it takes somebody who ${sayWish(wish, storyOf(q, x).theme)}.`)),
+        h('p', { class: `did side-${x}` }, step === 0 ? `${who} ${wants}. First it takes ` : `${who} still waits for `, h('b', {}, `somebody who ${sayWish(wish, theme)}`), '.'),
         // What sitting between them comes to is read before it is done.
         ...(brink(s) ? [stays, h('div', { class: 'acts' }, h('button', { 'data-key': 'settle', class: 'main', 'aria-disabled': String(!enough), onclick: () => (enough ? does('settle', {}) : host.hinder(`It takes ${n} ennui to sit between them until it is light, and there is less than that.`)) }, `Sit between them until it is light (${n} ennui)`),
             put || !enough ? h('button', { 'data-key': 'promise', onclick: () => does('promise', { when: put ? 'not' : 'soon' }) }, put ? 'Do not have them wait for that' : 'Say that you will, and have them wait') : '')] : []),
-        mine === x ? now : '',
-        h('div', { class: 'acts' }, mine !== x ? h('button', { 'data-key': `mine-${x}`, class: mine ? '' : 'main', onclick: () => does('side', { who: x }) }, `Take ${who}’s side${mine ? ' instead' : ''}`) : '',
-          ...(mine === x ? inTheWay(s, x).map(({ atom, word }) => offer(s, { do: 'count', atom, word, on: false }, `${sayCount(atom, word, false)} after all`)) : []),
-          ...(mine === x && it?.why === 'nearer' ? closing(s, it.o, i, true) : [])),
-        spoiler ? nextOff(s) : '',
-        ...(mine === x ? [reason, brink(s) ? '' : stays] : [brink(s) ? '' : stays, reason, now]),
-        h('p', { class: 'dim' }, mine === x ? 'You are on this side, so nobody is the worse for what they wait for, and it is no matter for the law.' : `${had && had.how === x ? 'It is like that now. ' : ''}Whose side you take is no secret. It can be changed.`),
+        ...(mine ? [now, ...(it ? nearing(s, x, it) : []), it?.why === 'done' && spoils(s, x) ? nextOff(s) : '', reason, step > 0 ? h('p', { class: 'dim' }, `${who} ${wants}.`) : '', brink(s) ? '' : stays]
+          : [h('div', { class: 'acts' }, h('button', { 'data-key': `mine-${x}`, class: q.mine ? '' : 'main', onclick: () => does('side', { who: x }) }, `Take ${who}’s side${q.mine ? ' instead' : ''}`)), brink(s) ? '' : stays, reason, now]),
+        h('p', { class: 'dim' }, mine ? 'You are on this side, so nobody is the worse for what they wait for, and it is no matter for the law.' : `${had && had.how === x ? 'It is like that now. ' : ''}Whose side you take is no secret. It can be changed.`),
       ];
     }
 
@@ -584,6 +613,8 @@ export const statuteView: View = {
       const adding = chosen.at === 'word' && !chosen.other && !barred(s, 'add');
       const note = (s.end === 2 && chosen.at !== 'word') || adding ? undefined : s.end === 5 && chosen.at !== 'who' ? h('p', { class: 'theirs' }, 'Whatever you touch, you ask for.') : barredNote(s);
       panel.replaceChildren(...(note ? [note] : []), ...body);
+      // The board and what somebody waits for are read together: the words that forbid it, and what they still leave open.
+      slate.classList.toggle('sided', chosen.at === 'side' && !!s.sides.open && !s.last.still);
       slate.classList.toggle('invites', (chosen.at === 'day' || chosen.at === 'head') && !s.last.still);
       // Whatever waits for somebody is answered in the row of buttons, which has to stay for it.
       const stays = chosen.at === 'stay' || (chosen.at === 'who' && told === Infinity && !!s.last.fest && undecided(s));

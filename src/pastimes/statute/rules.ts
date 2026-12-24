@@ -5,7 +5,7 @@ import {
 } from './law.ts';
 import { about as namesOf, going, keepDeeds, keepTales, NAMES as BESIDE, noKeep, pledged, thinks, asks as wonders, type Keep } from './keeping.ts';
 import { acts, done, festive, headDeeds, headSenses, headTales, looksBack, noHead, tellsHead, type Custom, type Head } from './head.ts';
-import { begins, calls, goal, inTheWay, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
+import { begins, calls, goal, inTheWay, leaves, minds, nearer, noSides, putBy, sideDeeds, sideSenses, sideSignals, stands, storyOf, wishOf, type Sides, type Which } from './sides.ts';
 import { sideTales } from './stories.ts';
 import { streetOf } from './street.ts';
 import { attend, hears, HOUR, newVoice, type Voice, yes } from '../tongue.ts';
@@ -67,6 +67,9 @@ const DIM = 200;
 const LANTERN = 45;
 /** So many things may go wrong on one day before nobody turns to anything that no line speaks of. */
 const ENOUGH = 3;
+/** How many mornings there are in it for a hand that calls for one after the other and changes nothing: while no habit does it yet, and after that. */
+const MANY = 8;
+const FEW_MORE = 3;
 /** The day of an absence on which somebody writes something on the board themselves, and how long that is remembered. */
 const SCRAWL = 3;
 const REMEMBERED = 30;
@@ -148,6 +151,8 @@ export interface Statute extends Board {
   over: boolean;
   /** A hand has called for the morning, so what comes of that day counts, whoever looks. */
   called?: true;
+  /** How many mornings a hand has called for since one last changed anything on the board. */
+  same: number;
   /** A day by the player's own laws, and what they have said after it: how the board is read. */
   keep: Keep;
   how: How;
@@ -980,7 +985,7 @@ export function sayEdit(s: Board, e: Edit): string {
   }
 }
 /** The line that has gone longest without keeping anybody from anything. */
-const idlest = (s: Statute): Law | undefined => sharing(s).reduce<Law | undefined>((a, b) => (!a || b.used < a.used ? b : a), undefined);
+export const idlest = (s: Statute): Law | undefined => sharing(s).reduce<Law | undefined>((a, b) => (!a || b.used < a.used ? b : a), undefined);
 /** A line makes room for another one, which is said. */
 function makeRoom(s: Statute, ctx: Ctx, edit: Edit, out = idlest(s)) {
   if (edit.do !== 'law' || free(s) > 0 || !out) return;
@@ -1154,8 +1159,10 @@ function written(s: Statute, want: Want): Touch[] {
 function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'room'): boolean {
   if (want === DONE) return true;
   const edit = want as Edit;
+  leaves(s, ctx);
   if (ctx.habit === 0) {
     s.hand = ctx.now;
+    s.same = 0;
     s.unread = false;
     // The habits hear of the end of the day once more when the hand has come to rest.
     if (s.told === 0) s.over = true;
@@ -1265,7 +1272,7 @@ function beside(s: Statute, { who = '', line = '' }: Args, ctx: Ctx): { p: Perso
 /** A name has been moved: a hand has the time to move another. */
 function touched(s: Statute, ctx: Ctx) {
   s.asis = false;
-  if (ctx.habit === 0) [s.hand, s.until, s.over] = [ctx.now, Math.max(s.until, ctx.now + PAUSE), s.over || s.told === 0];
+  if (ctx.habit === 0) [s.hand, s.same, s.until, s.over] = [ctx.now, 0, Math.max(s.until, ctx.now + PAUSE), s.over || s.told === 0];
   else s.routine += 1;
 }
 
@@ -1273,7 +1280,7 @@ export const statute: Pastime<Statute> = {
   id: 'statute',
   no: 6,
   name: 'Statute',
-  v: 7,
+  v: 8,
   migrations: {
     // A habit keeps the name that it was given, and what one of the words was called meant nothing a week later.
     1: (old, life) => {
@@ -1286,6 +1293,7 @@ export const statute: Pastime<Statute> = {
     // Whoever has read it and gone to bed over it has it before them still.
     5: (old) => { const { petition } = old as Statute; return { ...(old as Statute), petition: petition?.seen && !petition.yours ? { ...petition, open: true } : petition }; },
     6: (old) => { const s = old as Statute; return { ...s, head: { ...s.head, left: s.last.chosen ? [] : acts(s.last) }, sides: noSides(), street: [], wish: [] }; },
+    7: (old) => { const s = old as Statute; return { ...s, same: 0, sides: { ...s.sides, open: s.sides.open && { ...s.sides.open, tried: [] } } }; },
   },
   later: true,
 
@@ -1293,7 +1301,7 @@ export const statute: Pastime<Statute> = {
     const s: Statute = {
       cast: [], laws: [], amends: [], day: 0, nextLaw: 1, last: { n: 0, cast: [], dark: false, shy: false, keen: false, still: false }, saw: [], asis: true, words: ['who:grown', 'act:take', 'thing:goose', 'when:day', 'when:dusk'], found: {}, room: 1, counts: false,
       can: { why: false, when: false, must: false }, until: 0, told: 0, hand: -99, rang: -1, time: 0, news: 0, since: 0, waited: false, step: 0, recent: [], petition: null, due: 0, reader: '', routine: 0, wrote: -1, dim: -9, alone: 0, end: 0, turn: 0, theirs: 0,
-      slipped: false, chalk: 'who:you', kept: null, unread: false, over: false, keep: noKeep(), how: '', rota: [], off: 0, ...unspoken(), head: noHead(), customs: [], answered: null, sides: noSides(), street: [], wish: [],
+      slipped: false, chalk: 'who:you', kept: null, unread: false, over: false, same: 0, keep: noKeep(), how: '', rota: [], off: 0, ...unspoken(), head: noHead(), customs: [], answered: null, sides: noSides(), street: [], wish: [],
     };
     put(s, line('grown', 'take', 'goose'), 'you');
     const p = join(s, ctx, 'bird', 10);
@@ -1505,7 +1513,8 @@ export const statute: Pastime<Statute> = {
         const { by, edit } = s.petition!;
         const { better, worse } = effect(s, edit);
         const what = sayEdit(s, edit);
-        if (ctx.habit === 0) s.hand = ctx.now;
+        if (ctx.habit === 0) [s.hand, s.same] = [ctx.now, 0];
+        leaves(s, ctx);
         unheard(s, ctx, 'granted');
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
@@ -1544,7 +1553,7 @@ export const statute: Pastime<Statute> = {
       touches: (s, args) => { const law = resting(s, args.line); return law ? [{ what: `L${law.id}`, say: 'gave it a day off' }] : []; },
       act(s, args, ctx) {
         s.off = resting(s, args.line)!.id;
-        if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
+        if (ctx.habit === 0) [s.hand, s.same, s.until] = [ctx.now, 0, Math.max(s.until, ctx.now + PAUSE / 2)];
         return true;
       },
     },
@@ -1559,6 +1568,7 @@ export const statute: Pastime<Statute> = {
       touches: (s, args, ctx) => { const x = beside(s, args, ctx); return x ? [{ what: `L${x.law.id}`, say: `wrote “${x.p.name}” beside it` }] : []; },
       act(s, args, ctx) {
         const { p, law } = beside(s, args, ctx)!;
+        leaves(s, ctx);
         s.laws = s.laws.map((l) => (l === law ? { ...l, names: [...(l.names ?? []), p.name].slice(-BESIDE), used: s.day } : l));
         touched(s, ctx);
         if (ctx.habit !== 0) speak(s, ctx, 'named', 3, { who: p.name, law: sayLaw(law) });
@@ -1576,6 +1586,7 @@ export const statute: Pastime<Statute> = {
       touches: (s, args, ctx) => { const a = about(s, args.who === '@it' ? ctx.subject : args.who ?? ''); return a ? s.laws.filter((l) => l.names?.includes(a.p.name)).map((l) => ({ what: `L${l.id}`, say: `took “${a.p.name}” away from it` })) : []; },
       act(s, args, ctx) {
         const { p } = about(s, args.who === '@it' ? ctx.subject : args.who!)!;
+        leaves(s, ctx);
         s.laws = s.laws.map((l) => (l.names?.includes(p.name) ? { ...l, names: l.names.filter((x) => x !== p.name) } : l));
         touched(s, ctx);
         return true;
@@ -1584,7 +1595,7 @@ export const statute: Pastime<Statute> = {
     ...sideDeeds((s, ctx) => { if (ctx.habit === 0) [s.hand, s.until, s.over] = [ctx.now, Math.max(s.until, ctx.now + PAUSE), s.over || s.told === 0]; }),
     ...keepDeeds,
     // Whoever has asked for such a day would like it to begin.
-    ...headDeeds((s, ctx) => { if (ctx.habit !== 0) return; s.hand = ctx.now; if (s.told === 0 && !waits(s)) s.until = ctx.now + 1; }),
+    ...headDeeds((s, ctx) => { if (ctx.habit !== 0) return; [s.hand, s.same] = [ctx.now, 0]; if (s.told === 0 && !waits(s)) s.until = ctx.now + 1; }),
     reopen: {
       say: 'have {what} back', handOnly: true, light: true,
       slots: [{ name: 'what', options: (s) => (s.answered?.how === 'refused' && s.answered.habit !== 0 && !s.petition ? [{ value: 'petition', say: 'the petition that a habit has refused' }] : []) }],
@@ -1644,7 +1655,9 @@ export const statute: Pastime<Statute> = {
       },
     },
     morning: {
-      say: 'let it be morning', answers: 'over', tires: 8,
+      say: 'let it be morning', answers: 'over', tires: MANY,
+      // Every morning asks for the next one by itself, so for a hand that changes nothing there would be no end to what is in it.
+      dull: (s, _, ctx) => s.same < (ctx.habits.some((h) => h.dos.some((d) => d.p === 'statute' && d.key === 'morning')) ? FEW_MORE : MANY),
       // While nobody looks, a working part of something else keeps its own hours, whatever a habit says.
       // Only a hand ends the day without a law, once it has looked.
       can: (s, _, ctx) => s.day > 0 && s.told === 0 && s.end !== 6 && here(ctx) && (s.last.still ? ctx.habit === 0 && s.end === LOOKED : asleep(ctx) || !waits(s)) && !(ctx.habit !== 0 && undecided(s))
@@ -1657,7 +1670,7 @@ export const statute: Pastime<Statute> = {
       },
       act(s, _, ctx) {
         if (s.last.still) s.end = DONE_WITH;
-        if (ctx.habit === 0) s.called = true;
+        if (ctx.habit === 0) [s.called, s.same] = [true, s.same + 1];
         s.until = ctx.now + (ctx.habit === 0 ? 1 : 5);
         return true;
       },
