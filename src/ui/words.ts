@@ -6,6 +6,12 @@ export { sayChoice, sayDo, sayIf, saySeen, sayValue, sayWhen, sayWord } from '..
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+export const wordsIn = (text: string): string[] => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** A word of so many letters is found by any that begins with it: “coughs” finds “cough”. */
+const STEM = 4;
+/** Whether each word that was written (`sought`) begins one of the text, or is one of them with something behind it. */
+export const saysAll = (text: string, sought: readonly string[]): boolean => { const all = wordsIn(text); return sought.every((w) => all.some((x) => x.startsWith(w) || (x.length >= STEM && w.startsWith(x)))); };
+
 /** “Ember, Hamlet and Tide”. */
 export const listed = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 

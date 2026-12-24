@@ -7,29 +7,39 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { isAbout } from '../src/ui/habits.ts';
-import { inOrder, inSorts, metOnly, namedOn, nobodyIs, type Bearing, type Choice } from '../src/ui/lists.ts';
+import { inOrder, inSorts, metOnly, namedOn, nobodyIs, seek, type Bearing, type Choice } from '../src/ui/lists.ts';
 
 const to: Bearing = {
   own: 'b', places: ['a', 'b', 'c'], name: (p) => p.toUpperCase(),
-  about: (v) => v === 'b.sack' || v === 'c.draught', fresh: (v) => v === 'b.new' || v === 'c.new',
+  about: (v) => v === 'b.sack' || v === 'c.draught',
 };
 const words: Choice[] = [
   ['mind.x', 'an odd one'], ['c.z', 'the zeal'], ['c.new', 'something'], ['c.draught', 'a draught'], ['b.w', 'the wood'], ['b.new', 'rain'], ['b.f', 'the field'],
   ['b.sack', 'the sacks'], ['a.w', 'the wick'], ['a.f', 'The flame'], ['b.g', 'getting on'],
 ];
 
-test('what a habit is about comes first, then its place, then what is new elsewhere, then the others as on the page', () => {
+test('what a habit is about comes first, then its place, then the others as on the page, and nothing has another place for being new', () => {
   expect(inOrder(words, to)).toEqual([
     { label: 'What this is about', of: [['c.draught', 'a draught'], ['b.sack', 'the sacks']] },
     { label: 'B', of: [['b.f', 'the field'], ['b.g', 'getting on'], ['b.new', 'rain'], ['b.w', 'the wood']] },
-    { label: 'New elsewhere', of: [['c.new', 'something']] },
     { label: 'A', of: [['a.f', 'The flame'], ['a.w', 'the wick']] },
-    { label: 'C', of: [['c.z', 'the zeal']] },
+    { label: 'C', of: [['c.new', 'something'], ['c.z', 'the zeal']] },
     { label: 'MIND', of: [['mind.x', 'an odd one']] },
   ]);
 });
 test('nothing is lost or said twice', () => {
   expect(inOrder(words, to).flatMap((g) => g.of).sort()).toEqual([...words].sort());
+});
+test('a word is found by the beginnings of what is written, or by the place it stands under', () => {
+  const all = [{ label: 'What this is about', of: [['b.cough', 'someone starts to cough']] as Choice[] }, { label: 'Hamlet', of: [['b.wood', 'there is not wood enough'], ['b.dies', 'someone dies']] as Choice[] }, { label: 'Ember', of: [['a.smoke', 'the wick smokes']] as Choice[] }];
+  const found = (text: string) => seek(all, text).map(({ label, of }) => [label, ...of.map(([v]) => v)]);
+  expect(found('SOME')).toEqual([['What this is about', 'b.cough'], ['Hamlet', 'b.dies']]);
+  expect(found('enough wood')).toEqual([['Hamlet', 'b.wood']]);
+  expect(found('hamlet dies')).toEqual([['Hamlet', 'b.dies']]);
+  // Whoever writes “coughs” means the cough, and whoever writes the end of a word means nothing here.
+  expect(found('coughs')).toEqual([['What this is about', 'b.cough']]);
+  expect(found('mokes')).toEqual([]);
+  expect(found(' ')).toEqual(all.map(({ label, of }) => [label, ...of.map(([v]) => v)]));
 });
 test('a word goes with what is on the other cards', () => {
   const game = { pastimes: new Map(pastimes.map((p) => [p.id, p])) };
