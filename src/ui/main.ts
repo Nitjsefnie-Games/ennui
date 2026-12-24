@@ -41,7 +41,7 @@ import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { enough, LARGE, nextOf, Standing } from './large.ts';
-import { Missed } from './missed.ts';
+import { lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
@@ -67,7 +67,7 @@ import { capital, cut as cutTo, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
 import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
-import { EARNED, isSame, mostOf, readingTime, turnOf, Unread } from './worked.ts';
+import { EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
 const game = createGame(pastimes, twists, rooms);
@@ -158,10 +158,9 @@ function sitDown() {
 function tellMissed(since: number) {
   const known = (t: Tale) => isStanding(t) || waiting.some((x) => isSame(x, t));
   const all = session.life.lately.filter((t) => t.at >= since && game.pastimes.get(t.p)!.no > 0 && !known(t)).flatMap(hear);
-  const news = mostOf(all, (t) => earned.has(t));
-  missed.add(...all.filter((t) => t !== news));
-  // Beside what is large and before them already, only what they have worked for matters.
-  if (news && (earned.has(news) || !(large || waiting.some(stays)))) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
+  const { news, left } = lookingUp(all, (t) => earned.has(t), !!large || waiting.some(stays));
+  missed.add(...left);
+  if (news) waiting.push(Object.assign(news, { w: Math.max(news.w, GRAVE) }));
 }
 /** Milliseconds without a sign of anybody after which they were looking elsewhere, though the page was there all the while. */
 const ELSEWHERE = 150_000;
@@ -396,7 +395,7 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   const said = takeIn().filter((t) => t.p === p);
   if (said.length > 0) {
     for (const t of said) answers.add(t);
-    waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || said.includes(t)));
+    leaves(waiting.filter((t) => isDue(t) || said.includes(t)));
     quiet = 0;
   }
   refresh();
@@ -882,6 +881,7 @@ function speak() {
   const more = by && tale.p !== RIGHT ? sayFor(`“${nameIn(game, session.life, by)}”`) : remind(tale, theirs?.want);
   const text = told && more ? `${told} ${more}` : told;
   if (!text || [...voice.children].some((x) => (x as HTMLElement).dataset.text === text) || saidTo(session.life.now - session.life.here > 60, tale)) return;
+  missed.reads(tale);
   // What rewrites the rules is nowhere, and is not said to be anywhere.
   const { name, no } = game.pastimes.get(tale.p)!;
   const [mine, leads] = [earned.has(tale), !here(tale) && helpOf(tale)];
@@ -2043,12 +2043,16 @@ function tick() {
   refresh();
   welcomeBack();
 }
+/** Whether what can wait was folded up when that was last looked at. */
+let folded = false;
 function frame(ms: number) {
   instance?.draw(session.life, ms);
-  const was = fold.is;
   fold.look();
-  // What stands beside what there is to do is somewhere else then, and at once.
-  if (fold.is !== was) refresh();
+  // What stands beside what there is to do is somewhere else then, and at once. A press may have turned it since the last frame.
+  if (fold.is !== folded) {
+    folded = fold.is;
+    refresh();
+  }
   // The story of an absence is told before anything that is on offer, and what is folded up is told of when it is back.
   if (!sheet.open && session.away === 0 && !fold.is) offers.tell();
   requestAnimationFrame(frame);
