@@ -374,7 +374,7 @@ export function* sayOnOthers(game: Game, session: Session, habits: readonly Habi
   const [once, most] = [Math.round(timesOf(game, aim, night)), Math.round(all.reduce((sum, [x]) => sum + timesOf(game, aim, x), 0) / all.length)];
   if (Math.abs(most - once) < FAR || Math.abs(most - once) * 2 < Math.max(most, once)) return '';
   const moved = yield* whatMoved(game, session.left!, eve.life, [aim.of.p]);
-  return `On nights like this one it is ${most === 0 ? 'none' : most}${moved ? `: they begin with ${moved} than that one did` : ', and that was another night'}.`;
+  return `On nights like this one there are ${most === 0 ? 'none' : most}${moved ? `: they begin with ${moved} than that one did` : ', and that was another night'}.`;
 }
 /** So many more or fewer are no matter of chance. */
 const FAR = 4;
