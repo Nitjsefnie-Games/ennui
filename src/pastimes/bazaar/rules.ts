@@ -7,6 +7,7 @@ import { awake, comes, foreseen, napDeeds, napTales, saving, type Nap } from './
 import * as so from './occasion.ts';
 import { CONTENT, leansOn, metNeeds, minds, noParcels, parcelTales, readWrong, sayWrong, type Parcels } from './parcel.ts';
 import { closes, hung, lotOf, LOTS, lots, minutes, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
+import { believed, type Fame, famous, goesRound, storyDeeds, storyTales } from './story.ts';
 import { snatchDeeds, snatched, snatchTales, spared, type Snatch } from './snatch.ts';
 import { became, comeFor, gave, newSigns, painted, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
 import type { Gifts } from '../gifts.ts';
@@ -241,6 +242,8 @@ export interface Bazaar {
   pause: number;
   /** What stands over the table, and what is to. */
   signs: Signs;
+  /** What a story of the player's has made of something. */
+  fame: Fame | null;
   /** What there was no room for on the table, and is held for the player by whoever has brought it. */
   gifts: Gift[];
   /** What somebody has left here for somebody else. */
@@ -276,7 +279,7 @@ const free = (s: Bazaar) => s.table.reduce((n, t) => n + (t ? 0 : 1), 0);
 export function fits(s: Bazaar, kind: Kind, want: Want): boolean {
   if (want === 'any' || want === kind) return true;
   if (kind === 'coin' && s.boom > 0) return true;
-  return (kind !== s.dud && GOODS[kind].is.includes(want as Quality)) || (s.signs.up.length > 0 && s.signs.up.includes(`is-${want}`));
+  return (kind !== s.dud && GOODS[kind].is.includes(want as Quality)) || (s.signs.up.length > 0 && s.signs.up.includes(`is-${want}`)) || (s.fame !== null && believed(s, kind, want));
 }
 
 /** How many of these wants the table can answer at once, one thing for each. `without` leaves one place out. */
@@ -1314,7 +1317,7 @@ export const bazaar: Pastime<Bazaar> = {
   id: 'bazaar',
   no: 3,
   name: 'Bazaar',
-  v: 8,
+  v: 9,
   migrations: {
     1: (s) => ({ ...(s as object), over: null }),
     2: (s) => ({ ...(s as object), nap: null }),
@@ -1325,13 +1328,14 @@ export const bazaar: Pastime<Bazaar> = {
     5: (s, life) => ({ ...(s as object), signs: newSigns(), gifts: [], since: life.now, dared: 0 }),
     6: (s) => ({ ...(s as object), snatch: null, spare: '' }),
     7: (s, life) => ({ ...(s as object), parcels: noParcels(), away: { at: life.now, left: [] }, missed: noMissed(life.now) }),
+    8: (s) => ({ ...(s as object), fame: null }),
   },
 
   begin(ctx) {
     const s: Bazaar = {
       n: 0, seen: 0, waits: '', idle: 0, next: 1, table: [null, null, null, null, null], under: null, guests: [], sitters: [], due: [],
       swaps: 0, word: UNHEARD, roads: ['village'], shut: '', post: '', cry: '', how: 'want', cries: 0, spent: '', calls: 0, doubt: '', doubted: 0, past: {}, met: [], known: [], told: {}, deals: [], traded: 0, began: '', late: [], went: [],
-      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: noMissed(ctx.now),
+      gone: { kind: 'button', at: -99 }, rage: '', given: {}, dud: '', change: 0, money: 0, goat: 0, boom: 0, deaths: ctx.world('deaths', 0), buried: ctx.world('deaths', 0), fad: '', fads: 0, after: [], alone: 0, caravan: [], asked: '', sat: 0, order: '', uses: {}, trick: '', since: 0, dared: 0, memory: 0, season: '', over: null, nap: null, ...unspoken(), ...noSales(), eyes: false, pause: 0, signs: newSigns(), fame: null, gifts: [], snatch: null, spare: '', parcels: noParcels(), away: { at: ctx.now, left: [] }, missed: noMissed(ctx.now),
     };
     lay(s, ctx, 'button', 2);
     ctx.tell(ctx.again === 0 ? 'begin' : 'begin-again', 12);
@@ -1391,6 +1395,7 @@ export const bazaar: Pastime<Bazaar> = {
     const come = arrivals(s, ctx);
     const back = returns(s, ctx);
     paints(s, ctx, seconds);
+    goesRound(s, ctx, seconds, watched(ctx));
     minds(s, ctx, seconds, back, () => { const road = s.roads[ctx.roll(98, s.roads.length)]!; return named(s, ctx, road, 99); }, (who, own) => {
       const { gift, place } = present(s, ctx, 96);
       puts(s, ctx, own ?? gift, place, who);
@@ -1852,6 +1857,7 @@ export const bazaar: Pastime<Bazaar> = {
     ...saleDeeds,
     ...signDeeds,
     ...snatchDeeds(ready),
+    ...storyDeeds(ready),
   }),
 
   waits(s, ctx) {
@@ -1885,7 +1891,7 @@ export const bazaar: Pastime<Bazaar> = {
     say: (s, { post, card }) => [post !== undefined && `turned the post to ${s.post === '' ? 'nowhere' : ROAD_SAY[s.post]}`, card !== undefined && s.over && `pinned up “${sayCard(s.over.card)}” across the road`].filter(Boolean).join(' and '),
   },
 
-  chosen: (s) => [...hung(s), ...painted(s)],
+  chosen: (s) => [...hung(s), ...painted(s), ...famous(s)],
 
   // What is painted over the table is there for good.
   settled: (then, now) => (then.signs.up.join() === now.signs.up.join() ? undefined : { ...then, signs: { ...then.signs, up: now.signs.up } }),
@@ -1900,5 +1906,5 @@ export const bazaar: Pastime<Bazaar> = {
       : mean < 700 ? 'People spoke well of the table, on the whole.' : 'They came a long way round to stop at the table.'),
   },
 
-  tales: told({ ...tales, ...napTales, ...saleTales, ...signTales, ...snatchTales, ...parcelTales }),
+  tales: told({ ...tales, ...napTales, ...saleTales, ...signTales, ...snatchTales, ...parcelTales, ...storyTales }),
 };

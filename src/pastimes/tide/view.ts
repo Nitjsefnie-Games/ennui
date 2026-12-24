@@ -7,6 +7,7 @@ import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Fig
 import { chart, type Fields } from './chart.ts';
 import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
+import { shy, STAYS, STILL } from './friend.ts';
 import { called, near, speaker, STEP, wants, IN, OUT } from './off.ts';
 import { afloat, crossing, HELD, high, KINDS, NONE, road, river, ROOM, sea, seaDoes, SPACE, standing, TAKES, TIDE, tideNo, ways, wetSand, WHERE, type Kind, type Tide } from './rules.ts';
 import { tales } from './tales.ts';
@@ -123,6 +124,15 @@ export const tideView: View = {
     'Nothing comes of it. The tide takes no notice, as usual.',
     'It has left no trace. Few things do, out here.',
   ],
+  decides(life) {
+    const s = state(life);
+    const all = shy(s);
+    return all.length === 0 ? [] : [{
+      want: 'friend', deed: 'beside', say: 'Sit down beside somebody', note: `and stay until they do not mind you any more, for ${STILL} ennui`,
+      lead: `Whoever is bored enough is taken for a part of the shore. One of them would stay then, whatever is done to the place.${s.friend ? ` Now that is ${STAYS[s.friend.kind].say}, who would see you sitting elsewhere, and go.` : ''}`,
+      choices: all.map((whom) => ({ args: { whom }, say: `Beside ${STAYS[whom].say}`, note: STAYS[whom].note })),
+    }];
+  },
   left(life) {
     const s = state(life);
     if (wants(s)) return isDone(life, 'tide') ? 'Nothing out there waits for you but the sea, which would like to sit down.' : 'The sea has never had a day off, and there is a chair out on the sand.';

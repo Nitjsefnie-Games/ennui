@@ -1,6 +1,7 @@
 import type { Args, Ctx, DeedSpec, Option, Part, Pastime, Touch, Value, Waiting } from '../../core/types.ts';
 import { attend, hears, newVoice, type Voice } from '../tongue.ts';
 import * as so from './occasion.ts';
+import { befriended, friendDeeds, type Friend, isFriend } from './friend.ts';
 import { asks, backAgain, IN, knocks, lateOff, noOff, offDeeds, offSenses, offSignals, peakOf, promised, stands, stood, tires, type Off } from './off.ts';
 import { tales } from './tales.ts';
 import { tasks } from './tasks.ts';
@@ -147,6 +148,9 @@ export interface Tide extends Land {
   off: Off;
   /** Where the sea comes to, once it has been told to, as in `bell`. */
   stick: number;
+  /** Whom somebody has sat beside for so long that it stays, and whether anybody has thought of that. */
+  friend: Friend | null;
+  sits: boolean;
 }
 
 const EVERY = Array.from({ length: N }, (_, i) => i);
@@ -431,6 +435,7 @@ export function standing(s: Tide, kind: Kind, dark: boolean): Look & { say: stri
   const d = s.folk[kind];
   if (!d) return { ...look, say: look.lack || 'Everything is as it should be. It will have heard by next low water.' };
   if (kind === 'swan' && s.warned === tideNo(s)) return { at: d.at, say: 'The water has been up to the nest this tide.' };
+  if (isFriend(s, kind)) return { at: d.at, say: 'It has got used to you, and stays whatever is done here.' };
   if (WANT[kind].stay(s, d, way)) return { at: d.at, say: 'It has what it came for.' };
   return { at: d.at, say: kind === 'crab' ? 'There is no wet sand left for it.' : look.lack || 'This is no longer the place it came to.' };
 }
@@ -510,6 +515,7 @@ function goes(s: Tide, ctx: Ctx, kind: Kind, why: so.Why, known = false) {
   const d = s.folk[kind];
   if (!d) return;
   delete s.folk[kind];
+  if (isFriend(s, kind)) s.friend = null;
   s.away[kind] = tideNo(s);
   const { n, drills = 0 } = s.past[kind] ?? {};
   s.past[kind] = { why, hand: ctx.habit === 0 && BY_HAND.includes(why), at: d.at, high: s.ground[d.at]!, id: d.id, drills: drills + Number(ctx.habit > 0), n: { ...n, [why]: (n?.[why] ?? 0) + 1 } };
@@ -675,7 +681,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
   const heron = settled('heron');
   if (settled('crab')) {
     const bank = s.banks.find((b) => dry(s, b.at))?.at;
-    if (heron) {
+    if (heron && !isFriend(s, 'crab')) {
       if (ctx.first('rule', 'eats-crab')) ctx.tell('eats-crab', 10);
       goes(s, ctx, 'crab', 'eaten', true);
     } else if (bank !== undefined && n % 2 === 0) {
@@ -685,7 +691,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
     }
   }
   if (settled('eel')) {
-    if (heron && way.some((i) => close(i, heron.at)) && ctx.roll(61, 3) === 0) {
+    if (heron && !isFriend(s, 'eel') && way.some((i) => close(i, heron.at)) && ctx.roll(61, 3) === 0) {
       ctx.first('rule', 'eats-eel');
       tell(s, ctx, 'eats-eel', 7, {}, undefined, () => so.others(s));
       goes(s, ctx, 'eel', 'eaten', true);
@@ -696,7 +702,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
   }
   const beaver = settled('beaver');
   if (beaver) {
-    const i = WHERE['@quick']!.pick(s, NONE);
+    const i = WHERE[isFriend(s, 'beaver') && s.touched >= 0 && s.touched < SEA ? '@hand' : '@quick']!.pick(s, NONE);
     const from = WHERE['@reeds']!.pick(s, NONE);
     if (i >= 0 && from >= 0) {
       lay(s, i, LOAD + 30);
@@ -722,7 +728,7 @@ function live(s: Tide, ctx: Ctx, way: readonly number[]) {
   if (swan && n - swan.since === 6) {
     // The first time it is what a hand has worked towards for a good while.
     tell(s, ctx, 'hatched', ctx.first('rule', 'hatched') ? 16 : 9, {}, undefined, () => ({ ...so.others(s), ...(s.past.swan?.n.drowned && { drowned: 1 }) }));
-  } else if (swan && n - swan.since > 10) goes(s, ctx, 'swan', 'done');
+  } else if (swan && n - swan.since > 10 && !isFriend(s, 'swan')) goes(s, ctx, 'swan', 'done');
   const otter = settled('otter');
   if (otter && n - otter.since >= 2 && !s.odd.includes('raft') && afloat(s) !== '' && s.choice === '' && s.waits === '') {
     s.odd.push('raft');
@@ -752,7 +758,7 @@ function visitors(s: Tide, ctx: Ctx, way: readonly number[]) {
     const d = s.folk[kind];
     const want = WANT[kind];
     if (d) {
-      d.sour = want.stay(s, d, way) ? 0 : d.sour + 1;
+      d.sour = isFriend(s, kind) || want.stay(s, d, way) ? 0 : d.sour + 1;
       if (d.sour >= 2) goes(s, ctx, kind, 'place');
       continue;
     }
@@ -893,7 +899,7 @@ function ends(s: Tide, ctx: Ctx, which: 'along' | 'across') {
 const beside = (i: number, at: number): boolean => Math.abs((i % W) - (at % W)) <= 2 && Math.abs(row(i) - row(at)) <= 2;
 function stir(s: Tide, ctx: Ctx, i: number, why: so.Why, at: string) {
   const heron = s.folk.heron;
-  if (!heron || !beside(i, heron.at)) return;
+  if (!heron || isFriend(s, 'heron') || !beside(i, heron.at)) return;
   ctx.first('failure', 'startled');
   // From now on whoever wrote that card can ask who is standing there.
   if (ctx.habit > 0 && WHERE[at]) ctx.first('sense', `by-${at.slice(1)}`);
@@ -974,6 +980,7 @@ function ebb(s: Tide, ctx: Ctx) {
     s.choice = '';
     s.path = 0;
   }
+  if (here(ctx)) befriended(s, ctx, n);
   surfaces(s, ctx);
   oddTide(s, ctx);
   if (ctx.world('winter', false) && here(ctx) && ctx.first('rule', 'ice')) ctx.tell('ice', 8);
@@ -1217,15 +1224,15 @@ export const tide: Pastime<Tide> = {
   id: 'tide',
   no: 4,
   name: 'Tide',
-  v: 4,
-  migrations: { 1: (s) => ({ ...(s as object), march: null }), 2: (s) => ({ ...(s as object), ...unspoken() }), 3: (s) => ({ ...(s as object), off: lateOff((s as Tide).t), stick: NONE }) },
+  v: 5,
+  migrations: { 1: (s) => ({ ...(s as object), march: null }), 2: (s) => ({ ...(s as object), ...unspoken() }), 3: (s) => ({ ...(s as object), off: lateOff((s as Tide).t), stick: NONE }), 4: (s) => ({ ...(s as object), friend: null, sits: false }) },
 
   begin(ctx) {
     const s: Tide = {
       ground: [], water: Array<number>(N).fill(0), reeds: Array<number>(N).fill(0), door: NONE, stone: NONE,
       t: 0, story: 0, news: 0, seen: 0, waits: '', hand: ctx.now, idle: 0, slow: false, salt: Array<number>(N).fill(0), spring: 5, rain: 6, still: -1, fog: -1,
       bucket: '', touched: NONE, first: [], banks: [], broke: NONE, isle: NONE, bell: NONE, rung: false, choked: false,
-      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null, ...unspoken(), off: noOff(), stick: NONE,
+      folk: {}, met: [], tracks: [], away: {}, glint: '', lies: NONE, found: [], odd: [], choice: '', again: false, spot: 0, until: 0, names: [], told: {}, hut: NONE, warned: -1, signs: 0, drawn: false, along: [], across: [], next: 0, whole: false, agreed: 0, path: 0, over: false, stirred: -1, tall: -1, raft: '', gull: NONE, uses: {}, rule: '', runs: 0, march: null, ...unspoken(), off: noOff(), stick: NONE, friend: null, sits: false,
     };
     const knob = (x: number, y: number) => ctx.roll(100 + y * 8 + x, 70);
     for (let i = 0; i < N; i++) {
@@ -1417,6 +1424,7 @@ export const tide: Pastime<Tide> = {
     },
     ...marching,
     ...offDeeds,
+    ...friendDeeds((s, ctx, kind) => goes(s, ctx, kind, 'place', true)),
     stick: sets('stick', 'stand the stick {at}', 'stood'),
     // What comes once in a life has nothing for a habit to repeat.
     ...Object.fromEntries(Object.entries(CHOICES).flatMap(([what, [, ...ways]]) => ways.map((way): [string, DeedSpec<Tide>] => [way.key, {

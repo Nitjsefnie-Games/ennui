@@ -53,7 +53,7 @@ export const many = (line: string, { hard }: Signs): number => MANY[sortOf(line)
 
 const cap = (x: string) => x.replace(/^./, (c) => c.toUpperCase());
 const LIKE: Partial<Record<Quality, string>> = { food: 'fit to eat', holds: 'good for holding things' };
-const like = (q: Quality): string => LIKE[q] ?? q;
+export const like = (q: Quality): string => LIKE[q] ?? q;
 /** The sentence, without its full stop. */
 export function sayLine(line: string): string {
   const path = pathOf(line);

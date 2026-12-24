@@ -8,6 +8,7 @@ import { CARRIED, errand, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, s
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
 import { calling, complete, debtors, doubted, fits, handsOver, isTended, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
+import { sayTheme, sayUse, TALE, themes } from './story.ts';
 import { disturbs, DOTS, dots, fetched, lacks, needsOf, sayNeeds, sayWrong, whatOf, wrong, YOURS, type Parcel } from './parcel.ts';
 import { canReturn, isOpen, sayTaken } from './snatch.ts';
 import { AWAY, drying, far as gotTo, isLike, many, NUMBER, pathOf, ROOM, sayLine, sayTask, sayThen, sortOf, spoils, steps } from './signs.ts';
@@ -124,6 +125,15 @@ export const bazaarView: View = {
     'You have tapped on the table. It is a good table.',
     'Nobody on the road has noticed.',
   ],
+  decides(life) {
+    const s = state(life);
+    const all = s.past.listens === undefined ? [] : themes(s);
+    return all.length === 0 ? [] : [{
+      want: 'story', deed: 'talk', say: 'Tell them a story', note: `about something on your table, until they take it for something else, for ${TALE} ennui`,
+      lead: `A thing is what people have heard about it. Whoever wants something like that takes it from then on, and sooner or later somebody comes a long way for exactly that. They will tell it on, and not as it was.${s.fame ? ` One story at a time is believed, and now that is the one about ${GOODS[s.fame.kind].say}.` : ''}`,
+      choices: all.map(({ kind, as }) => ({ args: { what: kind, as }, say: `Say that ${sayTheme(kind, as)}`, note: sayUse(s, kind, as) })),
+    }];
+  },
   left(life) {
     const { past, signs } = state(life);
     if (signs.wet) return 'There is wet paint over the table, and nobody has watched it dry.';

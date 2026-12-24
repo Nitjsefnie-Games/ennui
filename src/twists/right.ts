@@ -1,4 +1,5 @@
 import { titleOf, wordsOn } from '../core/habits.ts';
+import { putByElsewhere } from '../pastimes/gifts.ts';
 import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../core/types.ts';
 
 /** There is ennui in having been right: a habit that somebody has thought of themselves does what it was written for, and there is nothing left to wonder about. Each is had once, and what goes on running makes none. */
@@ -6,6 +7,8 @@ import type { Ctx, DoCard, Habit, Life, Room, Tale, TaleData, Tick } from '../co
 export const RIGHT = 'right';
 /** So much of it is in that. A habit from a blank page takes twice as much, so nobody lives on writing them. */
 export const PAYS = 5;
+/** And in whatever is new to somebody who has put something by, and has not enough for it yet: they would rather be there already. */
+export const EAGER = 3;
 /** What comes of a deed comes within so many seconds. */
 export const COMES = 600;
 /** So many of those of whom something is to come are remembered, the last ones. */
@@ -46,6 +49,8 @@ export interface Right {
   night: Deed[];
   /** The last time that there was any ennui in it: for which habits, and what they did. `away` where that was in an absence that ended then, and `tale` is the one that showed it, if one did. */
   last: { at: Tick; all: { id: number; say: string }[]; away?: true; tale?: string } | null;
+  /** When something new was last in the way of something that is wanted. */
+  eager?: Tick;
 }
 /** What tells a tale from the others of its moment. */
 export const printOf = ({ p, kind, d }: Pick<Tale, 'p' | 'kind' | 'd'>): string => JSON.stringify([p, kind, d]);
@@ -77,6 +82,18 @@ function pays(s: Right, those: readonly Deed[], ctx: Ctx, how: { away?: true; ta
     if (!how.away && how.tale === undefined) ctx.tell('right', 16, { what: titleOf(pastimes, h, life), did: say }, id, { way: s.had.length - 1 });
   }
 }
+/** A hand has just done something. What it met for the first time in any life was in the way of what is wanted. */
+function hurries(s: Right, ctx: Ctx) {
+  const { life } = ctx.mind!;
+  const lacks = putByElsewhere(ctx) - life.ennui;
+  if (lacks <= 0 || s.eager === ctx.now) return;
+  let news = false;
+  for (const id in life.firsts) if (life.firsts[id] === ctx.now && !(id in life.known)) { news = true; break; }
+  if (!news) return;
+  s.eager = ctx.now;
+  life.ennui += Math.min(EAGER, lacks);
+  if (ctx.first('rule', 'eager')) ctx.tell('eager', 12);
+}
 /** They were right, and wait for somebody to be there. */
 function waits(s: Right, those: readonly Deed[], ctx: Ctx) {
   for (const x of those) {
@@ -101,7 +118,7 @@ export const right: Room<Right> = {
   goesOn: ({ had }) => ({ had, now: [], waits: [], night: [], last: null }),
 
   did(s, { h, cards, good, touches }, ctx) {
-    if (!h) return;
+    if (!h) return hurries(s, ctx);
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
     if (!h.owed?.own || !(good || isRest(h, cards))) return;
@@ -143,6 +160,7 @@ export const right: Room<Right> = {
 
   signals: {}, senses: {}, deeds: {},
   tales: {
+    eager: { say: [() => 'That was new. It would have been a pleasure on any other day. But there is something that you have put by for, and there is not enough yet, and until then even what is new only stands in the way.'] },
     right: { say: [
       ({ what, did }) => `“${what}” has done what you wrote it for.${did ? ` It ${did}.` : ''} There is nothing so dull as having been right.`,
       ({ what, did }) => `You had thought of that, and so it was: “${what}”.${did ? ` It ${did}.` : ''} That is one thing fewer to wonder about.`,

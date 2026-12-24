@@ -4,13 +4,16 @@ import { awake, left } from './bazaar/nap.ts';
 import type { Bazaar } from './bazaar/rules.ts';
 import { costs as nextRound } from './bazaar/sale.ts';
 import { drying } from './bazaar/signs.ts';
+import { TALE, themes } from './bazaar/story.ts';
 import { chalked, chiselled, DEAREST } from './cipher/chisel.ts';
 import type { Cipher } from './cipher/rules.ts';
+import { burning, keeps } from './ember/box.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
 import type { Ember } from './ember/rules.ts';
 import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
 import { asksFor, givers, waning } from './hamlet/lend.ts';
 import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
+import { listeners, telling as lifeStory } from './skirmish/bore.ts';
 import type { Skirmish } from './skirmish/rules.ts';
 import { laid, thought, whole as supper } from './skirmish/supper.ts';
 import { stakeOf, useful } from './statute/dare.ts';
@@ -18,6 +21,7 @@ import { heads, price as upending, tempts } from './statute/head.ts';
 import { HOURS, ready, rest as day } from './statute/keeping.ts';
 import type { Statute } from './statute/rules.ts';
 import { brink, settling } from './statute/sides.ts';
+import { shy, STILL } from './tide/friend.ts';
 import { wants as tired, whole as sea } from './tide/off.ts';
 import type { Tide } from './tide/rules.ts';
 import type { Understudy } from './understudy/rules.ts';
@@ -60,7 +64,10 @@ function wordDue(s: Hamlet): string {
   return p.till > s.day ? `${p.name} is alive, and may be for ${days(p.till - s.day)} yet.` : `${p.name} is alive still.`;
 }
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
-  ember: (s: Ember) => ({ soon: s.end.open === 0, all: ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : [] }),
+  ember: (s: Ember) => ({ soon: s.end.open === 0, all: [
+    ...(ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : []),
+    ...(keeps(s).length > 0 ? [one('box', burning(s.box), 'to part with something that you have kept in a box, and to see what that changes here', true)] : []),
+  ] }),
   hamlet(s: Hamlet) {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
     // Of all who have not long left whoever knows most, by whom it could cost least.
@@ -78,11 +85,18 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     return { soon: s.nap === null, all: [
       ...(nap ? [one('nap', left(nap), `${nap.name}, who cannot sleep`, nap.put)] : []),
       ...(s.sale ? [{ ...one('stool', nextRound(s.sale), 'a stool beside the table, and more each time that you stay', s.sales.held > 0 || s.sale.round > 0), small: true as const }] : []),
+      ...(s.past.listens !== undefined && themes(s).length > 0 ? [{ key: 'story', n: TALE, say: 'a story about something on your table, told until everybody takes it for something else', small: true as const }] : []),
       ...(s.signs.wet ? [{ key: 'paint', n: drying(s.signs), say: 'wet paint over the table, which somebody has to watch until it is dry', small: true as const }] : []),
     ] };
   },
-  tide: (s: Tide) => ({ soon: s.off.open === 0, all: tired(s) && !s.off.begun ? [one('sea', sea(s), 'a day off for the sea', s.off.put)] : [] }),
-  skirmish: (s: Skirmish) => ({ soon: s.supper.open === 0, all: thought(s) && !laid(s) ? [one('table', supper(s), 'a table for all of them', s.supper.put)] : [] }),
+  tide: (s: Tide) => ({ soon: s.off.open === 0, all: [
+    ...(tired(s) && !s.off.begun ? [one('sea', sea(s), 'a day off for the sea', s.off.put)] : []),
+    ...(shy(s).length > 0 && !s.friend ? [one('friend', STILL, 'to sit still beside somebody on the shore until they stay whatever happens', true)] : []),
+  ] }),
+  skirmish: (s: Skirmish) => ({ soon: s.supper.open === 0, all: [
+    ...(thought(s) && !laid(s) ? [one('table', supper(s), 'a table for all of them', s.supper.put)] : []),
+    ...(listeners(s).length > 0 ? [{ key: 'bore', n: lifeStory(s), say: 'to tell one of theirs about your life until they do not get up any more', small: true as const }] : []),
+  ] }),
   statute(s: Statute) {
     const costs = tempts(s) ? heads(s).map((l) => upending(s, l)) : [];
     return { soon: s.keep.open === 0, all: [

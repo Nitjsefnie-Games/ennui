@@ -5,6 +5,7 @@ import { beyond } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { double, emblem, person, sampler, stranger, svg, wool } from './art.ts';
+import { listeners, telling } from './bore.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
 import { against, arranged, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
@@ -125,6 +126,15 @@ export const skirmishView: View = {
     'A stitch is pulled tight, and that is all.',
     'They look at each other, and stay as they are.',
   ],
+  decides(life) {
+    const s = state(life);
+    const all = listeners(s);
+    return all.length === 0 ? [] : [{
+      want: 'bore', deed: 'bore', say: 'Talk about your life', note: `to one of theirs, until they do not get up any more, for ${telling(s)} ennui`,
+      lead: 'From the beginning. Whoever hears it sits down by your wall, and is missing on their next five visits. After that they are back, and will have told the others how it goes on.',
+      choices: all.map((of) => ({ args: { of }, say: `One of those with ${BANNER_SAY[of]}`, note: ((c) => `${['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][c.line.length] ?? 'Several'} of them come. ${c.line.some((f) => f.large) ? 'It would be the large one.' : 'It would be whoever stands nearest.'}`)(clanOf(s, of)!) })),
+    }];
+  },
   left(life) {
     const s = state(life);
     if (thought(s)) return isDone(life, 'skirmish') ? 'Nothing here waits for you but a table, and they have all looked at it.' : 'They have been here so often, and nobody has ever asked them to sit down.';
