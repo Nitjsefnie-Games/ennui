@@ -118,6 +118,11 @@ export const heardOf = (x: Speaker): number => SAYS.filter((n, i) => i < 2 && x.
 /** Whether it has given up waiting for that. */
 export const loud = (x: Speaker): boolean => x.waits >= LOUD;
 export const near = (s: Tide, x: Speaker): boolean => loud(x) || s.water[x.by]! >= x.damp[1] + HEARD;
+/** The next one is about to come down, and the sea stands already where they would, or would in a moment. Nobody comes only to get wet feet. */
+export const crowds = ({ off, ground }: Tide): boolean => {
+  const x = off.on && off.lull === 1 && off.who[off.no];
+  return !!x && off.level > ground[x.at]! - 2 * STEP;
+};
 /** Everybody has said what they had to say, and there is only the way out left. */
 export const outward = (s: Tide): boolean => s.off.on && s.off.no >= s.off.who.length;
 
@@ -232,8 +237,10 @@ function goesOff(s: Tide, ctx: Ctx) {
 export function stands(s: Tide, ctx: Ctx, river: number, leans: () => void) {
   const { off } = s;
   off.at = ctx.now;
+  const next = off.lull === 1 ? off.who[off.no] : undefined;
+  const wet = next ? s.water[next.at]! : 0;
   const even = ctx.now % 2 === 0;
-  if (even && !outward(s) && off.no > 0) off.level = Math.min(IN, off.level + CREEPS);
+  if (even && !outward(s) && off.no > 0 && off.lull === 0) off.level = Math.min(IN, off.level + CREEPS);
   for (let k = 0; k < PASSES; k++) {
     if (k < 2) s.water[s.spring] = s.water[s.spring]! + river;
     run(s, off.level);
@@ -245,6 +252,12 @@ export function stands(s: Tide, ctx: Ctx, river: number, leans: () => void) {
     leans();
   }
   if (off.lull > 0) {
+    if (next) {
+      // It runs off for a while after the sea has gone out. What the river leaves there is there anyway.
+      const at = s.water[next.at]!;
+      if (crowds(s) || (at > next.damp[0] + 2 && at < wet)) return;
+      next.damp = [Math.max(at, next.damp[0]), next.damp[1]];
+    }
     off.lull -= 1;
     return;
   }

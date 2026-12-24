@@ -795,6 +795,7 @@ export const tideView: View = {
       if (!x) return;
       const [cx, cy, left] = glide('speaker', x.at, k);
       const close = near(s, x);
+      stand(x.kind === 'folk' ? 'person' : x.kind, cx, cy, x.kind === 'heron' ? 1.8 : 1.4, 0, left);
       const [bx, by] = spot(x.by);
       g.strokeStyle = night > 0.5 ? '#6fe0d2' : '#a23a1e';
       g.lineWidth = 2;
@@ -803,7 +804,13 @@ export const tideView: View = {
       g.arc(bx, by, size * (0.42 + (close ? 0 : 0.06 * Math.sin(t * 4))), 0, 6.3);
       g.stroke();
       g.setLineDash([]);
-      stand(x.kind === 'folk' ? 'person' : x.kind, cx, cy, x.kind === 'heron' ? 1.8 : 1.4, 0, left);
+      // Over this edge of the square it is too near.
+      const [ex, ey] = [(spot(x.at)[0] + bx) / 2, (spot(x.at)[1] + by) / 2];
+      const [px, py] = [(spot(x.at)[1] - by) / 2, (spot(x.at)[0] - bx) / 2];
+      g.beginPath();
+      g.moveTo(ex - px, ey - py);
+      g.lineTo(ex + px, ey + py);
+      inks(3);
     }
 
     function everybody(life: Life, s: Tide, t: number, k: number) {

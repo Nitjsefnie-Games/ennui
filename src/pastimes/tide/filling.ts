@@ -1,7 +1,7 @@
 import { h } from '../../ui/dom.ts';
 import { forLife } from '../../ui/forlife.ts';
 import type { Host } from '../../ui/view.ts';
-import { answers, called, heardOf, IN, loud, near, OUT, outward, speaker, speech, STEP, wants, whole, type Speaker } from './off.ts';
+import { answers, called, crowds, heardOf, IN, loud, near, OUT, outward, speaker, speech, STEP, wants, whole, type Speaker } from './off.ts';
 import type { Tide } from './rules.ts';
 
 const cap = (x: string) => x.replace(/^./, (c) => c.toUpperCase());
@@ -30,7 +30,7 @@ function how(s: Tide, x: Speaker): string {
   const who = cap(called(x));
   const deep = near(s, x);
   if (heardOf(x) > 0 && !deep) return `${who} has stopped. The water is too far away to talk to.`;
-  if (!deep) return `${who} waits for the water to get to the ring.`;
+  if (!deep) return `${who} waits for water up to the ring, and not over the line.`;
   if (loud(x)) return `${who} is tired of waiting, and speaks up.`;
   return s.water[x.at]! > x.damp[0] + 2 ? `${who} is getting wet feet.` : `${who} is talking to the sea.`;
 }
@@ -82,7 +82,7 @@ export function filling(host: Host, close: () => void): { el: HTMLElement; updat
     const x = speaker(s);
     if (x && (heardOf(x) > 0 || last < 0)) last = off.no;
     const was = off.who[last];
-    const now = x ? how(s, x) : was?.wet ? 'You were too near.' : off.no === 0 ? 'Draw the water up with a finger, or press “In”. It takes its time.' : 'That was that. The next one comes down.';
+    const now = x ? how(s, x) : crowds(s) ? 'The next one would have to stand in the water. Out a little.' : was?.wet ? 'You were too near.' : off.no === 0 ? 'Draw the water up with a finger, or press “In”. It takes its time.' : 'That was that. The next one comes down.';
     return [now, spoken(s), []];
   }
 

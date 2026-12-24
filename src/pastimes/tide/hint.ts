@@ -1,6 +1,6 @@
 import type { Hint } from '../hint.ts';
 import { ahead, front, type March } from './march.ts';
-import { IN, near, OUT, outward, speaker, STEP, wants, whole } from './off.ts';
+import { crowds, IN, near, OUT, outward, speaker, STEP, wants, whole } from './off.ts';
 import { HELD, NONE, road, ROOM, SPACE, TAKES, tideNo, WHERE, type Tide } from './rules.ts';
 import { N, SEA, W } from './water.ts';
 
@@ -54,7 +54,7 @@ function fillsIn(s: Tide) {
   // Each tells it something else, by where the first of them stood.
   if (off.bare) return { key: 'ask', args: { how: ['mine', 'stick', 'call'][off.who[0] ? off.who[0].at % 3 : 0]! } };
   const x = speaker(s);
-  const by = outward(s) ? -5 : !x ? 0 : !near(s, x) ? (s.ground[x.by]! > off.level + 30 ? 5 : 2) : s.water[x.at]! > x.damp[0] + 2 ? -1 : 0;
+  const by = outward(s) ? -5 : !x ? (crowds(s) ? -2 : 0) : !near(s, x) ? (s.ground[x.by]! > off.level + 30 ? 5 : 2) : s.water[x.at]! > x.damp[0] + 2 ? -1 : 0;
   const to = Math.max(OUT, Math.min(IN, Math.round(off.level / STEP) * STEP + by * STEP));
   return to === off.level ? undefined : { key: 'pull', args: { to: String(to) } };
 }

@@ -5,7 +5,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, Life } from '../src/core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../src/pastimes/gifts.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { heardOf, IN, near, OUT, outward, PATIENT, speaker, speech, wants, whole, type How } from '../src/pastimes/tide/off.ts';
+import { crowds, heardOf, IN, near, OUT, outward, PATIENT, speaker, speech, wants, whole, type How } from '../src/pastimes/tide/off.ts';
 import { sea, seaDoes, standing, tide, TIDE, type Tide } from '../src/pastimes/tide/rules.ts';
 import { W } from '../src/pastimes/tide/water.ts';
 import { rooms } from '../src/rooms.ts';
@@ -35,6 +35,7 @@ function throughout(life: Life): Life {
     const s = of(life);
     const x = speaker(s);
     if (outward(s)) life = pull(life, s.off.level - 20);
+    else if (crowds(s)) life = pull(life, s.off.level - 5);
     else if (x && !near(s, x)) life = pull(life, s.off.level + 5);
     else if (x && s.water[x.at]! > x.damp[0] + 2) life = pull(life, s.off.level - 5);
     life = watch(life, 1);
@@ -93,6 +94,26 @@ test('whoever is the sea is told what they think of whoever lives up there, as l
   for (let i = 0; i < 30 && !first().wet; i++) life = watch(life, 1);
   expect(first().wet).toBe(true);
   expect(of(life).off.no).toBe(1);
+});
+
+test('nobody comes down to where the water stands already', () => {
+  let life = watch(does(asked(), 'fillin'), 6);
+  // Far over the first of them, and for as long as it is left there.
+  for (let i = 0; i < 40 && !crowds(of(life)); i++) life = watch(pull(life, IN), 1);
+  expect(of(life).off.no).toBe(1);
+  life = watch(life, 60);
+  expect(speaker(of(life))).toBeUndefined();
+  expect(of(life).off.no).toBe(1);
+  for (let i = 0; i < 90 && !speaker(of(life)); i++) life = watch(pull(life, of(life).off.level - 10), 1);
+  expect(speaker(of(life))).toBeDefined();
+  expect(of(life).off.who[1]!.wet).toBe(false);
+  // Nor to where it has only just gone out in one go.
+  let quick = watch(does(asked(), 'fillin'), 6);
+  for (let i = 0; i < 40 && !crowds(of(quick)); i++) quick = watch(pull(quick, IN), 1);
+  quick = pull(quick, of(quick).ground[of(quick).off.who[1]!.at]! - 20);
+  for (let i = 0; i < 60 && !speaker(of(quick)); i++) quick = watch(quick, 1);
+  expect(speaker(of(quick))).toBeDefined();
+  expect(of(watch(quick, 3)).off.who[1]!.wet).toBe(false);
 });
 
 test('nothing on the shore moves and no spade is lifted meanwhile, and whoever leaves in the middle finds the rest of them there', () => {
