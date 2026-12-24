@@ -162,7 +162,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     return names.length === 1 ? it : it.startsWith('It was') ? it.replace('It was', `${all} were`) : it && `${all}: ${it.replace(/^./, (x) => x.toLowerCase())}`;
   };
   const [full, each] = [h('p', {}), h('ul', {})];
-  const came = names.length > 0 ? lateFold(said(true) || 'The page goes through the night once more.', 'came-to two', h('div', {}, full, names.length > 1 && h('p', { class: 'note' }, `These are the ${names.length}, with all that you changed since the night before.`), names.length > 1 && whatChanged(names), each)) : undefined;
+  const came = names.length > 0 ? lateFold(said(true) || 'The page goes through the night once more.', 'came-to two', h('div', {}, full, names.length > 1 && h('p', { class: 'note' }, `These are the ${names.length}: all that you changed since the night before.`), names.length > 1 && whatChanged(names), each)) : undefined;
   const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
   const behind = h('ul', {});
   const own = rule === undefined ? undefined : lateFold(rule.endsWith('.') ? rule : `${rule}.`, `rule two${rule.length > SHORT ? ' three' : ''}`, behind);

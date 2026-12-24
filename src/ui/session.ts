@@ -25,6 +25,8 @@ export const KNOWN = 99;
 
 type Known = Pick<Ended, 'arranged' | 'stood' | 'stayed' | 'stayedAt' | 'promise' | 'promised' | 'acted' | 'earned'>;
 
+/** Several habits, by their ids in a row. */
+const key = (some: readonly Pick<Habit, 'id'>[]): string => some.map((x) => x.id).join();
 /** What happens without anybody doing anything. */
 const PASSING: readonly Input['do'][] = ['pass', 'leave', 'return'];
 
@@ -237,6 +239,7 @@ export class Session {
 
   /** Lays habits to rest, all at once. */
   lay(ids: readonly number[]): void {
+    this.#forgets();
     const now = ids.filter((id) => this.send({ do: 'rest', id, on: false }));
     this.laid = [now, ...this.asleep().map((all) => all.map((x) => x.id).filter((id) => !now.includes(id)))].filter((all) => all.length > 0);
   }
@@ -246,13 +249,18 @@ export class Session {
     return this.laid.map((ids) => this.life.habits.filter((x) => !x.on && ids.includes(x.id))).filter((all) => all.length > 0);
   }
 
-  /** Takes note of what comes of waking these, and gives back what had been said of that when it was first tried. What is awake or gone by now is forgotten. */
+  /** Takes note of what comes of waking these, and gives back what had been said of that when it was first tried. */
   wakes(all: readonly Habit[], said: Said): Said {
-    const key = (some: readonly Pick<Habit, 'id'>[]) => some.map((x) => x.id).join();
-    const resting = new Set(this.asleep().map(key));
+    this.#forgets();
     const first = this.#awake[key(all)] ?? said;
-    this.#awake = { ...Object.fromEntries(Object.entries(this.#awake).filter(([x]) => resting.has(x))), [key(all)]: first };
+    this.#awake = { ...this.#awake, [key(all)]: first };
     return first;
+  }
+
+  /** Of what is awake or gone by now nobody need know what had been said of waking it. */
+  #forgets(): void {
+    const resting = new Set(this.asleep().map(key));
+    this.#awake = Object.fromEntries(Object.entries(this.#awake).filter(([x]) => resting.has(x)));
   }
 
   /** Wakes habits again, or as many of them as there is room for. */

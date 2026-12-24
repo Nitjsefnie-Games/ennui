@@ -23,10 +23,10 @@ export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.
 
 /** What comes of waking several that rest, in one breath with what is to be done: where nights do not agree and most of them are better for it that is said, and nobody is told that they can rest on. */
 export const sayAwake = (game: Game, odds: Odds): string => !odds.split ? sayWaking(odds, '', 'them')
-  : `${odds.split.better.n > odds.split.worse.n ? 'It might do some good to wake them, and that is not certain:' : 'They can rest on, though that is not certain:'} ${saySplit(game, odds, undefined, 'with them awake')}`;
-/** That it was the other way round when they were laid to rest, with the number that was read then. Both are right, of two evenings. */
+  : `${odds.split.better.n === odds.split.worse.n ? 'To wake them could go either way:' : odds.split.better.n > odds.split.worse.n ? 'It might do some good to wake them, and that is not certain:' : 'They can rest on, though that is not certain:'} ${saySplit(game, odds, undefined, 'with them awake')}`;
+/** That it was the other way round when that was first asked, with the number that was read then. Both are right, of two evenings. */
 export const sayTurned = ({ better }: Pick<Odds, 'better'>, was: Said): string => better !== 0 && Math.sign(was.by) === -better
-  ? ` On the evening on which you laid them to rest it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. That was asked of other nights, and things have changed since.` : '';
+  ? ` When that was first asked it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. Those were other nights, and things have changed since.` : '';
 /** What comes of waking several at once. */
 function awake(game: Game, session: Session, all: readonly Habit[]): HTMLElement | false {
   const { life } = session;

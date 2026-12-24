@@ -94,7 +94,7 @@ export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose,
   if (x.half) return `${name}: ${never ? 'none' : now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
   // A few more or less than they had is what nights are like.
   const mine = had?.differs && isSameCount(had, x) ? had.was : undefined;
-  if (mine !== undefined) return `${name}: ${listOf(x, differs || now !== was ? [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']] : [[was, 'like this or without it'], [mine, 'as you had it']])}.${differs || now === was ? '' : ' Whether it is there or not is luck beside that.'}`;
+  if (mine !== undefined) return `${name}: ${listOf(x, differs || now !== was ? [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']] : [[was, 'like this or without it'], [mine, 'as you had it']])}.${differs || now === was ? '' : ' Between the first and the last the difference is luck.'}`;
   if (never) return `${name}: none on nights like this one, with it or without it.`;
   if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
   const some = (n: number) => (n === 0 ? 'hardly any' : `${n}${each(x)}`);

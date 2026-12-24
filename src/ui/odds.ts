@@ -215,7 +215,8 @@ const turned = new WeakMap<Session, Tick>();
 const MINDED = 120;
 /** So many more or fewer of those who can be counted, and such a share of them, make somebody wonder whether anybody has looked. */
 const [WONDER, SHARE] = [3, 0.25];
-/** Which evening is asked about, where that is not plain: things may have changed a good deal since it began (`old`), or it has only just become another one. */
+/** Which evening is asked about, where that is not plain: things may have changed a good deal since it began (`old`), or it has only just become another one.
+ * shortcut: numbers from the save of a page that was closed can be of an evening up to half an hour older than this one, and nobody says so; keep what was counted with `Judged` once somebody stumbles over it. */
 export function whichEvening(game: Game, session: Session): { say: string; old: boolean } | undefined {
   const [eve, { life }] = [tonight(game, session), session];
   for (const [p, place] of Object.entries(life.pastimes)) {

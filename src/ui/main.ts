@@ -1121,7 +1121,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
   }, other(found) {
-    tried.tell(found ? `Most nights go better by about ${points(found.odds.by)} with a suggestion, ${called(found.draft)}.` : `Nothing that came to mind did any good. ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
+    tried.tell(found ? `Most nights go better by about ${points(found.odds.by)} with a suggestion, ${called(found.draft)}.` : `Nothing that came to mind did any good. The suggestion ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
     if (found) offer(found.draft, 'See to it');
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
