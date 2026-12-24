@@ -156,7 +156,8 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
       const v = yield* judgeWords(game, session, habits, it, had, (v, say) => tell(v, first && FOUND, (last = say), hooks && v.odds.better > 0 && HOOK));
       if (hooks && v.odds.better > 0) session.saying('ahead');
       if (side(game, v) <= 0) leadTo(yield* leadFrom(game, session, it));
-      if (v.odds.torn && v.word === 'leave' && !v.idle && side(game, v) === 0) {
+      // What no night can say is no matter of words.
+      if (v.odds.torn && v.word === 'leave' && !v.idle && side(game, v) === 0 && !(v.purpose && isOfDays(life, v.purpose))) {
         tell(v, first && FOUND, last, 'The page tries other words on it.');
         tell(v, first && FOUND, last, yield* otherWord(game, session, habits, it, v));
       }

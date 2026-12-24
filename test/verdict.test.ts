@@ -565,11 +565,11 @@ test('several that had better not rest all together are not said to be able to, 
   // Without the match and the tallow it is dark all night.
   const without = whole(ifWithout(game, session, [a, b]));
   expect(without.odds.better).toBe(-1);
-  expect(sayLot(game, { all: [a, b] }, without)).toMatch(/^Without all of them most nights are worse, by \d+.*Some of them have to stay\.$/);
+  expect(sayLot(game, { all: [a, b] }, without)).toMatch(/^Without all of them most nights are worse, by \d+.*One of them has to stay\.$/);
   expect(sparedOnes(game, session, verdict)).toEqual([b]);
   // The same where nights do not agree and most of them are worse.
   const split = (better: number, worse: number) => ({ minded: [], lost: [], odds: { better: 0 as const, by: 0, torn: true as const, nights: 8, changes: [], split: { better: { n: better, by: 20, changes: [] }, worse: { n: worse, by: -30, changes: [] } } } });
-  expect(sayLot(game, { all: [a, b] }, split(1, 6))).toBe('6 of 8 nights are worse without all of them. 1 is better. There is more to lose than to win. Some of them have to stay.');
+  expect(sayLot(game, { all: [a, b] }, split(1, 6))).toBe('6 of 8 nights are worse without all of them. 1 is better. There is more to lose than to win. One of them has to stay.');
   expect(sayLot(game, { all: [a, b] }, split(4, 4))).toMatch(/They can all rest\.$/);
   // One that nobody notices any more cannot be laid to rest.
   session.life = { ...session.life, habits: session.life.habits.map((x) => (x === b ? { ...x, nature: true as const } : x)) };

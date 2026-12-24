@@ -305,7 +305,7 @@ test('a rule of the evening is named with what it did and what it is worth, good
   expect(sayRule('“X”', 'woken', 9) + sayWorth({ ...worth(0, 0), idle: true })).toBe('You woke “X”. It was called 9 times and did nothing');
   expect(sayRule('“X”', 'new', 0)).toBe('You wrote “X”. Nothing called it');
   expect(sayWorth(worth(0, 0))).toBe(', and it comes to much the same');
-  expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', and nights differ too much to say whether it helps');
+  expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', and it is not clear whether that helps');
   expect(sayRule('“X”', 'new')).toBe('You wrote “X”.');
   expect(sayRule('“X”', 'instead')).toBe('You chose “X”.');
 });
