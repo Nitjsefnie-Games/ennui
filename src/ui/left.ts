@@ -20,6 +20,6 @@ export function wondersAt(life: Life, p: string): boolean {
   return (life.finished[p] ?? 0) > 0 || life.past.some((s, i) => i % 2 === 1 && s.from >= place.opened);
 }
 
-/** What a place answers where nothing waits any more: in its own words (`over`) and for all the `others` that are like it, and where that is `known` in as few as there are, or in none where it has something else to tell (`more`). */
+/** What a place answers where nothing waits any more. The first one says so in its own words (`over`), and how many `others` are like it. Once that is `known` each other place says it in a few words, or not at all if it has something else to tell (`more`). */
 export const sayOver = (over: string, others: number, known: boolean, more: boolean): string =>
   (known ? (more ? '' : 'Nobody waits here, either.') : others > 0 ? `${over} So it is on ${others === 1 ? 'another page' : `${others} other pages`} as well.` : over);

@@ -239,7 +239,9 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
   });
 
   test('whoever asks what is still open hears one sentence, finished or not, and nothing changes by it', () => {
-    const left = views[spec.id]!.left!;
+    const { left: says, over } = views[spec.id]!;
+    const left = says!;
+    let rests = false;
     const ask = (life: Life) => {
       const before = JSON.stringify(life);
       const said = left(life);
@@ -254,7 +256,11 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
       const place = life.pastimes[spec.id]!;
       const [open, done] = [false, true].map((folded) => ask({ ...life, pastimes: { [spec.id]: { ...place, folded } } }));
       expect(done).not.toBe(open);
+      // The page says for all places at once that nothing waits there, and knows it by these words.
+      expect(open).not.toBe(over);
+      rests ||= done === over;
     });
+    expect(rests).toBe(true);
   });
 
   test('whoever comes back to where they spent the evening hears in a few words how it stands there, and nothing changes by it', () => {

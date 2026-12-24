@@ -1,4 +1,5 @@
 import type { Tale } from '../core/types.ts';
+import { TASKS } from '../twists/tasks.ts';
 import { isSame, mostOf } from './worked.ts';
 
 /** What is worth less than this is talk, and there is always more of that. */
@@ -13,6 +14,11 @@ export function lookingUp(all: readonly Tale[], earned: (t: Tale) => boolean, bu
   const news = mostOf(all, earned);
   return news && (earned(news) || !busy) ? { news, left: all.filter((t) => t !== news) } : { left: all };
 }
+
+/** Seconds after a night within which it is told what somebody who had asked for it has left by the door. */
+const DAWN = 60;
+/** Whether the morning tells it as well: what came of a night that was asked for, which ended at `to`. */
+export const isOfMorning = (t: Pick<Tale, 'p' | 'at'>, to: number | undefined): boolean => to !== undefined && t.p === TASKS && t.at >= to && t.at <= to + DAWN;
 
 /** What was told to somebody who was there, and has not stood on the page for as long as it takes to read: something else was in the way, or came right after it. */
 export class Missed {
