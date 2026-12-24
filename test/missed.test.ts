@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Tale } from '../src/core/types.ts';
-import { lookingUp, Missed } from '../src/ui/missed.ts';
+import { TASKS } from '../src/twists/tasks.ts';
+import { isOfMorning, lookingUp, Missed } from '../src/ui/missed.ts';
 
 /** What nobody could read on the page can be read in the Chronicle: little of it, and once. */
 
@@ -44,4 +45,9 @@ test('only what somebody would be sorry to have missed is worth a mark, and only
   expect(missed.isGrave).toBe(true);
   missed.show();
   expect(missed.isGrave).toBe(false);
+});
+
+test('what the morning tells of a night that was asked for has not been missed, and what is told of the next one can be', () => {
+  const of = (p: string, at: number) => isOfMorning({ p, at }, 1000);
+  expect([of(TASKS, 1000), of(TASKS, 5000), of(TASKS, 900), of('hamlet', 1000), isOfMorning({ p: TASKS, at: 1000 }, undefined)]).toEqual([true, false, false, false, false]);
 });

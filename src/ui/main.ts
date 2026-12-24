@@ -46,7 +46,7 @@ import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
 import { AT_ONCE, enough, isLate, isOver as isNoMore, isStale, LARGE, nextOf, Spoken, Stack, Standing } from './large.ts';
-import { lookingUp, Missed } from './missed.ts';
+import { isOfMorning, lookingUp, Missed } from './missed.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, ifWoken, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
@@ -891,11 +891,8 @@ function takesBack() {
     fitVoice();
   }
 }
-/** They are for the Chronicle, but for what a night that was asked for has left by the door: the morning has told that. */
-function misses(...some: readonly Tale[]) {
-  const to = session.night()?.to ?? Infinity;
-  missed.add(...some.filter((t) => t.p !== TASKS || t.at < to || t.at > to + 60));
-}
+/** They are for the Chronicle, but for what the morning has told. */
+const misses = (...some: readonly Tale[]) => missed.add(...some.filter((t) => !isOfMorning(t, session.night()?.to)));
 /** Only these are said yet. The others are in the Chronicle. */
 function leaves(some: readonly Tale[]) {
   misses(...waiting.filter((t) => !some.includes(t)));
@@ -1246,6 +1243,8 @@ function open(title: string, body: HTMLElement, { at, row, y = 0 }: Place = { at
 /** Whether somebody has done anything on the sheet since it was laid out: then it goes nowhere by itself. */
 let moved = false;
 for (const x of ['wheel', 'touchmove', 'pointerdown', 'keydown']) sheet.addEventListener(x, () => { moved = true; }, { passive: true });
+/** Takes note of where on a sheet they were each time they press something there, for the way back to it. */
+const notes = (body: HTMLElement, keep: (at: Place) => void) => body.addEventListener('click', (e) => keep(where(e.target as Element)), true);
 /** Puts what they had pressed under their finger again, also once more when what stands there is known in full. */
 function putBack({ row, y = 0 }: Place): void {
   const old = row && !moved && sheet.querySelector(`[data-row="${row}"]`);
@@ -1811,11 +1810,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     session.send(input);
     done = { night: story.to, at, say, key, undo, back: () => { done = undefined; session.send(undo); refresh(); back(); } };
     refresh();
-    const place = where((at === 'against' ? thing : other).el);
     back();
-    sheet.scrollTop = place.at;
-    // What has been read by then is a line, and takes less room above it.
-    putBack(place);
   };
   /** The habit that the other one is about. */
   let about: number | undefined;
@@ -1990,6 +1985,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     !!most && keyed && h('section', { class: 'foremost' }, h('h3', {}, 'What else would help'), other.el),
     // Who it is that tells all this is asked by whoever has read to the end.
     unnamed() && end);
+  // What has been read by the time that somebody comes back takes less room, and all that is below it is under their finger again.
+  for (const [i, el] of [...page.children].entries()) (el as HTMLElement).dataset.row = `morning ${i}`;
   const book = goThrough(game, session, () => each.isConnected, hear, { first: soon, ways: kin.ways, tried: after() });
   if (book) hear(book);
   return page;
@@ -2088,7 +2085,7 @@ function showStory(at?: Place) {
     ...near.flatMap((s) => [h('h3', {}, `${capital(sayTime(life.now - s.to))} ago, over ${sayTime(s.to - s.from)}`), tellStory(s, back)]),
     far.length > 0 && h('h3', {}, 'Before that'), ...far.map((s, i) => olderOne(s, best[i], back)),
     !!foretoldOf(life) && h('p', { class: 'note' }, 'It is written before it happens. ', h('button', { class: 'who-did', onclick: () => showForetold() }, 'Who crosses things out?'))), at);
-  sheet.querySelector('.chronicle')!.addEventListener('click', (e) => { place = where(e.target as Element); }, true);
+  notes(sheet.querySelector('.chronicle')!, (x) => { place = x; });
 }
 
 function welcomeBack() {
@@ -2121,12 +2118,14 @@ function welcomeBack() {
       && h('p', { class: 'ready' }, 'Many of your habits were at work, and it might have gone better without some of them. ', h('button', { onclick: () => showTogether(tell) }, 'Leave out several, and see'));
   };
   let read = false;
+  let place: Place | undefined;
   const tell = () => {
     cures = [];
     // After what happened, and before how each place went.
     const story = tellStory(session.night()!, tell, [], [unbored && h('p', { class: 'note' }, 'You have not been bored once in all that time. It is being here that does it.'), hint() || false], lacks, read);
     read = true;
-    open(`You were gone for ${sayTime(away)}`, story);
+    notes(story, (x) => { place = x; });
+    open(`You were gone for ${sayTime(away)}`, story, place);
   };
   tell();
   if (sheet.querySelector('.scale')) {
