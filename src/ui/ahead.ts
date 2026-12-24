@@ -1,24 +1,25 @@
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { placeOf } from '../core/habits.ts';
-import type { Odds } from '../core/odds.ts';
+import { OTHERS, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { brief } from './brief.ts';
-import { h } from './dom.ts';
+import { h, reword } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { asks, leadFrom, type Lead } from './nobody.ts';
-import { asTold, differenceOf, hasSlept, justNow, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
+import { asTold, differenceOf, hasSlept, justNow, livedOf, moveOn, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, takes, sayTurned, tonight, twinOf, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isOfDays, nameSubject, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { inFrames, OPENED } from './frames.ts';
-import { doesHarm, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
+import { ageIn, doesHarm, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayInFull, sayNeither, sayNoWish, saySure, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { saySoon, soonOf, type Soon } from './soon.ts';
 import { sayTells, tellsOf } from './tells.ts';
 import { sayInstead, subjectOf, wishBetween } from './wish.ts';
 import { nameIn, sayWord } from './words.ts';
 
+const NOT_YET = 'No answer yet. Nights like this one that have been tried, with it and without it:';
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'You could lie awake over nights like this one. With one other word on a card they might be others.';
 /** What makes somebody go to bed. It is said so many times. */
@@ -26,16 +27,25 @@ const HOOK = 'Which of them tonight will be, nobody finds out by sitting here.';
 const TWICE = 2;
 
 /** The number of something that is tried on nights to come, in a place of its own beside what is said of it. Where there is none it takes no room. */
-export function figure(): { el: HTMLElement; draw(number: string, bad?: boolean): void } {
+export function figure(): { el: HTMLElement; draw(number: string, bad?: boolean, how?: How): void } {
   const el = h('b', { class: 'figure', 'aria-hidden': 'true' });
-  return { el, draw(number, bad = number.startsWith('−')) {
+  return { el, draw(number, bad = number.startsWith('−'), how) {
     el.hidden = number === '';
     el.textContent = number;
     el.classList.toggle('harm', bad);
+    looksLike(el, how);
   } };
 }
+/** How a number looks that is not of now, or that is being found out. */
+export type How = 'old' | 'asked' | undefined;
+export const looksLike = (el: HTMLElement, how: How): void => { el.classList.toggle('old', how !== undefined); el.classList.toggle('asked', how === 'asked'); };
+export const howOf = ({ age }: Pick<Verdict, 'age'>): How => (!age ? undefined : age.asked ? 'asked' : 'old');
+/** Why a number is not of now, before anything that it says. */
+export const sayAge = ({ age }: Pick<Verdict, 'age'>): string => (!age ? '' : age.asked ? `${age.say} It is asked again just now.` : age.say);
+/** What stands in the place of a number that nobody knows yet. */
+const NONE = '…';
 /** The number for whoever cannot see it. */
-export const spoken = (number: string): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
+export const spoken = (number: string, how?: How): HTMLElement | '' => (number ? h('span', { class: 'unseen' }, `${how ? 'An old number: ' : ''}${number.replace('−', 'minus ').replace('+', 'plus ')}. `) : '');
 
 /** How a word does beside the one that somebody had. `had` is the number that stands beside the habit in the list, if it has one, and `more` by how much its own number is larger than that one: the two are of other nights, and where they do not say the same nobody is told to believe one of them. `apart` are two numbers that somebody reads there all the same, the one with these words and the one before: whether one of them is the better one is what they want to know. */
 export function sayBefore(change: Odds, had: string, more?: number, apart?: readonly [string, string]): string {
@@ -63,7 +73,8 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const worth = yield* judgeOne(game, session, habits, it);
   const [was, now]: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits }];
   const change = asTold(life, yield* oddsBetween(game, seconds, was, now));
-  const before = had && (verdictOf(game, session, had) ?? (yield* judgeOne(game, session, life.habits, had)));
+  const known = had && !ageIn(game, session, had) ? verdictOf(game, session, had) : undefined;
+  const before = had && (known ?? (yield* judgeOne(game, session, life.habits, had)));
   /** What becomes of what it is for with these words, and not with those that they had. */
   const other = before && purposeSoFar(game, seconds, was, now, it);
   /** What becomes of what is wanted most: that is said before anything else. */
@@ -137,16 +148,18 @@ export interface Ahead {
   isVain(): boolean;
 }
 
-/** Which evening the numbers beside it are of, where somebody could wonder, and the way to have them of this moment. */
-export function ofWhen(game: Game, session: Session, redraw: () => void): HTMLElement | false {
-  const which = whichEvening(game, session);
-  return !!which && h('p', { class: 'of-when' }, which.say, ' ', which.old && h('button', { onclick: () => { askAnew(session); redraw(); } }, 'Ask it of now'));
+/** That it has only just become another evening, where somebody could wonder about the numbers. */
+export function ofWhen(session: Session): HTMLElement | false {
+  const say = sayTurned(session);
+  return say !== '' && h('p', { class: 'of-when' }, say);
 }
 
 /** The night to come over the cards. Whatever stands here is what stands beside the habit in the list. `go` begins another habit, for whoever is led to something else, and `put` puts another way to write this one on its cards. */
-export function ahead(game: Game, session: Session, redraw: () => void, go?: (draft: HabitDraft) => void, put?: (draft: HabitDraft) => void): Ahead {
+export function ahead(game: Game, session: Session, go?: (draft: HabitDraft) => void, put?: (draft: HabitDraft) => void): Ahead {
   const much = figure();
   const said = h('p', { role: 'status' });
+  /** That there is no answer yet, and how far it is. Nobody has to hear each step of that. */
+  const waits = h('span', { class: 'not-known', 'aria-live': 'off' });
   const when = h('div', {});
   const lead = h('div', { class: 'what-is-wrong', role: 'status' });
   const leadTo = (x: Lead | undefined) => {
@@ -167,36 +180,67 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
   const tries = h('p', { class: 'note' }, 'The page tries other words on it.');
   let turn = 0;
   let vain = false;
-  function live(it: Habit, habits: readonly Habit[], changed: boolean, had?: Habit) {
+  let ready = true;
+  let last: Parameters<Ahead['live']> | undefined;
+  /** The evening that all of it here has been asked of. */
+  let asked: Life | undefined;
+  /** What stands here is asked again by itself once it is another evening. */
+  const watch = setInterval(() => {
+    if (asked && !el.isConnected) return clearInterval(watch);
+    if (!document.hidden && ready && last && asked && (moveOn(game, session) || tonight(game, session) !== asked)) live(last, true);
+  }, 1000);
+  /** `again`: the same words are asked of another evening, and what was said of them stands until that is known. */
+  function live([it, habits, changed, had]: Parameters<Ahead['live']>, again = false) {
     const mine = ++turn;
-    vain = false;
+    last = [it, habits, changed, had];
     const alive = () => mine === turn && el.isConnected;
     const tell = (v: Verdict | undefined, ...all: (string | false | undefined)[]) => {
+      waits.remove();
       const number = v ? numberOf(game, v) : '';
-      much.draw(number, !!v && isBad(v));
-      said.replaceChildren(spoken(number), quoted(all.filter(Boolean).join(' ')));
+      much.draw(number, !!v && isBad(v), v && howOf(v));
+      said.replaceChildren(spoken(number, v && howOf(v)), quoted([v && sayAge(v), ...all].filter(Boolean).join(' ')));
     };
     const tellMore = (...all: (string | false | undefined)[]) => {
       further.textContent = quoted(all.filter(Boolean).join(' '));
       more.hidden = further.textContent === '';
     };
-    tellMore();
-    soon.textContent = '';
     // Whoever has had no night yet finds it with the first word that they change.
     const first = !found();
-    if (first && !changed && !hasSlept(session.life)) return tell(undefined, session.life.past.length > 0 && PLAIN);
-    if (changed && !('rule:mind.ahead' in session.life.firsts)) session.send({ do: 'lookBack', ahead: true });
-    note.classList.remove('not-yet');
-    when.replaceChildren(ofWhen(game, session, redraw) || '');
-    others.replaceChildren();
-    tell(undefined, first && changed ? FOUND : 'And on nights like this one?');
+    if (!again) {
+      vain = false;
+      tellMore();
+      soon.textContent = '';
+      if (first && !changed && !hasSlept(session.life)) return tell(undefined, session.life.past.length > 0 && PLAIN);
+      if (changed && !('rule:mind.ahead' in session.life.firsts)) session.send({ do: 'lookBack', ahead: true });
+      note.classList.remove('not-yet');
+      others.replaceChildren();
+      moveOn(game, session);
+    }
+    asked = tonight(game, session);
+    ready = false;
+    when.replaceChildren(ofWhen(session) || '');
+    const old = changed ? undefined : verdictOf(game, session, it);
+    const waiting = () => `${NOT_YET} ${livedOf(nightAhead(session), [{ life: asked!, habits }, { life: asked!, habits: habits.filter((x) => x.id !== it.id) }])} of ${2 * OTHERS}.`;
+    if (old && (old.age || !again)) {
+      const { age } = old;
+      tell({ ...old, age: age && { ...age, asked: true } }, sayInFull(game, session.life, it, old, 2)[0]);
+    } else if (again) {
+      looksLike(much.el, 'asked');
+      said.prepend(waits);
+      waits.textContent = 'From a moment ago. It is asked again just now. ';
+    } else {
+      tell(undefined);
+      much.draw(NONE, false, 'asked');
+      said.append(...(first && changed ? [`${FOUND} `] : []), waits);
+      waits.textContent = waiting();
+    }
     inFrames((function* (): Generator<void, void> {
       const { life } = session;
       const next = yield* soonOf(game, session, habits, it.id);
       soon.textContent = quoted(saySoon(next));
       soon.classList.toggle('none', next.length === 0);
       if (!changed) {
-        const found = yield* judgeWhole(game, session, habits, it, (worth) => { if (verdictOf(game, session, it)?.word === undefined) tell(worth, sayVerdict(game, life, it, worth)); });
+        const found = yield* judgeWhole(game, session, habits, it, (worth) => { if (!old && verdictOf(game, session, it)?.word === undefined) tell(worth, sayVerdict(game, life, it, worth)); });
         // The word is the one that the list has for it, where it has one.
         const known = verdictOf(game, session, it);
         const v = known?.word ? { ...found, ...known } : found;
@@ -230,9 +274,9 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
         tries.remove();
         if (say) others.append(h('p', { class: 'note' }, say, ' ', way && put && h('button', { onclick: () => put(way.draft) }, 'Show me')));
       }
-    })(), alive, OPENED);
+    })(), alive, OPENED, { each: (_, over) => { ready ||= over; if (waits.isConnected && !again) reword(waits, waiting()); } });
   }
-  return { el, lead: below, note, live, isVain: () => vain };
+  return { el, lead: below, note, live: (...all) => live(all), isVain: () => vain };
 }
 /** What the numbers are of. */
 export const SCALE = 'A number is how much better most nights that begin like this evening go with a habit than without it. A hundred is a place at its best, from the first moment to the last. All places add up.';

@@ -170,14 +170,25 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
   const inside = h('div', {}, all, n > 1 && whatChanged(namesOf(game, session.life, session.life.habits, evening)));
   const line = lateFold('The page tries what you have changed on a few nights.', 'promise two', inside);
   const { promise } = session;
+  /** Once it has been read it is asked again by itself where a place has become another one: see `moveOn`. */
+  const watch = () => {
+    const at = setInterval(() => {
+      if (!line.el.isConnected || session.evening !== evening) return clearInterval(at);
+      if (document.hidden || session.promise !== undefined) return;
+      clearInterval(at);
+      line.tell('Things have changed since. The page tries what you have changed on a few nights like this one again.');
+      ask();
+    }, 1000);
+  };
   // What has been read stays so until something is changed, or lent.
   if (promise?.say && !!promise.lent === !!lentTonight(session.life)) {
     all.textContent = inFull.get(promise) ?? '';
     line.tell(promise.say, all.textContent !== '' || n > 1);
+    watch();
     return line.el;
   }
-  const [was, now] = both(game, session);
-  const nights = (function* (): Generator<void, void> {
+  const nights = function* (): Generator<void, void> {
+    const [was, now] = both(game, session);
     const odds = yield* tryAll(game, session);
     const seconds = nightAhead(session);
     const wished = yield* wishBetween(game, session, was, now);
@@ -200,7 +211,9 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     inFull.set(said, all.textContent);
     session.promises(said);
     line.tell(say);
-  })();
-  inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
+    watch();
+  };
+  const ask = () => inFrames(nights(), () => line.el.isConnected && session.evening === evening, BUDGET);
+  ask();
   return line.el;
 }

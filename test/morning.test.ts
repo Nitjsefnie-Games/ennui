@@ -15,7 +15,7 @@ import { loanOf, TASKS, tasksOf, withSlate } from '../src/twists/tasks.ts';
 import { points } from '../src/ui/again.ts';
 import { cameTo, extremes, namesOf, sayChange, sayDeeds, sayLast, sayMine, sayName, sayPaid, sayRule, sayWorth, morning, tidings, worthOfChange } from '../src/ui/morning.ts';
 import { Reasons } from '../src/ui/why.ts';
-import { askAnew, foresee, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
+import { foresee, moveOn, nightAhead, oddsBetween, tonight } from '../src/ui/odds.ts';
 import { SURE } from '../src/core/odds.ts';
 import { sayHadIt, sayTurnedOver } from '../src/ui/since.ts';
 import { keyOf } from '../src/ui/verdict.ts';
@@ -539,9 +539,13 @@ test('what has been read of an evening stays so for as long as nothing is change
   session.send({ do: 'pass', to: session.life.now + 2 * HOUR, here: true, at: 'ember' });
   const later = page(session.text());
   expect([session.promise?.say, later.promise?.say]).toEqual(['Your change: better by 4.', 'Your change: better by 4.']);
-  // Whoever asks it of now wants another number, and so does whoever has changed something else.
+  // It is asked again once half of the village has gone, and so it is where something else is changed.
   const anew = page(session.text());
-  askAnew(anew);
+  tonight(game, anew);
+  const place = anew.life.pastimes.hamlet!;
+  const { people } = place.s as { people: unknown[] };
+  anew.life = { ...anew.life, now: anew.life.now + 60, pastimes: { ...anew.life.pastimes, hamlet: { ...place, s: { ...(place.s as object), people: people.slice(0, Math.floor(people.length / 2)) } } } };
+  expect(moveOn(game, anew)).toBe(true);
   expect(anew.promise).toBeUndefined();
   later.send({ do: 'rest', id: b.id, on: false });
   expect(later.promise).toBeNull();

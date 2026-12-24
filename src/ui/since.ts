@@ -1,19 +1,17 @@
 import { onAverage } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { ACT, OTHERS, type Brief, type Odds } from '../core/odds.ts';
+import { ACT, OTHERS, type Brief } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life } from '../core/types.ts';
 import { points } from './again.ts';
 import { asTold, eveOf, lastEve, liveOthers, nightAhead, nightsSoFar, oddsBetween, tonight, type Eve } from './odds.ts';
 import { nameSubject, subjectsOf, timesOf } from './purpose.ts';
 import type { Session } from './session.ts';
-import { isSameCards, saidThen } from './verdict.ts';
+import { APART, isSameCards, saidThen, signed } from './verdict.ts';
 import { subjectOf, type Told } from './wish.ts';
 
 /** What has changed since a number was told that is another one now: the evening from which nights begin, or the habits beside it. Both are tried, and nothing is said on a guess. */
 
-/** From so much on, of 1000, two numbers are not the same to whoever has read both. What chance makes of one is less. */
-const APART = 50;
 /** So much more or less of something, of 1000, somebody sees who looks at the place. */
 const SEEN = 50;
 
@@ -85,7 +83,6 @@ export function* sayHadIt(game: Game, session: Session, draft: Pick<HabitDraft, 
   return `You had it like that until last evening${on === 'most' && by >= ACT ? `, and were told that nights would be better otherwise, by ${points(by)}` : ''}: ${yield* sinceLast(game, session, eve, draft)}.`;
 }
 
-const signed = ({ better, by }: Pick<Odds, 'better' | 'by'>): number => (better === 0 ? 0 : by);
 /** The place whose nights have gone furthest from what they were for it. */
 function placeOfIt(then: readonly [Eve, Eve], now: readonly [Eve, Eve], seconds: number): string | undefined {
   const by = (both: readonly [Eve, Eve]) => {
@@ -101,7 +98,7 @@ function placeOfIt(then: readonly [Eve, Eve], now: readonly [Eve, Eve], seconds:
  * beside it are others, this evening is asked once more with the habits that there were then: whichever number that comes to says which of the two it was.
  */
 export function* sayOtherwise(game: Game, session: Session, of: Habit | readonly Habit[], now: Pick<Told, 'better' | 'by' | 'torn' | 'wish'>): Generator<void, string> {
-  const then = saidThen(session, of);
+  const then = saidThen(game, session, of);
   // What goes either way has no number.
   if (!then || then.odds.torn || now.torn || now.wish || Math.abs(signed(now) - signed(then.odds)) < APART) return '';
   const { life } = session;
@@ -113,18 +110,18 @@ export function* sayOtherwise(game: Game, session: Session, of: Habit | readonly
   const n = signed(then.odds);
   const was = `A while ago ${n === 0 ? 'it came to the same' : `that was ${n > 0 ? '+' : '−'}${points(n)}`}`;
   // Of a number from a page that was closed since nobody knows which habits there were then.
-  if (!then.beside) return `${was}, and things have changed since.`;
-  let isEvening = others(then.beside) === others(life.habits);
+  if (!then.from) return `${was}, and things have changed since.`;
+  let isEvening = others(then.from.habits) === others(life.habits);
   if (!isEvening) {
-    const x = signed(asTold(life, yield* oddsBetween(game, seconds, ...both(eve, then.beside))));
+    const x = signed(asTold(life, yield* oddsBetween(game, seconds, ...both(eve, then.from.habits))));
     isEvening = Math.abs(x - signed(now)) <= Math.abs(x - signed(then.odds));
   }
   let why = `other habits stand beside ${'id' in of ? 'it' : 'them'} since`;
   if (isEvening) {
     const mine = both(eve, life.habits);
     yield* liveOthers(game, seconds, mine);
-    const p = placeOfIt(both(then.eve, then.beside), mine, seconds);
-    why = sayEvening(yield* whatMoved(game, then.eve, eve, p === undefined ? [] : [p]));
+    const p = placeOfIt(both(then.from.life, then.from.habits), mine, seconds);
+    why = sayEvening(yield* whatMoved(game, then.from.life, eve, p === undefined ? [] : [p]));
   }
   return `${was}: ${why}.`;
 }
