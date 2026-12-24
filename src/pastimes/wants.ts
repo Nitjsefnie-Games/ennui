@@ -3,6 +3,7 @@ import './index.ts';
 import { awake, left } from './bazaar/nap.ts';
 import type { Bazaar } from './bazaar/rules.ts';
 import { costs as nextRound } from './bazaar/sale.ts';
+import { drying } from './bazaar/signs.ts';
 import { chalked, chiselled, DEAREST } from './cipher/chisel.ts';
 import type { Cipher } from './cipher/rules.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
@@ -60,6 +61,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     return { soon: s.nap === null, all: [
       ...(nap ? [one('nap', left(nap), `${nap.name}, who cannot sleep`, nap.put)] : []),
       ...(s.sale ? [{ ...one('stool', nextRound(s.sale), 'a stool beside the table, and more each time that you stay', s.sales.held > 0 || s.sale.round > 0), small: true as const }] : []),
+      ...(s.signs.wet ? [{ key: 'paint', n: drying(s.signs), say: 'wet paint over the table, which somebody has to watch until it is dry', small: true as const }] : []),
     ] };
   },
   tide: (s: Tide) => ({ soon: s.off.open === 0, all: tired(s) && !s.off.begun ? [one('sea', sea(s), 'a day off for the sea', s.off.put)] : [] }),

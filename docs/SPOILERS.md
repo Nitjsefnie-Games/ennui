@@ -351,12 +351,28 @@ the daylight is still the candle.
     - *a list of what is missing*: every second stranger brings what whoever sits there lacks;
     - *a hat that looks like somebody else*: the road works out no rule, and tires of no call.
   - A habit sits there up to a sum on its card (*when there are three stools, if what there is for sitting is a parrot, sit until it has cost 25 ennui*), never with what is put by, and is asked after three quarters of a minute if somebody looks. Nobody sets the stools out with nobody there, and nothing comes of leaving it to the others.
+- **What it says over the table.** Two minutes after the first swaps, or at once for whoever goes back to a finished table, somebody with a pot of paint stops, who only paints what is true and had to leave the town because of it. They have three sentences that are not true yet.
+  The one that is chosen stands over the table in pencil, with how far it has got, and is what the player is after. Each kind wants another way of swapping, and each does what it says, by the letter, once it is painted:
+
+  | | what has to be so | and is so from then on |
+  |---|---|---|
+  | *Everything here is loud.* | three to five things on the table, and all of them loud: hoard, and get rid of the rest | whoever wants something loud takes whatever lies there, a jar of mud or what is out of fashion too |
+  | *People come here for something old.* | three to five people in a row are given something old, and nobody anything else | every second stranger wants just that |
+  | *An egg is a ring.* | each step in between is seen here once, in any order, two to four of them | whoever is given an egg comes back with a ring at once, and what is written next can begin or end there |
+  | *Nobody leaves here with what they came with.* | ten to twenty-four people in a row get what they want | whoever goes without anything leaves what they had brought. Whoever finds that they can also be waved on has a table that robs people, and is spoken of accordingly |
+
+  - They go together: a road that comes for something old is easily served at a table where everything is old.
+  - *Paint has to be watched while it dries.* That takes 8 ennui the first time, then 12, 18, 27, 40 and 60. It is the first thing at this table that there is ennui for. There is room for three signs, and a fourth goes over one of them, which then is not so any more. The painter is back four minutes later.
+  - Only what somebody sees counts, by hand or by habit. Habits alone hardly ever get there: in half an hour of two old saves with thirty habits at the table there were never more than twelve in a row whom nobody had let down, mostly none, and seldom four things of a kind. So
+    a sentence is a reason to lay a hand on something, to call out something else, or to write a card. Whoever wants another sentence has it rubbed out for nothing.
+- **A present waits.** What somebody brings for the player, and what is paid by those who sat there to a hand, is held by whoever has brought it while the table is full. A press on them, and one on what is to go instead, puts that on the road. Of two things brought to swap the second still falls off the end, and that is said before.
 - **A hand on things.** Once habits have made four deals before somebody's eyes it occurs to them that a hand can be laid on what lies there. No habit touches that, on the table or under it, until the hand is taken off. It is among what there is to do with whatever is pressed.
   - *What a hand has got* there no habit touches for a minute, and while anybody is about none gives it to somebody else as long as whoever sits there waits for it, or whoever has been foretold. The thing says so when it is pressed.
   - *A habit undoes an errand once.* Whoever has lost what they were waiting for before somebody's eyes has a hand on the next such thing for as long as somebody looks on. Each loss is said aloud. With nobody there habits do as they like.
   - *What a hand calls out* holds until all six have heard it. Then a habit may have the voice back, and it is said that it has. The key says *out of habit* where it is one that calls.
 - **One deal at a time.** While somebody looks at the table, habits make a deal every eight seconds at most, and nobody's patience runs out over that. Since they get fewer chains to their end like that, in one beat of eighteen somebody comes who has what an errand lacks. Over eight hours of an old save with a hundred habits, looked at the whole
   time, as many errands were seen through as without all that (4 an hour), three an hour gave up and not eight, and the road spoke of the table at 500 of a thousand and not 300.
+- **At the foot of the page** stand only things that are of use now, each by what it is good for: *Call out what you need*, *Most people come from the hills*, *What people come back with*, and those who owe something, while anybody does. The post shows what each road brings, as far as it has been seen. Whatever opens there takes the place of the table and never of those who stand at it, and time stands still behind it.
 - **What does not fit** is said before a swap, which then wants a second press. What lies under a full table says why it stays there.
 - **What bores you there** is giving away a thing of which it is known already what comes of it. The first times cost nothing and give nothing, and the thing itself says that nobody knows yet.
 - **Dust on the road.** Whatever is new waits until a hand looks up. The roads open one after another: hills, sea, town.
