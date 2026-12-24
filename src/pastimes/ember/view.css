@@ -80,7 +80,6 @@
 [data-pastime='ember'] .hands :is(.makes, .nears, .ends) button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 3px 4px; font-size: 0.86rem; line-height: 1.1; }
 [data-pastime='ember'] .hands .makes button { min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 1px; }
 [data-pastime='ember'] .hands button[aria-pressed='true'] { border-color: var(--light); color: var(--light); }
-[data-pastime='ember'] .hands .nears button:disabled { opacity: 0.4; }
 /* They have seen that: it is worn, like whatever has been pressed a great deal. */
 [data-pastime='ember'] .hands button.known { color: #9c8a72; border-style: dashed; background: none; }
 [data-pastime='ember'] .hands button.known svg { opacity: 0.6; }

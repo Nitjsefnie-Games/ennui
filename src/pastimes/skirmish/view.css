@@ -213,7 +213,7 @@
 [data-pastime='skirmish'] .does { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 [data-pastime='skirmish'] .does button { min-height: 42px; padding: 0.3em 0.8em; background: #f4ecd8; border: 1px solid var(--edge); border-radius: 3px; }
 [data-pastime='skirmish'] .does .go { border-color: var(--light); color: var(--light); }
-[data-pastime='skirmish'] .does [aria-disabled='true'] { opacity: 0.65; }
+[data-pastime='skirmish'] .does [aria-disabled='true'] { border-style: dashed; color: var(--dim); }
 /* Every answer is in sight, whatever is said over them. */
 [data-pastime='skirmish'] .asks .does { display: grid; grid-template-columns: 1fr 1fr; }
 [data-pastime='skirmish'] .does .choice { min-height: 40px; line-height: 1.1; padding: 0.2em 0.4em; font-size: 0.92rem; }
