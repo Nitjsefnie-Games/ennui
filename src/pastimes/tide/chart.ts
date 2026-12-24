@@ -25,6 +25,19 @@ export function drawn(cells: readonly number[], from: number, to: number, can: (
   return all;
 }
 
+/** Something on the chart, in pixels: from the left, from above, how wide and how high. */
+export type Box = readonly [x: number, y: number, wide: number, high: number];
+const meet = (a: Box, b: Box): boolean => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+/** Where the name of a place stands beside it (`at`): over nobody and over no other name (`taken`), and all of it on a chart that is so wide and so high. It stays where it `was` for as long as it can. Nowhere, where there is no room: its place is marked all the same. */
+export function beside([x, y]: readonly [number, number], [wide, high]: readonly [number, number], size: number, taken: readonly Box[], [across, down]: readonly [number, number], was = 0): { box: Box; way: number } | undefined {
+  const near = size * 0.32;
+  const left = Math.max(0, Math.min(across - wide, x - wide / 2));
+  const ways: Box[] = [[left, y - near - high, wide, high], [left, y + near, wide, high], [x + near, y - high / 2, wide, high], [x - near - wide, y - high / 2, wide, high], [left, y - near - size - high, wide, high], [left, y + near + size, wide, high]];
+  const fits = (box: Box) => box[0] >= 0 && box[1] >= 0 && box[0] + wide <= across && box[1] + high <= down && !taken.some((b) => meet(box, b));
+  const way = [was, ...ways.keys()].find((i) => fits(ways[i]!));
+  return way === undefined ? undefined : { box: ways[way]!, way };
+}
+
 export interface Look {
   /** Seconds, for ripples only. */
   t: number;

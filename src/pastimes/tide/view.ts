@@ -4,7 +4,7 @@ import type { Life } from '../../core/types.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { ABOUT, BUCKET, CROSSING, FIGURES, LINES, PRINTS, TOOL, TRACKS, type Figure } from './art.ts';
-import { chart, drawn, lapse, type Fields } from './chart.ts';
+import { beside, chart, drawn, lapse, type Box, type Fields } from './chart.ts';
 import { chairSays, filling, overnight, owing } from './filling.ts';
 import { ahead, orders, small, type March } from './march.ts';
 import { shy, STAYS, STILL } from './friend.ts';
@@ -528,13 +528,17 @@ export const tideView: View = {
 
     const toward = (to: Float32Array, i: number, goal: number, k: number) => { to[i] = to[i]! + (goal - to[i]!) * k; };
 
+    /** Where everybody stands who is drawn just now, and on which side of its place each name was last. */
+    const stood: Box[] = [];
+    const sides = new Map<string, number>();
     /** Draws a figure with its feet at a point of the screen. */
     function stand(key: keyof typeof FIGURES, x: number, y: number, k: number, tilt = 0, flip = false) {
       const p = paths[key]!;
+      const u = (size / 24) * k;
+      stood.push([x - u * 11, y - u * 23, u * 22, u * 23]);
       g.save();
       g.translate(x, y);
       g.rotate(tilt);
-      const u = (size / 24) * k;
       g.scale(flip ? -u : u, u);
       g.translate(-12, -24);
       if (p.fill) {
@@ -639,8 +643,9 @@ export const tideView: View = {
 
     function words(life: Life, s: Tide) {
       const used = new Set(life.habits.flatMap((x) => (x.on ? x.dos.filter((d) => d.p === 'tide').map((d) => d.args.at) : [])));
-      const put: [number, number][] = [];
-      g.font = `italic ${Math.max(11, size * 0.4)}px Baskerville, 'Libre Baskerville', 'Times New Roman', serif`;
+      const taken = [...stood];
+      const high = Math.max(11, size * 0.4);
+      g.font = `italic ${high}px Baskerville, 'Libre Baskerville', 'Times New Roman', serif`;
       g.textAlign = 'center';
       g.lineJoin = 'round';
       for (const key of s.names) {
@@ -650,16 +655,17 @@ export const tideView: View = {
         // Nobody writes over it.
         if (i < 0 || (s.drawn && (wetSand(s, i) || wetSand(s, i + W)))) continue;
         const [x, y] = spot(i);
-        if (put.some(([a, b]) => Math.abs(a - x) < size * 2.4 && Math.abs(b - y) < size * 0.7)) continue;
-        put.push([x, y]);
-        const wide = g.measureText(label).width / 2 + 3;
-        const tx = Math.max(wide, Math.min(x, over.clientWidth - wide));
-        const ty = y > size ? y - size * 0.55 : y + size * 0.95;
-        g.lineWidth = 3.5;
-        g.strokeStyle = night > 0.5 ? 'rgba(12, 24, 32, 0.85)' : 'rgba(238, 240, 230, 0.85)';
-        g.strokeText(label, tx, ty);
         g.fillStyle = night > 0.5 ? '#bfe0dc' : '#1f3a40';
-        g.fillText(label, tx, ty);
+        const free = beside([x, y], [g.measureText(label).width + 6, high], size, taken, [over.clientWidth, over.clientHeight], sides.get(key));
+        if (free) {
+          sides.set(key, free.way);
+          taken.push(free.box);
+          const [tx, ty] = [free.box[0] + free.box[2] / 2, free.box[1] + high * 0.8];
+          g.lineWidth = 3.5;
+          g.strokeStyle = night > 0.5 ? 'rgba(12, 24, 32, 0.85)' : 'rgba(238, 240, 230, 0.85)';
+          g.strokeText(label, tx, ty);
+          g.fillText(label, tx, ty);
+        }
         g.beginPath();
         g.arc(x, y, 2, 0, 6.3);
         g.fill();
@@ -943,6 +949,7 @@ export const tideView: View = {
         g.globalAlpha = 1 - fog * 0.93;
         lines(s, false);
         reeds(s, t);
+        stood.length = 0;
         everybody(life, s, t, glideRate);
         if (s.off.on) edge(s, t, glideRate);
         else eyes.delete('speaker');
