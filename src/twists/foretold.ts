@@ -1,5 +1,6 @@
 import { sayTale } from '../core/chronicle.ts';
-import type { Ctx, Option, Tale, Twist } from '../core/types.ts';
+import { sayDo } from '../core/say.ts';
+import type { Ctx, DoCard, Life, Option, Tale, Twist } from '../core/types.ts';
 
 /** The Chronicle is written before the events. It says what will happen if nobody does anything about it. */
 interface Written {
@@ -18,10 +19,17 @@ export interface Foretold {
   places: Option[];
   /** Up to when it has been thought through with nobody there. */
   until: number;
-  /** How often it was right, and how often not. */
+  /** How often it was right, and how often somebody has seen to it that it was not. */
   right: number;
   crossed: number;
+  /** What a hand has done just now, as an order, and where, and the page that is looked at: after either it is read through again. */
+  hand: { p: string; did: string } | null;
+  page: string;
+  /** How much of what it knows it writes down: all of it, only what goes wrong, or nothing. */
+  how: How;
 }
+export type How = 'all' | 'bad' | 'none';
+const HOWS: readonly How[] = ['all', 'bad', 'none'];
 
 const AHEAD = 60;
 const OFTEN = 20;
@@ -32,15 +40,17 @@ const HOUR = 3600;
 /** After a day nobody can be expected to read it, and it stops. */
 const UNREAD = 86_400;
 const WORTH = 4;
+/** What was to happen by a certain moment and happens so many seconds after it has only taken its time. */
+const LATE = 20;
 
-/** What stands written and has not happened yet. */
-export const forecast = (s: Foretold): readonly Written[] => s.written;
+export const foretoldOf = (life: Pick<Life, 'pastimes'>): Foretold | undefined => life.pastimes.foretold?.s as Foretold | undefined;
 
 export const foretold: Twist<Foretold> = {
-  id: 'foretold', no: -5, name: 'The Chronicle', v: 1,
+  id: 'foretold', no: -5, name: 'The Chronicle', v: 2,
+  migrations: { 1: (old) => ({ ...(old as Foretold), hand: null, page: '', how: 'all' }) },
   rule: 'The Chronicle is written before the events, and is usually right.',
 
-  begin: () => ({ written: [], places: [], until: 0, right: 0, crossed: 0 }),
+  begin: () => ({ written: [], places: [], until: 0, right: 0, crossed: 0, hand: null, page: '', how: 'all' }),
 
   beat(s, ctx) {
     const { life } = ctx.mind!;
@@ -49,6 +59,7 @@ export const foretold: Twist<Foretold> = {
     const open = life.deal.filter((id) => life.pastimes[id]);
     if (open.length !== s.places.length) s.places = open.map((id) => ({ value: id, say: `the ${ctx.mind!.pastimes.get(id)!.name}` }));
     past(s, ctx);
+    if (s.hand || s.page !== life.at) readsAgain(s, ctx);
     for (const w of s.written) if (w.bad && !w.warned && w.at - ctx.now <= NOTICE) {
       w.warned = true;
       ctx.first('sense', 'where');
@@ -59,12 +70,19 @@ export const foretold: Twist<Foretold> = {
       return HOUR;
     }
     // To an empty room it is written an hour at a time, and no hour twice.
-    if (s.written.length === 0 && (!away || ctx.now >= s.until)) {
+    if (s.how !== 'none' && s.written.length === 0 && (!away || ctx.now >= s.until)) {
       s.until = ctx.now + HOUR;
       look(s, ctx, away ? HOUR : AHEAD);
     }
     const next = Math.min(...(away ? [s.until] : []), ...s.written.map((w) => (w.bad && !w.warned ? w.at - NOTICE : w.at + 1)));
     return Math.max(1, Math.min(next - ctx.now, away ? HOUR : OFTEN));
+  },
+
+  did(s, { h, cards: [card] }, ctx) {
+    if (h || !card || s.written.length === 0 || ctx.mind!.pastimes.get(card.p)!.no < 0) return;
+    s.hand = { p: card.p, did: sayHand(card, ctx) };
+    // What comes of it is known once it is over.
+    ctx.mind!.wake(ctx.now + 1);
   },
 
   told(s, tale, _, ctx) {
@@ -84,33 +102,75 @@ export const foretold: Twist<Foretold> = {
       show: (v) => `the ${String(v).charAt(0).toUpperCase()}${String(v).slice(1)}`, options: (s) => s.places,
     },
   },
-  deeds: {},
+  deeds: {
+    /** Only the page offers it, where somebody has asked who crosses things out. */
+    pencil: {
+      say: 'say how much of it is written beforehand', handOnly: true, light: true, can: (s, { how }) => HOWS.includes(how as How) && how !== s.how,
+      act(s, { how }, ctx) {
+        s.how = how as How;
+        s.written = s.written.filter((w) => s.how === 'all' || (s.how === 'bad' && w.bad));
+        ctx.tell(`how-${how}`, 12);
+        return true;
+      },
+    },
+  },
   tales: {
     soon: { say: [(d) => `Before long: “${d.text}”`, (d) => `It is written already: “${d.text}”`] },
     first: { say: [(d) => `The Chronicle has got ahead of itself. It says: “${d.text}” That has not happened.`] },
     right: { say: [() => 'It happened as it was written. The Chronicle does not look surprised.'] },
-    crossed: { many: 'things that were written and did not happen', say: [
-      (d) => `“${d.text}” That did not happen. It has been crossed out, very neatly.`,
-      (d) => `Crossed out: “${d.text}” The Chronicle would like to know who did that.`,
+    crossed: { many: 'things that you have kept from happening', say: [
+      (d) => (d.did ? `Crossed out: “${d.text}” You had to ${d.did}.` : `“${d.text}” That did not happen. It has been crossed out, very neatly.`),
+      (d) => (d.did ? `It was written already: “${d.text}” Then you had to ${d.did}. Now it is crossed out, very neatly.` : `Crossed out: “${d.text}”`),
+      (d) => (d.did ? `“${d.text}” Not any more. You had to ${d.did}.` : `Crossed out: “${d.text}”`),
     ] },
+    'how-all': { say: [() => 'Everything is to be written beforehand again. The Chronicle has sharpened something.'] },
+    'how-bad': { say: [() => 'Only what goes wrong is written beforehand from now on. That it was going to be a nice day you will have to find out by yourself.'] },
+    'how-none': { say: [() => 'Nothing is written before it happens any more. The Chronicle knows it all the same, and hums.'] },
     sour: { say: [() => 'You have now made a liar of the Chronicle five times. It has begun to write in pencil.'] },
   },
 };
 
-/** Whatever should have happened by now and did not is crossed out. */
+/** What a hand has done, as an order, or nothing where nobody can say to whom. */
+function sayHand(card: DoCard, ctx: Ctx): string {
+  const { life, pastimes } = ctx.mind!;
+  const say = Object.values(card.args).includes('') ? '' : sayDo({ pastimes }, card, life.pastimes[card.p]?.s, false);
+  // Some choices are only for the page to read.
+  return /\S[.:+]\S|@|not here/.test(say) ? '' : say;
+}
+
+/** Whatever should have happened by now and did not was wrong, and that is nobody's doing. */
 function past(s: Foretold, ctx: Ctx) {
-  for (const w of s.written.filter((x) => x.at < ctx.now)) {
-    s.written.splice(s.written.indexOf(w), 1);
-    s.crossed += 1;
-    const first = ctx.first('rule', 'crossed');
-    if (s.crossed === 5 && ctx.first('rule', 'sour')) ctx.tell('sour', 10);
-    else ctx.tell('crossed', first ? 12 : 5, { text: w.text });
-  }
+  s.written = s.written.filter((w) => w.at >= ctx.now);
   if (s.right > 0 && ctx.first('rule', 'right')) ctx.tell('right', 9);
 }
 
+/** Somebody has done something, or has turned the page. What happens all the same stands there as it will be, and what does not is gone: only what a hand has done to that very place crosses it out, and that is said at once. */
+function readsAgain(s: Foretold, ctx: Ctx) {
+  const { life } = ctx.mind!;
+  // Whoever has turned the page as well may have done nothing to it with the rest.
+  const hand = s.page === life.at && s.hand?.did ? s.hand : undefined;
+  [s.hand, s.page] = [null, life.at];
+  if (s.written.length === 0) return;
+  const seen = ctx.mind!.ahead(Math.max(...s.written.map((w) => w.at)) - ctx.now + LATE, 1);
+  const gone: Written[] = [];
+  for (const w of s.written) {
+    const like = seen.filter((x) => x.tale.p === w.p && x.tale.kind === w.kind && x.text !== '');
+    const same = like.find((x) => x.text === w.text) ?? like[0];
+    if (same) Object.assign(w, { at: same.tale.at, text: same.text, way: same.tale.way });
+    else gone.push(w);
+  }
+  s.written = s.written.filter((w) => !gone.includes(w));
+  for (const { p, text } of gone) {
+    if (p !== hand?.p) continue;
+    s.crossed += 1;
+    const first = ctx.first('rule', 'crossed');
+    if (s.crossed === 5 && ctx.first('rule', 'sour')) ctx.tell('sour', 10);
+    else ctx.tell('crossed', first ? 12 : 5, { text, did: hand.did });
+  }
+}
+
 function look(s: Foretold, ctx: Ctx, seconds: number) {
-  const seen = ctx.mind!.ahead(seconds, WORTH).filter((x) => x.text !== '');
+  const seen = ctx.mind!.ahead(seconds, WORTH).filter((x) => x.text !== '' && (s.how === 'all' || x.bad));
   // What goes wrong can be answered, so it is written first. Two at a time are enough to keep in one's head.
   const worst = (x: { tale: Tale; bad: boolean }) => (x.bad ? 100 : 0) + x.tale.w;
   for (const { tale, text, bad } of seen.sort((a, b) => worst(b) - worst(a)).slice(0, 2)) {

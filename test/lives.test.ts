@@ -6,7 +6,7 @@ import { createGame, fresh } from '../src/core/game.ts';
 import { backFor, cardsHeld, cardsIn, habitCost, mind, NATURAL, REST, roomFor } from '../src/core/habits.ts';
 import { comesAgain, GOES, goneThrough, isOver, learning, MEMORIES, memoryOf, placesIn } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, HabitDraft, Keepsake, Life, Pastime, Twist } from '../src/core/types.ts';
+import type { Habit, HabitDraft, Input, Keepsake, Life, Pastime, Tale, Twist } from '../src/core/types.ts';
 import { nameVariant, takenBy, variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -664,6 +664,39 @@ test('what is written before it happens is known again when it does, also by who
     expect(state<Foretold>(life, 'foretold').crossed, due.text).toBe(crossed);
   }
   expect(came).toBeGreaterThan(5);
+});
+
+/** What has been said of it by the rule itself. */
+function crossings(life: Life, input: Input | undefined, at: string): { did: string; text: string }[] {
+  const all: { did: string; text: string }[] = [];
+  const hears = { call: () => {}, tale: (t: Tale) => { if (t.p === 'foretold' && t.kind === 'crossed') all.push({ did: String(t.d.did), text: String(t.d.text) }); } };
+  let now = input ? game.step(life, input, hears) : life;
+  for (let i = 0; i < 90; i++) now = game.step(now, { do: 'pass', to: now.now + 1, here: true, at }, hears);
+  return all;
+}
+test('what is written beforehand is crossed out by what a hand has done there, which is named, and by no turning of a page', () => {
+  let life = pass(under(['foretold']), 60);
+  const by = new Set<string>();
+  for (let i = 0; i < 60; i++) {
+    life = game.step(life, { do: 'pass', to: life.now + 11, here: true, at: 'ember' });
+    if (state<Foretold>(life, 'foretold').written.length === 0) continue;
+    // Nobody has done anything, whichever page they look at.
+    expect(crossings(life, undefined, 'ember')).toEqual([]);
+    expect(crossings(life, undefined, 'hamlet')).toEqual([]);
+    for (const { key, args } of game.offers(life, (p) => p === 'ember')) for (const { did } of crossings(life, { do: 'deed', p: 'ember', key, args }, 'ember')) by.add(did);
+  }
+  expect(by.size).toBeGreaterThan(1);
+  for (const did of by) expect(did).toMatch(/^[a-z][^“”]+$/);
+});
+
+test('it can be told to write down only what goes wrong, or nothing, and a life from before that has it as it was', () => {
+  const life = pass(under(['foretold']), 60);
+  const writes = (how: string) => { const next = game.step(life, { do: 'deed', p: 'foretold', key: 'pencil', args: { how } }); return Array.from({ length: 40 }, (_, i) => pass(next, 5 * i + 5)).flatMap((x) => state<Foretold>(x, 'foretold').written.map((w) => w.bad)); };
+  expect(new Set(writes('bad'))).toEqual(new Set([true]));
+  expect(writes('none')).toEqual([]);
+  const old_ = read(readFileSync(new URL('./saves/v7-finished.json', import.meta.url), 'utf8'), game.pastimes).life;
+  const { how, hand, written } = state<Foretold>(old_, 'foretold');
+  expect([how, hand, written.length]).toEqual(['all', null, 2]);
 });
 
 /** A life under these rules in which nothing but these habits has been written, with room for them and every word on them known. */
