@@ -90,7 +90,7 @@ export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
   return undefined;
 };
 
-/** Everything that a row has anybody meet, and the words of the life in which all of it was met when that was last asked. Nothing is ever forgotten, so there is nothing more to meet in that one. */
+/** Everything that a row has anybody meet, and the words of the life in which all of it was met when that was last asked. Nothing is ever forgotten, so there is nothing more to meet in that one. Whatever else is met behind `allMet` has to be named here. */
 const WORDS = ['deed:nudge.stay', 'rule:nudge.nudged', 'deed:nudge.poke', 'rule:nudge.wall', 'signal:nudge.wall'];
 let met: Life['firsts'] | undefined;
 function allMet({ firsts }: Life): boolean {
