@@ -7,9 +7,9 @@ import { variants } from '../core/vary.ts';
 import { nightsOf, points } from './again.ts';
 import { rivalOf, type Rival } from './family.ts';
 import { sayCard } from './habits.ts';
-import { isMostlyIdle, mindedOf, nightAhead, oddsBetween, othersLike, tonight, type Eve, type OtherWay } from './odds.ts';
+import { isMostlyIdle, mindedOf, nightAhead, oddsBetween, othersLike, tonight, twinOf, type Eve, type OtherWay } from './odds.ts';
 import type { Session } from './session.ts';
-import { judgeOne, looksInto, weightOf, wordFor, type Verdict, type Word, type Worth } from './verdict.ts';
+import { isAdvised, judgeOne, looksInto, sayTurnedBack, weightOf, wordFor, type Turned, type Verdict, type Word, type Worth } from './verdict.ts';
 import { capital, listed, nameIn, sayWhen } from './words.ts';
 import { isAgainst, sayMuch, wishBetween, type Wished } from './wish.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
@@ -21,6 +21,8 @@ export interface Answer {
   word: Word | 'child';
   child?: Rival;
   way?: OtherWay | undefined;
+  /** It is the way that somebody had it until last evening. */
+  turned?: Turned | undefined;
   /** The habit that it is to be done about, where that is another one that had a hand in it. */
   of?: Habit;
   /** How much better most nights are for it, of 1000. */
@@ -103,16 +105,16 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   const other = function* (ifs: Habit['ifs'], dos: Habit['dos']) { const way = { h, ifs, dos }; yield* goAnotherWay(game, session, book, way); return book.ways.get(keyOf(way))!; };
   if (child) {
     const { night, worth: { odds } } = yield* other(child.ifs, child.dos);
-    if (odds!.better > 0 && odds!.by >= ACT && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
+    if (odds!.better > 0 && odds!.by >= ACT && (yield* isAdvised(game, session, habits, withDraft(session.life, { id: h.id, name: h.name, when: h.when, ifs: child.ifs, dos: child.dos }), odds!.by)) && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   }
-  const { word, way, gains } = yield* wordFor(game, session, habits, h, worth);
+  const { word, way, gains, turned } = yield* wordFor(game, session, habits, h, worth);
   // The way of its child is the child's to take, and may have been named by now.
   if (word === 'change' && way!.child) {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
     if (all.length === 0 && child) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   } else if (word === 'change') {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
-    all.push({ worth, word, way, wish: gains, by: odds!.by, was, then: often(kinds, night) });
+    all.push({ worth, word, way, turned, wish: gains, by: odds!.by, was, then: often(kinds, night) });
   } else if (word === 'rest') {
     const [night] = yield* nightsOf(game, session.left!, book.was!.to, [book.habits.filter((x) => x.id !== h.id)], book.was);
     all.push({ worth, word, wish: gains, by: -worth.odds.by, was, then: often(kinds, night!) });
@@ -122,7 +124,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   if (would) {
     const draft = { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos.map((d, i) => (i === card! - h.ifs.length - 1 ? { ...d, args: { ...d.args, [would.slot]: would.value } } : d)) };
     const { night, worth: { odds } } = yield* other(draft.ifs, draft.dos);
-    if (odds!.better > 0 && odds!.by >= ACT) all.push({ worth, word: 'change', way: { at: card!, draft }, by: odds!.by, was, then: often(kinds, night) });
+    if (odds!.better > 0 && odds!.by >= ACT && (yield* isAdvised(game, session, habits, withDraft(session.life, draft), odds!.by))) all.push({ worth, word: 'change', way: { at: card!, draft }, by: odds!.by, was, then: often(kinds, night) });
   }
   // What would have spared them the thing itself comes before what is only better.
   const those: Answer[] = [];
@@ -135,7 +137,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
 
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The same in a few words, the number first. `vain` says that it never did anything that night, and `brief` leaves out what whoever only wants to know what to do can do without. */
-export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, wish, was, then, named, once, tried, spared: leaving }: Answer, vain = false, brief = false): string {
+export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, turned, of = h, by, wish, was, then, named, once, tried, spared: leaving }: Answer, vain = false, brief = false): string {
   if (word === 'leave') {
     if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
@@ -149,12 +151,15 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;
   const what = word === 'child' ? `its child, “${titleOf(game.pastimes, { ...child!, when: h.when }, life)}”.` : !way ? '' : way.at < 0 ? `add “${to}”.` : way.draft.ifs.length < of.ifs.length ? `throw away “${to}”${on}.` : `“${to}” instead${on}.`;
+  const twin = way && word === 'change' ? twinOf(life, way.draft) : undefined;
+  // What has been named already as it is, and what was had before, is known by that.
+  const known = `${twin ? ` “${nameIn(game, life, twin)}” is just that, and rests.` : ''}${!turned ? '' : brief ? ' So it was until last evening.' : ` ${sayTurnedBack(turned)}`}`;
   const without = of.id === h.id ? 'without it' : `without “${nameIn(game, life, of)}”`;
   // A second habit has its name there, and that is more than there is room for beside it.
   const spared = brief || of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
-  if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}.` : `On most nights ${sayMuch(game, wish)}${spared}: ${what}`;
+  if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}.` : `On most nights ${sayMuch(game, wish)}${spared}: ${what}${known}`;
   if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Of other nights some do, and some go worse.' : 'Most other nights come to the same.'}`;
-  return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}`;
+  return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}${known}`;
 }
 
 /** Something to write or to wake that has been tried on other nights, and how much better those are for it. */
@@ -177,7 +182,7 @@ export function sayMost(game: Game, life: Life, most: Most): string {
   if ('x' in most) {
     const { x, v } = most;
     if (v.way?.child) return `${v.gains ? `On most nights ${sayMuch(game, v.gains)}` : `Better by about ${points(v.by!)} most nights`}: let the child of “${nameIn(game, life, x)}” have its way.`;
-    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, of: x, by: v.by ?? 0, wish: v.gains, was: 0, then: 0 });
+    return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, turned: v.turned, of: x, by: v.by ?? 0, wish: v.gains, was: 0, then: 0 });
   }
   const { draft, there, by, wish } = most;
   const wakes = most.wakes ?? life.habits.some((x) => x.id === draft.id && !x.on);

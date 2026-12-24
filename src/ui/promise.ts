@@ -41,10 +41,11 @@ const LINE = 80;
 export function sayPromiseShort(n: number, { better, by, torn, split, nights }: Pick<Odds, 'better' | 'by' | 'torn' | 'split' | 'nights'>, clear: readonly Clear[] = [], aim?: Aim): string {
   const ways = (say: string): string => `Your ${n === 1 ? 'change' : `${n} changes`}: ${say}.`;
   const all = better === 0 ? '' : `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
-  const says = aim?.way === 0 ? [`${all || 'much the same'}, and nothing clear for ${aim.say}`, all || 'much the same']
+  const nothing = torn && split && nights ? sayNights(split, nights) : torn ? 'better on some nights' : 'much the same';
+  const says = aim?.way === 0 ? [`${all || nothing}, and nothing clear for ${aim.say}`, all || nothing]
     : aim ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say]
     : all ? [...clear.filter((x) => x.way === -better).map((x) => `${all}, but ${x.say}`), all]
-    : [clear[0]?.say ?? (torn && split && nights ? sayNights(split, nights) : torn ? 'better on some nights' : 'much the same')];
+    : [clear[0]?.say ?? nothing];
   return says.map(ways).find((x) => x.length <= LINE) ?? ways(says.at(-1)!);
 }
 /** On how many of so many nights it is for the better, and on how many for the worse, whatever there is more of first. */

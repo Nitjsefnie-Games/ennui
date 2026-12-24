@@ -390,6 +390,9 @@ test('what the evening before the last night speaks against is not advised, and 
   expect(found()).toMatchObject({ word: 'change', way: { draft: { ifs: [] } } });
   expect(found().turned).toBeUndefined();
   session.tried = { [x.id]: { was: { name: x.name, on: true, when: x.when, ifs: [], dos: x.dos } } };
+  // What was only changed this morning was not otherwise until last evening.
+  expect(found().turned).toBeUndefined();
+  session.left = { ...session.left!, habits: session.left!.habits.map((y) => (y.id === x.id ? never : y)) };
   const turned = found();
   expect(turned.turned!.then).toBeGreaterThan(0);
   const say = (then: number) => sayVerdict(game, session.life, never, { ...worth, ...turned, turned: { then, now: 200 } });
@@ -479,6 +482,9 @@ test('whoever lays several to rest because nights are no worse without them is t
   const { odds } = whole(ifWithout(game, session, those));
   session.life = { ...session.life, habits: session.life.habits.map((x) => (those.includes(x) ? { ...x, on: false } : x)) };
   expect(whole(ifAwake(game, session, [...those].reverse()))).toMatchObject({ better: odds.better === 0 ? 0 : -odds.better, by: odds.by === 0 ? expect.closeTo(0) as number : -odds.by });
+  // Whoever wants something else since is told of that.
+  session.wish = { p: 'ember', part: 'light' };
+  expect(whole(ifAwake(game, session, those)).wish).toMatchObject({ way: 1 });
 });
 
 test('what is said of several that rest stays said, whatever is changed beside them, and one that somebody looks into is gone through as well', () => {
