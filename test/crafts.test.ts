@@ -5,6 +5,7 @@ import { read } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { whyLost } from '../src/pastimes/hamlet/craft.ts';
 import { bareAfter, hamlet, lasting, MOST, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
+import { lasts } from '../src/pastimes/hamlet/signs.ts';
 import { heads } from '../src/pastimes/hamlet/table.ts';
 import { wantsHands } from '../src/pastimes/hamlet/wanes.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -19,7 +20,7 @@ const text = readFileSync(new URL('./saves/v22-pastime-2.json', import.meta.url)
 const saved = (): Life => read(text, game.pastimes).life;
 const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const day = (life: Life): Life => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
-const [CANDLES, FEASTS, SONG] = [1, 8, 32];
+const [CANDLES, FEASTS, GRAVES, SONG, LETTERS] = [1, 8, 16, 32, 64];
 const of = (place: Place, n: number): Place[] => Array.from({ length: n }, () => place);
 
 /** Grown people in the middle of their lives, who know a song for bad nights and nothing else, and go home with nobody, on this day of the tenth year. */
@@ -75,7 +76,7 @@ test('once things have been lost before it is said how far somebody had got with
     return { says: whyLost(village(now), 'candles', now.habits), now };
   };
   const { says, now } = moves(false, 'p1001');
-  expect(says).toMatch(/^It went with N0\. N1 had stood beside N0 for four days, and two more would have been enough\. Then “Clear the place” took N1 to the Field\. It takes six days beside somebody who knows it at the Chandlery, three at the School, twelve elsewhere\./);
+  expect(says).toMatch(/^It went with N0\. N1 had stood beside N0 for four days, and two more would have been enough\. Then “Clear the place” took N1 to the Field\. It takes six days beside somebody who knows it at the Chandlery, twelve elsewhere\./);
   // A habit that says something else by now is not named for it.
   expect(whyLost(village(now), 'candles', now.habits.map((h) => ({ ...h, made: h.made + 1 })))).toContain('Then a habit took N1');
   expect(moves(true, 'p1001').says).toContain('Then you put N1 at the Field.');
@@ -87,11 +88,41 @@ test('once things have been lost before it is said how far somebody had got with
 test('whoever knew several things and had nobody to learn them is said to have, and six days beside somebody are enough', () => {
   const life = town([...of('chandlery', 1), ...of('field', 5)], 3, { gone: { feasts: 1 } });
   Object.assign(village(life).people[0]!, { knows: CANDLES | FEASTS | SONG, till: village(life).day + 1 });
-  expect(whyLost(village(day(life)), 'candles', [])).toContain('Nobody had got as far as that with N0, who knew three things');
+  expect(whyLost(village(day(life)), 'candles', [])).toContain('Nobody was learning it from N0 in the end. N0 knew three things, and one learns them one after the other.');
   let now = town([...of('chandlery', 2), ...of('field', 5)], 3);
   village(now).people[0]!.knows |= CANDLES;
   for (let i = 0; i < 6; i++) { expect(village(now).people[1]!.knows).toBe(SONG); now = day(now); }
   expect(village(now).people[1]!.knows).toBe(CANDLES | SONG);
+});
+
+test('whoever was learning it or knew it as well and died first is told of, and the School is quicker only while somebody there can read', () => {
+  const ends = (who: number, knows: number, at: Place = 'chandlery') => {
+    const life = town([...of(at, 2), ...of('field', 5)], 3, { gone: { feasts: 1 } });
+    const all = village(life).people;
+    all[0]!.knows |= CANDLES;
+    all[1]!.knows |= knows;
+    let now = life;
+    for (let i = 0; i < 3; i++) now = day(now);
+    for (const i of [who, 0]) { village(now).people.find((p) => p.id === 1000 + i)!.till = village(now).day + 1; now = day(now); }
+    return whyLost(village(now), 'candles', []);
+  };
+  expect(ends(1, 0)).toMatch(/N1 had stood beside N0 for three days, and three more would have been enough\. Then N1 died\./);
+  expect(ends(1, CANDLES)).toContain('N1 had known it as well, and died first.');
+  expect(ends(1, 0)).not.toContain('at the School');
+  expect(ends(1, LETTERS)).not.toContain('at the School');
+  expect(ends(2, LETTERS)).toMatch(/N1 had stood beside N0 .* three at the School, twelve elsewhere/);
+});
+
+test('for how many days somebody has to be stood beside is said where that would be learnt first', () => {
+  const s = village(town([...of('chandlery', 1), ...of('hill', 1), ...of('field', 5)], 3));
+  const [maker, other] = s.people as [Person, Person];
+  Object.assign(maker, { knows: CANDLES, till: s.day + 9 });
+  expect(lasts(s, maker)).toMatch(/whoever stood beside them for six days would\.$/);
+  Object.assign(maker, { knows: SONG });
+  // On the Hill who lies where is told first, and only then how candles are made.
+  Object.assign(other, { knows: CANDLES | GRAVES, till: s.day + 9 });
+  s.people[2]!.knows |= GRAVES;
+  expect(lasts(s, other)).toMatch(/whoever stood beside them for long enough would\.$/);
 });
 
 test('whoever has only just set out is not said to be beyond recall, and where there is no room for more of them it is said', () => {

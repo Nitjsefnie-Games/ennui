@@ -1163,6 +1163,7 @@ function livesBy(s: Hamlet, ctx: Ctx) {
       .reduce<Person | undefined>((a, b) => (a && at(a.at as Place) >= at(b.at as Place) ? a : b), undefined);
     if (!p) break;
     from.add(p.at as Place);
+    breaksOff(s, p, 'field', 'went');
     Object.assign(p, { at: 'field', since: s.day, by: 0, kept: false, held: 0, lesson: 0, asked: 0 });
     unread(p);
     n += 1;
@@ -2010,6 +2011,8 @@ function procession(s: Hamlet, ctx: Ctx) {
   const dull = wise(s);
   /** Somebody who did a whole day’s work where a hand had put them, and does half of one from now on. */
   let was: { who: string; from: string; at: string } | undefined;
+  // Asked while everybody still stands where they were.
+  line.forEach((p, i) => breaksOff(s, p, places[(i + 1) % places.length] as Place, 'spring'));
   line.forEach((p, i) => {
     const to = places[(i + 1) % places.length]!;
     if (to === p.at) return;
@@ -3341,7 +3344,7 @@ export const hamlet: Pastime<Hamlet> = {
         // It is in the way of what a hand has said, and only so because something is wrong there that the hand can hardly have meant: that is said with it.
         const torn = ctx.habit > 0 && isHeld(s, p) && p.at !== 'edge';
         if (torn) tell(s, ctx, 'torn', 12, { who: p.name, from: PLACE_SAY[p.at as Place], to: PLACE_SAY[to], ...(p.ill > s.day ? { ill: 1 } : { foe: find(s, p.hate)!.name }) });
-        breaksOff(s, p, to, Math.max(0, ctx.habit), madeOf(ctx));
+        breaksOff(s, p, to, 'put', Math.max(0, ctx.habit), madeOf(ctx));
         if (to === 'edge') {
           p.left = p.at;
           if (ctx.habit === 0) p.sent = true;

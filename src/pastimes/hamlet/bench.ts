@@ -39,7 +39,7 @@ export function sits(s: Hamlet, ctx: Ctx): void {
   if (bench.at === '') return;
   for (const p of s.people) {
     if (p.till - s.day !== OLD || p.at === '' || p.name === s.soul || !isAble(s, p) || rooted(p) || isHeld(s, p) || !mayStand(s, p, bench.at)) continue;
-    breaksOff(s, p, bench.at, 0, 0, true);
+    breaksOff(s, p, bench.at, 'went');
     if (p.at === 'field') [p.dugTill, p.leftBy] = [s.day, 0];
     Object.assign(p, { at: bench.at, since: s.day, by: 0, kept: false, lesson: 0, asked: 0 });
     tell(s, ctx, 'bench-old', 4, { who: p.name, at: PLACE_SAY[bench.at] });

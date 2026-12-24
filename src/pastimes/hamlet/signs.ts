@@ -1,6 +1,7 @@
 import { daysBeside, daysLeft } from './craft.ts';
+import { inDays } from './since.ts';
 import { CRADLE } from './cradle.ts';
-import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, spelt, urgent, type Hamlet, type Person } from './rules.ts';
+import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
 export interface Said {
@@ -27,9 +28,9 @@ export function lasts(s: Hamlet, p: Person): string | undefined {
   const [pupil] = beside.filter(({ lesson }) => lesson?.from === p.name && lesson.what === last.craft).sort((a, b) => b.x.lesson - a.x.lesson);
   // Whoever has only just come to stand there, or has something else to learn first, is no nobody.
   const soon = beside.find(({ lesson }) => !lesson)?.x ?? beside[0]?.x;
-  const days = (n: number) => (n === 1 ? 'one day' : `${spelt(n)} days`);
-  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}. ${pupil ? `${pupil.x.name} is learning it beside them, and needs ${days(daysLeft(s, pupil.x, last.craft))} yet`
-    : soon ? `${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : 'not begun with it'}` : `Nobody is learning it, and whoever stood beside them for ${p.at === '' ? 'long enough somewhere' : days(daysBeside(s, p, last.craft))} would`}.`;
+  const long = daysBeside(s, p, last.craft);
+  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}. ${pupil ? `${pupil.x.name} is learning it beside them, and needs ${inDays(daysLeft(s, pupil.x, last.craft))} yet`
+    : soon ? `${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : 'not begun with it'}` : `Nobody is learning it, and whoever stood beside them for ${long === undefined ? 'long enough' : inDays(long)} would`}.`;
 }
 
 /** What hangs beside somebody's head, and what it is. `news` is what was signalled about them just now. */
