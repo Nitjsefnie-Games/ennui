@@ -39,7 +39,7 @@ export function leaving(game: Pick<Game, 'step'>, life: Life, page: string): Lif
   return eve;
 }
 /**
- * The evening as the `i`th of the other nights begins with it: with other chances, and each of them a little later than the one before, with somebody on the same page until then who does nothing. Nobody knows at which second they
+ * The evening as the `i`th of the other nights begins with it: with other chances, and each of them a little later than the one before, with somebody on the same page until then who does nothing, or on none where that is not known. Nobody knows at which second they
  * will leave, and what is about to happen at that second weighs in the whole night. It is the same for whoever is tried on it.
  */
 export function* eveOf(game: Living, life: Life, i: number): Generator<void, Life> {
