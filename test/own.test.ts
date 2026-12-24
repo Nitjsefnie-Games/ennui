@@ -8,7 +8,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { follow, sayKey, sayPress } from '../src/ui/own.ts';
 import { twists } from '../src/twists/index.ts';
-import { FAST, own, ownOf, type Button, type Own, type Which } from '../src/twists/own.ts';
+import { FAST, isMeant, own, ownOf, type Button, type Own, type Which } from '../src/twists/own.ts';
 
 /** Somebody comes to the gate every ten seconds, each time somebody else, and is let in or not. */
 const gate = {
@@ -276,9 +276,12 @@ test('the next one asks sooner once a habit has pressed the last button, and liv
   expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(first)).size).toBeGreaterThan(1);
 });
 
+test('a button takes no room before it has a name or something to do', () => {
+  const l = life({ one: button(), two: button(), three: button({ name: 'Tea' }) }, habit('own.one', [['gate.let']]));
+  expect(Object.entries(mine(l)).filter(([w, b]) => isMeant(l, w as Which, b!)).map(([w]) => w)).toEqual(['one', 'three']);
+});
+
 test('a button with nothing written on it says what it is', () => {
-  expect(sayKey('one', { name: '' })).toBe('your button, still blank');
-  // A habit waits for it already, and so it is not blank.
-  expect(sayKey('one', { name: '' }, true)).toBe('your button, with nothing written on it');
+  expect(sayKey('one', { name: '' })).toBe('your button');
   expect(sayKey('two', { name: 'Tea' })).toBe('Tea');
 });

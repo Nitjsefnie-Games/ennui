@@ -82,6 +82,9 @@ const names = (which: string) => (h: Pick<HabitDraft, 'when' | 'ifs' | 'dos'>): 
 /** The habits that have something to do with a button. While there are any, it cannot go back to what it was. */
 export const users = (life: Life, which: Which): Habit[] => life.habits.filter(names(which));
 
+/** Whether something is written on it or happens when it is pressed. Until then it is an offer, and takes no room on any page. */
+export const isMeant = (life: Life, which: Which, { name }: Pick<Button, 'name'>): boolean => name !== '' || users(life, which).length > 0;
+
 /** Whether this is what one of the buttons was. */
 export const isGone = (s: Own | undefined, what: string): boolean => buttonsOf(s).some(([, b]) => b.was === what);
 

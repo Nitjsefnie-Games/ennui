@@ -1,7 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { OWN } from '../core/habits.ts';
 import type { DoCard, HabitDraft, Life } from '../core/types.ts';
-import { buttonsOf, FAST, isDown, isGone, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
+import { buttonsOf, FAST, isDown, isGone, isMeant, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
 import { h, reduced } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Offer } from './offers.ts';
@@ -35,8 +35,8 @@ export interface Around {
  */
 export const follow = (shown: string, now: string, untouched: number): string => (now === '' || untouched >= UNTOUCHED ? now : shown);
 
-/** What can be read on a button, also while the player has written nothing on it. It is blank only for as long as nothing is on anybody's cards about it. */
-export const sayKey = (which: Which, { name }: Pick<Button, 'name'>, used = false): string => name || `${sayButton(which)}, ${used ? 'with nothing written on it' : 'still blank'}`;
+/** What can be read on a button: also while the player has written nothing on it that is short enough to be read whole. */
+export const sayKey = (which: Which, { name }: Pick<Button, 'name'>): string => name || sayButton(which);
 
 /** So many of the things that were done are named, and the rest counted. */
 const NAMED = 4;
@@ -78,6 +78,17 @@ export class Mine {
 
   /** What is out of its place, or has something to ask, lies where things are offered. Nothing that is there already is moved for it. */
   offer(): Offer[] {
+    return [...this.#blank(), ...this.#stray()];
+  }
+
+  /** One that is for nothing yet says what it could be for. It is there after all else, for as long as that is so. */
+  #blank(): Offer[] {
+    const s = ownOf(this.#life);
+    if (buttonsOf(s).every(([w, b]) => isMeant(this.#life, w, b))) return [];
+    return [{ key: ' blank', p: '', say: 'Make a button of your own', note: `a habit can wait for it${s!.stay ? ', and can look whether it is down' : ' to be pressed'}`, later: true, go: () => this.write() }];
+  }
+
+  #stray(): Offer[] {
     const { bored } = ownOf(this.#life) ?? {};
     this.#mood = follow(this.#mood, bored ? `${bored.what} ${bored.mood}` : '', this.#to.session.still);
     if (!bored || this.#mood === '') return [];
@@ -158,7 +169,7 @@ export class Mine {
           all.length === 0 && h('button', { onclick: () => { this.#to.deed('back', { which }); if (buttonsOf(ownOf(this.#life)).length > 0) again(); else this.#to.close(); } }, b.was === '' ? 'Throw it away' : `Have ${sayWas(game.pastimes, b.was)} back`)));
     };
     this.#to.open('Your own', h('div', { class: 'owned' },
-      h('p', { class: 'note' }, `A habit can wait for a press, whoever presses, and a habit can press.${s.stay ? ' It can also look whether one is down, and wait for it to come up.' : ''} One that presses hands on whoever it was called about.`),
+      h('p', { class: 'note' }, `What a button does is whatever your habits do when it is pressed, by you or by another habit.${s.stay ? ' One that stays down is something they can remember by: one habit presses it, and others look whether it is down, or wait for it to come up.' : ''} A habit that presses hands on whoever it was called about.`),
       ...buttonsOf(s).map(one), h('p', { class: 'note' }, 'All this can be found again at the top of your habits.')));
     // It is the first thing anybody would like to do with it.
     [...document.querySelectorAll<HTMLInputElement>('.owned input')].find((x) => x.value === '')?.focus();
@@ -168,7 +179,7 @@ export class Mine {
   draw(): void {
     const life = this.#life;
     // A page that is no pastime's is left as it is.
-    const here = buttonsOf(ownOf(life)).filter(([, b]) => (b.on === '' && life.deal.includes(this.#to.shown())) || b.on === this.#to.shown());
+    const here = buttonsOf(ownOf(life)).filter(([which, b]) => isMeant(life, which, b) && ((b.on === '' && life.deal.includes(this.#to.shown())) || b.on === this.#to.shown()));
     if (this.el.hidden !== (here.length === 0)) this.el.hidden = here.length === 0;
     for (const [which, { el }] of this.#keys) if (!here.some(([w]) => w === which)) { el.remove(); this.#keys.delete(which); }
     for (const [i, [which, b]] of here.entries()) {
@@ -179,9 +190,11 @@ export class Mine {
         this.#keys.set(which, (key = { el, left }));
       }
       const { el, left } = key;
-      const say = sayKey(which, b, users(life, which).length > 0);
+      const say = sayKey(which, b);
       if (el.firstChild!.textContent !== say) el.firstChild!.textContent = say;
       el.classList.toggle('bare', b.name === '');
+      if (b.name === '') el.setAttribute('aria-label', `${say}, with nothing written on it`);
+      else el.removeAttribute('aria-label');
       if (b.stays === 0) el.removeAttribute('aria-pressed');
       else el.setAttribute('aria-pressed', String(isDown(b)));
       left.style.width = b.down > 0 ? `${Math.min(100, (100 * (b.down - life.now)) / b.stays)}%` : '0';
