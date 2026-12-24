@@ -475,7 +475,7 @@ export function sayMost({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn
 
 /** The same in a few words. */
 const sayMostly = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>): string =>
-  (torn ? 'Others like it go either way.' : better === 0 ? 'Most nights come to the same.' : `Most nights go ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`);
+  (torn ? 'Others like it differ too much to say.' : better === 0 ? 'Most nights come to the same.' : `Most nights go ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`);
 
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';

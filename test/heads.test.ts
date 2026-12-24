@@ -175,7 +175,7 @@ test('where nothing helped it says what was tried, and what did only that night 
   // It would have spared them that, and that is no reason to do it.
   expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Nothing helped of what the page tried: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Nothing that came to mind would have helped.');
-  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Other nights go either way.');
+  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Other nights differ too much to say.');
   expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);
 });
 

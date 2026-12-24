@@ -32,7 +32,7 @@ export interface Answer {
   then: number;
   /** What would have done it, of one that did nothing all night, where most nights are no better for that. */
   named?: string;
-  /** Only that night is better for it, by so much: other nights go either way, or come to the same (`torn`). */
+  /** Only that night is better for it, by so much: other nights do not agree, or come to the same (`torn`). */
   once?: { by: number; torn: boolean };
   /** What was tried, where nothing helped: other ways to write it, other numbers on it and on others, and how many habits were left out. */
   tried?: { ways: number; numbers: number; out: number };
@@ -149,7 +149,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   // A second habit has its name there, and that is more than there is room for beside it.
   const spared = brief || of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
   if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}.` : `On most nights ${sayMuch(game, wish)}${spared}: ${what}`;
-  if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Other nights go either way.' : 'Most other nights come to the same.'}`;
+  if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Other nights differ too much to say.' : 'Most other nights come to the same.'}`;
   return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}`;
 }
 
