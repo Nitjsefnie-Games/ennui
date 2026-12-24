@@ -22,6 +22,8 @@ export const placesIn = (needs: readonly Need[]): string[] => [...new Set(needs.
 
 /** So many times, for whoever tells of a night. */
 export const often = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** How long something is to be so, of as many hours in a hundred as there can be of it: “18 hours at least of 25”. */
+export const hours = (least: number, all = 100): string => `${Math.floor(least / 10)} hours at least of ${all}`;
 /** So many of a hundred hours, for whoever tells of a night, by how many of a thousand it was. */
 export const share = (n: number): string => (n < 10 ? 'none' : String(Math.floor(n / 10)));
 /** How many nights that somebody asked for have been had by now, all of them together: there is something of another kind only for whoever has had some. */
