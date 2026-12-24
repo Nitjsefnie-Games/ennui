@@ -90,6 +90,14 @@ export const tooDear = (life: Life): number[] =>
 export const affordable = (life: Life): string[] =>
   [...wanted(life).filter((x) => !x.small && x.at === undefined && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...(canLearn(life) && learning(life)! <= life.ennui ? [`heart ${gone(life)}`] : [])];
 
+/** How much somebody has put by, wherever that is. */
+const putByIn = (game: Pick<Game, 'look'>, life: Life): number => putByElsewhere({ world: game.look(life, life.deal[0]!).world });
+/** What is large that could be had, or put by for, and that nobody has spoken of yet. Whoever has put something by knows what they want, and hears of no other thing meanwhile. */
+const newlyWanted = (game: Pick<Game, 'look'>, { life, said }: Pick<Session, 'life' | 'said'>): Wanted[] => (putByIn(game, life) > 0 ? [] : wanted(life).filter((x) => !x.small && x.at === undefined && !x.by && !said[keyOf(x)]));
+const keyOf = ({ p, key }: Wanted): string => `want ${p}.${key}`;
+/** By what it is remembered that all of that has been spoken of. */
+export const news = (game: Pick<Game, 'look'>, session: Pick<Session, 'life' | 'said'>): string[] => newlyWanted(game, session).map(keyOf);
+
 /** As soon as there is so much it is worth a word what it is. */
 const SOME = 3;
 /** So much is asked about, however much there is. */
@@ -119,17 +127,19 @@ export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Lif
 }
 /**
  * What is said about ennui on the page, each thing once: what it is, as soon as there is any, also to whoever has come by a life that somebody else has lived, and what there is worth having for
- * whoever has some to spare and has not asked. `key` is what is remembered of having said it.
+ * whoever has some to spare and has not asked. `keys` are what is remembered of having said it.
  */
-export function plenty(game: Pick<Game, 'pastimes'>, { life, said }: Pick<Session, 'life' | 'said'>): { key: string; text: string } | undefined {
+export function plenty(game: Pick<Game, 'pastimes' | 'look'>, session: Pick<Session, 'life' | 'said'>): { keys: string[]; text: string } | undefined {
+  const { life, said } = session;
   const { ennui } = life;
   if (!said.ennui) return ennui < SOME ? undefined
-    : { key: 'ennui', text: `“Ennui ${ennui}”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
+    : { keys: ['ennui'], text: `“Ennui ${ennui}”, up there, is how bored you are of doing by hand what you have done before. It is all the money there is. You pay with it for a habit that does it for you, and sooner or later somebody here would like some of it as well.` };
   if (ennui < SPARE) return undefined;
-  const want = wanted(life).find((x) => !x.small && x.say === undefined && x.n <= ennui);
-  if (want && !said.plenty) return { key: 'plenty', text: `You have ${ennui} ennui. In the ${game.pastimes.get(want.p)!.name} there is something that takes ${want.n} of it.` };
+  // What takes the most is something to want for the longest.
+  const [want, ...others] = newlyWanted(game, session).sort((a, b) => b.n - a.n);
+  if (want) return { keys: news(game, session), text: `You have ${ennui} ennui. For ${want.n} there is something in the ${game.pastimes.get(want.p)!.name}${want.say ? `: ${want.say}` : ''}.${others.length === 0 ? '' : others.length === 1 ? ' There is one other thing like that.' : ` There are ${others.length} other things like that.`}` };
   const [best] = canLearn(life) && learning(life)! <= ennui ? toChoose(life) : [];
-  if (best && !said.heart) return { key: 'heart', text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
+  if (best && !said.heart) return { keys: ['heart'], text: `You have ${ennui} ennui. For ${learning(life)!} you could know this by heart: “${begins(sayMoment(best, game.pastimes))}” Or anything else that has happened to you.` };
   return undefined;
 }
 
@@ -279,7 +289,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const large = all.filter((x) => !x.small);
     const due = large.filter((x) => x.at === undefined);
     const sum = due.reduce((n, x) => n + x.n, 0);
-    const putBy = putByElsewhere({ world: game.look(life, life.deal[0]!).world });
+    const putBy = putByIn(game, life);
     const soon = life.ennui < SPARE ? [] : life.deal.filter((p) => life.pastimes[p] && wantsOf(p, life.pastimes[p].s).soon).map((p) => `the ${name(p)}`);
     if (all.length + soon.length === 0) return undefined;
     return h('div', { class: 'on-offer' }, h('h3', {}, 'What it could be for'),
