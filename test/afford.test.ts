@@ -6,6 +6,7 @@ import { read } from '../src/core/save.ts';
 import type { Args, Life, Tale } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { listeners } from '../src/pastimes/skirmish/bore.ts';
+import type { Cipher } from '../src/pastimes/cipher/rules.ts';
 import type { Skirmish } from '../src/pastimes/skirmish/rules.ts';
 import type { Ember } from '../src/pastimes/ember/rules.ts';
 import { believed, themes } from '../src/pastimes/bazaar/story.ts';
@@ -14,7 +15,7 @@ import { shy } from '../src/pastimes/tide/friend.ts';
 import type { Tide } from '../src/pastimes/tide/rules.ts';
 import { wantsOf } from '../src/pastimes/wants.ts';
 import { rooms } from '../src/rooms.ts';
-import { EAGER } from '../src/twists/right.ts';
+import { EAGER, SOON } from '../src/twists/right.ts';
 import { twists } from '../src/twists/index.ts';
 
 /** Things to decide for a little ennui in pastimes 1, 3, 4 and 5: what each would do is said before it is paid for, and what comes of it is told later. */
@@ -169,4 +170,18 @@ test('what is new bores whoever has put something by and has not enough for it, 
   expect(deed(l, 'tide', 'dig', { at: 'c70' }).ennui - 20 - dull).toBe(EAGER);
   // It is never more than what is missing.
   expect([dig(20), dig(80), dig(60 - dull - 1)].map((n) => n - dull)).toEqual([EAGER, 0, 1]);
+});
+
+test('that is so once in a minute, however many new things there are on a page', () => {
+  const { life: old } = read(readFileSync(new URL('./saves/v12-pastime-7.json', import.meta.url), 'utf8'), game.pastimes);
+  const life = structuredClone(pass({ ...old, habits: [], ennui: 0, known: {} }, 'cipher', 2));
+  const [s, end] = [at<Cipher>(life, 'cipher'), at<Ember>(life, 'ember')];
+  s.below.been = 1;
+  Object.assign(end, { kind: '', end: { ...end.end, open: 1, put: true, takes: 60, told: 0 } });
+  const signs = s.signs.filter((x) => /^s\d+$/.test(x));
+  const pairs = signs.flatMap((a) => signs.map((b) => `=${a} ${b}`)).filter((who) => game.step(life, { do: 'deed', p: 'cipher', key: 'lay', args: { who } }).ennui > life.ennui);
+  expect(pairs.length).toBeGreaterThan(20);
+  let now = life;
+  for (const who of pairs.slice(0, 20)) now = pass(deed(now, 'cipher', 'lay', { who }), 'cipher', 6);
+  expect(now.ennui).toBe(EAGER * Math.ceil((20 * 6) / SOON));
 });

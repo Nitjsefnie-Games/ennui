@@ -9,6 +9,8 @@ export const RIGHT = 'right';
 export const PAYS = 5;
 /** And in whatever is new to somebody who has put something by, and has not enough for it yet: they would rather be there already. */
 export const EAGER = 3;
+/** That is so once in so many seconds, wherever it is: on some pages something is new with every press, and what is large would be paid for in two minutes there. */
+export const SOON = 60;
 /** That somebody only fidgets is said once in so many seconds. */
 const FIDGETS = 300;
 /** What comes of a deed comes within so many seconds. */
@@ -92,7 +94,7 @@ function pays(s: Right, those: readonly Deed[], ctx: Ctx, how: { away?: true; ta
 function hurries(s: Right, ctx: Ctx, cards: readonly DoCard[]) {
   const { life } = ctx.mind!;
   const lacks = putByElsewhere(ctx) - life.ennui;
-  if (lacks <= 0 || s.eager === ctx.now) return;
+  if (lacks <= 0 || ctx.now - (s.eager ?? -SOON) < SOON) return;
   // That it has been done is written down only after this.
   let news = cards.some(({ p, key }) => { const id = `deed:${p}.${key}`; return !(id in life.firsts || id in life.known); });
   if (!news) for (const id in life.firsts) if (life.firsts[id] === ctx.now && !(id in life.known)) { news = true; break; }
