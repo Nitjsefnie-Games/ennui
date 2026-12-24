@@ -67,7 +67,8 @@ export function goesRound(s: Bazaar, ctx: Ctx, seconds: number, there: boolean):
     const others = s.met.filter((k) => k !== fame.kind && !TOO_MUCH.includes(k) && !GOODS[k].is.includes(fame.as));
     fame.also = others[ctx.roll(120, Math.max(1, others.length))] ?? '';
     s.asked = '';
-    if (fame.also) tell(s, ctx, 'story-round', 16, { what: GOODS[fame.kind].say, also: GOODS[fame.also].say, is: like(fame.as) });
+    // What it is told for is that they come, and that is what stands there until it has been read.
+    if (fame.also) tell(s, ctx, 'story-round', 14, { what: GOODS[fame.kind].say, also: GOODS[fame.also].say, is: like(fame.as) });
   } else if (fame.step === 1 && fame.age >= COMES && s.fads === 0) {
     fame.step = 2;
     [s.fad, s.fads] = [fame.kind, PILGRIMS];
