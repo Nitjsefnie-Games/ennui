@@ -4,6 +4,7 @@ import { unusual } from './end.ts';
 import { stirs } from './hall.ts';
 import { disturbed, flame, longest, startle, WAYS as BURNING } from './kinds.ts';
 import type { Ember } from './rules.ts';
+import { sent } from './post.ts';
 import { byThis, notes, tell } from './tongue.ts';
 import { from, has, hears, is, type Telling, when } from '../tongue.ts';
 import { stage } from './works.ts';
@@ -127,6 +128,8 @@ export function comes(s: Ember, ctx: Ctx): string | undefined {
 /** Whoever has never been here waits for somebody to look. */
 function whose(s: Ember, ctx: Ctx): Guest | undefined {
   if (hasWords(s, ctx)) return 'moth';
+  // Nobody comes to look at a light that spits.
+  if (sent(s, 'salt')) return undefined;
   const { ends, was } = s.guests;
   let known = 0;
   while (known < ALL.length && ALL[known]! in ends) known++;
