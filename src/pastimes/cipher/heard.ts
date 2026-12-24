@@ -35,12 +35,24 @@ const ENDS: Readonly<Record<string, (all: readonly Coin[], d: TaleData) => boole
   },
 };
 
+/** What is only counted, for whoever has asked for a night and would like to know why it was none: of a night about certain words those alone. */
+function count(ctx: Ctx, kind: 'word-heard' | 'word-drowned' | 'word-nobody', w: Coin): void {
+  const wish = wished(ctx);
+  if (wish && (wish.d.words === undefined || wordsFor(ctx).includes(w))) ctx.tell(kind, 0, undefined, undefined, { way: 0, quiet: true });
+}
+/** Somebody has said a word for which it takes somebody, and there was nobody to do it. */
+export const falls = (ctx: Ctx, w: Coin): void => count(ctx, 'word-nobody', w);
+
 /** Somebody has said such a word, and it has come to pass. */
 export function hears(s: Cipher, ctx: Ctx, w: Coin): void {
   const [last] = s.heard;
-  if (last && ctx.now - last.at < BREATH) return;
+  if (last && ctx.now - last.at < BREATH) {
+    if (ctx.now === last.at && w !== last.w) count(ctx, 'word-drowned', w);
+    return;
+  }
   s.heard = [{ w, at: ctx.now }, ...s.heard].slice(0, KEPT);
   ctx.first('sense', 'word');
+  count(ctx, 'word-heard', w);
   const wish = wished(ctx);
   if (wish && ENDS[wish.key]?.(s.heard.map((x) => x.w).reverse(), wish.d)) ctx.tell('heard', 0, undefined, undefined, { way: 0, quiet: true });
 }

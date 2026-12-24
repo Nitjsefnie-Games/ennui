@@ -204,7 +204,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
 }
 /** Somebody asks for that, and whatever had been put together for it before is there again. */
 function wants(s: Tasks, task: Asked) {
-  s.now = task;
+  Object.assign(s, { now: task, wait: NEXT });
   const old = s.dropped.find((x) => isSameNight(x.now, task));
   if (!old) return;
   s.dropped = s.dropped.filter((x) => x !== old);
@@ -215,14 +215,30 @@ function wants(s: Tasks, task: Asked) {
 /** Somebody asks, once there has been company for long enough. */
 function asks(s: Tasks, ctx: Ctx) {
   const passed = ctx.now - s.at;
-  if (s.now || s.shut || ctx.habits.filter((h) => h.on).length < ENOUGH) return;
+  if (s.now) return givesWay(s, ctx, passed);
+  if (s.shut || ctx.habits.filter((h) => h.on).length < ENOUGH) return;
   s.wait -= Math.min(MINUTE, passed);
   if (s.wait > 0) return;
   const task = next(s, ctx);
-  if (!task) return;
+  if (task) asksFor(s, ctx, task);
+}
+function asksFor(s: Tasks, ctx: Ctx, task: Asked) {
   wants(s, task);
   ctx.first('rule', `${task.p}.${task.key}`);
   ctx.tell('asks', 9, { what: specOf(ctx.mind!.pastimes, task)!.called(task.d) });
+}
+
+/** What nobody has said yet that they will see to gives way to those of another page, once somebody has been there for a while: to something that they have not had. */
+function givesWay(s: Tasks, ctx: Ctx, passed: Tick) {
+  const { at } = ctx.mind!.life;
+  if (s.now!.taken || at === '' || at === s.now!.p) s.wait = NEXT;
+  else if (passed >= MINUTE) s.wait = Math.min(NEXT, s.wait) - MINUTE;
+  if (s.wait > 0) return;
+  s.wait = NEXT;
+  const task = next(s, ctx);
+  if (task?.p !== at || s.done[`${task.p}.${task.key}`]) return;
+  Object.assign(s, { ...dropping(s), slate: CLEAN(), tries: [], tally: null, was: null });
+  asksFor(s, ctx, task);
 }
 
 /** The night that has just ended, if nobody has said yet what it came to. Nobody gets a night for a walk round the house, whatever else goes by for one in a young life. */

@@ -11,6 +11,7 @@ import { YARD } from '../src/pastimes/cipher/yard.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { toldIn } from '../src/core/tasks.ts';
 import { soFar, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
 
 /** The nights that somebody behind the wall asks for: words made of two, said by habits and heard one at a time. */
@@ -48,6 +49,52 @@ const asking = (life: Life, key: string, d: TaleData): Life => {
 };
 const last = (life: Life) => game.pastimes.get('cipher')!.senses.word!.read(of(life), game.look(life, 'cipher'));
 
+/** A habit from words: `p.when`, `p.sense op value`, and a deed `p.deed slot=value` or a word that is laid. `last` is the last word that was heard. */
+const card = (life: Life, when: string, ifs: readonly string[], ...dos: string[]): HabitDraft => {
+  const at = (x: string) => { const [p, key] = x.split('.') as [string, string]; return { p, key }; };
+  const sense = (x: string): IfCard => { const [word, op, v] = x.replace(/^last/, 'cipher.word').split(' ') as [string, 'is', string]; return { ...at(word), op, v: /^\d+$/.test(v) ? Number(v) : v }; };
+  return { name: `${when} ${dos.join()}`, when: at(when), ifs: ifs.map(sense), dos: dos.map((x) => {
+    if (/[+*]/.test(x)) return { p: 'cipher', key: 'lay', args: { who: signs(life, x as Coin) } };
+    const [deed, ...args] = x.split(' ') as [string, ...string[]];
+    return { ...at(deed), args: Object.fromEntries(args.map((y) => y.split('='))) };
+  }) };
+};
+
+/** The end of a night with these habits beside those that there are. */
+const lives = (evening: Life, habits: readonly HabitDraft[], i = 1): Life => {
+  let end: Life = game.step({ ...evening, habits: [...evening.habits, ...habits.map((x, k) => fresh(x, 950 + k, 0))] }, { do: 'leave' });
+  for (const x of game.along(withChances(end, i), [end.now + NIGHT], undefined, [])) end = x as Life;
+  return end;
+};
+
+test('a night of which nothing came says whether nothing was said, all of it in one breath, or something that nobody was there to do', () => {
+  const life = altered(yard(), (s) => { s.coined.tried = [...new Set([...s.coined.tried, 'cat*shrink', 'grow*water', 'water*cat', 'fire*moon', 'moon*fire', 'fire*bird', 'bird*fire', 'come+go', 'go+sing', 'sing+sing', 'sing+come'] as Coin[])]; });
+  const words = 'cat*shrink grow*water water*cat';
+  const says = (key: string, d: TaleData, habits: readonly HabitDraft[], from = life) => {
+    const { story, now } = lives(asking(from, key, d), habits);
+    const n = story.counts['cipher.heard'] ?? 0;
+    expect(now).toBeGreaterThan(from.now);
+    return specOf(game.pastimes, { p: 'cipher', key })!.amiss[0]!(d, n, toldIn(story));
+  };
+  const all = (...some: string[]) => [card(life, 'ember.draught', [], ...some)];
+  const [story, ring] = [{ words, n: 12 }, { n: 4 }];
+  const waits = [card(life, 'ember.draught', ['last is cat*shrink'], 'grow*water')];
+  const told = [says('story', story, waits), says('story', story, all(...words.split(' '))), says('story', story, all('cat*shrink')),
+    says('ring', ring, []), says('ring', ring, all('fire*moon', 'moon*fire', 'fire*bird', 'bird*fire')), says('ring', ring, all('fire*moon'))];
+  expect(told[0]).toContain('Nobody has told it');
+  // Now and then the yard says one of them by itself, and that is no story yet.
+  expect(specOf(game.pastimes, { p: 'cipher', key: 'story' })!.amiss[0]!(story, 0, (x) => (x === 'cipher.word-heard' ? 2 : 0))).toBe(told[0]);
+  expect(told[1]).toContain('in one breath');
+  expect(told[3]).toContain('hardly a word');
+  expect(told[4]).toContain('in the same breath');
+  expect(new Set(told).size).toBe(told.length);
+  // With nobody in the yard an idea can be said still, and nobody visits.
+  const empty = altered(life, (s) => { for (const w of YARD) Object.assign(s.yard[w], { n: 0, awake: false }); });
+  expect(says('ring', ring, all('come+go'), empty)).toContain('nobody left in the yard');
+  // Where both are so the breath is what has to be seen to first.
+  expect(says('ring', ring, all('fire*moon', 'come+go', 'moon*fire', 'fire*bird'), empty)).toContain('in the same breath');
+});
+
 test('of all that is said in one breath only the first word is heard, and another one after a while', () => {
   const before = yard();
   // A save from before anybody listened.
@@ -78,17 +125,6 @@ test('the words that a night is about are the next riddles, and the one that the
   expect(of(life).coined.asked).not.toContain('fall+go');
 });
 
-/** A habit from words: `p.when`, `p.sense op value`, and a deed `p.deed slot=value` or a word that is laid. `last` is the last word that was heard. */
-const card = (life: Life, when: string, ifs: readonly string[], ...dos: string[]): HabitDraft => {
-  const at = (x: string) => { const [p, key] = x.split('.') as [string, string]; return { p, key }; };
-  const sense = (x: string): IfCard => { const [word, op, v] = x.replace(/^last/, 'cipher.word').split(' ') as [string, 'is', string]; return { ...at(word), op, v: /^\d+$/.test(v) ? Number(v) : v }; };
-  return { name: `${when} ${dos.join()}`, when: at(when), ifs: ifs.map(sense), dos: dos.map((x) => {
-    if (/[+*]/.test(x)) return { p: 'cipher', key: 'lay', args: { who: signs(life, x as Coin) } };
-    const [deed, ...args] = x.split(' ') as [string, ...string[]];
-    return { ...at(deed), args: Object.fromEntries(args.map((y) => y.split('='))) };
-  }) };
-};
-
 test('each of these nights takes what was found by hand and a thought beside it, and there is more than one way', { timeout: 60_000 }, () => {
   const life = altered(yard(), (s) => { for (const w of ['cat*shrink', 'grow*water', 'water*cat', 'water*not', 'come*cat', 'go*not', 'tree*bird', 'fire*moon', 'wind*tree', 'stone*water', 'moon*fire', 'fire*bird', 'bird*fire', 'fire*cat', 'cat*bird', 'bird*moon', 'moon*door', 'door*me', 'me*fire', 'water*tree', 'bird*cat', 'cat*me', 'fire*water', 'moon*water'] as Coin[]) if (!s.coined.tried.includes(w)) s.coined.tried.push(w); });
   const DRAUGHT = 'ember.draught';
@@ -116,17 +152,20 @@ test('each of these nights takes what was found by hand and a thought beside it,
   ];
   const comes = (key: string, d: TaleData, habits: readonly HabitDraft[]) => {
     const evening = asking(life, key, d);
-    const eve = game.step({ ...evening, habits: [...evening.habits, ...habits.map((x, i) => fresh(x, 950 + i, 0))] }, { do: 'leave' });
-    return [1, 2].map((i) => {
-      let end: Life = eve;
-      for (const x of game.along(withChances(eve, i), [eve.now + NIGHT], undefined, [])) end = x as Life;
-      return soFar(end, game.pastimes)!;
-    });
+    return [1, 2].map((i) => soFar(lives(evening, habits, i), game.pastimes)!);
   };
   for (const [key, d, plain, ...ways] of nights) {
     for (const [i, some] of [[], ...plain].entries()) for (const came of comes(key, d, some)) expect(came.map((x) => x.ok), `${key} ${d.n}, plain ${i}: ${came.map((x) => x.n).join()}`).toContain(false);
     for (const [i, way] of ways.entries()) for (const came of comes(key, d, way)) expect(came.map((x) => x.ok), `${key} ${d.n}, way ${i}: ${came.map((x) => x.n).join()}`).not.toContain(false);
   }
+});
+
+test('a night that nobody has taken gives way to one from the page that somebody is on, and one that was taken stays', () => {
+  const from = (taken: boolean): Life => { const life = asking(yard(), 'year', {}); const now = { p: 'ember', key: 'box', d: { n: 12 }, at: life.now, nights: 0, ...(taken && { taken: true as const }) }; return { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...life.pastimes[TASKS]!, s: { ...tasksOf(life)!, now, wait: 360, done: {}, last: null } } } }; };
+  expect(tasksOf(pass(from(false), 240))!.now!.p).toBe('ember');
+  expect(tasksOf(pass(from(false), 480))!.now!.p).toBe('cipher');
+  expect(tasksOf(pass(from(true), 480))!.now!.p).toBe('ember');
+  expect(tasksOf(pass(from(false), 480, 'ember'))!.now!.p).toBe('ember');
 });
 
 test('whoever is in a place is asked by those who are there', () => {

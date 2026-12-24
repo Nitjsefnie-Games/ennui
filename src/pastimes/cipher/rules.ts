@@ -7,7 +7,7 @@ import { asks as carves, chalked, cutDeeds, cutTales, keeps, lawsOf, noCut, offi
 import { asksFor, belowDeeds, belowSenses, belowSignals, belowTales, comesUp, floor, goesAlong, isWornOut, listens, mayBeAbout, noBelow, PLACES, wished, type Below, type Order } from './below.ts';
 import type { Carved } from './carved.ts';
 import { canLay, coins, comesTrue, goesOnBelow, inVogue, joins, laidOn, noCoined, nothing, tellsOf, them, untold, used, type Coined } from './coined.ts';
-import { found, hears, lastWord, type Heard } from './heard.ts';
+import { falls, found, hears, lastWord, type Heard } from './heard.ts';
 import { IDEAS } from './ideas.ts';
 import { begs, latchDeeds, latchTales, mews, noLatch, reserved, type Latch } from './latch.ts';
 import { attend, newVoice, noticed, type Voice, yes } from '../tongue.ts';
@@ -400,7 +400,10 @@ function happen(s: Cipher, ctx: Ctx, c: Clause, by: By, depth = 0, yard = ofTheY
   // Such a word is first the one and then the other, and what follows on it follows on both.
   if (isMade(c.d)) {
     const came = partsOf(c.d).map((d) => happen(s, ctx, { ...c, d }, by, depth, yard).r);
-    if (!came.includes('did')) return out(came[0]!);
+    if (!came.includes('did')) {
+      if (came[0] === 'absent') falls(ctx, c.d);
+      return out(came[0]!);
+    }
     hears(s, ctx, c.d);
     follow(s, ctx, c, depth, yard);
     return out('did');
