@@ -11,6 +11,8 @@ export interface Said {
   leads?: true;
   /** It is left out where there is no room for it. */
   minor?: true;
+  /** And before all else. */
+  least?: true;
 }
 /** Whoever has asked about somebody, or for something. */
 export const ASKS = '“';
