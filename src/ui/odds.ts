@@ -358,8 +358,9 @@ export function* tryCures(game: Game, session: Session, cures: readonly Cure[]):
     const [was, now]: [Eve, Eve] = [{ life, habits }, { life, habits: then }];
     const odds = asTold(session.life, yield* oddsBetween(game, seconds, was, now));
     const idle = !cure.wakes && isMostlyIdle(seconds, now, session.life.nextHabit);
-    cure.harms = odds.better < 0 || idle;
     const mainly = purposeSoFar(game, seconds, was, now, cure.draft);
+    // What makes no difference is no cure either.
+    cure.harms = odds.better < 0 || idle || (odds.better === 0 && !(mainly && helps(game, mainly) > 0));
     cure.tell(odds, mainly?.differs ? sayPurpose(game, session.life, mainly) : odds.better === 0 ? sayMoreOf(game, session.life, seconds, was, now) : '', idle, !!mainly && odds.better !== 0 && helps(game, mainly) === -odds.better);
   }
 }

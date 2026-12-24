@@ -16,7 +16,7 @@ import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded,
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
-import { canTell, nobodySees, oneNight } from './nobody.ts';
+import { nobodySees, oneNight } from './nobody.ts';
 import { hasSlept, notThen } from './odds.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
@@ -339,7 +339,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** On a first evening nobody knows before they have come upon the nights to come. */
   const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
   /** What nobody sees to is found out last of all: what is wrong with habits that there are comes before it. */
-  const nobody = !thing && canTell(session) ? nobodySees(game, session, (draft) => edit(draft)) : undefined;
+  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft)) : undefined;
   const gone = h('section', { class: 'weighed' }, so, judges && ofWhen(game, session, redraw), sky && sky.el, spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
@@ -715,6 +715,10 @@ export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): 
   const dos = [firstDo(game, life, deed, when)];
   return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos };
 }
+
+/** The plainest habit for a signal with each deed of its place that the player knows, whatever that is meant for. */
+export const allFor = (game: Game, life: Life, when: WhenCard): HabitDraft[] => handless(game, life, when.p).filter((d) => d.p === when.p)
+  .map((d) => { const dos = [firstDo(game, life, d, when)]; return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos }; });
 
 /** A habit in force that does the same as this one would, and waits for something else. */
 export const doesElsewhere = (life: Life, { when, dos }: Pick<HabitDraft, 'when' | 'dos'>): Habit | undefined =>

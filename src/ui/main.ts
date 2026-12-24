@@ -1115,15 +1115,15 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   const key = h('button', { onclick: () => edit(mine, -1, back, leave, matter) }, 'See to it');
   const tried = lateFold(`A suggestion, ${called(draft)}. Nobody has tried yet what comes of it.`, 'cure two');
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
-  let vain = false;
+  let did = 'did nothing';
   cures.push({ draft, tell(odds, what, idle, against) {
-    vain = idle;
+    did = idle ? 'did nothing' : odds.better < 0 ? 'did harm' : 'made no difference';
     tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
   }, other(found) {
-    tried.tell(found ? sayFound(game, life, found) : `Nothing that came to mind did any good. ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
-    if (found) offer(found.draft, 'See to it');
+    tried.tell(found ? sayFound(game, life, found, undefined, 'a suggestion, ') : `Nothing that came to mind did any good. The suggestion ${called(draft)} ${did}.`);
+    offer(found?.draft ?? own, found ? 'See to it' : 'Write one yourself');
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
 }

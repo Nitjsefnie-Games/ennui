@@ -1,14 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { again, withDraft, type Night } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
-import { write } from '../src/core/save.ts';
+import { read, write } from '../src/core/save.ts';
 import type { Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { canTell, chosen, sayHelp, sayOneNight, sayWeak, weakSpots, type Weak } from '../src/ui/nobody.ts';
-import { isMostlyIdle, nightAhead, nightsSoFar, tonight } from '../src/ui/odds.ts';
+import { chosen, findBetter, findHelp, sayHelp, sayOneNight, sayWeak, weakSpots, type Weak } from '../src/ui/nobody.ts';
+import { answerTo } from '../src/ui/habits.ts';
+import { isMostlyIdle, nightAhead, nightsSoFar, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
 import { helps } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
 import { playsWell } from './player.ts';
@@ -41,7 +43,6 @@ const nameOf = ({ when }: Pick<Weak, 'when'>) => `${when.p}.${when.key}`;
 
 test('on a first evening a few things are named that come up every night, that no habit waits for and that the player has met', () => {
   const session = page();
-  expect(canTell(session)).toBe(true);
   const all = spots(session);
   expect(all.length).toBeGreaterThan(0);
   expect(all.length).toBeLessThanOrEqual(3);
@@ -52,7 +53,6 @@ test('on a first evening a few things are named that come up every night, that n
   // Whatever goes wrong most stands first.
   const often = all.map((x) => x.n ?? 0);
   expect(often).toEqual([...often].sort((a, b) => b - a));
-  expect(canTell(page({ ...first, habits: first.habits.slice(0, 2) }))).toBe(false);
 });
 
 test('what is offered has been tried and does good, and once it is written the thing is gone from there', () => {
@@ -97,6 +97,26 @@ test('that nothing helps is said for one evening, and what something can be done
   expect(early!.map(nameOf)).not.toContain(nameOf(it));
 });
 
+test('where the deed that is meant for something does nothing for it whatever else can be done there is tried, and the morning finds the same', () => {
+  const session = page(read(readFileSync(new URL('./saves/v15-pastime-2.json', import.meta.url), 'utf8'), game.pastimes).life);
+  // The morning tries nothing before there has been an absence.
+  vi.advanceTimersByTime(120_000);
+  session.catchUp();
+  const when = { p: 'hamlet', key: 'quarrel' };
+  const plain = answerTo(game, session.life, when, true)!;
+  expect(plain.dos[0]!.key).toBe('feast');
+  const found = whole(findHelp(game, session, plain))!;
+  expect(found.draft).toMatchObject({ when, dos: [{ key: 'put', args: { who: '@it' } }] });
+  expect(found.purpose!.now).toBeLessThan(found.purpose!.was / 2);
+  let other: Parameters<Cure['other']>[0];
+  const cure: Cure = { draft: plain, tell: () => {}, other: (x) => { other = x; } };
+  whole(tryCures(game, session, [cure]));
+  // It makes no difference, so it is no cure.
+  expect(cure.harms).toBe(true);
+  whole(findBetter(game, session, [cure]));
+  expect(other).toEqual(found);
+});
+
 test('it says how often something goes wrong, and how often it does with what is offered', () => {
   const session = page();
   const { life } = session;
@@ -106,7 +126,7 @@ test('it says how often something goes wrong, and how often it does with what is
   expect(sayWeak(game, life, weak)).toBe('“A slow draught is at the door.” Times that a draught put it out: 184 a night.');
   const purpose = { of, shows: ['blown'], was: 184, now: 0, differs: true, steady: true, never: false };
   expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 0, by: 0, changes: [] }, purpose } })).toBe('None, and not 184, with “Cup a hand round it”.');
-  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 1, by: 40, changes: [] } } })).toBe('Most nights go better by about 4 with “Cup a hand round it”.');
+  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 1, by: 40, changes: [] } } })).toBe('That stays much as it is, but most nights go better by about 4 with “Cup a hand round it”.');
   expect(sayHelp(game, life, { ...weak, helps: null })).toMatch(/^Nothing that came to mind did any good/);
 });
 
