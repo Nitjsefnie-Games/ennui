@@ -355,7 +355,7 @@ test('one that rests or is only offered has the number and the words that the li
   session.send({ do: 'rest', id: x.id, on: false });
   const { x: it, habits } = withIt(session, session.life.habits.find((y) => y.id === x.id)!);
   const before = whole(judgeWhole(game, session, habits, it));
-  expect(sayOffered(game, session, it, before, ASLEEP)).toMatch(/^−\d+ (Let it rest on|Change)/);
+  expect(sayOffered(game, session, it, before, ASLEEP)).toMatch(/^−\d+ (Let it rest on|Change|Add|Throw away)/);
   session.send({ do: 'rest', id: x.id, on: true });
   judge(session);
   const after = verdictOf(game, session, session.life.habits.find((y) => y.id === x.id)!)!;
@@ -556,11 +556,11 @@ test('one that is about a certain habit, which is gone, is told to be rewritten,
 test('several that had better not rest all together are not said to be able to, and of those whose work is taken back only as many are named as can go', () => {
   const session = page();
   judge(session);
-  const [a, b, c] = session.life.habits as [Habit, Habit, Habit];
+  const [a, b, c] = ['light', 'feed', 'trim'].map((key) => session.life.habits.find((x) => x.dos[0]!.key === key)!) as [Habit, Habit, Habit];
   const undone = new Map([[a, 4], [b, 9]]);
   const verdict = (x: Habit): Verdict => ({ odds: { better: 0, by: 0, changes: [] }, minded: [], idle: false, word: 'leave', ...(undone.has(x) && { undone: { n: 9, times: undone.get(x)!, by: c.id, most: 9 } }) });
   expect(sparedOnes(game, session, verdict)).toEqual([a, b]);
-  // Without the match and the hand it is dark all night.
+  // Without the match and the tallow it is dark all night.
   const without = whole(ifWithout(game, session, [a, b]));
   expect(without.odds.better).toBe(-1);
   expect(sayLot(game, { all: [a, b] }, without)).toMatch(/^Without all of them most nights are worse, by \d+.*Some of them have to stay\.$/);

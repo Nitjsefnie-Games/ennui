@@ -73,7 +73,10 @@ test('a goat is not counted among the people, as on the page', () => {
 });
 
 test('a rule of the evening of which every night says the same is named, and where nothing was changed nobody is', () => {
-  const session = page('v5-second-life-finished');
+  // Everybody who is ready goes to where the food comes from, and there is more of them for it on any night.
+  const session = page('v11-pastime-2');
+  session.life = { ...session.life, ennui: 100 };
+  session.send({ do: 'write', habit: { name: 'to the field', when: { p: 'hamlet', key: 'grown' }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who: '@it', to: 'field' } }] } });
   sleep(session);
   const named = () => { const heads = headsOf(game, session); return heads && first(session, (book) => handIn(game, session, heads, book)); };
   const hand = named()!;
@@ -81,7 +84,7 @@ test('a rule of the evening of which every night says the same is named, and whe
   // What has been said of the night stays so once that one has been laid to rest.
   session.send({ do: 'rest', id: hand.h.id, on: false });
   expect(named()).toBe(hand);
-  expect(hand.by).toBeLessThan(-0.5);
+  expect(hand.by).toBeGreaterThan(0.5);
   expect([sayHand('19 at the most.', '“X”', { by: 2 }), sayHand('19 at the most.', '“X”', { by: -2 })]).toEqual(['19 at the most, and fewer without “X”.', '19 at the most, and more without “X”.']);
   sleep(session);
   expect(named()).toBeUndefined();
@@ -89,7 +92,7 @@ test('a rule of the evening of which every night says the same is named, and whe
 
 test('under the worst thing stands the best that is known to do about it, and the page of habits says the same', () => {
   // One that does no harm, of which nobody would look for a better way if the morning had not asked.
-  const session = page('v7-pastime-8-new');
+  const session = page('v11-pastimes-3-and-6');
   session.stir();
   vi.advanceTimersByTime(5000);
   session.catchUp();
