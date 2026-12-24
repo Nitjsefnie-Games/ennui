@@ -16,8 +16,8 @@ npm run bored   # the boredom test
 
 Read [`docs/DESIGN.md`](docs/DESIGN.md) before changing anything: its laws
 bind every change. [`docs/PASTIMES.md`](docs/PASTIMES.md) covers the pastimes,
-and [`docs/SPOILERS.md`](docs/SPOILERS.md) holds the content, a draft to
-improve on.
+and [`docs/SPOILERS.md`](docs/SPOILERS.md) and the files it leads to hold the
+content, a draft to improve on.
 
 ## Spoilers
 

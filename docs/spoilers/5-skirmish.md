@@ -1,0 +1,96 @@
+# 5, Skirmish
+
+**If you mean to play Ennui, close this file.** What is common to all of these files is in [`SPOILERS.md`](../SPOILERS.md).
+
+Someone else has seen the light, and comes to put it out. A battle in wool on linen, like an old tapestry: the far end of the
+cloth is in the dark, everybody leaves a line of stitches behind them, and a needle on a thread winds the fight back and forth.
+
+- **The verb** is *stand here and do this*. Up to five people of the Hamlet, and a goat, on a cloth five wide and six deep, each with
+  one order: *if one of them is before you, shove, otherwise wait*. Then hands off for ten beats, yours first in each. If the
+  candle still burns after that, the others get bored and go home.
+- **A fight has no luck in it.** It can be wound back beat by beat, and whoever is touched shows which half of the card was
+  followed and what came of it. A word that is changed, or somebody put elsewhere, tells the rest of the fight anew at once: a
+  lost fight is a fault with a trace.
+- **Few rules, each found out by its happening:** nobody does the same thing four times running (the fourth time they look at the
+  ceiling); one can shove as many as there are behind, and a large one counts for two; whoever shoves the air, or somebody who
+  holds on, falls over; whoever has fallen is stepped over, and whoever lay down on purpose is fallen over; a shoe hits the first
+  who stands in its way, on either side, and over everybody who lies there it hits the candle.
+- **Orders are met, never bought:** an act is learnt when it is done to one of yours, a question by standing next to one of them and
+  getting up again, which is how their cards are read. At first there is only waiting. Later a card has room for a second *if*.
+- **Tempers bend an order:** whoever is afraid steps back first, a stubborn one can neither be moved nor move, a restless one waits by
+  walking, a gentle one says excuse me and changes places, a thrifty one keeps the shoe, whoever asks why misses the first beat,
+  and the hungry do nothing for two beats while the soup is gone. The goat does as it likes, always in the same way.
+- **Five bands,** each with a banner and a way of its own: the onion (walks and shoves), the boot (throws), the ladle (holds on, in a row,
+  and later brings a large one), the goose (goes round and changes places), the pillow (lies down and helps up).
+- **They learn.** Before a band comes back it tries a few changes, a word or a place each (sixteen with somebody there, four without, two dozen against a card that they have seen through), against the line-up that sent it home
+  last, and brings what wins; where nothing does, and they are fewer than your people, it brings a cousin. A band that has won twice running stops trying, makes its old
+  mistake again with one fewer, and leaves what it took.
+- **Nights** are the line-ups that worked, by the name they earned (*as when Bram lay down*). The eight last of use come to mind, and a
+  habit can still call two dozen. The last visit of every band is kept as well, and the hem of its flag shows whether the people as they
+  stand now would have kept it out: five questions to one answer. A line-up worked out too late can be remembered as the night a boot kept you
+  awake, and the next of them by what was changed: the night Bram was told to hold on. While an old visit is open nobody comes, whatever
+  the habits say, until three minutes after a hand last moved.
+- **What is known already** takes less than half the time: a visit for which a habit has called a night, and one in which a band stands as it
+  did the last time. The first band alone is always there to be watched.
+- **A card that names a night** is good for one visit, since the band thinks of something. The first time that happens, the way out is told:
+  a card can also ask for the night these have not seen for longest.
+- **Habits** call nights (that one, the one these have not seen for longest, the one that sent them home last), by banner, by whether they
+  stand as they did, by what put the candle out. They can also change an order (*when they have got through, tell whoever fell
+  first to hold on*), put somebody where they got through (which is what is offered to whoever has lost: one word more to one of them mostly takes a good line-up apart), and remember what would have worked: a line-up that repairs itself. No habit
+  changes anything, or lets anybody come, for half a minute after a hand has, and what a hand last worked out can always be called back.
+- **A shoe** flies down the middle or does no harm, so its way is drawn before it is thrown, and what is said of one that hit the candle
+  names who was nearly in its way. While an old visit is open the page says that nobody comes and no habit acts.
+- **Whoever has died or gone** in pastime 2 goes on standing here, and has asked that nobody bring it up.
+- **They remember** how their last visit ended, and say so, and what they hold of yours comes along in what is told: the soup wanted salt, the goat has told them where everything is. Whoever ended up in the candle
+  last moves up on the bench for the next. They say good night, and are hurt when nobody says it back. The goat packs from the third time on. No sentence comes back within an hour of somebody being there.
+- **They are asked in.** After eight minutes of company one of them counts the chairs, after sixteen another asks what one does here on the other evenings, and after twenty-five, when nothing else that takes a great deal is open, somebody says that one could ask
+  them all to sit down. One person and one band are enough.
+  - It takes 36 ennui and 3 for each guest: 48 for one band, 60 for five. It can be promised, and is put by.
+  - The cloth is turned over and becomes a tablecloth. Up to five of theirs and three of ours come through the door one after the other, in no order that anybody knows, and the player says who sits on which chair. *Whoever sits, sits:* here nothing can be wound back.
+  - Each has the last visit still on it, as it really went: the shoe that hit it, whom it pushed into the candle, who showed it out, who lay there when it fell. Those two had better not sit side by side. Nor had one that got in the last time and one that did not, since the
+    one talks of nothing else. The two bands that have put the candle out oftenest have both kept count. Of a single band the cousins come, who have heard all about it.
+  - There is a chair too many, and it is for the aunt, whom nobody has asked. Whoever sits beside her has their mouth full, and no quarrel. So the gap that somebody left where they did not dare to put anybody is the place that is saved.
+  - Whoever chooses the best chair each time has two and a half to three of three bands content, and four to five of five, and whoever takes the next free one between one and four.
+  - In the end it is late, and they all look at the candle. Somebody has to put it out, so that they can go home. *The player asks one of them.* Only a band that has had a good evening says yes.
+- **Whoever was asked stays:** two of them stand on the player's side for the rest of the life, and their kind does not come any more. They can be put anywhere and told nothing, and have cards of their own, which they change when a visit has gone badly (*when somebody on your
+  side has thought again*). The onions shove, the boots throw, and hit whoever stands in between, the ladles hold on, the geese step aside, and the pillows lie down. The aunt can be asked as well: there is one of her, and she counts for two. Or nobody: the candle burns on, and
+  whoever has had a good evening leaves one at home. What a content band had of ours is by the wall in the morning.
+  - A night that is called does not know them: they stay where they are, or make room.
+  - Of all visits in eight nights of eight hours, by the habits there were, so many of a hundred came to nothing:
+
+    | save | before | onion | boot | ladle | goose | pillow | aunt |
+    |---|---|---|---|---|---|---|---|
+    | one who stands alone by habit | 0 | 35 | 11 | 28 | | | 18 |
+    | three people, one habit | 20 | 49 | 54 | 22 | | | 52 |
+    | five and a goat, folded, few nights | 39 | 53 | 18 | 50 | 17 | 22 | 35 |
+    | five and a goat, folded | 59 | 98 | 80 | 98 | 94 | 98 | 100 |
+    | five and a goat, well looked after | 92 | 95 | 94 | 96 | 79 | 99 | 79 |
+  - *With one person* and nobody to touch it an hour used to have three kinds of things in it, over and over. Now somebody else comes up to help after a quarter of an hour of the same band getting in, and the story goes on: 47 visits, and nearly forty kinds of things.
+    If the band is asked in and stays, another one sees the light at once.
+- **Talking about one's life** (`bore.ts`), once five visits are over and two bands are known. One of a band, the large one if there is one, hears it from the beginning and does not get up any more. It takes 25 ennui, and 5 more each time, up to 45. The band is one fewer on its next five visits. Then it is as many as before, and one more who would like to hear it as well, for as long as they are not more than the player's people.
+- **Failing** costs something silly that is seen on them the next time and won back by sending them home: the left shoes (one shoe each to
+  throw), the soup, the door (the last of them comes in where it was, unless somebody stands there), the goat (it is theirs
+  now). And the candle of the first pastime goes out. With no light, only their eyes can be seen.
+- **The story** goes on every two and a half minutes of company and never in an empty room: after an absence it goes on at once.
+  Somebody joins or a new band comes in turn; then the second *if*, the large one, the goat, an evening when they have only come to
+  look and can be offered soup, the night they would all come if they were asked (how many were kept out is told each time), somebody who would like to stand in another's place,
+  and one of theirs who has not
+  gone home: given a hat, it sits by the wall and reads the others' cards out.
+- **Drift:** what worked is answered, a card that has answered them fifty times is seen through until another takes its place, and with nobody there one of the people goes home about once a day, and somebody with another temper
+  stands there with the same card.
+  After eight days of nobody they hardly bother: a raid every four hours.
+- **Crack:** nobody comes. Far off there is a small light, and they are standing round it as you stood on one of your own nights, down to
+  the mistake, in your words. Ten beats of looking at each other, after which both candles are
+  said to be burning still, and that it is five steps from their light to yours. For the first time somebody has to go over there. When their
+  candle is out, somebody in the dark strikes a match, at once: you know that habit, you wrote it. There are roofs behind it. After that they come when they are
+  shown a light, or every four hours.
+- **Pace** in simulated lives: a first at least every four minutes, and the crack between minute 40 and 55. In visits of five minutes twice a
+  day it takes three days.
+- **Whoever has been here before** is visited by a sixth band, with a match on its banner, as soon as two of ours stand there, and every three minutes after that. In a
+  second life they stand as the player's people did on the last night that was of use, only without the waiting: the first time
+  the wrong way round, the second the right way with one more of them, and the third both, for as long as there are three of ours. Two are always seen in a mirror. So every good line-up is the next
+  question. In a third life they stand as ours stand now, and every change is made on both sides at once: what is wanted is a
+  line-up that holds against itself. Whoever has met them can turn everybody round, left for right. In the end they have run out of
+  things to copy and want to be told something, after which they come now and then, or stay at home. Later lives have the one or the other in turn.
+- **Folds into** pressure: a raid every four hours, met by the habits that are kept, and a candle that goes out when they are not enough. Whoever goes back has a raid every
+  minute or so, and those only come because somebody is looking.

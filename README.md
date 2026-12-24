@@ -24,7 +24,7 @@ https://nitjsefnie-games.github.io/ennui/ (from the first playable build on)
 ## Spoilers
 
 Half of this game is finding out what it is. Everything that would give it away lives in
-[`docs/SPOILERS.md`](docs/SPOILERS.md), and the source, naturally, gives away the rest. Issue titles, pull request
+[`docs/SPOILERS.md`](docs/SPOILERS.md) and `docs/spoilers/`, and the source, naturally, gives away the rest. Issue titles, pull request
 titles and the devlog stay clean. If you mean to play it, play it first.
 
 ## Built in public

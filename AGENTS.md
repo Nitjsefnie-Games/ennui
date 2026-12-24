@@ -1,8 +1,9 @@
 # Ennui
 
 An idle browser game whose enemy is boredom. Read [`docs/DESIGN.md`](docs/DESIGN.md) before changing anything: its
-laws bind every change, and the boredom test is a required check. [`docs/SPOILERS.md`](docs/SPOILERS.md) holds the
-content and is a draft to improve on. [`docs/PASTIMES.md`](docs/PASTIMES.md) says how to build a pastime.
+laws bind every change, and the boredom test is a required check. [`docs/SPOILERS.md`](docs/SPOILERS.md) leads to
+the content, a file for each pastime and for each thing they share: read those you change, and improve on them.
+[`docs/PASTIMES.md`](docs/PASTIMES.md) says how to build a pastime.
 
 - **Spoilers:** issue titles, pull request titles, commit subjects, release notes, the devlog and screenshots
   reveal nothing a player would enjoy finding. Name a pastime by its number. In the body, details
