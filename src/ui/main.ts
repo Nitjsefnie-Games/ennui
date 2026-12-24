@@ -39,7 +39,7 @@ import { ofTonight } from './promise.ts';
 import { readyFor } from './ready.ts';
 import { KNOWN, Session } from './session.ts';
 import { Offers, type Offer } from './offers.ts';
-import { LARGE, nextOf, Standing } from './large.ts';
+import { enough, LARGE, nextOf, Standing } from './large.ts';
 import { lateDoor, lateFold } from './late.ts';
 import { bestFor, byTurn, mostOf as mostHelpful, sayAnswer, sayMost, type Answer, type Tried } from './answer.ts';
 import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts';
@@ -812,9 +812,8 @@ function speak() {
   const isOld = (t: Tale) => isPast(t) || (!isDue(t) && session.life.now - t.at > STALE) || ((!here(t) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
   waiting.splice(0, waiting.length, ...waiting.filter((t) => !isOld(t)));
   // With too much to say, it leaves out what matters least, and what is not on screen first.
-  const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0) + (stays(t) ? 4 * GRAVE : 0);
-  // What stands until it has been read is not left out, however much comes at once.
-  while (waiting.length > 3 && waiting.some((t) => !stays(t))) waiting.splice(waiting.indexOf(waiting.reduce((a, b) => (worth(b) < worth(a) ? b : a))), 1);
+  const worth = (t: Tale) => t.w + (here(t) || helpOf(t) ? GRAVE : 0) + (earned.has(t) ? 2 * GRAVE : 0);
+  waiting.splice(0, waiting.length, ...enough(waiting, stays, worth));
   inSight();
   // One thing at a time, each for as long as it takes to read.
   if (sheet.open || pressing || performance.now() < quiet) return;
