@@ -300,12 +300,14 @@ test('the closed line of an evening says what comes of it before anything else, 
 
 test('a rule of the evening is named with what it did and what it is worth, good or bad', () => {
   const worth = (better: -1 | 0 | 1, by: number, more = {}) => ({ odds: { better, by, changes: [], ...more }, idle: false });
-  expect(sayRule('“X”', 'new', 95, 90) + sayWorth(worth(-1, -80))).toBe('You wrote “X”. It did something 90 times, and harm by about 8');
-  expect(sayRule('“X”', 'rewritten', 9, 1) + sayWorth(worth(1, 31))).toBe('You rewrote “X”. It did something once, and good by about 3');
+  expect(sayRule('“X”', 'new', 95, 90) + sayWorth(worth(-1, -80))).toBe('You wrote “X”. It did something 90 times, and did harm by about 8');
+  expect(sayRule('“X”', 'rewritten', 9, 1) + sayWorth(worth(1, 31))).toBe('You rewrote “X”. It did something once, and did good by about 3');
   expect(sayRule('“X”', 'woken', 9) + sayWorth({ ...worth(0, 0), idle: true })).toBe('You woke “X”. It was called 9 times and did nothing');
   expect(sayRule('“X”', 'new', 0)).toBe('You wrote “X”. Nothing called it');
   expect(sayWorth(worth(0, 0))).toBe(', and it comes to much the same');
+  expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', and goes either way');
   expect(sayRule('“X”', 'new')).toBe('You wrote “X”.');
+  expect(sayRule('“X”', 'instead')).toBe('You chose “X”.');
 });
 
 test('what was changed in a life before it was brought here, or by a clock that is hours ahead, is nothing that was changed on this evening', () => {
@@ -337,6 +339,7 @@ test('what had been promised is said as it was said then, and where nobody had s
   expect(sayPromised(game, { by: 0, to: 5, on: 'torn' })).toBe(' Nobody could have said what would come of it.');
   expect(sayPromised(game, null)).toBe(' Nobody had said what would come of it.');
   expect(sayPromised(game, undefined)).toBe('');
+  expect([sayPromised(game, null, true), sayPromised(game, { by: 84, p: 'ember', key: 'light', to: 5, on: 'most' }, true)]).toEqual(['', ' It was to be better by 8.']);
 });
 
 test('the morning promises what the evening has said of all changes together, and never adds anything up', () => {

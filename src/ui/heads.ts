@@ -21,7 +21,7 @@ export interface Heads {
 const [SOME, SHARE] = [3, 0.25];
 const isNews = (n: number, than: number): boolean => Math.abs(n - than) >= Math.max(SOME, than * SHARE);
 /** What was changed in the evening in that place, and was in force. */
-const mineAt = ({ left, tried }: Pick<Session, 'left' | 'tried'>, p: string): Habit[] =>
+export const mineAt = ({ left, tried }: Pick<Session, 'left' | 'tried'>, p: string): Habit[] =>
   changed(left!.habits, tried ?? {}).flatMap(({ id }) => left!.habits.filter((x) => x.id === id && x.on && x.dos.some((d) => d.p === p)));
 
 /** Where somebody spent the evening, or has changed a habit, or there are clearly more of them than there were, or fewer. Known at once. */
@@ -41,7 +41,7 @@ export function sayBetween({ was, now }: Pick<Heads, 'was' | 'now'>, all: readon
   const [up, down] = [most - high, low - least];
   if (up >= down && isNews(most, high)) return `${most} at the most.`;
   if (isNews(least, low)) return `${capital(count(least))} at the fewest.`;
-  return least === most ? 'It was never otherwise.' : `Never fewer than ${count(Math.min(least, low))}, and never more than ${Math.max(most, high)}.`;
+  return least === most ? 'It was never otherwise.' : `Between ${count(Math.min(least, low))} and ${Math.max(most, high)} all the while.`;
 }
 const eachLook = (game: Pick<Game, 'pastimes'>, { p, part }: Pick<Heads, 'p' | 'part'>, { parts }: Pick<NonNullable<Book['was']>, 'parts'>): number[] => (parts[p]?.[part] ?? []).map((n) => Math.round(n / game.pastimes.get(p)!.fares!.counted![part]!.each));
 export const between = (game: Pick<Game, 'pastimes'>, heads: Heads, { was }: Pick<Book, 'was'>): string => sayBetween(heads, eachLook(game, heads, was!));
@@ -53,7 +53,10 @@ export interface Hand {
   /** How many more of them there were for it on average, or fewer. */
   by: number;
 }
-export const sayHand = (name: string, { by }: Pick<Hand, 'by'>): string => `${by > 0 ? 'More thanks to' : 'Fewer because of'} ${name}.`;
+/** What is said where something was changed there, and no part of that can be told from chance. */
+export const NOBODY = 'None of what you changed made that by itself.';
+/** `how` is how many there were in between. */
+export const sayHand = (how: string, name: string, { by }: Pick<Hand, 'by'>): string => `${how.slice(0, -1)}, and ${by > 0 ? 'fewer' : 'more'} without ${name}.`;
 /**
  * Which of the habits that were changed in the evening did most for how many of them there are, or against it: held against that very night without it, and against others that begin like it. A village is never twice
  * the same, so only one of which all of them say the same is named.
