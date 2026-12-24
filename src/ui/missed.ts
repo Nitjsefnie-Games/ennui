@@ -1,10 +1,16 @@
 import type { Tale } from '../core/types.ts';
-import { isSame } from './worked.ts';
+import { isSame, mostOf } from './worked.ts';
 
 /** What is worth less than this is talk, and there is always more of that. */
 const WORTH = 3;
 /** So many of them can be read at once. */
 const MOST = 5;
+
+/** Of all that was told while somebody looked elsewhere the one thing that is said when they look up, and what is left for the Chronicle. Where something large is before them already (`busy`) only what they have worked for is said. */
+export function lookingUp(all: readonly Tale[], earned: (t: Tale) => boolean, busy: boolean): { news?: Tale; left: readonly Tale[] } {
+  const news = mostOf(all, earned);
+  return news && (earned(news) || !busy) ? { news, left: all.filter((t) => t !== news) } : { left: all };
+}
 
 /** What was told to somebody who was there, and has not stood on the page for as long as it takes to read: something else was in the way, or came right after it. */
 export class Missed {

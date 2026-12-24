@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Tale } from '../src/core/types.ts';
-import { Missed } from '../src/ui/missed.ts';
+import { lookingUp, Missed } from '../src/ui/missed.ts';
 
 /** What nobody could read on the page can be read in the Chronicle: little of it, and once. */
 
@@ -25,4 +25,13 @@ test('what has been read after all is not among them, and what has been shown go
   expect(said(missed.show())).toEqual([2]);
   missed.add(tale(3, 5));
   expect(said(missed.show())).toEqual([3]);
+});
+
+test('whoever looks up is told the one thing that matters most, and nothing of the rest is lost', () => {
+  const all = [tale(1, 5), tale(2, 14), tale(3, 8)];
+  const at = ({ news, left }: ReturnType<typeof lookingUp>) => [news?.at, said(left)];
+  expect(at(lookingUp(all, () => false, false))).toEqual([2, [1, 3]]);
+  // Where something large stands before them already all of it is for the Chronicle, unless they have worked for it.
+  expect(at(lookingUp(all, () => false, true))).toEqual([undefined, [1, 2, 3]]);
+  expect(at(lookingUp(all, (t) => t.at === 1, true))).toEqual([1, [2, 3]]);
 });
