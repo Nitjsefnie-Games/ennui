@@ -22,6 +22,8 @@ export interface Mark {
 export interface Stop {
   x: number;
   key: string;
+  /** What is in the way of hanging it there. */
+  shut?: string | false;
 }
 
 /** Where the numbers of a sense lie between 0 and 1. What is counted has a place of its own for each number, with room between them for the hem. */

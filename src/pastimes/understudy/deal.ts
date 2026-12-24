@@ -192,7 +192,9 @@ function pairs(beside: Beside, l: Sifting, wall: readonly Card[], known: readonl
         const does = effect(nights[0]!, glance(beside, l.e, wall, both, night, on));
         if (longest(does) < DARK) continue;
         if (!l.book.every((e, i) => { time.left--; return holds(nights[i + 1]!, glance(beside, e, wall, both, book[i], on)); })) continue;
-        l.found.push({ id: f.id, key: `${f.key}+${h.id}:${w.key}`, kind: '', no: [], nays: f.nays + nays, ...does });
+        // In the order in which they hang, as whoever changes them names them.
+        const [a, b] = wall.indexOf(h) < wall.findIndex((x) => x.id === f.id) ? [{ id: h.id, key: w.key }, f] : [f, { id: h.id, key: w.key }];
+        l.found.push({ id: a.id, key: `${a.key}+${b.id}:${b.key}`, kind: '', no: [], nays: f.nays + nays, ...does });
         if (enough()) return 'over';
       }
     }

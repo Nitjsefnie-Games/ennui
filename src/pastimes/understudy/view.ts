@@ -24,6 +24,8 @@ type Part = Sense | 'when';
 type Changes = Readonly<Partial<Record<Part, string>>>;
 /** Another “when”, in a word: the card above it says all of it. */
 const WHENS: Readonly<Record<string, string>> = { draught: 'a draught', door: 'at the door', smoke: 'it smokes', low: 'tallow low', brim: 'brimming', dark: 'dark' };
+/** The same for a voice that reads out many of them. */
+const NAMED: Readonly<Record<Sense, string>> = { wick: 'wick', wax: 'tallow', stale: 'air', force: 'draught' };
 const SENSE: Readonly<Record<string, string>> = { wick: 'the wick', wax: 'the tallow', stale: 'the air in the hand', force: 'the draught' };
 const valueSaid = (key: string, v: number) => (key === 'force' ? DRAUGHT[v] || 'nothing yet' : key === 'stale' ? `${v} breaths old` : `at ${tenths(v)}`);
 const short = (key: Sense, v: number) => (key === 'force' ? DRAUGHT[v]!.slice(2) || 'none' : key === 'stale' ? String(v) : tenths(v));
@@ -228,8 +230,6 @@ export const understudyView: View = {
     /** Lays the strips out and draws them. `about` is the habit whose rings are shown, and `sense` what is written at each. */
     function lay(s: Understudy, list: Strip[], about: (x: Strip) => Card | undefined, sense: Sense | undefined, no: (x: Strip, saw: Record<string, number>) => boolean | undefined, side?: (x: Strip) => HTMLElement | false) {
       const beside = host.beside()!;
-      /** Only the noes have their number: what a card said yes to is not what matters. */
-      const plainNos = true;
       const print = JSON.stringify([s.evenings, !!s.home, kept, list.map(({ id, name, e }) => [id, name, e.seed, e.sent])]);
       if (strips.dataset.of !== print) {
         strips.dataset.of = print;
@@ -260,7 +260,8 @@ export const understudyView: View = {
         const night = live(beside, x.e, x.wall, x.habits);
         const card = about(x);
         const rings = card ? asked(night, card).map((d): Ring & { saw: typeof d } => { const is = no(x, d as unknown as Record<string, number>); return { at: d.at, saw: d, no: !!is, ...(is === undefined && { idle: true }), ...(sense && { say: short(sense, d[sense]) }) }; }) : [];
-        for (const r of rings) if (!r.no && plainNos) delete r.say;
+        // Only a no has its number: what a card said yes to is not what matters.
+        for (const r of rings) if (!r.no) delete r.say;
         const all: Ring[] = [...rings, ...(x.odd ?? []).map((t): Ring => ({ at: t, no: false, odd: true }))];
         let cursor = x.mark;
         if (page === x.id && x.unread) told = 'Nobody has shown you this one. What one hears through the wall is when there was a draught, and who came.';
@@ -282,7 +283,7 @@ export const understudyView: View = {
         paint(box.querySelector('canvas')!, night, x.e, all, cursor, i === 0 || x.id === 'mine', { shown: found ? effect(live(beside, x.e, x.wall), night) : undefined, unread: x.unread });
         if (x.unread) { box.querySelector('.unseen')!.textContent = 'Nobody has shown you this one.'; return; }
         const gone = outs(night);
-        box.querySelector('.unseen')!.textContent = `${gone.length === 0 ? 'It never goes out.' : `It goes out at ${gone.map(clock).join(', ')}.`} ${all.map((r) => `${clock(r.at)}: ${r.odd ? 'done, and not asked' : r.say ?? 'asked'}${r.no ? ', no' : r.idle ? ', it could not' : ''}`).join('. ')}`;
+        box.querySelector('.unseen')!.textContent = `${gone.length === 0 ? 'It never goes out.' : `It goes out at ${gone.map(clock).join(', ')}.`} ${all.map((r) => `${clock(r.at)}: ${r.odd ? 'done, and not asked' : r.say ?? ('saw' in r ? READ.map((k) => `${NAMED[k]} ${short(k, (r.saw as Record<Sense, number>)[k])}`).join(', ') : 'asked')}${r.no ? ', no' : r.idle ? ', it could not' : ''}`).join('. ')}`;
       });
       return told;
     }
@@ -299,16 +300,15 @@ export const understudyView: View = {
         const stops = (op: Op): Stop[] => {
           if (is && is.op !== op) return [];
           const edge = op === 'atLeast' ? 0 : 1;
-          return [is ? { x: edge, key: drop?.key ?? '' } : { x: edge, key: '' }, ...(is ? [{ x: hemOf(k, Number(is.v)), key: '' }] : []),
-            ...these.filter((w) => w.key.split('.')[1] === op).map((w) => ({ x: hemOf(k, Number(w.key.split('.')[2])), key: w.key }))].filter((x, i, all) => all.findIndex((y) => y.key === x.key) === i || (is && x.x !== edge));
+          return [is ? { x: edge, key: drop?.key ?? '', shut: !!drop && known(drop) } : { x: edge, key: '' }, ...(is ? [{ x: hemOf(k, Number(is.v)), key: '' }] : []),
+            ...these.filter((w) => w.key.split('.')[1] === op).map((w) => ({ x: hemOf(k, Number(w.key.split('.')[2])), key: w.key, shut: known(w) }))].filter((x, i, all) => all.findIndex((y) => y.key === x.key) === i || (is && x.x !== edge));
         };
         const chose = these.find((w) => w.key === changes[k]);
         const hangs = (op: Op) => (chose && (chose.key.split('.')[1] === op || (chose === drop && is?.op === op)) ? chose.key : '');
-        const shut = (op: Op) => { const w = these.find((x) => x.key.split('.')[1] === op); return !!w && known(w); };
         const cut = now.ifs.find((c) => c.key === k);
         return {
           marks: marks.of.map((m, i) => ({ ...m, v: marks.saw[i]![k] })), stops: { atLeast: stops('atLeast'), under: stops('under') }, hangs: { atLeast: hangs('atLeast'), under: hangs('under') },
-          says: cut ? say(cut) : '', shut: { atLeast: shut('atLeast'), under: shut('under') }, pale: !!use && !use.has(k), read: pressed ? short(k, pressed[k]) : '',
+          says: cut ? say(cut) : '', pale: !!use && !use.has(k), read: pressed ? short(k, pressed[k]) : '',
         };
       };
       const newer = now.ifs.filter((c) => !chosen.ifs.some((x) => JSON.stringify(x) === JSON.stringify(c)));
@@ -332,12 +332,14 @@ export const understudyView: View = {
       const [key] = id === open ? Object.values(changes) : both ? Object.values(left.get(cardOf(s, id)) ?? {}) : [];
       return key ? [{ id, key }] : [];
     });
+    /** By what it is remembered: the evening, the wall, and what is changed on the other cards where it takes two. */
+    const usedBy = (s: Understudy, tonight: Evening, c: Card): string => JSON.stringify([tonight, s.wall, c.id, tonight.goal.kind === 'both' ? tries(s, true).filter((x) => x.id !== c.id) : []]);
     /** What is to be read on a card that does something for tonight. Where it takes two, that is what puts it out at all, and then what goes with the one that has been changed. */
     function use(s: Understudy, tonight: Evening, c: Card): ReadonlySet<string> {
       const { goal } = tonight;
       if (goal.only !== undefined && goal.only !== c.id) return new Set();
       const others = goal.kind === 'both' ? tries(s, true).filter((x) => x.id !== c.id) : [];
-      const id = JSON.stringify([s.evenings, s.folk.by, s.fresh, c.id, others]);
+      const id = usedBy(s, tonight, c);
       const has = useful.get(id);
       if (has) return has;
       const beside = host.beside()!;
@@ -397,7 +399,7 @@ export const understudyView: View = {
         wall.replaceChildren(...s.wall.map((c) => {
           const all = tricks(c.id);
           const far = only !== undefined && only !== c.id;
-          const id = JSON.stringify([s.evenings, s.folk.by, s.fresh, c.id, both ? mine.filter((x) => x.id !== c.id) : []]);
+          const id = usedBy(s, tonight, c);
           // One card in each frame: the page answers meanwhile.
           if (!whose && !far && !useful.has(id) && !working) { working = true; use(s, tonight, c); }
           const none = !whose && !far && useful.get(id)?.size === 0;
