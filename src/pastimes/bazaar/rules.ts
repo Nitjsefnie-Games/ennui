@@ -1251,7 +1251,9 @@ const UP_TO_YOU = 'it was up to you what became of that';
 const upTo = (s: Bazaar, place: number): string => { const who = !s.table[place]?.mine && !justGot(s, s.table[place]) && spokenFor(s, place); return who ? `that had been kept for ${midway(who)}` : UP_TO_YOU; };
 /** Why nobody who stands there is meant. */
 const notThere = (s: Bazaar, who: string, ctx: Ctx): string => (who === '@it' && said(ctx.subject, 'g') === 0 ? 'it was not about anybody at the table' : s.guests.length === 0 ? 'nobody stood at the table'
-  : s.guests.some((g) => g.yours && meant(who, g, ctx)) ? 'whoever stood there wanted to deal with you, and with nobody else' : who === '@has-' ? 'everybody who stood there had brought something' : who.startsWith('@has-') ? `nobody who stood there had brought ${GOODS[who.slice(5) as Kind]?.say ?? 'that'}` : 'they had gone');
+  : s.guests.some((g) => g.yours && meant(who, g, ctx)) ? 'whoever stood there wanted to deal with you, and with nobody else' : who === '@has-' ? 'everybody who stood there had brought something' : who.startsWith('@has-') ? `nobody who stood there had brought ${GOODS[who.slice(5) as Kind]?.say ?? 'that'}` : gone(s, who === '@it' ? ctx.subject : who));
+/** Whoever it was about does not stand there any more. Whether somebody has served them already or nobody has is what there is to know for another card. */
+const gone = (s: Bazaar, who: string): string => { const d = s.deals.findLast((x) => x.guest === said(who, 'g')); return d ? `${d.habit ? 'one of your habits' : 'you'} had given them ${GOODS[d.gave[0]!].say} already` : 'they had gone with nothing, sent on or tired of waiting'; };
 const lacks = (what: string): string => `you did not have ${GOODS[what as Kind]?.say ?? 'that'} on the table`;
 /** Why nobody gets anything, as `match` goes about it. */
 function mismatch(s: Bazaar, { give = '', who = '' }: Args, ctx: Ctx): string {

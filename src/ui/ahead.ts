@@ -83,7 +83,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   return v;
 }
 
-/** What else there is to be had of a wording of which little comes: another one that has been tried, or that there is none. */
+/** What else there is to be had of a wording of which little comes: another one that has been tried, or nothing to be said of it. */
 export interface Other {
   say: string;
   way?: Way;
@@ -91,10 +91,10 @@ export interface Other {
 /** Whether another word on it does good on most nights, where little comes of these: which card that is on, or that it is not a matter of words. Whoever has read ten times that little hangs on it has something to go by, and the word itself for a press. */
 export function* otherWord(game: Game, session: Session, habits: readonly Habit[], it: Habit, v: Verdict): Generator<void, Other> {
   const { life } = session;
-  const n = othersLike(game, life, it).length;
-  if (n === 0) return { say: '' };
+  if (othersLike(game, life, it).length === 0) return { say: '' };
   const { way, by = 0 } = yield* wordFor(game, session, habits, it, v);
-  if (!way) return { say: `${n === 1 ? 'Another way to write it for the same occasion does' : `${n} other ways to write it for the same occasion do`} no better. Another occasion might.` };
+  // That nothing was found is no help to anybody, and what is known of it stands there already.
+  if (!way) return { say: '' };
   const twin = twinOf(life, way.draft);
   // Nobody is shown how to write what they have already.
   if (twin) return { say: `With “${nameIn(game, life, twin)}” in its place, which rests, most nights would be better, by ${points(by)}.` };

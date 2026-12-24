@@ -664,7 +664,7 @@ test('several that had better not rest all together are not said to be able to, 
   expect(sparedOnes(game, session, (x) => verdict(x.id === b.id ? b : x)).map((x) => x.id)).not.toContain(b.id);
 });
 
-test('whoever tries words of which nothing can be told hears which card is worth another try, or that it is not a matter of words', () => {
+test('whoever tries words of which nothing can be told hears which card is worth another try, and nothing where none is', () => {
   // It is fed only while a gale is on its way, and there is more to be had from it than that.
   const session = page(game, { ...does('feeds', 'low', 'feed'), ifs: [{ p: 'ember', key: 'force', op: 'atLeast', v: 3 }] });
   session.life = { ...session.life, habits: session.life.habits.filter((y) => y.name === 'feeds' || y.dos[0]!.key !== 'feed') };
@@ -674,5 +674,5 @@ test('whoever tries words of which nothing can be told hears which card is worth
   expect(found.say).toMatch(/^With something else in the place of “.+” most nights would be better, by \d+\.$/);
   expect(found.way!.draft).toMatchObject({ id: x.id });
   const good = session.life.habits.find((y) => y.dos[0]!.key === 'light')!;
-  expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good)))).say).toMatch(/^(.+ to write it for the same occasion do(es)? no better\. Another occasion might\.|With .+ most nights would be better, by \d+\.)$/);
+  expect(whole(otherWord(game, session, session.life.habits, good, whole(judgeOne(game, session, session.life.habits, good)))).say).toMatch(/^(|With .+ most nights would be better, by \d+\.)$/);
 });
