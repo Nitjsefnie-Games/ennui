@@ -859,6 +859,43 @@ test('the morning says what became of a word overnight, and who has what they kn
   expect(became(more, more, told.now + 1)).toMatch(new RegExp(`^${heir.name} has not forgotten what you said about ${a.name}`));
 });
 
+test('the morning says who has waited for the player all night, and who has died where a hand had put them, and of anybody else nothing', () => {
+  const { life, a, b } = asking();
+  const became = (left: Life, now: Life) => hamletView.became!(left, now, left.now);
+  const left = structuredClone(life);
+  const s = village(left);
+  s.word.who = 0;
+  // Nobody else knows it, and they have two days left.
+  for (const p of s.people) p.knows = 0;
+  Object.assign(one(left, a.id), { knows: 4, born: s.day - 30, till: s.day + 2, paid: b.name });
+  const later = pass(left, 8 * 3600);
+  const there = one(later, a.id);
+  const over = village(later).day - (there.due ?? there.till);
+  expect(over).toBeGreaterThan(100);
+  const waits = [`${a.name} would have died ${over} days ago, and has waited for you instead.`, `${a.name} has been meaning to die for ${over} days, and wanted to see you first.`, `They came for ${a.name} ${over} days ago, and were told that you would be back.`][a.id % 3]!;
+  expect(became(left, later)).toBe(waits);
+  // It comes before what became of a word, and that is said as well.
+  const [was, now] = [structuredClone(left), structuredClone(later)];
+  village(was).word = { who: 990, given: false, till: 0 };
+  was.spent = [{ at: was.now, n: 20, what: `to keep your word, and tell ${a.name} about Wen`, by: 0 }];
+  expect(became(was, now)).toBe(`${waits} You kept your word to Wen. ${a.name} has not forgotten any of it.`);
+  // Whoever had waited as long already has been told of, and nobody is told of somebody they had nothing to do with.
+  expect(became(later, later)).toBeUndefined();
+  delete one(left, a.id).paid;
+  one(left, a.id).kept = false;
+  expect(became(left, later)).toBeUndefined();
+  // Once they are gone, whom a hand had put there is named with the place.
+  one(left, a.id).kept = true;
+  const gone = structuredClone(later);
+  village(gone).people = village(gone).people.filter((p) => p.id !== a.id);
+  village(gone).losses = [{ who: a.name, how: 'died at the Field', read: 0 }];
+  expect(became(left, gone)).toBe(`${a.name} has died at the Field, where you had put them.`);
+  // Of several there are only the names, as on the page.
+  one(left, b.id).kept = true;
+  village(gone).losses.push({ who: b.name, how: 'died at the Wood', read: 0 });
+  expect(became(left, gone)).toBe(`${a.name} and ${b.name} are gone from where you had put them.`);
+});
+
 test('what a word takes, until when, and what comes of it is said before it is given and for as long as it is not kept', () => {
   const { life, a } = asked();
   const terms = [/24 days (of|after) their death/, /not counting those when you are away/, /If you break it, nobody asks again for two years/];

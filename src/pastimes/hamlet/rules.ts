@@ -2444,7 +2444,20 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
 const sayTold = (p: { name: string }, d: { name: string }) => `to tell ${p.name} about ${d.name}`;
 const KEPT = 'to keep your word, and tell ';
 const sayKept = (p: { name: string }, d: { name: string }) => `${KEPT}${p.name} about ${d.name}`;
-/** What came, while nobody was there, of your word and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
+/** Whoever has waited longest of those whom a hand had to do with, who were told about somebody or put somewhere, and had to be dead long ago. One who had waited for as long in the evening has been told of. */
+export function waitedFor(was: Hamlet, s: Hamlet): string | undefined {
+  const over = (s: Hamlet, p: Person) => age(s, p) - lived(s, p);
+  const [p] = was.people.filter((x) => (x.paid || x.kept) && x.trait !== 'goat' && over(was, x) < WAITED).flatMap((x) => find(s, x.id) ?? []).filter((x) => over(s, x) >= WAITED).sort((a, b) => over(s, b) - over(s, a));
+  if (!p) return undefined;
+  const n = over(s, p);
+  return [`${p.name} would have died ${n} days ago, and has waited for you instead.`, `${p.name} has been meaning to die for ${n} days, and wanted to see you first.`, `They came for ${p.name} ${n} days ago, and were told that you would be back.`][p.id % 3]!;
+}
+/** Those who have died where a hand had put them. */
+function diedThere(was: Hamlet, s: Hamlet): string | undefined {
+  const lost = s.losses.filter((x) => x.of === undefined && was.people.some((y) => y.kept && y.name === x.who));
+  return lost.length > 1 ? `${listed(lost.map((x) => x.who))} are gone from where you had put them.` : lost[0] && `${lost[0].who} has ${lost[0].how}, where you had put them.`;
+}
+/** What came, while nobody was there, of your word, of whoever has died where a hand had put them, and of what `spent` says that somebody was told about one of the dead: whoever had it from you is mostly dead by the morning. A habit may have kept your word meanwhile. */
 export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what' | 'by'>[]): string | undefined {
   const owed = s.word.given && was.word.given && was.word.who === s.word.who && find(was, s.word.who) && s.dead.find((d) => d.id === s.word.who);
   if (owed) return `${owed.name} has died, and has your word. It takes ${price(s, owed)} ennui to keep it, and ${s.word.till - s.day > 1 ? `${s.word.till - s.day} days are` : 'one day is'} left.`;
@@ -2467,8 +2480,8 @@ export function became(was: Hamlet, s: Hamlet, spent: readonly Pick<Spent, 'what
     const has = [...(there ? [there] : []), ...s.people].find((x) => (x.knows & mine) === mine);
     return since(has ? `${has.name} knows everything that ${of} knew` : `nothing that ${of} knew is lost`);
   }
-  if (!p || !d) return undefined;
-  if (there) return there.trait === d.trait ? `${p.name} has not forgotten what you said about ${d.name}, and ${TRAIT_SAY[there.trait]}.` : undefined;
+  if (!p || !d) return diedThere(was, s);
+  if (there) return there.trait !== d.trait ? diedThere(was, s) : `${p.name} has not forgotten what you said about ${d.name}, and ${TRAIT_SAY[there.trait]}.`;
   const child = s.people.find((x) => x.parents.includes(p.id) && x.trait === d.trait);
   return `${p.name} has died, who knew from you what ${d.name} was like. ${child ? `${child.name} is their child, and ${TRAIT_SAY[child.trait]}` : 'Now it is only you again'}.`;
 }

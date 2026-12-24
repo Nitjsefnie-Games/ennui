@@ -259,7 +259,7 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         const before = JSON.stringify(life);
         for (const tale of lasting) expect(typeof tale.stays!(life.pastimes[spec.id]!.s)).toBe('boolean');
         const said = left && became?.(left, life, 0);
-        if (said !== undefined) expect(said).toMatch(/^\p{Lu}.{8,138}\.$/u);
+        if (said !== undefined) expect(said).toMatch(/^\p{Lu}.{8,178}\.$/u);
         expect(said ?? '').not.toMatch(/undefined|null|NaN|@/);
         expect(JSON.stringify(life)).toBe(before);
         left = life;
