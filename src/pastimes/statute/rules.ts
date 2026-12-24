@@ -930,8 +930,10 @@ function bring(s: Statute, ctx: Ctx) {
   const answered = new Set(s.asked.map((x) => x.what));
   const stands = ({ edit }: Petition) => answered.has(sayEdit(s, edit)) || (edit.do === 'count' && answered.has(sayCount(edit.atom, edit.word, !edit.on))) || (edit.do === 'law' && answered.has(`No longer: ${lower(sayLaw(edit.law))}`));
   const [petition] = [...some.slice(at), ...some.slice(0, at)].flatMap((x) => {
-    if (stands(x) || against(s, x)) return [];
-    const { better, worse, other } = wouldBe(s, x);
+    if (stands(x)) return [];
+    const would = wouldBe(s, x);
+    if (against(s, x, would)) return [];
+    const { better, worse, other } = would;
     return other.length > 0 ? [{ x, n: Number(better.length > 0) + Number(worse.length > 0) }] : [];
   }).sort((a, b) => b.n - a.n).map(({ x }) => x);
   if (!petition) {
@@ -951,7 +953,7 @@ const HONEST_WHY = ['why:own', 'why:asked', 'why:ill'];
 /** Whoever is the worse for what became of somebody: they themselves, or the one whose things they were at. */
 export const sufferer = (p: Person, o: Outcome): string => (o.end === 'wrong' && !o.made ? p.of : p.name);
 /** Whether somebody asks for what they would be the worse for, or for what would keep them from the thing they are waiting for. */
-export function against(s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>): boolean {
+export function against(s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>, would = wouldBe(s, { by, edit })): boolean {
   const q = s.sides.open;
   const x = q ? (['a', 'b'] as const).find((y) => q[y].who === by) : undefined;
   if (q && x) {
@@ -959,7 +961,7 @@ export function against(s: Statute, { by, edit }: Pick<Petition, 'by' | 'edit'>)
     const way = goal(s, x);
     if (way && !forbidder(s, way) && forbidder(with_(s, edit), way)) return true;
   }
-  return wouldBe(s, { by, edit }).for === 'worse';
+  return would.for === 'worse';
 }
 /** What of yesterday would have been otherwise, and what whoever asks has of it. */
 export interface WouldBe {
