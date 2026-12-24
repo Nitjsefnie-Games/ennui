@@ -507,7 +507,7 @@ export const understudyView: View = {
       if (s.pens === 0 || mine.length === 0 || wrong) return;
       pen.hidden = false;
       // It counts like the other key, and says so.
-      pen.replaceChildren(second ? 'Slip them in, in their hand' : 'Slip it in, in their hand', h('small', {}, `${s.pens === 1 ? 'takes the only one you have' : `takes one of your ${s.pens}`}, ${s.doubt > 0 ? `tried on ${DOUBTED[Math.min(s.doubt, s.book.length)]}` : 'and they will not try it'}`));
+      pen.replaceChildren(second ? 'Slip them in, in their hand' : 'Slip it in, in their hand', h('small', {}, `${s.pens === 1 ? 'takes the last one' : `takes 1 of ${s.pens}`}, ${s.doubt > 0 ? `tried on ${DOUBTED[Math.min(s.doubt, s.book.length)]}` : 'and they will not try it'}`));
       pen.onclick = () => { host.deed('forge', { habit: String(first!.id), way: second ? `${first!.key}+${second.id}:${second.key}` : first!.key }); reset(); };
     }
 

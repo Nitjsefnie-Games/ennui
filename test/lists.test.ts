@@ -6,7 +6,7 @@ import { read } from '../src/core/save.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { isAbout } from '../src/ui/habits.ts';
+import { goesBy, isAbout } from '../src/ui/habits.ts';
 import { inOrder, inSorts, metOnly, namedOn, nobodyIs, seek, type Bearing, type Choice } from '../src/ui/lists.ts';
 
 const to: Bearing = {
@@ -40,6 +40,12 @@ test('a word is found by the beginnings of what is written, or by the place it s
   expect(found('coughs')).toEqual([['What this is about', 'b.cough']]);
   expect(found('mokes')).toEqual([]);
   expect(found(' ')).toEqual(all.map(({ label, of }) => [label, ...of.map(([v]) => v)]));
+});
+test('a moment is found by what the page counts for it, which its own words need not say', () => {
+  const game = createGame(pastimes, twists, rooms);
+  const all = Object.entries(game.pastimes.get('hamlet')!.signals).map(([key, { say }]): Choice => [key, say, -1, goesBy(game, 'signal', { p: 'hamlet', key })]);
+  expect(all.every(([, say]) => !/bread/.test(say))).toBe(true);
+  expect(seek([{ label: 'Hamlet', of: all }], 'bread').flatMap(({ of }) => of.map(([, say]) => say))).toContain('the grain runs low');
 });
 test('a word goes with what is on the other cards', () => {
   const game = { pastimes: new Map(pastimes.map((p) => [p.id, p])) };
