@@ -16,6 +16,9 @@ const WENT: Readonly<Record<string, string>> = {
 };
 export const wentBy = (temper: string, who: string, plain = false): string => (temper === 'you' ? plain ? 'There is nothing odd about these, and that is what is odd. They are yours. You have had a book about them for weeks, and they have had one about you.' : 'It takes you longer than it should to see whose evenings these are. You have had a book about them for weeks. They have had one about you.' : `It was ${who}. ${WENT[temper] ?? ''}`);
 
+/** What waits over here can still be found out, and marks the page for as long as nobody has been there. */
+const WAITS = { stays: (s: Understudy) => !!s.own && !s.own.done, help: (s: Understudy) => (s.own && !s.own.done ? '' : undefined) };
+
 /** What is said next door, in the order in which it is said. After the last line it begins again, with the one at `from`: what comes before that is a story, and is told once. */
 const inTurn = (lines: readonly string[], from = 0) => [(d: Readonly<Record<string, string | number>>) => {
   const n = Math.max(1, Number(d.n ?? 1)) - 1;
@@ -187,34 +190,49 @@ export const tales: Readonly<Record<string, TaleSpec<Understudy>>> = {
     'Their book is a page thinner. Somebody has folded a boat.',
     'They have lent out a page of their book, and do not remember to whom.',
   ]) },
-  called: { many: 'visits while you were out', say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
+  veiled: { say: [() => 'They have noticed that you read their evenings with them, and have moved the lamp. You can still see what each of those evenings was. What a card would have made of it they find out first.'] },
+  forged: { many: 'cards in their own hand', say: inTurn([
+    'It is dark next door. The card is in their own hand, so they have not tried it on anything. They are looking at the hand.',
+    'It is dark next door. They remember writing it, they say, and that is the worst of it.',
+    'It is dark next door. They have found one of their own cards at fault, and are being very kind to it.',
+    'It is dark next door. They have written their name twice, and held the two side by side.',
+  ]) },
+  called: { ...WAITS, many: 'visits while you were out', say: [() => 'Somebody has been over here while you were out. Nothing is missing. They have read your cards, and put them back a little straighter.', () => 'They came over while you were away, and looked at your wall for as long as one looks at a wall when nobody is in.'] },
   waited: { many: 'nights on which they sat up for you', say: [() => 'Next door they have sat up for you. It has burnt all this time, and nobody has enjoyed it.', () => 'Nothing has gone out next door while you were away. They mention it.', () => 'You have been missed next door. They would not put it like that.'] },
   reading: { many: 'nights on which they read it all again', say: [() => 'The book next door has lain open all this time at the evening you left. They have read it twice, and turned down the corner.', () => 'Next door they have gone through that evening again without you, with a finger on the page.'] },
-  here: { say: [() => 'There have been questions about your own wall. Somebody next door wants to know how you put your cards.'] },
+  here: { ...WAITS, say: [() => 'Over here it has gone out as well, and you had changed nothing. For one evening something else stood on one of your own cards. It hangs there as you wrote it now, a little straighter than before.'] },
   'here-past': {
+    ...WAITS,
     bad: true,
     many: 'dark evenings over here',
     say: inTurn([
-      'It is dark over here. It was fine on every evening you had kept.',
-      'You sit in the dark, and it had always worked.',
-      'It is dark over here. Through the wall you hear them move a chair out of the way, for you.',
-      'It goes dark, and you walk into your own chair. They have heard it.',
-      'It is dark over here. Next door somebody says “ah”, and you know whom they have that from.',
-      'It is dark over here, and a card comes under the door, so that you know which one it was. There is nothing to read it by.',
+      'It has gone out over here. It was fine on every evening you had kept.',
+      'You have sat in the dark for a while, and it had always worked. All of your cards hang there as if nothing had been.',
+      'It went out over here. Through the wall you heard them move a chair out of the way, for you.',
+      'It went out, and you walked into your own chair. They heard it. One of your cards is still warm.',
+      'It has been dark over here. Next door somebody said “ah”, and you know whom they have that from.',
+      'It has gone out over here. There is a thumb on one of your cards that is not yours, and it has been wiped off all the others.',
+      'It went out over here. By your own cards it could not have, and they are all there.',
     ]),
   },
+  'here-told': { many: 'cards that they told you about', say: inTurn([
+    'They tell you which it was, and show you how one holds the pencil. It is how you hold it.',
+    'They tell you. They had been looking forward to not telling you.',
+    'They say it through the wall, one word at a time, and then ask whether you would have found it.',
+    'They tell you, and take the card back with them. It had come out rather well, they say.',
+  ]) },
   'here-held': {
-    many: 'cards found on your own wall',
+    many: 'cards of theirs that you found',
     say: inTurn([
-      'You find it before the evening does, and slip it back under their door.',
+      'You have it. You write it out as they had it, and push it under their door.',
       'You hand it back over the wall without a word. “Nearly,” you write on it.',
-      'It is on your wall for as long as it takes to read it. You keep a copy.',
-      'You find it before you have sat down. Next door somebody says a word that you use as well.',
-      'It is one of theirs, and you have an evening for that. You pin the two together, and push them back.',
+      'You know your own cards. “That one,” you say, and what stood on it, and next door somebody puts down a pencil.',
+      'You say it through the wall, to the letter. Next door somebody says a word that you use as well.',
+      'It is one of theirs, and you have the evening for it. You pin the two together, and push them back.',
       '“How,” they have written under it. You write the evening under that.',
-      'You find it before it is dry. The ink is yours: they had borrowed it.',
-      'It hangs there for as long as it takes to turn a page. They had cut a new pen for it.',
-      'You had an evening like that. One has, at some time.',
+      'You have found it. The ink was yours: they had borrowed it.',
+      'You read it out to them as if it still hung there. They had cut a new pen for it.',
+      'You have known that card for years, and for one evening it was somebody else. One notices.',
       'It goes back over the wall with your answer. They have drawn something under it by the morning. It is not flattering, and quite like you.',
     ]),
   },

@@ -842,7 +842,11 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **All that a card could ask is four lines,** wick, tallow, air and draught, with a mark on each for every time the card was asked: tonight's on top, and one row below it for each evening of their book. A curtain is drawn in from the left (*at least*) or the right (*under*), and the
   card says no to whatever is under it. So a number that stands out is seen at a glance, on all four at once, and nobody turns over pictures to find it. A ring that is pressed lights up on all four lines, with its numbers. Without a finger to draw with the name of a line draws its curtain, and plus and minus move it.
 - **What can do nothing tonight is pale:** a line, another *when*, a whole card on the wall. That says nothing about their book.
-- **What is tried is shown everywhere as it would have been:** tonight, and each evening of their book, with a red frame round what would show the card up and the minute beside its name. The card can be slipped in all the same, and is found. What is changed about a card stays so,
+- **What is tried is shown on tonight as it would be,** and what keeps it from doing more is said. Of each evening in their book there is only where the card would say no, and how often: what comes of that is the thought. Whoever could see it as well would draw a
+  curtain along each line until nothing speaks against it, and that takes no thought: of the thirty to seventy ways that do it on an evening one to six get past the book. Pressing whatever does it is right at once on one evening in four, and in two tries on three in four. Whoever takes what says no least often in their book is right at once
+  on two in three, in two tries on nine in ten, and presses little more than half as much.
+  - *On the first two evenings* the book is open: each of its evenings is drawn as it would have been, with a red frame round what would show the card up. Then they move the lamp, and say so. A life from before that has two such evenings as well.
+  - *A page that has shown a card up* lies open for the rest of the evening, and it is said whether the others had anything against the card, so the second try knows more than the first. What is changed about a card stays so,
   whatever else is looked at meanwhile. Only one thing may be another one tonight, so a second takes the place of the first, and that is said. When nothing comes of a no, what kept it from it is said: the flame was strong enough for a gust, or the card was asked again in time.
 - **What is wanted** is never what was wanted the evening before, and nine things can be:
 
@@ -867,13 +871,16 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - **A card that comes back** brings the evening, the minute and what it did there, and may be followed by a second one the same evening.
 - **They write as well,** four times. They write whatever makes everything go best, so they get better because of the player, and the better it burns, the more
   there is to think about. What they know hangs on the card that it was about, and goes with it.
-- **Over here** they do the same: three evenings, two kinds of card that they have asked about, and one evening that would show up either. Both cards say no
-  on each of the three, and a card that is pressed marks where, so what has to be thought is what comes of each no: a match that is not struck is
-  always missed, a meal is often only put off. Where the right evening stands among the three, by its noes and by the number that stands out, is
-  rolled, and so is right as often as a guess. Right or wrong, the no that did it is shown. It comes twice at most, only when there is something to choose, and once
-  more to somebody who has been out.
+- **Over here** they do the same, and the player finds it. For one evening something else has stood on one of the player's own cards, it went out, and since then the card says again what the player wrote. The cards are the real ones, with all that they ask, and rather it is a trick that they have from the player.
+  - *What there is to read* is that evening as it went, the cards as they are, and three evenings of the player's own book, on which it had been tried first and nothing was to be seen. Whoever opens a card sees a white mark for each time that it did what stands on it, and a red one for each time that it did not. A curtain goes over the red
+    ones and over no white one. Mostly several lines can do that, and then the book has to say which: with the wrong one, or with the wrong number, it would have gone out on one of those evenings, and nobody saw anything of the kind. The first of them can be read off the evening alone.
+  - *Exactly one thing that the card could have asked is right,* with whatever number comes to the same. A wrong answer costs nothing and says what speaks against it: a minute of that evening, or an evening in the book, which is then drawn as it would have been.
+  - *It waits.* It lies behind a red sheet on the page, “somebody was here”, for as long as it takes, whatever the player writes meanwhile, and no habit finds it. It is the one thing here that a habit cannot do, since it is there to be done. Whoever would rather be told says so, by hand or by a habit made for that.
+  - *What it leaves behind* is the card, for whoever has found it: it is in their own hand, so whatever is written on the back of it they hang up without trying it on their book. Three can be had at a time, and each does for one evening, also for one on which there is nothing.
+  - *The evening can be kept* in the player's own book, and whatever they do next has to get past it. That a habit can choose as well: the one that would show up most, that has helped oftenest, or the last.
+  - They come some evenings after they have learnt three kinds of trick, twice before the end, about every third evening after it, and when the player has been out.
 - **Habits** look for one kind of thought, on one card or on any: *slip in two noes in a row, on the feeding card*. The words for it are the thoughts that the
-  player has had. They also choose the evening to keep, leave the neighbour alone, and point at the card that was called last before it went dark, or oftenest for nothing. Of sixteen such evenings the first was right on six, and the second on fourteen.
+  player has had. They also choose the evening to keep, have it told what was done over here, write on a card that is in the neighbour's hand, leave the neighbour alone, and point at the card that was called last before it went dark, or oftenest for nothing. Of sixteen such evenings the first was right on six, and the second on fourteen.
 - **Drift:** what has fooled them is known, so a habit that always looks for the same finds nothing until they write that card anew.
 - **Crack:** after fifteen evenings they hang up one of the player's cards themselves, and it goes dark while somebody passes. The next evening it is the same card
   at the same minute. On the third nobody looks after anything: the cards are down, and one is left, *when somebody comes over, strike a match*.
@@ -905,7 +912,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
     home, whoever fools them finds what is wrong with them, and what the neighbour then writes can hang at home.
   - *Habits* write what the pages say on the card over which they part, with the smallest, the largest or a middle one of the numbers that fit, turn the next page, and have somebody sit there. At night they get to the end of three pages, and who it was is told when somebody is back.
   - Each of them is two or three minutes of reading. Whoever reads every page and always takes the middle number pays 0 to 16 ennui for all eight, beside the 40.
-- **The evenings after that** go round a dozen things, no two alike beside each other, and every third time they are over here. What they asked about there the last time they do not ask about again, and no card is tried a second time while there is another. What has been thought of counts as new again after eight evenings.
+- **The evenings after that** go round a dozen things, no two alike beside each other, and about every third time they are over here. What they did there the last four times they do not do again. What has been thought of counts as new again after eight evenings.
 - **What cannot be pressed** says why when it is: “They know that one: a card like it has fooled them here.”
 - **Whoever has been here before** finds that they know what everybody asks a card first, that they have hung up one of their own, and that people pass from the
   first evening on. It takes half as many evenings.
