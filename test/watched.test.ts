@@ -15,6 +15,7 @@ import type { Session } from '../src/ui/session.ts';
 import { othersOn, sayAsWell, sayOthers, sayUnmoved } from '../src/ui/shared.ts';
 import { Nights } from '../src/ui/tasks.ts';
 import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
+import { Watch } from '../src/ui/watched.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
 
 /** What the page knows of a night that is tried, and does not keep to itself: who else changes what the cards go by, what decided it, how trouble got past a habit, and what has become of a promise. */
@@ -282,4 +283,22 @@ test('of a morning on which something was not there it is said what was, and of 
   expect(say(false)).toBe(' How it stood by then: “On the table: four rings.”');
   expect(say(true)).toBe('');
   expect(say(false, { say: 'matches', of: 'tale', name: 'ember.lit', most: 3 })).toBe('');
+});
+
+test('what is told as often while it goes on being light has not put it out, and what is told whenever it goes dark has', () => {
+  const needs = needsOf(game.pastimes, { ...TWELVE, at: 0, nights: 0 });
+  const i = needs.findIndex((x) => x.of === 'morning');
+  /** It is light, then so at each look, with a tale before each. */
+  const cause = (...lit: boolean[]) => {
+    const watch = new Watch(game, needs, ['ember'], []);
+    const at = (is: boolean): Life => ({ ...base, pastimes: { ...base.pastimes, ember: { ...base.pastimes.ember!, s: { ...base.pastimes.ember!.s as object, lit: is } } } });
+    watch.look(at(true));
+    for (const is of lit) {
+      watch.tale({ at: base.now, p: 'ember', kind: 'blown', d: {}, way: 0, w: 1, h: 0, card: 0 });
+      watch.look(at(is));
+    }
+    return watch.ends().gaps[i]![0]!.tale?.kind;
+  };
+  expect(cause(false)).toBe('blown');
+  expect(cause(true, true, false)).toBeUndefined();
 });

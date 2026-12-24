@@ -5,14 +5,16 @@ import { withChances } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { HabitDraft, IfCard, Life, TaleData } from '../src/core/types.ts';
 import type { Coin } from '../src/pastimes/cipher/coined.ts';
-import type { Cipher } from '../src/pastimes/cipher/rules.ts';
-import { partsOf, signOf } from '../src/pastimes/cipher/tongue.ts';
+import { signsOf, type Cipher } from '../src/pastimes/cipher/rules.ts';
+import { clause, partsOf, signOf } from '../src/pastimes/cipher/tongue.ts';
 import { YARD } from '../src/pastimes/cipher/yard.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { toldIn } from '../src/core/tasks.ts';
-import { soFar, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
+import { needsOf, soFar, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
+import { whatDecided } from '../src/ui/trial.ts';
+import { tryOne, type Tried } from '../src/ui/tried.ts';
 
 /** The nights that somebody behind the wall asks for: words made of two, said by habits and heard one at a time. */
 
@@ -158,6 +160,27 @@ test('each of these nights takes what was found by hand and a thought beside it,
     for (const [i, some] of [[], ...plain].entries()) for (const came of comes(key, d, some)) expect(came.map((x) => x.ok), `${key} ${d.n}, plain ${i}: ${came.map((x) => x.n).join()}`).toContain(false);
     for (const [i, way] of ways.entries()) for (const came of comes(key, d, way)) expect(came.map((x) => x.ok), `${key} ${d.n}, way ${i}: ${came.map((x) => x.n).join()}`).not.toContain(false);
   }
+});
+
+test('what sends the cat out is the habit, and not an order that loses a sign over it, and what lasts until the morning is not over before', () => {
+  const words = ['cat*shrink', 'grow*water', 'water*cat'] as const;
+  const [kitten, puddle, insult] = words;
+  const life = altered(yard(), (s) => {
+    s.coined.tried = [...new Set([...s.coined.tried, ...words])];
+    // It has fetched everybody back so often that the next time wears a sign off it.
+    const [when, all] = [clause('', 'go'), [clause('', 'come')]];
+    s.nails = [{ id: 1, row: [...signsOf(s, [when]), s.tongue.signs.then, ...signsOf(s, all)], says: { when, all, stray: [] }, n: 15 }];
+  });
+  const habits = [...life.habits, ...[card(life, 'ember.draught', [`last isNot ${kitten}`, `last isNot ${puddle}`], kitten), card(life, 'ember.draught', [`last is ${kitten}`], puddle), card(life, 'ember.draught', [`last is ${puddle}`], insult)].map((x, i) => fresh(x, 950 + i, 0))];
+  const evening = asking({ ...life, habits }, 'story', { words: words.join(' '), n: 12 });
+  const eve = withChances(game.step(evening, { do: 'leave' }), 1);
+  let tried: Tried | undefined;
+  for (const all = tryOne(game, eve, habits, NIGHT); !tried;) { const { done, value } = all.next(); if (done) tried = value; }
+  expect(tried.last.story.counts['cipher.fell']).toBe(1);
+  const { say } = whatDecided(game, { ...eve, habits }, needsOf(game.pastimes, tasksOf(eve)!.now!), [tried], 1)!;
+  expect(say).toMatch(/because of “ember\.draught (?:cat\*shrink|water\*cat)”/);
+  expect(say).not.toContain('sign');
+  expect(say).toContain('until the morning');
 });
 
 test('a night that nobody has taken gives way to one from the page that somebody is on, and one that was taken stays', () => {

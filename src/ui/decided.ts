@@ -2,7 +2,7 @@ import { sayTale } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, Life, Need, Tale } from '../core/types.ts';
 import type { Tried } from './trial.ts';
-import type { Gap, Past, Times } from './watched.ts';
+import { HAPPENS, type Gap, type Past, type Times } from './watched.ts';
 import { capital, nameIn, sayIf, sayTime, sayWord } from './words.ts';
 
 /** What decided a night that somebody asks for, in words: when something was over for the last time, by whom, and why nobody has brought it back, and how trouble got past whoever is there for it. All of it is taken from the nights as they went. */
@@ -22,7 +22,7 @@ export const nameOf = ({ game, life, habits }: Among, id: number): string => { c
 
 /** What a lot of something that goes wrong is called, for one of them: “times that a draught put it out” is “a draught put it out”. Where it is called by who was there and not by what happened, it is told as it was told then. */
 export function sayWrong({ game }: Pick<Among, 'game'>, tale: Tale): string {
-  const [, one] = /^times (?:that )?(.+)$/.exec(game.pastimes.get(tale.p)?.tales[tale.kind]?.many ?? '') ?? [];
+  const [, one] = HAPPENS.exec(game.pastimes.get(tale.p)?.tales[tale.kind]?.many ?? '') ?? [];
   return one ?? `this: “${sayTale(tale, game.pastimes).replace(/[“”]/g, '')}”`;
 }
 /** By what something was over: what went wrong, or who did something. */
@@ -103,14 +103,18 @@ export function sayGaps(to: Among, need: Gapped, i: number, tried: readonly Trie
   if (begins.length > 0 && lasts(begins) >= lasts(most ?? [])) return sayBegins(to, begins, all, it);
   if (!most) return { say: `${it} hardly ever began.` };
   const often = times(Math.max(1, Math.round(most.length / missed.length)));
-  const long = sum(most.map((x) => x.to - x.from)) / most.length;
+  // A stretch that the night ended in was not over, and for a few minutes that is the luck of when somebody came back.
+  const [back, rest] = [most.filter((x) => !x.last || x.to - x.from < BRIEF), most.filter((x) => x.last && x.to - x.from >= BRIEF)];
+  const long = lasts(back) / Math.max(1, back.length);
+  const until = back.length === 0 ? 'It was not so again until the morning'
+    : `${long < 60 ? 'It was soon so again' : `Each time it took about ${sayTime(long)} until it was so again`}${rest.length > 0 ? ', but the last time not until the morning' : ''}`;
   const id = backBy(all);
   const mine = id === undefined ? [] : most.flatMap((x) => x.asked.get(id) ?? []);
   const held = heldOn(mine.map((x) => x.held));
   const [first] = most as [Gap];
   const why = id === undefined ? ', and none of your habits did anything for that' : sum([...held.values()].map((x) => x.n)) * 2 > sum(mine.map((x) => x.n)) ? `. ${nameOf(to, id)} brings it back, but often ${sayHeld(to, id, held)}` : '';
   const ends = first.tale ? `over this: ${sayWrong(to, first.tale).replace(/^this: /, '')}${first.h !== undefined ? `, by ${nameOf(to, first.h)}` : ''}` : first.h !== undefined ? `because of ${nameOf(to, first.h)}` : 'by itself';
-  return { say: `${it} came to an end ${often} a night ${ends}. ${long < 60 ? 'It was soon so again' : `Each time it took about ${sayTime(long)} until it was so again`}${why}.`, by: first.h, tale: first.tale };
+  return { say: `${it} came to an end ${often} a night ${ends}. ${until}${why}.`, by: first.h, tale: first.tale };
 }
 
 /** Who does something too often (`what`, by what a lot of it is called), by how often each of them does. */

@@ -80,6 +80,7 @@ export interface Watched {
 }
 
 const nameOf = ({ p, key }: { p: string; key: string }): string => `${p}.${key}`;
+const taleOf = ({ p, kind }: Tale): string => `${p}.${kind}`;
 /** Whether a place is one that nothing goes on in by itself: whatever is there has been put there by a habit. */
 const isRoom = (game: Pick<Game, 'pastimes'>, p: string): boolean => (game.pastimes.get(p)?.no ?? 0) < 0;
 /** What the slate goes by: whatever its cards ask, and what can be asked of a room in which it does something. */
@@ -94,6 +95,9 @@ function fieldsOf(read: (s: unknown) => unknown, s: unknown): string[] {
   read(new Proxy(s as object, { get(of, key) { const v = Reflect.get(of, key) as unknown; if (typeof key === 'string' && typeof v !== 'object') seen.add(key); return v; } }));
   return [...seen];
 }
+
+/** What a lot of something that goes wrong is called where that says what happened: “times that a draught put it out”. Anything else goes by who or what was there. */
+export const HAPPENS = /^times (?:that )?(.+)$/;
 
 /** Watches one night as it is lived. */
 export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' | 'stuck' | 'sent'> {
@@ -112,6 +116,8 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   readonly #waited: ReadonlyMap<string, Set<string>>;
   readonly #so: (boolean | undefined)[];
   readonly #gaps: Gap[][];
+  /** For each need, how often each thing went wrong while it was so and stayed so. */
+  readonly #stood: Tally<string>[];
   readonly #moved: { so?: boolean; on: Tally<number>; off: Tally<number> }[][];
   /** The last thing that has gone wrong in each place since anybody looked. */
   #wrong: Record<string, Tale> = {};
@@ -139,6 +145,7 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
     this.#waited = new Map(habits.filter((x) => x.on && x.id >= SLATE && isRoom(game, x.when.p)).map((x) => [nameOf(x.when), new Set<string>()]));
     this.#so = needs.map(() => undefined);
     this.#gaps = needs.map(() => []);
+    this.#stood = needs.map(() => new Map());
     this.#moved = needs.map((need) => (need.of === 'time' ? need.so.map(() => ({ on: new Map(), off: new Map() })) : []));
     for (const p of places) for (const [key, { shows = [] }] of Object.entries(game.pastimes.get(p)?.signals ?? {})) for (const kind of shows) within(this.#shows, `${p}.${kind}`, () => []).push(`${p}.${key}`);
     this.#shown = new Set([...this.#shows.values()].flat());
@@ -185,10 +192,13 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
       const so = each.every(Boolean);
       const [was, gaps] = [this.#so[i], this.#gaps[i]!];
       this.#so[i] = so;
+      if (so && was) for (const p of new Set(cards.map((c) => c.p))) if (this.#wrong[p]) add(this.#stood[i]!, taleOf(this.#wrong[p]));
       if (so === was || (so && was === undefined)) return;
       if (!so) {
-        const tale = cards.map((c) => this.#wrong[c.p]).find((x) => x);
-        gaps.push({ from: tale?.at ?? life.now, to: life.now, asked: new Map(), ...(was === undefined ? { first: true as const } : { tale, h }) });
+        const told = cards.flatMap((c, k) => (each[k] ? [] : this.#wrong[c.p] ?? []))[0];
+        // Beside a habit that has just done something only that is a cause which says what happened: whatever else was told in the same moment came of the same deed.
+        const tale = h !== undefined && told && !HAPPENS.test(this.#game.pastimes.get(told.p)!.tales[told.kind]!.many!) ? undefined : told;
+        gaps.push({ from: told?.at ?? life.now, to: life.now, asked: new Map(), ...(was === undefined ? { first: true as const } : { tale, h }) });
       } else Object.assign(gaps.at(-1)!, { to: life.now, ...(h !== undefined && { by: h }) });
     });
     this.#wrong = {};
@@ -299,6 +309,12 @@ export class Watch implements Pick<Witness, 'asks' | 'call' | 'tale' | 'signal' 
   ends(): Watched {
     const now = this.#life?.now ?? 0;
     this.#gaps.forEach((gaps, i) => { if (this.#so[i] === false) Object.assign(gaps.at(-1)!, { to: now, last: true }); });
+    // What is told as often while it goes on being so has only been told in the same moment.
+    this.#gaps.forEach((gaps, i) => {
+      const ended: Tally<string> = new Map();
+      for (const { tale } of gaps) if (tale) add(ended, taleOf(tale));
+      for (const x of gaps) if (x.tale && (this.#stood[i]!.get(taleOf(x.tale)) ?? 0) >= ended.get(taleOf(x.tale))!) x.tale = undefined;
+    });
     // What somebody could ask of a room, and nobody on the slate asks or changes, is no concern of theirs.
     const asked = new Set([...this.#habits.values()].filter((x) => x.id >= SLATE).flatMap((x) => x.ifs.map(nameOf)));
     // What never came up all night may be just what somebody else keeps from coming, and nobody knows by which of these.
