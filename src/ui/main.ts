@@ -329,7 +329,7 @@ let untold: Spent[] = [];
 /** So much is told of before anything else that is still to be said. */
 const DEAR = 10;
 /** What a habit takes is seen to go, and then it is said whose doing that was and what for, for as long as it takes to read. The line leads to the habit. */
-function tellSpent() {
+function tellSpent(least = 1) {
   const { life } = session;
   const all = tookSince(life, paid);
   paid = life.spent.at(-1);
@@ -337,18 +337,18 @@ function tellSpent() {
   if (session.away > 0) return void (untold = []);
   if (all.length > 0) floats(`−${sumOf(all)}`, 6000);
   untold.push(...all);
-  if (untold.length === 0 || sheet.open || pressing || resting() || performance.now() < quiet || (large && !large.stands.rested) || (sumOf(untold) < DEAR && waiting.length > 0)) return;
+  if (untold.length === 0 || sheet.open || pressing || resting() || performance.now() < quiet || (large && !large.stands.rested) || sumOf(untold) < least) return;
   const { text, of } = sayTook(game, life, untold);
   untold = [];
-  aloud(text, readingTime(text.length, true, false), false, () => (of ? showTook(of) : showEnnui()));
+  aloud(text, readingTime(text.length, true, false), false, () => (of ? showTook(of) : showEnnui()), true);
 }
 /** Whoever has far more ennui than they need hears once what it could be for. */
 function tellPlenty() {
-  if (sheet.open || session.away > 0 || resting() || pressing || large || waiting.length > 0 || performance.now() < quiet) return;
+  if (sheet.open || session.away > 0 || resting() || pressing || large || performance.now() < quiet) return;
   const it = plenty(game, session);
   if (!it) return;
   session.saying(it.key);
-  aloud(it.text, readingTime(it.text.length, true, false), false, showEnnui);
+  aloud(it.text, readingTime(it.text.length, true, false), false, showEnnui, true);
 }
 /** Doing it once more is what makes ennui, and it is seen to: the word off the key goes up to where ennui is counted. */
 function floats(text: string, ms = 2200) {
@@ -424,8 +424,9 @@ function refresh() {
   }
   if (!mine.isOpen(shown)) show(latest);
   tellHarm();
-  tellSpent();
+  tellSpent(DEAR);
   speak();
+  tellSpent();
   tellNames();
   tellKeeping();
   tellPlenty();
