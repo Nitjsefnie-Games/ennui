@@ -1467,11 +1467,11 @@ export const bazaar: Pastime<Bazaar> = {
       show: (v) => sayStored(v), options: (s) => [{ value: 'any', say: 'anything at all' }, ...QUALITIES.map((q) => ({ value: q, say: QUALITY_SAY[q] })), ...kinds(s)],
     },
     lacking: {
-      say: 'what they bring, for whoever sits,', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && lacking(s, g.has) ? 'yes' : 'no'; },
+      say: 'what they bring, for whoever sits,', means: 'Whether anybody who sits at the table would be nearer to all that they want with it.', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && lacking(s, g.has) ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     dud: {
-      say: 'the fashion for what they bring', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && g.has === s.dud ? 'yes' : 'no'; },
+      say: 'the fashion for what they bring', means: 'What is over nobody takes, unless they have come for exactly that. From time to time it is something else.', read: (s, ctx) => { const g = guest(s, ctx); return g && g.has !== '' && g.has === s.dud ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'over' : 'not over'), options: () => [{ value: 'yes', say: 'over' }, { value: 'no', say: 'not over' }],
     },
     across: {
@@ -1479,11 +1479,11 @@ export const bazaar: Pastime<Bazaar> = {
       show: (v) => sayStored(v), options: (s) => [{ value: 'nothing', say: 'nothing' }, ...kinds(s)],
     },
     'over-use': {
-      say: 'the other card, for whoever sits,', read: (s) => (s.over && s.over.left > 0 && lacking(s, s.over.card.gives) ? 'yes' : 'no'),
+      say: 'the other card, for whoever sits,', means: 'Whether anybody who sits at your table would be nearer to all that they want with what is given across the road.', read: (s) => (s.over && s.over.left > 0 && lacking(s, s.over.card.gives) ? 'yes' : 'no'),
       show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     soon: {
-      say: 'what they bring, for the next one,', read: (s, ctx) => { const [g, all] = [guest(s, ctx), foreseen(s)]; return g && g.has !== '' && covered(s, all, -1, g.has) > covered(s, all) ? 'yes' : 'no'; },
+      say: 'what they bring, for the next one,', means: 'Whether it would be of use to whoever is going to sit down next, as far as anybody knows.', read: (s, ctx) => { const [g, all] = [guest(s, ctx), foreseen(s)]; return g && g.has !== '' && covered(s, all, -1, g.has) > covered(s, all) ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'just the thing' : 'of no use'), options: () => [{ value: 'yes', say: 'just the thing' }, { value: 'no', say: 'of no use' }],
     },
     lot: {

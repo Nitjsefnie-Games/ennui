@@ -1434,15 +1434,15 @@ export const statute: Pastime<Statute> = {
 
   senses: {
     slip: {
-      say: 'the word they got past', read: (s, ctx) => { const a = about(s, ctx.subject); return (a && slipOf(s, a.o)?.kind) ?? 'none'; },
+      say: 'the word they got past', means: 'Whoever got round a law did it by one of the words in it. This is which of them that was.', read: (s, ctx) => { const a = about(s, ctx.subject); return (a && slipOf(s, a.o)?.kind) ?? 'none'; },
       show: (v) => (v === 'none' ? 'none' : `about ${KIND_SAY[v as Kind]}`), options: () => KINDS.map((value) => ({ value, say: `about ${KIND_SAY[value]}` })),
     },
     times: {
-      say: 'how often that has worked', read: (s, ctx) => { const a = about(s, ctx.subject); const slip = a && slipOf(s, a.o); return slip ? (s.found[slip.atom] ?? 0) : 0; },
+      say: 'how often that has worked', means: 'How often somebody has got round a law by that same thing, on all days together.', read: (s, ctx) => { const a = about(s, ctx.subject); const slip = a && slipOf(s, a.o); return slip ? (s.found[slip.atom] ?? 0) : 0; },
       steps: [2, 3, 4, 6, 10], show: (v) => `${num(Number(v))} times`,
     },
     size: {
-      say: 'the size of that word', steps: [2, 3, 4, 5, 6, 8],
+      say: 'the size of that word', means: 'How many things count as that word by now, itself among them.', steps: [2, 3, 4, 5, 6, 8],
       read(s, ctx) {
         const a = about(s, ctx.subject);
         const word = a && (slipOf(s, a.o)?.word ?? looseOf(s, a.o)?.word);
@@ -1457,9 +1457,10 @@ export const statute: Pastime<Statute> = {
     ...headSenses,
     ...sideSenses,
     free: { say: 'the room on the board', read: (s) => Math.max(0, free(s)), steps: [1, 2, 3], show: (v) => (v === 1 ? 'one line' : `${num(Number(v))} lines`) },
-    wrongs: { say: 'the trouble there was', read: (s) => retold(s).filter(bad).length, steps: [1, 2, 3, 4, 5], show: (v) => (v === 1 ? 'one person' : `${num(Number(v))} people`) },
+    wrongs: { say: 'the trouble there was', means: 'How many people something went wrong for yesterday, by the board as it is now.', read: (s) => retold(s).filter(bad).length, steps: [1, 2, 3, 4, 5], show: (v) => (v === 1 ? 'one person' : `${num(Number(v))} people`) },
     effect: {
       say: 'a yesterday with the petition',
+      means: 'Whether yesterday would have been better for more people than it would have been worse for, if the petition had been granted before it.',
       read(s) {
         if (!s.petition || !valid(s, s.petition.edit)) return 'same';
         const { better, worse } = effect(s, s.petition.edit);

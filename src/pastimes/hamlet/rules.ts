@@ -3148,13 +3148,13 @@ export const hamlet: Pastime<Hamlet> = {
     grain: { say: 'the grain', read: (s) => s.grain, steps: TENTHS, show: (v) => `${Number(v) / 10} sacks` },
     fuel: { say: 'the wood pile', read: (s) => s.fuel, steps: TENTHS, show: (v) => `${Number(v) / 10} armfuls` },
     soil: { say: 'the soil', read: (s) => s.soil, steps: [500, 600, 700, 800, 900], show: (v) => (Number(v) % 100 === 0 && Number(v) >= 500 && Number(v) <= 900 ? soilSay(Number(v)) : String(v)) },
-    light: { say: 'their sky', read: (_, ctx) => ctx.world('light', 700), steps: [150, 400, 600, 800], show: (v) => ({ 150: 'dusk', 400: 'grey', 600: 'fair', 800: 'bright' })[Number(v)] ?? String(v) },
+    light: { say: 'their sky', means: 'The flame of your candle, as it looks from down there.', read: (_, ctx) => ctx.world('light', 700), steps: [150, 400, 600, 800], show: (v) => ({ 150: 'dusk', 400: 'grey', 600: 'fair', 800: 'bright' })[Number(v)] ?? String(v) },
     wish: {
-      say: 'the mood of the one it is about', read: (s, ctx) => { const p = subject(s, ctx); return p && p.at !== p.wish ? 'unhappy' : 'content'; },
+      say: 'the mood of the one it is about', means: 'Whether they stand where they would like to stand.', read: (s, ctx) => { const p = subject(s, ctx); return p && p.at !== p.wish ? 'unhappy' : 'content'; },
       show: (v) => (v === 'unhappy' ? 'unhappy where they are' : 'content'), options: () => [{ value: 'unhappy', say: 'unhappy where they are' }, { value: 'content', say: 'content' }],
     },
     knows: {
-      say: 'the head of the one it is about', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
+      say: 'the head of the one it is about', means: 'Whether they know anything that could be forgotten.', read: (s, ctx) => ((subject(s, ctx)?.knows ?? 0) !== 0 ? 'something' : 'nothing'),
       show: (v) => (v === 'something' ? 'full of something' : 'empty'), options: () => [{ value: 'something', say: 'full of something' }, { value: 'nothing', say: 'empty' }],
     },
     season: { say: 'the season', read: (s) => SEASONS[season(s.day)]!, show: String, options: () => SEASONS.map((value) => ({ value, say: value })) },
@@ -3163,6 +3163,7 @@ export const hamlet: Pastime<Hamlet> = {
     cradle: { say: 'the days since the last child', read: childless, steps: [3, 6, 9, 12, 18, 24] },
     rarest: {
       say: 'the number who know the rarest thing',
+      means: 'Of all that has ever been found out down there it is whatever the fewest of them know. Once something is forgotten, nobody knows it.',
       read: (s) => Math.min(...FINDINGS.filter((f) => s.found[f.craft] !== undefined).map((f) => s.people.filter((p) => p.knows & f.bit).length), 20),
       steps: [1, 2, 3, 4],
     },
@@ -3171,6 +3172,7 @@ export const hamlet: Pastime<Hamlet> = {
     purse: { say: 'your ennui', read: (_, ctx) => ctx.ennui, steps: [10, 20, 30, 40, 50, 60, 80, 100, 200] },
     alike: {
       say: 'the number like the one it is about',
+      means: 'How many of them have the same about them, and sing, say, or are always hungry. That one is counted as well, for as long as they live.',
       // Somebody who has just died is asked about as well.
       read: (s, ctx) => { const trait = (subject(s, ctx) ?? s.dead.find((d) => d.id === said(ctx.subject)))?.trait; return s.people.filter((x) => x.trait === trait).length; }, steps: [1, 2, 3, 4, 5],
     },

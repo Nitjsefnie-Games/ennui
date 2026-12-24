@@ -200,7 +200,7 @@ const sayBrief = (l: Law): string => `“${sayLaw({ ...l, when: '', why: '' })}�
 
 export const headSenses: Readonly<Record<string, SenseSpec<Statute>>> = {
   turnips: { say: 'the days with turnips', read: (s) => s.head.turnips, steps: [3, 6, 12, 24], show: (v) => `${v} days` },
-  upending: { say: 'what the widest line takes', read: (s) => { const law = meant(s, '@wide'); return law ? price(s, law) : 0; }, steps: [10, 20, 40, 80, 160], show: (v) => `${v} ennui` },
+  upending: { say: 'what the widest line takes', means: 'How much ennui it takes to stand the line that means most on its head.', read: (s) => { const law = meant(s, '@wide'); return law ? price(s, law) : 0; }, steps: [10, 20, 40, 80, 160], show: (v) => `${v} ennui` },
 };
 /** Whose things they were at, by the way it was put. */
 export const about = (p: Person, atoms: string): string => `${p.of}’s ${THINGS[keyOf(atoms.split(' ')[2]!)]!.a.replace(/^an? /, '')}`;

@@ -1149,15 +1149,15 @@ export const skirmish: Pastime<Skirmish> = {
       say: 'what put it out', read: (s) => lastOf(s)?.result.end ?? '', show: (v) => HOW[String(v)] ?? 'nothing', options: () => Object.entries(HOW).map(([value, say]) => ({ value, say })),
     },
     holds: {
-      say: 'what you would keep out', show: (v) => `${['no', ...COUNT.slice(1)][Number(v)]} ${v === 1 ? 'band' : 'bands'}`, read: (s) => foes(s).filter((c) => c.past && !c.past.far && against(s, c.past)).length, steps: [1, 2, 3, 4, 5],
+      say: 'what you would keep out', means: 'How many of the bands that have been here your people would keep from the candle, as they stand now, if each came as it did the last time.', show: (v) => `${['no', ...COUNT.slice(1)][Number(v)]} ${v === 1 ? 'band' : 'bands'}`, read: (s) => foes(s).filter((c) => c.past && !c.past.far && against(s, c.past)).length, steps: [1, 2, 3, 4, 5],
     },
     like: {
-      say: 'whom they stand like', read: (s) => (s.banner !== 'match' ? 'none' : copies(s) ? 'now' : 'late'),
+      say: 'whom they stand like', means: 'Whether they have stood up where your people stand now, or where those stood before.', read: (s) => (s.banner !== 'match' ? 'none' : copies(s) ? 'now' : 'late'),
       show: (v) => ({ now: 'you, now', late: 'you, before' })[String(v)] ?? 'themselves',
       options: () => [{ value: 'late', say: 'you, before' }, { value: 'now', say: 'you, now' }, { value: 'none', say: 'themselves' }],
     },
     known: {
-      say: 'the way they stand', read: (s) => { const c = clanOf(s, s.banner); return c && c.was === shape(c.line) ? 'yes' : 'no'; },
+      say: 'the way they stand', means: 'Whether that band stands as it did the last time that it was here.', read: (s) => { const c = clanOf(s, s.banner); return c && c.was === shape(c.line) ? 'yes' : 'no'; },
       show: (v) => (v === 'yes' ? 'the same as last time' : 'new'), options: yesNo('the same as last time', 'new'),
     },
   },
