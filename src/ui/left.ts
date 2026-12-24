@@ -22,4 +22,4 @@ export function wondersAt(life: Life, p: string): boolean {
 
 /** What a place answers where nothing waits any more. The first one says so in its own words (`over`), and how many `others` are like it. Once that is `known` each other place says it in a few words, or not at all if it has something else to tell (`more`). */
 export const sayOver = (over: string, others: number, known: boolean, more: boolean): string =>
-  (known ? (more ? '' : 'Nobody waits here, either.') : others > 0 ? `${over} So it is on ${others === 1 ? 'another page' : `${others} other pages`} as well.` : over);
+  (known ? (more ? '' : 'Nobody waits here, either.') : others > 0 ? `${over} Nothing waits to be found here, nor on ${others === 1 ? 'another page' : `${others} other pages`}.` : over);
