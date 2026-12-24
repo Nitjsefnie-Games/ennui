@@ -125,6 +125,8 @@ interface Meaning {
   h: Habit;
   ifs: Meant[];
   dos: Meant[];
+  /** Whether any of the deeds leaves something be. */
+  leaves: boolean;
   own: boolean;
 }
 
@@ -627,7 +629,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         const deed = spec?.deeds[card.key];
         return { home: homeOf(card.p), leave: isLeave(card), deed: deed && ableOf(deed), read: spec?.senses[card.key]?.read };
       };
-      return (meant[h.id] = { h, ifs: h.ifs.map(of), dos: h.dos.map(of), own: false });
+      return (meant[h.id] = { h, ifs: h.ifs.map(of), dos: h.dos.map(of), leaves: leaves(h), own: false });
     }
 
     /** Whoever is called writes down how that went. */
@@ -793,7 +795,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           const cards = meaning(h);
           const did = answer(h, false, cards);
           answers ||= did.length > 0;
-          if (did.length > 0 && leaves({ dos: did })) by = h.id;
+          if (did.length > 0 && cards.leaves && leaves({ dos: did })) by = h.id;
           for (const { home } of cards.dos) touch(home);
         }
         doing.subject = '';
