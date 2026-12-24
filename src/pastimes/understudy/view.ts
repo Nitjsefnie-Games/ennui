@@ -51,7 +51,7 @@ const DONE: Readonly<Record<string, [there: string, here: string, would: string]
   shield: ['a hand went up', 'a hand goes up', 'a hand would have gone up'], trim: ['the wick was trimmed', 'the wick is trimmed', 'the wick would have been trimmed'],
 };
 const HOW = 'Next door they have your candle, and these cards of yours see to it. Change one, so that it goes dark and they do not know why.';
-const DRAW = 'Each ring is a time at which they ask this card. Draw a curtain over some of them, and there it says no.';
+const DRAW = 'A ring for each time they ask this card, the big ones tonight. Draw a curtain over some of them: there it says no.';
 const RULE = 'They find a card if, on one of their evenings, it goes out once more than it did, or stays dark half a minute longer.';
 
 /** One strip: an evening, whose wall it was lived with, and what was on it then. */
@@ -173,7 +173,8 @@ export const understudyView: View = {
     const pen = h('button', { class: 'pen', hidden: true });
     const root = h('div', { class: 'nextdoor' }, h('div', { class: 'noted' }, wish, home, book), names, strips, h('div', { class: 'told' }, now, what), meant, said, hung.el, four.el, whens, h('div', { class: 'acts' }, leave, leaves, pen, go));
     stage.append(root);
-    for (const press of ['pointerdown', 'keydown']) root.addEventListener(press, () => { if (going && !going.over) { going.over = true; again(); } }, true);
+    // Not before the press is over: what is drawn anew under a finger does not get it.
+    root.addEventListener('click', () => { if (going && !going.over) { going.over = true; again(); } }, true);
 
     const life = () => host.life();
     const say = (...x: Parameters<NonNullable<ReturnType<typeof host.beside>>['say']>) => host.beside()!.say(...x);
@@ -438,6 +439,7 @@ export const understudyView: View = {
       const canvas = strips.querySelector<HTMLCanvasElement>('.tonight canvas');
       if (!canvas?.clientWidth || !isSharp(canvas)) return;
       if (isNew && !opened && s.end === 0) going ??= { since: ms, over: false, night: live(host.beside()!, s.tonight!, s.wall) };
+      if (going && page) going.over = true;
       const goes = !!going && !going.over;
       if (!goes && !(fresh && page === 'tonight')) return;
       const night = goes ? going!.night : live(host.beside()!, s.tonight!, s.wall);
@@ -465,7 +467,7 @@ export const understudyView: View = {
       /** What comes of a card on an evening of their book is seen on those that lie open. Of the others there is only what the card would have said. */
       const isShown = (i: number) => s.peeks > 0 || s.shown.includes(i);
       const list: Strip[] = [{ id: 'tonight', name, e: tonight, wall: s.wall, ...(whose && { habits: habits! }), ...(isNew && s.end === 0 && { is: 'next door' }) }, ...(mineToo ? [{ id: 'mine', name: `Tonight, with your card${mine.length > 1 ? 's' : ''}`, e: tonight, wall: s.wall, habits }] : []),
-        ...s.book.map((e, i): Strip => ({ id: `book${i}`, name: ago(s, e), e, wall: s.wall, ...(mineToo && isShown(i) && { habits }), ...(s.unread && e.n === UNREAD && { unread: true }), ...(isNew && s.end === 0 && i === s.book.length - 1 && { is: 'in their book: on this they try a card first' }) })).reverse()];
+        ...s.book.map((e, i): Strip => ({ id: `book${i}`, name: ago(s, e), e, wall: s.wall, ...(mineToo && isShown(i) && { habits }), ...(s.unread && e.n === UNREAD && { unread: true }), ...(isNew && s.end === 0 && i === s.book.length - 1 && { is: 'in their book: they try cards on it' }) })).reverse()];
       const card = (x: Strip) => (whose ? s.wall : x.habits ?? (x.id === 'tonight' ? undefined : habits) ?? x.wall).find((c) => c.id === open);
       const no = (x: Strip, d: Record<string, number>) => !whose && !card(x)!.ifs.every((c) => passes(c, d[c.key]!));
       wish.textContent = wanted(tonight);
