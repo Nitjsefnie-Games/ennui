@@ -4,7 +4,7 @@ import type { Pastime } from '../src/core/types.ts';
 import { cardsHeld, refusal } from '../src/core/habits.ts';
 import { variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { alone, excess, gaps, LIMITS } from './bored.ts';
+import { alone, excess, gaps, LIMITS, sayTime } from './bored.ts';
 import { edits, MANNERS, missing, play } from './players.ts';
 
 /** Something to answer every ten seconds, something new every so often, and a crack after an hour and a half. */
@@ -133,6 +133,28 @@ test('habits that go stale, and that one edit repairs, pass them', () => {
   expect(best!.well).toBeGreaterThan(kept);
 });
 
+/** A lamp that is always too low, with so many jars to fill it from, of which one is any good, or none. */
+function lampWith(jars: number, good: number) {
+  const plain = lamp(() => 4);
+  const pour = Array.from({ length: jars }, (_, i) => ({ value: `${i}`, say: `jar ${i}` }));
+  const game = createGame([{
+    ...plain,
+    deeds: { fill: { ...plain.deeds.fill!, slots: [{ name: 'jar', options: () => pour }], act: (s, { jar }) => ((s.level += Number(jar) === good ? 6 : 1), true) } },
+  } satisfies Pastime<{ level: number }>] as unknown as Pastime[]);
+  const start = game.step(game.begin(1), { do: 'pass', to: 100 });
+  const habit = { name: 'fill', when: { p: 'lamp', key: 'burnt' }, ifs: [], dos: [{ p: 'lamp', key: 'fill', args: { jar: '0' } }] };
+  return alone(game, game.step({ ...start, ennui: 100 }, { do: 'write', habit }), 'lamp');
+}
+
+test('the one edit of many that helps is found, few nights are lived to their end for it, and where there is none the search ends', () => {
+  const found = lampWith(500, 400);
+  expect(found).toMatchObject({ ok: true, best: { say: '“fill”: fill with jar=400' } });
+  expect(found.tried.length).toBeLessThan(found.looked / 5);
+  const none = lampWith(1000, -1);
+  expect(none.ok).toBe(false);
+  expect(none.looked).toBeLessThan(none.asked);
+});
+
 test('every edit that the editor allows is among the edits, and no other', () => {
   const game = createGame(pastimes);
   const { life } = play(game, MANNERS[2]!, 1, { now: 2400 });
@@ -143,4 +165,8 @@ test('every edit that the editor allows is among the edits, and no other', () =>
     const allowed = habits.flatMap((h) => variants(game.pastimes, tight, h)).filter((v) => !refusal(tight, game.pastimes, v.draft));
     expect(edits(game, tight).map((v) => [v.draft.id, v.say])).toEqual(allowed.map((v) => [v.draft.id, v.say]));
   }
+});
+
+test('whoever takes too long says with what, the longest first', () => {
+  expect(sayTime([{ what: 'living it', s: 12.2 }, { what: 'looking', s: 40 }])).toBe('40 s looking, 12 s living it');
 });
