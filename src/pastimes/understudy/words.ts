@@ -1,6 +1,16 @@
 import type { TaleSpec } from '../../core/types.ts';
 import type { Understudy } from './rules.ts';
 
+export const SENSE: Readonly<Record<string, string>> = { wick: 'the wick', wax: 'the tallow', stale: 'the air in the hand', force: 'the draught' };
+export const PEN = { under: 'under', atLeast: 'at least' } as const;
+/** What was changed about a card, by its `kind` (see `Way`): “the wick under”, “without the draught”. */
+export function sayKind(kind: string): string {
+  const [, key, op] = kind.split(/[.>-]/) as [string, string, keyof typeof PEN | undefined];
+  return kind.includes('>') ? 'another “when”' : op ? `${SENSE[key]} ${PEN[op]}` : `without ${SENSE[key]}`;
+}
+/** With what a card has fooled them, all of it. What was taken off a card has its own word for that. */
+export const fooledWith = (kinds: readonly string[]): string => kinds.map(sayKind).map((x) => (x.startsWith('without') ? x : `with ${x}`)).join(', ').replace(/, ([^,]*)$/, ' and $1');
+
 /** What there is to say of somebody, once it is known by what they went. */
 const WENT: Readonly<Record<string, string>> = {
   stubborn: 'A sigh has never been worth getting up for.',

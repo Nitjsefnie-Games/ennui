@@ -14,6 +14,7 @@ import { asItWent } from '../src/pastimes/understudy/own.ts';
 import { backsOf, doorOf, PAGES, understudy, UNREAD, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
 import { written } from '../src/pastimes/understudy/strip.ts';
+import { fooledWith } from '../src/pastimes/understudy/words.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { forGood } from '../src/twists/telling.ts';
@@ -950,6 +951,12 @@ test('whatever would do it tonight can be done with the four lines and by pressi
   const ways = waysOf(beside(life), at(life).tonight!, [card], card);
   for (const w of ways.filter((x) => x.key.startsWith('-'))) { wants(card, ways, w.key, (x) => x.kind === 'dark.force.atLeast' && 'known'); off += 1; }
   expect(off).toBe(1);
+});
+
+test('with what a card has fooled them is said in words that go together, whatever was changed about it', () => {
+  expect(fooledWith(['draught-stale'])).toBe('without the air in the hand');
+  expect(fooledWith(['low.wick.under', 'low>dark', 'low-wax'])).toBe('with the wick under, with another “when” and without the tallow');
+  for (const life of games.flat()) for (const { kind } of at(life).known) expect(fooledWith([kind]), kind).toMatch(/^with(out)? (the|another) (?!.*(undefined|with ))/);
 });
 
 test('a curtain covers just what its card says no to', () => {

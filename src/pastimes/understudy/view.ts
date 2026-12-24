@@ -13,7 +13,7 @@ import { against, asItWent, BEFORE } from './own.ts';
 import { backsOf, doorOf, keepable, UNREAD, wallTonight, type Understudy } from './rules.ts';
 import { doesOf, doings, FOLK, GLUE, isPlain, nameOf, pageOf, PAGES_OF, parts, PLAIN, priceOf, rings as ringsOf, shortOf, YOU, type Sat } from './sitters.ts';
 import { isSharp, lookAt, paint, type Ring } from './strip.ts';
-import { wentBy } from './words.ts';
+import { fooledWith, sayKind, SENSE, wentBy } from './words.ts';
 
 const state = (life: Life) => life.pastimes.understudy!.s as Understudy;
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -29,7 +29,6 @@ type Changes = Readonly<Partial<Record<Part, string>>>;
 const WHENS: Readonly<Record<string, string>> = { draught: 'a draught', door: 'at the door', smoke: 'it smokes', low: 'tallow low', brim: 'brimming', dark: 'dark' };
 /** The same for a voice that reads out many of them. */
 const NAMED: Readonly<Record<Sense, string>> = { wick: 'wick', wax: 'tallow', stale: 'air', force: 'draught' };
-const SENSE: Readonly<Record<string, string>> = { wick: 'the wick', wax: 'the tallow', stale: 'the air in the hand', force: 'the draught' };
 const valueSaid = (key: string, v: number) => (key === 'force' ? DRAUGHT[v] || 'nothing yet' : key === 'stale' ? `${v} breaths old` : `at ${tenths(v)}`);
 const short = (key: Sense, v: number) => (key === 'force' ? DRAUGHT[v]!.slice(2) || 'none' : key === 'stale' ? String(v) : tenths(v));
 const minutes = (seconds: number) => { const n = Math.max(1, Math.round(seconds / 60)); return n === 1 ? 'a minute' : `${n} minutes`; };
@@ -46,7 +45,6 @@ const DONE: Readonly<Record<string, [there: string, here: string, would: string]
 const HOW = 'These cards see to their candle. Press one, and have it say no once, so that the candle goes out. A press on a picture reads it.';
 const DRAW = 'A mark for each time it is asked, tonight’s on top. Draw a curtain in from either end of a line: the card says no to what is under it.';
 const RULE = 'They find a card if, on one of their evenings, it goes out once more than it did, or stays dark half a minute longer.';
-const PEN = { under: 'under', atLeast: 'at least' } as const;
 
 /** One strip: an evening, whose wall it was lived with, and what was on it then. */
 interface Strip {
@@ -406,20 +404,19 @@ export const understudyView: View = {
         const noes = s.book.flatMap((e) => (s.unread && e.n === UNREAD ? [] : changed.map((c) => { const was = s.wall.find((x) => x.id === c.id)!; return asked(live(beside, e, s.wall), c).filter((saw) => refuses(c, saw) && !refuses(was, saw)).length; }))).reduce((a, b) => a + b, 0);
         return noes === 0 ? `, and on ${theirs} it never says no.` : `. On ${theirs} it says no ${noes === 1 ? 'once' : noes === 2 ? 'twice' : `${noes} times`} as well: they find it if one of those goes out for it.`;
       };
-      const sayKind = (k: string) => { const [, key, op] = k.split(/[.>-]/) as [string, string, 'under' | undefined]; return k.includes('>') ? 'another “when”' : op ? `${SENSE[key]} ${PEN[op]}` : `without ${SENSE[key]}`; };
-      const tricks = (id: number) => s.known.filter((k) => k.id === id).map((k) => sayKind(k.kind));
+      const tricks = (id: number) => s.known.filter((k) => k.id === id).map((k) => k.kind);
       /** What is refused, and what about the same thing is not. */
       const knownSaid = (w: Way) => {
         const about = (x: Way) => readingOf(x.key, chosen!);
         const free = [...new Set(ways.filter((x) => !known(x) && about(x) === about(w)).map((x) => sayKind(x.kind)))];
         const others = [...new Set(ways.filter((x) => !known(x) && about(x) !== 'when' && about(x) !== about(w) && uses!.has(about(x))).map((x) => SENSE[about(x)]))];
-        return `They know that one: this card has fooled them with ${sayKind(w.kind)}. ${free.length > 0 && about(w) !== 'when' ? `${cap(free.join(', or '))}: that would be news to them.` : others.length > 0 ? `There is something about ${others.join(' and ')} that they do not know.` : ways.some((x) => x.card === 0 && !known(x) && uses!.has(x.key)) ? 'It could wait for something else.' : 'It will have to be another card.'}`;
+        return `They know that one: this card has fooled them ${fooledWith([w.kind])}. ${free.length > 0 && about(w) !== 'when' ? `${cap(free.join(', or '))}: that would be news to them.` : others.length > 0 ? `There is something about ${others.join(' and ')} that they do not know.` : ways.some((x) => x.card === 0 && !known(x) && uses!.has(x.key)) ? 'It could wait for something else.' : 'It will have to be another card.'}`;
       };
       const uses = chosen && !whose ? use(s, tonight, chosen) : undefined;
       const nothing = uses && line && !uses.has(line) && !changes[line];
       const text = refused ? refused : mine.length > 0 && !told ? wrong || (found.at(-1) ?? `That does it tonight${s.book.every((e, i) => isShown(i) || (s.unread && e.n === UNREAD)) ? `, and no evening ${s.unread ? 'that you know' : 'of theirs'} shows it.` : unseen()}`)
         : told || (chosen && whose ? 'A ring for each time this card is asked. What was done then is in the picture.' : nothing ? `Whatever this card asks about ${SENSE[line]}, it comes to nothing tonight${tricks(open).length > 0 ? ', or they know it' : ''}.`
-        : chosen ? uses!.size === 0 ? `Nothing that this card could ask does anything tonight${tricks(open).length > 0 ? ', but for what they know' : ''}.` : tricks(open).length > 0 ? `This card has fooled them already, with ${tricks(open).join(', ').replace(/, ([^,]*)$/, ' and $1')}. They know that.` : DRAW
+        : chosen ? uses!.size === 0 ? `Nothing that this card could ask does anything tonight${tricks(open).length > 0 ? ', but for what they know' : ''}.` : tricks(open).length > 0 ? `This card has fooled them already, ${fooledWith(tricks(open))}. They know that.` : DRAW
         : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : whose ? 'One of them did not do tonight what stands on it. Press a card to see when it was asked.' : s.fresh > 0 ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : HOW);
       now.replaceChildren(gone && `${gone} `, text, ...(told && told !== text ? [h('span', { class: 'unseen' }, ` ${told}`)] : []));
       said.replaceChildren();
