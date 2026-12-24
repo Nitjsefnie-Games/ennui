@@ -10,6 +10,7 @@ import { leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, tonight, twinOf, whichEvening, askAnew, type Eve } from './odds.ts';
 import { helps, isOfDays, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
+import { sayOtherwise } from './since.ts';
 import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayNeither, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { sayInstead, wishBetween } from './wish.ts';
 import { nameIn, sayWord } from './words.ts';
@@ -157,7 +158,9 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
         const v = known?.word ? { ...found, ...known } : found;
         const said = sayVerdict(game, life, it, v, 2);
         tell(v, said);
-        return side(game, v) === 0 && isAtLoss(it, v) ? tell(v, said, yield* sayHeldUp(game, life, nightAhead(session), { life: justNow(game, session), habits }, it.id)) : undefined;
+        const since = yield* sayOtherwise(game, session, it, { ...v.odds, wish: v.wish });
+        if (since) tell(v, said, since);
+        return side(game, v) === 0 && isAtLoss(it, v) ? tell(v, said, since, yield* sayHeldUp(game, life, nightAhead(session), { life: justNow(game, session), habits }, it.id)) : undefined;
       }
       const hooks = !first && (session.said.ahead ?? 0) < TWICE;
       let last = '';
