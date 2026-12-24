@@ -60,7 +60,8 @@ A tide lasts ninety-six seconds, or seventy minutes when nobody has been there f
   - *The player is the sea.* A finger on the chart, a thread below it, or the keys “Out” and “In” at either end of that say how far in the water stands, and the water does it a little later. There is no spade meanwhile and no habit.
   - Up to five of them come down to the water, each higher up than the one before, and tell the sea what they think of whoever lives up there. What they say goes by what was done to them (*They remember*): the heron has been driven off three times by a
     spade with nobody on it, the otter shows the door that it was given, the beaver would miss them and has never said so. Then each says how it would like the sea to be.
-  - They are heard for as long as the water is near enough. It creeps in by itself while somebody reads. Whoever gets wet feet goes, and what they were going to say is never heard. After a minute of waiting they speak up, so nobody can be missed for good by being slow.
+  - They are heard for as long as the water is near enough, which is at the ring, and not too near, which is over the line in front of their feet. It creeps in by itself while somebody reads. Nobody comes down to
+    where the water stands already or is still running off. Whoever gets wet feet goes, and what they were going to say is never heard. After a minute of waiting they speak up, so nobody can be missed for good by being slow.
   - Then out again, further than the sea has ever gone. There is the chair, and beside it a puddle with one small wave in it, asleep.
 - **How it comes in from then on** is said to the puddle, and holds for the life.
   - *As you did it:* the tide has the shape that the hand gave it, with every place at which it stopped to listen. *When the sea stops to listen* is a moment of its own.
