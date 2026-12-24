@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
 import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../src/pastimes/bazaar/goods.ts';
 import { bazaar, easy, fits, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
+import { isOpen } from '../src/pastimes/bazaar/snatch.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
 import { tales } from '../src/pastimes/bazaar/tales.ts';
 import { elsewhere, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -773,4 +774,75 @@ test('a table from before anything was written over it goes on as it was', () =>
   let next = life;
   for (let t = 0; t < 28; t += 4) next = whole.step(next, { do: 'pass', to: next.now + 4, here: true, at: 'bazaar' });
   expect(sign(next).offer.length).toBeGreaterThan(1);
+});
+
+test('what comes of something that a hand gave is the hand’s for a while, also where a habit has taken it in', () => {
+  let life = does(known(table(['hen', 'wool'], (s) => { stands('grain', 'alive')(s); s.roads = ['village']; })), 'swap', { give: 'hen', who: 'g90' });
+  for (let i = 0; i < 12 && !at(life).guests.some((g) => g.because === 'hen'); i++) life = looks(life, 4);
+  life = structuredClone(life);
+  const back = at(life).guests.find((g) => g.because === 'hen')!;
+  expect(back.has).toBe('egg');
+  back.want = 'soft';
+  at(life).table = [{ kind: 'wool', since: -99 }, null, null, null, null];
+  life = game.step(life, { do: 'write', habit: act('wool') });
+  for (let i = 0; i < 6 && !lies(life).includes('egg'); i++) life = looks(life, 4);
+  expect(lies(life)).toContain('egg');
+  life = structuredClone(life);
+  stands('bell', 'food', 95)(at(life));
+  expect(bazaar.deeds.swap!.can(at(life), { give: 'egg', who: '@any' }, habit(life))).toBe(false);
+});
+
+describe('where a habit gives away what a hand was after', () => {
+  const lost = (aim = 'becomes-hen-egg-cake-ring', looked = true) => {
+    const life = game.step(known(pencil(['egg', 'wool'], { aim }, (s) => { stands('bell', 'food')(s); s.roads = ['village']; })), { do: 'write', habit: act('egg') });
+    return looked ? looks(life, 4) : game.step(life, { do: 'pass', to: life.now + 4, here: true, at: '' });
+  };
+  test('that is said where they are looking, once for each thing that they are after', () => {
+    const life = lost();
+    expect(lies(life)).toEqual(['bell', 'wool']);
+    expect(at(life).snatch).toMatchObject({ kind: 'egg', who: 'Oda', paid: ['bell'], why: 'step', open: true });
+    expect(isOpen(at(life))).toBe(true);
+    expect(isOpen(at(looks(life, 64)))).toBe(false);
+    expect(at(lost('is-food')).snatch).toMatchObject({ why: 'like' });
+    for (const other of [lost('is-loud'), lost('leaves'), lost(undefined, false)]) expect(at(other).snatch).toBeUndefined();
+    // The next of them is not said again so soon.
+    const next = structuredClone(does(life, 'letgo', { what: 'egg' }));
+    at(next).table[2] = { kind: 'egg', since: 0 };
+    stands('boot', 'food', 91)(at(next));
+    const later = looks(next, 12);
+    expect(lies(later)).not.toContain('egg');
+    expect(isOpen(at(later))).toBe(false);
+  });
+  test('it can be had back for as long as they are on the road, and what they gave for it goes with them', () => {
+    const life = does(lost(), 'recall', { what: 'egg' });
+    expect(lies(life)).toEqual(['egg', 'wool']);
+    expect(at(life).table[0]!.mine).toBe(true);
+    expect(at(life).due.some((d) => d.id === 90)).toBe(false);
+    expect(life.lately.some((t) => t.kind === 'recalled')).toBe(true);
+    // Whoever is back with a cake has no egg any more, and what is gone cannot be given back.
+    const late = structuredClone(lost());
+    at(late).due = [];
+    expect(does(late, 'recall', { what: 'egg' })).toBe(late);
+    const spent = structuredClone(lost());
+    at(spent).table[0] = null;
+    expect(does(spent, 'recall', { what: 'egg' })).toBe(spent);
+  });
+  test('or the next one is kept for them, and only that', () => {
+    const life = structuredClone(does(lost(), 'keepnext', { what: 'egg' }));
+    expect(isOpen(at(life))).toBe(false);
+    stands('egg', 'warm', 92)(at(life));
+    const has = structuredClone(does(life, 'swap', { give: 'wool', who: 'g92' }));
+    expect(at(has).table.find((t) => t?.kind === 'egg')!.mine).toBe(true);
+    stands('egg', 'loud', 93)(at(has));
+    expect(at(does(has, 'swap', { give: 'bell', who: 'g93' })).table.map((t) => !!t?.mine).filter(Boolean)).toHaveLength(1);
+  });
+});
+
+test('a sentence that has become true is large, and is not said any more once somebody has watched it dry', () => {
+  const life = pencil(['egg', 'bread', 'cake'], { aim: 'is-food' });
+  const said = life.lately.find((t) => t.kind === 'sign-true')!;
+  expect(said.w).toBeGreaterThanOrEqual(16);
+  const stays = bazaar.tales['sign-true']!.stays!;
+  expect(stays(at(life))).toBe(true);
+  expect(stays(at(does({ ...life, ennui: 99 }, 'dry', { over: 'free' })))).toBe(false);
 });

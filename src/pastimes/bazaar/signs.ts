@@ -105,7 +105,8 @@ function check(s: Bazaar, ctx: Ctx) {
   if (signs.aim === '' || signs.wet || far(s) < many(signs.aim, signs) || spoils(s).length > 0) return;
   signs.wet = true;
   ctx.first('rule', 'sign-true');
-  tell(s, ctx, 'sign-true', 14, { line: sayLine(signs.aim) });
+  // It is what they have worked for, and stands there until they have read it.
+  tell(s, ctx, 'sign-true', 16, { line: sayLine(signs.aim) });
 }
 /** Only what somebody sees counts, whoever does it. What just happens is nobody’s hand. */
 const sees = (s: Bazaar, ctx: Ctx): boolean => s.signs.aim !== '' && !s.signs.wet && (s.eyes || byHand(s, ctx));
@@ -262,7 +263,7 @@ export const signTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
     has('who', (d) => `The painter has gone after ${d.who} as far as the bend, to see whether they might still turn round. That was ${d.n}, and now it is none.`),
     () => 'The painter has begun to count again, from nothing.',
   ] },
-  'sign-true': { many: 'sentences that became true', say: [
+  'sign-true': { many: 'sentences that became true', stays: ({ signs }) => signs.wet, say: [
     (d) => `“${d.line}.” The painter has looked at it from both sides, and it is so. The paint is on. It has to be watched while it dries, or it runs, and one has heard that nobody can do that as well as you.`,
     (d) => `It is true. The painter has gone over the pencil, and has put the full stop: “${d.line}.” Now somebody would have to look at it until it is dry. The painter has never had the patience.`,
     (d) => `“${d.line}.” Nobody can say anything against it any more. It is painted, and it is wet, and a fly is on the way. Somebody ought to watch it.`,
