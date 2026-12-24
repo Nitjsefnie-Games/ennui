@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
 import { NOBODY_NOW } from '../src/core/habits.ts';
+import { read } from '../src/core/save.ts';
 import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
 import { isAbout } from '../src/ui/habits.ts';
-import { inOrder, inSorts, metOnly, namedOn, type Bearing, type Choice } from '../src/ui/lists.ts';
+import { inOrder, inSorts, metOnly, namedOn, nobodyIs, type Bearing, type Choice } from '../src/ui/lists.ts';
 
 const to: Bearing = {
   own: 'b', places: ['a', 'b', 'c'], name: (p) => p.toUpperCase(),
@@ -71,4 +75,16 @@ test('of all by whom somebody can be looked for in pastime 2 those come last by 
   expect(last.of.map((o) => o.value)).toEqual(expect.arrayContaining(['@is-hungry', '@from-wood']));
   // What the page tries by itself goes through them in the same order, whoever is there.
   expect(who().map((o) => o.value)).toEqual(before);
+});
+test('a condition that can be so of nobody who is there comes last of all, so that nobody begins with it', () => {
+  const spec = pastimes.find((p) => p.id === 'hamlet')!;
+  const s = read(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8'), createGame(pastimes, twists, rooms).pastimes).life.pastimes.hamlet!.s as { people: { trait: string }[]; dead: { trait: string }[] };
+  const [none, one] = ['hungry', s.people.find((p) => p.trait !== 'hungry')!.trait];
+  s.people = s.people.filter((p) => p.trait !== none);
+  // That one of the dead was like that makes no difference.
+  s.dead[0]!.trait = none;
+  const nobody = nobodyIs(spec, s);
+  expect([nobody.has(`is-${none}`), nobody.has(`is-${one}`)]).toEqual([true, false]);
+  const groups = inOrder([[`b.is-${none}`, 'somebody who is hungry'], ['b.w', 'the wood'], ['a.w', 'the wick']], { ...to, nobody: (v) => nobody.has(v.slice(2)) });
+  expect(groups.map((g) => [g.label, ...g.of.map(([v]) => v)])).toEqual([['B', 'b.w'], ['A', 'a.w'], [NOBODY_NOW, `b.is-${none}`]]);
 });
