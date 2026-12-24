@@ -392,9 +392,12 @@ function choose(s: Skirmish, ctx: Ctx, best: readonly string[]): Person {
   return wanted ? { name: wanted.name, trait: wanted.trait } : { name: spare[ctx.roll(2, spare.length)]!, trait: best[0] ?? TEMPERS[ctx.roll(6, TEMPERS.length)]! };
 }
 function join(s: Skirmish, who: Person) {
-  const [x, y] = free(s.line);
   s.people.push(who);
-  s.line.push({ on: true, x, y, order: order('before', 'wait', 'wait') });
+  // They come up to stand with the others, also where a hand has worked that out for the next visit.
+  for (const line of s.mine ? [s.line, s.mine.line] : [s.line]) {
+    const [x, y] = free(line);
+    line.push({ on: true, x, y, order: order('before', 'wait', 'wait') });
+  }
   return who;
 }
 /** Somebody else stands there from now on, with the same orders. */

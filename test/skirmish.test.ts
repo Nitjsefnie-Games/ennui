@@ -838,6 +838,17 @@ test('what a hand has worked out stands for the visit that it was worked out for
   expect(undone).toBeGreaterThan(2);
 });
 
+test('what a hand has worked out is not lost because somebody comes up to help', () => {
+  // Two raids and three minutes later the next of them joins, on the very visit that a hand has prepared for.
+  const lost = raid(raid(game.begin(1)));
+  const start = but(lost, (s) => { Object.assign(s, { step: 0, recent: [true], phase: 'quiet', until: lost.now + 20, hand: -99 }); });
+  const life = deed(start, 'tell', { who: 's0', what: 'do:shove' });
+  const later = deed(life, 'call');
+  expect(of(later).people).toHaveLength(2);
+  expect(of(later).mine!.line).toHaveLength(2);
+  expect(of(later).mine!.line).toEqual(of(later).line);
+});
+
 test('of a night without anybody it is the habits that tell, and a save that knows nothing of a hand goes on', () => {
   const start = its(LONG);
   expect(of(start)).not.toHaveProperty('mine');
