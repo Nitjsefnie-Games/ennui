@@ -1,5 +1,5 @@
 import { fareOf } from '../src/core/again.ts';
-import { cardsHeld, fresh, mind } from '../src/core/habits.ts';
+import { but, cardsHeld, fresh, mind } from '../src/core/habits.ts';
 import { BLANK_COST, createGame, type Game } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import type { Ctx, Habit, HabitDraft, Life, Room } from '../src/core/types.ts';
@@ -130,7 +130,7 @@ const FIELD = 24;
 const [NIGHTS, SMALL] = [3, 16];
 /** So many of what did best in one night are asked for more, and so many of those are begun with. */
 const [SECOND, STARTS] = [4, 3];
-/** Seconds that a night is lived at a time while others are lived beside it. */
+/** Seconds of a night after which it is asked again whether it can still be the best. */
 const STOP = 10 * MINUTE;
 /** After so many nights in all the search for habits that settle what a pastime lacks is over. In the first lives of nineteen seeds it had its answer after 536 at the most. */
 const NIGHTS_IN_ALL = 800;
@@ -144,8 +144,6 @@ const watcher = (sees: (h: Readonly<Habit>, ctx: Ctx) => void): Room => ({
 });
 /** The same life with that one in it. */
 const watchedBy = (life: Life): Life => ({ ...life, pastimes: { ...life.pastimes, eye: { v: 1, opened: life.now, folded: false, next: Infinity, s: {} } } });
-/** What something is asked with as this habit, and not as a hand: some deeds are one's to do and not the other's. */
-const as = (h: Readonly<Habit>, ctx: Ctx): Ctx => Object.create(ctx, { habit: { value: h.id } }) as Ctx;
 
 /**
  * The edits in the order in which they are worth trying. A night is lived with the habits as they are, and at each call of a habit every edit of it says what it would do in its place. Four of five would do nothing else than is done
@@ -158,7 +156,9 @@ function likeliest(game: Game, life: Life, seconds: number, all: readonly Varian
   const eye = watcher((h, ctx) => {
     const seen = calls.get(h.id)!;
     if (seen.n++ >= CALLS) return;
-    const does = (draft: HabitDraft) => wouldDo(game.pastimes, ctx.mind!.life, draft, as(h, ctx));
+    // It is asked as the habit, and not as a hand: some deeds are one's to do and not the other's.
+    const as = but(ctx, { habit: h.id });
+    const does = (draft: HabitDraft) => wouldDo(game.pastimes, ctx.mind!.life, draft, as);
     const was = does(h);
     if (was.length > 0) seen.acts += 1;
     for (const edit of mine.get(h.id)!) {
@@ -310,7 +310,7 @@ function idle(game: Game, life: Life, id: string, drafts: readonly HabitDraft[],
   const eye = watcher((h, ctx) => {
     const key = blank.get(h.id);
     if (key === undefined) return;
-    const asked = as(h, ctx.mind!.look(id));
+    const asked = but(ctx.mind!.look(id), { habit: h.id });
     for (const x of those) if (x.when.key === key && wouldDo(game.pastimes, ctx.mind!.life, x, asked).length > 0) those.delete(x);
   });
   return { those, night: lacking(game, { ...life, habits }, id, 1, seconds, eye) };
