@@ -57,7 +57,7 @@ const ROUND = 5;
 /** What the thief takes for a place beside the wick, what there has to be in the dish for that, and for how many beats it burns there. */
 const SUPPER = 450;
 export const ENOUGH = 500;
-export const NOT_FOR_TWO = 'there was not enough in the dish for two';
+const NOT_FOR_TWO = 'there was not enough in the dish for two';
 const FLARE = 20;
 const LEFT = 80;
 /** What it takes with it in a beat when nobody does anything about it. */

@@ -105,7 +105,7 @@ export interface Hall {
     /** How many evenings have ended like that before. A save from before that was counted does not say. */
     nth?: number } | null;
   /** How often each kind of thing has been said. */
-  said: Partial<Record<Got | Stir | NonNullable<Picture['why']> | `ends-${Got | How}`, number>>;
+  said: Partial<Record<Got | Stir | NonNullable<Picture['why']> | `ends-${Got | 'none' | 'held' | 'dark' | 'empty'}`, number>>;
   /** Lamps that they have left in their windows, and for how many beats until one of them goes out. */
   lamps: number;
   burn: number;
@@ -356,7 +356,9 @@ export function over(s: Ember, ctx: Ctx, how: How) {
   const wish = wanted(hall);
   const again = hall.best !== null;
   const roof = putsUp(hall, play, how, much, lit);
-  hall.over = { how, worth: much, lamps: lit, folk: play.folk.map((x) => x.id), mood: play.mood, had: play.had.length, same, late: restless(play) === 2, bored, row: play.row, nth: counts(s, `ends-${how === 'down' ? on : how}`),
+  // By the list of sentences that it is told in.
+  const like = how === 'empty' ? how : how === 'dark' ? (play.mood === 'gasp' && !bored ? 'held' : 'dark') : play.mood === '' ? 'none' : on;
+  hall.over = { how, worth: much, lamps: lit, folk: play.folk.map((x) => x.id), mood: play.mood, had: play.had.length, same, late: restless(play) === 2, bored, row: play.row, nth: counts(s, `ends-${like}`),
     ...(play.peak && lamps(play.peak.worth) > lit && { peak: play.peak.at }), ...(roof !== undefined && { roof }), ...(wish && { wish: { who: wish.who, came: came(wish, play, lit) } }) };
   // What a lamp is there for nobody can see.
   if (lit > 0 && ctx.first('rule', 'hall-lamp')) news(ctx, 'hall-lamp', 12);
