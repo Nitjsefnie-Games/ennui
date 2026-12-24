@@ -44,6 +44,10 @@ const YAWNS: Readonly<Record<NonNullable<Picture['why']>, readonly string[]>> = 
   pale: ['Somebody asks what that is supposed to be. By so low a flame your hands could not say, either.', 'The flame is so low that {x} is more of a stain.'],
   idle: ['It is {x} again, and nobody knows what for.', 'So now it is {x}. They wait for the reason.', '{x} has been here already, and has nothing to add.', 'One thing after another. Somebody has begun to knit.', 'They look from {x} to your hands and back, and make allowances.', 'It has become {x}. It might as well not have.'],
 };
+/** They go on as whoever sits here has always gone on. It is one of them who does it, and nobody may take that for a habit of the player's. */
+const AHEAD = [
+  'Down there somebody has seen you go on like that before, and has put up a hand first: {x}.', '“Now comes {x},” says one of those on the chairs, and holds it up before you can.', 'One of them was quicker than you, and it is {x}. You always go on like that, and by now they know it.',
+];
 /** Those who live down there, by what one can see of them. */
 export const WHO = ['the one with the tall hat', 'the one with the bun', 'the one with the hood', 'the child', 'the one with the beard', 'the tall one', 'the one with the plaits', 'the one with the pipe', 'the one with the feather', 'the round one', 'the one with the stick', 'the one with the scarf'] as const;
 const GOES = ['{x} has gone home.', '{x} has got up, on the tips of their toes, so that everybody has noticed.', '{x} has remembered something on the stove.', '{x} is stretching their legs, down the road.'];
@@ -65,7 +69,7 @@ function happens(play: Play, i: number): string {
   // There is room for three lines of it.
   const say = JOKES[key] && !told && got !== 'yawn' ? JOKES[key]! : '';
   const more = (say.length + extra.length > LINES && left === undefined ? '' : door && left === undefined ? '' : extra) + (door ? ` ${nth(DOOR, n)}` : '');
-  if (by === 'them' && told) return `Down there somebody has put up a hand, and has gone on with ${x}, as you always do. They have a habit of it by now.`;
+  if (by === 'them' && told) return fill(nth(AHEAD, n), x);
   if (by) return fill(nth(STIRS[by], n), x);
   if (got === 'yawn') return fill(nth(YAWNS[why ?? 'worn'], n), x) + more;
   if (key[0] === '^' && got === 'murmur') return fill(nth(AGAIN.murmur, n), x);
@@ -88,10 +92,12 @@ const WHY = {
 } as const;
 const LAMPS = ['Nobody has left a lamp in the window.', 'There is one lamp in a window.', 'There are two lamps in the windows.', 'In three windows there is a lamp.', 'They have left four lamps burning.', 'Five of the windows are bright.', 'There is hardly a dark window.', 'Every window down there has a lamp in it.'];
 
+/** What the lamps are, for whoever has not asked: said with the first of them, and then now and again. */
+const KINDLY = 'That is their thanks, and your candle has it easier while they burn.';
 /** How it has ended, and what has come of it. */
 function ends({ over, plays }: Hall): string {
-  const { how, mood, same, late, bored, lamps, had } = over!;
-  const lit = LAMPS[lamps]!;
+  const { how, mood, same, late, bored, lamps, had, news } = over!;
+  const lit = `${LAMPS[lamps]!}${lamps > 0 && !news && plays % 4 === 1 ? ` ${KINDLY}` : ''}`;
   if (how === 'empty') return 'The last of them has got up, has said thank you, and has taken the chair along. You are holding up your hands before a wall.';
   if (how === 'dark') return mood === 'gasp' && !bored ? `The light goes out. Nobody has moved. Then all of them scream at once, and nobody will ever believe you that it was the draught. ${lit}` : `The light goes out, and that was that. One hears them look for their chairs, and find each other’s. ${lit}`;
   if (mood === '') return `You take your hands down. They wait for it to begin. ${lit}`;
