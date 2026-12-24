@@ -8,13 +8,13 @@ import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
 import { GIFTS, isFor, lastSlate, loanOf, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
-import { asTold, eveOf, isEvening, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
-import { inTheWay, sayCame, sayStill, stillSo, sumOf, times, tryNight, type Tried } from './trial.ts';
+import { inTheWay, isAskedStill, sayCame, sayStill, stillSo, sumOf, times, tryNight, type Tried } from './trial.ts';
 import { capital, nameIn } from './words.ts';
 
 /** Nights that somebody asks for: what is wanted, what the habits there are would make of it on nights like this one, and what came of it. */
@@ -76,7 +76,9 @@ export class Nights {
   readonly #known = new Map<string, Tried>();
   /** What has been found to do, for as long as it does, and why it does not any more. */
   #solved: Solved | undefined;
-  #undone: string | undefined;
+  #undone: { say: string; own: string } | undefined;
+  /** Somebody has still to be told of it. */
+  #untold = false;
   /** Whether that is being looked at just now. */
   #looks = false;
   constructor(to: Around) { this.#to = to; }
@@ -117,9 +119,7 @@ export class Nights {
     const begins = this.#begins(life);
     const key = JSON.stringify([life.seed, life.no, this.#task?.p, this.#task?.key, this.#task?.d, session.night()?.to, begins]);
     const eve = tonight(game, session);
-    // One that began otherwise is of this moment, and lasts for as long as any other.
-    const isStill = this.#eve?.key === key && (!!this.#solved || this.#eve.of === eve || (this.#eve.of !== eve && begins !== this.#begins(eve) && isEvening(life, this.#eve.of.now)));
-    if (!isStill) this.#moves(begins === this.#begins(eve) ? eve : leaving(game, life, life.at || session.page), key);
+    if (this.#eve?.key !== key || !(this.#solved || isAskedStill(this.#eve.of, eve, life))) this.#moves(begins === this.#begins(eve) ? eve : leaving(game, life, life.at || session.page), key);
     return this.#eve!.life;
   }
   #moves(of: Life, key: string): void {
@@ -192,8 +192,8 @@ export class Nights {
     } };
   }
 
-  /** What stands on the slate, to tell it from another one. */
-  get #print(): string { return JSON.stringify([this.#slate.drafts, this.#slate.struck]); }
+  /** What stands on the slate, for whom and since which night, to tell it from another one. */
+  get #print(): string { const { life } = this.#to.session; return JSON.stringify([life.seed, life.no, this.#to.session.night()?.to, this.#task?.at, this.#slate.drafts, this.#slate.struck]); }
   /** All four nights were what they want. */
   #solves(all: readonly Habit[]): void {
     const { life } = this.#to.session;
@@ -214,8 +214,13 @@ export class Nights {
     this.#solved = { ...(was ?? { eve: of, slate: this.#print }), own: life.habits, all: livedWith(withSlate(life.habits, this.#slate, life.now)), at: life.now };
     return undefined;
   }
-  /** Looks now and then whether what was solved is so still, a little at a time, and says once that it is not any more, and why. */
-  watch(alive: () => boolean, say: (text: string) => void): void {
+  /** Why it does not do any more, where that is so of what there is now: whoever has changed their habits since has answered it. */
+  get #says(): string { return this.#undone && this.#gaveUp === this.#print && this.#undone.own === livedWith(this.#to.session.life.habits) ? this.#undone.say : ''; }
+  /** The same for whoever has not been told of it yet. */
+  get news(): string { return this.#untold ? this.#says : ''; }
+  told(): void { this.#untold = false; }
+  /** Looks now and then whether what was solved is so still, a little at a time. */
+  watch(alive: () => boolean): void {
     const { life } = this.#to.session;
     const [task, slate, was] = [this.#task, this.#print, this.#solved];
     // Whoever has another slate since is still at it.
@@ -227,14 +232,16 @@ export class Nights {
     inFrames((function* (this: Nights): Generator<void, void> {
       const why = yield* this.#stillSo();
       this.#looks = false;
-      if (why !== undefined) say(this.#gives(why));
+      if (why === undefined) return;
+      this.#gives(why);
+      this.#untold = true;
     }).call(this), () => goes() || (this.#looks = false), QUIET);
   }
   /** The slate of which it has been said that it does not do any more. */
   #gaveUp: string | undefined;
-  #gives(why: string): string {
+  #gives(why: string): void {
     [this.#solved, this.#gaveUp] = [undefined, this.#print];
-    return (this.#undone = `All four nights were what they want, ${specOf(this.#to.game.pastimes, this.#task!)!.called(this.#task!.d)}. They are not any more: ${why}.`);
+    this.#undone = { own: livedWith(this.#to.session.life.habits), say: `All four nights were what they want, ${specOf(this.#to.game.pastimes, this.#task!)!.called(this.#task!.d)}. They are not any more: ${why}.` };
   }
 
   /** Somebody asks, and nobody has said yet whether they will see to it. */
@@ -271,8 +278,8 @@ export class Nights {
     const { drafts, struck: out, lent } = this.#slate;
     const places = placesIn(spec.needs(task.d));
     const table = this.#table();
-    if (this.#gaveUp !== this.#print) this.#undone = undefined;
-    const undone = h('p', { class: 'note', role: 'status', hidden: !this.#undone }, this.#undone ?? '');
+    this.told();
+    const undone = h('p', { class: 'note', role: 'status', hidden: !this.#says }, this.#says);
     const those = h('div', { class: 'on-offer' });
     const list = (all: readonly Tried[]) => {
       const did = sumOf(all.map((x) => x.did));
@@ -312,7 +319,9 @@ export class Nights {
         // Of a slate that somebody has just changed they know why it is another one.
         if (this.#solved?.slate === this.#print) inFrames((function* (this: Nights): Generator<void, void> {
           const why = yield* this.#stillSo();
-          if (why !== undefined) [undone.textContent, undone.hidden] = [this.#gives(why), false];
+          if (why === undefined) return;
+          this.#gives(why);
+          [undone.textContent, undone.hidden] = [this.#says, false];
         }).call(this), () => undone.isConnected);
         return;
       }

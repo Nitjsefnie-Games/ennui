@@ -866,13 +866,13 @@ function tellFirst() {
   if (one) stand(quoted(sayFirst(all.map((x) => `“${nameIn(game, life, x)}”`), { id: one.id, anew: first.some((x) => x.anew) })), false, all.length > 1 ? () => showHabits() : () => edit(one, -1, () => sheet.close()));
 }
 /** A night that they had solved for somebody is not any more: that and why stands there once, until it has been read, and leads to it. */
-let undone = '';
 function tellUndone() {
-  if (resting() || session.away > 0) return;
-  if (!sheet.open) nights.watch(() => !sheet.open, (text) => { undone = text; });
-  if (!undone || sheet.open || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
-  stand(quoted(undone), false, () => nights.show());
-  undone = '';
+  if (resting() || session.away > 0 || sheet.open) return;
+  nights.watch(() => !sheet.open);
+  const { news } = nights;
+  if (!news || pressing || large || performance.now() < quiet || !voice.checkVisibility()) return;
+  stand(quoted(news), false, () => nights.show());
+  nights.told();
 }
 /** What somebody has said that they would do, as far as they have been reminded of it since it can be done. */
 const reminded = new Set<string>();

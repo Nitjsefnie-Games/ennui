@@ -5,7 +5,7 @@ import { OTHERS, SURE } from '../core/odds.ts';
 import { isMet, placesIn, placesOf, soThat, type Came } from '../core/tasks.ts';
 import type { Call, DoCard, Habit, Life, Need, Tick } from '../core/types.ts';
 import { needsOf, SLATE, soFar, TASKS, tasksOf, withSlate, type Slate } from '../twists/tasks.ts';
-import { eveOf } from './odds.ts';
+import { eveOf, isEvening } from './odds.ts';
 import { sayEvening, whatMoved } from './since.ts';
 import { Reasons } from './why.ts';
 import { capital, nameIn, sayIf } from './words.ts';
@@ -177,6 +177,9 @@ export function* sayStill(game: Game, eve: Life, habits: readonly Habit[], secon
   return `Nothing moves by it: it is called ${often} a night, and never does anything. ${why}`.trim();
 }
 
+/** Whether what is asked for goes on being tried on this evening: the one by which habits are judged (`tonight`), or a later one, for as long as any evening lasts. */
+export const isAskedStill = (of: Life, tonight: Life, life: Life): boolean => of === tonight || (of.now > tonight.now && isEvening(life, of.now));
+
 /** Those that are not the same in the two, by what each was and is. */
 const changedIn = (was: readonly Habit[], now: readonly Habit[]): { was?: Habit | undefined; now?: Habit | undefined }[] =>
   [...new Set([...was, ...now].map((x) => x.id))].flatMap((id) => { const [a, b] = [was, now].map((all) => all.find((x) => x.id === id)); return livedWith(a ? [a] : []) === livedWith(b ? [b] : []) ? [] : [{ was: a, now: b }]; });
@@ -193,25 +196,28 @@ export interface Did {
  */
 export function* stillSo(game: Game, life: Life, { was, of, asked, slate, seconds }: { was: Did | undefined; of: Life; asked(eve: Life): Life; slate: Slate; seconds: Tick }): Generator<void, { why: string; moved?: true } | undefined> {
   const whole = (own: readonly Habit[]) => withSlate(own, slate, life.now);
-  const missed = function* (eve: Life, habits: readonly Habit[], n: number, most = 0): Generator<void, number> {
-    let no = 0;
-    for (let i = 1; i <= n && no <= most; i++) if (!isMet((yield* tryNight(game, yield* eveOf(game, eve, i), habits, seconds)).came)) no += 1;
-    return no;
+  const isMissed = function* (eve: Life, habits: readonly Habit[], i: number): Generator<void, boolean> { return !isMet((yield* tryNight(game, yield* eveOf(game, eve, i), habits, seconds)).came); };
+  /** Whether any of the four is not what is wanted. */
+  const fails = function* (eve: Life, habits: readonly Habit[]): Generator<void, boolean> {
+    for (let i = 1; i <= OTHERS; i++) if (yield* isMissed(eve, habits, i)) return true;
+    return false;
   };
   const changed = was ? changedIn(was.own, life.habits) : [];
   if (was && changed.length > 0) {
     const eve = asked(was.eve);
-    if ((yield* missed(eve, whole(life.habits), OTHERS)) > 0) {
+    if (yield* fails(eve, whole(life.habits))) {
       for (const { was: old, now } of changed.length <= NAMED ? changed : []) {
         const back = now ? life.habits.flatMap((y) => (y.id !== now.id ? [y] : old ? [old] : [])) : [...life.habits, old!];
-        if (changed.length > 1 && (yield* missed(eve, whole(back), OTHERS)) > 0) continue;
+        if (changed.length > 1 && (yield* fails(eve, whole(back)))) continue;
         return { why: `“${nameIn(game, life, (now ?? old)!)}” ${!now ? 'is gone' : !now.on ? 'rests' : !old ? 'is there as well' : !old.on ? 'is awake' : 'says something else'} since` };
       }
       return { why: 'other habits stand beside it since' };
     }
   }
   const eve = asked(of);
-  if ((yield* missed(eve, whole(life.habits), OTHERS)) === 0 || (yield* missed(eve, whole(life.habits), SURE, 1)) < 2) return undefined;
+  let no = 0;
+  for (let i = 1; i <= (no === 0 ? OTHERS : SURE) && no < 2; i++) if (yield* isMissed(eve, whole(life.habits), i)) no += 1;
+  if (no < 2) return undefined;
   if (!was) return { why: 'things stand otherwise by now', moved: true };
-  return { why: sayEvening((yield* whatMoved(game, was.eve, of, placesIn(needsOf(game.pastimes, tasksOf(eve)!.now!)))) || (yield* whatMoved(game, was.eve, of))), moved: true };
+  return { why: sayEvening(yield* whatMoved(game, was.eve, of, placesIn(needsOf(game.pastimes, tasksOf(eve)!.now!)))), moved: true };
 }

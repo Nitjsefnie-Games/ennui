@@ -64,18 +64,21 @@ export function* sayOtherwise(game: Game, session: Session, of: Habit | readonly
   const both = (at: Life, all: readonly Habit[]): [Eve, Eve] => ('id' in of ? [{ life: at, habits: all.filter((x) => !ids.has(x.id)) }, { life: at, habits: all }]
     : [{ life: at, habits: all }, { life: at, habits: all.map((x) => (ids.has(x.id) ? { ...x, on: true } : x)) }]);
   const others = (all: readonly Habit[]) => livedWith(all.filter((x) => !ids.has(x.id)));
-  let isEvening = !then.beside || others(then.beside) === others(life.habits);
+  const n = signed(then.odds);
+  const was = `A while ago ${n === 0 ? 'it came to the same' : `that was ${n > 0 ? '+' : '−'}${points(n)}`}`;
+  // Of a number from a page that was closed since nobody knows which habits there were then.
+  if (!then.beside) return `${was}, and things have changed since.`;
+  let isEvening = others(then.beside) === others(life.habits);
   if (!isEvening) {
-    const x = signed(asTold(life, yield* oddsBetween(game, seconds, ...both(eve, then.beside!))));
+    const x = signed(asTold(life, yield* oddsBetween(game, seconds, ...both(eve, then.beside))));
     isEvening = Math.abs(x - signed(now)) <= Math.abs(x - signed(then.odds));
   }
   let why = `other habits stand beside ${'id' in of ? 'it' : 'them'} since`;
   if (isEvening) {
     const mine = both(eve, life.habits);
     yield* liveOthers(game, seconds, mine);
-    const p = placeOfIt(both(then.eve, then.beside ?? life.habits), mine, seconds);
+    const p = placeOfIt(both(then.eve, then.beside), mine, seconds);
     why = sayEvening(yield* whatMoved(game, then.eve, eve, p === undefined ? [] : [p]));
   }
-  const n = signed(then.odds);
-  return `A while ago ${n === 0 ? 'it came to the same' : `that was ${n > 0 ? '+' : '−'}${points(n)}`}: ${why}.`;
+  return `${was}: ${why}.`;
 }

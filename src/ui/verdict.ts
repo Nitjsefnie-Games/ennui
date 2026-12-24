@@ -556,9 +556,14 @@ export function saidThen(session: Session, of: Habit | readonly Habit[]): SaidTh
   const key = 'id' in of ? keyOf(of) : wakingOf(session, of);
   for (const eve of earlier(session)) {
     const court = courts.get(eve);
-    const odds = 'id' in of ? court?.worth.get(key)?.odds : court?.waking.get(key);
+    const worth = 'id' in of ? court?.worth.get(key) : undefined;
+    // What was said for a wish had another number than this one.
+    if (worth?.wish) continue;
+    const odds = 'id' in of ? worth?.odds : court?.waking.get(key);
     const beside = court?.beside.get(key);
-    if (odds) return { eve, odds, ...(beside && { beside }) };
+    // Nor has harm been told of that nothing is to be done about.
+    if (!odds || ('wish' in odds && odds.wish) || (worth && odds.better < 0 && !['rest', 'change'].includes(court!.words.get(key)?.word ?? ''))) continue;
+    return { eve, odds, ...(beside && { beside }) };
   }
   return undefined;
 }
