@@ -425,13 +425,14 @@ export class Nights {
       those.replaceChildren(...mine.slice(0, FEW).map(row), mine.length > FEW ? h('details', { class: 'by-place' }, h('summary', {}, `${mine.length - FEW} more`), ...mine.slice(FEW).map(row)) : '');
     };
     list([]);
+    const isOnly = drafts.length + out.length === 1;
     const struck = life.habits.filter((x) => x.on && out.includes(x.id)).map((x) => {
       const again = () => { deed('strike', { id: String(x.id) }); this.#to.done(); back(); };
-      return h('article', { class: 'on-slate' }, h('p', {}, h('s', {}, `“${nameIn(game, life, x)}”`)), h('div', { class: 'row' },
+      return onSlate(h('s', {}, `“${nameIn(game, life, x)}”`), 'Struck out', isOnly, h('div', { class: 'row' },
         h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest from now on'), h('button', { onclick: again }, `Have “${nameIn(game, life, x)}” back`)));
     });
     const all = among(life, withSlate(life.habits, this.#slate, life.now));
-    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, sayPlace(life.habits.find((y) => y.id === x.id), x))),
+    const slate = drafts.map((x, i) => onSlate(`“${nameIn(game, all, { ...x, id: SLATE + i })}”`, sayPlace(life.habits.find((y) => y.id === x.id), x), isOnly, h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => this.#write(i, back) }, 'Try it in other words')),
       this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : TRIED);
@@ -556,7 +557,7 @@ export class Nights {
     const loan = tasksOf(life)?.loan ?? [];
     if (loan.length === 0) return [];
     const all = among(life, withSlate(life.habits, { drafts: loan, struck: [] }, life.now));
-    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.map((x, i) => h('article', { class: 'on-slate' }, h('p', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`),
+    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.map((x, i) => onSlate(`“${nameIn(game, all, { ...x, id: SLATE + i })}”`, `${cardsIn(x)} cards`, loan.length === 1,
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 
@@ -631,6 +632,8 @@ export function sayGone(game: Game, odds: Odds, minded: readonly Minded[], more?
   return [torn ? (split ? saySplit(game, odds, undefined, it) : `${capital(it)} nights like that one go either way.`) : better === 0 ? `${capital(it)} most nights like that one come to the same.` : `${capital(it)} most nights like that one are ${better > 0 ? 'better' : 'worse'}, by ${points(by)}${why ? `: ${why}` : ''}.`,
     lost ? (lost.often ? both(lost.often) : `${capital(lost.say)}.`) : more && both(more)].filter(Boolean).join(' ');
 }
+/** One on the slate in a line, with what can be done about it once it is pressed: of many somebody wants to see which there are. The only one is open. */
+const onSlate = (name: string | HTMLElement, how: string, open: boolean, ...keys: HTMLElement[]): HTMLElement => h('details', { class: 'on-slate', open }, h('summary', {}, h('span', {}, name, h('small', {}, how))), ...keys);
 /** What there is to say of one on the slate: whether it is nobody's yet, or how the one stands by now whose place it takes (`own`). */
 const sayPlace = (own: Habit | undefined, x: HabitDraft): string => (!own ? `${cardsIn(x)} cards. Not yours yet` : !own.on ? 'In other words. Yours rests by now, and this does not'
   : isAlike(own, x) ? 'Yours says the same by now' : 'In other words. Yours goes on as you have written it');
