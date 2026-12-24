@@ -184,7 +184,7 @@ export const past: Twist<Past> = {
 
   signals: { knock: { say: 'an old habit is at the door', once: true }, crowd: { say: 'all the old habits of a place are here', once: true } },
   senses: {
-    did: { say: 'how often it was called on in the last life', read: (s) => s.door?.done ?? 0, steps: [1, 30, 100, 500, 2000], show: (v) => `${v} times` },
+    did: { say: 'how often it was called on in the last life', read: (s) => s.door?.done ?? 0, steps: [1, 30, 100, 500, 2000], show: (v) => (v === 1 ? 'once' : `${v} times`) },
   },
   deeds: {
     take: {
@@ -306,7 +306,7 @@ export const past: Twist<Past> = {
     ] },
     awayagain: { say: [() => 'You sent it away for the second time. It took the false name with it.'] },
     itself: { say: [(d) => `Nobody opened, so “${d.who}” has let itself in. The key was where you always leave it.`] },
-    gone: { say: [(d) => `“${d.who}” waited for a while, and is not there any more.${d.full ? ' There was no room in any case.' : ''}`] },
+    gone: { say: [(d) => `Nobody answered the door. “${d.who}”, your habit from the life before, has gone again.${d.full ? ' There was no room for it in any case.' : ''}`] },
     last: { say: [() => 'Nobody is at the door. You looked. Everything you left behind has been by.'] },
   },
 };

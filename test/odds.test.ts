@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPromised } from '../src/ui/morning.ts';
 import { findBetter } from '../src/ui/nobody.ts';
-import { askAnew, eveOf, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
+import { askAnew, eveOf, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayOccasion, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -157,7 +157,7 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   expect(sayCure('“X”', { better: 1, by: 40 })).toBe('Most nights go better by about 4 with a suggestion, “X”.');
   expect(sayCure('“X”', { better: -1, by: -40 })).toBe('No good comes of one suggestion, “X”. The page looks for another.');
   expect(sayCure('“X”', { better: 0, by: 0 })).toBe('A suggestion that changes little: “X”.');
-  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('Nights go either way with a suggestion, “X”.');
+  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('Nights differ too much to say whether a suggestion helps, “X”.');
   expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('A suggestion that changes little else: “X”. Births: 4 a night, and not 2.');
   expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with a suggestion, “X”. That weighs more than this: coughs passed on: 9 a night with it, and 2 without it.');
 });
@@ -213,12 +213,23 @@ test('of a place that was not there yet last night, and of what nothing calls or
     whole(liveOthers(game, seconds, [now]));
     return whole(sayUntried(game, session, seconds, now, { ...draft, id: draft.id! }));
   };
-  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/did not come up on any of these nights, with nobody there\. It can be tried once you have been here for some minutes\.$/);
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/^“Something” does not come up on nights like this one\..* It can be tried once you have been here for some minutes\.$/);
   // Whoever has been there for a while has it tried on that.
   for (let i = 0; i < 200; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: 'ember' });
-  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/Nor did it in the last 3 minutes: ask again when it has\.$/);
+  expect(says({ when: { p: 'ember', key: 'nothing' } })).toMatch(/It did not come up in the last 3 minutes either: ask again when it has\.$/);
   expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [{ p: 'ember', key: 'lit', op: 'is', v: 'lit' }] })).toMatch(/^It is called \d+ times a night, and never does anything\. “If the candle is lit” holds it back\.$/);
   expect(says({ when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] })).toBe('');
+});
+
+test('what hardly ever comes up with nobody there is said to be that, with how often it has this evening', () => {
+  const { life } = page();
+  const evening = (n: number): Life => ({ ...life, past: [], story: { ...life.story, unanswered: { 'hamlet.post': n } } });
+  const say = (n: number, called?: readonly [number, number]) => sayOccasion(game, evening(n), { when: { p: 'hamlet', key: 'post' } }, called ? { called } : {});
+  const what = '“There is something on the post at the Edge”';
+  expect(say(5, [0, 4])).toBe(`${what} does not come up on nights like this one. This evening it has, 5 times. With you away it has nothing to do.`);
+  expect(say(1, [1, 4])).toBe(`${what} came up on 1 of 4 nights like this one. This evening it has, once. With you away it has little to do.`);
+  // What most nights call has something to do, and of what nobody has counted nothing is said.
+  expect([say(5, [2, 4]), say(5)]).toEqual(['', '']);
 });
 
 test('a save from when one night was all that anybody asked says so of what it had promised, and drops what habits were worth in it', () => {

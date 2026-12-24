@@ -859,6 +859,6 @@ test('an old habit that goes away unanswered says that there was no room only wh
     return sayTale(gone, game.pastimes);
   };
   const [room, none] = [told(200), told(-24)];
-  expect(room).toBe('“Hum” waited for a while, and is not there any more.');
-  expect(none).toBe('“Hum” waited for a while, and is not there any more. There was no room in any case.');
+  expect(room).toBe('Nobody answered the door. “Hum”, your habit from the life before, has gone again.');
+  expect(none).toBe('Nobody answered the door. “Hum”, your habit from the life before, has gone again. There was no room for it in any case.');
 });

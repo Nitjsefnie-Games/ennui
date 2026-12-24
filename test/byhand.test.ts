@@ -154,7 +154,7 @@ test('what came of it is said as most nights have it, and the last one has no nu
   // The last night is told without a number of its own.
   expect(sayThatNight(game, most)).toBe('The candle lit more often. The last one went better for it.');
   expect(sayThatNight(game, one({ better: 1, by: 190, changes }, 1))).toContain('The last one went worse for it.');
-  expect(sayMostly(one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('For that some nights are better, some worse.');
+  expect(sayMostly(one({ better: 0, by: 0, torn: true, changes: [] }))).toBe('For that nights differ too much to say.');
   const idle = one({ better: 0, by: 0, changes: [] }, 0, true);
   expect(sayMostly(idle)).toBe('For that most nights are the same.');
   expect(sayThatNight(game, idle)).toBe('The last one went the same without it. It is not like that any more.');

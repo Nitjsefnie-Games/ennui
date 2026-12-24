@@ -1,5 +1,5 @@
 import { again, gain, withDraft, type Change, type Night } from '../core/again.ts';
-import { lastEvening, lastNight, type Said } from '../core/evening.ts';
+import { lastEvening, lastNight, thisEvening, type Said } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
 import { counts, inAll, inBrief, isHopeless, isOpen, LATER, moreOf, oddsOf, OTHERS, SURE, withChances, type Brief, type Odds } from '../core/odds.ts';
@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightOf, points, saidOf } from './again.ts';
 import type { Session } from './session.ts';
-import { headsIn, helps, outweighs, purposeOf, sayPurpose, type Purpose } from './purpose.ts';
+import { headsIn, helps, outweighs, purposeOf, sayPurpose, sayTorn, type Purpose } from './purpose.ts';
 import { Reasons } from './why.ts';
 import { isAgainst, sayWished, wishBetween, type Told } from './wish.ts';
 import { capital, sayIf, sayTime, sayWord } from './words.ts';
@@ -102,10 +102,10 @@ export const differenceOf = (seconds: Tick, was: Eve, now: Eve): readonly Change
 export const isLuck = (seconds: Tick, was: Eve, now: Eve, n: number): boolean => isHopeless(nightsSoFar(seconds, was, now, n));
 /** By how much each of the other nights goes better or worse for it. */
 export const gainsOf = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): number[] => nightsSoFar(seconds, was, now, n).map(([a, b]) => gain(a, b));
-/** How often a habit was asked on all of them together, and how often it did something. Undefined where none of them has been lived. */
-export function askedOn(seconds: Tick, { life, habits }: Eve, id: number, n = OTHERS): { asked: number; did: number; nights: number; idle: number } | undefined {
+/** How often a habit was asked on all of them together, and how often it did something, and on how many of them it was asked at all (`calling`). Undefined where none of them has been lived. */
+export function askedOn(seconds: Tick, { life, habits }: Eve, id: number, n = OTHERS): { asked: number; did: number; nights: number; idle: number; calling: number } | undefined {
   const all = Array.from({ length: n }, (_, i) => lived.get(life)?.get(keyOf(i + 1, seconds, habits))?.calls).filter((x) => x !== undefined).map((x) => x[id] ?? [0, 0] as const);
-  return all.length === 0 ? undefined : { asked: all.reduce((n, x) => n + x[0], 0), did: all.reduce((n, x) => n + x[1], 0), nights: all.length, idle: all.filter((x) => x[1] === 0).length };
+  return all.length === 0 ? undefined : { asked: all.reduce((n, x) => n + x[0], 0), did: all.reduce((n, x) => n + x[1], 0), nights: all.length, idle: all.filter((x) => x[1] === 0).length, calling: all.filter((x) => x[0] > 0).length };
 }
 
 /** Whether a habit does nothing on most of these nights. However much better they go for it, it is no way to do anything. */
@@ -326,6 +326,14 @@ export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean
   });
   return { any: all.length > 0, n: Math.max(0, ...all) };
 }
+/** On so many nights of how many something has called a habit. */
+export type Calling = readonly [on: number, of: number];
+/** That what a habit waits for does not come up with nobody there, or on few nights, and how often it has this evening: whoever pays for one is told that before. Nothing where most nights call it. */
+export function sayOccasion(game: Game, life: Life, { when }: Pick<Habit, 'when'>, { called: [on, of] = [1, 1] }: { called?: Calling }): string {
+  if (on * 2 >= of) return '';
+  const n = thisEvening(life, `${when.p}.${when.key}`, 'unanswered');
+  return `“${capital(sayWord(game, 'signals', when, life) ?? 'something')}” ${on > 0 ? `came up on ${on} of ${of}` : 'does not come up on'} nights like this one.${n > 0 ? ` This evening it has, ${times(n)}.` : ''} With you away it has ${on > 0 ? 'little' : 'nothing'} to do.`;
+}
 /** Why none of the other nights has anything to say of a habit, where none of them has: it never does anything, or nothing calls it with nobody there. Then the last few minutes are asked, which are known as they were. */
 export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes'>, seconds: Tick, now: Eve, { id, when, dos }: Pick<Habit, 'id' | 'when' | 'dos'>): Generator<void, string> {
   const { life } = session;
@@ -333,7 +341,7 @@ export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes
   const on = askedOn(seconds, now, id);
   if (!on || on.did > 0) return '';
   if (on.asked === 0) {
-    const it = `“${capital(sayWord(game, 'signals', when, life) ?? '')}” did not come up on any of these nights, with nobody there.`;
+    const it = sayOccasion(game, life, { when }, { called: [0, 1] });
     const stretch = session.minutes.upTo(life);
     // Of what has only just been written nobody knows anything yet.
     if (!stretch || stretch.to - stretch.left.now < 60) return `${it} It can be tried once you have been here for some minutes.`;
@@ -342,7 +350,7 @@ export function* sayUntried(game: Game, session: Pick<Session, 'life' | 'minutes
     for (; !next.done; next = minutes.next()) yield;
     const mine = next.value.calls.filter((c) => c.h === id && c.by === undefined);
     const [long, acts] = [`the last ${sayTime(stretch.to - stretch.left.now)}`, mine.filter((c) => c.did.length > 0).length];
-    return mine.length === 0 ? `${it} Nor did it in ${long}: ask again when it has.` : `${it} In ${long} this would have been called ${times(mine.length)}, and ${acts === 0 ? 'could have done nothing' : `would have done something ${acts === mine.length ? 'each time' : times(acts)}`}.`;
+    return mine.length === 0 ? `${it} It did not come up in ${long} either: ask again when it has.` : `${it} In ${long} this would have been called ${times(mine.length)}, and ${acts === 0 ? 'could have done nothing' : `would have done something ${acts === mine.length ? 'each time' : times(acts)}`}.`;
   }
   const { n: price } = takes(game, life, dos);
   return `It is called ${times(Math.max(1, Math.round(on.asked / on.nights)))} a night, and ${price > life.ennui ? `takes ${price} ennui each time. You have ${life.ennui}.` : `never does anything. ${yield* sayHeldUp(game, session.life, seconds, now, id)}`.trim()}`;
@@ -417,21 +425,21 @@ export function othersLike(game: Game, life: Life, draft: HabitDraft): OtherWay[
   const ways = [...some(all.filter((x) => x.card > 0 && x.card <= draft.ifs.length), OTHER_WORDS), ...some(all.filter((x) => x.card > draft.ifs.length), OTHER_DEEDS), ...some(asks, OTHER_CARDS)];
   return [...deeds, ...ways.map((x) => ({ at: x.card, draft: x.draft }))].slice(0, OTHER_WORDS + OTHER_DEEDS + OTHER_CARDS);
 }
-/** What came of trying to wake one that rests, or several of them together. Where it does something for what is wanted, or against it, `what` is that, and has the first word. What is to be done comes first: where there is no room for all of it, that is there. `luck` is what makes nights uncertain, where they are and something counted (`what`) is not. */
-export function sayWaking({ better, by, torn, wish }: Pick<Told, 'better' | 'by' | 'torn' | 'wish'>, what = '', it: 'it' | 'them' = 'it', against = false, luck = ''): string {
+/** What came of trying to wake one that rests, or several of them together. Where it does something for what is wanted, or against it, `what` is that, and has the first word. What is to be done comes first: where there is no room for all of it, that is there. Where nights do not agree and something counted (`what`) is clear, that is all that is said. */
+export function sayWaking({ better, by, torn, wish }: Pick<Told, 'better' | 'by' | 'torn' | 'wish'>, what = '', it: 'it' | 'them' = 'it', against = false): string {
   const they = it === 'it' ? it : 'they';
   if (wish) return `${wish.way > 0 ? `Wake ${it}.` : `Let ${it} rest on.`} ${what}${better === 0 ? '' : ` All in all ${they} would make most nights ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`}`;
-  if (torn && what && luck) return `Awake, ${they} would make a difference to one thing. ${what} ${luck}`;
+  if (torn && what) return `Awake, ${they} would make a difference to one thing. ${what}`;
   const said = better < 0 ? `Let ${it} rest on: awake, ${they} would make most nights worse, by about ${points(by)}.`
-    : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: awake, ${they} would make ${torn ? 'some nights better, and some worse' : 'little difference'}.`;
+    : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: ${torn ? sayTorn(`whether ${they} would help`).replace(/^N/, 'n').slice(0, -1) : `awake, ${they} would make little difference`}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }
-/** What came of trying something that is offered, by its `name`, which nobody has yet and which is called a suggestion for that, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it, and `luck` as in `sayWaking`. */
-export function sayCure(name: string, { better, by, torn, wish }: Pick<Told, 'better' | 'by' | 'torn' | 'wish'>, what = '', against = false, luck = ''): string {
+/** What came of trying something that is offered, by its `name`, which nobody has yet and which is called a suggestion for that, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it. */
+export function sayCure(name: string, { better, by, torn, wish }: Pick<Told, 'better' | 'by' | 'torn' | 'wish'>, what = '', against = false): string {
   if (wish && wish.way > 0) return `${what} That comes of a suggestion, ${name}.${better === 0 ? '' : ` All in all most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}.`}`;
   if (wish) return `No good comes of one suggestion, ${name}. ${what} The page looks for another.`;
   if (better < 0) return `No good comes of one suggestion, ${name}. The page looks for another.`;
-  if (torn && what && luck) return `${what} That comes of a suggestion, ${name}. ${luck}`;
-  const said = better > 0 ? `Most nights go better by about ${points(by)} with a suggestion, ${name}.` : torn ? `Nights go either way with a suggestion, ${name}.` : `A suggestion that changes little${what && ' else'}: ${name}.`;
+  if (torn && what) return `${what} That comes of a suggestion, ${name}.`;
+  const said = better > 0 ? `Most nights go better by about ${points(by)} with a suggestion, ${name}.` : torn ? sayTorn(`whether a suggestion helps, ${name}`) : `A suggestion that changes little${what && ' else'}: ${name}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }

@@ -1,5 +1,6 @@
 import type { Night } from '../core/again.ts';
-import { standsOut, type Odds } from '../core/odds.ts';
+import { thisEvening } from '../core/evening.ts';
+import { standsOut } from '../core/odds.ts';
 import type { Game } from '../core/game.ts';
 import type { Habit, Life, WhenCard } from '../core/types.ts';
 import { capital, sayWord } from './words.ts';
@@ -21,7 +22,7 @@ export interface Subject {
 export interface Purpose extends Subject {
   was: number;
   now: number;
-  /** It is clearly more on each of the nights, or clearly less on each. Whatever else the two numbers are apart by is luck, and is not told as a difference. */
+  /** It is clearly more on each of the nights, or clearly less on each. Whatever else the two numbers are apart by is chance, and is not told as a difference. */
   differs: boolean;
   /** It is more on each of them, or less on each, however little that is. */
   steady: boolean;
@@ -87,8 +88,8 @@ const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]):
 };
 /**
  * “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. Two numbers stand there only where they are
- * apart on every night. Where they are apart and not on every night both are there as well, and are called luck: that of the nights without it is the same whatever words are tried on it, and that of the nights with all habits the same beside each of
- * them, so whoever reads either of them again a minute later knows it again.
+ * apart on every night: whoever reads two takes them for the answer. The one of the nights without it is the same whatever words are tried on it, and that of the nights with all habits the same beside each of them.
+ * What happens to somebody who is there, and hardly ever at night, is said to be that: no night can speak for a habit against it.
  */
 export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
   const [name, { was, now, differs, never }] = [nameSubject(game, life, x), x];
@@ -96,19 +97,28 @@ export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose,
   if (x.half) return `${name}: ${never ? 'none' : now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
   // A few more or less than they had is what nights are like.
   const mine = had?.differs && isSameCount(had, x) ? had.was : undefined;
-  if (mine !== undefined) return `${name}: ${listOf(x, differs || now !== was ? [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']] : [[was, 'like this or without it'], [mine, 'as you had it']])}.${differs || now === was ? '' : ' Between the first and the last the difference is luck.'}`;
-  if (never) return `${name}: none on nights like this one, with it or without it.`;
+  if (mine !== undefined) return `${name}: ${listOf(x, now === was ? [[was, 'like this or without it'], [mine, 'as you had it']] : [[now, 'like this'], [mine, 'as you had it'], ...(differs ? [[was, 'without it'] as const] : [])])}.`;
+  if (isOfDays(life, x)) return `${name}: ${here(life, x)} this evening while you were here, and ${never ? 'none in a whole night' : now === 0 ? 'hardly any in a whole night' : `${now} in a whole night`} without you. Only an evening can tell whether it helps with that.`;
+  if (never) return `${name}: none on nights like this one.`;
   if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
   const some = (n: number) => (n === 0 ? 'hardly any' : `${n}${each(x)}`);
-  return `${name}: ${now === was ? `${some(now)}, with it or without it` : `${some(now)} with it and ${now > 0 && was > 0 ? was : some(was)} without it, which is luck`}.`;
+  return `${name}: ${now === was || (x.steady && now === 0) ? `${some(now)}, with it or without it` : x.steady ? `${some(now)} with it, and hardly ${was > now ? 'more' : 'fewer'} without it` : 'more with it on some nights, and fewer on others'}.`;
 }
+/** Whether it is more on some nights and less on others: that says nothing beside a verdict that is clear, nor beside one that nights do not agree. */
+export const isMixed = (x: Purpose): boolean => isCounted(x) && !x.half && !x.never && !x.differs && !x.steady && x.now !== x.was;
+/** How often it was told since the last night with somebody there. */
+const here = (life: Life, { of, shows = [] }: Subject): number => shows.reduce((n, key) => n + thisEvening(life, `${of.p}.${key}`), 0);
+/** Whether it happens to somebody who is there, and hardly ever at night: more often in this one evening than in a whole night, whatever is done about it. */
+export const isOfDays = (life: Life, x: Purpose): boolean => !!x.shows && !x.differs && !x.half && Math.max(x.was, x.now) <= RARE && here(life, x) > Math.max(x.was, x.now);
+/** No more often than that is hardly ever in a night. */
+const RARE = 1;
 /** Whether there had better be more of what a tale tells of (1) or less (-1). */
 export function wayOf(game: Pick<Game, 'pastimes'>, p: string, tale: string): -1 | 0 | 1 {
   const { tales, fares } = game.pastimes.get(p)!;
   const [{ bad, better }, dear] = [tales[tale]!, fares?.dear?.find((x) => 'tale' in x && x.tale === tale)];
   return bad || (dear && 'bad' in dear) || better === 'fewer' ? -1 : dear || better === 'more' ? 1 : 0;
 }
-/** Whether what it is for goes better with the habit (1) or worse (-1): 0 where that is only luck, or nobody has said which way is the better one. */
+/** Whether what it is for goes better with the habit (1) or worse (-1): 0 where that is only chance, or nobody has said which way is the better one. */
 export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was, now, differs }: Pick<Purpose, 'of' | 'shows' | 'part' | 'was' | 'now' | 'differs'>): -1 | 0 | 1 {
   // More of a part is always better: that is what makes it one.
   const ways = new Set(part !== undefined ? [1] : shows.map((key) => wayOf(game, of.p, key)));
@@ -117,8 +127,8 @@ export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was,
 }
 /** What there is more to than what speaks against it: whatever that is stands first, or whoever reads the other number first takes it for the verdict. */
 export const outweighs = (more: string, less: string): string => `${more} That weighs more than this: ${less[0]!.toLowerCase()}${less.slice(1)}`;
-/** What makes nights uncertain, for whoever has just read what is certain about them. That some are better and some are worse would be taken for a word on that. */
-export const sayLuck = (game: Pick<Game, 'pastimes'>, { unsure }: Pick<Odds, 'unsure'>): string => `What else becomes of ${unsure === undefined ? 'the night' : `the ${game.pastimes.get(unsure)!.name}`} for it is luck.`;
+/** That nights do not agree on something: neither that it helps nor that it harms. `what` says what they do not agree on. */
+export const sayTorn = (what = 'whether it helps'): string => `Nights differ too much to say ${what}.`;
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
   const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];

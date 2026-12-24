@@ -9,7 +9,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayMost, tallied } from '../src/ui/again.ts';
 import { sayWaking, tryCures, undoneShare } from '../src/ui/odds.ts';
-import { helps, isCounted, nameSubject, purposeOf, sayPurpose, sayPurposeLast, sayPurposeOnce, subjectsOf, type Counted } from '../src/ui/purpose.ts';
+import { helps, isCounted, isOfDays, nameSubject, purposeOf, sayPurpose, sayPurposeLast, sayPurposeOnce, subjectsOf, type Counted } from '../src/ui/purpose.ts';
 import { sayPromise } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { sayFor } from '../src/ui/together.ts';
@@ -48,7 +48,7 @@ test('of a habit it is said what became of what it was written for, with it and 
   // Where it makes no difference that is said, and what it was like before the change all the same.
   expect(say(cough, night({ 'hamlet.spread': 8 }), night({ 'hamlet.spread': 8 }), night({}))).toBe('Coughs passed on: 8 a night like this or without it, and none as you had it.');
   // Whatever else there is more of is no answer to that.
-  expect(say(put('last', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Things nobody knows any more: none on nights like this one, with it or without it.');
+  expect(say(put('thins', 'field'), night({ 'ember.brim': 8 }), night({ 'ember.brim': 3 }))).toBe('Times the soil gave out: none on nights like this one.');
   // All that shows it is counted.
   expect(say(put('last', 'field'), night({ 'hamlet.lost': 4, 'hamlet.lost-many': 3 }), night({ 'hamlet.lostnear': 1 }))).toBe('Things nobody knows any more: 1 a night with it, and 7 without it.');
 });
@@ -80,16 +80,27 @@ test('of what is there and does not happen it is said how many there are', () =>
 test('a difference is one that every night has', () => {
   const nights = [[4, 9], [9, 4], [5, 9], [9, 5]].map(([a, b]) => [night({ 'hamlet.spread': a! }), night({ 'hamlet.spread': b! })] as const);
   expect(purposeOf(game, put('cough', 'edge'), nights)).toMatchObject({ differs: false });
-  // What is not much on every night, or not so on every night, is luck, and there is one number for it.
-  const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, village, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }), night({ 'hamlet.spread': b })] as const))!);
-  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night with it and 197 without it, which is luck.');
-  expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: hardly any with it and 1 a night without it, which is luck.');
-  expect(say('cough', [[2, 5], [3, 5], [3, 6], [3, 5]])).toBe('Coughs passed on: 5 a night with it and 3 without it, which is luck.');
+  // What is not much on every night, or not so on every night, is no difference, and no second number stands there as if it were one.
+  const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, { ...village, past: [], story: { ...village.story, counts: {} } }, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }), night({ 'hamlet.spread': b })] as const))!);
+  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night with it, and hardly more without it.');
+  expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: more with it on some nights, and fewer on others.');
+  expect(say('cough', [[2, 5], [3, 5], [3, 6], [3, 5]])).toBe('Coughs passed on: 5 a night with it, and hardly fewer without it.');
   expect(say('cough', [[3, 0], [2, 0], [1, 0], [3, 0]])).toBe('Coughs passed on: none with it, and 2 a night without it.');
-  // Both numbers stand there, so that whoever tries words on it reads the same one without it beside each of them, and in the list the same one with it.
-  expect(sayPurpose(game, village, purposeOf(game, put('cough', 'edge'), four(night({ 'hamlet.spread': 9 }), night({ 'hamlet.spread': 8 })))!)).toBe('Coughs passed on: 8 a night with it and 9 without it, which is luck.');
+  expect(sayPurpose(game, village, purposeOf(game, put('cough', 'edge'), four(night({ 'hamlet.spread': 9 }), night({ 'hamlet.spread': 8 })))!)).toBe('Coughs passed on: 8 a night with it, and hardly more without it.');
   expect(say('cough', [[1, 1], [0, 0], [0, 0], [0, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
   expect(purposeOf(game, put('cough', 'edge'), [])).toBeUndefined();
+});
+
+test('what happens to somebody who is there and hardly ever at night is said to be that, with how often it has happened this evening', () => {
+  const evening = (n: number): Life => ({ ...village, past: [], story: { ...village.story, counts: n > 0 ? { 'hamlet.lost': n } : {} } });
+  const of = (was: number, now: number) => purposeOf(game, put('last', 'field'), four(night({ 'hamlet.lost': was }), night({ 'hamlet.lost': now })))!;
+  expect(sayPurpose(game, evening(2), of(0, 0))).toBe('Things nobody knows any more: 2 this evening while you were here, and none in a whole night without you. Only an evening can tell whether it helps with that.');
+  expect(sayPurpose(game, evening(4), of(1, 1))).toContain('4 this evening while you were here, and 1 in a whole night without you.');
+  // Where nights have as much of it, or tell a difference, they are what counts.
+  expect([isOfDays(evening(0), of(0, 0)), isOfDays(evening(1), of(1, 1)), isOfDays(evening(9), of(5, 5)), isOfDays(evening(9), of(9, 0))]).toEqual([false, false, false, false]);
+  // What was told while nobody was there, or before the last night, is not of this evening.
+  const story = { ...evening(3).story, from: 0, to: 0 };
+  expect(isOfDays({ ...evening(0), past: [story, { ...story, counts: {}, from: 0, to: 28_800 }] }, of(0, 0))).toBe(false);
 });
 
 test('whether what a habit is for goes better with it is known where every night says the same, and somebody has said which way is the better one', () => {

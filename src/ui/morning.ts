@@ -30,7 +30,7 @@ const didTo = (name: string, how: How): string => (how === 'instead' ? `chose ${
 export const sayRule = (name: string, how: How, called?: number, did = 0): string =>
   `You ${didTo(name, how)}.${called === undefined ? '' : did > 0 ? ` It did something ${times(did)}` : called > 0 ? ` It was called ${times(called)} and did nothing` : ' Nothing called it'}`;
 /** What is said of its worth after that. */
-export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>): string => (idle ? '' : odds.better === 0 ? odds.torn ? ', and goes either way' : ', and it comes to much the same' : `, and did ${odds.better > 0 ? 'good' : 'harm'} by about ${points(odds.by)}`);
+export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>): string => (idle ? '' : odds.better === 0 ? odds.torn ? ', and nights differ too much to say whether it helps' : ', and it comes to much the same' : `, and did ${odds.better > 0 ? 'good' : 'harm'} by about ${points(odds.by)}`);
 /** Everything that was changed, by the names of the habits. One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest. */
 export const namesOf = (game: Game, life: Life, habits: readonly Habit[], evening: Evening): { id: number; how: How; name: string }[] =>
   changed(habits, evening).map(({ id, how }) => ({ id, how, name: sayName(game, life, habits.find((x) => x.id === id && x.on) ?? { ...habits[0]!, ...evening[id]!.was!, id }) }));
@@ -62,36 +62,20 @@ export function sayPromised(game: Game, said: Said | null | undefined, brief = f
   if (said.on) return Math.abs(said.by) < MOVED ? ' No difference was to be expected.' : ` It was to be ${said.by > 0 ? 'better' : 'worse'} by ${brief ? '' : 'about '}${points(said.by)}${words ? ` (${words})` : ''}.`;
   return ` Tried on the night before, it ${Math.abs(said.by) < MOVED ? 'made no difference' : `was ${said.by > 0 ? 'better' : 'worse'} by ${points(said.by)}${words ? ` (${words})` : ''}`}.`;
 }
-/** What had been promised with a number, and what the night came to: “Births: 21 last night. You had been told 26, and not 9.” Nothing while that is not known yet. */
-export function sayCounted(game: Pick<Game, 'pastimes'>, { say, of, was, now, there }: Clearly, counts: Readonly<Record<string, number>>, night?: Book['was']): string {
+/** What had been promised with a number, and what the night came to: “Births: 21 last night, and you had been told 26.” Nothing while that is not known yet. */
+export function sayCounted(game: Pick<Game, 'pastimes'>, { say, of, now, there }: Clearly, counts: Readonly<Record<string, number>>, night?: Book['was']): string {
   const [p, part] = of[0]!.split(/\.(.*)/s) as [string, string];
   // What there was of it is only known once the night has been lived again.
   if (there && !night) return '';
   const n = there ? Math.round(headsIn(game, p, part, night!.parts)) : of.reduce((sum, key) => sum + (counts[key] ?? 0), 0);
   const often = (x: number) => (x === 0 ? 'none' : String(x));
-  return `${capital(say)}: ${often(n)} last night. You had been told ${often(now)}, and not ${often(was)}.`;
+  return `${capital(say)}: ${often(n)} last night, ${n === now ? 'as you had been told' : `and you had been told ${often(now)}`}.`;
 }
-/** So little is hardly to be seen. */
-const LITTLE = 20;
-/**
- * Whether the one night kept to that: first in what it had been promised for, where that was said, and then as a whole. It is said without a number: there is one already, and one night is a story.
- * `of` is by how much the night had more of what had been promised, or less, and `by` how much better it was, all in all.
- */
-export function sayCame(came: -1 | 0 | 1, said?: Pick<Said, 'by' | 'on'> | null, of?: number, by = Infinity): string {
+/** What the one night came to for all that was changed, by how much (`by`), beside what had been said: a number is answered by a number, and nobody is told that it was so where it was not. */
+export function sayCame(came: -1 | 0 | 1, said?: Pick<Said, 'by' | 'on'> | null, by = 0): string {
   const was = !said || said.on === 'torn' || Math.abs(said.by) < MOVED ? 0 : Math.sign(said.by);
-  const how = `${Math.abs(by) < LITTLE ? 'a little ' : ''}${came > 0 ? 'better' : 'worse'} for it`;
-  if (was === 0) return came === 0 ? 'It made no difference to the night.' : `All in all the night went ${how}.`;
-  const kept = of === undefined ? came : Math.abs(of) < MOVED ? 0 : Math.sign(of);
-  if (kept === was) return came === was ? 'And so it was.' : came === 0 ? 'So it was, and all in all the night came to the same.' : `So it was, and yet the night went ${how.replace(' for it', '')}.`;
-  if (came === was) return `The night went ${how}, but not in that.`;
-  // One night has one answer, and the whole of it is the one that counts.
-  return came !== 0 ? `This once the night went ${how.replace(' for it', '')}.` : kept === 0 ? 'This once nothing came of it.' : 'Last night it was the other way round.';
-}
-/** By how much a night had more of what had been promised of a change than without it, or less. Undefined where nobody had said what it would be better in. */
-export function keptIn(said: Said | null | undefined, { undone, was }: Pick<Book, 'undone' | 'was'>): number | undefined {
-  if (!said?.p || !said.key || !undone || !was) return undefined;
-  const mean = (all: readonly number[] = []) => all.reduce((sum, x) => sum + x, 0) / Math.max(1, all.length);
-  return mean(was.parts[said.p]?.[said.key]) - mean(undone.parts[said.p]?.[said.key]);
+  if (came === 0) return was === 0 ? 'It made no difference to the night.' : 'This once nothing came of it.';
+  return `${was === -came ? 'This once the' : 'The'} night went ${came > 0 ? 'better' : 'worse'}${was === 0 ? ' for it' : ''}${by === 0 ? '' : `, by ${points(by)}`}.`;
 }
 
 /** What has become well since the evening, in no more than so many sentences. */
@@ -283,7 +267,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     hear(book) {
       through = book ?? through;
       if (came && through?.came !== undefined && !result) {
-        result = sayCame(through.came, promised, keptIn(promised, through), gain(through.undone!, through.was!));
+        result = sayCame(through.came, promised, gain(through.undone!, through.was!));
         full.textContent = quoted(said(false, result));
         // What stands in the line whole is not said behind it once more.
         const same = said(false, result).replace(' about ', ' ') === said(true, result);

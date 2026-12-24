@@ -138,6 +138,11 @@ export function lastNight(life: Pick<Life, 'past'>): Story | undefined {
   const all = absences(life);
   return all.findLast((x, i) => isNight(x.to - x.from, all.slice(0, i)));
 }
+/** How often something was told since the last night with somebody there, as `pastime.kind`, or how often a signal came up (`unanswered`) that no habit did anything about. */
+export function thisEvening({ story, past }: Pick<Life, 'story' | 'past'>, name: string, of: 'counts' | 'unanswered' = 'counts'): number {
+  const since = lastNight({ past })?.to ?? 0;
+  return [story, ...past.filter((x, i) => (past.length - i) % 2 === 0 && x.from >= since)].reduce((n, x) => n + (x[of][name] ?? 0), 0);
+}
 /** How often each habit has done something so far, by its number. */
 export const actedBy = ({ habits }: Pick<Life, 'habits'>): Readonly<Record<string, number>> => Object.fromEntries(habits.map((x) => [x.id, x.done]));
 /** From so many habits on a change is tried on nights like the one to come. With fewer the village is too young for that to come true often enough. */

@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { countedBy, helps, nameSubject, outweighs, sayLuck, type Purpose } from './purpose.ts';
+import { countedBy, helps, nameSubject, outweighs, sayTorn, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
 import { isSameAsWish, sayMuch, sayWanted, subjectOf, wishBetween, type Wished } from './wish.ts';
@@ -47,12 +47,12 @@ export function sayPromiseShort(n: number, { better, by, torn, split }: Pick<Odd
     const says = aim.say ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say] : [all ? `not for what you want, ${better > 0 ? 'but' : 'and'} ${all}` : 'nothing clear for what you want'];
     return says.map(fits).find((x) => x !== undefined) ?? ways(says.at(-1)!)[1];
   }
-  if (better === 0) { const say = clear[0]?.say ?? (!torn ? 'much the same' : split?.worse.n === 0 ? 'some nights better, none worse' : split?.better.n === 0 ? 'some nights worse, none better' : 'it goes either way'); return fits(say) ?? ways(say)[1]; }
+  if (better === 0) { const say = clear[0]?.say ?? (!torn ? 'much the same' : split?.worse.n === 0 ? 'some nights better, none worse' : split?.better.n === 0 ? 'some nights worse, none better' : 'nights differ too much to say'); return fits(say) ?? ways(say)[1]; }
   const said = `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
   return clear.filter((x) => x.way === -better).map((x) => fits(`${said}, but ${x.say}`)).find((x) => x !== undefined) ?? ways(said)[0];
 }
-/** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. Where nights do not agree what is clear is said first, and then what makes them uncertain all the same. */
-export function sayPromise(game: Game, n: number, { better, by, torn, unsure, changes, split, nights }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
+/** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. Where nights do not agree what is clear is all that is said. */
+export function sayPromise(game: Game, n: number, { better, by, torn, changes, split, nights }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
   const what = `what you have changed since ${slept ? 'the last night' : 'you began'}`;
   const together = n === 1 ? '' : n === 2 ? ', both together' : `, all ${n} together`;
   const it = `${capital(what)}${together}`;
@@ -60,8 +60,8 @@ export function sayPromise(game: Game, n: number, { better, by, torn, unsure, ch
   const [aim, against] = [first ? sayOften(first) : '', better !== 0 && way === -better];
   const [mine, others] = [those.filter((x) => !x.against), those.filter((x) => x.against)].map((x) => x.map((y) => y.say).join(' ')) as [string, string];
   const also = !first && minded.length === 0 && more && better === 0 ? sayOften(more) : '';
-  if (torn && (aim || mine || also)) return `${[aim, mine, also].filter(Boolean).join(' ')} That comes of ${what}${together}. ${sayLuck(game, { ...(unsure !== undefined && { unsure }) })}`;
-  const all = torn ? (split ? `${it}: ${saySplit(game, { split, ...(nights !== undefined && { nights }) }, undefined, 'for it')}` : `${it}: some nights are better for it, and some worse.`) : better === 0 ? `${it}: most nights come to the same, all in all.`
+  if (torn && (aim || mine || also)) return `${[aim, mine, also].filter(Boolean).join(' ')} That comes of ${what}${together}.`;
+  const all = torn ? `${it}: ${[split && (split.better.n === 0 || split.worse.n === 0) ? '' : sayTorn().replace(/^N/, 'n'), split ? saySplit(game, { split, ...(nights !== undefined && { nights }) }, undefined, 'for it') : ''].filter(Boolean).join(' ')}` : better === 0 ? `${it}: most nights come to the same, all in all.`
     : `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
   const said = [!against && aim, all, mine, also].filter(Boolean).join(' ');
   const but = [against && aim, others].filter(Boolean).join(' ');

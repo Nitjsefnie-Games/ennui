@@ -10,8 +10,8 @@ import { BUDGET, points, sayFor } from './again.ts';
 import { sayCard } from './habits.ts';
 import { inVain, sayInVain } from './invain.ts';
 import { changedAt } from './moment.ts';
-import { askedOn, asTold, countOf, gainsOf, isEvening, isLuck, isMostlyIdle, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOften, takes, tonight, undoneShare, type Eve, type Minded, type OtherWay } from './odds.ts';
-import { countedBy, helps, isCounted, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
+import { askedOn, asTold, countOf, gainsOf, isEvening, isLuck, isMostlyIdle, justNow, knownOdds, liveOthers, liveUndone, mayMind, mindedOf, nightAhead, oddsBetween, othersLike, purposeSoFar, sayOccasion, sayOften, takes, tonight, undoneShare, type Calling, type Eve, type Minded, type OtherWay } from './odds.ts';
+import { countedBy, helps, isCounted, isMixed, isOfDays, outweighs, sayPurpose, sayTorn, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { childOf } from '../twists/children.ts';
 import { athome } from '../twists/past.ts';
@@ -41,6 +41,8 @@ export interface Worth {
   /** Of one that does nothing: whether it is called all the same, and when that was found out. */
   asked?: boolean;
   at?: Tick;
+  /** On how many of these nights anything called it. Nobody knows in a save from before that was asked. */
+  called?: Calling;
   /** What it does for what the player wants most, where that is clear, and what they wanted when that was found out: see `keyOfWish`. */
   wish?: Wished | undefined;
   wanted?: string | undefined;
@@ -90,7 +92,7 @@ const FEW = 3;
 const [MOSTLY, SOME] = [0.5, 4];
 
 const NOTHING: Odds = { better: 0, by: 0, changes: [] };
-const LUCK: Odds = { ...NOTHING, torn: true };
+const TORN: Odds = { ...NOTHING, torn: true };
 const without = (habits: readonly Habit[], id: number): readonly Habit[] => habits.filter((x) => x.id !== id);
 
 /** After so many nights it can be known already that no number can come of the others any more. */
@@ -117,7 +119,8 @@ function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id:
   yield* liveUndone(game, seconds, { life: eve, habits });
   // What somebody has done since the evening began may be just what it waits for.
   const idle = !(yield* does(eve)) && (eve.now === life.now || !(yield* does((eve = justNow(game, session)))));
-  const asked = idle ? { asked: askedOn(seconds, { life: eve, habits }, id)!.asked > 0, at: life.now } : {};
+  const on = askedOn(seconds, { life: eve, habits }, id)!;
+  const asked = { called: [on.calling, on.nights] as const, ...(idle && { asked: on.asked > 0, at: life.now }) };
   const [was, now]: [Eve, Eve] = [{ life: eve, habits: without(habits, id) }, { life: eve, habits }];
   const x = habits.find((y) => y.id === id)!;
   const purpose = (from: Eve, n?: number) => purposeSoFar(game, seconds, from, now, x, n);
@@ -126,7 +129,7 @@ function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id:
   if (short) for (let n = SAME; n < OTHERS; n++) {
     yield* liveOthers(game, seconds, [was], n);
     const gains = gainsOf(seconds, was, now, n);
-    if (isLuck(seconds, was, now, n) && !mayMind(game, life, seconds, was, now, n) && !mayDiffer(purpose(was, n))) return { odds: gains.every((by) => Math.abs(by) < MOVED) ? NOTHING : LUCK, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
+    if (isLuck(seconds, was, now, n) && !mayMind(game, life, seconds, was, now, n) && !mayDiffer(purpose(was, n))) return { odds: gains.every((by) => Math.abs(by) < MOVED) ? NOTHING : TORN, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, idle) };
   }
   const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
   // Whatever is counted is counted on the nights of this evening, also where a habit has something to do only since a moment ago: the same evening has the same number, whoever asks and with whichever words.
@@ -241,11 +244,11 @@ export function* wordFor(game: Game, session: Session, habits: readonly Habit[],
   if (better && better.by > (rests?.by ?? 0)) return { word: 'change', ...better };
   if (rests) return { word: 'rest', by: rests.by };
   if (!doesHarm(worth)) return { word: 'leave' };
-  // Four nights have spoken against it, and those after them have not. Then it was luck, unless it is left for the sake of something that somebody minds.
+  // Four nights have spoken against it, and those after them have not. Then it was chance, unless it is left for the sake of something that somebody minds.
   const eve = tonight(game, session);
   yield* liveOthers(game, nightAhead(session), [{ life: eve, habits }, { life: eve, habits: without(habits, x.id) }], SURE);
   const odds = asTold(life, knownOdds(nightAhead(session), { life: eve, habits: without(habits, x.id) }, { life: eve, habits }, SURE)!);
-  return { word: 'leave', odds: odds.better < 0 ? odds : LUCK };
+  return { word: 'leave', odds: odds.better < 0 ? odds : TORN };
 }
 
 /** Whose work is taken back by whom among these `habits`, by their numbers. What each is worth may be known from before another one was changed, and then a night with them is still to be lived. */
@@ -353,7 +356,7 @@ function isWaiting(game: Game, life: Life, x: Habit, { idle, asked }: Worth): bo
   return idle && !x.nature && (x.calls.findLast((c) => c.by === undefined && !c.asked)?.card === 0 || (lostCards(game, life, x).length > 0 && hasDone(game, life, x)) || (asked === false && (x.done > 0 || x.made >= (lastNight(life)?.from ?? 0))));
 }
 /** One of which nothing is left has no number and makes no difference: whatever nights are better or worse by with it is not its doing. */
-export const settled = ({ over, ...v }: Verdict): Verdict => (over ? settled({ ...v, wish: undefined }) : v.undone && v.undone.times === v.undone.n ? { ...v, odds: LUCK, minded: [], wish: undefined, ...(v.purpose && { purpose: { ...v.purpose, was: v.purpose.now, differs: false } }) } : v);
+export const settled = ({ over, ...v }: Verdict): Verdict => (over ? settled({ ...v, wish: undefined }) : v.undone && v.undone.times === v.undone.n ? { ...v, odds: TORN, minded: [], wish: undefined, ...(v.purpose && { purpose: { ...v.purpose, was: v.purpose.now, differs: false } }) } : v);
 
 const complaints = new WeakMap<Life, Pick<Court, 'words' | 'tried'> & { all: ReadonlyMap<number, Tale> }>();
 export const isSameKind = (a: Tale, b: Tale): boolean => a.p === b.p && a.kind === b.kind;
@@ -560,22 +563,27 @@ function sayWay(game: Game, life: Life, x: Habit, { at, draft, child }: Way): st
   return quoted(child ? `Let its child have its way: ${more ? `it adds “${now}”` : less ? `it does without “${old}”` : `“${now}”, and not “${old}”`}` : more ? `Add “${now}”` : less ? `Throw away “${old}”` : `Change “${old}” to “${now}”`);
 }
 /** Of one that there is nothing to be said for. What does harm on some nights and is not worth resting is nothing that anybody could act on. */
-export const sayLittle = ({ odds }: Pick<Worth, 'odds'>, game?: Game, p?: string): string => (odds.torn && odds.split && game ? saySplit(game, odds, p) : odds.torn || odds.better !== 0 ? 'Some nights are better with it, and some worse.' : 'It changes little.');
-/** On how many nights it does good, and what, and what it costs on the others: whoever writes the next version knows what to go for and what to spare. Which nights those are is luck, and nobody is told that they could be told apart. */
+export const sayLittle = ({ odds, idle, purpose }: Pick<Worth, 'odds'> & Partial<Pick<Worth, 'idle' | 'purpose'>>, game?: Game, p?: string, life?: Life): string =>
+  (!idle && purpose && life && isOfDays(life, purpose) ? 'It changes little while you are away.' : odds.torn || odds.better !== 0 ? [sayUnsure(odds), odds.split && game ? saySplit(game, odds, p) : ''].filter(Boolean).join(' ') : 'It changes little.');
+/** What nights that do not agree come to, in a word: where all that make a difference go one way that is said. */
+export const sayUnsure = ({ split }: Pick<Odds, 'split'>): string => (split?.worse.n === 0 ? 'It may help.' : split?.better.n === 0 ? 'It may do harm.' : sayTorn());
+/** So many times as much is to be won by something as to be lost, or the other way round, before anybody is told: they may go to bed on it all the same. */
+const MORE = 2;
+/** On how many nights it does good, and in what, and on how many harm: whoever writes the next version knows what to go for and what to spare. Which nights those are is chance, and nobody is told that they could be told apart, nor by how much each lot goes: that nights differ is the answer, and stands before this. */
 export function saySplit(game: Game, { split, nights = 0 }: Pick<Odds, 'split' | 'nights'>, p?: string, who = 'with it'): string {
   const { better, worse } = split!;
   // What is better on the ones and worse on the others tells nobody anything but that.
   const own = (x: Side, y: Side, way: 1 | -1) => ({ ...x, changes: x.changes.filter((c) => c.by * way > 0 && !y.changes.some((d) => d.p === c.p && d.key === c.key && d.by * way < 0)) });
   const [good, bad] = [own(better, worse, 1), own(worse, better, -1)];
-  const is = (n: number) => `${n} ${n === 1 ? 'is' : 'are'}`;
-  const of = (n: number) => `${n} of ${nights} nights ${n === 1 ? 'is' : 'are'}`;
-  const by = (x: Side, way: 1 | -1) => { const what = sayFor(game, x.changes, way, p, 2); return `, by ${points(x.by)}${what.length > 0 ? `: ${listed(what)}` : way < 0 && good.changes.length > 0 && worse.changes.some((c) => c.by < 0) ? ', in the same things' : ''}.`; };
-  const same = nights - good.n - bad.n;
+  const what = (x: Side, way: 1 | -1) => { const all = sayFor(game, x.changes, way, p, 2); return all.length > 0 ? `: ${listed(all)}` : ''; };
+  const is = (n: number) => (n === 1 ? 'is' : 'are');
   // What there is more of has the first word: nobody is told that something can stay as it is and then that it would be better otherwise.
-  const both = ([[good, 1, 'better'], [bad, -1, 'worse']] as const).filter(([x]) => x.n > 0).sort(([a], [b]) => b.n - a.n);
-  return [...both.map(([x, way, how], i) => `${i > 0 ? `${is(x.n)} ${how}` : `${of(x.n)} ${how} ${who}`}${by(x, way)}`),
-    better.changes.length > 0 && worse.changes.length > 0 && good.changes.length + bad.changes.length === 0 && 'It is the same things that go one way and the other, and that is luck.',
-    same > 0 && `${same === 1 ? 'One comes' : `${same} come`} to the same.`].filter(Boolean).join(' ');
+  const both = [{ x: good, way: 1, how: 'better' }, { x: bad, way: -1, how: 'worse' }] as const;
+  const [{ x: a, way, how }, { x: b, way: against, how: other }] = bad.n > good.n ? [both[1], both[0]] : both;
+  const first = `${a.n} of ${nights} nights ${is(a.n)} ${how} ${who}`;
+  if (b.n === 0) return `${first}, and none ${other}${what(a, way)}.`;
+  const [win, lose] = [good.n * Math.abs(good.by), bad.n * Math.abs(bad.by)];
+  return [`${first}${what(a, way)}.`, `${b.n} ${is(b.n)} ${other}${what(b, against)}.`, win >= MORE * lose ? 'There is more to win than to lose.' : lose >= MORE * win && 'There is more to lose than to win.'].filter(Boolean).join(' ');
 }
 /** Which way it goes with a habit: there is good to be said of it (1), it does harm (-1), or neither. Fewer of what goes wrong is no good where there is only less left to go wrong. */
 export function side(game: Game, { odds, minded, purpose, word, wish }: Pick<Verdict, 'odds' | 'minded' | 'purpose' | 'word' | 'wish'>): -1 | 0 | 1 {
@@ -617,7 +625,7 @@ export const REDO = 'Rewrite it, or let it rest.';
 /** Of one that has nothing to do on nights like this one: when it had, and what it waits for, or that it is called and does nothing. That it never does anything is only said where it never has. */
 function sayIdly(game: Game, life: Life, x: Habit, v: Verdict): string {
   const [did, at] = [doneBy(x, v), x.calls.findLast((c) => c.card === 0 && c.by === undefined && !c.asked)?.at];
-  if (did === 0 && !isWaiting(game, life, x, v)) return `Nothing hangs on it. ${v.asked === false ? `Nothing calls it on nights like this one, and ${x.heard === 0 ? 'nothing ever has' : 'it has never done anything'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
+  if (did === 0 && !isWaiting(game, life, x, v)) return `Nothing hangs on it. ${v.asked === false ? sayOccasion(game, life, x, v) || `Nothing calls it on nights like this one, and ${x.heard === 0 ? 'nothing ever has' : 'it has never done anything'}.` : `On nights like this one it ${v.asked ? 'is called and ' : ''}${x.done === 0 ? 'never does anything' : 'does nothing'}, and only takes up room.`}`;
   const ago = at !== undefined && `${sayTime(life.now - at)} ago`;
   const since = v.since !== undefined && v.since < x.done && lastNight(life) ? ' since last evening' : '';
   const has = x.done === 0 ? 'Nothing has called it yet.' : ago && (did < 2 || did > x.done) ? `It last did something ${ago}.` : `It has done something ${times(did || x.done)}${did ? since : ''}${ago ? `, the last time ${ago}` : ''}.`;
@@ -649,7 +657,9 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
   if (v.wish) return sayFactsForWish(game, life, x, { ...v, wish: v.wish }, most, had, hadWish);
   const [way, helping] = [side(game, v), v.purpose ? helps(game, v.purpose) : 0];
   const mainly = v.purpose ? sayPurpose(game, life, v.purpose, had) : '';
-  if (way === 0) return helping < 0 ? `All in all it comes to the same, but for this: ${mainly[0]!.toLowerCase()}${mainly.slice(1)}` : mainly;
+  // What goes one way on one night and the other on the next has nothing to add to what is clear, nor to that nothing is.
+  const plain = !v.purpose || (isMixed(v.purpose) && !had?.differs && (way !== 0 || v.odds.torn)) ? '' : mainly;
+  if (way === 0) return helping < 0 ? `${v.odds.torn ? 'Nights differ too much to say whether it helps' : 'All in all it comes to the same'}, but for this: ${mainly[0]!.toLowerCase()}${mainly.slice(1)}` : plain;
   const beside = sayBeside(game, x, v, way, Math.max(most, helping === way ? 0 : 1), helping === -way);
   const mine = helping === way ? `${mainly} ${beside}`.trim() : beside || allInAll(v);
   // Something that somebody minds can keep one that does harm all in all, and then that weighs less, and so does what it is for where it goes the other way.
@@ -657,13 +667,13 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
   if (less) return outweighs(mine, less);
   if (helping === way) return mine;
   // What it makes no difference to is news only to whoever has opened it.
-  return `${mine} ${most > 0 ? mainly : ''}`.trim();
+  return `${mine} ${most > 0 ? plain : ''}`.trim();
 }
 /** What is to be done about a habit, and why. `most` is how much of that is told beside what it takes: nothing in a list. `isQuoted` says that what its place has to say of several stands above them already. */
 export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 0, had?: Purpose, isQuoted = false, hadWish?: Wished): string {
   const [way, facts, undone] = [side(game, v), sayFacts(game, life, x, v, most, had, hadWish), sayUndone(game, life, x.id, v, most > 0)];
   // Whoever has opened it reads whose work it crosses, and who crosses its own.
-  const also = most > 0 ? `${v.odds.torn && (v.purpose?.differs || v.wish) ? sayLuck(game, v.odds) : ''} ${undone} ${sayUndoes(game, life, v)}` : '';
+  const also = most > 0 ? `${undone} ${sayUndoes(game, life, v)}` : '';
   const said = (): string => {
     if (v.word === undefined) return doesHarm(v) || !facts ? 'The page tries what is to be done about it.' : `${facts} The page tries what is to be done about it.`;
     if (v.word === 'rest') return `Let it rest${forWish(game, v)}. ${facts} ${also}`;
@@ -673,13 +683,15 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
     if (v.blamed) return `Keep it all the same${keptFor(game, v)}. ${facts} ${brief(v.blamed)} ${also}`;
     if (way > 0) return `Keep it${keptFor(game, v)}. ${facts} ${also}`;
     // Of those that do harm only the worst are gone through at a time, and nobody can lay what they do not notice to rest.
-    if (way < 0) return `${x.nature ? 'It had better be broken.' : 'There are others to see to first.'} ${facts} ${also}`;
+    if (way < 0) return `${x.nature ? 'It had better be broken.' : 'It does harm. Others do more, so see to those first.'} ${facts} ${also}`;
     // That nothing comes of it has a reason, and there is no need for another one.
     if (undone) return `It could rest: ${v.undone!.times === v.undone!.n ? 'nothing' : 'little'} comes of it. ${undone} ${most > 0 ? sayUndoes(game, life, v) : ''}`;
     if (v.idle) return `${sayIdly(game, life, x, v)} ${also}`;
     // What it is for goes worse with it, and nothing else speaks for it or against it.
     if (v.purpose?.differs) return `${helps(game, v.purpose) < 0 ? '' : 'It can stay. '}${facts} ${also}`;
-    return `${most > 0 && v.odds.split ? 'Nothing certain hangs on it.' : 'Nothing hangs on it.'} ${most > 0 ? `${facts} ${v.odds.split ? saySplit(game, v.odds, placeOf(x)) : ''}` : ''} ${also}`;
+    const ofDays = !!v.purpose && isOfDays(life, v.purpose);
+    // What a night cannot say is said wherever somebody could pay for it.
+    return `${ofDays ? 'It changes little while you are away.' : v.odds.torn ? sayUnsure(v.odds) : 'Nothing hangs on it.'} ${most > 0 && v.odds.split && !ofDays ? saySplit(game, v.odds, placeOf(x)) : ''} ${most > 0 || ofDays ? facts : ''} ${sayOccasion(game, life, x, v)} ${also}`;
   };
   return quoted(said().replace(/ {2,}/g, ' ').trim());
 }

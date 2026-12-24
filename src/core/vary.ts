@@ -48,6 +48,8 @@ export function wouldDo(pastimes: ReadonlyMap<string, Pastime>, life: Life, { if
   return dos.filter((d) => isLeave(d) ? canLeave(d, life) : life.pastimes[d.p] && pastimes.get(d.p)?.deeds[d.key]?.can(life.pastimes[d.p]!.s, d.args, ctx));
 }
 
+/** What is so where the other is not. */
+const OTHERWISE: Record<IfCard['op'], IfCard['op']> = { atLeast: 'under', under: 'atLeast', is: 'isNot', isNot: 'is' };
 /** What is different about a habit that is otherwise like this one, a phrase for each card. */
 function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft): string[] {
   const only = <T>(mine: readonly T[], others: readonly T[]) => mine.filter((c) => !others.some((x) => JSON.stringify(x) === JSON.stringify(c)));
@@ -66,10 +68,11 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
   return [
     ...(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${sayWord({ pastimes }, 'signals', now.when, life)}`]),
     ...more.map(say),
+    ...deeds,
     // One that asks the same thing with another number has said so already.
     ...less.filter((c) => !more.some((x) => x.p === c.p && x.key === c.key))
-      .map((c) => `never mind ${now.ifs.some((x) => x.p === c.p && x.key === c.key) ? say(c) : sayWord({ pastimes }, 'senses', c, life)}`),
-    ...deeds,
+      // One that asks nothing any more does it whenever it is called, whatever the other one asks.
+      .map((c) => (now.ifs.length === 0 ? 'every time' : `also ${say({ ...c, op: OTHERWISE[c.op] })}`)),
   ].map((x) => x.replace(/[“”‘’]/g, ''));
 }
 
