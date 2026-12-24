@@ -1,6 +1,7 @@
 import './view.css';
 import { UNNAMED } from '../../core/habits.ts';
 import { isDone } from '../../core/lives.ts';
+import { mix } from '../../core/rand.ts';
 import type { Args, Life } from '../../core/types.ts';
 import { beyond, rowsOf } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
@@ -12,7 +13,7 @@ import { guesses, hurried, NEED, owing as owes, seesTo, sitting, stakeOf, useful
 import { advice, deedOf, sayStep, wouldStep, type Step } from './near.ts';
 import {
   bad, barred, free, holders, known, lawOf, lawWords, looseOf, next, passFor, nearly, offers, rested, retold, sayEdit, SILENCE, sufferer, sayLaw, sayWay, slipOf, standing, undecided, under, valid, waits, with_, wouldBe, wouldGo,
-  type Edit, type Law, type Outcome, type Person, type Statute, type WouldBe,
+  type Edit, type Law, type Outcome, type Person, type Statute, type Way, type WouldBe,
 } from './rules.ts';
 import { done, heads, helped, loses, price, roomFor, tempts } from './head.ts';
 import { NAMES, ready, timeOf, turned } from './keeping.ts';
@@ -41,6 +42,9 @@ const BELOW = 34;
 const SAME = 'Yesterday would have been no different.';
 /** Milliseconds between one of them and the next while a day is told. */
 const EACH = 600;
+
+/** An order that says nothing about what stands in it, and is the same each time that it is drawn. */
+const shuffled = (x: string): number => [...x].reduce((n, c) => mix(n, c.charCodeAt(0)), 0);
 
 type Chosen = { at: 'who'; i: number } | { at: 'word'; law: number; kind: Kind; other?: boolean } | { at: 'more'; law: number } | { at: 'petition' } | { at: 'day' } | { at: 'answered' } | { at: 'head'; law?: number } | { at: 'stay' } | { at: 'customs' } | { at: 'won'; all: readonly string[] } | { at: 'side'; x: Which } | { at: 'dare' };
 
@@ -600,32 +604,34 @@ export const statuteView: View = {
       const more = n > 1 ? `${many(n - 1)} more like that ${n === 2 ? 'comes' : 'come'} sooner` : 'nothing else comes sooner any more';
       return `${right.length > 0 ? `${cap(sayAtom(right[0]!))} it is, but not ${wrong.map((a) => (kindOf(a) === 'when' ? sayWord(a) : sayAtom(a))).join(' or ')}` : 'That is not it'}, and ${more}.`;
     }
+    /** The words by which a line speaks of something that it does not name. */
+    const counting = (s: Statute, law: Law, way: Way): string => (law.must ? [] : (['act', 'thing', 'when', 'who'] as const).filter((k) => law[k] !== '' && law[k] !== way[k]).map((k) => ` ${countsAs(s, law[k]).includes(way[k]) ? sayCount(way[k], law[k], true) : `${cap(sayAtom(way[k]))} is nearly ${sayAtom(law[k])}`}.`)).join('');
     /** What there is between them and it. */
     function missingWords(s: Statute, x: Which, it: Between): string {
       const { p: { name }, laws: [law], sooner: { length: n }, way, next } = it;
       const nights = it.nights ? `It has not occurred to ${name} yet: that takes ${many(it.nights)} ${it.nights === 1 ? 'evening' : 'evenings'} with turnips.` : '';
+      // The nearest way of doing it may be forbidden as well, where another one is open that is further off.
+      const shut = it.shut ? ` Nor may ${name} do it: “${sayLaw(it.shut.laws[0]!)}.”${counting(s, it.shut.laws[0]!, it.shut.way)}` : '';
       switch (it.why) {
         case 'done': { const off = spoils(s, x); return `By this board ${name} would do it${off ? `, but not tomorrow: “${sayLaw(off)}” has its day off then` : ''}.`; }
-        case 'law': {
-          const as = law!.must ? [] : (['act', 'thing', 'when', 'who'] as const).filter((k) => law![k] !== '' && law![k] !== way[k]).map((k) => (countsAs(s, law![k]).includes(way[k]) ? sayCount(way[k], law![k], true) : `${cap(sayAtom(way[k]))} is nearly ${sayAtom(law![k])}`));
-          return `${name} may not: “${sayLaw(law!)}.”${as.map((x) => ` ${x}.`).join('')}`;
-        }
-        case 'nearer': return `${sayWay(it.p, it.o.way)}. ${short(s, x, it)}`;
-        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} would come to ${name} before that${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'}` : ''}.` : `Nothing would come to ${name} sooner any more. ${nights}`;
+        case 'law': return `${name} may not: “${sayLaw(law!)}.”${counting(s, law!, way)}`;
+        case 'nearer': return `${sayWay(it.p, it.o.way)}. ${short(s, x, it)}${shut}`;
+        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} would come to ${name} before that${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'}` : ''}.${shut}` : `Nothing would come to ${name} sooner any more. ${nights}`;
       }
     }
     /** What can be said about it, in no order that would give anything away, and who else would be the worse for it. Which of it does more than it should is for whoever reads it to say. */
     function nearing(s: Statute, x: Which, it: Between): (Node | string)[] {
       if (it.why === 'done' || (it.why === 'nights' && it.sooner.length === 0)) return [];
-      const { fresh, shuts, been, out } = advice(s, x);
+      const { fresh, wrong, been, out } = advice(s, x);
       const q = s.sides.open!;
       const button = (step: Step, small = '') => h('button', { 'data-key': `n-${JSON.stringify(step.moves)}`, onclick: () => { for (const m of step.moves) { const { key, args } = deedOf(m, it.i); does(key, args); } } }, sayStep(s, step), small ? h('small', {}, small) : '');
       const again = (step: Step) => button(step, 'As it was before.');
-      const free = q.put || q.help || due(q) <= 2 ? '' : h('p', { class: 'dim' }, `${q.said === 0 ? 'The first word of a morning is free.' : 'You have said your word for this morning.'} With each ${q.said === 0 ? 'one more' : 'further one'} ${q[other(x)].who} is a morning nearer.`);
+      // Whoever has been wronged opens the door to whoever comes round, and that is known before it is said.
+      const free = q.put || q.help || due(q) <= 2 ? '' : h('p', { class: 'dim' }, `${q.said === 0 ? 'The first word of a morning is free.' : 'You have said your word for this morning.'} With each ${q.said === 0 ? 'one more' : 'further one'}, and for each of those who are the worse for it, ${q[other(x)].who} is a morning nearer.`);
       if (fresh.length > 0) {
         const stop = it.o.end === 'wrong' || it.o.end === 'fine' ? 'stops that' : 'stops what would come first';
-        const ask = it.why === 'law' ? 'Which of these lets in no more than that?' : `Which of these ${stop}${shuts.length > 0 ? `, and leaves ${doing(s, x)} alone` : ''}?`;
-        const all = [...fresh, ...shuts].map((step) => ({ step, say: sayStep(s, step) })).sort((a, b) => (a.say < b.say ? -1 : 1)).map((y) => y.step);
+        const ask = it.why === 'law' ? 'Which of these lets in no more than that?' : it.shut ? `Which of these brings ${doing(s, x)} nearer?` : `Which of these ${stop}${`, and leaves ${doing(s, x)} alone`}?`;
+        const all = [...fresh, ...wrong].map((step) => ({ step, say: sayStep(s, step) })).sort((a, b) => shuffled(a.say) - shuffled(b.say)).map((y) => y.step);
         // Whoever has shut out what they are waiting for can always take that back.
         const back = it.why === 'law' ? been.slice(0, 1) : [];
         const would = all.map((step) => ({ x: step, would: wouldStep(s, step) }));
