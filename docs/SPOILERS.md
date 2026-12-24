@@ -606,7 +606,9 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   forgiven; whoever was on none has to see to that first. People make up for the least that counts, so a word that was widened
   for one line comes back as an egg in the other. Two lines can contradict each other, and then people stand
   before the board all day. And harmless people do harm because the board says so.
-- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one shows yesterday as if it were granted, and what it asks for is read before anything else. Nobody's answer is a yes after three days, and the page counts them.
+- **Petitions** are changes to the board that would have helped whoever brings them, found by trying them on yesterday. Looking at one shows yesterday as if it were granted: who would be better off, who would do what instead and to whom, and what it is for. What it asks for is read before anything else. Nobody's answer is a yes after three days, and the page counts them.
+  - Nobody asks for what they would be the worse for themselves, or for what would keep them from the thing they are waiting for. Once the board says what somebody asks for, whoever has seen to that, the petition is done with, and once the line it is about is gone it is taken back.
+  - It is read and answered beside the board, with the question. Nothing else ever comes into the place of the button for the next morning. What a hand has said yes or no to can be read among the people for three days, and in the Chronicle.
   - Whoever has opened one has it to themselves while they stay on the page: no habit answers it, or calls for the next morning. Once they have turned to another page it is their habits' again.
 - **Two who want something of each other,** from about minute fifteen on (six people, the first chairs), and then again a week or so after the last two. This is what a good day there is good for.
   - Zeb would like to sleep, and Moss would like somebody else to be awake. Each waits for three things to be *done*, one after the other, by whoever it may be: that somebody puts a hat on a candle, then that somebody sneezes at one at dusk, and in the end that somebody puts a hat on one before breakfast. Up to
@@ -616,7 +618,8 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
     habits of two old saves, 44 pairs came and none of them got past the first. By hand it was four or five changes for each wish on the boards of those saves, and it often takes a line of its own, for which another one has to go.
   - *Whose side you take* is said by pressing one of the two names, which stand on either side of how the day went, each over three dots. What yours waits for is no matter for the law from then on, also on the evening on which they have got it, so no clerk closes it by itself. What the other one waits for still is.
     The panel says what is between them and it: a line that forbids it, something nearer, a day off, or that it has not occurred to anybody yet, and how many evenings with turnips that takes. Whoever is waited for goes on thinking in any case.
-  - *Whoever gets there first* has it, and it stays in the street. The other one does not get theirs. What each would leave is said before a side is taken.
+  - *Whoever gets there first* has it, and it stays in the street. The other one does not get theirs. What each would leave is said before a side is taken, and once more when it has come about, with what it is good for: the room for one thing more that nobody minds leads to the day on its head that such a thing comes of.
+  - *Where that keeps somebody from something* the page says so, and because of whom, since no line does: nobody minds ringing, but nobody gets up after dark. They think of another hour then, also where lines have their days off.
 
     | they want | if the first gets there | if the second does |
     |---|---|---|
@@ -676,7 +679,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
   - Whoever breaks a line has it read out to them: “Nobody borrows a goose. Winning is borrowing. A hen is a goose.” If they had something to say for themselves, they hear why it did not count: “What excuses it is asking, and coughing is not that.” In the evening that line is wiped out: if you cannot keep it, nobody has to.
   - Then it is asked how the board is to be read, and that holds for the life:
     - *By what you meant.* One word that is nearly right is right, and a claim is no reason. Harmless people are stopped for nearly doing it, and what has to be said is what something is not (*no longer count*). Whoever means no good now goes two words round.
-    - *With a day off.* Every line has one, in turn, on as many days of four as there are lines, and there is room for one line more. Whoever is waiting for it thinks no further. A hand or a habit says whose turn it is: *when the day is over, give the line that is in fewest
+    - *With a day off.* Every line has one, in turn, on as many days of four as there are lines, and there is room for one line more. Whoever is waiting for it thinks no further, but for those whom no line stops. A hand or a habit says whose turn it is: *when the day is over, give the line that is in fewest
       people's way the next day off*.
     - *By name.* Up to three names stand beside a line, and it is nothing to anybody else. Whoever stands there thinks no further, and wants the same for three times as long. *When somebody does what only others may not, write the name of whoever it is about beside the line that speaks of it.*
     - *To the letter,* as before.
@@ -690,7 +693,7 @@ people of a few lines each. It is dealt to later lives only. Nobody attacks: eve
     | by name | 500 | 510 | 490 |
 
     Which of them did best was another one in each save.
-- **On a phone** the whole board is in sight, a line to a row where it fits, and closer together where it does not. Where something is asked below it the question has the room that it needs, and the board is rolled to the line that it is about. Of what can be done about somebody two answers at least are in sight, also while a petition waits, which leaves nothing but itself in the row below. The people stand below it in two rows, each beside their name, and are only names while a word is open.
+- **On a phone** the whole board is in sight, a line to a row where it fits, and closer together where it does not. Where something is asked below it the question has the room that it needs, and the board is rolled to the line that it is about. Of what can be done about somebody two answers at least are in sight, also while a petition waits. What says that there is more has a row of its own, and lies on no word. The people stand below it in two rows, each beside their name, and are only names while a word is open.
 - **Pace** in simulated lives: never much more than three minutes without a first, or five for whoever lets every other call
   go by. The way onward is found between minutes 41 and 66, and by the slowest at 77. In visits of five minutes twice a day it takes four days.
 - **What is kept** of it: a line, with everything that its words had come to mean.
