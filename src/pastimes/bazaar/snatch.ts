@@ -75,11 +75,17 @@ function settles(s: Bazaar) {
   const on = onTheRoad(s);
   if (on && (snatch.till !== undefined || on.at === snatch.at + STANDS)) on.at = Math.min(on.at, s.n + 3);
 }
+/** Where what they gave for it lies, each thing in a place of its own, as far as it is there and no hand is on it. */
+export function paidAt(s: Bazaar): number[] {
+  const all: number[] = [];
+  for (const k of s.snatch!.paid) { const i = s.table.findIndex((t, j) => t?.kind === k && !t.mine && !all.includes(j)); if (i >= 0) all.push(i); }
+  return all;
+}
 /** Whether they are still on the road with it, and what they gave for it lies there still. */
 export function canReturn(s: Bazaar): boolean {
   if (!isOpen(s)) return false;
   const { paid } = s.snatch!;
-  return !!onTheRoad(s) && (paid.length > 0 ? paid.every((k) => s.table.some((t) => t?.kind === k && !t.mine)) : s.table.includes(null));
+  return !!onTheRoad(s) && (paid.length > 0 ? paidAt(s).length === paid.length : s.table.includes(null));
 }
 /** What is said of it: what has gone, to whom, by the `name` of the habit where that is known, and what there is to be known of it. `more` has gone as well since somebody last looked. */
 export function sayTaken(s: Bazaar, name?: string, more: readonly Pick<Snatch, 'kind' | 'who'>[] = []): [gone: string, how: string, then: string] {
@@ -112,7 +118,7 @@ export const snatchDeeds = (ready: (s: Bazaar, ctx: Ctx) => void): Readonly<Reco
       s.due = s.due.filter((d) => d.id !== id);
       s.lost = s.lost.filter((x) => x.kind !== kind || x.who !== who || (when !== undefined && x.at !== when));
       let place = s.table.indexOf(null);
-      for (const k of paid) { place = s.table.findIndex((t) => t?.kind === k && !t.mine); s.table[place] = null; }
+      for (const i of paidAt(s)) { place = i; s.table[i] = null; }
       // A hand is on it from now on, or the next habit would have it.
       s.table[place] = { kind, since: s.n, mine: true };
       // Whoever has given it back has not been given anything.

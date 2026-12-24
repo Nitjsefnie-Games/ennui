@@ -1094,7 +1094,6 @@ describe('what a habit gives away of a hand’s while they look elsewhere', () =
     const later = other(life, 400);
     expect(canReturn(at(later))).toBe(true);
     expect(bazaar.deeds.swap!.can(at(((l) => { stands('egg', 'drum', 95)(at(l)); return l; })(structuredClone(later))), { give: 'drum', who: '@any' }, habit(later))).toBe(false);
-    expect(help(other(life, 700))).toBeUndefined();
     // And at the table they have as long as if it had only just happened.
     const back = looks(later, 4);
     expect(help(back)).toBeUndefined();
@@ -1135,12 +1134,46 @@ describe('what a habit gives away of a hand’s while they look elsewhere', () =
     expect(canReturn(at(life))).toBe(true);
     expect(goneAsWell(at(life)).map((x) => x.kind)).toEqual(['cow']);
   });
-  test('a line about somebody at the bend is not said once they have gone on', () => {
-    const { so } = bazaar.tales['gone-away']!;
-    const life = gone();
+  test('what was given for it is out of reach of everything on the table that eats, turns or takes a place', () => {
+    for (const [paid, others] of [['flowers', ['cow', 'goose']], ['fish', ['cat', 'goat']], ['milk', ['cat', 'goat']], ['grain', ['hen', 'goat']], ['bread', ['goose', 'goat']], ['mud', ['goat', 'cow']]] as const) {
+      const life = structuredClone(gone(true, (s) => { s.guests.find((g) => g.id === 90)!.has = paid; }));
+      expect(at(life).snatch, paid).toMatchObject({ kind: 'cow', paid: [paid] });
+      const s = at(life);
+      const there = s.table.findIndex((t) => t?.kind === paid);
+      s.table[there]!.since = s.n - 300;
+      others.forEach((kind, i) => { s.table[(there + 1 + i) % 5] = { kind, since: s.n - 10 }; });
+      life.habits = [];
+      const held = other(life, 580);
+      expect(at(held).table[there]?.kind, paid).toBe(paid);
+      expect(canReturn(at(held)), paid).toBe(true);
+    }
+    // Where all places are taken the goat takes another one.
+    const full = structuredClone(gone(true, (s) => { s.table = s.table.map((t) => t ?? { kind: 'boot', since: s.n }); }));
+    for (let n = 0; n < 12; n++) { const life = structuredClone(full); at(life).goat = 1; at(life).past.orders = 0; life.now += n; const next = other({ ...life, habits: [] }, 8); expect(canReturn(at(next))).toBe(true); }
+  });
+  test('whoever waits is not forgotten on a crowded road', () => {
+    const life = structuredClone(gone());
+    const [d] = at(life).due;
+    at(life).due = [d!, ...Array.from({ length: 9 }, (_, i) => ({ ...d!, id: 200 + i, name: `Oda ${i}`, at: at(life).n + 200 }))];
+    stands('egg', 'wool', 91)(at(life));
+    expect(canReturn(at(other(game.step(life, { do: 'write', habit: act('wool') }), 40)))).toBe(true);
+  });
+  test('of two alike that were given for it both have to be there', () => {
+    const life = structuredClone(gone(true, (s) => { Object.assign(s.guests.find((g) => g.id === 90)!, { has: 'fish', more: 'fish' }); }));
+    expect(at(life).snatch!.paid).toEqual(['fish', 'fish']);
+    expect(canReturn(at(life))).toBe(true);
+    at(life).table[at(life).table.findIndex((t) => t?.kind === 'fish')] = null;
+    expect(canReturn(at(life))).toBe(false);
+  });
+  test('something large is said on another page also where there is no having it back, until they have looked', () => {
+    const { so, help } = bazaar.tales['gone-away']!;
+    const life = structuredClone(gone());
     const { d } = life.lately.findLast((x) => x.kind === 'gone-away')!;
-    expect(d.waits).toBe(1);
-    expect([so!(at(life), d), so!(at(other(life, 700)), d)]).toEqual([true, false]);
+    at(life).due = [];
+    expect(canReturn(at(life))).toBe(false);
+    expect([so!(at(life), d), help!(at(life), d)]).toEqual([true, '']);
+    const seen = at(looks(life, 4));
+    expect([so!(seen, d), help!(seen, d)]).toEqual([false, undefined]);
   });
   test('before their eyes something large is asked about however long it had lain there', () => {
     const goes = (kind: Kind) => {
