@@ -168,6 +168,13 @@ test('whoever works out what the signs mean is not held up by a word made of two
   expect(move === undefined || cipher.deeds[move.key]!.can(of(life), move.args ?? {}, game.look(life, 'cipher'))).toBe(true);
 });
 
+test('whoever plays it for the boredom test says of a deed only what it asks for', () => {
+  const life = altered(before(), (s) => { s.coined.want = { w: 'fire*water', tries: [] }; s.read = true; s.below.been = 1; s.own = { row: [], says: { all: [], stray: [] }, keeper: 'me', n: 0, till: 0 }; });
+  const moves = Array.from({ length: 80 }, (_, i) => hint.play(of(life), game.look({ ...life, now: life.now + i }, 'cipher'))).filter((x) => x !== undefined);
+  expect(moves.map((x) => x.key)).toContain('lay');
+  for (const { key, args = {} } of moves) expect(Object.keys(args).sort(), key).toEqual((cipher.deeds[key]!.slots ?? []).map((x) => x.name).sort());
+});
+
 test('whoever is to become something, and has not been told what, says so', () => {
   const t = makeTongue(() => 0);
   expect(sayOut({ ...clause('cat', 'become'), r: 'did' })).toBe('The cat would have become something else, and has not heard what.');
