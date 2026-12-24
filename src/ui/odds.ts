@@ -26,7 +26,7 @@ const nightsFrom = (life: Life) => lived.get(life) ?? lived.set(life, new Map())
 const keyOf = (i: number, seconds: Tick, habits: readonly Habit[]) => `${i} ${seconds} ${livedWith(habits)}`;
 
 /** So many of the other nights, each as it goes for either evening, as far as they have been lived. */
-const nightsSoFar = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): [Brief, Brief][] =>
+export const nightsSoFar = (seconds: Tick, was: Eve, now: Eve, n = OTHERS): [Brief, Brief][] =>
   Array.from({ length: n }, (_, i) => [was, now].map(({ life, habits }) => lived.get(life)?.get(keyOf(i + 1, seconds, habits)))).filter((x): x is [Brief, Brief] => !!x[0] && !!x[1]);
 
 /** What is known already of the one evening held against the other. Where the first few nights leave it open that is nothing before twice as many have been asked, or a second one has spoken against it. */

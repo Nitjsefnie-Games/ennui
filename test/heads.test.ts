@@ -2,25 +2,29 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { changed } from '../src/core/evening.ts';
 import { createGame } from '../src/core/game.ts';
+import { write } from '../src/core/save.ts';
 import type { Habit, HabitDraft } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { bestFor, sayAnswer, type Answer } from '../src/ui/answer.ts';
+import { doerOf, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
+import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads } from '../src/ui/heads.ts';
 import { Session } from '../src/ui/session.ts';
 import { allJudged, doesHarm, judgeAll, verdictOf } from '../src/ui/verdict.ts';
 import { goThrough, type Book } from '../src/ui/worth.ts';
+import { playsWell } from './player.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const game = createGame(pastimes, twists, rooms);
 /** Somebody with two dozen habits, the morning after. */
 const old = readFileSync(new URL('./saves/v6-last-night.json', import.meta.url), 'utf8');
-function page(name?: string): Session {
-  const text = name ? readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8') : old;
+function page(name?: string, saved?: string): Session {
+  const text = saved ?? (name ? readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8') : old);
   const stored = new Map([['ennui', text]]);
   vi.useFakeTimers({ now: (JSON.parse(text) as { wall: number }).wall, toFake: ['Date'] });
   vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v) });
@@ -111,4 +115,48 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. Most nights it does good all the same, by about 9.');
   expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('“The one it is about” would have done something, and most nights are no better for it.');
   expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('Nothing that came to mind would have helped. It can rest, or be rewritten.');
+});
+
+test('of a trouble that many had a hand in the one is named without which there is less of it, and it is one that the page of the place names as well', () => {
+  const session = page('v10-pastime-2');
+  sleep(session);
+  const worst = foremost(game, session).worst.find((x) => isShared(game, x))!;
+  expect(worst.kinds).toEqual(['hamlet.ebb']);
+  const [what, doer] = first(session, function* (book) { return [lackedAt(book, worst), yield* doerOf(game, session, book, worst)] as const; });
+  expect(what).toBe('field');
+  expect(doer!.without).toBeLessThan(doer!.now);
+  expect(handsIn(game, session, { p: 'hamlet', what: 'field' }).filter((y) => y.did).map((y) => y.x.id)).toContain(doer!.h!.id);
+  // Whoever was at it oftenest comes first.
+  const often = doer!.hands.map((y) => y.did!.n);
+  expect(often).toEqual(often.toSorted((a, b) => b - a));
+  // A quarrel is somebody's doing, and no place is short of anything for it.
+  expect(isShared(game, { p: 'hamlet', kinds: ['hamlet.fight'] })).toBe(false);
+  expect([sayDoerOf('“X”', doer!), sayDoerOf('“X”', { hands: doer!.hands.slice(0, 3) })]).toEqual(['“X” did most towards that.', '“X” had a hand in that, and 2 more.']);
+  expect(sayProof({ hands: doer!.hands.slice(0, 3), now: 0, without: 0 })).toBe('Without any one of them it is much the same.');
+});
+
+test('what would have helped is looked for in the numbers of the others that had a hand in it as well, a step up and a step down', () => {
+  const life = playsWell(game, game.begin(4), 1500);
+  // A match that waits for more tallow than there mostly is once it is dark.
+  const match = life.habits.find((x) => x.dos[0]!.key === 'light')!;
+  match.ifs = [{ p: 'ember', key: 'wax', op: 'atLeast', v: 400 }];
+  const session = page(undefined, write({ wall: 1e12, life }));
+  sleep(session);
+  const [other, late] = [session.life.habits.find((x) => x.dos[0]!.key === 'without')!, session.life.habits.find((x) => x.id === match.id)!];
+  const answer = first(session, (book) => bestFor(game, session, book, other, ['ember.starved'], undefined, [late]));
+  expect(answer).toMatchObject({ word: 'change', of: { id: late.id }, way: { at: 1, draft: { ifs: [{ key: 'wax', op: 'atLeast', v: 300 }] } } });
+  expect(sayAnswer(game, session.life, other, answer)).toContain('“if the tallow is at least 3 tenths”');
+  expect(sayAnswer(game, session.life, other, answer)).toContain('on “Strike a match”');
+});
+
+test('where nothing helped it says what was tried, and what did only that night good says so', () => {
+  const { life } = page();
+  const [h, other] = life.habits.filter((x) => x.on) as [Habit, Habit];
+  const worth = { odds: { better: 0 as const, by: 0, changes: [] }, minded: [], idle: false };
+  const say = (more: Partial<Answer>) => sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, ...more });
+  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Nothing helped of what you tried: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
+  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Nothing helped of what you tried: leaving it out.');
+  expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Nothing that came to mind would have helped.');
+  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Other nights go either way.');
+  expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);
 });

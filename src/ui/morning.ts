@@ -112,10 +112,10 @@ const SHORT = 52;
 /** So many letters go into three of them, by and large. */
 const ROOM = 112;
 /**
- * What a morning says of the habits: first the last one that somebody has changed, what it did and what is said of it, and then whether the night kept to what had been said of all of them together (`deeds`), which does the most good (`finest`), and what is to be done now (`count`). `but` is the one that the worst is put down to, and `named` are those that the best is.
+ * What a morning says of the habits: first the last one that somebody has changed, what it did and what is said of it, and then whether the night kept to what had been said of all of them together (`deeds`), which does the most good (`finest`), and what is to be done now (`count`). `but` is the one that the worst is put down to, as far as that is known by then, and `named` are those that the best is.
  * What is known late has a line that is there from the beginning. `edit` leads to the cards of one, and `see` to what there is to do about it.
  */
-export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void, but?: number, named: readonly number[] = []): { deeds: HTMLElement | false; finest: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void; judge(): Generator<void, void> } {
+export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void, but: () => number | undefined = () => undefined, named: readonly number[] = []): { deeds: HTMLElement | false; finest: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void; judge(): Generator<void, void> } {
   const [left, night] = [session.left!, session.night()!];
   const tried = session.tried ? changed(left.habits, session.tried) : [];
   const { life } = session;
@@ -126,7 +126,7 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
   const asked = askedIn(life, night);
   /** The one whose doing somebody went to bed over. */
   const awake = names.filter(({ id }) => left.habits.some((x) => x.id === id && x.on));
-  const last = latest(left.habits, session.tried ?? {}, awake.map((x) => x.id).filter((id) => id !== but && !named.includes(id)));
+  const last = latest(left.habits, session.tried ?? {}, awake.map((x) => x.id).filter((id) => id !== but() && !named.includes(id)));
   const top = awake.find((x) => x.id === last);
   /** A habit, and what is said of it wherever it is spoken of. */
   const verdict = (x: Habit, go: (x: Habit) => void, more = '') => {
@@ -196,12 +196,12 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
       each.replaceChildren(...names.flatMap(({ id }) => (id === lasts?.id ? [] : now(id) ?? [])).sort((a, b) => Number(isNew(b.id)) - Number(isNew(a.id))).map((y) => verdict(y, edit, deed(y))));
       const best = life.habits.flatMap((y) => { const w = y.on ? verdictOf(game, session, y) : undefined; return w && w.odds.better > 0 ? [{ x: y, v: w }] : []; }).sort((a, b) => b.v.odds.by - a.v.odds.by)[0];
       most.tell(best ? `“${nameIn(game, life, best.x)}” does the most good of all your habits, by about ${points(best.v.odds.by)} most nights. ${sayBeside(game, best.x, best.v, 1)}`.trim() : 'None of your habits does much good by itself.', false);
-      const all = toDo(life.habits, (y) => verdictOf(game, session, y)).filter((y) => y.id !== but);
+      const all = toDo(life.habits, (y) => verdictOf(game, session, y)).filter((y) => y.id !== but());
       const [first] = all;
       if (!first) {
         const said = sayAll(game, session);
         // Whoever was named above is not to stay as it is.
-        return line.tell(but !== undefined && said.startsWith('All of them') ? 'All the others can stay as they are.' : `Your habits: ${said.replace(/^./, (y) => y.toLowerCase())}`, false);
+        return line.tell(but() !== undefined && said.startsWith('All of them') ? 'All the others can stay as they are.' : `Your habits: ${said.replace(/^./, (y) => y.toLowerCase())}`, false);
       }
       rest.replaceChildren(...all.map((y) => verdict(y, see)));
       line.tell(`“${nameIn(game, life, first)}”: ${sayVerdict(game, life, first, verdictOf(game, session, first)!)}${all.length > 1 ? ` And ${all.length - 1} more.` : ''}`, true);
