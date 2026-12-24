@@ -127,7 +127,7 @@ test('where there is ennui to be had just now is said by the page and the deed, 
   expect(most!.n).toBeGreaterThan(5);
   expect(others.every((x) => x.n <= most!.n)).toBe(true);
   let now = life;
-  for (let i = 0; i < 12; i++) for (const key of most!.keys) now = game.step(now, { do: 'deed', p: most!.p, key });
+  for (let i = 0; i < 4; i++) for (const key of most!.keys) now = game.step(now, { do: 'deed', p: most!.p, key });
   expect(now.ennui).toBeGreaterThan(life.ennui);
   expect(now.ennui - life.ennui).toBeLessThanOrEqual(most!.n + now.wonder - life.wonder);
   // Once there is nothing left in it nobody is sent there.

@@ -18,6 +18,8 @@ export const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 const SPARE = 40;
 /** So many pages are named where there is some to be had, and so many things to do on each. */
 const [PAGES, DEEDS] = [3, 3];
+/** So often a thing can be done in one go before it has come to harm, or is not there to be done any more. */
+const GO = 4;
 
 /** What somebody does with a moment to know it by heart, one after the other. The last of each four makes room for one thing more to be kept. */
 const BY_HEART: readonly string[] = [
@@ -47,7 +49,7 @@ export function sayFelt(life: Life, p: string, key: string, { answers }: Pick<De
   return n > 0 && boredom(life, n + 1, isAsked(life, p, key, answers), p) === 0 ? 'nobody asked' : sayTired(n);
 }
 
-/** What a hand could do just now that there is ennui in, on one page: what has been asked for first, and how much there is in all of it until there is no more. */
+/** What a hand could do just now that there is ennui in, on one page: what has been asked for first, and how much there is in doing each a few times. */
 export interface AtHand { p: string; keys: string[]; asked: boolean; n: number }
 /** Where there is ennui to be had just now, the most of it first. */
 export function atHand(game: Pick<Game, 'pastimes' | 'doable' | 'look'>, life: Life): AtHand[] {
@@ -62,7 +64,7 @@ export function atHand(game: Pick<Game, 'pastimes' | 'doable' | 'look'>, life: L
     const mine = known.filter((x) => x.p === p).map(({ key }) => ({ key, asked: isAsked(life, p, key, game.pastimes.get(p)!.deeds[key]!.answers) })).sort((a, b) => Number(b.asked) - Number(a.asked));
     const some = mine.filter(({ key, asked }) => {
       const first = had(key, asked);
-      if (first > 0) while (had(key, false) > 0);
+      if (first > 0) for (let i = 1; i < GO; i++) had(key, false);
       return first > 0;
     });
     return left.ennui > 1 ? [{ p, keys: some.map((x) => x.key), asked: some.some((x) => x.asked), n: left.ennui }] : [];
