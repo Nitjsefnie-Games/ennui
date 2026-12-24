@@ -32,7 +32,7 @@ function town(places: readonly Place[], on = 3, over: Partial<Hamlet> = {}): Lif
   const s = village(life);
   const like = s.people.find((p) => p.trait !== 'goat' && p.name !== s.soul)!;
   const today = YEAR * 9 + on;
-  Object.assign(s, { day: today, grain: 800, fuel: 800, soil: 1000, open: ['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'edge'], lost: [], choice: '', waits: '', holder: 0, cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, fuel: false, heads: false, soil: false },
+  Object.assign(s, { day: today, grain: 800, fuel: 800, soil: 1000, open: ['field', 'wood', 'chandlery', 'watch', 'hill', 'school', 'edge'], lost: [], choice: '', waits: '', holder: 0, cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, winter: false, fuel: false, heads: false, soil: false },
     without: { who: '', days: 0, hand: false, till: 0, by: 0, made: 0, ate: false }, word: { who: 0, given: false, till: 9999 }, asks: { who: 0, of: 0, day: 0, ever: false }, most: { n: places.length, day: today, left: 2 * YEAR, low: { n: places.length, day: today }, since: noSince() }, losses: [], laid: 1, undo: null, looked: 9, ...over });
   s.bucket = { ...s.bucket, open: 0, whose: '', at: '' };
   s.people = places.map((at, i): Person => ({ ...structuredClone(like), id: 1000 + i, name: `N${i}`, trait: 'counts', wish: 'field', at, born: today - 9 - (i % 5), till: today + 22, since: today - 5, parents: [], love: 0, hate: 0, knows: 32, lesson: 0, hurt: 0, ill: 0, sulks: false, asked: 0, moved: 0, kept: false, held: 0, by: 0 }));

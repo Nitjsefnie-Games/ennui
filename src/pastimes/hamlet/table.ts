@@ -77,11 +77,21 @@ export const empty = (s: Hamlet, light?: number): number => { const { full, mout
 
 /** Whether it is the Field that they are missed in: more hands there would fill a bowl. */
 export const starved = (s: Hamlet, light?: number): boolean => { const { full, mouths, barn } = table(s, light); return full < mouths && !barn; };
-/** Where one more of them does the most: where bread is made for as long as a bowl stays empty, then where there is nobody, and then wherever there are fewest. */
+/** Where one more of them does the most: where bread is made until a bowl is over, or whoever falls ill in autumn is an empty bowl in winter, then where there is nobody, and then wherever there are fewest. */
 export function missed(s: Hamlet, light?: number): Place {
   const n = (at: Place) => s.people.reduce((sum, p) => sum + Number(p.at === at && isAble(s, p)), 0);
-  if (starved(s, light)) return 'field';
+  const { full, mouths, barn } = table(s, light);
+  if (full <= mouths && !barn) return 'field';
   return s.open.filter((x) => x !== 'edge').reduce((a, b) => (n(b) < n(a) ? b : a));
+}
+/**
+ * What each place says while the bowls are out: how many would be filled if whoever is in hand were there, and next year, where that is another number. With nobody in hand the Field says it as they
+ * stand now. What is the same wherever they went is no matter of where they go, and is not said.
+ */
+export function bowlsAt(s: Hamlet, me: Person | undefined, places: readonly Place[], light?: number): Partial<Record<Place, string>> {
+  const at = me ? places.map((x) => ({ x, as: me.at === x ? s : moved(s, [me], x) })) : [{ x: 'field' as const, as: s }];
+  const all = at.map(({ x, as }) => { const [now, then] = [table(as, light).full, later(as, light).full]; return { x, says: now === then ? `${now}` : `${now}, then ${then}` }; });
+  return me && all.every(({ says }) => says === all[0]!.says) ? {} : Object.fromEntries(all.map(({ x, says }) => [x, says]));
 }
 /** Whose bowl stays empty: the oldest go without. */
 export function without(s: Hamlet, light?: number): Set<Person> {

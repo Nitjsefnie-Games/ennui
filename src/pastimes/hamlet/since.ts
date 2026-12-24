@@ -1,5 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
-import { isAble, listed, soilGoes, spelt, WORN, type Hamlet } from './rules.ts';
+import { isAble, late, listed, soilGoes, spelt, WORN, type Hamlet, type Trait } from './rules.ts';
 import { empty, table } from './table.ts';
 import { cap } from './tales.ts';
 import { from, has } from './tongue.ts';
@@ -115,6 +115,8 @@ export function weigh(s: Hamlet, light?: number): string {
 /** Somebody who has died whom a hand had paid for, or had put where they were, until it has been read. */
 export interface Loss {
   who: string;
+  /** What they were like: names are given again, and by that they are told apart from whoever has theirs now. */
+  trait?: Trait;
   /** What has become of them: “died at the Field”. */
   how: string;
   /** Whom a hand had told them about. */
@@ -138,11 +140,13 @@ export function readLosses(s: Hamlet): void {
   s.losses = s.losses.filter((x) => x.read < READ);
 }
 /** What there is to say of them, whoever has cost something first. */
-export function mourned({ losses }: Hamlet): string {
+export function mourned(s: Hamlet): string {
+  const { losses } = s;
+  const name = (x: Loss) => late(s, { name: x.who, trait: x.trait });
   const [paid, put] = [losses.filter((x) => x.of !== undefined), losses.filter((x) => x.of === undefined)];
   return [
-    ...paid.map((x) => `${x.who} has ${x.how}, to whom you had told all of ${x.of}.`),
-    put.length === 0 ? '' : put.length === 1 ? `${put[0]!.who} has ${put[0]!.how}, where you had put them.` : `${listed(put.map((x) => x.who))} are gone from where you had put them.`,
+    ...paid.map((x) => `${cap(name(x))} has ${x.how}, to whom you had told all of ${x.of}.`),
+    put.length === 0 ? '' : put.length === 1 ? `${cap(name(put[0]!))} has ${put[0]!.how}, where you had put them.` : `${cap(listed(put.map(name)))} are gone from where you had put them.`,
   ].filter(Boolean).join(' ');
 }
 

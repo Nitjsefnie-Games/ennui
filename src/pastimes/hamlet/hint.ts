@@ -57,6 +57,8 @@ export const hint: Hint<Hamlet> = {
         return pupil();
       case 'cough':
         return it?.at ? put(it, s.open.filter((x) => x !== 'edge').sort((a, b) => at(s, a) - at(s, b))[0]) : undefined;
+      case 'scant':
+      case 'bowl':
       case 'hungry':
         return put(fit.find((p) => p.at !== 'field' && p.at !== 'wood'), 'field');
       case 'cold':

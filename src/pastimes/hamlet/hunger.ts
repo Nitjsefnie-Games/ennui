@@ -1,4 +1,5 @@
 import type { TaleSpec } from '../../core/types.ts';
+import { settled, type Hamlet } from './rules.ts';
 import { cap } from './tales.ts';
 import { from, has, when } from './tongue.ts';
 
@@ -20,19 +21,20 @@ export interface Hunger {
   weighed: boolean;
   /** The days on which the Field gives so many tenths of what it would, for the seed that was eaten, or was not. */
   sown: { from: number; till: number; of: number };
-  /** Days since anybody went without, with somebody there. */
+  /** Days since anybody went without, and the last day on which there was no bread at all. */
   fed: number;
+  bare: number;
   /** The day on which the goat last went to see to it. */
   goat: number;
 }
 export type Why = 'mouths' | 'hands' | 'winter' | 'goat';
-export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, since: 0, weighed: true, sown: { from: 0, till: 0, of: 10 }, fed: 0, goat: -99 });
+export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, since: 0, weighed: true, sown: { from: 0, till: 0, of: 10 }, fed: 0, bare: -99, goat: -99 });
 
 /** What they were told, as they repeat it. */
 const SAID: Record<Why, string> = { mouths: 'there were too many of them', hands: 'too few of them dug', winter: 'it was the winter', goat: 'it was the goat' };
 export const saidWhy = (why: Why | ''): string => (why === '' ? '' : SAID[why]);
 
-export const hungerTales: Readonly<Record<string, TaleSpec>> = {
+export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   seed: { say: [
     (d) => `There is no grain again, and ${d.who} remembers the last time. ${d.who} also remembers what is under the floor of the barn. It has gone very quiet. Everybody had known about the seed, and nobody had wanted to be the one.`,
   ] },
@@ -87,6 +89,12 @@ export const hungerTales: Readonly<Record<string, TaleSpec>> = {
   ] },
   fed: { say: [
     (d) => `It has been a whole year, with a winter in it, and nobody has gone without. ${d.who} noticed it first, and did not like to say so. They have taken the stone out of the soup and put it on the Hill, with a date on.`,
+  ] },
+  bare: { bad: true, many: 'days without bread', say: [() => 'There was no bread today. They have sat down to it all the same.'] },
+  choosy: { many: 'times that they were too well off to dig', help: () => '', stays: (s) => settled(s), say: [
+    (d) => `Nobody has been hungry for a year, and it turns out that they had only been polite. ${d.a} would rather be at ${d.at} than in the Field. ${d.b} would rather be at ${d.to}. The others are thinking about it.`,
+    (d) => `There is bread, and one can talk about other things again. ${d.a} talks about ${d.at}, in the Field, leaning on the spade, and ${d.b} about ${d.to}.`,
+    from(3, (d) => `It is a good year once more, and so nobody wants to have had anything to do with it. ${d.a} has asked for ${d.at}, and ${d.b} for ${d.to}.`),
   ] },
   fewer: { many: 'times that there were a good many fewer of them', help: () => '', bad: true, say: [
     (d) => `They have counted themselves, and there are ${d.n}. In ${d.year} there were ${d.most}. Nobody had said anything. It was never more than one at a time.`,

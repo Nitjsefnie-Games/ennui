@@ -27,7 +27,7 @@ export function questions(s: Hamlet, at: string | undefined, light: number, blea
     .map((x) => plain(`leave-${x}`, GIFTS[x][0], s.gave === x ? 'It is what was left the last time, and nobody wants the same twice.' : GIFTS[x][s.told[`leave-${x}`]?.[0] ? 2 : 1]));
   const short = at === undefined ? [] : remedies(s, at, light, bleak);
   const chosen = (): Answer => { const told = faster(s); return { key: '', args: {}, say: told ? `${told.name} goes without` : 'somebody you choose', guess: told?.trait === 'goat' ? 'It has that in writing.' : FASTING, ...(told && { on: true as const }) }; };
-  if (short.length > 0) return !short.some((x) => x.key === 'without') ? short : [...short, chosen()];
+  if (short.length > 0) return !short.some((x) => x.args.who === '@oldest') ? short : [...short, chosen()];
   // Four answers are as many as there is room for.
   const heard = at === undefined && !busy;
   if (s.choice === LAPSES) return !heard ? [] : answers(s).map(({ key, say, guess }) => plain(key, say, guess));
