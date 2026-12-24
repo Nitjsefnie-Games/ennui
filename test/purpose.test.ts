@@ -83,7 +83,7 @@ test('a difference is one that every night has', () => {
   // What is not much on every night, or not so on every night, is luck, and there is one number for it.
   const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, village, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }), night({ 'hamlet.spread': b })] as const))!);
   expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night, with it or without it.');
-expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
+  expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
   expect(say('cough', [[2, 5], [3, 5], [3, 6], [3, 5]])).toBe('Coughs passed on: 5 a night, with it or without it.');
   expect(say('cough', [[3, 0], [2, 0], [1, 0], [3, 0]])).toBe('Coughs passed on: none with it, and 2 a night without it.');
   // Whoever tries words on it reads how it is without it, which is the same for all of them.

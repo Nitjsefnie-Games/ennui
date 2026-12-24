@@ -15,7 +15,7 @@ import { sayKept } from '../src/ui/forget.ts';
 import { tryAll } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { saysSomething } from '../src/ui/together.ts';
-import { allJudged, idleOnes, judgeAll, judgeOne, judgeWhole, numberOf, sayAll, sayTakes, sayVerdict, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
+import { allJudged, idleOnes, ifAwake, judgeAll, judgeOne, judgeWhole, looksInto, numberOf, sayAll, sayTakes, sayVerdict, settled, toDo, verdictOf, wordFor, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -133,14 +133,19 @@ test('whichever does the most harm is the first that something is to be done abo
   expect(toDo(habits, of)).toEqual([habits[2], habits[0]]);
 });
 
-test('at the end of a life nobody is told that a habit made no difference where the nights do not agree on it', () => {
-  const [x] = page().life.habits as [Habit];
-  const worth = (by: number, more: object = {}) => ({ odds: { better: Math.sign(by), by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] }, minded: [], idle: false, ...more }) as unknown as Verdict;
-  expect(sayKept(game, x, worth(52))).toBe('+5: more light.');
-  expect(sayKept(game, x, worth(-52))).toBe('Some nights are better with it, and some worse.');
-  expect(sayKept(game, x, worth(0, { odds: { better: 0, by: 0, torn: true, changes: [] } }))).toBe('Some nights are better with it, and some worse.');
-  expect(sayKept(game, x, worth(0))).toBe('It changes little.');
-  expect(sayKept(game, x, worth(-52, { minded: [{ say: 'births, 8 a night and 1 without it', good: true }] }))).toBe('Births, 8 a night and 1 without it.');
+test('at the end of a life the same is said of a habit as in the list, and nobody is told that it made no difference where the nights do not agree on it', () => {
+  const session = page();
+  const [x] = session.life.habits as [Habit];
+  const worth = (by: number, more: object = {}) => ({ odds: { better: Math.sign(by), by, changes: by === 0 ? [] : [{ p: 'ember', key: 'light', by, gone: false }] }, minded: [], idle: false, word: 'leave', ...more }) as unknown as Verdict;
+  const say = (v: Verdict) => sayKept(game, session.life, x, settled(v));
+  expect(say(worth(52))).toBe('+5 Without it: less light.');
+  expect(say(worth(-52))).toBe('Without it: more light.');
+  expect(say(worth(0, { odds: { better: 0, by: 0, torn: true, changes: [] } }))).toBe('Some nights are better with it, and some worse.');
+  expect(say(worth(0))).toBe('It changes little.');
+  // The same is said there as in the list: what it is for counts, and one of which all is taken back is worth nothing, whatever its number seems to be.
+  const hens = { of: { p: 'ember', key: 'fox' }, shows: ['hen'], was: 21, now: 9, differs: true, steady: true, never: false };
+  expect(say(worth(0, { purpose: hens }))).toBe('Hens that went with the fox: 9 a night with it, and 21 without it.');
+  expect(say(worth(132, { undone: { n: 25, times: 25, by: 0, most: 25 } }))).toBe('All of what it does is taken back in the same moment, 25 times a night.');
 });
 
 test('somebody who opens the page again in the same evening reads the same of every habit, and nobody does after a night', () => {
@@ -159,6 +164,10 @@ test('somebody who opens the page again in the same evening reads the same of ev
   expect(say(later)).toEqual(was);
   expect(say(open(later.text(), 40_000))).toEqual(was);
   expect(say(open(session.text(), 8 * 3600_000)).every((x) => x === undefined)).toBe(true);
+  // So has one from when three nights of four were enough, which kept what each of them came to: its numbers may have been luck.
+  const before4 = JSON.parse(session.text()) as { judged: { worth: [string, object][] } };
+  before4.judged.worth = before4.judged.worth.map(([key, worth]) => [key, { ...worth, gains: [40, 40, 40, -3] }]);
+  expect(say(open(JSON.stringify(before4))).every((x) => x === undefined)).toBe(true);
   // A save from before any of this was kept, or one that somebody has written over, has it found out anew.
   const { judged: _, ...before } = JSON.parse(session.text()) as Record<string, unknown>;
   for (const text of [JSON.stringify(before), JSON.stringify({ ...before, judged: { at: 'then' } })]) expect(say(open(text)).every((x) => x === undefined)).toBe(true);
@@ -404,4 +413,28 @@ test('a habit that has done the same too often for its own place is not said to 
   expect(all).toMatch(/rewrite one of them, or let it rest\. The others can stay as they are\.$/i);
   // Where it went well after that, where something else went wrong beside it, or where it was written since, there is no complaint.
   for (const [h, kind] of [[called(1, 0), 'known'], [called(0, 1), 'drowned'], [{ ...called(0, 1), made: at + 1 }, 'known']] as [Habit, string][]) expect(say(h, kind)[0]).not.toMatch(/complained/);
+});
+
+test('what is said of several that rest stays said, whatever is changed beside them, and one that somebody looks into is gone through as well', () => {
+  const session = page(game, drowns);
+  const x = named(session, 'drowns');
+  session.life = { ...session.life, habits: session.life.habits.map((y) => (y === x ? { ...y, on: false } : y)) };
+  const those = session.life.habits.filter((y) => !y.on);
+  const was = whole(ifAwake(game, session, those));
+  expect(was.better).toBe(-1);
+  session.life = { ...session.life, habits: session.life.habits.filter((y) => y.dos[0]!.key !== 'light') };
+  expect(whole(ifAwake(game, session, those))).toBe(was);
+  judge(session);
+  const good = session.life.habits.find((y) => y.on)!;
+  looksInto(game, session, good);
+  expect(allJudged(game, session)).toBe(false);
+  judge(session);
+  looksInto(game, session, good);
+  expect(allJudged(game, session)).toBe(true);
+});
+
+test('one that does good and has been complained of is kept, with what was said against it', () => {
+  const { life } = page();
+  const v = { odds: { better: 1, by: 52, changes: [{ p: 'ember', key: 'light', by: 52, gone: false }] }, minded: [], idle: false, word: 'leave', blamed: 'The Ember has complained of it: “It is the same dog as always.”' } as unknown as Verdict;
+  expect(sayVerdict(game, life, life.habits[0]!, v)).toBe('Keep it all the same. Without it: less light. The Ember has complained of it: “It is the same dog as always.”');
 });

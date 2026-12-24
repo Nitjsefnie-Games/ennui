@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { withDraft } from '../src/core/again.ts';
+import { withDraft, type Night } from '../src/core/again.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft } from '../src/core/types.ts';
@@ -8,12 +8,14 @@ import { variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
+import { sayNight } from '../src/ui/again.ts';
 import { judgeWords } from '../src/ui/ahead.ts';
 import { ASLEEP, AT_THE_DOOR, NOT_YET, sayOffered } from '../src/ui/foretold.ts';
 import type { Minded } from '../src/ui/odds.ts';
 import { sayPromise, sayPromiseShort } from '../src/ui/promise.ts';
-import { wayOf, type Purpose } from '../src/ui/purpose.ts';
+import { outweighs, sayPurposeOnce, subjectsOf, wayOf, wentOnce, type Purpose } from '../src/ui/purpose.ts';
 import { Session } from '../src/ui/session.ts';
+import { sayWithout } from '../src/ui/together.ts';
 import { doesHarm, judgeAll, numberOf, sayAll, sayVerdict, settled, verdictOf, type Verdict } from '../src/ui/verdict.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -39,6 +41,8 @@ function faults(number: string, say: string): string[] {
   if ((up || down) && /^(Nothing|Little)|comes to the same, but/.test(say)) all.push('there is something to it and there is not');
   if (/(All|Most) of what it does is taken back/.test(say) && /^Nothing/.test(say) && number !== '') all.push('a number for what comes to nothing');
   if (up && /All of what it does is taken back/.test(say)) all.push('it does good, and none of it stays');
+  const each = say.split(/(?<=\.) (?=\p{Lu})/u);
+  if (new Set(each).size < each.length) all.push('it is said twice');
   if (/, but not on every night/.test(say)) all.push('luck is told as a difference');
   for (const { name, now, was, less } of pairs(say)) {
     const way = ways.get(name);
@@ -79,7 +83,8 @@ test('whatever is known of a habit, no two things that are said of it contradict
           if (word === 'rest' && (!doesHarm(it) || minded.some((y) => y.good) || undone)) continue;
           // Both are counted on the same nights: births are not more of them and fewer.
           if (purpose?.shows?.[0] === 'born' && minded.some((y) => y.good !== purpose.now > purpose.was)) continue;
-          for (const v of [settled(it)]) for (const most of [0, 2]) {
+          const v = settled(it);
+          for (const most of [0, 2]) {
             wrong.push(...faults(numberOf(v), sayVerdict(game, life, x, v, most)));
             said += 1;
             if (word === 'leave' || word === 'rest') for (const answers of [AT_THE_DOOR, ASLEEP, NOT_YET]) { const [, number = '', say = ''] = /^([+−]\d+)? ?(.*)$/s.exec(sayOffered(game, { life }, x, v, answers))!; wrong.push(...faults(number, say)); }
@@ -96,6 +101,18 @@ test('what is promised of an evening tells its price after what weighs more', ()
   expect(say(220, 1)).toMatch(/^People who left with what they came with: 13 a night, and not 5\. What you have changed .* by about 22/);
   expect(say(220, 0, [minds(false)])).toMatch(/That weighs more than this: births, 1 a night and 8 without it\.$/);
   expect(sayPromiseShort(1, odds(220), [], -1)).toBe('Your change: better by 22, at a price.');
+});
+
+test('of the last night, and of several that are left out, what goes the other way comes last as well', () => {
+  const night = (light: number, blown: number): Night => ({ from: 0, to: 28_800, habits: [], fared: { ember: [light, light] }, parts: { ember: { light: [light, light] } }, wrong: {}, calls: [{ at: light, h: 1, card: 0, did: [{ p: 'ember', key: 'shield', args: {} }] }], counts: { 'ember.blown': blown }, unanswered: {}, signals: {}, told: {}, wrongs: [], late: [] });
+  const [was, now] = [night(400, 9), night(300, 2)].map((x) => ({ ...x, habits: [fresh(draft, 1, 0)] })) as unknown as [Night, Night];
+  const [aim] = subjectsOf(game, draft);
+  expect([wentOnce(game, aim!, was, now), wentOnce(game, aim!, now, was), wentOnce(game, aim!, now, now)]).toEqual([1, -1, 0]);
+  expect(outweighs(sayNight(game, was, now, { own: 'ember', against: true }), sayPurposeOnce(game, life, aim!, was, now, ['like this', 'as it was'])))
+    .toBe('Last night goes worse for it, by 10: less light. That weighs more than this: times that a draught put it out: 2 like this, and 9 as it was.');
+  const x = counts('ember', 'draught', 'blown', 9, 2);
+  expect(sayWithout(game, [x], { better: 1 }, 'Times: 2 with it, and 9 without it.', 'Without it most nights are better, by 5.')).toBe('Without it most nights are better, by 5. That weighs more than this: times: 2 with it, and 9 without it.');
+  expect(sayWithout(game, [x], { better: -1 }, 'Times: 2 with it, and 9 without it.', 'Without it most nights are worse, by 5.')).toBe('Times: 2 with it, and 9 without it. Without it most nights are worse, by 5.');
 });
 
 function page(name: string): Session {

@@ -1040,7 +1040,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   - Every answer that says what would have helped says what that would have cost as well, or that nothing else would have gone wrong there. It is the sentence that talks somebody out of a bad cure.
   - It is kept in memory and not in the save, and an absence ends it.
   - Whenever a changed habit came up and nothing came of it, over these minutes or over a night, it is said what was in its way oftenest: “‘A button’ would not do just then, because you did not have a button on the table.”
-- **Several at once.** From the page of habits nights like this one can be lived without as many of them as the player likes. It begins with all that are better left to rest. A press marks one or unmarks it, and the four marks, a number and a sentence for the whole set stay in sight.
+- **Several at once.** From the page of habits nights like this one can be lived without as many of them as the player likes. It begins with all that are better left to rest. A press marks one or unmarks it, and a number and a sentence for the whole set stay in sight.
   With one alone it is the number that stands beside it. The find is a set that is not the sum of its lines: a dozen that each did harm and make up for each other, two that could each be spared and not both, three
   that only do harm together. The sentence says so. The set is laid to rest with one press and woken with another, also days later. Second nature stays out of it.
 - **Whose turn it is.** All habits that wait for the same thing are asked, in the order they were written in, and each finds things as
