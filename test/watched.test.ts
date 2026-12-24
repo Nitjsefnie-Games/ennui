@@ -14,7 +14,7 @@ import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { othersOn, sayAsWell, sayOthers } from '../src/ui/shared.ts';
 import { Nights } from '../src/ui/tasks.ts';
-import { sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
+import { sayStood, sayTakenBack, tryNight, whatDecided, type Tried } from '../src/ui/trial.ts';
 import { sayNearer, stepsFrom } from '../src/ui/tries.ts';
 
 /** What the page knows of a night that is tried, and does not keep to itself: who else changes what the cards go by, what decided it, how trouble got past a habit, and what has become of a promise. */
@@ -266,4 +266,13 @@ test('where the four nights still do and tonight has become another matter, it i
   page_.told();
   look();
   expect(page_.news).toBe('');
+});
+
+test('of a morning on which something was not there it is said what was, and of any other need nothing', () => {
+  const morning = { say: 'a ring when you are back', of: 'morning', so: { p: 'bazaar', key: 'n-ring', op: 'atLeast', v: 1 } } as const;
+  const last = {} as Life;
+  const say = (ok: boolean, need: Need = morning) => sayStood(need, { came: [{ n: 0, ok }], last }, 0, 'by then', () => 'On the table: four rings. Oda brings a hen.');
+  expect(say(false)).toBe(' How it stood by then: “On the table: four rings.”');
+  expect(say(true)).toBe('');
+  expect(say(false, { say: 'matches', of: 'tale', name: 'ember.lit', most: 3 })).toBe('');
 });

@@ -15,7 +15,7 @@ import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
-import { inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
+import { inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
 import { NIGHTS, times } from './decided.ts';
 import { othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
 import { sayNearer, sayTry, slateWith, stepsFrom, triesList } from './tries.ts';
@@ -244,11 +244,7 @@ export class Nights {
         const way = inTheWay(game, names, needs, all, amiss);
         const worst = mostMissed(needs, all);
         const first = all.findIndex((x) => !x.came[worst]!.ok);
-        /** What stood there on a morning on which it was not so: that it was not says nothing of what was there in its place. */
-        const stood = (i: number, k: number, when: string) => {
-          const [need, x] = [needs[i]!, all[k]!];
-          return need.of === 'morning' && !x.came[i]!.ok && !brief ? ` How it stood ${when}: “${/^.*?\.(?= |$)/.exec(this.#to.describe(need.so.p, x.last))?.[0] ?? ''}”` : '';
-        };
+        const stood = (i: number, k: number, when: string) => (brief ? '' : sayStood(needs[i]!, all[k]!, i, when, (p, life) => this.#to.describe(p, life)));
         this.#keeps(slate, all);
         const besides = (x: Way | undefined, nights: number = OTHERS) => {
           // Over the cards of a habit it is said what has to do with that one.

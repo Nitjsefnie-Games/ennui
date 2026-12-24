@@ -134,6 +134,9 @@ export function mostMissed(needs: readonly Need[], tried: readonly Tried[]): num
   const missed = needs.map((_, i) => tried.filter((x) => !x.came[i]!.ok).length);
   return missed.indexOf(Math.max(...missed));
 }
+/** What stood there on a morning on which it was not so, in the first sentence of its page: that it was not says nothing of what was there in its place. */
+export const sayStood = (need: Need, { came, last }: Pick<Tried, 'came' | 'last'>, i: number, when: string, describe: (p: string, life: Life) => string): string =>
+  (need.of === 'morning' && !came[i]!.ok ? ` How it stood ${when}: “${/^.*?\.(?= |$)/.exec(describe(need.so.p, last))?.[0] ?? ''}”` : '');
 /** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
 export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], amiss?: (need: number, n: number) => string): Way | undefined {
   return whatDecided(game, life, needs, tried, mostMissed(needs, tried), amiss);
