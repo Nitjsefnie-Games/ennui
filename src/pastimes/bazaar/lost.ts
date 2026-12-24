@@ -104,7 +104,7 @@ export const lostTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
       has('waits', (d) => `${cap(by(d))} has given ${d.what} to ${d.who}${paid(d)}, while you were looking at something else. They have got as far as the bend, and are walking very slowly.`),
       has('waits', (d) => `${cap(by(d))} has given away ${d.what}, and nobody had asked you. ${d.who} is standing at the bend with ${it(d)}, and would like to know whether that was meant${d.paid ? `. ${cap(d.paid)} came for it` : ''}.`),
       (d) => `${cap(by(d))} has given ${d.what} to ${d.who}${paid(d)}. Nobody had told it that you had got ${it(d)} yourself.`,
-      (d) => `${cap(d.what)} ${have(d)} gone off with ${d.who}. ${cap(by(d))} has seen to that, and ${d.paid ? `has put ${d.paid} where ${it(d)} had been` : 'has been told that they will pay for it one day'}.`,
+      (d) => `${cap(d.what)} ${have(d)} moved, and ${d.what === 'flowers' ? 'live' : 'lives'} with ${d.who} now. ${cap(by(d))} has seen to that, and ${d.paid ? `has put ${d.paid} where ${it(d)} had been` : 'has been told that they will pay for it one day'}.`,
       (d) => `${cap(by(d))} has parted with ${d.what}. It was yours, and ${d.who} said please${d.paid ? `, and had ${d.paid}` : ''}.`,
       from(3, (d) => `${cap(d.who)} went by, and ${by(d)} has let them have ${d.what}${paid(d)}. It has got into the way of thinking that what is yours is on the table.`),
     ],
