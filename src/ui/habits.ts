@@ -523,7 +523,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const judged = (x: Habit) => {
     const [at, v] = [rows.get(x.id), verdict(x)];
     const blamed = at && !v?.word ? complainedOf(game, session, x) : '';
-    if (blamed) return at!.line.replaceChildren(`${blamed} The page tries what is to be done about it.`);
+    if (blamed) return at!.line.replaceChildren(quoted(`${blamed} The page tries what is to be done about it.`));
     if (!at || !v) return;
     const number = numberOf(game, v);
     const much = () => { const el = h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number); looksLike(el, howOf(v)); return el; };
