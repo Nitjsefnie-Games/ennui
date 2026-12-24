@@ -106,7 +106,7 @@ export const understudyView: View = {
     const again = () => { drawn = ''; };
     const reset = () => { [refused, leaf, whose] = ['', 0, -1]; [page, at, open, tab, way, kept, changes, gone] = ['', 0, 0, '', '', -1, {}, '']; again(); };
     const wish = h('p', { class: 'wish' });
-    const book = h('button', { class: 'sheaf', hidden: true, onclick: () => { reset(); reads = true; } });
+    const book = h('button', { class: 'sheaf', 'data-want': 'glue page', hidden: true, onclick: () => { reset(); reads = true; } });
     const strips = h('div', { class: 'eves' });
     const now = h('p', { class: 'reads', 'aria-live': 'polite' });
     const wall = h('div', { class: 'papered' });

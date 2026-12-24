@@ -189,10 +189,10 @@ export class Session {
     if (changed) this.minutes.note(this.life, input, next);
     if (changed && (input.do === 'form' || input.do === 'write')) {
       const id = (input.do === 'write' ? input.habit.id : undefined) ?? this.life.nextHabit;
-      for (const h of next.habits) if (h.id === id) this.theirs.wrote(h);
+      for (const h of next.habits) if (h.id === id) this.theirs.wrote(h, this.life.habits.some((x) => x.id === id));
     }
     // What a hand has just done is answered in any case.
-    if (alone) this.theirs.slept(next.habits);
+    if (alone) this.theirs.slept(next.habits, next.now - this.life.now >= 3600);
     else if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told);
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {

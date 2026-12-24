@@ -52,12 +52,22 @@ const CHEAP = 10;
 /** Whether it takes so much of what there is that it is said before it is paid for: more than half of it, or a hundred. */
 export const isDear = (n: number, ennui: number): boolean => n >= PLENTY || (n >= CHEAP && 2 * n > ennui);
 export const sayLeft = (n: number, ennui: number): string => `You have ${ennui}, and ${ennui - n === 0 ? 'none' : ennui - n} would be left.`;
-/** What a hand is about to pay, and what for, where that is dear. Whoever goes on with something that is paid for bit by bit was told when they began. */
-export function dearly(game: Pick<Game, 'pastimes' | 'step'>, life: Life, card: DoCard): { n: number; what: string } | undefined {
-  if (!game.pastimes.get(card.p)?.deeds[card.key]?.costs) return undefined;
+/** What a hand is about to pay, and what for, where that is dear. What is paid for bit by bit is told of when it is begun, all of it, and not again by whoever goes on. */
+export function dearly(game: Pick<Game, 'pastimes' | 'step' | 'look'>, life: Life, card: DoCard): { n: number; what: string } | undefined {
+  const { p, key, args } = card;
+  const costs = game.pastimes.get(p)?.deeds[key]?.costs?.(life.pastimes[p]?.s, args, game.look(life, p));
+  if (!costs) return undefined;
+  // Whether it takes anything is what somebody is about to find out, and nobody tells them.
+  const [, most, unless] = /^(\d+) ennui(, unless .*)$/.exec(costs) ?? [];
+  if (unless !== undefined) return isDear(Number(most), life.ennui) ? { n: Number(most), what: unless } : undefined;
   const last = (x: Life) => x.spent.findLast((y) => y.by === 0);
-  const [was, paid] = [last(life), last(game.step(life, { do: 'deed', ...card }))];
-  return paid && paid !== was && paid.at === life.now && paid.what !== was?.what && isDear(paid.n, life.ennui) ? { n: paid.n, what: paid.what } : undefined;
+  const next = game.step(life, { do: 'deed', ...card });
+  const [was, paid] = [last(life), last(next)];
+  if (!paid || paid === was || paid.at !== life.now || paid.what === was?.what) return undefined;
+  const wants = (x: Life) => wantsOf(p, x.pastimes[p]!.s).all.filter((y) => !y.small);
+  const whole = wants(life).find((x) => wants(next).some((y) => y.key === x.key && x.n - y.n === paid.n))?.n;
+  const n = whole ?? paid.n;
+  return isDear(n, life.ennui) ? { n, what: ` ${paid.what}${n > paid.n ? `, ${paid.n} of it now and the rest bit by bit` : ''}` } : undefined;
 }
 /** What there is worth having, for whoever has plenty and has not asked: once of something large, and once of what is learnt by heart. `key` is what is remembered of having said it. */
 export function plenty(game: Game, { life, said }: Pick<Session, 'life' | 'said'>): { key: string; text: string } | undefined {

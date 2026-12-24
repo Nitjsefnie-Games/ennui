@@ -10,6 +10,8 @@ import { twists } from '../src/twists/index.ts';
 import { dearly, isDear } from '../src/ui/ennui.ts';
 import { Session } from '../src/ui/session.ts';
 import { concerns, sayFirst } from '../src/ui/theirs.ts';
+import { wantsOf } from '../src/pastimes/wants.ts';
+import type { Ember } from '../src/pastimes/ember/rules.ts';
 
 /** What is somebody's own concern stands there until they have seen it, and what is dear is said before it is paid for. */
 
@@ -89,13 +91,17 @@ test('a habit that a hand has written says once that it has done what it is for,
   const id = writes(session, habit('quiet', 'ring'));
   expect(session.theirs.first).toEqual([]);
   passes(session, 4, 'bell');
-  expect(session.theirs.first).toEqual([id]);
+  expect(session.theirs.first).toEqual([{ id, anew: false }]);
   passes(session, 6, 'bell');
-  expect(session.theirs.first).toEqual([id]);
+  expect(session.theirs.first).toHaveLength(1);
   session.theirs.first = [];
   writes(session, { ...habit('quiet', 'ring'), id, name: 'another' });
   passes(session, 6, 'bell');
   expect(session.theirs.first).toEqual([]);
+  // Where it waits for something else it may have done the same a hundred times, and is only new as it is now.
+  writes(session, { ...habit('forgot', 'ring'), id });
+  passes(session, 6, 'bell');
+  expect(session.theirs.first).toEqual([{ id, anew: true }]);
   // One that had done it before the page was opened is no news either.
   const old = sits(game, { ...session.life, habits: [{ ...fresh(habit('quiet', 'ring'), 9, 1), done: 3 }] });
   passes(old, 6, 'bell');
@@ -125,17 +131,39 @@ test('nobody is told in the evening after of what a habit did while they were go
 });
 
 test('several at once are said in one sentence, and one by its name', () => {
-  for (let id = 0; id < 12; id++) expect(sayFirst(['“Ring it”'], id)).toContain('“Ring it”');
-  expect(sayFirst(['“A”', '“B”', '“C”'], 1)).toMatch(/“A”, “B” and “C”/);
+  for (let id = 0; id < 12; id++) for (const anew of [true, false]) expect(sayFirst(['“Ring it”'], { id, anew })).toContain('“Ring it”');
+  expect(sayFirst(['“A”', '“B”', '“C”'], { id: 1, anew: false })).toMatch(/“A”, “B” and “C”/);
 });
 
 test('what takes more than half of what there is, or a hundred, is said before it is paid for, and what is cheap or goes on is not', () => {
   expect([[8, 8], [12, 24], [12, 23], [100, 5000], [99, 300]].map(([n, of]) => isDear(n!, of!))).toEqual([false, false, true, true, false]);
   const life: Life = { ...game.begin(1), ennui: 20 };
   const card = { p: 'bell', key: 'buy', args: {} };
-  expect(dearly(game, life, card)).toEqual({ n: 12, what: 'to have a rope' });
+  expect(dearly(game, life, card)).toEqual({ n: 12, what: ' to have a rope' });
   expect(dearly(game, { ...life, ennui: 30 }, card)).toBeUndefined();
   expect(dearly(game, { ...life, ennui: 3 }, card)).toBeUndefined();
   expect(dearly(game, life, { ...card, key: 'send' })).toBeUndefined();
   expect(dearly(game, { ...life, spent: [{ at: 0, n: 12, what: 'to have a rope', by: 0 }] }, card)).toBeUndefined();
+});
+
+test('of what is paid for bit by bit all of it is said when it is begun, and nothing by whoever goes on', () => {
+  const life: Life = structuredClone({ ...all.begin(1, ['ember']), ennui: 60 });
+  (life.pastimes.ember!.s as Ember).end.open = 1;
+  const card = { p: 'ember', key: 'watch', args: { what: 'end' } };
+  const [want] = wantsOf('ember', life.pastimes.ember!.s).all;
+  expect(dearly(all, life, card)?.n).toBe(want!.n);
+  const begun = all.step(life, { do: 'deed', ...card });
+  expect(begun.ennui).toBeLessThan(60);
+  expect(dearly(all, begun, card)).toBeUndefined();
+});
+
+test('whatever ennui could be for is marked on its page, so that the way there leads to it', () => {
+  const source = (path: string) => readFileSync(new URL(`../src/pastimes/${path}`, import.meta.url), 'utf8');
+  const [, ...places] = source('wants.ts').split(/\n {2}(?=(?:ember|hamlet|bazaar|tide|skirmish|statute|cipher|understudy)[:(])/);
+  expect(places).toHaveLength(pastimes.length);
+  for (const place of places) {
+    const [p] = /^\w+/.exec(place)!;
+    const marked = [...source(`${p}/view.ts`).matchAll(/'data-want'[:,] (.*?)(?:, '|, \w+:| \}|\);)/g)].flatMap(([, x]) => [...x!.matchAll(/'([^']+)'/g)].flatMap(([, y]) => y!.split(' ')));
+    for (const [, key] of place.matchAll(/(?:one\(|key: )'(\w+)'/g)) expect(marked, `${p} ${key}`).toContain(key);
+  }
 });

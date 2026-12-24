@@ -38,24 +38,24 @@ const does = ({ when, dos }: Pick<HabitDraft, 'when' | 'dos'>): string => JSON.s
 /** What concerns the player, as far as somebody was there to see it happen. */
 export class Theirs {
   readonly #game: Pick<Game, 'pastimes'>;
-  /** Habits that have not done yet what they are for, and since when each has done something to whom. */
-  readonly #new = new Map<number, Map<string, Tick>>();
+  /** Habits that have not done yet what they are for, as they are written now: since when each has done something to whom, and whether it was something else before. */
+  readonly #new = new Map<number, { to: Map<string, Tick>; anew: boolean }>();
   /** What has been done once by a habit of theirs is nothing new, whichever habit does it next. */
   readonly #known = new Set<string>();
   readonly #said = new Map<string, Tick>();
   #tales: { t: Tale; want?: string; by?: number }[] = [];
   /** Those that have done it for the first time, until somebody has been told. */
-  first: number[] = [];
+  first: { id: number; anew: boolean }[] = [];
 
   constructor(game: Pick<Game, 'pastimes'>, { habits }: Pick<Life, 'habits'>) {
     this.#game = game;
-    for (const h of habits) if (h.done > 0) this.#known.add(does(h)); else if (h.made > 0) this.#new.set(h.id, new Map());
+    for (const h of habits) if (h.done > 0) this.#known.add(does(h)); else if (h.made > 0) this.#new.set(h.id, { to: new Map(), anew: false });
   }
 
-  /** A hand has written this one. */
-  wrote(h: Habit): void {
+  /** A hand has written this one, or has written it `anew`. */
+  wrote(h: Habit, anew: boolean): void {
     if (this.#known.has(does(h))) this.#new.delete(h.id);
-    else this.#new.set(h.id, new Map());
+    else this.#new.set(h.id, { to: new Map(), anew });
   }
   /** The tales that show that a habit has done what it is for, where something comes of it and it does not only keep something from happening. */
   #shows({ when }: Pick<Habit, 'when'>): readonly string[] {
@@ -68,18 +68,20 @@ export class Theirs {
   }
   /** A habit was called with somebody there, and did this. */
   called(h: Habit, did: readonly DoCard[], good: boolean): void {
-    if (did.length === 0 || !good || !this.#new.has(h.id) || this.#shows(h).length > 0) return;
+    const mine = this.#new.get(h.id);
+    // Of what comes to somebody it is known whether it has come. Where it is about nobody, to have done it is all that it could do.
+    if (did.length === 0 || !good || !mine || (mine.to.size > 0 && this.#shows(h).length > 0)) return;
     this.#proves(h);
-    this.first.push(h.id);
+    this.first.push({ id: h.id, anew: mine.anew });
   }
   touched({ id }: Pick<Habit, 'id'>, at: Tick, all: readonly Touch[]): void {
-    const did = this.#new.get(id);
+    const did = this.#new.get(id)?.to;
     if (did) for (const name of all.flatMap((x) => namesIn(x.say))) if (at - (did.get(name) ?? -COMES) >= COMES) did.set(name, at);
   }
   /** Time has passed, and this was told meanwhile. `life` is as it was before that. */
   tell(life: Life, habits: readonly Habit[], told: readonly Tale[]): void {
     for (const t of told) {
-      const by = [...this.#new].find(([id, did]) => {
+      const by = [...this.#new].find(([id, { to: did }]) => {
         const h = habits.find((x) => x.id === id);
         return h?.when.p === t.p && this.#shows(h).includes(t.kind) && ofWhom(t.d).some((x) => { const at = did.get(x); return at !== undefined && t.at > at && t.at - at <= COMES; });
       })?.[0];
@@ -101,9 +103,9 @@ export class Theirs {
   of(t: Pick<Tale, 'at' | 'p' | 'kind' | 'd'>): { t: Tale; want?: string; by?: number } | undefined {
     return this.#tales.find((x) => isSame(x.t, t) && JSON.stringify(x.t.d) === JSON.stringify(t.d));
   }
-  /** An absence has gone by, and what habits did in it the morning tells. */
-  slept(habits: readonly Habit[]): void {
-    this.first = [];
+  /** An absence has gone by, and what habits did in it is told by whoever tells of it. After a `long` one the evening before is over as well. */
+  slept(habits: readonly Habit[], long: boolean): void {
+    if (long) this.first = [];
     for (const h of habits) if (h.done > 0 && this.#new.has(h.id)) this.#proves(h);
   }
 }
@@ -111,14 +113,22 @@ export class Theirs {
 /** One after the other, by the number of the habit. */
 const FIRST: readonly ((name: string) => string)[] = [
   (x) => `${x} has done that for the first time. It looked round to see whether you had noticed.`,
-  (x) => `That was ${x}, and not you. It was the first time, for both of you.`,
-  (x) => `${x} was called, and came, and did it. That has never happened before.`,
+  (x) => `That was ${x}, and not you. You can leave your hands where they are.`,
+  (x) => `${x} was called, and came, and did it. One gets used to that sooner than one thinks.`,
   (x) => `${x} has done as it was told, for the first time. It did not ask why.`,
   (x) => `Somebody has just done for you what you wrote down: ${x}. It is still a little stiff.`,
   (x) => `${x} has had its first turn. It is not going to mention it, and neither need you.`,
 ];
-/** That these have done for the first time what they are for. */
-export const sayFirst = (names: readonly string[], id: number): string => (names.length === 1 ? FIRST[id % FIRST.length]!(names[0]!)
-  : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!} have each done it for the first time. They did not look at each other.`);
+/** The same of one that has been written anew, and may have done something of the kind before. */
+const ANEW: typeof FIRST = [
+  (x) => `${x} has done it the way you have it now, for the first time. It kept looking at its cards.`,
+  (x) => `That was ${x}, as you have written it now. It goes about it like somebody in new shoes.`,
+  (x) => `${x} was called by its new words, and came. It says that it was always like this.`,
+];
+/** That these have done for the first time what they are for, as they are written now. */
+export function sayFirst(names: readonly string[], { id, anew }: Theirs['first'][number]): string {
+  const ways = anew ? ANEW : FIRST;
+  return names.length === 1 ? ways[id % ways.length]!(names[0]!) : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!} have each done it for the first time${anew ? ' as you have them now' : ''}. They did not look at each other.`;
+}
 /** After the tale that shows that one of them has. */
 export const sayFor = (name: string): string => `That is what ${name} was written for.`;
