@@ -244,13 +244,15 @@ function isPlain(draft: HabitDraft | undefined, others: readonly HabitDraft[], c
 
 /** What could go on an empty slate from the last night that was had: whatever is nobody's by now, and whoever was struck out and is still there. */
 export function lastSlate(s: Tasks, habits: readonly Habit[]): Slate | undefined {
+  const { drafts, struck } = s.again ?? { drafts: s.loan, struck: [] };
+  // It is asked for at every look at what can be done, and most of the time there is none.
+  if (!s.now || s.slate.drafts.length + s.slate.struck.length > 0 || drafts.length + struck.length === 0) return undefined;
   const same = ({ when, ifs, dos }: HabitDraft) => JSON.stringify([when, ifs, dos]);
   const mine = new Set(habits.filter((h) => h.on).map(same));
-  const { drafts, struck } = s.again ?? { drafts: s.loan, struck: [] };
   // Whoever has gone since, or cannot be changed any more, has nobody in their place.
   const placed = ({ id, ...x }: HabitDraft): HabitDraft => (id !== undefined && habits.some((h) => h.id === id && h.on && !h.nature) ? { ...x, id } : x);
   const left = { drafts: drafts.filter((x) => !mine.has(same(x))).map(placed), struck: struck.filter((id) => habits.some((h) => h.id === id && h.on && !h.nature)) };
-  return s.now && s.slate.drafts.length + s.slate.struck.length === 0 && left.drafts.length + left.struck.length > 0 ? left : undefined;
+  return left.drafts.length + left.struck.length > 0 ? left : undefined;
 }
 
 const EMPTY: Omit<Tasks, 'at' | 'slate' | 'loan'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, out: null, gifts: [], marks: 0, egg: 0, about: '' };

@@ -482,11 +482,12 @@ const WAYS: readonly Way[] = [
 
 function knock(s: Past, ctx: Ctx) {
   const { life } = ctx.mind!;
-  const same = (h: Habit) => life.habits.some((x) => JSON.stringify([x.when, x.ifs, x.dos]) === JSON.stringify([h.when, h.ifs, h.dos]));
+  const cards = (h: Habit) => JSON.stringify([h.when, h.ifs, h.dos]);
+  const mine = new Set(life.habits.map(cards));
   const kept = new Set(life.kept.filter((k) => k.kind === 'habit').map((k) => Number(k.key)));
   // Those of the newest pastime first: that is where one is wanted.
   const here = newest(life);
-  const all = ctx.before.filter((h) => !kept.has(h.id) && athome(life, h) && !same(h));
+  const all = ctx.before.filter((h) => !kept.has(h.id) && athome(life, h) && !mine.has(cards(h)));
   const waiting = all.filter((h) => !s.been.includes(h.id))
     .sort((a, b) => Number(placeOf(b) === here) - Number(placeOf(a) === here) || (s.came === 0 ? b.done - a.done : mix(life.seed, a.id) - mix(life.seed, b.id)));
   [s.since, s.quiet] = [0, 0];
