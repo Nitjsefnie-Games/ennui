@@ -116,6 +116,17 @@ test('what somebody has made turns up without them: somebody uses it, and it sta
   expect(onStone).toBe(true);
 });
 
+test('with nobody there the stones keep to the plain words', () => {
+  let life = before();
+  for (const w of ['fire', 'cat', 'sleep', 'moon'] as const) life = lay(pass(life, 3), w, w);
+  life = altered(life, (s) => { [s.bed, s.shelf, s.coined.want, s.coined.vogue, s.below.next, s.below.orders] = [null, [], null, null, null, []]; });
+  const later = game.step(life, { do: 'pass', to: life.now + 12 * 3600 });
+  const { bed, shelf } = of(later);
+  const all = [...(bed ? [bed] : []), ...shelf];
+  expect(all.length).toBeGreaterThan(2);
+  for (const { row } of all) expect(row.some((x) => /[+*]/.test(x))).toBe(false);
+});
+
 test('one sign can be laid on another long before the wall has been read, and somebody behind it asks for more', () => {
   const second = read(readFileSync(new URL('./saves/v5-second-life.json', import.meta.url), 'utf8'), game.pastimes).life;
   const place = (s: unknown): Life => ({ ...second, seed: 5, here: second.now, deal: ['cipher'], twists: [], habits: [], pastimes: { cipher: { v: cipher.v, opened: second.now, folded: false, next: second.now + 1, s } } });

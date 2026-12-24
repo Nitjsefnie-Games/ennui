@@ -616,7 +616,8 @@ function nextOrder(s: Cipher, ctx: Ctx) {
 /** Something to ask for, with the words there are: some of it does the yard good, some does not, and some is neither. */
 function compose(s: Cipher, ctx: Ctx, yours = false): Stone {
   const things = s.words.filter(isThing).filter((w) => w !== 'me' && w !== 'stone');
-  const doings: Doing[] = [...s.words.filter(isDoing), ...s.coined.made.flatMap(({ w }) => (isMade(w) ? [w] : []))];
+  // With nobody there the stones keep to the plain words: with these among them a yard left alone for three days went from 510 of a thousand to 390.
+  const doings: Doing[] = [...s.words.filter(isDoing), ...(alone(ctx) ? [] : s.coined.made).flatMap(({ w }) => (isMade(w) ? [w] : []))];
   const hands: Hand[] = ['plain', 'plain', ...(s.step > at('old') ? ['old' as const] : ['plain' as const]), ...(s.pair.length > 0 ? ['small' as const] : ['plain' as const])];
   const order = nextOrder(s, ctx);
   const asked = order && { asked: order.cross ? 'cross' as const : 'word' as const, ...(order.mine && { mine: true as const }) };
@@ -625,9 +626,9 @@ function compose(s: Cipher, ctx: Ctx, yours = false): Stone {
   const wish = order ? null : s.below.wish;
   const rolled = hands[ctx.roll(10, hands.length)]!;
   const hand = order?.hand ?? (wish && rolled === 'small' ? 'plain' : rolled);
-  // What somebody has made turns up again: on the stones that are cut for whoever has come back, the more often the more of it there is, and now and then on any.
+  // What somebody has made turns up again: on the stones that are cut for whoever has come back, the more often the more of it there is, and now and then on any. With nobody there to see it, it would only do harm.
   const made = s.coined.made[ctx.roll(35, Math.max(1, s.coined.made.length))]?.w;
-  if (made && !order && !wish && (yours ? ctx.roll(36, 6) < Math.min(4, s.coined.made.length) : isIdea(made) && s.coined.step === 2 && ctx.roll(36, 9) === 0)) {
+  if (made && here(ctx) && !order && !wish && (yours ? ctx.roll(36, 6) < Math.min(4, s.coined.made.length) : isIdea(made) && s.coined.step === 2 && ctx.roll(36, 9) === 0)) {
     // Never the fire, or half of these words would leave whoever has come back in the dark.
     const who = things.filter((w) => isBody(w) && w !== 'fire' && present(s.yard, w));
     return carve(s, signsOf(s, [isIdea(made) ? clause('', made) : clause(who[ctx.roll(37, Math.max(1, who.length))] ?? 'cat', made)]), 'plain');
