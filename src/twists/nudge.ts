@@ -69,9 +69,8 @@ export function keeps({ dos }: Pick<Habit, 'dos'>): boolean {
   return false;
 }
 /** Whom a habit nudges when it has done something. Whoever leaves something be has settled it, and has nothing to pass on. */
-export const nextTo = (life: Life, h: Readonly<Habit>): Habit | undefined => {
+export const nextTo = (life: Life, h: Readonly<Habit>, p = placeOf(h)): Habit | undefined => {
   if (keeps(h) || leaves(h)) return undefined;
-  const p = placeOf(h);
   if (!life.pastimes[p]) return undefined;
   // It is asked a hundred thousand times in a month.
   let after = false;
@@ -132,7 +131,7 @@ export const nudge: Twist<Nudge> = {
     }
     if (by === undefined) s.end = 0;
     s.row = withOne(s.row, h.id);
-    const next = nextTo(life, h);
+    const next = nextTo(life, h, p);
     if (next && !has(s.row, next.id) && !sits(s, p, ctx)) push(s, next, ctx.subject, ctx);
     if (by !== undefined) return;
     const n = s.row.length;
