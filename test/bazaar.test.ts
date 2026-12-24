@@ -8,7 +8,7 @@ import { comesOf, GOODS, KINDS, ORDERS, STORY, type Kind, type Want } from '../s
 import { needsOf, noParcels, PARCEL_KEYS } from '../src/pastimes/bazaar/parcel.ts';
 import { bazaarView, sayAlone } from '../src/pastimes/bazaar/view.ts';
 import { clue, isWay } from '../src/pastimes/bazaar/yours.ts';
-import { bazaar, easy, fits, handsOver, noMissed, served, spills, turns, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
+import { bazaar, easy, fits, handsOver, noMissed, served, spills, turns, wanting, type Bazaar } from '../src/pastimes/bazaar/rules.ts';
 import { drying, far, newSigns, sayLine, sortOf, type Signs } from '../src/pastimes/bazaar/signs.ts';
 import { isOpen, sayTaken, snatchTales } from '../src/pastimes/bazaar/snatch.ts';
 import { oldCards } from '../src/pastimes/bazaar/over.ts';
@@ -698,7 +698,7 @@ test('a row of people that a hand has added to is not ended by a habit, for as l
   const args = { give: 'wool', who: '@any' };
   expect(sign(life).got).toBe(1);
   expect(bazaar.deeds.swap!.can(at(life), args, habit(life))).toBe(false);
-  expect(bazaar.deeds.swap!.because!(at(life), args, habit(life))).toBe('that would have ended a row of people that you had begun');
+  expect(bazaar.deeds.swap!.because!(at(life), args, habit(life))).toBe('that would have ended a row of people that you had added to');
   const later = structuredClone(life);
   sign(later).hand! -= 45;
   expect(bazaar.deeds.swap!.can(at(later), args, habit(later))).toBe(true);
@@ -752,6 +752,14 @@ describe('somebody who deals with nobody but a hand', () => {
     expect(clue({ id: 1, has: 'ring' })).toContain(clue({ id: 1, has: 'coin' }));
     expect(clue({ id: 1, has: 'ring' })).not.toBe(clue({ id: 1, has: 'coin' }));
     for (const has of KINDS) expect(clue({ id: 1, has })).not.toBe('');
+  });
+  test('is promised to bring what somebody waits for only where something would do for that', () => {
+    const waits = (wants: Want[]) => wanting(at(table(['egg', 'wool'], sits(wants))));
+    expect(waits(['food', 'loud'])).toMatchObject({ sitter: { name: 'Bram' } });
+    expect(waits(['food', 'loud'])!.lack).toContain('bell');
+    // All of it lies there, and it is only not theirs yet, or it is mud.
+    expect(waits(['food', 'soft'])).toBeUndefined();
+    expect(waits(['mud'])).toBeUndefined();
   });
   test('comes to a table from before there was any of them', () => {
     const whole = createGame(pastimes, twists, rooms);

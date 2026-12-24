@@ -145,7 +145,7 @@ export function across(s: Bazaar, ctx: Ctx, here: boolean) {
 /** Whoever carries what the card asks for may go there instead, and comes back as if they had been given it here. */
 function lures(s: Bazaar, ctx: Ctx, o: Over) {
   if (o.left === 0 || o.card.takes === 'any' || s.n - o.lured < LURES || s.due.length > 7) return;
-  const at = s.guests.findIndex((g) => g.has === o.card.takes && g.because === '' && g.more === '' && g.want !== 'any' && g.till - s.n < 12);
+  const at = s.guests.findIndex((g) => g.has === o.card.takes && g.because === '' && g.more === '' && g.want !== 'any' && !g.yours && g.till - s.n < 12);
   if (at < 0) return;
   const [g] = s.guests.splice(at, 1);
   o.lured = s.n;

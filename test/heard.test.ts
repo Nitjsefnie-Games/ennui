@@ -343,7 +343,7 @@ const comes = (s: Bazaar, before: Bazaar, name: unknown) => [...s.guests, ...bef
 const AT_TABLE: readonly [says: RegExp, so: (s: Bazaar, d: Tale['d'], before: Bazaar) => boolean][] = [
   [/They could have had/, (s, d, before) => lay(s, before, d.had)],
   [/has stopped looking at the road|could have told you that\. They had not|and is still looking at the bend|It is your table/, (s, d, before) => !!seat(s, before, d.sitter)],
-  [/begun to sharpen the pencil/, (_, __, before) => before.signs.aim !== ''],
+  [/begun to sharpen the pencil/, (_, d, before) => before.signs.aim !== '' && !before.signs.wet && !!d.sign],
   [/the cloth is still over it|has taken it along, whatever it was/, (_, d, before) => before.guests.some((g) => g.name === d.who && g.yours === 'cloth')],
   [/still has both of them, and says|with one thing in each hand, and could not wave/, (_, d, before) => before.guests.some((g) => g.name === d.who && !!g.other)],
   [/had an arm round it/, (s, d, before) => !!seat(s, before, String(d.sitter))],
