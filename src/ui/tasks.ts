@@ -1,10 +1,10 @@
 import { LONG } from '../core/evening.ts';
 import { BLANK_COST, type Game } from '../core/game.ts';
-import { cardsIn, nameOf, placeOf, refusal } from '../core/habits.ts';
+import { cardsIn, placeOf, refusal } from '../core/habits.ts';
 import { OTHERS } from '../core/odds.ts';
 import { isMet, placesIn } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
-import { GIFTS, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
+import { GIFTS, lastSlate, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import { eveOf, leaving, NIGHT, nightAhead } from './odds.ts';
@@ -48,6 +48,10 @@ export interface Around {
   /** Something has been changed. */
   done(): void;
 }
+
+const sayMany = (n: number, what: string) => `${n === 0 ? 'No' : n === 1 ? 'One' : n} ${what}${n === 1 ? '' : 's'}`;
+/** This life with these habits in it, so that each has a name that tells it from the others. */
+const among = (life: Life, habits: readonly Habit[]): Life => ({ ...life, habits: [...habits] });
 
 export class Nights {
   readonly #to: Around;
@@ -138,7 +142,7 @@ export class Nights {
         was?.forEach(({ came }, k) => came.forEach((x, i) => { const { was: small } = cells[i]![k]!; small.dataset.n = sayCame(needs[i]!, x); }));
         const all = yield* tries;
         const good = all.filter((x) => isMet(x.came)).length;
-        const way = inTheWay(game, session.life, needs, all, habits);
+        const way = inTheWay(game, among(session.life, habits), needs, all, habits);
         const still = id !== undefined && !!was && good < OTHERS && all.every((x, k) => x.came.every((y, i) => y.n === was[k]!.came[i]!.n));
         el.classList.toggle('all-met', good === OTHERS);
         // Over the cards there is room for what somebody is working at, and not for what has been so all the while.
@@ -199,15 +203,18 @@ export class Nights {
       return h('article', { class: 'on-slate' }, h('p', {}, h('s', {}, `“${nameIn(game, life, x)}”`)), h('div', { class: 'row' },
         h('button', { onclick: () => { session.lay([x.id]); again(); } }, 'Let it rest'), h('button', { onclick: again }, 'Have it back')));
     });
-    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameOf(game.pastimes, x, life)}”`), h('small', {}, `${cardsIn(x)} cards. Not yours yet`)),
+    const all = among(life, withSlate(life.habits, this.#slate, life.now));
+    const slate = drafts.map((x, i) => h('article', { class: 'on-slate' }, h('button', { class: 'wide', onclick: () => this.#write(i, back) }, h('span', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`), h('small', {}, `${cardsIn(x)} cards. Not yours yet`)),
       this.#pay(x, () => { deed('rub', { at: String(i) }); back(); }, 'Rub it out')));
     /** All of it together was what is wanted each time: then nobody has to pay for it before the night. */
     const loan = h('p', { class: 'note', role: 'status' }, lent ? LENT : 'Once all four nights are what they want, everything here is lent to you for the night, for nothing.');
+    const anew = lastSlate(tasksOf(life)!, life.habits);
     const answer = (say: string, key: string, then: () => void) => h('button', { class: key === 'take' && 'main', onclick: () => { deed(key); then(); } }, say);
     open(capital(spec.called(task.d)), h('div', { class: 'asked' },
       h('p', { class: 'they-say' }, spec.say(task.d)), table.el,
       !task.taken && h('div', { class: 'row' }, answer('You will see to it', 'take', back), h('button', { onclick: close }, 'Not now'), answer('Nobody need ask you', 'shut', close)),
       slate.length + struck.length > 0 && h('h3', {}, 'On the slate'), ...slate, ...struck, slate.length + struck.length > 0 && loan,
+      !!anew && h('button', { class: 'wide', onclick: () => { this.#take(); deed('again'); back(); } }, 'Begin with what the last night took', h('small', {}, `${sayMany(anew.drafts.length, 'habit')} on the slate${anew.struck.length > 0 ? `, and ${anew.struck.length} struck out` : ''}`)),
       drafts.length < MOST && h('button', { class: 'wide', onclick: () => this.#write(undefined, back) }, 'Write one for it', h('small', {}, 'It goes on a slate first, and as many as you like can be tried there together')),
       h('h3', {}, 'Who would have a hand in it'), those,
       h('p', { class: 'note' }, `It costs nothing if a night is none, and there is always another.${tasksOf(life)!.gifts.length < GIFTS.length ? ' Whoever has their night leaves something by the door.' : ''}`),
@@ -251,7 +258,8 @@ export class Nights {
     const { life } = session;
     const loan = tasksOf(life)?.loan ?? [];
     if (loan.length === 0) return [];
-    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.map((x, i) => h('article', { class: 'on-slate' }, h('p', {}, `“${nameOf(game.pastimes, x, life)}”`),
+    const all = among(life, withSlate(life.habits, { drafts: loan, struck: [] }, life.now));
+    return [h('p', { class: 'note' }, 'These were lent to you for the night, and are not yours:'), ...loan.map((x, i) => h('article', { class: 'on-slate' }, h('p', {}, `“${nameIn(game, all, { ...x, id: SLATE + i })}”`),
       this.#pay(x, () => { deed('keep', { at: String(i) }); back(); }, 'Let it go')))];
   }
 

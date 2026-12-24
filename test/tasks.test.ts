@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
-import { read } from '../src/core/save.ts';
+import { read, write } from '../src/core/save.ts';
 import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -133,6 +133,27 @@ test('what is on the slate is lent for one night when it has been found to do, c
   expect(tasksOf(deed(back, 'keep', { at: '0' }))!.last!.took).toEqual(took);
 });
 
+test('what the last night took can be begun with for the next one, but for what is theirs by now', () => {
+  const back = sleep(deed(thoughtOf(), 'lend'));
+  expect(deed(back, 'again')).toBe(back);
+  const later = pass(back, 900);
+  expect(tasksOf(deed(later, 'again'))!.slate).toMatchObject({ drafts: [{ when: { key: 'draught' } }], struck: [903] });
+  expect(tasksOf(deed(later, 'again'))!.slate.lent).toBeUndefined();
+  const kept = game.step({ ...later, ennui: 50 }, { do: 'write', habit: careful[3]! });
+  expect(tasksOf(deed(kept, 'again'))!.slate).toMatchObject({ drafts: [], struck: [903] });
+  // Whoever has something else on it already has begun.
+  const begun = deed(later, 'note', { draft: JSON.stringify(everybody[3]) });
+  expect(deed(begun, 'again')).toBe(begun);
+});
+
+test('a save from before that was kept begins with what is on loan', () => {
+  const later = pass(sleep(deed(thoughtOf(), 'lend')), 900);
+  const place = later.pastimes[TASKS]!;
+  const { again: _, ...was } = tasksOf(later)!;
+  const old = read(write({ wall: 0, life: { ...later, pastimes: { ...later.pastimes, [TASKS]: { ...place, s: was } } } }), game.pastimes).life;
+  expect(tasksOf(deed(old, 'again'))!.slate).toMatchObject({ drafts: [{ when: { key: 'draught' } }], struck: [] });
+});
+
 test('whoever changes something on the slate has not tried that yet, and a break leaves it lent', () => {
   const lent = deed(thoughtOf(), 'lend');
   const rested = game.step(game.step(game.step(lent, { do: 'leave' }), { do: 'pass', to: lent.now + 900 }), { do: 'return' });
@@ -179,7 +200,7 @@ test('what was lent can still be kept when somebody asks for something else', ()
 });
 
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
-  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of key === 'box' ? [12, 4] : key === 'stool' ? [800, 900] : [0, 1]) {
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0] }[key] ?? [0, 1]) {
     const needs = spec.needs({ n });
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {
