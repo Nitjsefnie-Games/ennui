@@ -190,10 +190,10 @@ export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
   return `“${what}.”${of ? ` ${nameSubject(game, life, of)}: ${n} a night.` : ''}`;
 }
 /** What there is to do about it, and what comes of that. */
-export const sayHelp = (game: Game, life: Life, { of, helps: it }: Weak): string => (it === undefined ? 'What could be done about it is being tried.' : it === null ? 'Nothing that came to mind did any good. Write one yourself.' : sayFound(game, life, it, of));
-/** The same of something that has been found: with `of` it has been said already what is counted, and `as` stands before its name. */
-export function sayFound(game: Game, life: Life, { draft, odds, purpose }: Helps, of?: Subject, as = ''): string {
-  const name = `${as}“${nameOf(game.pastimes, draft, life)}”`;
+export const sayHelp = (game: Game, life: Life, { of, helps: it }: Weak): string => (it === undefined ? 'The page tries what could be done about it.' : it === null ? 'Nothing that the page tried did any good. Write one yourself.' : sayFound(game, life, it, of));
+/** The same of something that has been found: with `of` it has been said already what is counted. Nobody has it yet, and so it is called a suggestion. */
+export function sayFound(game: Game, life: Life, { draft, odds, purpose }: Helps, of?: Subject): string {
+  const name = `a suggestion, “${nameOf(game.pastimes, draft, life)}”`;
   const less = purpose && helps(game, purpose) > 0 ? `${of ? '' : `${nameSubject(game, life, purpose)}: `}${times(purpose.now)}, and not ${times(purpose.was)}, with ${name}.` : '';
   const more = `ost nights go better by about ${points(odds.by)}${less ? ' for it' : ` with ${name}`}.`;
   const better = odds.better <= 0 ? '' : of && !less ? `That stays much as it is, but m${more}` : `M${more}`;
@@ -203,7 +203,7 @@ export function sayFound(game: Game, life: Life, { draft, odds, purpose }: Helps
 /** The place on the page of habits where that is said, with one press from each to the cards. It has its room from the beginning. */
 export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
-  const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'Nights like this one are gone through, for what nobody sees to.')];
+  const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
   const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; of: Weak }>();
   const tell = (all: readonly Weak[], over: boolean) => {
     for (const x of all) {

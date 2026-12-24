@@ -125,9 +125,9 @@ test('it says how often something goes wrong, and how often it does with what is
   const weak: Weak = { when: of, of: { of, shows: ['blown'] }, n: 184, plain };
   expect(sayWeak(game, life, weak)).toBe('“A slow draught is at the door.” Times that a draught put it out: 184 a night.');
   const purpose = { of, shows: ['blown'], was: 184, now: 0, differs: true, steady: true, never: false };
-  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 0, by: 0, changes: [] }, purpose } })).toBe('None, and not 184, with “Cup a hand round it”.');
-  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 1, by: 40, changes: [] } } })).toBe('That stays much as it is, but most nights go better by about 4 with “Cup a hand round it”.');
-  expect(sayHelp(game, life, { ...weak, helps: null })).toMatch(/^Nothing that came to mind did any good/);
+  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 0, by: 0, changes: [] }, purpose } })).toBe('None, and not 184, with a suggestion, “Cup a hand round it”.');
+  expect(sayHelp(game, life, { ...weak, helps: { draft: plain, odds: { better: 1, by: 40, changes: [] } } })).toBe('That stays much as it is, but most nights go better by about 4 with a suggestion, “Cup a hand round it”.');
+  expect(sayHelp(game, life, { ...weak, helps: null })).toMatch(/^Nothing that the page tried did any good/);
 });
 
 test('before the first night one like it can be gone through without a habit and with it, and it is not called the last one', () => {
