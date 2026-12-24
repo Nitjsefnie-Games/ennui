@@ -33,7 +33,7 @@ const causeOf = ({ tale, h }: Gap): string => (tale ? `${tale.p}.${tale.kind}` :
 function sayHeld(to: Among, id: number, held: ReadonlyMap<number, Times>): string {
   const [card, { say = '' }] = mostOf([...held], ([, x]) => x.n) ?? [0, { n: 0 }];
   const check = to.habits.find((x) => x.id === id)?.ifs[card - 1];
-  return check ? `“${sayIf(to.game, check, to.life)}” held it back` : say.replace(/\.$/, '').replace(/^It could not/, 'it could not');
+  return check ? `“${sayIf(to.game, check, to.life)}” held it back` : (say || 'It could not be done').replace(/\.$/, '').replace(/^It could not/, 'it could not');
 }
 /** The same card on several nights. */
 function heldOn(all: readonly ReadonlyMap<number, Times>[]): Map<number, Times> {

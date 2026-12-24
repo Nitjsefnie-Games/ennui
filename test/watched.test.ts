@@ -9,6 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { needsOf, SLATE, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
 import { twists } from '../src/twists/index.ts';
+import { sayPast } from '../src/ui/decided.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { othersOn, sayAsWell, sayOthers } from '../src/ui/shared.ts';
@@ -96,6 +97,15 @@ test('trouble that a habit is there for says how it got past: a card, or somethi
   // By itself that one is not there for it.
   expect(nights(as([...everybody.slice(0, 3), away])).say(0)!.past!.say).toMatch(/^Nobody is there for that/);
   expect(nights(as(everybody.slice(0, 3))).say(0)!.past!.say).toMatch(/^Nobody is there for that\. It comes with “.+”\.$/);
+});
+test('no sentence breaks off where a deed could not be done, also of a habit that helps from another place', () => {
+  const sends = card('ember', 'brim', []);
+  sends.dos = [{ p: 'hamlet', key: 'put', args: { who: '@from-chandlery', to: 'edge' } }];
+  const { tried, life } = nights(as([...everybody, sends]));
+  const held = tried.flatMap((x) => [...x.watched.past.values()].flat()).map((x) => x.of).filter((x) => x.how === 'held' && x.card > 0 && x.h === 905);
+  for (const x of held) expect(x).toMatchObject({ say: expect.stringMatching(/./) });
+  const none: Tried = { ...tried[0]!, watched: { ...tried[0]!.watched, past: new Map([['ember.drowned', [{ n: 9, of: { how: 'held', h: 905, card: 1 }, after: [] }]]]) } };
+  expect(sayPast({ game, life, habits: life.habits }, 'ember', 'drowned', [none])!.say).toMatch(/Each time it could not be done\.$/);
 });
 test('the slate names whoever turns the timer that it waits for, and nobody for what that has nothing to do with', () => {
   const slate = as([card(TASKS, 'rings', ['ember.light']), card('ember', 'dark', [`${TASKS}.turn.1200`], { p: TASKS, key: 'egg', op: 'is', v: 'still' })], SLATE);
