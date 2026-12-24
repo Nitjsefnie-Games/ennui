@@ -16,7 +16,7 @@ import { before, childOf, type Children } from '../src/twists/children.ts';
 import type { Foretold } from '../src/twists/foretold.ts';
 import { twists } from '../src/twists/index.ts';
 import type { Nudge } from '../src/twists/nudge.ts';
-import { crowd, type Past } from '../src/twists/past.ts';
+import { callers, crowd, sayLeaves, type Past } from '../src/twists/past.ts';
 import { grievance, waiting, type Thanks } from '../src/twists/thanks.ts';
 import type { Turns } from '../src/twists/turns.ts';
 import { Session } from '../src/ui/session.ts';
@@ -344,6 +344,15 @@ test('one at the door that asks for the place of another gets it, and the other 
   const life = { ...next, pastimes: { ...next.pastimes, past: { ...next.pastimes.past!, s: { ...state<Past>(next, 'past'), door } } } };
   const after = game.step(life, { do: 'deed', p: 'past', key: 'swap' });
   expect(after.habits.map((h) => [h.name, h.on])).toEqual([...next.habits.slice(0, -1).map((h) => [h.name, h.on]), [sits.name, false], ['x', true]]);
+});
+
+test('whoever is at the door says for how long, and is gone soon after they have said that it will not be long', () => {
+  let life = end(old);
+  for (let i = 0; i < 40 && callers(life).length === 0; i++) life = pass(life, 10);
+  expect(sayLeaves(life)).toMatch(/another minute/);
+  const late = pass(life, 60);
+  expect([callers(late).length, sayLeaves(late)]).toEqual([1, 'It will not stand there much longer.']);
+  expect([callers(pass(late, 60)).length, sayLeaves(pass(late, 60))]).toEqual([0, '']);
 });
 
 test('a hand does again what it did, a little later, and can be held still', () => {

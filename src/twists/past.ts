@@ -75,6 +75,11 @@ export const callers = (life: Life): Caller[] => {
   const s = life.pastimes.past?.s as Past | undefined;
   return s ? [s.door, s.other].filter((x) => x !== null) : [];
 };
+/** For how long whoever is at the door is going to stand there still, or nothing while nobody is. */
+export function sayLeaves(life: Life): string {
+  const s = life.pastimes.past?.s as Past | undefined;
+  return !s?.door ? '' : WAITS - s.since > 45 ? 'It waits for another minute or so.' : 'It will not stand there much longer.';
+}
 /** Whether what a habit does can be done in this life yet. */
 export function athome(life: Life, h: Pick<Habit, 'when' | 'dos'>): boolean {
   if (!life.pastimes[h.when.p]) return false;

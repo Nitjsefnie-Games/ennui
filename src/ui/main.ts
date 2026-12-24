@@ -12,7 +12,7 @@ import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
-import { callers, crowd } from '../twists/past.ts';
+import { callers, crowd, sayLeaves } from '../twists/past.ts';
 import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel, points } from './again.ts';
 import { ownHands } from './byhand.ts';
@@ -515,8 +515,10 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     key: ' thank', p: '', say: 'Say thank you', note: `to “${nameIn(game, life, sad)}”${more.length > 0 ? ` and ${more.length === 1 ? 'one other' : `${more.length} others`}` : ''}`,
     go: () => (more.length > 0 ? showThanks() : doDeed('thanks', 'thank', { whom: `h${sad.id}` })),
   });
-  if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay', () => showHabits());
-  if (callers(life).length > 0) ask('door', 'See who is at the door', callers(life).map((c) => `“${titleOf(game.pastimes, c.draft)}”`).join(', '), () => showHabits());
+  if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay, and they wait two minutes', () => showHabits());
+  // How long they wait still changes while they stand there, and it is one offer all the same.
+  const names = callers(life).map((c) => `“${titleOf(game.pastimes, c.draft)}”`).join(', ');
+  if (names) all.push({ key: ` door ${names}`, p: '', say: 'See who is at the door', note: `${names}. ${sayLeaves(life)}`, go: () => showHabits() });
   // One that has only ever been called says so where it is meant to work, until somebody has asked it why.
   for (const x of life.habits) if (placeOf(x) === shown && inVain(life, x, session) && !heardOut.has(`${x.id} ${x.made}`))
     all.push({ key: ` vain ${x.id}`, p: shown, say: `See what is in the way of “${nameIn(game, life, x)}”`, note: sayInVain(session, x), go: () => showHurdle(x) });

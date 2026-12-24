@@ -19,7 +19,7 @@ import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type
 import { hasSlept, notThen } from './odds.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
-import { athome, callers, crowd, type Past } from '../twists/past.ts';
+import { athome, callers, crowd, sayLeaves, type Past } from '../twists/past.ts';
 import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
@@ -315,7 +315,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const asked: Generator<void, void>[] = [];
   const beside = (x: HabitDraft, answers: Answers) => { const it = foretold(game, session, x, answers); if (it) asked.push(it.work); return it?.el; };
   const visitors = callers(life).map((c, i) => h('article', { class: 'caller' },
-    h('p', {}, `“${titleOf(game.pastimes, c.draft, life)}” is at the door.${c.done > 0 ? ` You had it do this ${c.done} times, in the life before.` : ''}`),
+    h('p', {}, `“${titleOf(game.pastimes, c.draft, life)}” is at the door.${c.done > 0 ? ` You had it do this ${c.done} times, in the life before.` : ''}${i === 0 ? ` ${sayLeaves(life)}` : ''}`),
     cards(game, life, c.draft, c.silent ? -1 : c.card),
     c.card >= 0 && h('p', { class: 'note' }, c.silent ? 'One of these is not what it was.' : 'The marked card is not what it was.'),
     beside(c.draft, AT_THE_DOOR),
