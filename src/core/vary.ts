@@ -53,8 +53,8 @@ const OTHERWISE: Record<IfCard['op'], IfCard['op']> = { atLeast: 'under', under:
 /** What a name says to be told from another one: something after it, or all of the deed in its place, where the name had left out just what is different. */
 type Difference = { add: string } | { whole: string };
 const unquoted = (text: string): string => text.replace(/[“”‘’]/g, '');
-/** What is different about a habit that is otherwise like this one, one for each card. */
-function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft): Difference[] {
+/** What is different about a habit that is otherwise like this one, one for each card. `isPlain` says that nobody has given it another name than that of what it does: whoever asks knows that, and to find it out takes long. */
+function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, now: HabitDraft, isPlain: boolean): Difference[] {
   const only = <T>(mine: readonly T[], others: readonly T[]) => mine.filter((c) => !others.some((x) => JSON.stringify(x) === JSON.stringify(c)));
   const spec = (c: IfCard) => pastimes.get(c.p)!.senses[c.key]!;
   // A habit that was kept may be about a pastime that has not opened, and there is nothing to choose from there.
@@ -68,7 +68,7 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
     if (!was) return { add: unquoted(`and ${deed.called?.(is.args, life.pastimes[is.p]?.s) || deed.say.replace(/( ?\{\w+\})+/g, ' …')}`) };
     const whole = unquoted(sayDo({ pastimes }, is, life.pastimes[is.p]?.s));
     // Only what it is named after can stand in the place of its name.
-    return is === now.dos[0] && isPlain(pastimes, life, now) ? { whole: whole.charAt(0).toUpperCase() + whole.slice(1) } : { add: `but ${whole}` };
+    return is === now.dos[0] && isPlain ? { whole: whole.charAt(0).toUpperCase() + whole.slice(1) } : { add: `but ${whole}` };
   });
   return [
     ...add(now.when.p === old.when.p && now.when.key === old.when.key ? [] : [`when ${sayWord({ pastimes }, 'signals', now.when, life)}`]),
@@ -80,8 +80,6 @@ function differences(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: Ha
       .map((c) => (now.ifs.length === 0 ? 'every time' : `also ${say({ ...c, op: OTHERWISE[c.op] })}`))),
   ];
 }
-/** Whether nobody has given it another name than that of what it does. */
-const isPlain = (pastimes: ReadonlyMap<string, Pastime>, life: Life, h: HabitDraft): boolean => [undefined, life].some((x) => titleOf(pastimes, h, x) === nameOf(pastimes, h, x)) || isOutdated(pastimes, h, life);
 /** A name with what is different: `title` is what it began with. */
 const told = (name: string, title: string, x: Difference): string => ('whole' in x ? x.whole + name.slice(title.length) : `${name}, ${x.add}`);
 /** Those that are the same in every word are counted. */
@@ -91,8 +89,9 @@ const AGAIN = ['', '', 'the same again', 'the same a third time', 'the same a fo
 export function nameVariant(pastimes: ReadonlyMap<string, Pastime>, life: Life, old: HabitDraft, { draft }: Pick<Variant, 'draft'>): string {
   const plain = nameOf(pastimes, draft);
   const title = titleOf(pastimes, old);
-  if (title === nameOf(pastimes, old) && plain !== title) return plain;
-  const [first] = differences(pastimes, life, old, draft);
+  const isPlain = title === nameOf(pastimes, old);
+  if (isPlain && plain !== title) return plain;
+  const [first] = differences(pastimes, life, old, draft, isPlain);
   return first ? told(unquoted(title), unquoted(title), first) : unquoted(title);
 }
 
@@ -116,7 +115,7 @@ export function titles(pastimes: ReadonlyMap<string, Pastime>, life: Life): Read
     const other = first.get(name.toLowerCase());
     if (!other) first.set(name.toLowerCase(), h);
     else {
-      for (const x of differences(pastimes, life, other, h)) {
+      for (const x of differences(pastimes, life, other, h, name === nameOf(pastimes, h, life))) {
         if (!taken.has(name.toLowerCase())) break;
         name = told(name, title.get(h)!, x);
       }
