@@ -525,8 +525,8 @@ function offered(rows: readonly { key: string; say: string }[]): Offer[] {
     key: ' thank', p: '', say: 'Say thank you', note: `to “${nameIn(game, life, sad)}”${more.length > 0 ? ` and ${more.length === 1 ? 'one other' : `${more.length} others`}` : ''}`,
     go: () => (more.length > 0 ? showThanks() : doDeed('thanks', 'thank', { whom: `h${sad.id}` })),
   });
-  if (crowd(life).length > 0) ask('crowd', 'See who has come', 'one of your old habits can stay, and they wait two minutes', () => showHabits());
   // How long they wait still changes while they stand there, and it is one offer all the same.
+  if (crowd(life).length > 0) all.push({ key: ' crowd', p: '', say: 'See who has come', note: `one of your old habits can stay. ${sayLeaves(life)}`, go: () => showHabits() });
   const names = callers(life).map((c) => `“${titleOf(game.pastimes, c.draft)}”`).join(', ');
   if (names) all.push({ key: ` door ${names}`, p: '', say: 'See who is at the door', note: `${names}. ${sayLeaves(life)}`, go: () => showHabits() });
   // One that has only ever been called says so where it is meant to work, until somebody has asked it why.
