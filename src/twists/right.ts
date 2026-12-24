@@ -10,7 +10,7 @@ export const PAYS = 5;
 /** And in whatever is new to somebody who has put something by, and has not enough for it yet: they would rather be there already. */
 export const EAGER = 3;
 /** That is so for so many new things in a row, wherever they are, and after that once in so many seconds: on some pages something is new with every press, and what is large would be paid for in two minutes there. */
-export const [ROW, SOON] = [3, 60] as const;
+export const [ROW, SOON] = [5, 60] as const;
 /** That somebody only fidgets is said once in so many seconds. */
 const FIDGETS = 300;
 /** What comes of a deed comes within so many seconds. */
