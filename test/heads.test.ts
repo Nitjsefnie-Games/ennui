@@ -9,7 +9,7 @@ import { folk, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { bestFor, sayAnswer, type Answer } from '../src/ui/answer.ts';
-import { doerOf, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
+import { doerOf, isSeenTo, isShared, lackedAt, sayDoerOf, sayProof } from '../src/ui/doer.ts';
 import { foremost } from '../src/ui/foremost.ts';
 import { handsIn } from '../src/ui/many.ts';
 import { between, handIn, headsOf, sayBetween, sayHand, sayHeads } from '../src/ui/heads.ts';
@@ -78,6 +78,9 @@ test('a rule of the evening of which every night says the same is named, and whe
   const named = () => { const heads = headsOf(game, session); return heads && first(session, (book) => handIn(game, session, heads, book)); };
   const hand = named()!;
   expect(changed(session.left!.habits, session.tried!).map((x) => x.id)).toContain(hand.h.id);
+  // What has been said of the night stays so once that one has been laid to rest.
+  session.send({ do: 'rest', id: hand.h.id, on: false });
+  expect(named()).toBe(hand);
   expect(hand.by).toBeLessThan(-0.5);
   expect([sayHand('19 at the most.', '“X”', { by: 2 }), sayHand('19 at the most.', '“X”', { by: -2 })]).toEqual(['19 at the most, and fewer without “X”.', '19 at the most, and more without “X”.']);
   sleep(session);
@@ -126,6 +129,11 @@ test('of a trouble that many had a hand in the one is named without which there 
   expect(what).toBe('field');
   expect(doer!.without).toBeLessThan(doer!.now);
   expect(handsIn(game, session, { p: 'hamlet', what: 'field' }).filter((y) => y.did).map((y) => y.x.id)).toContain(doer!.h!.id);
+  // It stays named whatever is done about it, and so it is known that this has been seen to.
+  expect(isSeenTo(session, session.night()!, doer!.h!)).toBe(false);
+  session.send({ do: 'rest', id: doer!.h!.id, on: false });
+  expect(first(session, (book) => doerOf(game, session, book, worst))).toBe(doer);
+  expect(isSeenTo(session, session.night()!, doer!.h!)).toBe(true);
   // Whoever was at it oftenest comes first.
   const often = doer!.hands.map((y) => y.did!.n);
   expect(often).toEqual(often.toSorted((a, b) => b - a));

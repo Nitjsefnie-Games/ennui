@@ -61,13 +61,15 @@ export const NOBODY = 'None of what you changed made that by itself.';
 export const sayHand = (how: string, name: string, { by }: Pick<Hand, 'by'>): string => `${how.slice(0, -1)}, and ${by > 0 ? 'fewer' : 'more'} without ${name}.`;
 /**
  * Which of the habits that were changed in the evening did most for how many of them there are, or against it: held against the nights by which every habit is judged, each without it, and then against that very night. A village is never twice
- * the same, so only one of which all of them say the same is named.
+ * the same, so only one of which all of them say the same is named. `null` says that none of them is, and it is undefined where some have been changed since and nobody can be asked about those any more.
  */
-export function* handIn(game: Game, session: Session, { p, part }: Pick<Heads, 'p' | 'part'>, { was }: Pick<Book, 'was'>): Generator<void, Hand | undefined> {
+export function* handIn(game: Game, session: Session, { p, part }: Pick<Heads, 'p' | 'part'>, book: Book): Generator<void, Hand | null | undefined> {
+  if (book.hand !== undefined) return book.hand;
   const [left, to, life, seconds, { habits }] = [session.left!, session.night()!.to, tonight(game, session), nightAhead(session), session.life];
   const now: Eve = { life, habits };
   // One that has been written anew over the morning is another one on the nights to come.
-  let all = mineAt(session, p).filter((h) => habits.some((x) => x.id === h.id && x.on && x.made <= to)).map((h) => ({ h, by: [] as number[], without: { life, habits: habits.filter((x) => x.id !== h.id) } as Eve }));
+  const mine = mineAt(session, p);
+  let all = mine.filter((h) => habits.some((x) => x.id === h.id && x.on && x.made <= to)).map((h) => ({ h, by: [] as number[], without: { life, habits: habits.filter((x) => x.id !== h.id) } as Eve }));
   for (let n = 1; n <= OTHERS && all.length > 0; n++) {
     for (const x of all) {
       yield* liveOthers(game, seconds, [x.without, now], n);
@@ -76,13 +78,15 @@ export function* handIn(game: Game, session: Session, { p, part }: Pick<Heads, '
     }
     all = all.filter(({ by }) => by.every((n) => n * by[0]! > 0));
   }
-  const known: Hand[] = [];
+  const [known, asked]: [Hand[], boolean] = [[], mine.length > 0 && mine.every((h) => habits.some((x) => x.id === h.id && x.on && x.made <= to))];
   for (const { h, by } of all) {
     const [mean, nights] = [by.reduce((sum, n) => sum + n, 0) / by.length, again(game, left, left.habits.filter((y) => y !== h), to)];
     if (Math.abs(mean) < LEAST) continue;
     let next = nights.next();
     for (; !next.done; next = nights.next()) yield;
-    if ((headsIn(game, p, part, was!.parts) - headsIn(game, p, part, next.value.parts)) * mean > 0) known.push({ h, by: mean });
+    if ((headsIn(game, p, part, book.was!.parts) - headsIn(game, p, part, next.value.parts)) * mean > 0) known.push({ h, by: mean });
   }
-  return known.sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
+  const [most] = known.sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
+  if (!asked) return most;
+  return (book.hand = most ?? null);
 }
