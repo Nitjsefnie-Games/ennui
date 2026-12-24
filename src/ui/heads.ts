@@ -1,8 +1,9 @@
-import { again } from '../core/again.ts';
+import type { Night } from '../core/again.ts';
 import { changed } from '../core/evening.ts';
 import type { Game } from '../core/game.ts';
 import { OTHERS } from '../core/odds.ts';
 import type { Habit } from '../core/types.ts';
+import { nightsOf } from './again.ts';
 import { liveOthers, nightAhead, nightsSoFar, tonight, type Eve } from './odds.ts';
 import { headsIn } from './purpose.ts';
 import type { Session } from './session.ts';
@@ -86,11 +87,10 @@ export function* handIn(game: Game, session: Session, { p, part }: Pick<Heads, '
   }
   const [known, asked]: [Hand[], boolean] = [[], mine.length > 0 && mine.every((h) => habits.some((x) => x.id === h.id && x.on && x.made <= to))];
   for (const { h, by } of all) {
-    const [mean, nights] = [by.reduce((sum, n) => sum + n, 0) / by.length, again(game, left, left.habits.filter((y) => y !== h), to)];
+    const mean = by.reduce((sum, n) => sum + n, 0) / by.length;
     if (Math.abs(mean) < LEAST) continue;
-    let next = nights.next();
-    for (; !next.done; next = nights.next()) yield;
-    if ((headsIn(game, p, part, book.was!.parts) - headsIn(game, p, part, next.value.parts)) * mean > 0) known.push({ h, by: mean });
+    const [night] = (yield* nightsOf(game, left, to, [left.habits.filter((y) => y !== h)], book.was)) as [Night];
+    if ((headsIn(game, p, part, book.was!.parts) - headsIn(game, p, part, night.parts)) * mean > 0) known.push({ h, by: mean });
   }
   const [most] = known.sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
   if (!asked) return most;

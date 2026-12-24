@@ -72,7 +72,8 @@ import { introduced } from './why.ts';
 import { capital, cut as cutTo, doneBy, nameIn, sayDo, sayIf, sayTime, sayTired, sayWhen, withName } from './words.ts';
 import { foresee, hasSlept, notThen, sayCure, sayWaking, tryCures, type Cure } from './odds.ts';
 import { isAgainst, sayWanted, subjectOf, wantedLast } from './wish.ts';
-import { crossed, inFrames, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { inFrames } from './frames.ts';
+import { crossed, isBad, isKnownToHarm, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
 import { EARNED, isSame, readingTime, turnOf, Unread } from './worked.ts';
 import { bookOf, goThrough, sayAsked, sayEach, type Book } from './worth.ts';
 
@@ -550,6 +551,8 @@ const SILENT = 40_000;
 /** Seconds after which what was not said is not news any more. It is in the Chronicle. */
 const STALE = 60;
 let lastSaid = -SILENT;
+/** Whether there are words for habits that are new, as that was when it was last looked at. */
+let words: { life: Life; read: number | undefined; shown: string; fresh: boolean } | undefined;
 
 function refresh() {
   const { life } = session;
@@ -602,7 +605,9 @@ function refresh() {
   };
   const look = pages[shown]!.describe(life);
   cat.draw(game, life);
-  const fresh = newWords(game, session, shown).length > 0;
+  // While a sheet is open nothing of that changes, and it takes long to go through all words.
+  if (words?.life !== life || words.read !== session.read || words.shown !== shown) words = { life, read: session.read, shown, fresh: newWords(game, session, shown).length > 0 };
+  const { fresh } = words;
   const doors = [...open.filter((id) => mine.isOpen(id)), ...(hasRoom(life) ? [still.id] : [])];
   tellWaits(doors);
   const more = affordable(life).some((x) => !wanted.includes(x));
@@ -2264,5 +2269,5 @@ if (sitting(session.life)) session.send({ do: 'deed', p: still.id, key: 'go' });
 tick();
 tellUnread();
 setInterval(() => { if (!document.hidden) tick(); }, 500);
-setInterval(() => { if (!document.hidden) session.keep(); }, 10_000);
+setInterval(() => { if (!document.hidden) session.keepSoon(); }, 10_000);
 requestAnimationFrame(frame);

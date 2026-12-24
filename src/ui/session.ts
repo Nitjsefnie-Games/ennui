@@ -520,7 +520,17 @@ export class Session {
   }
 
   keep(): void {
+    this.#keeping = '';
     localStorage.setItem(KEY, this.text());
+  }
+  /** What is about to be written down, for as long as nothing newer has been. */
+  #keeping = '';
+  /** The same while somebody is there and nobody is about to leave: to put a long life into words takes a page as long as to write them down, and so it draws once in between. */
+  keepSoon(): void {
+    const text = (this.#keeping = this.text());
+    requestAnimationFrame(() => {
+      if (this.#keeping === text) localStorage.setItem(KEY, text);
+    });
   }
 
   /** Replaces this life with one from exported text. Throws when it cannot be read, and then changes nothing. */

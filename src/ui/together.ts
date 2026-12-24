@@ -16,7 +16,8 @@ import { countedBy, helps, outweighs, sayPurpose, type Purpose } from './purpose
 import type { Session } from './session.ts';
 import { sayOtherwise } from './since.ts';
 import { SPARE, spoilt } from './spoilt.ts';
-import { allJudged, ifAwake, inFrames, isBad, isGood, isSaidBefore, judgeAll, numberOf, opposite, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { BELOW, inFrames } from './frames.ts';
+import { allJudged, ifAwake, isBad, isGood, isSaidBefore, judgeAll, numberOf, opposite, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
 import { isAgainst, isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 
@@ -43,7 +44,7 @@ function awake(game: Game, session: Session, all: readonly Habit[], then: (odds:
     // What was read an hour ago is nearer than what was said when they were laid to rest.
     const since = yield* sayOtherwise(game, session, all, odds);
     if (since) line.tell(`${said} ${since}`);
-  })(), () => line.el.isConnected);
+  })(), () => line.el.isConnected, BELOW);
   return line.el;
 }
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. Those that would help with what is wanted go to `first`, where somebody looks for that, and those that would do any good stand before the others, which take one line. `woke` hears of whoever has been woken. */
@@ -68,7 +69,7 @@ export function asleep(game: Game, session: Session, woke: (all: readonly Habit[
     const warns = spoilt(session);
     if (fit > 0) warnings.push(warns.asks(life.habits.map((x) => (fitting.includes(x) ? { ...x, on: true } : x)), fit === 1 ? undefined : ['with them', 'without them']));
     const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
-      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { if (isGood(game, v)) helpful(el); key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0 && first) first.append(el); else if (!odds.wish && odds.better > 0) helpful(el); if (isAgainst(odds)) key.textContent = sayWake({ word: 'rest' }, key.textContent!); }),
+      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { if (isGood(game, v)) helpful(el); key.textContent = sayWake(v, 'Wake it again'); }, BELOW) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0 && first) first.append(el); else if (!odds.wish && odds.better > 0) helpful(el); if (isAgainst(odds)) key.textContent = sayWake({ word: 'rest' }, key.textContent!); }),
       warns.el, givers.length > 0 && h('p', { class: 'in-your-name' }, sayGivers(game, life, givers)),
       h('div', { class: 'row' }, key,
         givers.length > 0 && others.length > 0 && h('button', { onclick: () => { session.wake(others); woke(others); } }, `Wake ${others.length === 1 ? 'the other one' : `the other ${others.length}`}`),

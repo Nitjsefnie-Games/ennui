@@ -14,7 +14,8 @@ import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, 
 import type { Session } from './session.ts';
 import { sayHadIt } from './since.ts';
 import { spoilt } from './spoilt.ts';
-import { inFrames, isDenied, isWorth, onLastEve } from './verdict.ts';
+import { inFrames } from './frames.ts';
+import { isDenied, isWorth, onLastEve } from './verdict.ts';
 import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
 

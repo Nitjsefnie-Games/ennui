@@ -9,7 +9,7 @@ A pastime is one folder, `src/pastimes/<id>/`:
 
 - `rules.ts` implements `Pastime` from `src/core/types.ts`: state, beats, signals (*when*), senses (*if*), deeds
   (*do*), tales (the Chronicle's words). Pure: no DOM, clock or `Math.random`. `tsconfig.core.json` checks it without
-  the DOM types.
+  the DOM types, and the page lives nights with it in a worker, which gets the state as a structured clone: plain data and no more.
 - `view.ts` implements `View` from `src/ui/view.ts`. It draws state and sends deeds, and decides nothing. Its `left` answers whoever presses the
   name of the page they are on: one sentence, in the voice of the place, on what is still open there. It says that something is, and never how it is done, and names
   only what this player has met. Of a finished place it says that nothing waits there, in the words of `over`: they are said of one such place for all of them. Its `now` tells whoever spent the evening there how it stands in the morning, first what they are waiting for.

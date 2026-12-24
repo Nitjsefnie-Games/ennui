@@ -15,7 +15,8 @@ import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
 import type { Session } from './session.ts';
-import { inFrames, saySplit } from './verdict.ts';
+import { inFrames, liveAll, type Wanted } from './frames.ts';
+import { saySplit } from './verdict.ts';
 import { aboutOf, inTheWay, isAskedStill, mostMissed, sayCame, sayChanged, sayStill, sayStood, sayTakenBack, sayTonight, sayWhyNot, whatDecided, sumOf, tryNight, whoUndid, type Did, type Tried, type Way } from './trial.ts';
 import { NIGHTS, times } from './decided.ts';
 import { othersOn, sayAsWell, sayOthers, sayUnmoved } from './shared.ts';
@@ -190,14 +191,15 @@ export class Nights {
   *#nights(habits: readonly Habit[], tell: (all: readonly Tried[]) => void): Generator<void, readonly Tried[]> {
     const { game } = this.#to;
     const [{ life, eves }, seconds, all]: [Bench, Tick, Tried[]] = [this.#benchNow(), this.#seconds, []];
-    for (let i = 0; i < OTHERS; i++) {
-      const key = this.#keyOf(i, habits);
-      eves[i] ??= yield* eveOf(game, life, i + 1);
-      const one = this.#known.get(key) ?? (yield* tryNight(game, eves[i]!, habits, seconds));
-      this.#known.set(key, one);
-      all.push(one);
-      tell(all);
-    }
+    for (let i = 0; i < OTHERS; i++) eves[i] ??= yield* eveOf(game, life, i + 1);
+    const known = Array.from({ length: OTHERS }, (_, i) => this.#known.get(this.#keyOf(i, habits)));
+    /** In their order, whichever of them is over first. */
+    const tellOn = () => { while (known[all.length]) { all.push(known[all.length]!); tell(all); } };
+    tellOn();
+    yield* liveAll(game, known.flatMap((x, i): Wanted<'tried'>[] => (x ? [] : [{ key: this.#keyOf(i, habits), asked: { what: 'tried', life, i: i + 1, habits, seconds }, then: (one) => {
+      this.#known.set(this.#keyOf(i, habits), (known[i] = one));
+      tellOn();
+    } }])));
     return all;
   }
 

@@ -1,7 +1,7 @@
 import type { Habit } from '../core/types.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
-import { inFrames } from './verdict.ts';
+import { inFrames } from './frames.ts';
 
 /** Milliseconds of each frame for what is read beside something else. */
 export const SPARE = 3;
