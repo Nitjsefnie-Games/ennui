@@ -75,8 +75,8 @@ export function sayTell(game: Game, life: Life, { of, h, was, now }: Tell, [with
   const other: Habit | undefined = life.habits.find((x) => x.id === h);
   if (!other) return '';
   const name = `“${nameIn(game, life, other)}”`;
-  const times = (n: number): string => (n === 0 ? 'never' : n === 1 ? 'once' : `${n} times`);
-  return `${name} does something ${times(now)}${now > 0 ? ' a night' : ''} ${with_}, and ${times(was)} ${without}.`;
+  const does = (n: number, a = ''): string => (n === 0 ? 'nothing' : `something ${n === 1 ? 'once' : `${n} times`}${a}`);
+  return `${name} does ${does(now, ' a night')} ${with_}, and ${does(was, now === 0 ? ' a night' : '')} ${without}.`;
 }
 /** That there is something of which nobody has told them yet, and that it is not nice. */
 export const UNMET = 'Something comes of it as well that you have not seen yet, and nobody will thank you for it.';

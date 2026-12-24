@@ -51,7 +51,7 @@ test('what comes of a habit of which most nights come to the same is told in the
   expect(told(cradle)).toMatch(/^Children who slept in the cradle: \d+ a night with it, and none without it\. All in all most nights come to the same\./);
   // Somebody has two that take turns: one of them has something to do only because of the other.
   session.life = { ...session.life, habits: session.life.habits.filter((x) => x.dos[0]!.key !== 'leave-goat') };
-  expect(told(goat)).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night with it, and never without it\. All in all/);
+  expect(told(goat)).toMatch(/“Leave ten armfuls on the post” does something \d+ times a night with it, and nothing without it\. All in all/);
 });
 
 test('a price that has no part in the number is told as one', () => {
