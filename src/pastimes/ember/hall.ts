@@ -69,8 +69,8 @@ export interface Play {
   reply: number;
   replies: number;
   row: Picture[];
-  /** The picture over which it was worth most to have ended it, and what it would have been worth. */
-  peak?: { what: Shape; worth: number };
+  /** The picture in the row over which it was worth most to have ended it, and what it would have been worth. */
+  peak?: { at: number; worth: number };
 }
 export type How = 'down' | 'empty' | 'dark';
 export interface Hall {
@@ -101,7 +101,7 @@ export interface Hall {
   ended: Mood | '';
   play: Play | null;
   /** What came of the last one, for as long as nobody has begun another. */
-  over: { how: How; worth: number; lamps: number; news?: (typeof TELLS)[number]; folk: number[]; mood: Mood | ''; had: number; same: boolean; late: boolean; bored: boolean; row: Picture[]; peak?: Shape; roof?: number; wish?: { who: number; came: Came } } | null;
+  over: { how: How; worth: number; lamps: number; news?: (typeof TELLS)[number]; folk: number[]; mood: Mood | ''; had: number; same: boolean; late: boolean; bored: boolean; row: Picture[]; peak?: number; roof?: number; wish?: { who: number; came: Came } } | null;
   /** How often each kind of thing has been said. */
   said: Partial<Record<Got | Stir | NonNullable<Picture['why']>, number>>;
   /** Lamps that they have left in their windows, and for how many beats until one of them goes out. */
@@ -317,7 +317,7 @@ export function worth(hall: Hall, play: Play, how: How): number {
 /** It is remembered over which picture it would have been worth most. */
 function peaks(hall: Hall, play: Play) {
   const much = worth(hall, play, 'down');
-  if (much > (play.peak?.worth ?? 0)) play.peak = { what: play.row.at(-1)!.what, worth: much };
+  if (much > (play.peak?.worth ?? 0)) play.peak = { at: play.row.length - 1, worth: much };
 }
 /** What it takes for each lamp: the first is soon lit, and the last seldom. */
 const LIGHTS = [5, 12, 20, 29, 39, 50, 62] as const;
@@ -354,7 +354,7 @@ export function over(s: Ember, ctx: Ctx, how: How) {
   const again = hall.best !== null;
   const roof = putsUp(hall, play, how, much, lit);
   hall.over = { how, worth: much, lamps: lit, folk: play.folk.map((x) => x.id), mood: play.mood, had: play.had.length, same, late: restless(play) === 2, bored, row: play.row,
-    ...(play.peak && lamps(play.peak.worth) > lit && { peak: play.peak.what }), ...(roof !== undefined && { roof }), ...(wish && { wish: { who: wish.who, came: came(wish, play, lit) } }) };
+    ...(play.peak && lamps(play.peak.worth) > lit && { peak: play.peak.at }), ...(roof !== undefined && { roof }), ...(wish && { wish: { who: wish.who, came: came(wish, play, lit) } }) };
   // What a lamp is there for nobody can see.
   if (lit > 0 && ctx.first('rule', 'hall-lamp')) news(ctx, 'hall-lamp', 12);
   if (roof !== undefined) {
