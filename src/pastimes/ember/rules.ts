@@ -5,6 +5,7 @@ import { AHEAD, asks, COMPANY, company, type End, endDeeds, endTales, kept, late
 import { CALLED, company as sits, evening, hallDeeds, hallSenses, hallSignals, hallTales, noHall, over, sitting, stirs, type Hall } from './hall.ts';
 import { comes, guestDeeds, guestSignals, guestTales, noGuests, STEALS, type Guests } from './guests.ts';
 import { disturbed, flame, freshly, goesOn, type Kind, leans, longest, oneOut, REACH, type Second, sets, smokes, startle, WAYS } from './kinds.ts';
+import { answerable, delivers, letters, muffled, noPost, type Post, postDeeds, postSignals, postTales, pushes, sent, stamped, takeLetters, waitsHere } from './post.ts';
 import { everyday, occasion } from './tales.ts';
 import { tasks } from './tasks.ts';
 import { byThis, nothingSaid, type Said, tell, told } from './tongue.ts';
@@ -51,6 +52,8 @@ export interface Ember {
   hall: Hall;
   /** What has been kept for long, and burnt. */
   box: Box;
+  /** Whoever writes. */
+  post: Post;
   /** How much has been said of what they put up on the wall. */
   works: number;
   said: Said;
@@ -137,12 +140,15 @@ function setsOut(s: Ember, ctx: Ctx, force: number) {
   s.far = far;
   if (far) s.force = Math.min(3, s.force + 1);
   s.lull = 6 + ctx.roll(2, 6) - Math.floor((s.cold * 4) / 1000);
+  if (sent(s, 'mirror')) s.lull -= Math.floor(s.lull / 3);
   const { guests } = s;
   if (guests.ajar) {
     guests.ajar = false;
     s.force = Math.min(3, s.force + 1);
     if (s.lit && hears(ctx)) tell(s, ctx, 'ajar', 3);
   }
+  // What is under the door lets no more than that in.
+  if (sent(s, 'felt')) s.force = Math.min(2, s.force);
   if (guests.held > 0 && --s.force === 0) {
     s.force = 1;
     if (hears(ctx)) tell(s, ctx, 'barred', 2);
@@ -201,8 +207,11 @@ function lentTallow(s: Ember, ctx: Ctx) {
 function burn(s: Ember, ctx: Ctx) {
   const { wax, wick } = s;
   const [way, long] = [WAYS[s.kind], smokes(s)];
-  s.wax -= wick >= way.long ? way.greedy : way.eats;
-  if (s.two?.lit) s.wax -= s.two.wick >= way.long ? way.greedy : way.eats;
+  // Salted, it takes something only in every other beat.
+  if (!sent(s, 'salt') || s.steady % 2 === 0) {
+    s.wax -= wick >= way.long ? way.greedy : way.eats;
+    if (s.two?.lit) s.wax -= s.two.wick >= way.long ? way.greedy : way.eats;
+  }
   if (s.guests.who === 'thief' && s.wax > 100) s.wax -= STEALS;
   s.wick = Math.min(1000, s.wick + way.grows);
   s.steady += 1;
@@ -283,6 +292,7 @@ function waiting(s: Ember, ctx: Ctx) {
   else if (s.wax < LOW) ctx.signal('low');
   else if (s.wax >= BRIM) ctx.signal('brim');
   if (s.guests.who !== '') ctx.signal(s.guests.who);
+  if (answerable(s)) ctx.signal('letter');
 }
 
 const tenths = (v: Value): string => { const n = Math.round(Number(v) / 100); return `${n} tenth${n === 1 ? '' : 's'}`; };
@@ -291,7 +301,7 @@ const TENTHS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 export const ember: Pastime<Ember> = {
   id: 'ember',
   no: 1,
-  v: 8,
+  v: 9,
   migrations: {
     1: (old) => ({ ...(old as Ember), far: false }),
     2: (old) => ({ ...(old as Ember), struck: 3 }),
@@ -308,12 +318,13 @@ export const ember: Pastime<Ember> = {
     5: (old) => ({ ...(old as Ember), hall: noHall() }),
     6: (old) => ({ ...(old as Ember), hall: { ...noHall(), ...(old as Ember).hall } }),
     7: (old) => ({ ...(old as Ember), box: noBox() }),
+    8: (old) => ({ ...(old as Ember), post: noPost() }),
   },
   name: 'Ember',
 
   begin: (ctx) => (ctx.tell(ctx.again > 0 ? 'begin-again' : 'begin', ctx.again > 0 ? 9 : 2), {
     lit: ctx.again === 0, wax: 640, wick: 420, shield: 0, stale: 0, coming: 0, force: 1, lull: 4, far: false, cold: 0, warming: false,
-    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(ctx.again > 0 ? AHEAD : 0), guests: noGuests(), hall: noHall(), box: noBox(), works: 0, said: nothingSaid(),
+    steady: 0, looking: false, seen: ctx.again > 0 ? KNOWN : 0, struck: ctx.again > 0 ? 3 : 0, ...freshly(''), end: noEnd(ctx.again > 0 ? AHEAD : 0), guests: noGuests(), hall: noHall(), box: noBox(), post: noPost(), works: 0, said: nothingSaid(),
     // Whoever has done this before knows what everything is for.
     met: { draught: ctx.again > 0, smoke: ctx.again > 0, low: ctx.again > 0, dark: ctx.again > 0, shadow: ctx.again > 0, people: ctx.again > 0 },
   }),
@@ -329,6 +340,7 @@ export const ember: Pastime<Ember> = {
       company(s, ctx, pace);
       sits(s, ctx);
       thinksOfIt(s, ctx);
+      delivers(s, ctx, pace);
     } else if (s.hall.open) evening(s, ctx);
     if (watching(s, ctx) || (s.hall.theirs !== null && sitting(s, ctx))) return pace;
     // It gets winter no sooner for being looked at.
@@ -358,7 +370,7 @@ export const ember: Pastime<Ember> = {
 
   takes: {
     boots: (s, _, ctx) => ctx.tell(s.lit ? 'boots' : 'boots-dark', 15),
-    tallow: (s, n, ctx) => { if (!strays(s, ctx, 'lost-tallow')) pour(s, n, ctx); },
+    tallow: (s, n, ctx) => { if (!strays(s, ctx, 'lost-tallow') && !muffled(s)) pour(s, n, ctx); },
     blow: (s, _, ctx) => { if (!strays(s, ctx, 'lost-breath')) blowOut(s, ctx); },
   },
 
@@ -372,6 +384,7 @@ export const ember: Pastime<Ember> = {
     half: { say: 'one of the two wicks is out' },
     ...guestSignals,
     ...hallSignals,
+    ...postSignals,
   },
 
   senses: {
@@ -505,6 +518,7 @@ export const ember: Pastime<Ember> = {
     ...endDeeds,
     ...hallDeeds,
     ...boxDeeds,
+    ...postDeeds,
   },
 
   /** What a night would have been with the candle there is now. */
@@ -515,7 +529,10 @@ export const ember: Pastime<Ember> = {
     return s;
   },
 
-  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: asks, kept },
+  gives: { light: flame, cold: (s) => s.cold, wax: (s) => s.wax, ending: (s) => asks(s) || pushes(s), kept: (s) => kept(s) + stamped(s) },
+
+  waits: waitsHere,
+  memories: { offer: () => [], along: letters, take: (s, { data }) => takeLetters(s, data) },
 
   tasks,
 
@@ -538,6 +555,7 @@ export const ember: Pastime<Ember> = {
     ...workTales,
     ...hallTales,
     ...boxTales,
+    ...postTales,
     matches: { say: [() => 'That was the third match. You have begun to count them, which is how it starts.'] },
     held: { say: [() => 'That one would have had it. Your hand smells of burnt hair.'] },
     ...endTales,

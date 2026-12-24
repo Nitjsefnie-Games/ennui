@@ -1,5 +1,6 @@
 import type { Ctx } from '../../core/types.ts';
 import { shine } from './guests.ts';
+import { doubled } from './post.ts';
 import type { Ember } from './rules.ts';
 import { tell } from './tongue.ts';
 
@@ -82,7 +83,7 @@ export function flame(s: Ember): number {
   // A long wick burns badly: more smoke than flame.
   const tall = shine(s.guests, s.wax < 150 ? Math.floor((height(s) * (s.wax + 50)) / 200) : height(s));
   // And there is what they have left in their windows.
-  return s.hall.lamps > 0 ? Math.min(1000, tall + s.hall.lamps * LAMP) : tall;
+  return doubled(s, s.hall.lamps > 0 ? Math.min(1000, tall + s.hall.lamps * LAMP) : tall);
 }
 
 /** Each flame that there is, for whoever draws them: how long its wick is, and how tall it stands, 0 where it is out. The one on the left is first. */

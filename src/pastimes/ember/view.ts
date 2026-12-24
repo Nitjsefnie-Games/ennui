@@ -8,6 +8,7 @@ import { burning, IN_IT, keeps } from './box.ts';
 import { ending, PARTS, scratch, WATCHED as ALL_PARTS, watching, whole } from './end.ts';
 import { asked, CALLED, lamps, NEXT, restless, SIZES, stageOf, worth } from './hall.ts';
 import { flame, flames, smokes } from './kinds.ts';
+import { answerable, byPost, ERRANDS, isWet, OPENS, sealed } from './post.ts';
 import { WATCHED, type Ember } from './rules.ts';
 import { busyAt, chair, dog, flutter, fox, moth, shows, vanes, works, type Wall } from './shadows.ts';
 import { BURNS, CHAIRS, FINISHED, height as raised, stage as built } from './works.ts';
@@ -59,7 +60,7 @@ const STARS = [[0.08, 0.2, 0.9], [0.16, 0.62, 0.5], [0.23, 0.36, 0.7], [0.31, 0.
 export const emberView: View = {
   describe: (life) => candle(life) + (state(life).looking || !state(life).lit ? '' : seenOn(built(state(life)))),
   now: (life) => owing(state(life)) || candle(life),
-  became: (_, life, since) => overnight(state(life), since),
+  became: (left, life, since) => overnight(state(life), since) || byPost(left, life) || undefined,
   nothing: [
     'It makes no difference to the candle.',
     'Nothing comes of it. It would have been the same without you.',
@@ -68,15 +69,26 @@ export const emberView: View = {
   decides(life) {
     const s = state(life);
     const all = keeps(s);
-    return all.length === 0 ? [] : [{
+    const wet = isWet(s);
+    return [...(sealed(s) ? [{
+      want: 'letter', deed: 'open', say: 'The letter under the door', note: wet ? `it would take ${OPENS} ennui to open it, and the ink is wet still` : `for ${OPENS} ennui it could be opened`,
+      lead: `There has always been something else to do. To open a letter like that one has to be so bored that there is nothing else left. Then you would know what they say, both of them, and from then on there would be somebody who writes to you, in this life and in every other.${wet ? ' The ink is wet still, and has to dry first. That takes some minutes.' : ''}`,
+      choices: [{ args: { what: 'letter' }, say: s.box.burnt.includes('letter') ? 'Open it' : 'Open them both', note: 'What has been read cannot be sealed again.' }],
+      put: s.post.put ? { deed: 'leave', args: { what: 'letter' }, say: 'Lay it face down again' } : { deed: 'keep', args: { what: 'letter' }, say: 'Put it by for that' },
+    }] : []), ...(answerable(s) ? [{
+      want: 'answer', deed: 'write', say: 'Write back', note: '“Do we need anything else?”',
+      lead: '“Do we need anything else?” Whatever you write they will bring the next time, on another evening or in three quarters of an hour. It is there until the letter after that.',
+      choices: Object.entries(ERRANDS).map(([what, x]) => ({ args: { what }, ...x })),
+    }] : []), ...(all.length === 0 ? [] : [{
       want: 'box', deed: 'burn', say: 'Look into the box under your chair', note: `one thing out of it could be burnt, for ${burning(s.box)} ennui`,
       lead: 'You have kept these for a few hundred years. To part with one of them you have to be bored of it, and that cannot be hurried. Only one at a time, and what is burnt is gone for good.',
       choices: all.map((what) => ({ args: { what }, say: `Burn ${IN_IT[what].say}`, note: IN_IT[what].note(s) })),
-    }];
+    }])];
   },
   left(life) {
     const { end } = state(life);
     if (ending(state(life))) return end.told >= PARTS ? 'You have watched a candle to its end. The next one is not poured yet.' : 'Nobody here has ever sat down to watch how a candle ends.';
+    if (sealed(state(life))) return 'There is a letter under the door, and you have not opened it.';
     const { hall } = state(life);
     if (asked(state(life)) || hall.theirs) return 'They have put a chair there for you, and are looking at it.';
     if (hall.open && wishes(state(life))) return `${wishes(state(life))}, and looks at your hands, and does not say so.`;
@@ -333,6 +345,23 @@ export const emberView: View = {
         g.fill();
         g.fillStyle = bees ? shade(255, 206, 110, light) : shade(255, 226, 176, light);
         ellipse(x, top, thick / 2, thick * 0.13);
+        // It leans there until it has been opened, or answered.
+        if ((sealed(s) || answerable(s)) && low === undefined && eye.shows < 0.5) {
+          const u = size * 0.1;
+          g.save();
+          g.translate(x + thick * 1.5, foot + thick * 0.1);
+          g.rotate(-0.16);
+          g.fillStyle = shade(238, 224, 196, light);
+          g.fillRect(0, -u * 1.15, u * 1.8, u * 1.15);
+          g.strokeStyle = shade(132, 104, 76, light);
+          g.lineWidth = Math.max(1, size * 0.004);
+          g.beginPath();
+          g.moveTo(0, -u * 1.15);
+          g.lineTo(u * 0.9, -u * 0.45);
+          g.lineTo(u * 1.8, -u * 1.15);
+          g.stroke();
+          g.restore();
+        }
         // The scratch, for as long as there is more candle than that.
         if (s.end.put && low === undefined) {
           const at = foot - size * (0.14 + 0.36 * scratch(s));
