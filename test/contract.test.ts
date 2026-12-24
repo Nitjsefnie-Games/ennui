@@ -76,6 +76,26 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
     });
   });
 
+  test('whoever waits for an answer is named in a few words, and once', () => {
+    fidget(5, 250, (life) => {
+      const all = spec.waits?.(life.pastimes[spec.id]!.s, game.look(life, spec.id)) ?? [];
+      for (const { say, left } of all) {
+        expect(say).toMatch(/^\p{Lu}[^.?!]{3,29}$/u);
+        if (left !== undefined) expect(left).toMatch(/^\w+ \w+$/);
+      }
+      expect(new Set(all.map((x) => x.key)).size).toBe(all.length);
+    });
+  });
+
+  test('what comes of a deed is told by a tale that there is', () => {
+    const { life } = fidget(7, 150);
+    for (const { comes, slots = [] } of Object.values(spec.deeds)) {
+      if (!comes) continue;
+      const ways = slots.reduce<Record<string, string>[]>((all, slot) => all.flatMap((args) => slot.options(life.pastimes[spec.id]!.s, true).map((o) => ({ ...args, [slot.name]: o.value }))), [{}]);
+      expect([...new Set(ways.flatMap((args) => comes(args)))].filter((kind) => !spec.tales[kind])).toEqual([]);
+    }
+  });
+
   test('what lacks what it needs cannot be done in any way, by a hand or by a habit', () => {
     fidget(6, 250, (life) => expect(hidden(game, life)).toEqual([]));
   });

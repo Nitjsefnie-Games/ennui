@@ -115,6 +115,11 @@ export interface DeedSpec<S> {
   touches?(s: S, args: Args, ctx: Ctx): readonly Touch[];
   /** Changes `s`. Returns whether it did any good. */
   act(s: S, args: Args, ctx: Ctx): boolean;
+  /**
+   * What comes of it later, by the keys of the tales that tell of that: somebody was sent out, something was left somewhere. A hand that has done it waits to hear, so the first of them
+   * stands on the page until somebody has read it, whichever page that is. Asked right after it was done.
+   */
+  comes?(args: Args): readonly string[];
 }
 
 /** One thing that a deed does something to. */
@@ -125,6 +130,21 @@ export interface Touch {
   say: string;
   /** It leaves that with less. This names what was taken, in whatever way lets a `Lack` tell later whether it is missing still. */
   less?: string;
+}
+
+/** Somebody or something in a pastime that waits for an answer of a hand. */
+export interface Waiting {
+  /** Tells it from all else that has ever waited there: whoever has seen it is not told of it as if it were new. */
+  key: string;
+  /** Who, and for what, in no more than 30 letters and without a full stop: “Una would like your word”. */
+  say: string;
+  /** How long it waits yet, as the place counts that: “8 days”. Without it that is for as long as anybody likes, and then nobody is told of it any more who has been there. */
+  left?: string;
+  /** In about how many seconds that is, as things go now: of several the one that is over first is named. */
+  within?: Tick;
+  /** Where on its page the answers are, where they are not on the page itself: by a name in `Touch.what`, or by the key of what there is to want there (`pastimes/wants.ts`). */
+  at?: string;
+  want?: string;
 }
 
 /** Something that comes to a pastime from outside, whoever sends it. In a player's own life nobody can. */
@@ -197,6 +217,8 @@ export interface Pastime<S = unknown> {
   senses: Readonly<Record<string, SenseSpec<S>>>;
   deeds: Readonly<Record<string, DeedSpec<S>>>;
   tales: Readonly<Record<string, TaleSpec<S>>>;
+  /** Who waits at this moment for an answer that is on its page. Whoever is on another page is told so for as long as it is so. Asked twice a second, and never in a night. */
+  waits?(s: S, ctx: Ctx): readonly Waiting[];
   /** What can be sent to it, in a life beside this one alone: see `Beside`. */
   visits?: Readonly<Record<string, VisitSpec<S>>>;
   /** What other pastimes may read through `ctx.world`, folded or not. The names are listed in `pastimes/gifts.ts`. */
