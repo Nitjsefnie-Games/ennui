@@ -462,15 +462,9 @@ export class Nights {
     const asked = s?.shut ? h('p', { class: 'asked-for' }, 'Somebody would have liked to ask you for something. ', h('button', { onclick: () => { this.#to.deed('open'); this.show(); } }, 'Ask what it was'))
       : !!spec && h('button', { class: 'wide asked-for', onclick: () => this.show() }, h('span', {}, `They ask for ${spec.called(s!.now!.d)}`), this.#isDone ? this.#inBrief() : h('small', {}, s!.now!.taken ? 'See what your habits would make of it' : 'You have not said yet whether you will see to it'));
     const dropped = this.#backTo(() => this.show());
-    const lent = this.loan();
+    const lent = this.#lentLast(() => {}).length > 0 && h('button', { class: 'wide asked-for', onclick: () => this.#showLoan() }, h('span', {}, 'What was lent to you last night'), h('small', {}, 'It can still be kept'));
     return !!(asked || lent || dropped.length > 0) && h('div', {}, asked, ...dropped, lent);
   }
-  /** The way to what was lent for the last night, for as long as any of it can be kept. */
-  loan(): HTMLElement | false {
-    return this.#lentLast(() => {}).length > 0 && h('button', { class: 'wide asked-for', onclick: () => this.#showLoan() }, h('span', {}, 'What was lent to you last night'), h('small', {}, 'It can still be kept'));
-  }
-  /** Somebody has said that they will see to a night, and nothing does it for tonight yet. */
-  get isOpen(): boolean { return !!this.#task?.taken && !this.#isDone; }
   /** On how many nights it would be so, for whoever is about to go to bed. */
   #inBrief(): HTMLElement {
     const lent = this.#slate.lent ? 'It is lent to you for tonight. ' : '';
@@ -709,7 +703,7 @@ export class Nights {
     const [{ left }, night] = [session, session.night()];
     // What had not been asked for yet when they left was not counted then either.
     if (!left || !night || tasksOf(left)?.now?.at !== task.at) return undefined;
-    const line = lateFold('The page asks a few other nights from that evening.', 'cure two grows');
+    const line = lateFold('The page asks a few other nights from that evening.', 'cure two three all');
     return { el: line.el, work: (function* (): Generator<void, void> {
       const [seconds, others]: [Tick, Tried[]] = [night.to - night.from, []];
       const was = yield* tryNight(game, left, left.habits, seconds);
@@ -728,7 +722,7 @@ export class Nights {
     if (n + awake === 0) return undefined;
     const what = [n > 0 && `${n === 1 ? 'What was lent to you is' : `The ${n} that were lent to you are`} gone again`, awake > 0 && `${awake === 1 ? 'the one' : `the ${awake}`} that rested for it ${awake === 1 ? 'is' : 'are'} awake`].filter(Boolean).join(', and ').replace(/^./, (x) => x.toUpperCase());
     const all = h('p', {}, `${what}.`);
-    const line = lateFold('The page tries what that night would have been without what was lent to you.', 'cure two', all);
+    const line = lateFold('The page tries what that night would have been without what was lent to you.', 'cure two three all', all);
     return { el: line.el, work: (function* (): Generator<void, void> {
       const seconds = night.to - night.from;
       const [has, without]: [Eve, Eve] = [{ life: left, habits: left.habits }, { life: left, habits: loan.own }];

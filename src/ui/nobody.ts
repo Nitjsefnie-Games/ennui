@@ -12,6 +12,7 @@ import { allFor, answerTo, beginning } from './habits.ts';
 import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, twinOf, type Cure, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
+import { spoilt } from './spoilt.ts';
 import { inFrames, isWorth, onLastEve } from './verdict.ts';
 import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
@@ -293,14 +294,14 @@ export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Gene
 export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void, top: (el: HTMLElement) => boolean = () => false): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
-  const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; key: HTMLButtonElement; of: Weak }>();
+  const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; key: HTMLButtonElement; warns: ReturnType<typeof spoilt>; tried: string; of: Weak }>();
   const tell = (all: readonly Weak[], over: boolean) => {
     for (const x of all) {
       const of = lotOf(x);
       const row = rows.get(of) ?? (() => {
-        const [say, does] = [h('span', {}), h('small', {})];
+        const [say, does, warns] = [h('span', {}), h('small', {}), spoilt(session)];
         const key = h('button', { onclick: () => wake(restingIn(life, mine.of.helps!.draft)!) }, 'Wake it');
-        const mine = { say, does, key, of: x, el: h('div', { class: 'weak' }, h('button', { class: 'wide', onclick: () => edit(mine.of.helps?.draft ?? mine.of.plain) }, say, does), key) };
+        const mine = { say, does, key, warns, tried: '', of: x, el: h('div', { class: 'weak' }, h('button', { class: 'wide', onclick: () => edit(mine.of.helps?.draft ?? mine.of.plain) }, say, does), warns.el, key) };
         rows.set(of, mine);
         return mine;
       })();
@@ -309,6 +310,10 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
       row.does.textContent = quoted(sayHelp(game, life, x));
       const twin = x.helps && restingIn(life, x.helps.draft);
       row.key.hidden = !twin || cardsHeld(life) + roomFor(life, twin) > mind(life);
+      // What is suggested may spoil the night that somebody works at. Each suggestion is asked about once.
+      const tried = x.helps ? keyOf(x.helps.draft) : '';
+      if (row.tried !== tried) row.warns.ask(!x.helps ? undefined : twin ? life.habits.map((y) => (y === twin ? { ...y, on: true } : y)) : withDraft(life, x.helps.draft));
+      row.tried = tried;
     }
     const best = over ? all.find((x) => x.helps) : undefined;
     const first = best && rows.get(lotOf(best))!.el;
