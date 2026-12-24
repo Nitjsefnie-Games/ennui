@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { sayMost, tallied } from '../src/ui/again.ts';
+import { sayMost, sayMostFirst, tallied } from '../src/ui/again.ts';
 import { sayWaking, tryCures, undoneShare } from '../src/ui/odds.ts';
 import { helps, isCounted, isOfDays, nameSubject, purposeOf, sayPurpose, sayPurposeLast, sayPurposeOnce, subjectsOf, type Counted } from '../src/ui/purpose.ts';
 import { sayPromise } from '../src/ui/promise.ts';
@@ -147,6 +147,8 @@ test('one night never speaks against most of them without saying which nights ar
   const odds = (better: -1 | 0 | 1) => ({ better, by: 20 * better });
   expect(sayMost(odds(1), 1)).toBe('Most nights that begin like this evening go better for it as well, and that is what counts.');
   expect(sayMost(odds(1), -1)).toBe('That was one night. Most nights that begin like this evening go better for it, by about 2, and that is what counts.');
+  // Where the one night went the other way most nights are read first.
+  expect(sayMostFirst(odds(1))).toBe('Most nights that begin like this evening go better for it, by about 2, and that is what counts. This was one that did not.');
   expect(sayMost(odds(0), -1)).toBe('That was one night. Most nights that begin like this evening come to the same, and that is what counts.');
   expect(sayMost({ better: 0, by: 0, torn: true }, 1)).toMatch(/^That was one night\. .*some go better for it, and some worse\.$/);
 });
