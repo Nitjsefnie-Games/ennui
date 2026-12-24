@@ -282,7 +282,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       ...large.map(sayWant), due.length > 1 && sum > life.ennui && h('p', { class: 'note' }, `Together that is ${sum}, and you have ${life.ennui}.`),
       putBy > life.ennui && h('p', { class: 'note' }, `You have put by for something, and ${putBy - life.ennui} ${putBy - life.ennui === 1 ? 'is' : 'are'} missing. Until you have that even what is new to you is in the way: ${EAGER} ennui each time that you do something for the first time that a habit could do as well.`),
       ...all.filter((x) => x.small).map(sayWant),
-      soon.length > 0 && h('p', { class: 'note' }, `In ${listed(soon)} nobody has asked for anything large yet. They will. It takes between ${LARGE[0]} and ${LARGE[1]}.`));
+      soon.length > 0 && h('p', { class: 'note' }, `In ${listed(soon)} something large is still to come. It will take between ${LARGE[0]} and ${LARGE[1]}.`));
   }
 
   /** What is missing for something can be had from a habit, and then a hand has its work again. */
