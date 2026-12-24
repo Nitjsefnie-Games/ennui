@@ -1,6 +1,6 @@
 import type { Game } from '../core/game.ts';
 import type { Habit, HabitDraft, Life, Need } from '../core/types.ts';
-import { byWorth, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
+import { byWorth, isBare, isSlate, LAST, SLATE, withSlate, type Slate, type Try } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
 import { sayCame } from './trial.ts';
@@ -67,8 +67,6 @@ export function triesList(tries: readonly Try[], needs: readonly Need[], now: So
   return h('div', { class: 'tries' }, best && row(best, best.ok ? 'It did:' : 'Best:'), ...last.map((x) => row(x)),
     others.length > 0 && h('details', { class: 'by-place' }, h('summary', {}, `${others.length} more`), ...others.map((x) => row(x))));
 }
-/** Whether there is nothing on it. */
-export const isBare = ({ drafts, struck }: Some): boolean => drafts.length + struck.length === 0;
 /** The slate on which a habit stands in these words, in the place of the one that it has there or of one's own. */
 export function slateWith(slate: Slate, own: readonly Habit[], at: number | undefined, x: HabitDraft): Some {
   const mine = own.find((y) => y.id === x.id);

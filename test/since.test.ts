@@ -144,9 +144,14 @@ test('that a solved night is not one any more is news once, and none any more to
   page.life = { ...page.life, habits: [...habits, fresh(candle('draught', 'shield'), 950, 0)] };
   look();
   expect(nights.news).toMatch(/^All four nights were what they want, .+\. They are not any more: “.+” is there as well since\.$/);
+  const [first, { news }] = [/“(.+)”/.exec(nights.news)![1], nights];
   nights.told();
   look();
   expect(nights.news).toBe('');
+  // Whoever is changed after that has not undone it, and it is no news a second time.
+  page.life = { ...page.life, habits: [...page.life.habits, fresh(candle('low', 'trim', { p: 'ember', key: 'stale', op: 'atLeast', v: 8 }), 951, 0)] };
+  look();
+  expect([nights.news, first && news.includes(first)]).toEqual(['', true]);
   // Once in an evening, and late in it, it is said whether tonight will do.
   page.life = game.step({ ...page.life, habits }, { do: 'pass', to: page.life.now + 1200, here: true, at: 'ember' });
   look();

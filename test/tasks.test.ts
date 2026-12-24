@@ -266,7 +266,7 @@ test('what has been tried can be had back, and what did it once this evening is 
   let now = tried(tried(tried(life, { drafts: [], struck: [] }, 40, 50, 60, 70), better, 4, 9, 10, 10), worse, 80, 80, 12, 80);
   now = deed(deed(now, 'back', { at: '2' }), 'strike', { id: '900' });
   expect(tasksOf(now)!.slate).toMatchObject({ drafts: worse.drafts, struck: [900] });
-  now = deed(now, 'back', { at: '1' });
+  now = deed(deed(now, 'strike', { id: '900' }), 'back', { at: '1' });
   expect(tasksOf(now)!.slate).toEqual({ ...better, lent: true });
   expect(tasksOf(deed(now, 'back', { at: '2' }))!.slate).toEqual(worse);
   // The same slate once more is no other one, whatever becomes of its numbers.
@@ -276,6 +276,13 @@ test('what has been tried can be had back, and what did it once this evening is 
   const back = sleep(deed(now, 'back', { at: '2' }));
   expect(tasksOf(back)!.tries.map((x) => x.ok)).toEqual([undefined, undefined, undefined]);
   expect(tasksOf(sleep(now))!.tries).toEqual([]);
+  // What stood there and had not been tried to the end is in the list as well, last of all by its worth.
+  const begun = deed(deed(now, 'strike', { id: '900' }), 'back', { at: '2', say: 'begun' });
+  expect(tasksOf(begun)!.tries.at(-1)).toMatchObject({ say: 'begun', struck: [903, 900], came: [] });
+  expect(byWorth(tasksOf(begun)!.tries, []).at(-1)!.say).toBe('begun');
+  // One that stands for somebody who has been forgotten since is tried like any other.
+  const gone: Life = { ...now, habits: now.habits.filter((x) => x.id !== 902) };
+  expect(tasksOf(tried(gone, { drafts: [{ ...careful[2]!, id: 902 }], struck: [] }, 3, 3, 3, 3))!.tries).toHaveLength(4);
   // In the same words nothing is another slate.
   expect(tasksOf(deed(now, 'note', { at: '0', draft: JSON.stringify({ ...careful[3], name: 'another name' }) }))!.slate.lent).toBe(true);
   for (const args of [{}, { slate: '{', came: came(1) }, { slate: JSON.stringify(better), came: '[]' }, { slate: JSON.stringify({ drafts: [{}], struck: [] }), came: came(1) }] as Record<string, string>[]) expect(deed(life, 'tried', args)).toBe(life);
@@ -314,16 +321,21 @@ test('whoever asks for something else can go back to what they had put together,
   const { slate, tries, now } = tasksOf(life)!;
   const given = deed(life, 'give');
   expect(tasksOf(given)).toMatchObject({ now: null, slate: { drafts: [] }, tries: [] });
-  expect(tasksOf(deed(given, 'resume'))).toMatchObject({ now, slate, tries });
+  expect(tasksOf(deed(given, 'resume', { at: '0' }))).toMatchObject({ now, slate, tries, dropped: [] });
   // What has been begun since is not lost for that, and an empty slate takes nobody's place.
   const place = given.pastimes[TASKS]!;
   const other = { p: 'hamlet', key: 'stool', d: { n: 800 }, at: given.now, nights: 0, taken: true as const };
   const next: Life = { ...given, pastimes: { ...given.pastimes, [TASKS]: { ...place, s: { ...tasksOf(given)!, now: other } } } };
-  expect(tasksOf(deed(next, 'give'))!.dropped).toMatchObject({ now });
-  const both = deed(deed(next, 'strike', { id: '900' }), 'resume');
-  expect(tasksOf(both)).toMatchObject({ now, slate, dropped: { now: other, slate: { struck: [900] } } });
-  expect(tasksOf(pass(given, 600))).toMatchObject({ now: { p: 'ember', key: 'box' }, slate });
+  expect(tasksOf(deed(next, 'give'))!.dropped).toMatchObject([{ now }]);
+  const both = deed(deed(next, 'strike', { id: '900' }), 'resume', { at: '0' });
+  expect(tasksOf(both)).toMatchObject({ now, slate, dropped: [{ now: other, slate: { struck: [900] } }] });
+  // Nor is the first of two, and what has been tried is something also where the slate is empty just then.
+  expect(tasksOf(deed(deed(next, 'strike', { id: '900' }), 'give'))!.dropped.map((x) => x.now.key)).toEqual(['box', 'stool']);
+  expect(tasksOf(deed(tried(next, { drafts: [careful[3]!], struck: [] }, 40, 40, 40, 40), 'give'))!.dropped).toHaveLength(2);
+  expect(tasksOf(deed(tried(next, { drafts: [], struck: [] }, 40, 40, 40, 40), 'give'))!.dropped).toHaveLength(1);
+  expect(tasksOf(pass(given, 600))).toMatchObject({ now: { p: 'ember', key: 'box' }, slate, dropped: [] });
   expect(deed(life, 'resume')).toBe(life);
+  expect(deed(life, 'resume', { at: '0' })).toBe(life);
 });
 
 test('there is ennui in a night that was as somebody had asked, once, and in none that was not', () => {
