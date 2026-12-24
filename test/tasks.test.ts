@@ -229,6 +229,26 @@ test('the night that is tried is the one that comes with what is lent, also wher
   expect(came.every((x) => x.ok)).toBe(true);
 });
 
+test('what is lent is there as if it always had been, so that nobody calls once more as somebody leaves, and the night is the one that was tried', () => {
+  // Somebody had these on the slate as they went to bed, and the night was not what four others had said.
+  const life = load('v20-asked-for-and-lent');
+  const { slate } = tasksOf(life)!;
+  const left = game.step(life, { do: 'leave' });
+  expect(Math.max(...left.habits.map((x) => x.made))).toBe(Math.max(...life.habits.map((x) => x.made)));
+  for (const i of [1, 2]) {
+    const place = life.pastimes[TASKS]!;
+    const bare: Life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, slate: { drafts: [], struck: [] }, tally: null, was: null } } } };
+    const tries = tryNight(game, withChances(bare, i), withSlate(life.habits, slate, life.now), NIGHT);
+    let next = tries.next();
+    while (!next.done) next = tries.next();
+    expect(tasksOf(sleep(withChances(life, i)))!.last!.came).toEqual(next.value.came);
+  }
+  // It was thought of for that night, however old it is taken to be.
+  expect(tasksOf(sleep(deed(thoughtOf(), 'lend')))!.last!.took!.anew).toBe(false);
+  const young = thoughtOf();
+  expect(tasksOf(sleep(deed({ ...young, habits: young.habits.map((x) => ({ ...x, made: young.now })) }, 'lend')))!.last!.took!.anew).toBe(true);
+});
+
 test('there is ennui in a night that was as somebody had asked, once, and in none that was not', () => {
   const tired: Life = { ...deed(thoughtOf(), 'lend'), ennui: 50 };
   const back = sleep(tired);
