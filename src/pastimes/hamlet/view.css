@@ -76,7 +76,8 @@
 [data-pastime='hamlet'] .about::after { content: ''; position: absolute; inset: -9px -4px 0; }
 /* One line, at the end of the row, or above everybody’s head where the row is full: written neither over a hat nor on the ground. */
 [data-pastime='hamlet'] .band > small { position: absolute; right: 0; bottom: calc(var(--foot) + 5px); padding: 0 2px; pointer-events: none; white-space: nowrap; font-size: 11px; line-height: 13px; color: var(--dim); font-style: italic; text-align: right; }
-[data-pastime='hamlet'] .band.above > small { top: 0; bottom: auto; }
+/* Above their heads, and not halfway to whoever stands in the row over it. */
+[data-pastime='hamlet'] .band.above > small { bottom: min(100% - 13px, calc(var(--foot) + (var(--ranks, 1) - 1) * var(--high) + var(--each) * 1.42 + 4px)); }
 [data-pastime='hamlet'] .band > small.short { color: var(--light); }
 [data-pastime='hamlet'] .band > small.lacking { color: var(--light); font-weight: bold; }
 [data-pastime='hamlet'] .lost .place svg { opacity: 0.32; }
@@ -154,6 +155,11 @@
 [data-pastime='hamlet'] .who.tight > p { display: inline; }
 [data-pastime='hamlet'] .who.tight > p::after { content: ' '; }
 [data-pastime='hamlet'] .who p { margin: 0 auto 2px; max-width: 38rem; }
+/* One thing to a line stays one also where it is written small. */
+[data-pastime='hamlet'] .who.rows.tight > p { display: block; margin-bottom: 0; }
+[data-pastime='hamlet'] .who [hidden] { display: none; }
+#game[data-pastime='hamlet'] .who > .shut { float: right; position: sticky; top: 0; width: 28px; min-height: 26px; margin: 0 -6px 0 4px; padding: 0; background: var(--ground); border: 0; border-radius: 13px; font-size: 1.2rem; line-height: 26px; }
+#game[data-pastime='hamlet'] .who > .shut::after { inset: -8px; }
 [data-pastime='hamlet'] .who.only > :not(.asks) { display: none; }
 [data-pastime='hamlet'] .who .rest { color: var(--dim); }
 [data-pastime='hamlet'] .who .signed { white-space: nowrap; }
@@ -217,7 +223,7 @@
 /* So many are behind it only on the Hill where the bucket has been. */
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) { flex-wrap: wrap; row-gap: 0; min-height: 112px; }
 [data-pastime='hamlet'] .gone:has(.one:nth-child(8)) .one { flex: 0 0 18%; height: 50%; }
-[data-pastime='hamlet'] .evening .hour { flex: none; margin: 0; color: var(--dim); font-size: 0.86rem; font-style: italic; }
+[data-pastime='hamlet'] .evening .hour { flex: none; margin: 0; text-align: center; color: var(--dim); font-size: 0.86rem; font-style: italic; }
 [data-pastime='hamlet'] .spoken p { margin: 0 0 2px; }
 [data-pastime='hamlet'] .spoken { flex: none; max-width: 36rem; min-height: 5.6em; margin: 6px 0 2px; text-align: center; font-size: 0.93rem; line-height: 1.32; }
 [data-pastime='hamlet'] .choice { flex: none; width: 100%; max-width: 30rem; display: flex; gap: 8px; margin: 2px 0 6px; }

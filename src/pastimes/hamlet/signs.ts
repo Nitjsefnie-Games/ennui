@@ -1,10 +1,15 @@
+import { daysBeside, daysLeft } from './craft.ts';
 import { CRADLE } from './cradle.ts';
-import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, urgent, type Hamlet, type Person } from './rules.ts';
+import { CRAFT_SAY, crafts, fading, grown, learning, PLACE_SAY, spelt, urgent, type Hamlet, type Person } from './rules.ts';
 
 /** What hangs beside somebody's head, or is said of them. With a mark the same one stands before the sentence that says what it is. */
 export interface Said {
   mark?: string;
   says: string;
+  /** What a habit has done with them is said right after it. */
+  leads?: true;
+  /** It is left out where there is no room for it. */
+  minor?: true;
 }
 /** Whoever has asked about somebody, or for something. */
 export const ASKS = '“';
@@ -19,10 +24,12 @@ export function lasts(s: Hamlet, p: Person): string | undefined {
   const last = fading(s, (x) => x === p, true);
   if (!last) return undefined;
   const beside = s.people.filter((x) => x !== p && x.at === p.at && p.at !== '' && x.trait !== 'goat' && !crafts(x.knows).includes(last.craft)).map((x) => ({ x, lesson: learning(s, x) }));
-  const taught = beside.some(({ lesson }) => lesson?.from === p.name && lesson.what === last.craft);
+  const [pupil] = beside.filter(({ lesson }) => lesson?.from === p.name && lesson.what === last.craft).sort((a, b) => b.x.lesson - a.x.lesson);
   // Whoever has only just come to stand there, or has something else to learn first, is no nobody.
   const soon = beside.find(({ lesson }) => !lesson)?.x ?? beside[0]?.x;
-  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}${taught ? '. Somebody beside them is learning it' : soon ? `. ${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : 'not begun with it'}` : '. Nobody is learning it, and whoever stood beside them for long enough would'}.`;
+  const days = (n: number) => (n === 1 ? 'one day' : `${spelt(n)} days`);
+  return `Has not long left, and nobody else knows ${CRAFT_SAY[last.craft]}. ${pupil ? `${pupil.x.name} is learning it beside them, and needs ${days(daysLeft(s, pupil.x, last.craft))} yet`
+    : soon ? `${soon.name} stands beside them, and has ${learning(s, soon) ? 'something else to learn first' : 'not begun with it'}` : `Nobody is learning it, and whoever stood beside them for ${p.at === '' ? 'long enough somewhere' : days(daysBeside(s, p, last.craft))} would`}.`;
 }
 
 /** What hangs beside somebody's head, and what it is. `news` is what was signalled about them just now. */

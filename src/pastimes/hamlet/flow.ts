@@ -14,8 +14,8 @@ export function pushes(s: Hamlet, habit: number, made: number, key: 'put' | 'too
 }
 export function turnsYear(s: Hamlet): void { s.flow = { now: {}, last: s.flow.now }; }
 
-/** So many are named on either side. */
-const NAMED = 2;
+/** So many are named on either side: a phone has to have room for both. */
+const NAMED = 1;
 /** Which of the habits there are now stand against each other in the Field, where some take people from there: “…” and “…” have taken nine of them out of the Field within a year, and “…” has put four there. */
 export function against(s: Hamlet, habits: readonly Habit[]): string {
   const all = habits.filter((h) => h.on).map((h) => {
@@ -30,7 +30,7 @@ export function against(s: Hamlet, habits: readonly Habit[]): string {
   };
   const [took, put] = [side('took'), side('put')];
   if (took.n === 0) return '';
-  return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'no habit of yours has put anybody there' : `${put.who} ${put.one ? 'has' : 'have'} put ${spelt(put.n)} there`}.`;
+  return `${took.who} ${took.one ? 'has' : 'have'} taken ${spelt(took.n)} of them out of the Field lately, and ${put.n === 0 ? 'no habit of yours has put anybody there' : `${put.one ? `${put.who} has` : 'others have'} put ${spelt(put.n)} there`}.`;
 }
 
 /** Whatever waits for one of these is asked while something still grows. */

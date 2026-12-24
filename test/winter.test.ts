@@ -42,18 +42,19 @@ test('from autumn on the store is measured by the winter, and what is missing is
   const life = town([...of('hill', 3), ...of('school', 3)], 12, { grain: 380 });
   const s = village(life);
   expect(lasting({ ...s, day: YEAR * 9 + 11 }, 'grain')).toBeUndefined();
-  // Eleven days are still to come before the snow goes, and there is enough for six of them and a bit.
-  expect(lasting(s, 'grain')).toEqual({ short: 28, just: false });
-  expect(lasting({ ...s, grain: 700 }, 'grain')).toEqual({ short: 0, just: true });
+  // Eleven days are still to come before the snow goes, and there is enough for six of them and a bit. On a day on which there is less than all of them eat it is said that there is none, so that much has to be left.
+  expect(lasting(s, 'grain')).toEqual({ short: 34, just: false });
+  expect(lasting({ ...s, grain: 700 }, 'grain')).toEqual({ short: 2, just: false });
+  expect(lasting({ ...s, grain: 760 }, 'grain')).toEqual({ short: 0, just: true });
   expect(lasting({ ...s, grain: 800 }, 'grain')).toEqual({ short: 0, just: false });
   const [says] = shortAt(s, 'field', 700, 0)!;
   expect(says).toContain('The winter eats 36 sacks');
-  expect(says).toContain('28 short');
+  expect(says).toContain('34 short');
   // There is something to be done about it, and it can be seen to help.
   const [send] = remedies(s, 'field', 700, 0);
   expect(send).toMatchObject({ key: 'put', args: { to: 'field' } });
-  expect(lasting(village(deed(life, 'put', send!.args)), 'grain')!.short).toBeLessThan(28);
-  expect(hamletView.now!(life)).toContain('28 short of the winter');
+  expect(lasting(village(deed(life, 'put', send!.args)), 'grain')!.short).toBeLessThan(34);
+  expect(hamletView.now!(life)).toContain('34 short of the winter');
   // And so it comes, when nobody does anything.
   let now = life;
   let bare = 0;
