@@ -1108,20 +1108,17 @@ export const hamletView: View = {
         if (counts) write(count, counts);
         put(count, 'aria-pressed', String(bowls));
         count.classList.toggle('lack', ebbs !== undefined);
-        if (harm) who.replaceChildren(asked === undefined ? (counts ? h('p', { class: 'much' }, count) : '') : h('p', {}, `${first} `, ...spelt(more)), h('div', {}, lacks ?? '', host.harm), others.length > 0 && lack ? h('p', {}, h('button', { class: 'who-did', onclick: () => ask(lack.what as Place) }, others.join(' '))) : '', asked === undefined ? h('p', { class: mourned(s) ? 'rest' : 'rest sky' }, mourned(s) || weather(s)) : '');
+        // Right after what is the matter, or a phone has it below the edge.
+        const cut = begin && NONE.test(first) ? first.indexOf('.') + 1 : 0;
+        const opens = !begin ? [first] : [first.slice(0, cut), ' ', h('button', { class: 'who-did', onclick: () => host.write!(begin) }, 'Nothing of yours sees to it in time.'), ' ', first.slice(cut).trim()];
+        if (harm) who.replaceChildren(asked === undefined ? (counts ? h('p', { class: 'much' }, count) : '') : h('p', {}, ...opens, ' ', ...spelt(more)), h('div', {}, lacks ?? '', host.harm), others.length > 0 && lack ? h('p', {}, h('button', { class: 'who-did', onclick: () => ask(lack.what as Place) }, others.join(' '))) : '', asked === undefined ? h('p', { class: mourned(s) ? 'rest' : 'rest sky' }, mourned(s) || weather(s)) : '');
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(me ? [] : [h('p', { class: 'rest' }, first, hands ? ' ' : '', hands)]));
         // Where it is read what the matter is, the weather is what there may be no room for.
-        else who.replaceChildren(h('p', {}, ebbs ? count : '', ebbs ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', first, starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '), h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
+        else who.replaceChildren(h('p', {}, ebbs ? count : '', ebbs ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', ...opens, starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '), h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : ''));
         // How many they are stays with it: the bowls are what somebody may want to see before they answer.
         if (asking) who.prepend(h('p', { class: 'asks' }, open, counts ? ' ' : '', counts ? count : ''));
         if (lost) who.append(h('p', { class: 'rest' }, h('button', { class: 'who-did lost-to', 'aria-expanded': String(unfolded), onclick: () => { unfolded = !unfolded; update(host.life()); who.querySelector<HTMLElement>('.lost-to')?.focus({ preventScroll: true }); } }, 'What became of the others?'), unfolded ? ` ${lost}` : ''));
-        if (begin) {
-          // Right after what is the matter, or a phone has it below the edge.
-          const [p, button] = [[...who.querySelectorAll('p')].find((x) => x.textContent!.startsWith(first)), h('button', { class: 'who-did', onclick: () => host.write!(begin) }, 'Nothing of yours sees to it in time.')];
-          const text = p?.firstChild ?? undefined;
-          if (text instanceof Text) text.splitText(NONE.test(first) ? first.indexOf('.') + 1 : 0).before(NONE.test(first) ? ' ' : '', button, NONE.test(first) ? '' : ' ');
-        }
         if (undo) who.lastElementChild!.append(' ', h('button', { class: 'who-did', onclick: () => { host.deed('undo', { who: `p${undo.id}` }); update(host.life()); } }, `Put ${undo.name} back${undo.at === '' ? '' : ` from ${PLACE_SAY[undo.at]}`}.`));
         if (waits) who.prepend(h('p', {}, h('button', { class: 'who-did lack', onclick: () => { [asked, bowls] = [undefined, false]; pick(0); } }, 'They are waiting for an answer.')));
         who.scrollTop = 0;

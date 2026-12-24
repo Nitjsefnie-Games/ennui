@@ -25,7 +25,7 @@ export const LIMITS = {
   help: 10,
   /** Of a thousand, what is left of a pastime after them at least, where a pastime says how it fares. The lowest that any other pastime came to in eight lives is 197, and pastime 3 was at 7 and 81 where it was ruined. */
   least: 150,
-  /** Hundredths of a night for which a pastime may lack something still, by what it says itself, once somebody has written so many habits against it. */
+  /** Hundredths of a night for which a pastime may lack any one thing still, by what it says itself, once somebody has written so many habits against it in the place of those that they had. */
   lacking: 20,
   writes: 4,
   /** Seconds after that over which the two are compared. */
@@ -126,8 +126,10 @@ const SEARCHES: Readonly<Record<number, Search>> = {
   5: { glance: 4 * HOUR, leaders: 2, looks: 150, ends: 60 },
 };
 const FIELD = 24;
-/** So many nights say how it is with that trouble. */
-const NIGHTS = 3;
+/** So many nights say how it is with that trouble, and a choice of no more than so many is gone through whole. */
+const [NIGHTS, SMALL] = [3, 16];
+/** So many of what did best in one night are asked for more. */
+const SECOND = 4;
 /** At so many calls of a habit each edit of it is asked what it would do. */
 const CALLS = 40;
 
@@ -252,51 +254,63 @@ export function alone(game: Game, start: Life, id: string, all = false) {
   };
 }
 
-/** For how many hundredths of a night with nobody there a pastime lacks something, going by what it says of itself, and what a habit about that would wait for. */
-function lacking(game: Game, life: Life, id: string, nights: number): { share: number; when: ReadonlySet<string> } {
-  const when = new Set<string>();
-  let [short, ticks] = [0, 0];
-  const watched = createGame([...game.pastimes.values()].filter((p) => p.id !== 'telling').map((p) => (p.id !== id ? p : {
+/**
+ * For how many hundredths of a night with nobody there a pastime lacks what it lacks for longest, and what comes to that of all things together (`all`), going by what it says of itself, and what a habit about that would wait for. Only what was there
+ * before the pastime is there as well: whatever came after it does not feed it.
+ */
+function lacking(game: Game, life: Life, id: string, nights: number): { share: number; all: number; when: ReadonlySet<string> } {
+  const short = new Map<string, number>();
+  const when = new Map<string, Set<string>>();
+  let ticks = 0;
+  const there = life.deal.slice(0, life.deal.indexOf(id) + 1);
+  const watched = createGame([...game.pastimes.values()].filter((p) => there.includes(p.id)).map((p) => (p.id !== id ? p : {
     ...p,
     beat(s, ctx) {
       const n = p.beat(s, ctx);
-      const lacks = p.fares!.lacks!(s).filter((x) => x.when);
-      for (const x of lacks) when.add(x.when!);
-      if (lacks.length > 0) short += n;
+      for (const x of p.fares!.lacks!(s)) if (x.when) {
+        when.set(x.key, (when.get(x.key) ?? new Set()).add(x.when));
+        short.set(x.key, (short.get(x.key) ?? 0) + n);
+      }
       ticks += n;
       return n;
     },
   })));
-  const { telling: _, ...pastimes } = life.pastimes;
-  for (let i = 0; i < nights; i++) watched.step(i === 0 ? { ...life, pastimes } : withChances({ ...life, pastimes }, i), { do: 'pass', to: life.now + LIMITS.judged });
-  return { share: Math.round((100 * short) / Math.max(1, ticks)), when };
+  const of = { ...life, deal: there, twists: [], pastimes: Object.fromEntries(there.map((x) => [x, life.pastimes[x]!])), habits: life.habits.filter((h) => [h.when, ...h.ifs, ...h.dos].every((c) => there.includes(c.p))) };
+  for (let i = 0; i < nights; i++) watched.step(i === 0 ? of : withChances(of, i), { do: 'pass', to: life.now + LIMITS.judged });
+  const [longest, most] = [...short].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+  const part = (n: number) => Math.round((100 * n) / Math.max(1, ticks));
+  return { share: part(most), all: part([...short.values()].reduce((a, b) => a + b, 0)), when: when.get(longest) ?? new Set() };
 }
 /**
- * What somebody gets out of trouble with who writes habits against it, for a pastime that says what it lacks: one after the other, each for an occasion that the pastime names for it and that has been met, and of all that can be done about
- * it, with one choice at a time that is another one, what helps the most in one night. Where no few habits help, it is no matter of habits, and somebody who is good at it has the same trouble every night.
+ * What somebody gets out of trouble with who lets their habits rest and writes others, for a pastime that says what it lacks: one after the other, each for an occasion that the pastime names for it, or that a hand answers there, and that has
+ * been met, and of all that can be done about it what helps the most. They go through the small choices, as the page does. Where no few habits help it is no matter of habits, and somebody who is good at it has the same trouble every night.
  */
 export function settles(game: Game, life: Life, id: string): { was: number; now: number; wrote: string[] } | undefined {
   const spec = game.pastimes.get(id)!;
   if (!spec.fares?.lacks) return undefined;
-  let mine = life;
-  let { share, when } = lacking(game, mine, id, NIGHTS);
-  const was = share;
+  const { share: was } = lacking(game, life, id, NIGHTS);
+  if (was <= LIMITS.lacking) return { was, now: was, wrote: [] };
+  let mine: Life = { ...life, habits: life.habits.filter((h) => !h.dos.some((d) => d.p === id)) };
+  let { share, all, when } = lacking(game, mine, id, NIGHTS);
+  const answered = Object.values(spec.deeds).flatMap((d) => (d.slots && !d.handOnly && d.answers ? [d.answers] : []));
   const wrote: string[] = [];
   while (share > LIMITS.lacking && wrote.length < LIMITS.writes) {
-    const drafts = [...when].filter((key) => `signal:${id}.${key}` in mine.firsts).flatMap((key) => Object.entries(spec.deeds).flatMap(([name, deed]): HabitDraft[] => {
+    const drafts = [...new Set([...when, ...answered])].filter((key) => `signal:${id}.${key}` in mine.firsts).flatMap((key) => Object.entries(spec.deeds).flatMap(([name, deed]): HabitDraft[] => {
       if (deed.handOnly || !(`deed:${id}.${name}` in mine.firsts)) return [];
       const slots = (deed.slots ?? []).map((x) => ({ name: x.name, all: x.options(mine.pastimes[id]!.s, true).map((o) => o.value) }));
       if (slots.some((x) => x.all.length === 0)) return [];
       const plain = { ...Object.fromEntries(slots.map((x) => [x.name, x.all[0]!])), ...deed.starts?.(key) };
-      const all = [plain, ...slots.flatMap((x) => x.all.filter((v) => v !== plain[x.name]).map((v) => ({ ...plain, [x.name]: v })))];
+      const all = [plain, ...slots.filter((x) => x.all.length <= SMALL).flatMap((x) => x.all.filter((v) => v !== plain[x.name]).map((v) => ({ ...plain, [x.name]: v })))];
       return all.map((args) => ({ name: `${key}: ${[name, ...Object.values(args)].join(' ')}`, when: { p: id, key }, ifs: [], dos: [{ p: id, key: name, args }] }));
     }));
-    const tried = drafts.map((habit) => { const next = game.step({ ...mine, ennui: BLANK_COST, wonder: 1000 }, { do: 'write', habit }); return { habit, next, share: lacking(game, next, id, 1).share }; });
-    const best = tried.sort((a, b) => a.share - b.share)[0];
-    if (!best) break;
+    // To see to one thing by leaving another is no way out. What does best in one night is the luckiest as well, so the first few are asked for another.
+    const asked = (nights: number) => <T extends { habit: HabitDraft; next: Life }>(x: T) => ({ ...x, all: lacking(game, x.next, id, nights).all });
+    const once = drafts.map((habit) => ({ habit, next: game.step({ ...mine, ennui: BLANK_COST, wonder: 1000 }, { do: 'write', habit }) })).map(asked(1)).sort((a, b) => a.all - b.all);
+    const best = once.slice(0, SECOND).map(asked(NIGHTS)).sort((a, b) => a.all - b.all)[0];
+    if (!best || best.all >= all) break;
     mine = best.next;
     wrote.push(best.habit.name);
-    ({ share, when } = lacking(game, mine, id, NIGHTS));
+    ({ share, all, when } = lacking(game, mine, id, NIGHTS));
   }
   return { was, now: share, wrote };
 }
@@ -428,7 +442,7 @@ function main(args: string[]): number {
         const settled = settles(game, life, id);
         if (settled) {
           did(`settling what pastime ${game.pastimes.get(id)!.no} lacks`);
-          const how = `pastime ${game.pastimes.get(id)!.no} lacks something for ${settled.was} hundredths of a night, and for ${settled.now}${settled.wrote.length > 0 ? ` with ${settled.wrote.length} more habits (${settled.wrote.join('; ')})` : ''}`;
+          const how = `pastime ${game.pastimes.get(id)!.no} lacks something for ${settled.was} hundredths of a night, and for ${settled.now}${settled.wrote.length > 0 ? ` with ${settled.wrote.length} habits in the place of its own (${settled.wrote.join('; ')})` : ''}`;
           console.log(`  ${how[0]!.toUpperCase()}${how.slice(1)}.`);
           if (settled.now > LIMITS.lacking) bored.push(`${who}: ${how}. Nobody can write a way out of it.`);
         }

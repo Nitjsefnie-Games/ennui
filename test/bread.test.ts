@@ -137,7 +137,7 @@ test('what is said of the winter holds, unless something happens, and then it is
 test('whoever has settled it is told so, and has people then who would rather do something else', () => {
   let life = town([...of('field', 6), ...of('hill', 2)], 2, { grain: 1000 });
   for (const p of village(life).people) Object.assign(p, { trait: 'why', wish: 'school' });
-  village(life).hunger.fed = YEAR;
+  Object.assign(village(life).hunger, { fed: YEAR, bare: 0 });
   village(life).hunger.times = 1;
   const kinds: string[] = [];
   const asked = new Set<string>();
@@ -181,7 +181,8 @@ test('a number that is the same wherever somebody goes is not there', () => {
   const [digs, idle] = [s.people[0]!, s.people[7]!];
   const says = bowlsAt(s, idle, ['field', 'hill', 'school']);
   expect(says.field).not.toBe(says.hill);
-  expect(says.hill).toBe(says.school);
+  expect(says.hill).toBeDefined();
+  expect(says).not.toHaveProperty('school');
   expect(bowlsAt(s, idle, ['hill', 'school'])).toEqual({});
   // Next year is named where it is another number.
   expect(Object.values(bowlsAt(s, digs, ['field', 'hill', 'school'])).filter((x) => /^(\d+), then \1$/.test(x!))).toEqual([]);
