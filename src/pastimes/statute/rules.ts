@@ -717,7 +717,9 @@ function live(s: Statute, ctx: Ctx, counts: boolean) {
     const atoms = used.get(law) ?? used.set(law, new Set()).get(law)!;
     for (const k of KINDS) atoms.add(way[k]);
   };
-  const all = s.last.cast.map((p) => outcome(s, s.last, p, s.words, means, mark));
+  // The habits hear of the same day by the same board, and nobody works it out for them again.
+  const known = told(s);
+  const all = s.last.cast.map((p, i) => (known[i] = outcome(s, s.last, p, s.words, means, mark)));
   // Where it had to be said that something is not the same, whoever passes because of that needs it.
   if (s.how === 'meant') for (const o of all) if (o.end === 'fine') for (const a of s.amends) if (!a.on && o.way[kindOf(a.word)] === a.atom) a.at = s.day;
   // What kept somebody from something, or let them pass, was needed.
