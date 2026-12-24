@@ -143,7 +143,8 @@ export const bazaarView: View = {
     const book = h('div', { class: 'known-all', hidden: true, 'data-still': true });
     stage.append(far, signs, over, gifts, seats, queue, holds, cloth, under, stools, deals, say, book);
     let how: 'want' | 'bring' = 'bring';
-    let chosen: Chosen;
+    // Whoever comes about something over the table has that before them.
+    let chosen: Chosen = host.about === 'nail' || host.about === 'signs' ? { what: host.about } : undefined;
     let last: Life | undefined;
     let dragged = false;
 
@@ -464,7 +465,7 @@ export const bazaarView: View = {
       if (c?.what === 'held' && s.gifts[0]) return [h('p', {}, h('b', {}, `${s.gifts[0].who} `), `is holding ${GOODS[s.gifts[0].kind].say} for you, and waits until there is a place for it. Press what is to go instead: that is left on the road, and somebody will bring it back in the end.`), chip('Let them hold it', false, () => choose(undefined))];
       if (c?.what === 'signs') return signing(s, host.life().ennui);
       if (c?.what === 'sale' && s.sale) return sitting(s, s.sale, host.life().ennui);
-      if (c?.what === 'nail' && s.nail) return [h('p', {}, h('b', {}, `${capital(LOTS[s.nail.lot].say)}. `), `${LOTS[s.nail.lot].then} ${hangs(s)}`), chip('Leave it there', false, () => choose(undefined))];
+      if (c?.what === 'nail' && s.nail) return [h('p', {}, h('b', {}, `${capital(LOTS[s.nail.lot].say)}. `), `${LOTS[s.nail.lot].then} ${hangs(s)}`), h('div', { class: 'ways' }, chip('Take it down', false, () => act('unhang', { lot: s.nail!.lot })), chip('Leave it there', false, () => choose(undefined)))];
       if (c?.what === 'parcel' && s.parcels.now) return keeping(s, s.parcels.now);
       if (c?.what === 'alone') return alone(host.life());
       if (c?.what === 'nap' && s.nap) return napping(s.nap, host.life().ennui);

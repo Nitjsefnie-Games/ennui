@@ -6,6 +6,7 @@ import { isLeave, livedWith, placeOf, written } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life, Tick } from '../core/types.ts';
 import { BUDGET, drawnAs, nightsOf, sayFared, strips, type Lived } from './again.ts';
+import type { Proof } from './blame.ts';
 import type { Doer } from './doer.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
@@ -85,6 +86,8 @@ export interface Book {
   undone?: Night;
   /** Whose doing the worst of it was, where many had a hand in that. */
   doer?: Doer;
+  /** Whether the worst of it was the doing of whoever was there, or of something that the player has won or chosen. */
+  proof?: Proof;
   /** Who did most for how many there are, or that nobody did. */
   hand?: Hand | null;
   /** What the player's own hands had arranged, whatever matters most first. */

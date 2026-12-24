@@ -56,10 +56,10 @@ const heads = (s: Hamlet): string => `${spelt(folk(s)).replace(/^./, (x) => x.to
 const inDays = (days: number): string => (days === 1 ? 'a day' : `${spelt(days)} days`);
 /** What becomes of them if it goes on like that, for whoever has pressed what the page says. */
 export const sayRate = (days: number): string => `At this rate it is ${spelt(LEAST)} in ${inDays(days)}.`;
-/** On the page, for as long as it goes on: what they are fewer for, and what helps, since a phone has room for three lines or four. */
-export const sayWanes = (s: Hamlet, light: number): string => `${sayFewer(s)} ${sayHelp(s, light)}`.trim();
+/** On the page, for as long as it goes on: what they are fewer for, and what helps, since a phone has room for three lines or four. Where a habit is `named` for it that takes the place of what they died of, which stands behind the press. */
+export const sayWanes = (s: Hamlet, light: number, named = false): string => `${sayFewer(s, named)} ${sayHelp(s, light)}`.trim();
 /** The same where something else is lacking as well and leads to what can be done about it. */
-export const sayFewer = (s: Hamlet): string => `${heads(s)}, and there were ${spelt(s.most.n)}. ${because(s) || 'Why?'}`;
+export const sayFewer = (s: Hamlet, named = false): string => `${heads(s)}, and there were ${spelt(s.most.n)}.${named ? '' : ` ${because(s) || 'Why?'}`}`;
 
 /** What can be pressed for it: one of them at a time. */
 export function sends(s: Hamlet, light: number): Remedy[] {
