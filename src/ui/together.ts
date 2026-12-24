@@ -10,9 +10,10 @@ import { h } from './dom.ts';
 import { ASLEEP, foretoldAlone } from './foretold.ts';
 import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sayWaking, tonight, type Minded } from './odds.ts';
-import { helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
+import { countedBy, helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, ifAwake, inFrames, isGood, isSaidBefore, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
+import { allJudged, ifAwake, inFrames, isBad, isGood, isSaidBefore, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
+import { isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 
 /** From so many on of which there is nothing to say they are folded up. */
@@ -22,21 +23,21 @@ const FOLDED = 4;
 export const spared = ({ life }: Pick<Session, 'life'>): Habit[] => life.habits.filter((x) => x.on && !x.nature);
 
 /** What comes of waking several that rest, in one breath with what is to be done: where nights do not agree and most of them are better for it that is said, and nobody is told that they can rest on. */
-export const sayAwake = (game: Game, odds: Odds): string => !odds.split ? sayWaking(odds, '', 'them')
+export const sayAwake = (game: Game, odds: Told, life?: Life): string => odds.wish && life ? sayWaking(odds, sayWished(game, life, odds.wish, undefined, true), 'them') : !odds.split ? sayWaking(odds, '', 'them')
   : `${odds.split.better.n === odds.split.worse.n ? 'To wake them could go either way:' : odds.split.better.n > odds.split.worse.n ? 'It might do some good to wake them, and that is not certain:' : 'They can rest on, though that is not certain:'} ${saySplit(game, odds, undefined, 'with them awake')}`;
 /** That it was the other way round when that was first asked, with the number that was read then. Both are right, of two evenings. */
-export const sayTurned = ({ better }: Pick<Odds, 'better'>, was: Said): string => better !== 0 && Math.sign(was.by) === -better
+export const sayTurned = ({ better, wish }: Pick<Told, 'better' | 'wish'>, was: Said): string => !wish && better !== 0 && Math.sign(was.by) === -better
   ? ` When that was first asked it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. Those were other nights, and things have changed since.` : '';
 /** What comes of waking several at once. */
-function awake(game: Game, session: Session, all: readonly Habit[]): HTMLElement | false {
+function awake(game: Game, session: Session, all: readonly Habit[], helps: () => void): HTMLElement | false {
   const { life } = session;
   if (!isForetold(life)) return false;
   const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
-  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); line.tell(sayAwake(game, odds) + sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))); })(), () => line.el.isConnected);
+  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); if (odds.wish && odds.wish.way > 0) helps(); line.tell(sayAwake(game, odds, life) + sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))); })(), () => line.el.isConnected);
   return line.el;
 }
-/** Those that were laid to rest together, and for each such lot the one press that wakes them. */
-export function asleep(game: Game, session: Session, redraw: () => void): HTMLElement | false {
+/** Those that were laid to rest together, and for each such lot the one press that wakes them. Those that would help with what is wanted go to `first`, where somebody looks for that. */
+export function asleep(game: Game, session: Session, redraw: () => void, first?: HTMLElement): HTMLElement | false {
   const { life } = session;
   const lots = session.asleep();
   if (lots.length === 0) return false;
@@ -45,10 +46,11 @@ export function asleep(game: Game, session: Session, redraw: () => void): HTMLEl
     let fit = 0;
     for (const x of all) if (roomFor(life, x) <= room) [room, fit] = [room - roomFor(life, x), fit + 1];
     const [one, some] = [all.length === 1, fit < all.length];
-    return h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
-      one ? foretoldAlone(game, session, all[0]!, ASLEEP) : awake(game, session, all),
+    const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
+      one ? foretoldAlone(game, session, all[0]!, ASLEEP) : awake(game, session, all, () => first?.append(el)),
       h('div', { class: 'row' }, h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again'),
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
+    return el;
   }));
 }
 
@@ -78,7 +80,7 @@ export function sayTogether(game: Game, without: Odds, minded: readonly Minded[]
 }
 
 /** Whether there is anything to say of a habit that somebody would go by: any other can stand with those of which there is not. */
-export const saysSomething = (game: Game, v: Verdict | undefined): boolean => !!v && (v.word !== 'leave' || !!v.purpose?.differs || isGood(game, v));
+export const saysSomething = (game: Game, v: Verdict | undefined): boolean => !!v && (v.word !== 'leave' || !!v.wish || !!v.purpose?.differs || isGood(game, v));
 
 /**
  * The page of habits while several of them are left out of the nights to come: a press marks one, another press unmarks it, and what comes of leaving out
@@ -100,9 +102,9 @@ export function together(game: Game, session: Session, own: string, back: () => 
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     // What a place has to say of several stands beside the first of them.
     line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
-    number.textContent = v ? numberOf(v) : '';
-    el.classList.toggle('harm', !!v && numberOf(v).startsWith('−'));
-    el.classList.toggle('good', v?.word === 'leave' && v.odds.better > 0);
+    number.textContent = v ? numberOf(game, v) : '';
+    el.classList.toggle('harm', !!v && isBad(v));
+    el.classList.toggle('good', v?.word === 'leave' && weightOf(v) > 0);
   };
   const chosen = new Set(these);
   /** Whether what is marked is still what somebody finds here, and not what they have marked. */
@@ -153,12 +155,14 @@ export function together(game: Game, session: Session, own: string, back: () => 
         // One alone has been gone through already, and there is one number for it.
         const v = now.length === 1 ? verdictOf(game, session, all.find((x) => x.id === now[0])!) : undefined;
         const odds = v ? opposite(v.odds) : asTold(life, yield* oddsBetween(game, seconds, has, without));
-        const minded = v?.minded ?? mindedOf(game, life, seconds, without, has);
-        much.draw(odds.better === 0 ? '' : `${odds.better > 0 ? '+' : '−'}${points(odds.by)}`);
-        const purposes = all.filter((x) => chosen.has(x.id)).map((x) => v?.purpose ?? purposeSoFar(game, seconds, without, has, x));
+        const wish = v ? v.wish : yield* wishBetween(game, session, without, has);
+        const minded = (v?.minded ?? mindedOf(game, life, seconds, without, has)).filter((x) => !x.of || !isSameAsWish(wish, [x.of]));
+        if (wish) much.draw(numberOfWish(game, turnedWish(wish)), wish.way > 0);
+        else much.draw(odds.better === 0 ? '' : `${odds.better > 0 ? '+' : '−'}${points(odds.by)}`);
+        const purposes = all.filter((x) => chosen.has(x.id)).map((x) => v?.purpose ?? purposeSoFar(game, seconds, without, has, x)).filter((x) => !x || !isSameAsWish(wish, countedBy(x)));
         const mainly = sayFor(game, life, purposes);
-        said.textContent = sayWithout(game, purposes, odds, mainly, sayTogether(game, odds, minded, now.map((id) => -(verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)), mainly !== ''));
-        light(minded.some((x) => x.good) ? -1 : odds.better);
+        said.textContent = `${wish ? `${sayWished(game, life, wish, undefined, now.length > 1)} ` : ''}${sayWithout(game, purposes, odds, mainly, sayTogether(game, odds, minded, now.map((id) => (wish ? NaN : -1) * (verdictOf(game, session, all.find((x) => x.id === id)!)?.odds.by ?? NaN)), mainly !== ''))}`;
+        light(wish ? -wish.way : minded.some((x) => x.good) ? -1 : odds.better);
       }
       yield* judgeAll(game, session, (x) => {
         for (const y of x ? all.filter((z) => z.id === x.id) : all) tell(y);
@@ -217,4 +221,6 @@ export function together(game: Game, session: Session, own: string, back: () => 
   return body;
 }
 const turned = <T extends { by: number; changes: Odds['changes'] }>(x: T): T => ({ ...x, by: -x.by, changes: x.changes.map((y) => ({ ...y, by: -y.by })) });
+/** The same held the other way round: what there is of it without them. */
+const turnedWish = (x: Wished): Wished => ({ ...x, was: x.now, now: x.was, way: x.way > 0 ? -1 : 1 });
 const opposite = (odds: Odds): Odds => ({ ...turned(odds), better: odds.better === 0 ? 0 : odds.better > 0 ? -1 : 1, ...(odds.split && { split: { better: turned(odds.split.worse), worse: turned(odds.split.better) } }) });

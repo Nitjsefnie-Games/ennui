@@ -87,7 +87,7 @@ test('whatever is known of a habit, no two things that are said of it contradict
           if (purpose?.shows?.[0] === 'born' && minded.some((y) => y.good !== purpose.now > purpose.was)) continue;
           const v = settled(it);
           for (const most of [0, 2]) {
-            wrong.push(...faults(numberOf(v), sayVerdict(game, life, x, v, most)));
+            wrong.push(...faults(numberOf(game, v), sayVerdict(game, life, x, v, most)));
             said += 1;
             if (word === 'leave' || word === 'rest') for (const answers of [AT_THE_DOOR, ASLEEP, NOT_YET]) { const [, number = '', say = ''] = /^([+−]\d+)? ?(.*)$/s.exec(sayOffered(game, { life }, x, v, answers))!; wrong.push(...faults(number, say)); }
           }
@@ -159,7 +159,7 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
   whole(judgeAll(game, session, () => {}));
   const awake = session.life.habits.filter((x) => x.on);
   const all = awake.map((x) => ({ x, v: verdictOf(game, session, x)! }));
-  const told = () => all.map(({ x }) => { const v = verdictOf(game, session, x)!; return [numberOf(v), sayVerdict(game, session.life, x, v, 2)] as const; });
+  const told = () => all.map(({ x }) => { const v = verdictOf(game, session, x)!; return [numberOf(game, v), sayVerdict(game, session.life, x, v, 2)] as const; });
   // How long ago it was is another thing a minute later.
   const still = () => told().map(([number, say]) => [number, say.replace(/(?:a moment|\d+ \w+) ago/g, 'then')]);
   const [was, then] = [told(), still()];
@@ -187,7 +187,7 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
       const v = whole(judgeWords(game, session, habits, it, x, (_, say) => { said = say; }));
       // How it does beside what somebody had is another question, and has its answer in the same line.
       expect(/some worse|either way/.test(said) && pairs(said).length > 0, said).toBe(false);
-      expect(faults(numberOf(v), said.replace(/ ?All in all [^.]*as you had it[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
+      expect(faults(numberOf(game, v), said.replace(/ ?All in all [^.]*as you had it[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
       const { purpose } = v;
       if (purpose?.shows) without.set(purpose.shows.join(), (without.get(purpose.shows.join()) ?? new Set()).add(purpose.was));
     }

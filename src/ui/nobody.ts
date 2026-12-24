@@ -12,6 +12,7 @@ import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSo
 import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames } from './verdict.ts';
+import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
 
 /** What comes up on nights like this one and is seen to by nobody: the evening says where they are weak, and not only the morning after. */
@@ -29,6 +30,8 @@ export interface Helps {
   draft: HabitDraft;
   odds: Odds;
   purpose?: Purpose | undefined;
+  /** What it does for what is wanted most. */
+  wish?: Wished | undefined;
 }
 /** One thing that nobody sees to. */
 export interface Weak {
@@ -99,7 +102,7 @@ function waysOf(game: Game, life: Life, plain: HabitDraft): HabitDraft[] {
  * Whatever has done nothing for it on the first night is not asked further, and the best is asked of as many nights again, since the best of many is the luckiest as well.
  */
 export function* findHelp(game: Game, session: Session, plain: HabitDraft): Generator<void, Helps | null> {
-  const [found, all] = [knownOf(tonight(game, session)), livedWith(session.life.habits)];
+  const [found, all] = [knownOf(tonight(game, session)), `${livedWith(session.life.habits)} ${keyOfWish(session.wish)}`];
   const old = found.get(keyOf(plain));
   if (old?.with === all) return old.helps;
   const helps = yield* search(game, session, plain, old?.helps?.draft);
@@ -117,15 +120,22 @@ function* search(game: Game, session: Session, plain: HabitDraft, first?: HabitD
     const at = (n: number) => { const all = nightsSoFar(seconds, was, now, n); return { by: mean(all.map(([a, b]) => gain(a, b))), aim: purposeSoFar(game, seconds, was, now, it, n) }; };
     yield* liveOthers(game, seconds, [was, now], 1);
     const { by, aim } = at(1);
-    if (by < MOVED && !(aim && helps(game, { ...aim, differs: aim.now !== aim.was }) > 0)) return undefined;
+    const [wanted, first] = [session.wish && subjectOf(session.wish), nightsSoFar(seconds, was, now, 1)];
+    if (by < MOVED && !(wanted && (weigh(game, wanted, first)?.way ?? 0) > 0) && !(aim && helps(game, { ...aim, differs: aim.now !== aim.was }) > 0)) return undefined;
     const odds = asTold(life, yield* oddsBetween(game, seconds, was, now));
     const purpose = purposeSoFar(game, seconds, was, now, it);
+    const wish = yield* wishBetween(game, session, was, now);
     const way = purpose ? helps(game, purpose) : 0;
     const isWorse = odds.better < 0 || (!!odds.split && odds.split.worse.n > odds.split.better.n);
-    if (isWorse || way < 0 || (odds.better === 0 && way === 0) || isMostlyIdle(seconds, now, life.nextHabit) || mindedOf(game, life, seconds, was, now).some((x) => !x.good)) return undefined;
-    return { draft, odds, purpose, now, much: way > 0 ? Math.abs(purpose!.was - purpose!.now) / Math.max(purpose!.was, purpose!.now) : 0 };
+    if (wish && wish.way < 0) return undefined;
+    // What helps with what is wanted may cost something elsewhere, and says so.
+    if (!wish && (isWorse || way < 0 || (odds.better === 0 && way === 0) || mindedOf(game, life, seconds, was, now).some((x) => !x.good))) return undefined;
+    if (isMostlyIdle(seconds, now, life.nextHabit)) return undefined;
+    return { draft, odds, purpose, wish, now, much: way > 0 ? Math.abs(purpose!.was - purpose!.now) / Math.max(purpose!.was, purpose!.now) : 0 };
   };
-  const goesOn = function* ({ now, purpose, odds }: Helps & { now: Eve }): Generator<void, boolean> {
+  const goesOn = function* ({ now, purpose, odds, wish }: Helps & { now: Eve }): Generator<void, boolean> {
+    // For that as many nights have been asked already.
+    if (wish) return true;
     yield* liveOthers(game, seconds, [was, now], SURE);
     const more = nightsSoFar(seconds, was, now, SURE).slice(OTHERS);
     const goes = ([a, b]: (typeof more)[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of, b) - timesOf(game, of, a)) * (purpose!.now - purpose!.was) > 0);
@@ -133,20 +143,20 @@ function* search(game: Game, session: Session, plain: HabitDraft, first?: HabitD
   };
   // What helped with other habits beside it most likely still does.
   const old = first && (yield* isGood(first));
-  if (old) return { draft: old.draft, odds: old.odds, purpose: old.purpose };
+  if (old) return { draft: old.draft, odds: old.odds, purpose: old.purpose, wish: old.wish };
   const good: (Helps & { now: Eve; much: number })[] = [];
   for (const draft of waysOf(game, life, plain)) {
     const one = yield* isGood(draft);
     if (one) good.push(one);
   }
-  for (const x of good.sort((a, b) => b.much - a.much || b.odds.by - a.odds.by).slice(0, 2)) if (yield* goesOn(x)) return { draft: x.draft, odds: x.odds, purpose: x.purpose };
+  for (const x of good.sort((a, b) => (b.wish?.by ?? 0) - (a.wish?.by ?? 0) || b.much - a.much || b.odds.by - a.odds.by).slice(0, 2)) if (yield* goesOn(x)) return { draft: x.draft, odds: x.odds, purpose: x.purpose, wish: x.wish };
   return null;
 }
 
-/** Those that are named: whatever something can be done about before the others, and in the order of how much goes wrong. */
+/** Those that are named: what something can be done about for what is wanted, whatever else something can be done about before the others, and in the order of how much goes wrong. */
 export function chosen(lots: readonly Weak[]): Weak[] {
-  const those = [...lots.filter((x) => x.helps), ...lots.filter((x) => !x.helps)].slice(0, FEW);
-  return lots.filter((x) => those.includes(x));
+  const those = [...lots.filter((x) => x.helps?.wish), ...lots.filter((x) => x.helps && !x.helps.wish), ...lots.filter((x) => !x.helps)].slice(0, FEW);
+  return lots.filter((x) => those.includes(x)).sort((a, b) => (b.helps?.wish?.by ?? 0) - (a.helps?.wish?.by ?? 0));
 }
 
 /** Finds out what nobody sees to and what there is to do about it. `tell` hears of it each time that more is known. */
@@ -155,7 +165,9 @@ export function* weakSpots(game: Game, session: Session, tell: (all: readonly We
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const base: Eve = { life: eve, habits: life.habits };
   yield* liveOthers(game, seconds, [base]);
-  const lots = unseen(game, session, nightsSoFar(seconds, base, base).map(([x]) => x));
+  /** What has to do with what is wanted is tried before anything else. */
+  const near = ([x]: Weak[]) => (!session.wish ? 0 : x!.of && isSameCount(x!.of, subjectOf(session.wish)) ? 2 : x!.when.p === session.wish.p ? 1 : 0);
+  const lots = unseen(game, session, nightsSoFar(seconds, base, base).map(([x]) => x)).sort((a, b) => near(b) - near(a));
   const found = knownOf(eve);
   /** A habit has been written about the same thing already, only for another occasion: it is brought up only where that leaves something to do. */
   const isMinded = ({ of }: Weak) => !!of && life.habits.some((x) => x.on && subjectsOf(game, x).some((y) => isSameCount(y, of)));
@@ -192,8 +204,9 @@ export function sayWeak(game: Game, life: Life, { when, of, n }: Weak): string {
 /** What there is to do about it, and what comes of that. */
 export const sayHelp = (game: Game, life: Life, { of, helps: it }: Weak): string => (it === undefined ? 'The page tries what could be done about it.' : it === null ? 'Nothing that the page tried did any good. Write one yourself.' : sayFound(game, life, it, of));
 /** The same of something that has been found: with `of` it has been said already what is counted. Nobody has it yet, and so it is called a suggestion. */
-export function sayFound(game: Game, life: Life, { draft, odds, purpose }: Helps, of?: Subject): string {
+export function sayFound(game: Game, life: Life, { draft, odds, purpose, wish }: Helps, of?: Subject): string {
   const name = `a suggestion, “${nameOf(game.pastimes, draft, life)}”`;
+  if (wish) return `${sayMuch(game, wish).replace(/^./, (x) => x.toUpperCase())}, with ${name}.${odds.better === 0 ? '' : ` All in all most nights go ${odds.better > 0 ? 'better' : 'worse'} for it, by about ${points(odds.by)}.`}`;
   const less = purpose && helps(game, purpose) > 0 ? `${of ? '' : `${nameSubject(game, life, purpose)}: `}${times(purpose.now)}, and not ${times(purpose.was)}, with ${name}.` : '';
   const more = `ost nights go better by about ${points(odds.by)}${less ? ' for it' : ` with ${name}`}.`;
   const better = odds.better <= 0 ? '' : of && !less ? `That stays much as it is, but m${more}` : `M${more}`;

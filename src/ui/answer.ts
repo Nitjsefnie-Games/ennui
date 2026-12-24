@@ -11,6 +11,7 @@ import { isMostlyIdle, mindedOf, nightAhead, oddsBetween, othersLike, tonight, t
 import type { Session } from './session.ts';
 import { judgeOne, looksInto, wordFor, type Word, type Worth } from './verdict.ts';
 import { capital, listed, nameIn } from './words.ts';
+import { isAgainst, sayMuch, wishBetween, type Wished } from './wish.ts';
 import { goAnotherWay, keyOf, times, type Book } from './worth.ts';
 
 /** The best there is to do about a habit that something went wrong with: what its child would do, or what is said of it anywhere else. */
@@ -24,6 +25,8 @@ export interface Answer {
   of?: Habit;
   /** How much better most nights are for it, of 1000. */
   by: number;
+  /** What comes of it for what is wanted most: where it does anything for that, it is done for that. */
+  wish?: Wished | undefined;
   /** How often the thing happened that night, and how often it would have like that. */
   was: number;
   then: number;
@@ -64,9 +67,10 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   for (const { x, way, by, then } of good.sort((a, b) => b.by - a.by).slice(0, HELPED)) {
     const both: [Eve, Eve] = [{ life: eve, habits: life.habits }, { life: eve, habits: way ? withDraft(life, way.draft) : life.habits.filter((y) => y !== x) }];
-    const odds = yield* oddsBetween(game, seconds, ...both);
-    if (odds.better < 0) continue;
-    const it: Answer = { worth, word: way ? 'change' : 'rest', ...(way && { way }), of: x, by: odds.by, was, then };
+    const [odds, wish] = [yield* oddsBetween(game, seconds, ...both), yield* wishBetween(game, session, ...both)];
+    if (isAgainst({ ...odds, wish })) continue;
+    const it: Answer = { worth, wish, word: way ? 'change' : 'rest', ...(way && { way }), of: x, by: odds.by, was, then };
+    if (wish) return { found: it, numbers: 0, out: 0 };
     if (odds.better > 0) {
       // What is better at a price that somebody minds, or for doing nothing, is no way to help.
       if (odds.by < ACT || (way && isMostlyIdle(seconds, both[1], x.id)) || mindedOf(game, life, seconds, ...both).some((y) => !y.good)) continue;
@@ -75,6 +79,16 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
     once ??= { ...it, once: { by, torn: odds.torn === true } };
   }
   return { ...(once && { found: once }), numbers: tries.filter((x) => x.way).length, out: tries.filter((x) => !x.way).length, ...(spared !== undefined && { spared }) };
+}
+
+/** What one of these answers comes to for what is wanted. */
+function* forWish(game: Game, session: Session, { id }: Habit, { word, child, way }: Answer): Generator<void, Wished | undefined> {
+  const { life } = session;
+  const old = life.habits.find((x) => x.id === id);
+  if (!session.wish || !old) return undefined;
+  const draft = way?.draft ?? (child && { id, name: child.name, when: old.when, ifs: child.ifs, dos: child.dos });
+  const [eve, habits] = [tonight(game, session), word === 'rest' ? life.habits.filter((x) => x !== old) : draft ? withDraft(life, draft) : undefined];
+  return habits && (yield* wishBetween(game, session, { life: eve, habits: life.habits }, { life: eve, habits }));
 }
 
 /** `others` had a hand in it as well, whoever had most of it first. */
@@ -91,17 +105,17 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
     const { night, worth: { odds } } = yield* other(child.ifs, child.dos);
     if (odds!.better > 0 && odds!.by >= ACT && night.calls.some((c) => c.h === h.id && c.did.length > 0)) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   }
-  const { word, way } = yield* wordFor(game, session, habits, h, worth);
+  const { word, way, gains } = yield* wordFor(game, session, habits, h, worth);
   // The way of its child is the child's to take, and may have been named by now.
   if (word === 'change' && way!.child) {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
     if (all.length === 0 && child) all.push({ worth, word: 'child', child, by: odds!.by, was, then: often(kinds, night) });
   } else if (word === 'change') {
     const { night, worth: { odds } } = yield* other(way!.draft.ifs, way!.draft.dos);
-    all.push({ worth, word, way, by: odds!.by, was, then: often(kinds, night) });
+    all.push({ worth, word, way, wish: gains, by: odds!.by, was, then: often(kinds, night) });
   } else if (word === 'rest') {
     const [night] = yield* nightsOf(game, session.left!, book.was!.to, [book.habits.filter((x) => x.id !== h.id)], book.was);
-    all.push({ worth, word, by: -worth.odds.by, was, then: often(kinds, night!) });
+    all.push({ worth, word, wish: gains, by: -worth.odds.by, was, then: often(kinds, night!) });
   }
   // What was in its way may have named the very thing.
   const would = card === undefined ? undefined : book.why.would(h.id, card)?.would;
@@ -111,7 +125,9 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
     if (odds!.better > 0 && odds!.by >= ACT) all.push({ worth, word: 'change', way: { at: card!, draft }, by: odds!.by, was, then: often(kinds, night) });
   }
   // What would have spared them the thing itself comes before what is only better.
-  const [best] = all.sort((a, b) => Number(b.then < was) - Number(a.then < was) || b.by - a.by);
+  const those: Answer[] = [];
+  for (const x of all) { const wish = x.wish ?? (yield* forWish(game, session, h, x)); if (!wish || wish.way > 0) those.push({ ...x, wish }); }
+  const [best] = those.sort((a, b) => Number(!!b.wish) - Number(!!a.wish) || Number(b.then < was) - Number(a.then < was) || b.by - a.by);
   if (best) return best;
   const { found, spared, ...tried } = yield* atHand(game, session, book, byTurn(h, others), kinds, worth);
   return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
@@ -119,7 +135,7 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
 
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The same in a few words, the number first: no phone cuts that off. `vain` says that it never did anything that night. */
-export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, was, then, named, once, tried, spared: leaving }: Answer, vain = false): string {
+export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, wish, was, then, named, once, tried, spared: leaving }: Answer, vain = false): string {
   if (word === 'leave') {
     if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
@@ -131,6 +147,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   const without = of.id === h.id ? 'without it' : `without “${nameIn(game, life, of)}”`;
   // A second habit has its name there, and that is more than there is room for beside it.
   const spared = of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
+  if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}.` : `On most nights ${sayMuch(game, wish)}${spared}: ${what}`;
   if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Other nights go either way.' : 'Most other nights come to the same.'}`;
   return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}`;
 }

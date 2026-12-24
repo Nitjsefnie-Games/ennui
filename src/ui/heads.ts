@@ -17,6 +17,8 @@ export interface Heads {
   many: string;
   was: number;
   now: number;
+  /** It is what the player wanted most when they left. */
+  wanted?: true;
 }
 
 /** So many more or fewer are news in any case, or such a share of them. */
@@ -27,12 +29,14 @@ export const mineAt = ({ left, tried }: Pick<Session, 'left' | 'tried'>, p: stri
   changed(left!.habits, tried ?? {}).flatMap(({ id }) => left!.habits.filter((x) => x.id === id && x.on && x.dos.some((d) => d.p === p)));
 
 /** Where somebody spent the evening, or has changed a habit, or there are clearly more of them than there were, or fewer. Known at once. */
-export function headsOf({ pastimes }: Pick<Game, 'pastimes'>, session: Pick<Session, 'left' | 'life' | 'tried' | 'stayedAt'>): Heads | undefined {
-  const { left, life, stayedAt } = session;
-  return Object.keys(left!.pastimes).flatMap((p) => Object.entries(pastimes.get(p)?.fares?.counted ?? {}).flatMap(([part, { each, many }]) => {
+export function headsOf({ pastimes }: Pick<Game, 'pastimes'>, session: Pick<Session, 'left' | 'life' | 'tried' | 'stayedAt' | 'wished'>): Heads | undefined {
+  const { left, life, stayedAt, wished } = session;
+  const all = Object.keys(left!.pastimes).flatMap((p) => Object.entries(pastimes.get(p)?.fares?.counted ?? {}).flatMap(([part, { each, many }]) => {
     const [was, now] = [left!, life].map(({ pastimes: all }) => Math.round((pastimes.get(p)!.fares!.parts(all[p]!.s).find((x) => x.key === part)?.n ?? 0) / each)) as [number, number];
-    return p === stayedAt || isNews(now, was) || mineAt(session, p).length > 0 ? [{ p, part, many, was, now }] : [];
-  }))[0];
+    const wanted = wished?.p === p && 'part' in wished && wished.part === part;
+    return wanted || p === stayedAt || isNews(now, was) || mineAt(session, p).length > 0 ? [{ p, part, many, was, now, ...(wanted && { wanted: true as const }) }] : [];
+  }));
+  return all.find((x) => x.wanted) ?? all[0];
 }
 const count = (n: number) => (n === 0 ? 'none' : String(n));
 /** After the name of the place: “Hamlet, people: 9 when you left, 12 now.” */

@@ -34,6 +34,8 @@ export interface Clearly {
   now: number;
   /** It is a part: so many are there. */
   there?: true;
+  /** It is what the player wanted most when that was said. */
+  wanted?: true;
 }
 /** Every habit that the player has changed in some stretch of time, by its id, as it was at the beginning of that. */
 export type Evening = Readonly<Record<string, Touched>>;

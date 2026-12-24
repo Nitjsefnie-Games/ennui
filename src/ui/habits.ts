@@ -13,7 +13,7 @@ import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
 import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, type Answers } from './foretold.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, wornLots, type Hand, type Lot, type Thing } from './many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
@@ -26,7 +26,8 @@ import { keeps, nextTo, nudgedSo, sitting } from '../twists/nudge.ts';
 import { grievance, waiting } from '../twists/thanks.ts';
 import { turnOf, wasted } from '../twists/turns.ts';
 import { asleep, saysSomething, spared } from './together.ts';
-import { allJudged, crossed, harms, ifWithout, inFrames, isAstray, judgeAll, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayVerdict, toDo, verdictOf } from './verdict.ts';
+import { allJudged, crossed, harms, ifWithout, inFrames, isAstray, isBad, judgeAll, judgeOne, knownWithout, numberOf, REDO, sayAll, sayTakes, sayVerdict, toDo, verdictOf, weightOf } from './verdict.ts';
+import { wishing } from './wish.ts';
 import { lostCards, sayIdle, sayLost } from './why.ts';
 import { capital, nameIn, sayChoice, sayDo, sayIf, sayTime, saySeen, sayValue, sayWhen, sayWord } from './words.ts';
 import { whole } from './whole.ts';
@@ -341,7 +342,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
   /** What nobody sees to is found out last of all: what is wrong with habits that there are comes before it. */
   const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft)) : undefined;
-  const gone = h('section', { class: 'weighed' }, so, judges && ofWhen(game, session, redraw), sky && sky.el, spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
+  const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), sky && sky.el, spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
     const { row } = rows.get(id)!;
@@ -354,6 +355,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const chained = !!life.pastimes.nudge;
   /** Several with which the same is wrong, each such lot with one press for all of them. Those that a place has something to say about come first of all. */
   const aloud = h('div', {});
+  /** Those that rest and would help with what is wanted, if they were woken. */
+  const woken = h('section', { class: 'asleep' });
   let shown: readonly Lot[] = [];
   const lots = new Map<string, { el: HTMLElement; say: HTMLElement; rest: HTMLButtonElement; choose: HTMLButtonElement; row: HTMLElement; read: HTMLDetailsElement; of: Lot }>();
   /** Where the rows of the page have a place of their own, only their names are there, and lead to them. */
@@ -390,7 +393,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         lots.set(of.key, lot);
         lot.of = of;
         const those = [...of.all, ...of.good];
-        const inside = many && !chained;
+        const inside = many && !chained && !of.named;
         for (const el of lot.read.querySelectorAll('.named-one')) el.remove();
         lot.read.append(...those.map((x) => (inside ? rows.get(x.id)!.row : h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x)))));
         for (const x of those) if (inside) rows.get(x.id)!.row.classList.remove('same-occasion');
@@ -401,12 +404,15 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     }
     for (const { say, rest: all, choose, row, of } of lots.values()) {
       const without = knownWithout(game, session, of.all);
-      say.textContent = quoteLot(game, of, without);
+      say.textContent = quoteLot(game, life, of, without);
       all.textContent = `Let ${of.all.length === 2 ? 'both' : `all ${of.all.length}`} rest`;
       all.disabled = !without;
       // What does harm all together is not offered, but some of them may do without.
       all.hidden = harms(without);
-      choose.classList.toggle('main', harms(without));
+      // Where it costs a good deal elsewhere to leave all of them out, some of them are to be found that can be spared.
+      const some = harms(without) || (!!without?.wish && without.odds.better < 0);
+      choose.classList.toggle('main', some);
+      all.classList.toggle('main', !some);
       row.hidden = of.all.length < 2;
     }
     tryLots();
@@ -426,9 +432,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const judged = (x: Habit) => {
     const [at, v] = [rows.get(x.id), verdict(x)];
     if (!at || !v) return;
-    const number = numberOf(v);
-    at.row.classList.toggle('good', v.word === 'leave' && v.odds.better > 0);
-    at.row.classList.toggle('harm', number.startsWith('−'));
+    const number = numberOf(game, v);
+    at.row.classList.toggle('good', v.word === 'leave' && weightOf(v) > 0);
+    at.row.classList.toggle('harm', isBad(v));
     if (astray.includes(x) && !isLost(x)) {
       astray.splice(astray.indexOf(x), 1);
       at.row.querySelector('summary .lost')?.remove();
@@ -436,7 +442,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     // One that says itself what is wrong with it has said all there is to say.
     if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Where nothing is to be done and there is nothing to say for it, the line above all of them has said so.
-    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) && !v.undone ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good }) => loud && (all.includes(x) || good.includes(x))))}`);
+    at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) && !v.undone ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}`);
     at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
   };
@@ -456,7 +462,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     so.textContent = sayAll(game, session);
     sky?.tell(verdict);
     if (sky) arrange();
-    else if (allJudged(game, session)) tellLots(wornLots(game, session, verdict));
+    else if (allJudged(game, session)) tellLots([...wishLots(game, session, []), ...wornLots(game, session, verdict)]);
   };
   const hands = h('div', { class: 'by-place' });
   const alive = () => (thing ? hands : gone).isConnected;
@@ -579,7 +585,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   /** All that nobody need look at take one line together. While nothing is known of any of them, they lie open as their places do. */
   const rest: HTMLDetailsElement = h('details', { class: 'by-place all-others', open: opened.has(ALL) || !session.night(), ontoggle: () => (rest.open ? opened.add(ALL) : opened.delete(ALL)) }, h('summary', {}, count), within);
   folds.append(rest);
-  const apart = (x: Habit) => shown.some(({ all, good }) => all.includes(x) || good.includes(x));
+  const apart = (x: Habit) => shown.some(({ all, good, named }) => !named && (all.includes(x) || good.includes(x)));
   const names = new Map<number, { el: HTMLElement; say: HTMLElement }>();
   const nameOnly = (x: Habit) => {
     const say = h('small', {});
@@ -594,7 +600,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const next = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
     const reading = [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
     const quiet = chained || !allJudged(game, session) ? [] : life.habits.filter((x) => x.on && !next.includes(x) && !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
-    const found = [...worn, ...quietLots(game, session, quiet, verdict)].filter(({ all }) => all.length > 0);
+    const found = [...(allJudged(game, session) ? wishLots(game, session, worn.flatMap(({ all }) => all)) : []), ...worn, ...quietLots(game, session, quiet, verdict)].filter(({ all }) => all.length > 0);
     const other = (a: readonly Habit[], b: readonly Habit[]) => a.length !== b.length || a.some((x, i) => x !== b[i]);
     const moves = !stand || (!reading && (other(next, stand) || found.length !== shown.length || found.some(({ key, all, good }, i) => key !== shown[i]!.key || other(all, shown[i]!.all) || other(good, shown[i]!.good))));
     if (moves) {
@@ -647,7 +653,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       h('div', { class: 'row' }, h('button', { disabled: cardsHeld(life) + roomFor(life, x) > mind(life), onclick: act('past', 'take', { which: `h${x.id}` }) }, 'This one'),
         h('span', { class: 'note' }, `You had it do this ${x.done} ${x.done === 1 ? 'time' : 'times'}.`))))),
     ...visitors,
-    ...(many ? [gone, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw), ...notes]
+    ...(many ? [gone, woken, aloud, standOut, nobody?.el ?? '', folds, asleep(game, session, redraw, woken), ...notes]
       : [asleep(game, session, redraw), gone, aloud,
         !few && astray.length > 0 && h('div', { class: 'astray' }, ...astray.slice(0, HARM).map((x) => h('button', { onclick: () => visit(x.id) }, sayLost(game, life, x, `“${nameIn(game, life, x)}”`))),
           astray.length > HARM && h('p', { class: 'note' }, `And ${astray.length - HARM} more like that.`)),

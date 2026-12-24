@@ -9,7 +9,8 @@ import { sayCard } from './habits.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayUntried, tonight, whichEvening, askAnew, type Eve } from './odds.ts';
 import { helps, isCounted, outweighs, sayLuck, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { doesHarm, inFrames, judgeOne, judgeWhole, numberOf, sayFacts, sayLittle, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict } from './verdict.ts';
+import { doesHarm, inFrames, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayLittle, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict } from './verdict.ts';
+import { sayInstead, wishBetween } from './wish.ts';
 
 const FOUND = 'You are not in bed yet, and lie awake already over nights like this one.';
 const PLAIN = 'You could lie awake over nights like this one. With one other word on a card they might be others.';
@@ -18,12 +19,12 @@ const HOOK = 'Which of them tonight will be, nobody finds out by sitting here.';
 const TWICE = 2;
 
 /** The number of something that is tried on nights to come, in a place of its own beside what is said of it. Where there is none it takes no room. */
-export function figure(): { el: HTMLElement; draw(number: string): void } {
+export function figure(): { el: HTMLElement; draw(number: string, bad?: boolean): void } {
   const el = h('b', { class: 'figure', 'aria-hidden': 'true' });
-  return { el, draw(number) {
+  return { el, draw(number, bad = number.startsWith('−')) {
     el.hidden = number === '';
     el.textContent = number;
-    el.classList.toggle('harm', number.startsWith('−'));
+    el.classList.toggle('harm', bad);
   } };
 }
 /** The number for whoever cannot see it. */
@@ -57,19 +58,22 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const before = had && (verdictOf(game, session, had) ?? (yield* judgeOne(game, session, life.habits, had)));
   /** What becomes of what it is for with these words, and not with those that they had. */
   const other = before && purposeSoFar(game, seconds, was, now, it);
+  /** What becomes of what is wanted most: that is said before anything else. */
+  const wished = before && (yield* wishBetween(game, session, was, now));
   const more = before ? worthIn(worth.odds) - worthIn(before.odds) : 0;
   /** What it is for goes one way with these words, and the nights or its number do not go with it: then it is said what makes up for that. */
   const goes = other ? helps(game, other) : 0;
   const evens = goes !== 0 && (change.better === 0 || (change.better === goes && Math.sign(more) === -goes));
-  const than = !before ? '' : evens ? sayEven(game, change, numberOf(before), sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && other?.differs ? sayLuck(game, change) : sayBefore(change, numberOf(before), more);
+  const number = before ? numberOf(game, { ...before, wish: undefined }) : '';
+  const than = !before ? '' : evens ? sayEven(game, change, number, sayFor(game, differenceOf(seconds, was, now), -goes, placeOf(it)), goes > 0) : change.torn && (other?.differs || wished) ? sayLuck(game, change) : sayBefore(change, number, more);
   const untried = worth.idle ? yield* sayUntried(game, session, seconds, { life: justNow(game, session), habits }, it) : '';
   /** With these words what it is for goes the other way than the nights do: then that is the last to be said, after what weighs more. */
-  const against = !!other && change.better !== 0 && helps(game, other) === -change.better;
+  const against = !!other && !wished && change.better !== 0 && helps(game, other) === -change.better;
   const say = (v: Verdict) => {
     // One that is not kept yet is not said to be kept, and has nothing to be left as it is.
-    const facts = v.word !== 'leave' ? sayVerdict(game, life, it, v, 2, other)
-      : [(!untried || (v.purpose && isCounted(v.purpose))) && (against ? sayPurpose(game, life, v.purpose!, other) : sayFacts(game, life, it, v, 2, other)), untried || (side(game, v) === 0 && !v.purpose?.differs && (!than || v.odds.split) && sayLittle(v, game, placeOf(it))), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)].filter(Boolean).join(' ');
-    tell(v, against && than && v.word === 'leave' ? outweighs(than, facts) : [facts, than].filter(Boolean).join(' '));
+    const facts = v.word !== 'leave' ? sayVerdict(game, life, it, v, 2, other, false, wished)
+      : [(!untried || (v.purpose && isCounted(v.purpose))) && (against ? sayPurpose(game, life, v.purpose!, other) : sayFacts(game, life, it, v, 2, other, wished)), untried || (side(game, v) === 0 && !wished && !v.purpose?.differs && (!than || v.odds.split) && sayLittle(v, game, placeOf(it))), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)].filter(Boolean).join(' ');
+    tell(v, against && than && v.word === 'leave' ? outweighs(than, facts) : [wished && !v.wish && sayInstead(game, wished), facts, than].filter(Boolean).join(' '));
   };
   if (doesHarm(worth)) say({ ...worth, word: undefined });
   const v = yield* judgeWhole(game, session, habits, it);
@@ -114,8 +118,8 @@ export function ahead(game: Game, session: Session, redraw: () => void): Ahead {
     const mine = ++turn;
     const alive = () => mine === turn && el.isConnected;
     const tell = (v: Verdict | undefined, ...all: (string | false | undefined)[]) => {
-      const number = v ? numberOf(v) : '';
-      much.draw(number);
+      const number = v ? numberOf(game, v) : '';
+      much.draw(number, !!v && isBad(v));
       said.replaceChildren(spoken(number), quoted(all.filter(Boolean).join(' ')));
     };
     // Whoever has had no night yet finds it with the first word that they change.

@@ -200,7 +200,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const tell = () => {
       for (const x of all) {
         const v = verdictOf(game, session, x);
-        lines.get(x.id)!.textContent = v ? `${numberOf(v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
+        lines.get(x.id)!.textContent = v ? `${numberOf(game, v)} ${sayVerdict(game, life, x, v)}`.trim() : '…';
       }
     };
     draw(h('div', { class: 'on-offer' },
