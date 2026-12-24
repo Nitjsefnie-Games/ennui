@@ -17,8 +17,8 @@ function whom(s: Hamlet, d: TaleData): string {
   }
   return [...all].join(' ');
 }
-/** Nothing is said of somebody as if they were alive once they are dead, nor that they have died when that is long ago or somebody has been told about them since. */
-const there = (s: Hamlet, whom: string): boolean => whom.split(' ').map(Number).every((id) => (id > 0 ? s.people.some((p) => p.id === id) : s.dead.some((x) => x.id === -id && x.told === undefined && s.day - (x.day ?? 0) <= NEWS)));
+/** Nothing is said of somebody as if they were alive once they are dead, nor that they have died when that is long ago or somebody has been told about them since. What went with them has a question of its own. */
+const there = (s: Hamlet, whom: string, asks: boolean): boolean => whom.split(' ').map(Number).every((id) => (id > 0 ? s.people.some((p) => p.id === id) : asks || s.dead.some((x) => x.id === -id && x.told === undefined && s.day - (x.day ?? 0) <= NEWS)));
 
 /** The village keeps what it has said in its own state. */
 export const { told, tell } = tongue<Hamlet>({ of: (s) => s, day: (s) => s.day, answers: byHand, aside: ['told-own', 'told-love', 'told-hate', 'bucket-put', 'bucket-later'], names: { whom, there } });

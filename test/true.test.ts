@@ -338,6 +338,9 @@ test('whoever is named in a line is what it says for as long as it waits, and no
   const later = structuredClone(life);
   village(later).day += 13;
   expect(over(later, died)).toBe(true);
+  // What went with them is asked about by itself, and is gone for as long as nobody knows it again.
+  village(later).lost = ['letters'];
+  expect(over(later, { ...died, kind: 'lost', d: { ...died.d, what: 'letters', whom: `-${old.id}` } })).toBe(false);
   const told = structuredClone(life);
   village(told).dead.find((d) => d.id === old.id)!.told = village(told).day;
   expect(over(told, died)).toBe(true);

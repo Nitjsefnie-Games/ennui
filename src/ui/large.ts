@@ -75,17 +75,21 @@ export function enough<T>(waiting: readonly T[], stays: (t: T) => boolean, worth
 /** Whether these are about one and the same somebody. */
 const isAbout = (a: Pick<Tale, 'd'>, b: Pick<Tale, 'd'>): boolean => { const names = ofWhom(b.d); return ofWhom(a.d).some((x) => names.includes(x)); };
 
+/** What is worth so much and was told in one moment with something else of its place is one story with it, and is told in the order in which it was. */
+const PART = 8;
 /**
  * Which of these is said next, by `turn`, the least first, and what is not said any more after it: of those that have the same turn the one that is worth most, and of several like that the first. What befell somebody first is told first,
  * if it is `due`, which is said in any case; the rest of the same place is left out once something later has been told. Only what is to be said `AT_ONCE` waits for nothing that came before it, and that is said afterwards.
  */
-export function nextOf<T extends Pick<Tale, 'p' | 'w' | 'd'>>(waiting: readonly T[], turn: (t: T) => number, due: (t: T) => boolean): { next: T; rest: T[] } | undefined {
+export function nextOf<T extends Pick<Tale, 'at' | 'p' | 'w' | 'd'>>(waiting: readonly T[], turn: (t: T) => number, due: (t: T) => boolean): { next: T; rest: T[] } | undefined {
   const turns = waiting.map(turn);
   const least = Math.min(...turns);
   if (least === Infinity) return undefined;
-  let at = waiting.reduce((best, t, i) => (turns[i] === least && (best < 0 || t.w > waiting[best]!.w) ? i : best), -1);
+  const once = least <= AT_ONCE;
+  let at = waiting.reduce((best, t, i) => (turns[i] === least && (best < 0 || (!once && t.w > waiting[best]!.w)) ? i : best), -1);
   const { p } = waiting[at]!;
-  if (least > AT_ONCE) for (let i = at - 1; i >= 0; i--) if (waiting[i]!.p === p && due(waiting[i]!) && turns[i]! < Infinity && isAbout(waiting[i]!, waiting[at]!)) at = i;
+  const goesFirst = (a: T, b: T) => (a.at === b.at && a.w >= PART) || (due(a) && isAbout(a, b));
+  if (!once) for (let i = at - 1; i >= 0; i--) if (waiting[i]!.p === p && turns[i]! < Infinity && goesFirst(waiting[i]!, waiting[at]!)) at = i;
   return { next: waiting[at]!, rest: waiting.filter((t, i) => i > at || (i < at && (t.p !== p || due(t)))) };
 }
 
@@ -106,7 +110,10 @@ export const isLate = (age: Tick, spec: Pick<TaleSpec, 'stays' | 'so' | 'help'>)
 const FEW_WORDS = 6;
 export function brief(text: string): string {
   const words = text.split(' ');
-  return words.length <= FEW_WORDS + 1 ? text : `${words.slice(0, FEW_WORDS).join(' ').replace(/[\s,.;:!?“”‘’]+$/, '')} …`;
+  if (words.length <= FEW_WORDS + 1) return text;
+  const some = words.slice(0, FEW_WORDS).join(' ').replace(/[\s,.;:!?“”‘’]+$/, '');
+  // Where somebody is cut short in the middle of what they say that ends there as well.
+  return `${some} …${'”'.repeat(Math.max(0, some.split('“').length - some.split('”').length))}`;
 }
 
 /** What the Chronicle has said to be coming, in a life in which it is written beforehand. */
