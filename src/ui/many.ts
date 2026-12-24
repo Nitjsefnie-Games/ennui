@@ -110,6 +110,7 @@ export function quietLots(game: Game, session: Session, quiet: readonly Habit[],
     { key: 'idle', all: idle, good: [], loud: false, say: `${idle.length} ${idle.length === 1 ? 'does' : 'do'} nothing on nights like this one, and ${idle.length === 1 ? 'takes' : 'take'} up room.` },
   ];
 }
+const sayStay = (n: number): string => (n === 2 ? 'One of them has to stay.' : 'Some of them have to stay.');
 /** What nights are without all of them, and what is to be done for it. Nothing is known of one alone but what it says itself. */
 export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undefined, life?: Life): string {
   if (all.length === 0) return '';
@@ -121,10 +122,10 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
     const [other] = sayFor(game, odds.changes.filter((c) => c.p !== wish.of.p || c.key !== wish.part), odds.better);
     const nights = odds.better === 0 ? '' : ` All in all most nights are ${odds.better > 0 ? 'better' : 'worse'} without them, by ${points(odds.by)}${other ? `: ${other}` : ''}.`;
     const missed = lost.find((y) => !y.of || !isSameAsWish(wish, [y.of]));
-    return `${sayWished(game, life, wish, undefined, true)}${missed ? ` Something would be missed without them: ${missed.else ?? missed.say.replace(/it$/, 'them')}.` : ''}${nights} ${wish.way > 0 ? 'Some of them have to stay.' : odds.better < 0 || missed ? 'Which of them can rest is for you to say.' : 'They can all rest.'}`;
+    return `${sayWished(game, life, wish, undefined, true)}${missed ? ` Something would be missed without them: ${missed.else ?? missed.say.replace(/it$/, 'them')}.` : ''}${nights} ${wish.way > 0 ? sayStay(all.length) : odds.better < 0 || missed ? 'Which of them can rest is for you to say.' : 'They can all rest.'}`;
   }
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
-  if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} Some of them have to stay.`;
+  if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} ${sayStay(all.length)}`;
   return `${odds.torn ? 'Nights differ too much for anybody to miss them.' : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
 }
 /** The good ones among them, who stay. */

@@ -13,7 +13,7 @@ import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, saidOfOdds, sa
 import { countedBy, helps, outweighs, sayPurpose, sayTorn, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { allJudged, ifAwake, inFrames, isBad, isGood, isSaidBefore, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, weightOf, type Verdict } from './verdict.ts';
-import { isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
+import { isAgainst, isSameAsWish, numberOfWish, sayWished, wishBetween, type Told, type Wished } from './wish.ts';
 import { capital, nameIn } from './words.ts';
 
 /** From so many on of which there is nothing to say they are folded up. */
@@ -29,11 +29,11 @@ export const sayAwake = (game: Game, odds: Told, life?: Life): string => odds.wi
 export const sayTurned = ({ better, wish }: Pick<Told, 'better' | 'wish'>, was: Said): string => !wish && better !== 0 && Math.sign(was.by) === -better
   ? ` When that was first asked it was the other way round, ${was.by > 0 ? 'better' : 'worse'} by about ${points(was.by)}. Those were other nights, and things have changed since.` : '';
 /** What comes of waking several at once. */
-function awake(game: Game, session: Session, all: readonly Habit[], helps: () => void): HTMLElement | false {
+function awake(game: Game, session: Session, all: readonly Habit[], then: (odds: Told) => void): HTMLElement | false {
   const { life } = session;
   if (!isForetold(life)) return false;
   const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
-  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); if (odds.wish && odds.wish.way > 0) helps(); line.tell(sayAwake(game, odds, life) + sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))); })(), () => line.el.isConnected);
+  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); then(odds); line.tell(sayAwake(game, odds, life) + sayTurned(odds, session.wakes(all, saidOfOdds(lastNight(life)?.to ?? 0, odds)))); })(), () => line.el.isConnected);
   return line.el;
 }
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. Those that would help with what is wanted go to `first`, where somebody looks for that. */
@@ -48,7 +48,7 @@ export function asleep(game: Game, session: Session, redraw: () => void, first?:
     const [one, some] = [all.length === 1, fit < all.length];
     const key = h('button', { disabled: fit === 0, onclick: () => { session.wake(all); redraw(); } }, one ? 'Wake it again' : some && fit > 0 ? `Wake ${fit} of them` : 'Wake them all again');
     const el: HTMLElement = h('div', {}, h('p', {}, one ? `You laid “${nameIn(game, life, all[0]!)}” to rest.` : `You laid ${all.length} habits to rest together.`),
-      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, () => first?.append(el)),
+      one ? foretoldAlone(game, session, all[0]!, ASLEEP, (v) => { key.textContent = sayWake(v, 'Wake it again'); }) : awake(game, session, all, (odds) => { if (odds.wish && odds.wish.way > 0) first?.append(el); if (isAgainst(odds)) key.textContent = `${key.textContent!.replace(/( all)? again$/, '')} all the same`; }),
       h('div', { class: 'row' }, key,
         some && h('span', { class: 'note' }, fit > 0 ? 'There is no room in your mind for the others.' : `There is no room in your mind for ${one ? 'it' : 'any of them'}.`)));
     return el;
