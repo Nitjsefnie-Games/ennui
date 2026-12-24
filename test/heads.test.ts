@@ -162,8 +162,10 @@ test('where nothing helped it says what was tried, and what did only that night 
   const [h, other] = life.habits.filter((x) => x.on) as [Habit, Habit];
   const worth = { odds: { better: 0 as const, by: 0, changes: [] }, minded: [], idle: false };
   const say = (more: Partial<Answer>) => sayAnswer(game, life, h, { worth, word: 'leave', by: 0, was: 28, then: 28, ...more });
-  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Nothing helped of what you tried: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
-  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Nothing helped of what you tried: leaving it out.');
+  expect(say({ tried: { ways: 9, numbers: 1, out: 3 } })).toBe('Nothing helped of what the page tried: 9 other ways to write it, 1 other number and leaving out each of 3 habits.');
+  expect(say({ tried: { ways: 0, numbers: 0, out: 1 } })).toBe('Nothing helped of what the page tried: leaving it out.');
+  // It would have spared them that, and that is no reason to do it.
+  expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Nothing helped of what the page tried: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Nothing that came to mind would have helped.');
   expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Other nights go either way.');
   expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);

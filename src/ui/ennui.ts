@@ -199,7 +199,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       (went.length > 0 || keep) && h('div', {}, h('h3', {}, 'Where it goes, beside habits'), went.length > 0 && h('ul', {}, ...went), keep),
       (!!some || more || went.length > 0 || !!keep) && h('h3', {}, 'Where it comes from'),
       h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
-      h('p', {}, `Where nothing has asked for it there is little in it, whatever it is and whatever you do in turn: ${idle(life) > 0 ? `${idle(life)} for now` : 'none, for now'}. What is new to you brings some of that back, and an hour away all of it.`),
+      h('p', {}, `Where nothing has asked for it there is little ennui in it, whatever it is and whatever you do in turn: ${idle(life) > 0 ? `${idle(life)} more ennui in all, for now` : 'none, for now'}. What is new to you brings some of that back, and an hour away all of it.`),
       h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
       often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
       h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.'));

@@ -72,7 +72,7 @@ export function quietLots(game: Game, session: Session, quiet: readonly Habit[],
 /** What nights are without all of them, and what is to be done for it. Nothing is known of one alone but what it says itself. */
 export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undefined): string {
   if (all.length < 2) return 'It can rest.';
-  if (!x) return 'You go through a few nights without them.';
+  if (!x) return 'The page goes through a few nights without them.';
   const { odds, lost } = x;
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
   if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} Some of them have to stay.`;
@@ -179,7 +179,7 @@ export const sayYielded = ({ life }: Pick<Session, 'life'>, { at, say }: NonNull
 /** Who did something to it last, before their name. What happened between the last absence and the opening of this page is not known any more. */
 export function sayLatest(session: Session, latest: Hand | undefined): string {
   const night = session.night();
-  if (!isKnown(session)) return 'You go through your last absence again.';
+  if (!isKnown(session)) return 'The page goes through your last absence again.';
   if (!latest?.did) {
     const long = knownFor(session);
     return night ? 'None of them did anything here while you were gone.' : long === undefined ? 'None of them has done anything here yet.'

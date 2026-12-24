@@ -33,6 +33,8 @@ export interface Answer {
   once?: { by: number; torn: boolean };
   /** What was tried, where nothing helped: other ways to write it, other numbers on it and on others, and how many habits were left out. */
   tried?: { ways: number; numbers: number; out: number };
+  /** How often it would have happened that night without the habit, where that is less often and the night was no better for it. */
+  spared?: number;
 }
 const often = (kinds: readonly string[], { counts }: Pick<NonNullable<Book['was']>, 'counts'>): number => kinds.reduce((n, x) => n + (counts[x] ?? 0), 0);
 
@@ -42,7 +44,7 @@ const HELPED = 2;
 /** The one that it is about, and those after it that are gone through. */
 export const byTurn = (h: Habit, others: readonly Habit[]): Habit[] => [h, ...others.filter((x) => x.id !== h.id)].slice(0, HABITS);
 /** What somebody would try first who has that night before them: every number on the cards of those that had a hand in it, a step up and a step down, and each of them left out. That night says which of it is worth asking other nights about. */
-function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[], kinds: readonly string[], worth: Worth): Generator<void, { found?: Answer; numbers: number; out: number }> {
+function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[], kinds: readonly string[], worth: Worth): Generator<void, { found?: Answer; numbers: number; out: number; spared?: number }> {
   const [{ life }, left, night, was] = [session, session.left!, book.was!, often(kinds, book.was!)];
   const tries = all.flatMap(({ id }): { x: Habit; way?: OtherWay; habits: readonly Habit[] }[] => {
     const [old, x] = [left.habits, life.habits].map((of) => of.find((y) => y.id === id));
@@ -51,10 +53,12 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
     return [...numbers.map((v) => ({ x, way: { at: v.card, draft: v.draft }, habits: withDraft(left, v.draft) })), { x, habits: left.habits.filter((y) => y.id !== x.id) }];
   });
   const good: ((typeof tries)[number] & { by: number; then: number })[] = [];
+  let spared: number | undefined;
   for (const one of tries) {
     const [other] = (yield* nightsOf(game, left, night.to, [one.habits], night)) as [Night];
     const [by, then] = [gain(night, other), often(kinds, other)];
     if (by >= ACT && then <= was) good.push({ ...one, by, then });
+    else if (one.x.id === all[0]!.id && !one.way && then < was) spared = then;
   }
   let once: Answer | undefined;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
@@ -70,7 +74,7 @@ function* atHand(game: Game, session: Session, book: Book, all: readonly Habit[]
     }
     once ??= { ...it, once: { by, torn: odds.torn === true } };
   }
-  return { ...(once && { found: once }), numbers: tries.filter((x) => x.way).length, out: tries.filter((x) => !x.way).length };
+  return { ...(once && { found: once }), numbers: tries.filter((x) => x.way).length, out: tries.filter((x) => !x.way).length, ...(spared !== undefined && { spared }) };
 }
 
 /** `others` had a hand in it as well, whoever had most of it first. */
@@ -109,17 +113,17 @@ export function* bestFor(game: Game, session: Session, book: Book, h: Habit, kin
   // What would have spared them the thing itself comes before what is only better.
   const [best] = all.sort((a, b) => Number(b.then < was) - Number(a.then < was) || b.by - a.by);
   if (best) return best;
-  const { found, ...tried } = yield* atHand(game, session, book, byTurn(h, others), kinds, worth);
-  return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
+  const { found, spared, ...tried } = yield* atHand(game, session, book, byTurn(h, others), kinds, worth);
+  return found ?? { worth, word: 'leave', by: 0, was, then: was, ...(would && { named: would.say }), ...(spared !== undefined && { spared }), tried: { ways: othersLike(game, session.life, { id: h.id, name: h.name, when: h.when, ifs: h.ifs, dos: h.dos }).length, ...tried } };
 }
 
 const some = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 /** The same in a few words, the number first: no phone cuts that off. `vain` says that it never did anything that night. */
-export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, was, then, named, once, tried }: Answer, vain = false): string {
+export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child, way, of = h, by, was, then, named, once, tried, spared: leaving }: Answer, vain = false): string {
   if (word === 'leave') {
     if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
-    return `${all?.length ? `Nothing helped of what you tried: ${listed(all)}.` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : worth.odds.better > 0 ? `Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`.trim();
+    return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${leaving === undefined ? '' : ` Without it there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : worth.odds.better > 0 ? `Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`.trim();
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;

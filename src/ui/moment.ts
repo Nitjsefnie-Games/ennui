@@ -230,8 +230,8 @@ function saySeen(game: Game, { stretch, tale }: Matter, instead: Tale | undefine
 /** What came of trying them all, for the habit as a whole. */
 export function sayTried(game: Game, matter: Matter, { of, cards, without, withoutBrings, since }: Search, over: boolean): string {
   if (since?.how === 'gone') return saySeen(game, matter, since.instead);
-  if (!over) return since ? `You try ${of} other words on it.` : 'You go through these minutes once more.';
-  const [all, stops, happens] = [`You tried ${of} other words on it`, STOPS[ofKind(matter)], matter.tale ? 'It happens' : 'Nobody sees to it'];
+  if (!over) return since ? `The page tries ${of} other words on it.` : 'You go through these minutes once more.';
+  const [all, stops, happens] = [`The page tried ${of} other words on it`, STOPS[ofKind(matter)], matter.tale ? 'It happens' : 'Nobody sees to it'];
   if (cards.size === 0) return `${all}. ${happens} with ${matter.tale ? 'every one' : 'any'} of them${without ? ', but for those that keep it from doing anything' : matter.tale ? ', and without this habit as well' : ''}.`;
   return `${all}${cards.size === 1 && cards.has(-1) ? `, and none would have ${stops}. One more card would have.` : `. Where one would have ${stops}, the card says so.`}${without ? ` Without this habit it does not happen${withoutBrings ? ', but this does' : ''}${cost(game, withoutBrings, NO_COST)}` : ''}`;
 }

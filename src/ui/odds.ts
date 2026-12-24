@@ -203,8 +203,34 @@ export function tonight(game: Game, session: Session): Life {
   const old = eves.get(session);
   if (old && !isAnother(game, old, life)) return old;
   const now = game.step(life, { do: 'leave' });
+  // After a night nobody takes it for the same one.
+  if (old && lived.has(old) && lastNight(old)?.to === lastNight(life)?.to && old.seed === life.seed && old.no === life.no) turned.set(session, life.now);
   eves.set(session, now);
   return now;
+}
+
+/** When an evening of which something had been asked already gave way to another one, with somebody there. */
+const turned = new WeakMap<Session, Tick>();
+/** Seconds for which somebody may still have the numbers of the evening before in mind. */
+const MINDED = 120;
+/** So many more or fewer of those who can be counted, and such a share of them, make somebody wonder whether anybody has looked. */
+const [WONDER, SHARE] = [3, 0.25];
+/** Which evening is asked about, where that is not plain: things may have changed a good deal since it began (`old`), or it has only just become another one. */
+export function whichEvening(game: Game, session: Session): { say: string; old: boolean } | undefined {
+  const [eve, { life }] = [tonight(game, session), session];
+  for (const [p, place] of Object.entries(life.pastimes)) {
+    const [{ name, fares }, then] = [game.pastimes.get(p)!, eve.pastimes[p]];
+    for (const [key, { each, many }] of Object.entries(fares?.counted ?? {})) {
+      const [was, now] = [then!.s, place.s].map((s) => Math.round((fares!.parts(s).find((x) => x.key === key)?.n ?? 0) / each)) as [number, number];
+      if (Math.abs(now - was) >= Math.max(WONDER, was * SHARE)) return { old: true, say: `All of this is asked of the evening as it was ${sayTime(life.now - eve.now)} ago. ${name}, ${many}: ${was} then, and ${now} now.` };
+    }
+  }
+  return life.now - (turned.get(session) ?? -MINDED) < MINDED ? { old: false, say: 'It is another evening by now, and other nights are asked than a while ago.' } : undefined;
+}
+/** From now on it is asked of the evening as it is at this moment. */
+export function askAnew(session: Session): void {
+  eves.delete(session);
+  session.judged = undefined;
 }
 
 const here = new WeakMap<Life, Life>();
@@ -253,7 +279,7 @@ export const sayOften = ({ say, was, now, there }: Often, without = ''): string 
 export const moreSoFar = (game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): Often | undefined => oftenOf(game, life, nightsSoFar(seconds, was, now));
 export function sayMoreOf(game: Game, life: Life, seconds: Tick, was: Eve, now: Eve): string {
   const more = moreSoFar(game, life, seconds, was, now);
-  return more ? sayOften(more) : '';
+  return more ? sayOften(more, ' without it') : '';
 }
 /** What a habit takes of ennui, where that is known in a number, and whether it takes any. */
 export function takes(game: Game, life: Life, dos: Habit['dos']): { any: boolean; n: number } {
@@ -377,10 +403,10 @@ export function sayWaking({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'to
     : better > 0 ? `Wake ${it}: ${they} would make most nights better, by about ${points(by)}.` : `${capital(they)} can rest on: awake, ${they} would make ${torn ? 'some nights better, and some worse' : 'little difference'}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }
-/** What came of trying something that is offered, by its `name`, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it, and `luck` as in `sayWaking`. */
+/** What came of trying something that is offered, by its `name`, which nobody has yet and which is called a suggestion for that, in a line or two, the verdict before anything that may be cut off. `what` is what it is for, or what happens more often for it, and `luck` as in `sayWaking`. */
 export function sayCure(name: string, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, what = '', against = false, luck = ''): string {
-  if (better < 0) return `No good comes of ${name}. You think of something else.`;
-  if (torn && what && luck) return `${what} That comes of ${name}. ${luck}`;
-  const said = better > 0 ? `Most nights go better by about ${points(by)} with ${name}.` : torn ? `Nights go either way with ${name}.` : `It changes little${what && ' else'}: ${name}.`;
+  if (better < 0) return `No good comes of one suggestion, ${name}. The page looks for another.`;
+  if (torn && what && luck) return `${what} That comes of a suggestion, ${name}. ${luck}`;
+  const said = better > 0 ? `Most nights go better by about ${points(by)} with a suggestion, ${name}.` : torn ? `Nights go either way with a suggestion, ${name}.` : `A suggestion that changes little${what && ' else'}: ${name}.`;
   return against && what ? outweighs(said, what) : `${said}${what && ` ${what}`}`;
 }

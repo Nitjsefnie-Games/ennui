@@ -298,6 +298,8 @@ test('the closed line of an evening says what comes of it before anything else, 
   expect(sayPromiseShort(2, odds(0), [won, lost])).toBe('Your changes: more people.');
   expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [long])).toBe('More people who left with what they came with.');
   expect(sayPromiseShort(1, { better: 0, by: 0, torn: true })).toBe('Your change: it goes either way.');
+  const some = (better: number, worse: number) => sayPromiseShort(3, { better: 0, by: 0, torn: true, split: { better: { n: better, by: 20, changes: [] }, worse: { n: worse, by: -20, changes: [] } } });
+  expect([some(3, 0), some(0, 2), some(2, 1)]).toEqual(['Some nights better, none worse.', 'Some nights worse, none better.', 'Your changes: it goes either way.']);
   for (const by of [-1230, 1230]) for (const all of [[], [won], [lost], [won, lost], [long], [long, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(43);
 });
 

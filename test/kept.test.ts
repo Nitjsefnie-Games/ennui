@@ -258,7 +258,7 @@ test('what habits did is known for as long as somebody has listened, and what is
   const field = { p: 'hamlet', what: 'field' };
   // Nobody has gone through the absence again.
   expect(isKnown(session)).toBe(false);
-  expect(sayLatest(session, latestOf(handsIn(game, session, field)))).toBe('You go through your last absence again.');
+  expect(sayLatest(session, latestOf(handsIn(game, session, field)))).toBe('The page goes through your last absence again.');
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
   goThrough(game, session, () => !isKnown(session), () => {});
   expect(isKnown(session)).toBe(true);

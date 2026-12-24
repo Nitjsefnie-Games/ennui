@@ -6,7 +6,7 @@ import type { Habit } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
-import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayUntried, tonight, type Eve } from './odds.ts';
+import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayUntried, tonight, whichEvening, askAnew, type Eve } from './odds.ts';
 import { helps, isCounted, outweighs, sayLuck, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { doesHarm, inFrames, judgeOne, judgeWhole, numberOf, sayFacts, sayLittle, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict } from './verdict.ts';
@@ -68,7 +68,7 @@ export function* judgeWords(game: Game, session: Session, habits: readonly Habit
   const say = (v: Verdict) => {
     // One that is not kept yet is not said to be kept, and has nothing to be left as it is.
     const facts = v.word !== 'leave' ? sayVerdict(game, life, it, v, 2, other)
-      : [(!untried || (v.purpose && isCounted(v.purpose))) && (against ? sayPurpose(game, life, v.purpose!, other) : sayFacts(game, life, it, v, 2, other, true)), untried || (side(game, v) === 0 && !v.purpose?.differs && (!than || v.odds.split) && sayLittle(v, game, placeOf(it))), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)].filter(Boolean).join(' ');
+      : [(!untried || (v.purpose && isCounted(v.purpose))) && (against ? sayPurpose(game, life, v.purpose!, other) : sayFacts(game, life, it, v, 2, other)), untried || (side(game, v) === 0 && !v.purpose?.differs && (!than || v.odds.split) && sayLittle(v, game, placeOf(it))), sayUndone(game, life, it.id, v, true), sayUndoes(game, life, v)].filter(Boolean).join(' ');
     tell(v, against && than && v.word === 'leave' ? outweighs(than, facts) : [facts, than].filter(Boolean).join(' '));
   };
   if (doesHarm(worth)) say({ ...worth, word: undefined });
@@ -83,7 +83,7 @@ export function* otherWord(game: Game, session: Session, habits: readonly Habit[
   const n = othersLike(game, life, it).length;
   if (n === 0) return '';
   const { way } = yield* wordFor(game, session, habits, it, v);
-  if (!way) return `You have tried ${n === 1 ? 'one other word' : `${n} other words`} on it, and none does better: it is not the wording.`;
+  if (!way) return `The page has tried ${n === 1 ? 'one other word' : `${n} other words`} on it while you read, and ${n === 1 ? 'it does no' : 'none does'} better: it is not the wording.`;
   return way.at < 0 ? 'With one more card on it most nights would be better.' : `With something else in the place of “${sayCard(game, life, it, way.at)}” most nights would be better.`;
 }
 
@@ -95,11 +95,18 @@ export interface Ahead {
   live(it: Habit, habits: readonly Habit[], changed: boolean, had?: Habit): void;
 }
 
+/** Which evening the numbers beside it are of, where somebody could wonder, and the way to have them of this moment. */
+export function ofWhen(game: Game, session: Session, redraw: () => void): HTMLElement | false {
+  const which = whichEvening(game, session);
+  return !!which && h('p', { class: 'of-when' }, which.say, ' ', which.old && h('button', { onclick: () => { askAnew(session); redraw(); } }, 'Ask it of now'));
+}
+
 /** The night to come over the cards. Whatever stands here is what stands beside the habit in the list. */
-export function ahead(game: Game, session: Session): Ahead {
+export function ahead(game: Game, session: Session, redraw: () => void): Ahead {
   const much = figure();
   const said = h('p', { role: 'status' });
-  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, said);
+  const when = h('div', {});
+  const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, said, when);
   const note = h('p', { class: 'note not-yet' }, SCALE);
   const found = () => 'rule:mind.ahead' in session.life.firsts || 'rule:mind.ahead' in session.life.known;
   let turn = 0;
@@ -116,6 +123,7 @@ export function ahead(game: Game, session: Session): Ahead {
     if (first && !changed && !hasSlept(session.life)) return tell(undefined, session.life.past.length > 0 && PLAIN);
     if (changed && !('rule:mind.ahead' in session.life.firsts)) session.send({ do: 'lookBack', ahead: true });
     note.classList.remove('not-yet');
+    when.replaceChildren(ofWhen(game, session, redraw) || '');
     tell(undefined, first && changed ? FOUND : 'And on nights like this one?');
     inFrames((function* (): Generator<void, void> {
       const { life } = session;
@@ -133,7 +141,7 @@ export function ahead(game: Game, session: Session): Ahead {
       const v = yield* judgeWords(game, session, habits, it, had, (v, say) => tell(v, first && FOUND, (last = say), hooks && v.odds.better > 0 && HOOK));
       if (hooks && v.odds.better > 0) session.saying('ahead');
       if (v.odds.torn && v.word === 'leave' && !v.idle && side(game, v) === 0) {
-        tell(v, first && FOUND, last, 'You try other words on it.');
+        tell(v, first && FOUND, last, 'The page tries other words on it.');
         tell(v, first && FOUND, last, yield* otherWord(game, session, habits, it, v));
       }
     })(), alive);

@@ -5,6 +5,7 @@ import type { Life } from '../core/types.ts';
 import { points, sayChangesShort } from './again.ts';
 import { h } from './dom.ts';
 import { lateFold } from './late.ts';
+import { namesOf, whatChanged } from './morning.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
 import { countedBy, helps, nameSubject, outweighs, sayLuck, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
@@ -31,11 +32,11 @@ const LINE = 43;
  * What most nights make of everything that was changed in an evening, before anybody goes to bed, in one line. What is behind it says the rest. `n` is how many habits that was, and `clear` what is clearly another for it, what counts most first.
  * A number has beside it what speaks against it, by its name, where there is room for that, and nothing where there is none. Where there is no number the first thing that is clear is the answer: that it goes either way is so only of the rest.
  */
-export function sayPromiseShort(n: number, { better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>, clear: readonly Clear[] = []): string {
+export function sayPromiseShort(n: number, { better, by, torn, split }: Pick<Odds, 'better' | 'by' | 'torn' | 'split'>, clear: readonly Clear[] = []): string {
   /** Whose doing it is can go without saying sooner than what it is. */
   const ways = (say: string): [string, string] => [`Your change${n === 1 ? '' : 's'}: ${say}.`, `${capital(say)}.`];
   const fits = (say: string) => ways(say).find((x) => x.length <= LINE);
-  if (better === 0) { const say = clear[0]?.say ?? (torn ? 'it goes either way' : 'much the same'); return fits(say) ?? ways(say)[1]; }
+  if (better === 0) { const say = clear[0]?.say ?? (!torn ? 'much the same' : split?.worse.n === 0 ? 'some nights better, none worse' : split?.better.n === 0 ? 'some nights worse, none better' : 'it goes either way'); return fits(say) ?? ways(say)[1]; }
   const said = `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
   return clear.filter((x) => x.way === -better).map((x) => fits(`${said}, but ${x.say}`)).find((x) => x !== undefined) ?? ways(said)[0];
 }
@@ -85,7 +86,8 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
   const n = changed(session.life.habits, evening).length;
   if (!isForetold(session.life) || n === 0) return false;
   const all = h('p', {});
-  const line = lateFold('You try what you have changed on a few nights.', 'promise', all);
+  const inside = h('div', {}, all, n > 1 && whatChanged(namesOf(game, session.life, session.life.habits, evening)));
+  const line = lateFold('The page tries what you have changed on a few nights.', 'promise', inside);
   const [was, now] = both(game, session);
   const nights = (function* (): Generator<void, void> {
     const odds = yield* tryAll(game, session);

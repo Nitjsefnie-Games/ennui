@@ -9,7 +9,7 @@ import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { sayPromised } from '../src/ui/morning.ts';
-import { findBetter, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, type Cure } from '../src/ui/odds.ts';
+import { askAnew, findBetter, foresee, knownOdds, liveOthers, nightAhead, notThen, oddsBetween, oddsFor, sayCure, sayUntried, tonight, tryCures, whichEvening, type Cure } from '../src/ui/odds.ts';
 import { Session } from '../src/ui/session.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -109,6 +109,22 @@ test('a change is tried on other nights before it is made, and that is what is p
   expect(tonight(game, session)).toEqual(game.step(session.life, { do: 'leave' }));
 });
 
+test('where a place has become another one since the evening that is asked about, that is said, and it can be asked anew', () => {
+  const session = page();
+  const { life } = read(readFileSync(new URL('./saves/v16-pastime-2.json', import.meta.url), 'utf8'), game.pastimes);
+  const [place, all] = [life.pastimes.hamlet!, (life.pastimes.hamlet!.s as { people: unknown[] }).people];
+  const having = (n: number, now: number) => ({ ...life, now, pastimes: { ...life.pastimes, hamlet: { ...place, s: { ...(place.s as object), people: all.slice(0, n) } } } });
+  session.life = life;
+  tonight(game, session);
+  expect(whichEvening(game, session)).toBeUndefined();
+  const n = Math.floor(all.length / 2);
+  session.life = having(n, life.now + 600);
+  expect(whichEvening(game, session)).toMatchObject({ old: true, say: expect.stringMatching(/^All of this is asked of the evening as it was 10 minutes ago\. Hamlet, people: \d+ then, and \d+ now\.$/) });
+  askAnew(session);
+  expect(whichEvening(game, session)).toBeUndefined();
+  expect(tonight(game, session).now).toBe(session.life.now);
+});
+
 test('what is offered for a complaint is tried on other nights before anybody pays for it, and one that does harm is not called a cure', () => {
   const session = page();
   const h = session.life.habits.find((x) => x.on)!;
@@ -117,12 +133,12 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   whole(tryCures(game, session, [{ draft, tell: (odds, what) => heard.push(sayCure('“X”', odds, what)), other: () => {} }]));
   expect(heard).toHaveLength(1);
   // What comes of it stands before anything that there may be no room for.
-  expect(sayCure('“X”', { better: 1, by: 40 })).toBe('Most nights go better by about 4 with “X”.');
-  expect(sayCure('“X”', { better: -1, by: -40 })).toBe('No good comes of “X”. You think of something else.');
-  expect(sayCure('“X”', { better: 0, by: 0 })).toBe('It changes little: “X”.');
-  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('Nights go either way with “X”.');
-  expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('It changes little else: “X”. Births: 4 a night, and not 2.');
-  expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with “X”. That weighs more than this: coughs passed on: 9 a night with it, and 2 without it.');
+  expect(sayCure('“X”', { better: 1, by: 40 })).toBe('Most nights go better by about 4 with a suggestion, “X”.');
+  expect(sayCure('“X”', { better: -1, by: -40 })).toBe('No good comes of one suggestion, “X”. The page looks for another.');
+  expect(sayCure('“X”', { better: 0, by: 0 })).toBe('A suggestion that changes little: “X”.');
+  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('Nights go either way with a suggestion, “X”.');
+  expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('A suggestion that changes little else: “X”. Births: 4 a night, and not 2.');
+  expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with a suggestion, “X”. That weighs more than this: coughs passed on: 9 a night with it, and 2 without it.');
 });
 
 test('in the place of what does harm only what helped is offered, and otherwise nothing, and its number is the one that stands over its cards', () => {

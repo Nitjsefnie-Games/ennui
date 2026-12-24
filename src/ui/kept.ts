@@ -81,7 +81,7 @@ export function keptNight(game: Game, session: Session, redraw: () => void): { e
   const had = kept.life.habits.length;
   const age = `It was ${sayTime(kept.to - kept.life.now)} long, and ended ${sayTime(life.now - kept.to)} ago. You had ${had} ${had === 1 ? 'habit' : 'habits'} then${since.length > 0 ? `, and had not seen ${since.join(' or ')}` : ''}.`;
   let nights: [Night, Night] | undefined;
-  const line = lateFold('You go through the night you kept, as you are now.', 'kept-night', h('div', {},
+  const line = lateFold('The page goes through the night you kept, as you are now.', 'kept-night', h('div', {},
     two.el, said, what, parted, h('p', { class: 'note' }, age),
     h('div', { class: 'row' }, h('button', { onclick: () => { session.keepNight(); again(redraw); } }, 'Keep the last one instead'),
       h('button', { onclick: () => { session.letGo(); again(redraw); } }, 'Let it go'))));
