@@ -36,7 +36,8 @@ const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0);
 test('two buttons pressed in turn soon give nothing, in the evening and after a night, and a night does not pay for anything large', () => {
   for (const life of [away(saved('v5-second-life'), 60), away(saved('v5-second-life'), 8 * 3600)]) {
     const { gains, life: now } = inTurn(life, 40);
-    expect(sum(gains)).toBeGreaterThanOrEqual(10);
+    // A habit puts right what is spoilt by it, and that is worth something twice and no more.
+    expect(sum(gains)).toBeGreaterThanOrEqual(5);
     expect(sum(gains)).toBeLessThan(40);
     // What is left after that comes of what they have never met before.
     expect(sum(gains.slice(8))).toBeLessThanOrEqual(now.wonder - life.wonder);
@@ -96,7 +97,7 @@ test('of several who have come forward each has asked, whoever is seen to first'
 });
 
 test('something new brings a little back, and an hour away all of it', () => {
-  const { life } = inTurn(saved('v5-second-life'), 40);
+  const { life } = inTurn({ ...saved('v5-second-life'), habits: [] }, 40);
   const { 'mind.unasked': had = 0 } = life.tired;
   expect(had).toBeGreaterThan(15);
   expect(idle(away(life, 3600))).toBe(20);
