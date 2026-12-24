@@ -288,6 +288,18 @@ const known = (life: Life): Life => {
   return life;
 };
 
+test('the road turns from a rule that it knows to one that makes far more deals', () => {
+  const worn = (uses: Record<string, number>) => {
+    let life = table(['egg', 'candle', 'wool', 'ring', 'cat'], (s) => { Object.assign(s, { trick: 'jar @it', memory: 9999, uses }); s.past.town = 0; });
+    Object.assign(life, { firsts: { ...life.firsts, 'signal:bazaar.comes': 0, 'deed:bazaar.swap': 0 }, ennui: 100 });
+    life = game.step(life, { do: 'write', habit: { name: 'r', when: { p: 'bazaar', key: 'comes' }, ifs: [], dos: [{ p: 'bazaar', key: 'swap', args: { give: '@fit', who: '@any' } }] } });
+    life.here = life.now - 10_000;
+    return at(pass(life, 6 * 3600)).trick;
+  };
+  expect(worn({ 'jar @it': 100, '@fit @any': 299 })).toBe('@fit @any');
+  expect(worn({ 'jar @it': 9000, '@fit @any': 299 })).toBe('jar @it');
+});
+
 test('a habit is asked again about whoever stands there when something else lies on the table', () => {
   let life = known(table(['mud'], (s) => { for (const id of [90, 91, 92]) stands('wool', 'any', id)(s); s.guests.forEach((g) => { g.because = 'wool'; }); }));
   life = game.step(life, { do: 'write', habit: act('button', '@it') });
