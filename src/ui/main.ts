@@ -508,7 +508,7 @@ function belongsElsewhere(t: Tale): boolean {
   return no > 0 && t.p !== shown && mine.isOpen(t.p) && !answers.has(t) && (stays(t) || (t.w >= STORY && !tales[t.kind]!.stays));
 }
 /** Whether it waits there until somebody comes, and is not said over what they are doing. What they can still help is said here first. */
-const isElsewhere = (t: Tale): boolean => belongsElsewhere(t) && (!helpOf(t) || kept.has(t));
+const isElsewhere = (t: Tale): boolean => belongsElsewhere(t) && (helpAt(t) === undefined || kept.has(t));
 /** What is still to be said here. */
 const unsaid = () => waiting.filter((t) => !isElsewhere(t));
 /** Whether something waits there to be read. */
@@ -965,7 +965,7 @@ function speak() {
   // What rewrites the rules is nowhere, and so it is here.
   const here = (t: Tale) => t.p === shown || (!resting() && game.pastimes.get(t.p)!.no < 0);
   // What is not so any more is not said, and what nobody can do anything about any more is no news on another page.
-  const isOld = (t: Tale) => isPast(t) || isGone(t) || (!isDue(t) && session.life.now - t.at > STALE) || ((!here(t) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
+  const isOld = (t: Tale) => isPast(t) || isGone(t) || (!isDue(t) && session.life.now - t.at > STALE) || (((!here(t) && !belongsElsewhere(t)) || helpable.has(t)) && !!helpOf(t) && helpAt(t) === undefined);
   waiting.splice(0, waiting.length, ...waiting.filter((t) => {
     // What is not so any more, or has been seen to, is no loss. What is over only since somebody in it has died meanwhile has been so all the same.
     const isLoss = !isPast(t) || (kept.has(t) && performance.now() - acted > 1000 && !asksItself(game.pastimes.get(t.p)!.tales[t.kind]!));
