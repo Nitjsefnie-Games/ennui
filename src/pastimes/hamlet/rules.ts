@@ -1,4 +1,4 @@
-import { NOBODY_NOW } from '../../core/habits.ts';
+import { but, NOBODY_NOW } from '../../core/habits.ts';
 import type { Args, Ctx, DeedSpec, Habit, Lack, Life, Memory as Keepsake, Option, Part, Pastime, Spent, TaleData, Value } from '../../core/types.ts';
 import { putByElsewhere } from '../gifts.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
@@ -2011,7 +2011,7 @@ function heeding(s: Hamlet, ctx: Ctx): Ctx {
     // It can be read in the Chronicle, also where nobody has said it aloud, so it has been heard.
     if (how) s.told[kind]![how.way + 2] = s.company;
   };
-  return Object.create(ctx, { tell: { value: heed } }) as Ctx;
+  return but(ctx, { tell: heed });
 }
 /** What came of an errand is told, and kept if it was a hand that had sent anybody on it. */
 function tellErrand(s: Hamlet, ctx: Ctx, out: readonly Person[], kind: string, w: number, d: TaleData) {

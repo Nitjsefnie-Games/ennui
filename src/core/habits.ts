@@ -17,6 +17,13 @@ export const mindful: Pastime = {
 };
 /** Whether there is any leaving it be: until somebody is back means nothing to whoever is there. */
 export const canLeave = (c: DoCard, { now, here }: { now: Tick; here: Tick }): boolean => c.args.long !== 'back' || now > here;
+/**
+ * What a pastime has before it when it is asked something, but for this. It is a copy: a context that another one has for its prototype is one of a kind to the engine from then on, and after a few of those whatever reads
+ * any context takes several times as long, for as long as the page is open.
+ */
+export const but = (ctx: Ctx, other: Partial<Ctx>): Ctx =>
+  Object.create(Object.getPrototypeOf(ctx) as object, { ...Object.getOwnPropertyDescriptors(ctx), ...Object.getOwnPropertyDescriptors(other) }) as Ctx;
+
 export const isLeave = (c: Pick<DoCard, 'p' | 'key'>): boolean => c.p === MIND && c.key === 'leave';
 export function leaves({ dos }: { dos: readonly DoCard[] }): boolean {
   for (const d of dos) if (isLeave(d)) return true;
@@ -260,7 +267,7 @@ export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx
   const last = list.at(-1);
   if (p.deeds[deed]?.goes && last && life.now - last.at <= GO) {
     // What a go is about is whatever it touched on its way.
-    const more = p.deeds[deed].fits?.(s, args, Object.create(ctx, { subject: { value: last.subject } }) as Ctx) ?? [];
+    const more = p.deeds[deed].fits?.(s, args, but(ctx, { subject: last.subject })) ?? [];
     list[list.length - 1] = { ...last, at: life.now, fits: [...new Set([...(last.fits ?? []), ...more])] };
     return false;
   }
@@ -268,7 +275,7 @@ export function watch(life: Life, p: Pastime, deed: string, args: Args, ctx: Ctx
   for (const [key, sense] of Object.entries(p.senses))
     if (`sense:${p.id}.${key}` in life.firsts) sees[key] = sense.read(s, ctx);
   const sample: Sample = { at: life.now, when: match?.key ?? '', subject: match?.subject ?? '', args, sees };
-  const fits = p.deeds[deed]?.fits?.(s, args, Object.create(ctx, { subject: { value: sample.subject } }) as Ctx);
+  const fits = p.deeds[deed]?.fits?.(s, args, but(ctx, { subject: sample.subject }));
   if (fits) sample.fits = fits;
   list.push(sample);
   if (list.length > SAMPLES) list.shift();
