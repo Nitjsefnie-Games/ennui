@@ -42,7 +42,7 @@ export function asleep(game: Game, session: Session, redraw: () => void, first?:
   const { life } = session;
   const lots = session.asleep();
   if (lots.length === 0) return false;
-  const [good, others] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, `${lots.flat().length} habits rest that you have laid there, in ${lots.length} lots.`))];
+  const [good, others] = [h('div', {}), h('details', { class: 'by-place' }, h('summary', {}, `You have laid ${lots.flat().length} habits to rest, in ${lots.length} lots.`))];
   const helpful = (el: HTMLElement) => { if (lots.length >= LOTS) good.append(el); };
   const each = lots.map((all) => {
     let room = mind(life) - cardsHeld(life);
