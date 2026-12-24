@@ -1153,10 +1153,13 @@ describe('what a habit gives away of a hand’s while they look elsewhere', () =
   });
   test('whoever waits is not forgotten on a crowded road', () => {
     const life = structuredClone(gone());
-    const [d] = at(life).due;
-    at(life).due = [d!, ...Array.from({ length: 9 }, (_, i) => ({ ...d!, id: 200 + i, name: `Oda ${i}`, at: at(life).n + 200 }))];
+    const d = at(life).due.find((x) => x.id === 90)!;
+    at(life).due = [d, ...Array.from({ length: 9 }, (_, i) => ({ ...d, id: 200 + i, name: `Oda ${i}`, at: at(life).n + 200 }))];
     stands('egg', 'wool', 91)(at(life));
-    expect(canReturn(at(other(game.step(life, { do: 'write', habit: act('wool') }), 40)))).toBe(true);
+    const after = other(game.step(life, { do: 'write', habit: act('wool') }), 8);
+    // Somebody else has been.
+    expect(at(after).due.map((x) => x.id)).not.toContain(200);
+    expect(canReturn(at(after))).toBe(true);
   });
   test('of two alike that were given for it both have to be there', () => {
     const life = structuredClone(gone(true, (s) => { Object.assign(s.guests.find((g) => g.id === 90)!, { has: 'fish', more: 'fish' }); }));
