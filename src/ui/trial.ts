@@ -111,7 +111,7 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
 export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evening' || need.of === 'morning' ? (n ? 'yes' : 'no') : need.of === 'time' ? String(Math.floor(n / 10)) : String(n));
 
 /** What it is about, without for how long: that stands beside its numbers. */
-const nameOf = ({ say }: Need): string => capital(say.replace(/,? for \d.*$/, ''));
+const nameOf = ({ say }: Need): string => capital(say.replace(/, \d+ hours .*$/, ''));
 const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);
 const middle = (all: readonly number[]): number => [...all].sort((x, y) => x - y)[all.length >> 1]!;
 const least = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] <= b[1] ? a : b), undefined);

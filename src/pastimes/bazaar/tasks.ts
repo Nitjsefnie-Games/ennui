@@ -1,4 +1,4 @@
-import { share } from '../../core/tasks.ts';
+import { hours, share } from '../../core/tasks.ts';
 import type { TaskSpec } from '../../core/types.ts';
 import { GOODS, type Kind } from './goods.ts';
 import type { Bazaar } from './rules.ts';
@@ -40,7 +40,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
     called: () => 'a night on which nothing lies on the table twice',
     say: () => 'Somebody draws tables. They have come a long way for yours, and have a new pencil, and tonight they have drawn four hens. It is a good drawing. It is not what they had meant by a table. They would like one of everything. They would also like people who go away pleased, for the background.',
     needs: () => [
-      { say: `nothing on the table twice for ${ONCE / 10} of a hundred hours at least`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: ONCE },
+      { say: `nothing on the table twice, ${hours(ONCE)}`, of: 'time', so: [{ p: 'bazaar', key: 'twice', op: 'under', v: 1 }], least: ONCE },
       { say: `people who left with what they came with, ${LET_DOWN} at most`, of: 'tale', name: 'bazaar.left', most: LET_DOWN },
     ],
     well: () => 'The drawing is finished. Everything is on it, once, and round it stand people who are pleased. One of them has your nose. They say that this is always so with the background.',

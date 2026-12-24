@@ -1,4 +1,4 @@
-import { nightsHad, often, share } from '../../core/tasks.ts';
+import { hours, nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import type { Ember } from './rules.ts';
 
@@ -66,7 +66,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
     needs: (d) => [
       { say: 'times that scissors put it out, thirteen, and not one more', of: 'tale', name: 'ember.snipped', least: STRIKES, most: STRIKES },
       ...(d.long ? [{ say: 'times that it stayed dark for a while, thirteen at least', of: 'tale' as const, name: 'ember.night', least: STRIKES }] : []),
-      { say: `light for ${(d.long ? AWAKE : 800) / 10} of a hundred hours at least`, of: 'time', so: [lit], least: d.long ? AWAKE : 800 },
+      { say: `light, ${hours(d.long ? AWAKE : 800)}`, of: 'time', so: [lit], least: d.long ? AWAKE : 800 },
       { say: 'a light when you are back', of: 'morning', so: lit },
     ],
     well: (d) => (d.long
@@ -126,8 +126,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
     called: () => 'a night on which it goes out short, short, and long',
     say: () => 'From down there one can see another light, a very long way off. You cannot, they say: you sit too close to your own. It goes out for as long as an egg takes, and once more for as long as an egg takes, and then for as long as four of them, and then it begins again from the beginning. It has been doing that for as long as anybody can remember. They think that it is a question. They would like yours to do the same, all night, with enough light in between that one knows where the one ends and the next one begins. It would be rude not to say anything.',
     needs: () => [
-      { say: `dark for long at each third time, for ${LONG / 10} of a hundred hours at least`, of: 'time', every: 3, so: [out], least: LONG },
-      { say: `light for ${BETWEEN / 10} of a hundred hours at least`, of: 'time', so: [lit], least: BETWEEN },
+      { say: `dark for long at each third time, ${hours(LONG)}`, of: 'time', every: 3, so: [out], least: LONG },
+      { say: `light, ${hours(BETWEEN)}`, of: 'time', so: [lit], least: BETWEEN },
       { say: 'times that it stayed dark for a while, fifteen at least', of: 'tale', name: 'ember.night', least: KNOCKS },
     ],
     well: () => 'Short, short, long, all night. Towards the morning the other light stayed on. It stayed on for so long that they were afraid for it. Then it went out: short, short, short, long. They have written that down, and nobody knows what it means, but it is about something else.',

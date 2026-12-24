@@ -1,4 +1,4 @@
-import { share } from '../../core/tasks.ts';
+import { hours, share } from '../../core/tasks.ts';
 import type { TaskSpec } from '../../core/types.ts';
 import type { Skirmish } from './rules.ts';
 
@@ -18,7 +18,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Skirmish>>> = {
     say: () => 'It is not that they get in, say yours. One gets used to that. It is how pleased they are when they have blown it out. They would like them to come all that way, just once, and get past everybody, and fall over the chair, and take a deep breath. And then they would like to see their faces.',
     needs: () => [
       { say: 'times that a visitor blows it out, none', of: 'tale', name: 'ember.visited', most: 0 },
-      { say: `light for ${LIGHT / 10} of a hundred hours at least`, of: 'time', so: [candle], least: LIGHT },
+      { say: `light, ${hours(LIGHT)}`, of: 'time', so: [candle], least: LIGHT },
       { say: 'a light when you are back', of: 'morning', so: candle },
     ],
     well: () => 'Nobody has blown it out. Somebody came close to it more than once, with a great deal of breath, and has had to take it home again. Yours have not laughed. They have only asked whether there was anything else.',

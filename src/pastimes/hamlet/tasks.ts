@@ -1,4 +1,4 @@
-import { nightsHad, often, share } from '../../core/tasks.ts';
+import { hours, nightsHad, often, share } from '../../core/tasks.ts';
 import type { Ctx, TaleData, TaskSpec } from '../../core/types.ts';
 import { BUCKET_ROUND, NUMBER, PLACE_SAY, POST, type Hamlet, type Place } from './rules.ts';
 
@@ -37,8 +37,6 @@ const snows = (op: 'is' | 'isNot') => inSeason('winter', op);
 const bucket = (v: Place) => ({ p: 'hamlet', key: 'bucket', op: 'is', v }) as const;
 /** The goat has to be there still at the end of the night: that is so many days. */
 const ALIVE = 260;
-/** For how much of the night it has to be so, where it cannot be so for all of it: so many hours of a hundred are all that there are of a season. */
-const of = (least: number, all: number): string => `for ${least / 10} at least of ${all} hours in a hundred`;
 /** How long the bucket was where it was wanted. */
 const short = (n: number, when: string, at: string, else_: string): string => (n < 5 ? `${when} the bucket was never ${at}. ${else_[0]!.toUpperCase()}${else_.slice(1)}` : `${when} the bucket was ${at} for ${share(n)} of the 25 hours that there are of that in a hundred. In the others ${else_}`);
 const goatBehind = (v: 'yes') => ({ p: 'hamlet', key: 'behind', op: 'is', v }) as const;
@@ -58,9 +56,9 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'The one with the stool has been back. It was a good night, but for the winters. In the snow nobody can sit there alone: first the feet go to sleep, then the rest, and there is nobody to say so. So they have found a second stool, and it is only for the snow, which is a quarter of the time. Once that has gone they would like to be one again. They have begun to tell each other things.'
       : 'There is one stool at the Watch. When nobody sits on it, everybody lies awake and listens. When there are two, one of them stands, and they talk, and everybody lies awake and listens to that. They would like a night with one.'),
     needs: (d) => (benched(d) ? [
-      { say: `no snow, and one of them at the Watch, for ${WARM / 10} of a hundred hours at least`, of: 'time', so: [snows('isNot'), at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: WARM },
-      { say: `snow, and two of them there or more, for ${SNOW / 10} of a hundred hours at least`, of: 'time', so: [snows('is'), at('at-watch', 'atLeast', 2)], least: SNOW },
-    ] : [{ say: `one of them at the Watch, and no more, for ${STOOL / 10} of a hundred hours at least`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: STOOL }]),
+      { say: `no snow, and one of them at the Watch, ${hours(WARM, 75)}`, of: 'time', so: [snows('isNot'), at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: WARM },
+      { say: `snow, and two of them there or more, ${hours(SNOW, 25)}`, of: 'time', so: [snows('is'), at('at-watch', 'atLeast', 2)], least: SNOW },
+    ] : [{ say: `one of them at the Watch, and no more, ${hours(STOOL)}`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: STOOL }]),
     well: (d) => (benched(d)
       ? 'In the snow there were two of them, back to back, and when it had gone there was one. The other has taken the second stool home, and has sat on it there until autumn, watching the wall.'
       : 'There was somebody on the stool at the Watch, and nobody beside it. The village has slept so well that two of them were late for their own funeral.'),
@@ -81,11 +79,11 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     needs: ({ n }) => [
       // There may be snow as well when somebody is back, so nothing is said of the morning.
       ...(n ? [
-        { say: `snow, and dark, for ${LONG / 10} of a hundred hours at least`, of: 'time' as const, so: [snows('is'), candle('out')], least: LONG },
-        { say: `no snow, and light, for ${READ / 10} of a hundred hours at least`, of: 'time' as const, so: [snows('isNot'), candle('lit')], least: READ },
+        { say: `snow, and dark, ${hours(LONG, 25)}`, of: 'time' as const, so: [snows('is'), candle('out')], least: LONG },
+        { say: `no snow, and light, ${hours(READ, 75)}`, of: 'time' as const, so: [snows('isNot'), candle('lit')], least: READ },
       ] : [
-        { say: `dark for ${DARK / 10} of a hundred hours at least`, of: 'time' as const, so: [candle('out')], least: DARK },
-        { say: `light for ${LIGHT / 10} of a hundred hours at least`, of: 'time' as const, so: [candle('lit')], least: LIGHT },
+        { say: `dark, ${hours(DARK)}`, of: 'time' as const, so: [candle('out')], least: DARK },
+        { say: `light, ${hours(LIGHT)}`, of: 'time' as const, so: [candle('lit')], least: LIGHT },
         { say: 'a light when you are back', of: 'morning' as const, so: candle('lit') },
       ]),
     ],
@@ -113,7 +111,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       { say: `people who come for grain, ${NUMBER[Number(d.n)]} at least`, of: 'tale', name: 'hamlet.leave-grain', least: Number(d.n) },
       { say: `heaps of good earth for wood, ${NUMBER[Number(d.n)]} at least`, of: 'tale', name: 'hamlet.leave-wood', least: Number(d.n) },
       { say: 'nights that the goat is away and comes back, three at least', of: 'tale', name: 'hamlet.leave-goat', least: EACH },
-      ...(homely(d) ? [{ say: `snow, and something other than the goat was left last, ${of(HOMELY, 25)}`, of: 'time' as const, so: [snows('is'), { p: 'hamlet', key: 'gave', op: 'isNot' as const, v: 'goat' }], least: HOMELY }] : []),
+      ...(homely(d) ? [{ say: `snow, and something other than the goat was left last, ${hours(HOMELY, 25)}`, of: 'time' as const, so: [snows('is'), { p: 'hamlet', key: 'gave', op: 'isNot' as const, v: 'goat' }], least: HOMELY }] : []),
     ],
     well: (d) => (homely(d)
       ? 'Everything has gone round, and each time that it snowed something else had gone last, and the goat stood in the best place, by the stove. It has looked out at the snow as somebody who has read about it. From over there somebody has sent the card all the same.'
@@ -135,8 +133,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'The bucket has been round, and wherever it had stood there was a ring in the grass, and the grass in it was greener. The goat has seen that as well. It would like to come behind: where the bucket stood in spring there it would like to be in summer, and so on, all the way round. They do not want to stand in its way. Nobody does.'
       : 'It is your bucket. That has been said, and nobody touches it any more, and so it stands where it stands. They would each like to have it for a while. In spring it is wanted at the Field, for the stones, in summer at the Wood, for mushrooms, in autumn at the Chandlery, for what runs over, and in winter at the Watch, to beat on. They would carry it themselves, but it is yours.'),
     needs: ({ n }) => [
-      ...(['spring', 'summer', 'autumn', 'winter'] as const).map((x, i) => ({ say: `at ${PLACE_SAY[BUCKET_ROUND[i]!]} in ${x}, ${of(QUARTER, 25)}`, of: 'time' as const, so: [inSeason(x), bucket(BUCKET_ROUND[i]!)], least: QUARTER })),
-      ...(n ? [{ say: `the goat a season behind it, for ${BEHIND / 10} of a hundred hours at least`, of: 'time' as const, so: [goatBehind('yes')], least: BEHIND }] : []),
+      ...(['spring', 'summer', 'autumn', 'winter'] as const).map((x, i) => ({ say: `at ${PLACE_SAY[BUCKET_ROUND[i]!]} in ${x}, ${hours(QUARTER, 25)}`, of: 'time' as const, so: [inSeason(x), bucket(BUCKET_ROUND[i]!)], least: QUARTER })),
+      ...(n ? [{ say: `the goat a season behind it, ${hours(BEHIND)}`, of: 'time' as const, so: [goatBehind('yes')], least: BEHIND }] : []),
     ],
     well: ({ n }) => (n
       ? 'First came the bucket, and a season later the goat, all the way round, as if they had never met. In the morning there were four rings in the grass, eaten to the ground, and the goat stood beside the last one and looked at you.'
@@ -159,9 +157,9 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'It goes by turns, and there has been peace. But somebody sits at the Watch all winter, whichever it is, and has said that nobody has asked them whose side they are on. In the winters that are dark they would like to go home, and look up with the others. In those that are light they want to be there, because of the soup.'
       : 'Half of them want to see the stars in winter. The other half want to see their soup. They have talked about it, and now they are not talking. So it is to go by turns, as with the good chair: one winter it is dark, and the next one it is light, and so on, and in between, when there is no snow, it is light for everybody. Nobody minds whose turn it is first.'),
     needs: ({ n }) => [
-      { say: `dark in every other winter${n ? ', and nobody at the Watch' : ''}, ${of(n ? GONE : STARS, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('out'), ...(n ? [at('at-watch', 'under', 1)] : [])], least: n ? GONE : STARS },
-      { say: `light in the winters between${n ? ', and somebody there' : ''}, ${of(n ? BACK : SOUP, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('lit'), ...(n ? [at('at-watch', 'atLeast', 1)] : [])], least: n ? BACK : SOUP },
-      { say: `light when there is no snow, ${of(HAY, 75)}`, of: 'time', so: [snows('isNot'), candle('lit')], least: HAY },
+      { say: `dark in every other winter${n ? ', and nobody at the Watch' : ''}, ${hours(n ? GONE : STARS, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('out'), ...(n ? [at('at-watch', 'under', 1)] : [])], least: n ? GONE : STARS },
+      { say: `light in the winters between${n ? ', and somebody there' : ''}, ${hours(n ? BACK : SOUP, 12)}`, of: 'time', every: 2, so: [snows('is'), candle('lit'), ...(n ? [at('at-watch', 'atLeast', 1)] : [])], least: n ? BACK : SOUP },
+      { say: `light when there is no snow, ${hours(HAY, 75)}`, of: 'time', so: [snows('isNot'), candle('lit')], least: HAY },
     ],
     well: ({ n }) => (n
       ? 'One winter the stool at the Watch was empty, and the next one somebody sat on it with a bowl. They have been asked on which side they are now. They have said that they are on the stool.'
@@ -179,8 +177,8 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     called: () => 'a night on which the Watch goes home when it is dark',
     say: () => 'It is about the stars. The one at the Watch has seen them every time, and says that they are nothing much, and has a cold. They would like to go home when it gets dark, as there is nothing to be seen from there then. But when it is light somebody has to be there, or who would see that it is light?',
     needs: () => [
-      { say: `dark, and nobody at the Watch, for ${ASLEEP / 10} of a hundred hours at least`, of: 'time', so: [candle('out'), at('at-watch', 'under', 1)], least: ASLEEP },
-      { say: `light, and somebody there, for ${AWAKE / 10} of a hundred hours at least`, of: 'time', so: [candle('lit'), at('at-watch', 'atLeast', 1)], least: AWAKE },
+      { say: `dark, and nobody at the Watch, ${hours(ASLEEP)}`, of: 'time', so: [candle('out'), at('at-watch', 'under', 1)], least: ASLEEP },
+      { say: `light, and somebody there, ${hours(AWAKE)}`, of: 'time', so: [candle('lit'), at('at-watch', 'atLeast', 1)], least: AWAKE },
       { say: 'a light when you are back', of: 'morning', so: candle('lit') },
     ],
     well: () => 'When it got dark the Watch went home, and when it got light it came back. Somebody has asked what it has been watching for all these years, if it can go home when it gets dark. The question has been put on the list.',
@@ -196,7 +194,7 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     asks: (s, _, ctx) => (nightsHad(ctx) >= 4 && had(ctx, 'hamlet.stool') > 0 && s.open.includes('watch') && s.people.length >= ENOUGH ? { n: WARMED } : undefined),
     called: () => 'a night on which nobody sits at the Watch for longer than three days',
     say: () => 'It is about the stool again. There is one of them on it, and that is as it should be. But it is always the same one, until they fall off it. After three of their days, which are six minutes of yours, one begins to see something out there. After four one waves. After a week it waves back, and then there is no talking to them. They would like it to be one, as before, and somebody else before it comes to that.',
-    needs: () => [{ say: `one at the Watch, and not the same one for more than three days, for ${FRESH / 10} of a hundred hours at least`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2), at('sat', 'under', WARMED)], least: FRESH }],
+    needs: () => [{ say: `one at the Watch, and not the same one for more than three days, ${hours(FRESH)}`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2), at('sat', 'under', WARMED)], least: FRESH }],
     well: () => 'They have come and gone all night, and none of them has seen anything out there. The last one says that it was quite dull. They have never been so relieved to hear it. Something out there has waved, and nobody has told anybody.',
     amiss: [(_, came) => `For ${share(came)} of a hundred hours there was one of them there who had not been there long. In the others the stool was empty, or there were two on it, or somebody had sat there for a week, and has told them in the morning whom they know out there by now, and what those are called.`],
     stays: () => ({ p: 'hamlet', say: 'At the Watch lies a book in which each of them has written what there was to be seen. It says “nothing”, in a great many hands. On one page it says “hello”, and nobody knows that hand.' }),
@@ -210,11 +208,11 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
       ? 'They have all been out by now, and have all seen the light from there. It has become a thing one does. Last winter somebody had to be dug out, who had only wanted to look once more. So they would like the light as before, for whoever is out, as long as there is no snow. But when it snows all of them should be in already, and it should be dark, and nobody should have to go and see.'
       : 'Somebody has come home from the Edge, and has said that one sees your candle from out there, all the way, very small, and that one goes by it. After that they have not said anything for a while. They would like it to burn whenever one of them is out. And when nobody is, they would like it to be dark. Then they would know that all of them are in, and nobody would have to get up and count.'),
     needs: ({ n }) => (n ? [
-      { say: `no snow, somebody at the Edge, and a light, ${of(ABROAD, 75)}`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit'), snows('isNot')], least: ABROAD },
-      { say: `snow, nobody at the Edge, and dark, ${of(SNUG, 25)}`, of: 'time', so: [snows('is'), at('at-edge', 'under', 1), candle('out')], least: SNUG },
+      { say: `no snow, somebody at the Edge, and a light, ${hours(ABROAD, 75)}`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit'), snows('isNot')], least: ABROAD },
+      { say: `snow, nobody at the Edge, and dark, ${hours(SNUG, 25)}`, of: 'time', so: [snows('is'), at('at-edge', 'under', 1), candle('out')], least: SNUG },
     ] : [
-      { say: `somebody at the Edge, and a light, for ${OUT / 10} of a hundred hours at least`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit')], least: OUT },
-      { say: `nobody at the Edge, and dark, for ${HOME / 10} of a hundred hours at least`, of: 'time', so: [at('at-edge', 'under', 1), candle('out')], least: HOME },
+      { say: `somebody at the Edge, and a light, ${hours(OUT)}`, of: 'time', so: [at('at-edge', 'atLeast', 1), candle('lit')], least: OUT },
+      { say: `nobody at the Edge, and dark, ${hours(HOME)}`, of: 'time', so: [at('at-edge', 'under', 1), candle('out')], least: HOME },
     ]),
     well: ({ n }) => (n
       ? 'When the first snow fell all of them were in, and it was dark, and nobody had been called. They have lain there and listened to it. Somebody has said that it sounds like the light going out, only longer.'
