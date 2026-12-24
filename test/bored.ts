@@ -22,7 +22,7 @@ export const LIMITS = {
   /** Days a set of habits is left alone before one edit has to help it, by this many hundredths. */
   alone: 3,
   help: 10,
-  /** Of a thousand, what is left of a pastime after them at least, where a pastime says how it fares. In eight lives the worst of the others came to 197, and the three that were ruined to 7, 77 and 81. */
+  /** Of a thousand, what is left of a pastime after them at least, where a pastime says how it fares. The lowest that any other pastime came to in eight lives is 197, and pastime 3 was at 7 and 81 where it was ruined. */
   least: 150,
   /** Seconds after that over which the two are compared. */
   judged: 6 * HOUR,

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { moments } from '../src/core/chronicle.ts';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Ctx, Life, Pastime } from '../src/core/types.ts';
@@ -273,6 +274,10 @@ test('a rule left to itself is worked out by the road, until it is another rule'
   // Day by day they dare more, and it is told, until the card says something else.
   expect(at(life).dared).toBe(2);
   expect(life.story.counts['bazaar.worn-more']).toBe(2);
+  // The morning after says so before what was traded meanwhile, and leads to the card.
+  const told = moments(life.story, 'bazaar').find((t) => t.kind === 'worn-more');
+  expect(told).toMatchObject({ h: life.habits[0]!.id, card: 1 });
+  expect(told!.w).toBeGreaterThan(life.story.best.find((t) => t.kind === 'traded')!.w);
   const same = pass(life, DAY / 2);
   const other = pass(game.step(life, rule('@spare', life.habits[0]!.id)), DAY / 2);
   expect(at(same).trick).toBe('@fit @any');
