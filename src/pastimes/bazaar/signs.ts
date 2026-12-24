@@ -1,5 +1,5 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
-import { from, has } from '../tongue.ts';
+import { byHand, from, has } from '../tongue.ts';
 import { CARRIED, comesOf, GOODS, KINDS, QUALITIES, QUALITY_SAY, type Kind, type Quality } from './goods.ts';
 import type { Bazaar, Guest } from './rules.ts';
 import { ASKED, tell } from './tongue.ts';
@@ -80,14 +80,13 @@ export function sayThen(line: string): string {
     case 'is': return `whoever wants ${QUALITY_SAY[quality(line)]} will take whatever lies there`;
     case 'for': return `every second one who is new here has come for ${QUALITY_SAY[quality(line)]}`;
     case 'becomes': return `whoever is given ${GOODS[path[0]!].say} comes back with ${GOODS[path.at(-1)!].say} at once`;
-    case 'leaves': return 'whoever goes without anything leaves here what they had brought';
+    case 'leaves': return 'whoever goes without anything leaves here what they had brought, where there is room';
   }
 }
 
 const says = (s: Pick<Bazaar, 'signs'>, line: string): boolean => s.signs.up.includes(line);
 /** Whether a thing is like that, or it says so over the table. */
 export const isLike = (s: Pick<Bazaar, 'signs'>, kind: Kind, q: Quality): boolean => GOODS[kind].is.includes(q) || says(s, `is-${q}`);
-/** What lies there, and how many of those things are what the line in pencil says. */
 const lying = (s: Bazaar): Kind[] => s.table.flatMap((t) => (t ? [t.kind] : []));
 /** How far the line in pencil has got. */
 export function far(s: Bazaar): number {
@@ -108,8 +107,8 @@ function check(s: Bazaar, ctx: Ctx) {
   ctx.first('rule', 'sign-true');
   tell(s, ctx, 'sign-true', 14, { line: sayLine(signs.aim) });
 }
-/** Only what somebody sees counts, whoever does it. */
-const sees = (s: Bazaar, ctx: Ctx): boolean => s.signs.aim !== '' && !s.signs.wet && (ctx.habit === 0 || s.eyes);
+/** Only what somebody sees counts, whoever does it. What just happens is nobody’s hand. */
+const sees = (s: Bazaar, ctx: Ctx): boolean => s.signs.aim !== '' && !s.signs.wet && (s.eyes || byHand(s, ctx));
 function wiped(s: Bazaar, ctx: Ctx, d: Record<string, string>) {
   const { signs } = s;
   // Whoever has hardly begun has lost nothing.
@@ -162,7 +161,9 @@ function thinks(s: Bazaar, ctx: Ctx) {
   const { signs } = s;
   signs.hard = Math.min(HARDEST, signs.held + Number(ctx.again > 0));
   const known = QUALITIES.filter((q) => KINDS.filter((k) => s.met.includes(k) && GOODS[k].is.includes(q)).length >= KNOWN);
-  const [is, wants] = (['is', 'for'] as const).map((sort) => known.filter((q) => !says(s, `${sort}-${q}`)));
+  // Nothing that is so already.
+  const so = (q: Quality) => { const all = lying(s); const n = all.filter((k) => isLike(s, k, q)).length; return n >= MANY.is[signs.hard]! && (signs.hard === 0 || n === all.length); };
+  const [is, wants] = (['is', 'for'] as const).map((sort) => known.filter((q) => !says(s, `${sort}-${q}`) && !(sort === 'is' && so(q))));
   const first = is![ctx.roll(93, Math.max(1, is!.length))];
   const others = wants!.filter((q) => q !== first);
   const second = others[ctx.roll(94, Math.max(1, others.length))];
@@ -225,7 +226,7 @@ export const signDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
       // Whoever stands there may be content with something else by now.
       s.asked = '';
       ctx.first('rule', `sign-${sort}`);
-      tell(s, ctx, `dry-${sort}`, 14, { line: sayLine(aim), ...(sort === 'becomes' ? { from: GOODS[path[0]!].say, to: GOODS[path.at(-1)!].say } : sort === 'leaves' ? {} : { want: QUALITY_SAY[quality(aim)] }), ...(over !== AWAY && { old: sayLine(over) }) });
+      tell(s, ctx, `dry-${sort}`, 14, { line: sayLine(aim), ...(sort === 'becomes' ? { from: GOODS[path[0]!].say, to: GOODS[path.at(-1)!].say } : sort === 'leaves' ? {} : { want: QUALITY_SAY[quality(aim)] }) });
       return true;
     },
   },
@@ -279,7 +280,7 @@ export const signTales: Readonly<Record<string, TaleSpec<Bazaar>>> = {
   'dry-becomes': { many: 'things that were something else from then on', say: [
     (d) => `You look at it until it is dry. “${d.line}.” That is settled, then. Whatever used to happen in between has been told that it is not needed.`,
     (d) => `The paint took its time, and you had some to spare. “${d.line}.” Somebody has held ${d.from} up to the light, and says that one can see it, if one knows.`,
-    (d) => `It is dry. “${d.line}.” It saves people two journeys, says the painter, and they look down the road as if they were sorry for it.`,
+    (d) => `It is dry. “${d.line}.” It saves people the walk, says the painter, and they look down the road as if they were sorry for it.`,
   ] },
   'dry-leaves': { say: [(d) => `You watch it dry. “${d.line}.” The painter reads it through once more, and then again, more slowly, and has gone home rather quickly, without the pot.`] },
   'came-by-sign': { many: 'people who came back with what it says over the table', say: [
