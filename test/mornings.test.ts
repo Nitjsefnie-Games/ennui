@@ -7,6 +7,8 @@ import type { Args, Life, Pastime } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { known, offers, rested, retold, statute, type Statute } from '../src/pastimes/statute/rules.ts';
 import { coins, meansOf, wordPrice } from '../src/pastimes/statute/coined.ts';
+import { loses } from '../src/pastimes/statute/head.ts';
+import { countsAs } from '../src/pastimes/statute/law.ts';
 import { advice, deedOf, hurt, sayStep, wouldStep, type Step } from '../src/pastimes/statute/near.ts';
 import { between, brink, happens, occurs, spoils, STEPS, wishOf, withAll, type Which } from '../src/pastimes/statute/sides.ts';
 import { rooms } from '../src/rooms.ts';
@@ -167,10 +169,38 @@ test('whoever has got what they wanted has a word that nobody else has, and it m
   expect(statute.deeds.change!.slots![1]!.options(of(told), true).some((o) => o.value === 'thing:food')).toBe(true);
 });
 
-test('a board from before there was anything to be told of a dare goes on as it was', () => {
-  const { life: was } = JSON.parse(text('v20-pastimes-2-6-and-8')) as { life: Life };
+test('a word that somebody has told you keeps what it means, also when everybody has had to do it for a day', () => {
+  const life = structuredClone(asked().life);
+  const s = of(life);
+  Object.assign(s.sides, { open: null, next: 9999 });
+  const line = { ...s.laws[0]!, must: false, by: 'you' as const, who: 'who:grown', act: 'act:take', thing: 'thing:feather', when: '', why: '' };
+  Object.assign(s, { end: 0, petition: null, unread: false, reader: 'here', due: 9999, dares: { ...s.dares, next: 9999 }, laws: [line], amends: [{ word: 'act:take', atom: 'act:borrow', on: true, at: 9999 }], customs: [], head: { ...s.head, open: true }, words: [...new Set([...s.words, 'thing:feather'])] });
+  expect(loses(s, line)[1]).toMatchObject({ of: 4, lose: 0 });
+  const next = of(pass(tries({ ...life, ennui: 900 }, 'upend', { line: `L${line.id}` }), 6));
+  expect(next.last.fest).toBeDefined();
+  // Nobody does what only stands for others.
+  for (const o of retold(next)) expect(o.way.thing).not.toBe('thing:feather');
+  expect(countsAs(next, 'thing:feather')).toHaveLength(4);
+  expect(countsAs(next, 'act:take')).not.toContain('act:borrow');
+});
+
+test('to mind something again is a word like any other, and is held against whoever says it where somebody is the worse for it', () => {
+  const { life, x } = asked(1);
+  const s = structuredClone(of(life));
+  const act = 'act:look';
+  Object.assign(s, { customs: [{ act, at: 9999 }] });
+  const before = { ...life, pastimes: { statute: { ...life.pastimes.statute!, s } } };
+  const step = { moves: [{ do: 'object' as const, act }], left: between(s, x)! };
+  const after = of(tries(before, 'object', { what: act }));
+  expect(after.customs).toEqual([]);
+  expect(after.sides.open!.rush - s.sides.open!.rush).toBe(hurt(s, step).length);
+});
+
+test('a board from before there was anything to be told of a dare goes on as it was, with the dare that was open on it', () => {
+  const { life: was } = JSON.parse(text('v22-pastime-6')) as { life: Life };
   const { v, s: old } = was.pastimes.statute! as unknown as { v: number; s: Statute };
-  expect(v).toBeLessThan(statute.v);
-  expect(of(saves[1]!)).toMatchObject({ laws: old.laws, amends: old.amends, day: old.day, dares: { ...old.dares, done: null } });
-  expect(of(pass(tries(saves[1]!, 'morning'), 9)).day).toBeGreaterThanOrEqual(old.day);
+  expect(v).toBe(statute.v - 1);
+  const life = read(text('v22-pastime-6'), game.pastimes).life;
+  expect(of(life)).toMatchObject({ laws: old.laws, amends: old.amends, day: old.day, dares: { ...old.dares, done: null } });
+  expect(of(pass(tries(life, 'morning'), 9)).dares.open?.marks).toHaveLength(old.dares.open!.marks.length + 1);
 });

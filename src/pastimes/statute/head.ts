@@ -4,9 +4,9 @@ import { from, has, yes } from '../tongue.ts';
 import { pledged } from './keeping.ts';
 import { atomsOf, countsAs, hourOf, sayLaw, sayWay, wayOf, type Law, type Outcome, type Person } from './law.ts';
 import type { Statute } from './rules.ts';
-import { leaves, putBy } from './sides.ts';
+import { costs, leaves, putBy } from './sides.ts';
 import { speak } from './tongue.ts';
-import { isCoined, keyOf, sayAtom, THINGS } from './words.ts';
+import { COINED, isCoined, keyOf, sayAtom, THINGS } from './words.ts';
 import { WANTS } from './wants.ts';
 
 /**
@@ -61,7 +61,7 @@ export function price(s: Statute, law: Law): number {
 /** Whether it is offered to whoever looks: when it has been quiet, or when the last time is long over. */
 export const tempts = (s: Statute): boolean => (s.head.calm >= CALM || heat(s) === 0) && heads(s).length > 0;
 /** The lines that can be stood on their heads. */
-export const heads = (s: Statute): Law[] => (!s.head.open || s.head.next > 0 || s.last.fest || s.last.still || (s.end > 0 && s.end < 9) || s.keep.told > 0 && s.how === '' ? [] : s.laws.filter((l) => !l.must && l.by === 'you' && senses(s, l).acts.length > 0));
+export const heads = (s: Statute): Law[] => (!s.head.open || s.head.next > 0 || s.last.fest || s.last.still || (s.end > 0 && s.end < 9) || s.keep.told > 0 && s.how === '' ? [] : s.laws.filter((l) => !l.must && l.by === 'you' && senses(s, l).acts.length > 0 && senses(s, l).things.length > 0));
 
 /** What each of them does on such a day: something else than the others, and rather what the line has only come to mean. */
 export function festive(s: Statute, law: Law, ctx: Ctx): string[] {
@@ -85,7 +85,7 @@ export const done = (s: Statute): string[] => s.head.left.filter((a) => !s.custo
 /** How many things the two words of a line mean now, and how many of them everybody will have done by the evening of such a day, so that they are forgotten. */
 export function loses(s: Statute, law: Law): { word: string; of: number; lose: number }[] {
   const { acts, things } = senses(s, law);
-  return ([[law.act, acts], [law.thing, things]] as const).map(([word, all]) => ({ word, of: countsAs(s, word).length, lose: Math.min(s.cast.length, all.filter((a) => a !== word).length) }));
+  return ([[law.act, acts], [law.thing, things]] as const).map(([word, all]) => ({ word, of: countsAs(s, word).length, lose: Math.min(s.cast.length, all.filter((a) => a !== word && !COINED[word]?.includes(a)).length) }));
 }
 /** How many of those who are here could get what they are after like that. */
 const helps = (s: Statute, act: string): number => s.cast.filter((p) => keyOf(act) in WANTS[p.want]!.act).length;
@@ -175,6 +175,7 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
       leaves(s, ctx);
       const [gone] = s.customs.length >= roomFor(s) ? s.customs : [];
       s.customs = [...s.customs.filter((c) => c !== gone), { act, at: s.time }];
+      costs(s, ctx);
       if (s.last.fest) s.last = { ...s.last, chosen: act };
       ctx.first('rule', 'custom');
       speak(s, ctx, 'custom', 10, { act: sayAtom(act), ...(gone && { gone: sayAtom(gone.act) }) }, 'upended');
@@ -192,6 +193,7 @@ export const headDeeds = (soon: (s: Statute, ctx: Ctx) => void): Readonly<Record
       if (ctx.habit === 0) s.same = 0;
       s.customs = s.customs.filter((c) => c.act !== what);
       s.asis = false;
+      costs(s, ctx);
       return true;
     },
   },

@@ -258,6 +258,13 @@ test('the last word that it takes says on the spot that it is won, and how it st
   expect(life.lately.some((t) => t.kind === 'dare-won')).toBe(true);
   expect(of(pass(life, 5)).dares.done).not.toBeNull();
   expect(of(morning(life)).dares).toMatchObject({ open: null, done: null });
+  // Where nobody but habits lets it be morning it has been there for some days, and then goes by itself.
+  const alone = staged((s) => { s.dares.next = s.sides.next = 99999; }, life);
+  let days = alone;
+  while (of(days).day < of(alone).day + 2) days = pass(days, 9);
+  expect(of(days).dares.done).not.toBeNull();
+  while (of(days).day < of(alone).day + 4) days = pass(days, 9);
+  expect(of(days).dares.done).toBeNull();
 });
 
 test('with ennui on it a bet is worth a large favour, which sits between two people once both have got something', () => {

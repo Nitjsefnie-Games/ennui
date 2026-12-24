@@ -230,8 +230,9 @@ let looks: { id: string; is: boolean } | undefined;
 /** Whether no line takes its day off: tomorrow somebody would do what your side waits for, and whichever of them were gone, nobody would. Then they all want to see it. */
 export function stay(s: Statute): boolean {
   const { mine } = s.sides.open ?? {};
-  if (!mine || s.last.still || s.last.fest) return false;
-  const id = JSON.stringify([s.last.n, s.last.cast, s.laws, s.amends, s.customs, s.street, s.words.length, s.rota, s.last.off, wishOf(s.sides.open!, mine)]);
+  // The last of it never comes about with nobody there, so nobody stays for it.
+  if (!mine || s.last.still || s.last.fest || (s.last.shy && s.sides.open![mine].step === STEPS - 1)) return false;
+  const id = JSON.stringify([s.last.n, s.last.cast, s.laws, s.amends, s.customs, s.street, s.words.length, s.rota, s.last.off, s.last.shy, wishOf(s.sides.open!, mine)]);
   if (looks?.id !== id) {
     const it = missing(s, mine);
     looks = { id, is: !!it && it.laws.length === 0 && it.sooner.length === 0 && !rested(s).some((l) => without(s, mine, l)) };

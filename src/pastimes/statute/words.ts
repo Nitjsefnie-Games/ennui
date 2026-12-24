@@ -68,7 +68,7 @@ export const ACTS: Readonly<Record<string, Act>> = {
   atone: { s: 'makes up for', base: 'make up for', ing: 'making up for it' },
   wipe: { s: 'wipes out', base: 'wipe out', ing: 'wiping out' },
   add: { s: 'adds to', base: 'add to', ing: 'adding to it' },
-  pry: { s: 'is curious about', base: 'be curious about', ing: 'being curious' },
+  pry: { s: 'is curious about', base: 'are curious about', ing: 'being curious' },
   breathe: { s: 'breathes a word of', base: 'breathe a word of', ing: 'breathing a word of it' },
   settle: { s: 'gets comfortable', base: 'get comfortable', ing: 'getting comfortable', on: 'T' },
 };
