@@ -4,7 +4,7 @@ import { cardsIn, placeOf, refusal } from '../core/habits.ts';
 import { OTHERS } from '../core/odds.ts';
 import { isMet, placesIn } from '../core/tasks.ts';
 import type { Habit, HabitDraft, Life, Need, Tick } from '../core/types.ts';
-import { GIFTS, lastSlate, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
+import { GIFTS, isFor, lastSlate, MOST, needsOf, specOf, TASKS, tasksOf, withSlate, SLATE, type Asked, type Gift, type Slate } from '../twists/tasks.ts';
 import { h } from './dom.ts';
 import { blank } from './habits.ts';
 import { eveOf, leaving, NIGHT, nightAhead } from './odds.ts';
@@ -229,23 +229,41 @@ export class Nights {
     });
   }
 
-  /** The same four nights over the cards of a habit, for as long as somebody is seeing to it. `at` is where on the slate it stands, if it is to stand there. */
+  /**
+   * The same four nights over the cards of a habit, for as long as somebody is seeing to it. `at` is where on the slate it stands, if it is to stand there. Over one that has nothing to do with what is asked for,
+   * as its cards are just then, they are a line that opens, and the page says of that habit what it always does.
+   */
   over(id: number | undefined, at?: number): { el: HTMLElement; live(habits: readonly Habit[]): void } | undefined {
     const task = this.#task;
-    const spec = task && specOf(this.#to.game.pastimes, task);
+    const { pastimes } = this.#to.game;
+    const spec = task && specOf(pastimes, task);
     if (!spec || !task.taken) return undefined;
-    const { el, live } = this.#table(true);
+    const [table, called] = [this.#table(true), spec.called(task.d)];
+    const name = h('p', { class: 'note' }, `${capital(called)}:`);
     // What the page has to say of a habit knows nothing of the slate, and is not what somebody has come for.
     const bare = this.#slate.drafts.length + this.#slate.struck.length === 0;
-    const more = bare && h('button', { class: 'all-else', onclick: () => { more && more.parentElement!.classList.add('told'); more && more.remove(); } }, 'And what else comes of it?');
-    return { el: h('section', { class: 'asked', 'aria-label': `What they ask for: ${spec.called(task.d)}` }, h('p', { class: 'note' }, `${capital(spec.called(task.d))}:`), el, more), live: (habits) => {
+    const more = bare && h('button', { class: 'all-else', onclick: () => { el.classList.add('told'); more && more.remove(); } }, 'And what else comes of it?');
+    let [open, last]: [boolean, readonly Habit[]] = [false, []];
+    const line = h('button', { class: 'look-at', 'aria-expanded': 'false', onclick: () => { open = !open; live(last); } }, h('span', {}, `They ask for ${called}`));
+    const el = h('section', { class: 'asked', 'aria-label': `What they ask for: ${called}` });
+    const live = (habits: readonly Habit[]) => {
+      last = habits;
       const { life } = this.#to.session;
       const [it, slate] = [id ?? life.nextHabit, this.#slate];
+      const mine = habits.find((x) => x.id === it)!;
+      const aside = at === undefined && !isFor(needsOf(pastimes, task), mine);
+      line.setAttribute('aria-expanded', String(open));
+      // Under a finger nothing is put anew that is there already.
+      if (!el.firstChild || el.classList.contains('aside') !== aside) el.replaceChildren(aside ? line : name);
+      el.classList.toggle('aside', aside);
+      if (aside && !open) return table.el.remove();
+      for (const x of [table.el, !aside && !el.classList.contains('told') && more]) if (x && x.parentElement !== el) el.append(x);
       const was = withSlate(life.habits, slate, life.now);
-      if (at === undefined) return live(withSlate(habits, slate, life.now), undefined, was, it);
-      const { name, when, ifs, dos } = habits.find((x) => x.id === it)!;
-      live(withSlate(life.habits, { ...slate, drafts: slate.drafts.toSpliced(at, 1, { name, when, ifs, dos }) }, life.now), undefined, was, SLATE + at);
-    } };
+      if (at === undefined) return table.live(withSlate(habits, slate, life.now), undefined, was, it);
+      const { name: title, when, ifs, dos } = mine;
+      table.live(withSlate(life.habits, { ...slate, drafts: slate.drafts.toSpliced(at, 1, { name: title, when, ifs, dos }) }, life.now), undefined, was, SLATE + at);
+    };
+    return { el, live };
   }
 
   /** What one takes that is nobody's yet, and what is in the way of it. */
