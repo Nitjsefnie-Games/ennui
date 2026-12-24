@@ -503,8 +503,9 @@ export function saySplit(game: Game, { split, nights = 0 }: Pick<Odds, 'split' |
   const of = (n: number) => `${n} of ${nights} nights ${n === 1 ? 'is' : 'are'}`;
   const by = (x: Side, way: 1 | -1) => { const what = sayFor(game, x.changes, way, p, 2); return `, by ${points(x.by)}${what.length > 0 ? `: ${listed(what)}` : way < 0 && good.changes.length > 0 && worse.changes.some((c) => c.by < 0) ? ', in the same things' : ''}.`; };
   const same = nights - good.n - bad.n;
-  return [good.n > 0 && `${of(good.n)} better ${who}${by(good, 1)}`,
-    bad.n > 0 && `${good.n > 0 ? `${is(bad.n)} worse` : `${of(bad.n)} worse ${who}`}${by(bad, -1)}`,
+  // What there is more of has the first word: nobody is told that something can stay as it is and then that it would be better otherwise.
+  const both = ([[good, 1, 'better'], [bad, -1, 'worse']] as const).filter(([x]) => x.n > 0).sort(([a], [b]) => b.n - a.n);
+  return [...both.map(([x, way, how], i) => `${i > 0 ? `${is(x.n)} ${how}` : `${of(x.n)} ${how} ${who}`}${by(x, way)}`),
     better.changes.length > 0 && worse.changes.length > 0 && good.changes.length + bad.changes.length === 0 && 'It is the same things that go one way and the other, and that is luck.',
     same > 0 && `${same === 1 ? 'One comes' : `${same} come`} to the same.`].filter(Boolean).join(' ');
 }
@@ -557,11 +558,11 @@ function sayIdly(game: Game, life: Life, x: Habit, v: Verdict): string {
 const allInAll = ({ odds: { better, by } }: Pick<Worth, 'odds'>): string => `All in all most nights are ${better > 0 ? 'better' : 'worse'} with it, by ${points(by)}.`;
 /**
  * What nights are with a habit and without it, in the order in which it counts: first what speaks for `way`, which is the way it goes. What it is for comes first of that. Where that speaks for the opposite it comes last, after what outweighs it and how much that is.
- * `most` is how much else is told, and with 0 only what it takes. `had` is what it is for as the player has it now, and `tries` that somebody tries words on it.
+ * `most` is how much else is told, and with 0 only what it takes. `had` is what it is for as the player has it now.
  */
-export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>, v: Verdict, most = 0, had?: Purpose, tries = !!had): string {
+export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>, v: Verdict, most = 0, had?: Purpose): string {
   const [way, helping] = [side(game, v), v.purpose ? helps(game, v.purpose) : 0];
-  const mainly = v.purpose ? sayPurpose(game, life, v.purpose, had, tries) : '';
+  const mainly = v.purpose ? sayPurpose(game, life, v.purpose, had) : '';
   if (way === 0) return helping < 0 ? `All in all it comes to the same, but for this: ${mainly[0]!.toLowerCase()}${mainly.slice(1)}` : mainly;
   const beside = sayBeside(game, x, v, way, Math.max(most, helping === way ? 0 : 1), helping === -way);
   const mine = helping === way ? `${mainly} ${beside}`.trim() : beside || allInAll(v);
@@ -578,7 +579,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
   // Whoever has opened it reads whose work it crosses, and who crosses its own.
   const also = most > 0 ? `${v.odds.torn && v.purpose?.differs ? sayLuck(game, v.odds) : ''} ${undone} ${sayUndoes(game, life, v)}` : '';
   const said = (): string => {
-    if (v.word === undefined) return doesHarm(v) || !facts ? 'You try what is to be done about it.' : `${facts} You try what is to be done about it.`;
+    if (v.word === undefined) return doesHarm(v) || !facts ? 'The page tries what is to be done about it.' : `${facts} The page tries what is to be done about it.`;
     if (v.word === 'rest') return `Let it rest. ${facts} ${also}`;
     if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${v.by ? ` Most nights are better like that, by ${points(v.by)}.` : ''} ${most > 0 ? `${(way === 0 && !v.purpose?.differs) || (way > 0 && doesHarm(v)) ? '' : facts} ${also}` : ''}`;
     const brief = (text: string) => (isQuoted && (v.like ?? 0) > 1 ? text.replace(/: “.*$/s, '.') : text);
@@ -592,7 +593,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
     if (v.idle) return `${sayIdly(game, life, x, v)} ${also}`;
     // What it is for goes worse with it, and nothing else speaks for it or against it.
     if (v.purpose?.differs) return `${helps(game, v.purpose) < 0 ? '' : 'It can stay. '}${facts} ${also}`;
-    return `Nothing hangs on it. ${most > 0 ? `${facts} ${v.odds.split ? saySplit(game, v.odds, placeOf(x)) : ''}` : ''} ${also}`;
+    return `${most > 0 && v.odds.split ? 'Nothing certain hangs on it.' : 'Nothing hangs on it.'} ${most > 0 ? `${facts} ${v.odds.split ? saySplit(game, v.odds, placeOf(x)) : ''}` : ''} ${also}`;
   };
   return quoted(said().replace(/ {2,}/g, ' ').trim());
 }
@@ -600,7 +601,7 @@ export function sayVerdict(game: Game, life: Life, x: Habit, v: Verdict, most = 
 /** What a hand would find to do about all of them, in one line. */
 export function sayAll(game: Game, session: Session): string {
   const all = session.life.habits.filter((x) => x.on);
-  if (!allJudged(game, session)) return `You go through nights like this one, each time without one of them. ${judgedSoFar(game, session)} of ${all.length}.`;
+  if (!allJudged(game, session)) return `The page goes through nights like this one, each time without one of them. ${judgedSoFar(game, session)} of ${all.length}.`;
   const verdict = (x: Habit) => verdictOf(game, session, x);
   const count = (word: Word) => all.filter((x) => verdict(x)?.word === word).length;
   const [rest, change, redo] = [count('rest'), count('change'), count('redo')];

@@ -26,7 +26,7 @@ export function ownHands(game: Game, { left, stood }: Pick<Session, 'left' | 'st
   const all = Object.entries(stood).map(([p, was]) => ({ p, name: game.pastimes.get(p)!.name, say: game.pastimes.get(p)!.stands!.say(left!.pastimes[p]!.s, was) }));
   if (all.length === 0) return undefined;
   const each = h('ul', {});
-  const line = lateFold('You go through a few nights without that.', 'by-hand', each);
+  const line = lateFold('The page goes through a few nights without that.', 'by-hand', each);
   // The place comes first where there are several: what a hand has done there may end in the name of a place itself.
   const did = all.length > 1 ? `, ${listed(all.map((x) => `in the ${x.name} you ${x.say}`))}` : ` you ${all[0]!.say}`;
   let told = false;

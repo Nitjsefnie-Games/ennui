@@ -1112,16 +1112,16 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
   let mine = draft;
   // It is looked at and tried for nothing, and what it takes is said by the button that keeps it.
   const key = h('button', { onclick: () => edit(mine, -1, back, leave, matter) }, 'See to it');
-  const tried = lateFold(`${called(draft)}: nobody has tried yet what comes of it.`, 'cure two');
+  const tried = lateFold(`A suggestion, ${called(draft)}. Nobody has tried yet what comes of it.`, 'cure two');
   const offer = (it: HabitDraft, say: string) => { [mine, key.textContent] = [it, say]; };
   let vain = false;
   cures.push({ draft, tell(odds, what, idle, against) {
     vain = idle;
-    tried.tell(idle ? `Nothing came of ${called(draft)} when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
+    tried.tell(idle ? `Nothing came of a suggestion, ${called(draft)}, when it was tried.` : sayCure(called(draft), odds, what, against, sayLuck(game, odds)));
     // What does harm is no cure, nor is what does nothing, and nobody is offered it.
     if (odds.better < 0 || idle) offer(own, 'Write one yourself');
   }, other(found) {
-    tried.tell(found ? `Most nights go better by about ${points(found.odds.by)} with ${called(found.draft)}.` : `Nothing that came to mind did any good. ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
+    tried.tell(found ? `Most nights go better by about ${points(found.odds.by)} with a suggestion, ${called(found.draft)}.` : `Nothing that came to mind did any good. ${called(draft)} did ${vain ? 'nothing' : 'harm'}.`);
     if (found) offer(found.draft, 'See to it');
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
@@ -1249,7 +1249,7 @@ function blamed(m: Outcome, night: Story, back: () => void): { who: (string | HT
   const wait = reason && { h: x, card, tell: (all: string) => reason.tell(bookOf(session)?.why.would(x.id, card)?.say ?? all) };
   // Nobody can change what they do not notice, and of one that came in by itself overnight there is no night without it.
   if (x.nature || !session.left!.habits.some((y) => y.id === x.id)) return { who, els: reason ? [reason.el] : [], wait };
-  const [text, does] = [h('span', {}, 'You look for what would have helped.'), h('small', {})];
+  const [text, does] = [h('span', {}, 'The page looks for what would have helped.'), h('small', {})];
   const words = h('span', { role: 'status' }, text, ' ', does);
   let go = () => {};
   const key = h('button', { class: 'card do answer', disabled: true, onclick: () => go() }, words);
@@ -1257,7 +1257,7 @@ function blamed(m: Outcome, night: Story, back: () => void): { who: (string | HT
   // Where many had a hand in it the one that did most is only found out, and it is that one that something is to be done about.
   const shared = isShared(game, m);
   const list = h('div', {});
-  const whose = shared ? lateFold('You look for whose doing that was.', 'whose two', list) : undefined;
+  const whose = shared ? lateFold('The page looks for whose doing that was.', 'whose two', list) : undefined;
   /** A habit as it is by now, and by its name the way to its cards. */
   const is = ({ id }: Habit) => life.habits.find((y) => y.id === id);
   const known = shared ? bookOf(session)?.doer?.h : undefined;
@@ -1370,7 +1370,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   const plainly = !worst && !best && lacks.length === 0;
   const said = !!mine.deeds || !!most || !!finest;
   const doing = h('p', {});
-  const range = heads && lateFold('You count them through the night once more.', `finest${mineAt(session, heads.p).length > 0 ? ' two' : ''}`, doing);
+  const range = heads && lateFold('The page counts them through the night once more.', `finest${mineAt(session, heads.p).length > 0 ? ' two' : ''}`, doing);
   const count = heads && h('section', { class: 'foremost' }, h('p', {}, wayTo(heads.p, game.pastimes.get(heads.p)!.name), sayHeads(heads)), range!.el);
   let answered = false;
   const soon = function* (book: Book): Generator<void, void> {

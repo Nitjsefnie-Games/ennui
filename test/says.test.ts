@@ -122,7 +122,7 @@ test('wherever nights do not agree, what is clear comes first, and then what mak
     expect(say).toMatch(/11 a night with it, and 92 without it\..* What else becomes of the Hamlet( for it)? is luck\.$/);
   }
   // Where nothing is clear that is what is said.
-  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: awake, it would make some nights better, and some worse.', 'Nights go either way with “X”.', 'Without it some nights are better, and some worse.']);
+  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: awake, it would make some nights better, and some worse.', 'Nights go either way with a suggestion, “X”.', 'Without it some nights are better, and some worse.']);
 });
 
 test('of the last night, and of several that are left out, what goes the other way comes last as well', () => {

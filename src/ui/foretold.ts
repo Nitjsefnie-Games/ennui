@@ -27,7 +27,7 @@ export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit,
 export function foretold(game: Game, session: Session, draft: HabitDraft, answers: Answers): { el: HTMLElement; work: Generator<void, void> } | undefined {
   if (!isForetold(session.life) || !athome(session.life, draft)) return undefined;
   const { x, habits } = withIt(session, draft);
-  const line = lateFold('You try it on a few nights like this one.', 'cure two');
+  const line = lateFold('The page tries it on a few nights like this one.', 'cure two');
   const tell = (v: Verdict) => line.tell(sayOffered(game, session, x, v, answers));
   return { el: line.el, work: (function* (): Generator<void, void> { tell(yield* judgeWhole(game, session, habits, x, (v) => { if (v.odds.better < 0) tell(v); })); })() };
 }

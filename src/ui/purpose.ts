@@ -85,19 +85,20 @@ const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]):
 };
 /**
  * “Coughs passed on: 2 a night with it, and 29 without it.” `had` holds the same nights against those with the habit as the player has it now, where that is another way than the one it is about. Two numbers stand there only where they are
- * apart on every night. Where they are not there is one: for whoever `tries` words that of the nights without it, which stays the same whatever they try, and in the list that of the nights with all habits, which is the same beside each of them.
+ * apart on every night. Where they are apart and not on every night both are there as well, and are called luck: that of the nights without it is the same whatever words are tried on it, and that of the nights with all habits the same beside each of
+ * them, so whoever reads either of them again a minute later knows it again.
  */
-export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose, tries = !!had): string {
+export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
   const [name, { was, now, differs, never }] = [nameSubject(game, life, x), x];
   if (!isCounted(x)) return never ? `${name} came up on none of these nights.` : '';
   if (x.half) return `${name}: ${never ? 'none' : now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
   // A few more or less than they had is what nights are like.
   const mine = had?.differs && isSameCount(had, x) ? had.was : undefined;
-  if (mine !== undefined) return `${name}: ${listOf(x, differs ? [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']] : [[was, 'like this or without it'], [mine, 'as you had it']])}.`;
+  if (mine !== undefined) return `${name}: ${listOf(x, differs || now !== was ? [[now, 'like this'], [mine, 'as you had it'], [was, 'without it']] : [[was, 'like this or without it'], [mine, 'as you had it']])}.${differs || now === was ? '' : ' Whether it is there or not is luck beside that.'}`;
   if (never) return `${name}: none on nights like this one, with it or without it.`;
   if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
-  const one = tries ? was : now;
-  return `${name}: ${one === 0 ? 'hardly any, with it or without it' : `${one}${each(x)}, with it or without it`}.`;
+  const some = (n: number) => (n === 0 ? 'hardly any' : `${n}${each(x)}`);
+  return `${name}: ${now === was ? `${some(now)}, with it or without it` : `${some(now)} with it and ${now > 0 && was > 0 ? was : some(was)} without it, which is luck`}.`;
 }
 /** Whether there had better be more of what a tale tells of (1) or less (-1). */
 export function wayOf(game: Pick<Game, 'pastimes'>, p: string, tale: string): -1 | 0 | 1 {

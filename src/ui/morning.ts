@@ -1,4 +1,4 @@
-import { latest, changed, type Clearly, type How, type Said } from '../core/evening.ts';
+import { latest, changed, type Clearly, type Evening, type How, type Said } from '../core/evening.ts';
 import { gain, MOVED } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
@@ -29,6 +29,9 @@ export const sayRule = (name: string, how: How, called?: number, did = 0): strin
   `You ${didTo(name, how)}.${called === undefined ? '' : did > 0 ? ` It did something ${times(did)}` : called > 0 ? ` It was called ${times(called)} and did nothing` : ' Nothing called it'}`;
 /** What is said of its worth after that. */
 export const sayWorth = ({ odds, idle }: Pick<Verdict, 'odds' | 'idle'>): string => (idle ? '' : odds.better === 0 ? odds.torn ? ', and goes either way' : ', and it comes to much the same' : `, and did ${odds.better > 0 ? 'good' : 'harm'} by about ${points(odds.by)}`);
+/** Everything that was changed, by the names of the habits. One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest. */
+export const namesOf = (game: Game, life: Life, habits: readonly Habit[], evening: Evening): { id: number; how: How; name: string }[] =>
+  changed(habits, evening).map(({ id, how }) => ({ id, how, name: sayName(game, life, habits.find((x) => x.id === id && x.on) ?? { ...habits[0]!, ...evening[id]!.was!, id }) }));
 /** What was done, to one habit and to several. */
 const DID: Record<How, [one: (name: string) => string, many: (n: string) => string]> = {
   new: [(x) => `wrote ${x}`, (n) => `wrote ${n}`], rewritten: [(x) => `rewrote ${x}`, (n) => `rewrote ${n}`], instead: [(x) => `put ${x} in the place of another`, (n) => `had ${n} take the place of others`],
@@ -41,6 +44,11 @@ export function sayDeeds(deeds: readonly { how: How; name: string }[]): string {
   const alike = deeds.every((x) => x.how === first.how);
   return `Before you left you ${deeds.length === 1 ? DID[first.how][0](first.name) : alike ? DID[first.how][1](`${deeds.length} habits`) : `changed ${deeds.length} habits`}.`;
 }
+
+/** What a set of changes consists of, by what was done and with every name: whoever is told a number of twenty can count them. */
+export const whatChanged = (deeds: readonly { how: How; name: string }[]): HTMLElement =>
+  h('ul', { class: 'what-changed' }, ...[...new Set(deeds.map((x) => x.how))].map((how) => { const names = deeds.filter((x) => x.how === how).map((x) => x.name); return h('li', {}, `${names.length} ${KIND[how]}: ${names.join(', ')}.`); }));
+const KIND: Record<How, string> = { new: 'new', rewritten: 'rewritten', instead: 'in the place of another', rest: 'laid to rest', woken: 'woken', forgotten: 'forgotten', moved: 'given another turn' };
 
 /** What had been promised of a change: what could be expected, or, where only one night had been asked, what that said, in the words in which it was said then. */
 export function sayPromised(game: Game, said: Said | null | undefined, brief = false): string {
@@ -126,11 +134,9 @@ const ROOM = 112;
  */
 export function morning(game: Game, session: Session, edit: (x: Habit) => void, see: (x: Habit) => void, but: () => number | undefined = () => undefined, named: readonly number[] = []): { deeds: HTMLElement | false; finest: HTMLElement | false; count: HTMLElement | false; tell(book?: Book): void; judge(): Generator<void, void> } {
   const [left, night] = [session.left!, session.night()!];
-  const tried = session.tried ? changed(left.habits, session.tried) : [];
   const { life } = session;
   // One that is not in force goes by what it was when it was: it may have been rewritten before it was laid to rest.
-  const old = (id: number): Habit => left.habits.find((x) => x.id === id && x.on) ?? { ...left.habits[0]!, ...session.tried![id]!.was!, id };
-  const names = tried.map(({ id, how }) => ({ id, how, name: sayName(game, life, old(id)) }));
+  const names = namesOf(game, life, left.habits, session.tried ?? {});
   const now = (id: number) => life.habits.find((y) => y.id === id && y.on);
   const asked = askedIn(life, night);
   /** The one whose doing somebody went to bed over. */
@@ -156,14 +162,14 @@ export function morning(game: Game, session: Session, edit: (x: Habit) => void, 
     return names.length === 1 ? it : it.startsWith('It was') ? it.replace('It was', `${all} were`) : it && `${all}: ${it.replace(/^./, (x) => x.toLowerCase())}`;
   };
   const [full, each] = [h('p', {}), h('ul', {})];
-  const came = names.length > 0 ? lateFold(said(true) || 'You go through the night once more.', 'came-to two', h('div', {}, full, each)) : undefined;
+  const came = names.length > 0 ? lateFold(said(true) || 'The page goes through the night once more.', 'came-to two', h('div', {}, full, names.length > 1 && h('p', { class: 'note' }, `These are the ${names.length}, with all that you changed since the night before.`), names.length > 1 && whatChanged(names), each)) : undefined;
   const rule = top && sayRule(top.name, top.how, asked && (asked.called[top.id] ?? 0), asked?.did[top.id]);
   const behind = h('ul', {});
   const own = rule === undefined ? undefined : lateFold(rule.endsWith('.') ? rule : `${rule}.`, `rule two${rule.length > SHORT ? ' three' : ''}`, behind);
   const habits = left.habits.filter((x) => x.on).length >= COUNTED && night.to - night.from >= 600;
   const rest = h('ul', {});
-  const line = lateFold('You go through nights like this one, each time without one of your habits.', 'harms two', rest);
-  const most = lateFold('You look for the one that does the most good.', 'finest two');
+  const line = lateFold('The page goes through nights like this one, each time without one of your habits.', 'harms two', rest);
+  const most = lateFold('The page looks for the one that does the most good.', 'finest two');
   /** Each is said once: nobody loses the place that they have come to. */
   let [told, result] = [false, ''];
   /** That one, unless somebody has written it anew over the morning: what it did is not what that one is worth. */
