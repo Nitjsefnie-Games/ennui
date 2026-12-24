@@ -141,3 +141,14 @@ test('whoever is in a place is asked by those who are there', () => {
   expect(specOf(game.pastimes, asked('cipher'))).toBeDefined();
   expect(asked('ember').p).toBe('ember');
 });
+
+test('what a habit lays at night is no guess at a riddle, and whoever has found everything can ask for the last word at once', () => {
+  const start = altered(yard(), (s) => { Object.assign(s.coined, { want: { w: 'fall+go', tries: ['sleep*me'] }, asked: ['fall+go'], tried: s.coined.tried.filter((w) => w !== 'fall+go') }); });
+  expect('sense:cipher.word' in start.firsts).toBe(false);
+  expect('sense:cipher.word' in pass(start, 9).firsts).toBe(true);
+  const [word] = of(start).coined.tried;
+  const lays = { ...start, habits: [...start.habits, fresh(card(start, 'ember.draught', [], word!), 950, 0)] };
+  const night = game.step(game.step(lays, { do: 'leave' }), { do: 'pass', to: start.now + NIGHT });
+  expect(of(night).heard[0]!.w).toBe(word);
+  expect(of(night).coined.want!.tries).toEqual(['sleep*me']);
+});
