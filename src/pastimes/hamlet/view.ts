@@ -702,8 +702,10 @@ export const hamletView: View = {
         return el;
       }));
       const left = 24 - (s.day % 24);
-      write(hour, season(s.day) === 3 ? `The evenings are long${left === 1 ? ' today for the last time' : ` for ${left} more days`}: telling takes half as much.` : 'The evenings are short. In winter telling takes half as much.');
       const promised = !!of && s.word.given && of.id === s.word.who;
+      // Of whoever has a word it is said below that it takes all of it, also in winter.
+      const half = (say: string) => (promised ? '.' : say);
+      write(hour, season(s.day) === 3 ? `The evenings are long${left === 1 ? ' today for the last time' : ` for ${left} more days`}${half(': telling takes half as much.')}` : `The evenings are short${half('. In winter telling takes half as much.')}`);
       taking &&= promised;
       write(bed, taking ? 'Keep it' : 'Good night');
       back.hidden = taking || !promised;
