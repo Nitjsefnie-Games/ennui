@@ -1,6 +1,6 @@
 import type { TaleSpec } from '../../core/types.ts';
 import { listed, spelt, type Hamlet } from './rules.ts';
-import { from } from './tongue.ts';
+import { from, has } from './tongue.ts';
 
 /** What has become of them since there were the most of them: for whoever sees that there are fewer, and wants to know what they were lost to. */
 export interface Since {
@@ -44,28 +44,35 @@ export function shrunk({ day, most: { day: then, since: x } }: Hamlet, named: (h
   const new_ = [x.born > 0 && `${spelt(x.born)} ${x.born === 1 ? 'was' : 'were'} born`, x.came > 0 && `${spelt(x.came)} came`].filter((y) => y !== false);
   const days = Math.max(1, day - then);
   const off = [x.soup > 0 && `the thin soup took ${inDays(x.soup)}`, x.cold > 0 && `the cold took ${inDays(x.cold)}`].filter((y) => y !== false);
-  const by = Object.entries(x.by).map(([id, share]) => ({ share, name: named(Number(id)) })).filter((y) => y.name !== undefined).sort((a, b) => weight(b.share) - weight(a.share)).slice(0, NAMED);
+  // Two of one name are one to whoever reads it.
+  const shares = new Map<string, Share>();
+  for (const [id, { sacks, hands, dead }] of Object.entries(x.by)) {
+    const [name, old] = [named(Number(id)), shares.get(named(Number(id)) ?? '')];
+    if (name !== undefined) shares.set(name, { sacks: sacks + (old?.sacks ?? 0), hands: hands + (old?.hands ?? 0), dead: dead + (old?.dead ?? 0) });
+  }
+  const by = [...shares].map(([name, share]) => ({ name, share })).sort((a, b) => weight(b.share) - weight(a.share)).slice(0, NAMED);
   const did = ({ sacks, hands, dead }: Share) => listed([dead > 0 && `let ${spelt(dead)} die of going without`, sacks > 0 && `took ${sacks} sacks`, hands > 0 && `took ${spelt(hands)} of them from the Field`].filter((y) => y !== false));
   return [
     x.late && 'Nobody wrote it down at first.',
     died === 0 ? 'Nobody has died since.' : `Since then ${died === 1 ? 'one has' : `${spelt(died)} have`} died${how.length === 1 ? `, ${how[0]![1]}` : `: ${listed(how.map(([n, of]) => `${spelt(n)} ${of}`))}`}.`,
     `${new_.length === 0 ? 'Nobody was born, and nobody came' : cap(listed(new_))}${x.lean * 3 >= days ? `: there was no bread for a child on ${x.lean >= days ? 'any' : spelt(x.lean)} of these days` : ''}.`,
     off.length > 0 && `${cap(listed(off))} off each of them.`,
-    by.length > 0 ? `${by.map(({ share, name }) => `“${name}” ${did(share)}`).join(', and ')}.` : !x.late && 'No habit took bread or hands away.',
+    by.length > 0 ? `${by.map(({ share, name }) => `“${name}” ${did(share)}`).join(', and ')}.` : Object.keys(x.by).length > 0 ? 'A habit had a hand in it that is not there any more.' : !x.late && 'No habit took bread or hands away.',
   ].filter(Boolean).join(' ');
 }
 
 /** Somebody who has died whom a hand had paid for, or had put where they were, until it has been read. */
 export interface Loss {
   who: string;
-  at: string;
+  /** What has become of them: “died at the Field”. */
+  how: string;
   /** Whom a hand had told them about. */
   of?: string;
   /** Days for which the page has said so by now. */
   read: number;
 }
 /** For so many days it stands on the page, not counting those on which something else has to be said there first. */
-const READ = 4;
+const READ = 6;
 /** So many are remembered, the last of them. */
 const KEPT = 6;
 export function loses(s: Hamlet, loss: Omit<Loss, 'read'>): void {
@@ -83,16 +90,16 @@ export function readLosses(s: Hamlet): void {
 export function mourned({ losses }: Hamlet): string {
   const [paid, put] = [losses.filter((x) => x.of !== undefined), losses.filter((x) => x.of === undefined)];
   return [
-    ...paid.map((x) => `${x.who} has died ${x.at}, to whom you had told all of ${x.of}.`),
-    put.length === 0 ? '' : put.length === 1 ? `${put[0]!.who} has died ${put[0]!.at}, where you had put them.` : `${listed(put.map((x) => x.who))} have died where you had put them.`,
+    ...paid.map((x) => `${x.who} has ${x.how}, to whom you had told all of ${x.of}.`),
+    put.length === 0 ? '' : put.length === 1 ? `${put[0]!.who} has ${put[0]!.how}, where you had put them.` : `${listed(put.map((x) => x.who))} are gone from where you had put them.`,
   ].filter(Boolean).join(' ');
 }
 
 export const sinceTales: Readonly<Record<string, TaleSpec>> = {
   'yours-told': { many: 'people who had heard something from you', say: [
     (d) => `${d.who} is dead, to whom you had told all of ${d.of}. So there are two of them now whom only you remember.`,
-    (d) => `${d.who} has died. It was you who had told ${d.who} what ${d.of} was like, and ${d.who} had kept to it, up to yesterday.`,
-    (d) => `They have found ${d.who} ${d.at}. ${d.who} had ${d.of}’s way of doing things, and had it from you. They have tidied it up with the rest.`,
+    has('still', (d) => `${d.who} has died. It was you who had told ${d.who} what ${d.of} was like, and ${d.who} had kept to it, up to yesterday.`),
+    has('still', (d) => `They have found ${d.who} ${d.at}. ${d.who} had ${d.of}’s way of doing things, and had it from you. They have tidied it up with the rest.`),
     from(3, (d) => `${d.who} is dead, and takes ${d.of} along for the second time. You are left with both.`),
   ] },
 };

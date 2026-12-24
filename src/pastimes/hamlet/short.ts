@@ -1,6 +1,5 @@
-import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, scant, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
+import { BREAD, CRAFT_SAY, crafts, eldest, faster, fasts, goatAt, goesShort, HUNGERED, isAble, listed, LOW, mayStand, NUMBER, outlook, patient, PLACE_SAY, rooted, scant, season, soilSay, spent, type Hamlet, type Outlook, type Person, type Place } from './rules.ts';
 
-const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A few names, and how many more there are. */
 export const some = (all: readonly string[]): string => listed(all.length > 4 ? [...all.slice(0, 3), `${all.length - 3} others`] : all);
 
@@ -48,12 +47,6 @@ function grain(s: Hamlet, o: Outlook, none: boolean): string {
 const FEW = 4;
 /** For how long it holds what was said about that. */
 const HOLDS = (s: Hamlet) => `That is until there is something over again${season(s.day) === 3 ? ', or the snow goes' : ''}.`;
-/** Who goes without if nobody says anything, while nobody has and it comes to that. The goat does not mind, and nobody has to be asked. */
-export function starves(s: Hamlet, light: number, bleak: number): Person | undefined {
-  if (s.grain >= s.people.length * 10 || s.without.who !== '' || s.without.hand) return undefined;
-  const p = eldest(s);
-  return p && p.trait !== 'goat' && goesShort(outlook(s, 'grain', light, bleak)) ? p : undefined;
-}
 /** What the lack of it does, and to whom. */
 function hunger(s: Hamlet, o: Outlook): string {
   // Whoever eats what has come in on the same day goes without nothing.
