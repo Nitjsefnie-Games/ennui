@@ -263,7 +263,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
     const hands = atHand(game, life);
     const [open, ...others] = life.habits.filter((x) => x.on && isOpen(life, x)).reverse();
     const key = (say: string, small: string, go: () => void) => h('button', { class: 'wide', onclick: go }, h('span', {}, say), h('small', {}, small));
-    return h('div', { class: 'on-offer just-now' }, h('h3', {}, 'Where there is some just now'),
+    return h('div', { class: 'on-offer' }, h('h3', {}, 'Where there is some just now'),
       ...hands.slice(0, PAGES).map(({ p, keys, asked: called, n }) => key(`${name(p)}: ${listed(keys.map((x) => chore(p, x)))}`, `up to ${n} ennui${called ? ', and it has been asked for' : ''}`, () => goTo(p))),
       hands.length === 0 && h('p', { class: 'note' }, 'There is none just now in anything that a hand could do. There is again as soon as something asks for it.'),
       open && key(`“${nameIn(game, life, open)}”${others.length === 0 ? '' : ` and ${others.length === 1 ? 'one other' : `${others.length} others`}`}`, others.length === 0 ? `has not done yet what you wrote it for. ${PAYS} ennui when it does` : `have not done yet what you wrote them for. ${PAYS} ennui for each that does`, () => see(open)),
