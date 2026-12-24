@@ -8,7 +8,7 @@ import type { View } from '../../ui/view.ts';
 import { bodyArt, carverArt, crackArt, HEIGHT, shapeOf, signArt, traceArt, WIDTH } from './art.ts';
 import { isWornOut, leftBelow, PLACES, sayFloor } from './below.ts';
 import { chiselled, DEAREST, EACH, ROOM, sayOffice } from './chisel.ts';
-import { canLay, SAID_ALOUD, sayFound, sayGuess, sayJoined, sayThem, sayWant } from './coined.ts';
+import { canLay, isGuess, SAID_ALOUD, sayFound, sayGuess, sayJoined, sayThem, sayWant } from './coined.ts';
 import { agrees, lineRead, lineSeen, reading, sayReading, SHELF, signsOf, STEPS, writable, type Cipher, type Entry, type Stone } from './rules.ts';
 import { isDoing, isIdea, isJoined, isMade, isSingle, isThing, partsOf, readAs, sayEvent, sayIt, sayOrder, sayOut, the, type Sign, type Single, type Word } from './tongue.ts';
 import { belowPage, newPile } from './under.ts';
@@ -241,7 +241,7 @@ export const cipherView: View = {
       return h('section', { class: `page own-page${lays ? ' lays' : ''}`, 'aria-label': 'Your words' },
         h('div', { class: 'laid', role: 'group', 'aria-label': 'What you are going to say' },
           h('div', { class: 'signs' }, ...(row.length > 0 ? row.map((x, i) => signButton(s, x, `row-${i}`, () => { row.splice(i, 1); redraw(); }, 'Take it out.'))
-            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, riddle && h('b', {}, 'A riddle. '), sayWant(s), riddle && h('span', {}, sayGuess(s))) : lays && sayFound(s) !== '' ? h('p', { class: 'want' }, sayFound(s)) : h('p', { class: lays && last && happened(last).length > LONG ? 'note much' : 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
+            : [lays && sayWant(s) !== '' ? h('p', { class: 'want' }, riddle && h('b', {}, 'A riddle. '), sayWant(s), riddle && h('span', {}, sayGuess(s))) : lays && sayFound(s, last?.row) !== '' ? h('p', { class: 'want' }, sayFound(s, last?.row)) : h('p', { class: lays && last && happened(last).length > LONG ? 'note much' : 'note' }, lays && found < 4 ? 'Lay out two signs, and lay one on the other. Nearly any two come to a word that nobody had.' : last ? `${happened(last)} Lay out what to say next.` : 'Lay out signs in a row and say them. One alone will do.')])),
           h('div', { class: 'ways' }, lays && h('button', { class: 'main lay', 'data-at': 'lay', 'aria-disabled': String(!two), onclick: () => (two ? lay() : host.hinder('It takes two signs for that, the one and then the other.')) }, two ? mark(row.join('*')) : false, 'One on the other', two && s.coined.want ? h('small', {}, s.coined.want.w === 'name' ? 'a name?' : `“${sayIt(s.coined.want.w)}”?`) : false),
             h('button', { class: lays ? '' : 'main', 'data-at': 'speak', disabled: row.length === 0, onclick: say }, 'Say it'),
             been > 0 && h('button', { class: '', 'data-at': 'ask', 'aria-disabled': String(!!no), 'aria-label': 'Say it down through the floor', onclick: () => (no ? host.hinder(no) : ask()) }, 'Down the crack'))),
@@ -391,7 +391,7 @@ export const cipherView: View = {
         if (s.below.down !== (page === 'below')) [page, word] = [s.below.down ? 'below' : 'own', undefined];
         drawn = print;
         const said = s.book[0];
-        if (said && said.id !== last) [last, heard.textContent] = [said.id, `${happened(said)}${said.row.some(isJoined) && sayGuess(s) ? ` ${sayGuess(s)}` : ''}`];
+        if (said && said.id !== last) [last, heard.textContent] = [said.id, `${happened(said)}${isGuess(s, said.row) ? ` ${sayGuess(s)}` : ''}`];
         const light = document.getElementById('game')!.classList;
         const under = page === 'below';
         light.toggle('night', under ? s.below.lamp !== 'moon' : night);

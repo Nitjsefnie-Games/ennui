@@ -223,6 +223,17 @@ test('whoever carves gets a word for themselves, comes when they are called, see
   expect(told(say(life, clause('moon+fire', 'go')))).toContain('home-again');
 });
 
+test('a line of their own about an idea can be read, and is kept whenever somebody says that', () => {
+  let life = say(altered(ask(third(), 'moon', 'fire'), everybody), clause('moon+fire', 'come'));
+  life = does(pass(life, 3), 'lay', row(life, 'cat', 'stone'));
+  for (let i = 0; i < 60 && !of(life).coined.line; i++) life = pass(altered(life, everybody), 3);
+  const { line } = of(life).coined;
+  expect(line!.says.when).toEqual(clause('', 'cat*stone'));
+  expect(reading(of(life), line!.row).sentence).toMatchObject({ when: line!.says.when, all: line!.says.all });
+  life = altered(life, (s) => { everybody(s); s.coined.up = 0; });
+  expect(of(does(life, 'lay', row(life, 'cat', 'stone'))).coined.up).toBeGreaterThan(life.now);
+});
+
 test('whoever finds out by trying gets as far as that', () => {
   let life = second();
   for (let i = 0; i < 1500 && !of(life).coined.line; i++) {
