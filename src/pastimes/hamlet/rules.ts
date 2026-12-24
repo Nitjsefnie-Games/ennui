@@ -999,9 +999,9 @@ export function lasting(s: Hamlet, of: 'grain' | 'fuel', bleak = 0): { short: nu
 /** Whether it lasts until the snow goes with so much less, in tenths of a sack, and without water in the soup: what that saves is not there to be given away. Before autumn nobody has to think of that. */
 const spares = (s: Hamlet, less: number): boolean => (lacking(s.without.who === 'all' ? { ...s, without: NOBODY } : s, 'grain') ?? -Infinity) + less <= 0;
 /** From autumn on the habits hear every other day that it will hardly last, for as long as there is something to be done about it, and for the last time when the snow comes. */
-function wintry(s: Hamlet, ctx: Ctx) {
+function wintry(s: Hamlet, ctx: Ctx, now: ReturnType<typeof lasting>) {
   const day = s.day % YEAR;
-  const lasts = day >= 12 && day <= SNOW ? lasting(s, 'grain')! : undefined;
+  const lasts = day <= SNOW ? now : undefined;
   s.short.winter = !!lasts && (lasts.short > 0 || lasts.just);
   if (!s.short.winter || day % 2 !== 0) return;
   // A night that is only tried leaves nobody any wiser.
@@ -3082,8 +3082,10 @@ export const hamlet: Pastime<Hamlet> = {
     rocks(s, ctx);
     quiet(s, ctx);
     bowls(s, ctx);
-    wintry(s, ctx);
-    keeps(s, ctx);
+    // Asked once for both, since neither changes anything about it.
+    const lasts = lasting(s, 'grain');
+    wintry(s, ctx, lasts);
+    keeps(s, ctx, lasts);
     counted(s, ctx);
     waitsFor(s, ctx);
     livesBy(s, ctx);

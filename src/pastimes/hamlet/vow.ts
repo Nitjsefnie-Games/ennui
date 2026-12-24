@@ -40,8 +40,7 @@ function broken(s: Hamlet, dark: boolean): { why: string; who?: string; at?: str
   return more && { why: `${more.name} has come, and eats as well`, who: more.name, kind: 'more' };
 }
 /** Looks once a day whether it will still last, and says to whoever is there what has come in between, once a winter. */
-export function keeps(s: Hamlet, ctx: Ctx) {
-  const lasts = lasting(s, 'grain');
+export function keeps(s: Hamlet, ctx: Ctx, lasts: ReturnType<typeof lasting>) {
   if (!lasts) {
     if (s.vow.holds || s.vow.why) s.vow = noVow();
     return;
