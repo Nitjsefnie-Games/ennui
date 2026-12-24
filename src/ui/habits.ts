@@ -801,6 +801,8 @@ export interface Offer {
   cost: number;
   /** Pays for it as it stands by then. Says whether it could. */
   take(as: HabitDraft): boolean;
+  /** What the button says that takes it, where that is not to pay for it. */
+  say?: string;
 }
 /** How much of that is missing, for whoever is still trying words on it. */
 export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string => (ennui < cost ? `It takes ${cost} ennui, and you have ${ennui}.` : '');
@@ -808,7 +810,7 @@ export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string =
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, and `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing. */
 export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
-  { cost, take }: Offer = { cost: BLANK_COST, take: (habit) => session.send({ do: 'write', habit }) }, as?: HabitDraft): HTMLElement {
+  { cost, take, say }: Offer = { cost: BLANK_COST, take: (habit) => session.send({ do: 'write', habit }) }, as?: HabitDraft): HTMLElement {
   const draft: HabitDraft = structuredClone({
     id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
     ...(as && { when: as.when, ifs: as.ifs, dos: as.dos, name: titleOf(game.pastimes, from) === nameOf(game.pastimes, from) ? nameOf(game.pastimes, as) : from.name }),
@@ -1048,7 +1050,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
         h('button', {
           class: 'main', disabled: no !== '' || short !== '',
           onclick: () => { if (take(draft)) close(true); },
-        }, draft.id === undefined ? `So be it (${cost} ennui)` : 'So be it'),
+        }, say ?? (draft.id === undefined ? `So be it (${cost} ennui)` : 'So be it')),
         h('button', { onclick: () => close(false) }, 'Leave it as it was')));
     if (once && !asking) once.replaceChildren(once.firstElementChild!, ...[tooNew() ? h('p', {}, tooNew()) : '', night!.sum, night!.el, keepIt(session, draw) || '']);
     if (field.isConnected) grow();
@@ -1060,6 +1062,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Tries it on the last absence, or on the last few minutes. */
   function ask(life: Life) {
     const habits = withDraft(life, structuredClone(draft));
+    box.dispatchEvent(new CustomEvent('tries', { detail: habits }));
     if (!asking) {
       const had = from.id === undefined ? undefined : life.habits.find((x) => x.id === from.id);
       // As long as nothing is changed it is the one that they have, with all that it has done.

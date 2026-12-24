@@ -7,6 +7,7 @@ import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
 import { empty, missed as missedAt, starved, table, wears } from './table.ts';
 import { cap, tales } from './tales.ts';
+import { tasks } from './tasks.ts';
 import { keeps, noVow, took, vowTales, type Vow } from './vow.ts';
 import { ALONE, attend, tell, told } from './tongue.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
@@ -3653,6 +3654,8 @@ export const hamlet: Pastime<Hamlet> = {
     deaths: (s) => s.deaths,
     winter: (s) => season(s.day) === 3,
   },
+
+  tasks,
 
   fares: {
     by: 'who was at work, what was in store and what they knew',

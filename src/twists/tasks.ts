@@ -1,0 +1,271 @@
+import { lastNight } from '../core/evening.ts';
+import { countDeed, isMet, judgeNight, lookAt, newTally, type Came, type Tally } from '../core/tasks.ts';
+import type { Ctx, Life, Need, Pastime, Room, Story, TaleData, TaskSpec, Tick } from '../core/types.ts';
+
+/** A night that somebody has asked for, by the pastime it belongs to and its name there. */
+export interface Asked {
+  p: string;
+  key: string;
+  d: TaleData;
+  at: Tick;
+  /** The player has said that they will see to it. */
+  taken?: true;
+  /** How many nights have gone by without it. */
+  nights: number;
+}
+/** What became of one in the last night. */
+export interface Outcome {
+  task: Asked;
+  came: readonly Came[];
+  ok: boolean;
+  /** When that night ended. */
+  to: Tick;
+  /** What was left for it, if there was anything left to be had. */
+  gift?: Gift;
+}
+/** Nights that somebody asks for, and what is left by those who had theirs: words for habits that belong to no place. */
+export interface Tasks {
+  now: Asked | null;
+  /** How often each has been had, by `pastime.key`. */
+  done: Record<string, number>;
+  /** The player would rather not, and nobody asks again before they do. */
+  shut: boolean;
+  /** Seconds of company until somebody asks, and up to when that has been counted. */
+  wait: number;
+  at: Tick;
+  tally: Tally | null;
+  /** The one before, for the moment in which somebody comes back. */
+  was: Tally | null;
+  last: Outcome | null;
+  /** Up to the end of which night all of this has been judged. */
+  judged: Tick;
+  gifts: Gift[];
+  /** Marks on the door frame. */
+  marks: number;
+  /** When the egg timer rings, or 0 while it stands still, and what whoever turned it had been called about. */
+  egg: Tick;
+  about: string;
+}
+
+export const TASKS = 'tasks';
+/** What is left, in this order: each is a word or two for habits that nobody has otherwise. */
+export const GIFTS = ['chalk', 'egg'] as const;
+export type Gift = (typeof GIFTS)[number];
+
+const MINUTE = 60;
+/** Habits that there have to be before anybody asks: with fewer nobody could bring a night about. */
+const ENOUGH = 5;
+/** Seconds of company before somebody asks for the first time once there are so many, after a night that they had, and before somebody else does when one was given back. */
+const [FIRST, NEXT, OTHER] = [3 * MINUTE, 6 * MINUTE, MINUTE];
+/** More marks than this nobody can count at a glance. */
+const FULL = 40;
+/** For how long the egg timer can be turned. */
+const TURNS: Readonly<Record<string, string>> = { 300: 'for five minutes', 1200: 'for twenty minutes', 3600: 'for an hour', 10800: 'for three hours' };
+
+export const tasksOf = (life: Pick<Life, 'pastimes'>): Tasks | undefined => life.pastimes[TASKS]?.s as Tasks | undefined;
+type Places = ReadonlyMap<string, Pick<Pastime, 'tasks'>>;
+export const specOf = (pastimes: Places, { p, key }: Pick<Asked, 'p' | 'key'>): TaskSpec | undefined => pastimes.get(p)?.tasks?.[key];
+export const needsOf = (pastimes: Places, x: Asked): readonly Need[] => specOf(pastimes, x)?.needs(x.d) ?? [];
+
+/** What a story came to, by what was counted while it went on. Nothing where nobody was there to count. */
+function cameOf(s: Tasks, pastimes: Places, story: Story): Came[] | undefined {
+  const tally = [s.tally, s.was].find((x) => x?.from === story.from);
+  return s.now && tally && tally.looks > 0 ? judgeNight(needsOf(pastimes, s.now), story, tally) : undefined;
+}
+/** What the night that is just being lived has come to so far, for whoever tries one. */
+export function soFar(life: Life, pastimes: Places): Came[] | undefined {
+  const s = tasksOf(life);
+  return s && cameOf(s, pastimes, life.story);
+}
+
+/** Each story is counted by itself. */
+function counting(s: Tasks, ctx: Ctx): Tally | null {
+  const { life, pastimes } = ctx.mind!;
+  if (!s.now) return null;
+  const { from } = life.story;
+  if (s.tally?.from === from) return s.tally;
+  s.was = s.tally;
+  return (s.tally = newTally(from, needsOf(pastimes, s.now)));
+}
+
+/** Whoever asks next: somebody who has not had theirs before anybody who has, those of the first places first, and never the same twice running where there is another. */
+function next(s: Tasks, ctx: Ctx): Asked | undefined {
+  const { life, pastimes, look } = ctx.mind!;
+  const all = life.deal.flatMap((p) => Object.entries((life.pastimes[p] && pastimes.get(p)?.tasks) ?? {}).flatMap(([key, spec]) => {
+    const done = s.done[`${p}.${key}`] ?? 0;
+    const d = spec.asks(life.pastimes[p]!.s, done, look(p));
+    const again = s.last?.task.p === p && s.last.task.key === key;
+    return d ? [{ p, key, d, order: done * 2 + (again ? 1 : 0) }] : [];
+  }));
+  const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (a && a.order <= b.order ? a : b), undefined);
+  return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };
+}
+/** Somebody asks, once there has been company for long enough. */
+function asks(s: Tasks, ctx: Ctx) {
+  const passed = ctx.now - s.at;
+  if (s.now || s.shut || ctx.habits.filter((h) => h.on).length < ENOUGH) return;
+  s.wait -= Math.min(MINUTE, passed);
+  if (s.wait > 0) return;
+  const task = next(s, ctx);
+  if (!task) return;
+  s.now = task;
+  ctx.first('rule', `${task.p}.${task.key}`);
+  ctx.tell('asks', 9, { what: specOf(ctx.mind!.pastimes, task)!.called(task.d) });
+}
+
+/** The night that has just ended, if nobody has said yet what it came to. */
+const unjudged = (s: Tasks, life: Life): Story | undefined => {
+  const night = lastNight(life);
+  return night && night.to > s.judged ? night : undefined;
+};
+/** What a night came to is known as soon as somebody is back. Of one that began before anybody had asked for it nothing is. */
+function judge(s: Tasks, ctx: Ctx): boolean {
+  const { life, pastimes } = ctx.mind!;
+  const night = unjudged(s, life);
+  if (!night) return false;
+  s.judged = night.to;
+  const came = s.now && s.now.at <= night.from ? cameOf(s, pastimes, night) : undefined;
+  if (!came || !s.now) return true;
+  const ok = isMet(came);
+  s.now.nights += 1;
+  s.last = { task: { ...s.now }, came, ok, to: night.to };
+  if (!ok) return true;
+  const name = `${s.now.p}.${s.now.key}`;
+  s.done[name] = (s.done[name] ?? 0) + 1;
+  const gift = GIFTS.find((x) => !s.gifts.includes(x));
+  if (gift) {
+    s.gifts.push(gift);
+    s.last.gift = gift;
+  }
+  Object.assign(s, { now: null, tally: null, was: null, wait: NEXT });
+  meet(s, ctx);
+  ctx.tell('had', 9, { what: specOf(pastimes, s.last.task)!.called(s.last.task.d) });
+  if (gift) ctx.tell(gift, 12);
+  return true;
+}
+
+const WORDS: Readonly<Record<Gift, { signals: readonly string[]; senses: readonly string[]; deeds: readonly string[] }>> = {
+  chalk: { signals: [], senses: ['marks'], deeds: ['mark', 'wipe'] },
+  egg: { signals: ['rings'], senses: ['egg'], deeds: ['turn'] },
+};
+/** The words that there are for what has been left. */
+function meet(s: Tasks, ctx: Ctx) {
+  for (const gift of s.gifts) {
+    for (const key of WORDS[gift].signals) ctx.first('signal', key);
+    for (const key of WORDS[gift].senses) ctx.first('sense', key);
+    for (const key of WORDS[gift].deeds) ctx.first('deed', key);
+  }
+}
+const [chalk, egg] = GIFTS.map((x) => (s: Tasks) => s.gifts.includes(x)) as [(s: Tasks) => boolean, (s: Tasks) => boolean];
+
+const EMPTY: Omit<Tasks, 'at'> = { now: null, done: {}, shut: false, wait: FIRST, tally: null, was: null, last: null, judged: 0, gifts: [], marks: 0, egg: 0, about: '' };
+
+export const tasks: Room<Tasks> = {
+  id: TASKS, no: -97, name: 'Asked for', v: 1, always: true, found: () => true,
+  rule: 'Now and then somebody asks for a night.',
+
+  begin: (ctx) => ({ ...EMPTY, done: {}, gifts: [], at: ctx.now, judged: ctx.now }),
+  /** What has been left goes along, and who has had what. */
+  goesOn: ({ done, shut, gifts }) => ({ ...EMPTY, done, shut, gifts, at: 0 }),
+
+  did(s, { h, cards }, ctx) {
+    if (!h || !s.now) return;
+    const tally = counting(s, ctx)!;
+    const needs = needsOf(ctx.mind!.pastimes, s.now);
+    for (const { p, key } of cards) countDeed(tally, needs, `${p}.${key}`);
+  },
+
+  beat(s, ctx) {
+    if (ctx.now - ctx.here <= MINUTE) {
+      meet(s, ctx);
+      judge(s, ctx);
+      asks(s, ctx);
+    }
+    if (s.egg > 0 && s.egg <= ctx.now) {
+      s.egg = 0;
+      ctx.signal('rings', s.about);
+    }
+    // Turning the egg timer brings a beat in between, and nobody looks twice in a minute.
+    const tally = counting(s, ctx);
+    if (tally && (tally.looks === 0 || ctx.now - s.at >= MINUTE)) {
+      const { life, pastimes, look } = ctx.mind!;
+      lookAt(tally, needsOf(pastimes, s.now!), life, pastimes, look);
+      s.at = ctx.now;
+    } else if (!tally) s.at = ctx.now;
+    const next = tally ? s.at + MINUTE : ctx.now + MINUTE;
+    return Math.max(1, (s.egg > 0 ? Math.min(next, s.egg) : next) - ctx.now);
+  },
+
+  signals: { rings: { say: 'the egg timer rings', quiet: true } },
+  senses: {
+    marks: { say: 'the number of marks on the door frame', read: (s) => s.marks, steps: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30] },
+    egg: { say: 'the egg timer', read: (s) => (s.egg > 0 ? 'running' : 'still'), options: () => [{ value: 'running', say: 'running' }, { value: 'still', say: 'standing still' }] },
+  },
+
+  deeds: {
+    mark: {
+      say: 'make a mark on the door frame', light: true, needs: chalk,
+      can: (s) => chalk(s) && s.marks < FULL,
+      because: (s) => (chalk(s) ? 'there was no room for another mark' : 'there was no chalk'),
+      act: (s) => (s.marks += 1, true),
+    },
+    wipe: {
+      say: 'wipe the marks off the door frame', light: true, needs: chalk,
+      can: (s) => s.marks > 0,
+      because: () => 'there were no marks there',
+      act: (s) => (s.marks = 0, true),
+    },
+    turn: {
+      say: 'turn the egg timer {long}', light: true, needs: egg, called: ({ long = '' }) => `turn the egg timer ${TURNS[long] ?? ''}`,
+      slots: [{ name: 'long', options: () => Object.entries(TURNS).map(([value, say]) => ({ value, say })) }],
+      can: (s, { long = '' }) => egg(s) && long in TURNS,
+      because: () => 'there was no egg timer',
+      act(s, { long }, ctx) {
+        // Turned once more, it begins again.
+        s.egg = ctx.now + Number(long);
+        s.about = ctx.subject;
+        ctx.mind!.wake(s.egg);
+        return true;
+      },
+    },
+    /** Whoever is back hears what the night came to, before anything else is told of it. */
+    see: {
+      say: 'hear what became of it', handOnly: true, light: true,
+      can: (s, _, ctx) => !!s.now && !!unjudged(s, ctx.mind!.life),
+      act: (s, _, ctx) => judge(s, ctx),
+    },
+    take: {
+      say: 'say that you will see to it', handOnly: true, light: true,
+      can: (s) => !!s.now && !s.now.taken,
+      act: (s) => (s.now!.taken = true),
+    },
+    /** It may be another one, at another time. */
+    give: {
+      say: 'ask for something else', handOnly: true, light: true,
+      can: (s) => !!s.now?.taken,
+      act: (s) => (Object.assign(s, { last: { task: s.now!, came: [], ok: false, to: 0 }, now: null, tally: null, was: null, wait: OTHER }), true),
+    },
+    /** Nobody asks again before they are asked to. */
+    shut: {
+      say: 'say that nobody need ask you', handOnly: true, light: true,
+      can: (s) => !!s.now,
+      act: (s) => (Object.assign(s, { shut: true, now: null, tally: null, was: null }), true),
+    },
+    open: {
+      say: 'ask what it was', handOnly: true, light: true,
+      can: (s) => s.shut,
+      act(s, _, ctx) {
+        Object.assign(s, { shut: false, wait: 0 });
+        s.now = next(s, ctx) ?? null;
+        return true;
+      },
+    },
+  },
+
+  tales: {
+    asks: { say: [(d) => `Somebody would like something of you, and it is nothing that a hand can do. They would like ${d.what}.`, (d) => `They have been talking it over, and one of them has been sent to ask. It is about ${d.what}.`] },
+    had: { say: [(d) => `They have had ${d.what}. Nobody makes a speech.`] },
+    chalk: { say: [() => 'They have left something for you by the door: a piece of chalk. There is already a mark on the door frame, for whoever does not know what it is for. It wipes off.'] },
+    egg: { say: [() => 'They have left something for you by the door: an egg timer. Nobody here has an egg that would need it.'] },
+  },
+};

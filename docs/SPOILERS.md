@@ -1283,6 +1283,27 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.
 
+## Nights that somebody asks for
+
+Somebody in one of the places would like a night of a certain kind, or something to be there by the morning, and no hand can bring that about: only habits, and mostly two or three together (`src/twists/tasks.ts`, `src/ui/tasks.ts`, and a `tasks.ts` in the folder of
+each place that asks). It is the puzzle for whoever came for the rules.
+
+- **They ask** after three minutes of company with five habits, so a first evening has one. It is said once, and stands among what is on offer until somebody has listened. One is asked for at a time. Whoever says that nobody need ask them is never asked again, and a line on the page of habits lets them change their mind.
+- **It is tried on four nights like this one,** as often as somebody likes and for nothing. They stand side by side, a line for each thing that has to be so and a number for each night, as they are with the habits there are. Over the cards of a habit the same four stand while it is written, each number with what it was
+  before the change beneath it, so it is seen which way a word goes also where it is not enough. Below that stands what was in the way, and whose doing it was. When all four are what they want, that is said at once, and by how much.
+- **The night delivers it.** It is counted by the core as the nights are that were tried, so they never come to anything else for another reason than chance. The morning tells it as a story before any other number. A night that is none takes nothing away, and there is another.
+- **What is left by the door** for the first of them is a word for habits that nobody has otherwise, and that belongs to no place. It goes along into the next life.
+  - *A piece of chalk:* a habit can make a mark on the door frame, or wipe the marks off, and any habit can ask how many there are. It is a number to count with.
+  - *An egg timer:* a habit can turn it for five minutes up to three hours, another can wait for it to ring, about whomever it was turned for, and any can ask whether it is running. It is a while, and one that turns itself again is a clock.
+- **What they ask for.** The numbers are how many of six nights were what is wanted, in the save of a player after their first night and as it was on the evening before it.
+
+  | | what has to be so | habits they had | a set that does it | another one |
+  |---|---|---|---|---|
+  | *A night on twelve matches* (1), then on four | matches struck, and a light in the morning. Of ninety times that it goes dark all but a dozen are the doing of the hand that keeps the wind off: *if the air in your hand is under 2 breaths old*. On a first evening the Chandlery drowns it as well | 0 and 0 | 6 and 6 | 6 and 6 |
+  | *One of them at the Watch* (2), then for longer | one and never two, for 65 of a hundred hours. What fills the Watch when it is empty fills it twice over, since other habits send people there too | 0 and 0 | 6 and 6 | 6 and 6 |
+  | *A night on their own tallow* (2) | no habit feeds the candle, and it burns for 80 of a hundred hours by what the Chandlery sends: people have to go there when it runs low and leave when it brims | | | |
+  | *A ring on the table by the morning* (3), then a goose, then a lock | none there in the evening, so it has to come overnight. Somebody who was given a cake brings a ring, and wants something loud for it: so that has to be kept for them, and nothing may give the ring away again | | | |
+
 ## The Chronicle
 
 It is written as a story by an unreliable, slightly bitter narrator, from templates with real memory: it refers
