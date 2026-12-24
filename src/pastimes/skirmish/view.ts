@@ -501,7 +501,8 @@ export const skirmishView: View = {
 
     /** Every band is a question about how they stand now. */
     function drawFlags(s: Skirmish, life: Life) {
-      const all = foes(s).filter((c) => c.past && !(c.past.id === lastOf(s)?.id && s.phase === 'fight'));
+      // There is room for so many beside the cloth. What two bands ask of yours takes the place of the light over there, which asks nothing any more.
+      const all = foes(s).filter((c) => c.past && !(c.past.id === lastOf(s)?.id && s.phase === 'fight') && !(c.past.far && clanOf(s, 'both')));
       flags.hidden = s.clans.length < 2 && !thought(s) && !laid(s);
       const shown = pinned ?? '';
       const ends = new Map(all.map((c) => [c, would(life, c.past!)]));
