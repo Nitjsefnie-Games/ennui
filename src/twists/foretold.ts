@@ -71,8 +71,9 @@ export const foretold: Twist<Foretold> = {
       s.written = [];
       return HOUR;
     }
+    if (s.how === 'none') return away ? HOUR : OFTEN;
     // To an empty room it is written an hour at a time, and no hour twice.
-    if (s.how !== 'none' && s.written.length === 0 && (!away || ctx.now >= s.until)) {
+    if (s.written.length === 0 && (!away || ctx.now >= s.until)) {
       s.until = ctx.now + HOUR;
       look(s, ctx, away ? HOUR : AHEAD);
     }
