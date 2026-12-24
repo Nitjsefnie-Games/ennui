@@ -8,7 +8,7 @@ import { double, emblem, person, sampler, stranger, svg, wool } from './art.ts';
 import { listeners, telling } from './bore.ts';
 import { causeOf, type Cause } from './cause.ts';
 import { DEEP, MIDDLE, OURS, WIDE, type Figure, type Order, type Post, type Turn } from './fight.ts';
-import { arranged, BUSY, cards, clanOf, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
+import { arranged, BUSY, cards, clanOf, goesOn, lastOf, nightArg, recalled, sayNight, seatsOf, tellAgain, waiting, willful, type Foe, type Past, type Skirmish, type Spot } from './rules.ts';
 import { asked, unless, would } from './reckon.ts';
 import { foes, laid, thought, whole } from './supper.ts';
 import { overnight, owing, table } from './table.ts';
@@ -99,7 +99,7 @@ const didWhat = (t: Turn, name: (i: number) => string, foe: boolean, friend: boo
 };
 
 /** What is said of it where nothing waits here any more. */
-const OVER = 'They have nothing left that you have not seen, and will come all the same.';
+const OVER = 'You have seen what each of them can do, and they will come all the same.';
 
 export const skirmishView: View = {
   describe(life) {
@@ -146,7 +146,7 @@ export const skirmishView: View = {
     const s = state(life);
     if (thought(s)) return isDone(life, 'skirmish') ? 'Nothing here waits for you but a table, and they have all looked at it.' : 'They have been here so often, and nobody has ever asked them to sit down.';
     if (s.supper.hints > 0 && s.supper.friend === '' && !isDone(life, 'skirmish')) return 'One of them has counted your chairs.';
-    if (isDone(life, 'skirmish')) return OVER;
+    if (isDone(life, 'skirmish') && !goesOn(s)) return OVER;
     return s.relit ? 'A light has gone on over there, and nobody has seen who lit it.' : clanOf(s, 'light') ? 'There is a light over there, and it is not yours.' : 'Not everybody who wants your light has come for it yet.';
   },
 
@@ -386,7 +386,7 @@ export const skirmishView: View = {
         const on = i < seats.length ? 'seat' in chosen && chosen.seat === seats[i] : 'foe' in chosen && chosen.foe === i - seats.length;
         el.classList.toggle('chosen', on);
         put(el, 'aria-pressed', String(on));
-        put(el, 'aria-label', i < seats.length ? `${nameOf(i)}, ${BENT_SAY[people[seats[i]!]!.trait]}` : `${capital(nameOf(i))}, number ${i - seats.length + 1} on their side`);
+        put(el, 'aria-label', i < seats.length ? `${nameOf(i)}, ${BENT_SAY[people[seats[i]!]!.trait]}` : `${capital(nameOf(i))}${((of) => (of ? `, with ${BANNER_SAY[of]}` : ''))(scene!.foes[i - seats.length]?.of)}, number ${i - seats.length + 1} on their side`);
       });
       lines.replaceChildren(...bodies.flatMap((_, k) => {
         const colour = k < seats.length ? wool(seats[k]!) : '#2b3352';
@@ -431,7 +431,7 @@ export const skirmishView: View = {
       } else if ('foe' in chosen && scene.foes[chosen.foe]) {
         const f = scene.foes[chosen.foe]!;
         const turn = turnOf(scene.seats.length + chosen.foe);
-        title = f.large ? 'A large one.' : 'One of them.';
+        title = `${f.large ? 'A large one' : 'One of them'}${f.of ? `, with ${BANNER_SAY[f.of]}` : ''}.`;
         if (turn) note = `It ${didWhat(turn, nameOf, true, friends(turn))}.`;
         if (s.dark && !pastOf(s)) clause('There is not enough light to see more than the eyes.');
         else if (f.read) sentence(f.order, turn, false, pastOf(s)?.far ?? s.banner === 'light' ? CHECK_SAY : THEY_ASK);
