@@ -5,6 +5,8 @@ import { beyond, rowsOf } from '../../ui/beyond.ts';
 import { h, reduced } from '../../ui/dom.ts';
 import type { View } from '../../ui/view.ts';
 import { asked as asksWord, matters, sideOf, STANDS, whole } from './bucket.ts';
+import { AFTERNOON, BENCH, benchChoices, unsat } from './bench.ts';
+import { candidates, dayChoices, isCounting, nameless, naming, sayDay } from './named.ts';
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { against, inTime } from './flow.ts';
 import { saidWhy } from './hunger.ts';
@@ -59,6 +61,8 @@ const LANDMARK: Record<Place | '', string> = {
   shrine: 'M12 60V26C12 6 52 6 52 26v34h-9V30c0-10-22-10-22 0v30zM32 34c5 6 6 9 6 12 0 4-3 6-6 6s-6-2-6-6c0-3 1-6 6-12z',
   edge: 'M33 60l3-44 6 1-3 43zM31 22l16 2-1 5-16-2z',
 };
+/** The bench stands before whatever else there is. */
+const SEAT = 'M40 60v-7h-2v-3h33v3h-2v7h-3v-7H43v7z';
 const SNOWED = 'M0 60c6-7 14-9 22-6 8-6 20-6 27 0 8-3 17-1 23 6z';
 
 /** The Edge before anybody has been there: the last of the ground. */
@@ -197,7 +201,7 @@ function names(s: Hamlet): string {
 }
 
 /** What a place is good for, for whoever asks it with nobody in hand, and what the bucket does there. */
-const purpose = (life: Life, at: Place | ''): string => [use(life, at), at !== '' && state(life).bucket.at === at && STANDS[at]].filter(Boolean).join(' ');
+const purpose = (life: Life, at: Place | ''): string => [use(life, at), at !== '' && state(life).bucket.at === at && STANDS[at], at !== '' && state(life).bench.at === at && BENCH].filter(Boolean).join(' ');
 function use(life: Life, at: Place | ''): string {
   const s = state(life);
   if (at !== '' && lostAt(s, at)) return `${at === 'hill' ? `${names(s)} ` : ''}Nobody knows how to do this any more.${s.open.includes('hill') && at !== 'hill' ? ' It is on a stone on the Hill.' : ''}`;
@@ -391,7 +395,7 @@ function portrait(s: Hamlet, p: Person, told: boolean, sign: Said | undefined): 
 const signed = (life: Life, p: Person): Said | undefined => signOf(state(life), p, life.heard.find((x) => x.subject === `p${p.id}` && life.now - x.at < ASKING && x.key.startsWith('hamlet.') && x.key !== 'hamlet.died')?.key.slice(7));
 
 function weather(s: Hamlet): string {
-  const now = SEASONS[season(s.day)]!;
+  const now = `${sayDay(s)}${SEASONS[season(s.day)]!}`;
   const till = 18 - (s.day % 24);
   if (till <= 0 || !s.people.some((p) => crafts(p.knows).includes('calendar'))) return `${now}.`;
   return `${now}. Snow in ${till === 1 ? 'a day' : `${till} days`}.`;
@@ -432,6 +436,20 @@ export const hamletView: View = {
     'That was a press, and no more. They are waiting for the rest of it.',
   ],
   held: 'chosen already, and stays so until you choose another',
+  decides(life) {
+    const s = state(life);
+    const counts = isCounting(s);
+    return [...(unsat(s) ? [{
+      want: 'bench', deed: 'bench', say: 'Sit on the bench', note: `for an afternoon and ${AFTERNOON} ennui, and it stands wherever you say`,
+      lead: 'Two who cannot stand each other do not fall out where it stands: they sit down at either end of it. And whoever gets old goes there by themselves, for their last days, and explains things to whoever is about. It stays where you put it.',
+      choices: benchChoices(s),
+    }] : []), ...(nameless(s) && candidates(s).length > 0 ? [{
+      want: 'day', deed: 'name', say: 'A day on which nothing is', note: counts ? 'they would like to call it after somebody, and are counting once more' : 'they would like to call it after somebody',
+      lead: `All of them would hear all of it, and they have questions: three ennui for each day that somebody had. It is said once. From then on they do on that day of every year as that one did, and in the lives after this one they do it as well, and do not know why.${counts ? ' They are still counting the days, and that takes some minutes.' : ''}`,
+      choices: dayChoices(s),
+      put: s.calendar.put > 0 ? { deed: 'unmark', args: { what: 'day' }, say: 'Rub the cross out' } : { deed: 'mark', args: { what: 'day' }, say: `Put ${Math.min(...candidates(s).map(naming))} by for that` },
+    }] : [])];
+  },
   left(life) {
     const s = state(life);
     if (isDone(life, 'hamlet')) return 'Nobody here is waiting to show you anything, and they get by.';
@@ -1036,7 +1054,7 @@ export const hamletView: View = {
         const b = band(at);
         if (at === 'edge' && places.lastElementChild !== b.row) places.append(b.row);
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
-        put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at]);
+        put(b.path, 'd', at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : `${LANDMARK[at]}${at !== '' && s.bench.at === at ? SEAT : ''}`);
         const note = at === '' ? '' : caption(s, at, sky()[1]);
         const lasts = at === 'field' || at === 'wood' ? lasting(s, at === 'field' ? 'grain' : 'fuel', sky()[1]) : undefined;
         b.note.classList.toggle('short', !!lasts && (lasts.short > 0 || lasts.just));

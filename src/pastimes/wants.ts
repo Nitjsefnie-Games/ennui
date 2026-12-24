@@ -9,8 +9,11 @@ import { chalked, chiselled, DEAREST } from './cipher/chisel.ts';
 import type { Cipher } from './cipher/rules.ts';
 import { burning, keeps } from './ember/box.ts';
 import { ending, PARTS as CANDLE, rest as candle } from './ember/end.ts';
+import { isWet, OPENS, sealed, willCome } from './ember/post.ts';
 import type { Ember } from './ember/rules.ts';
+import { AFTERNOON, unsat } from './hamlet/bench.ts';
 import { matters, PARTS as BUCKET, rest as bucket } from './hamlet/bucket.ts';
+import { candidates, isCounting, nameless, naming, willAsk } from './hamlet/named.ts';
 import { asksFor, givers, waning } from './hamlet/lend.ts';
 import { crafts, keeping, price as telling, promised, tellable, type Hamlet } from './hamlet/rules.ts';
 import { listeners, telling as lifeStory } from './skirmish/bore.ts';
@@ -51,7 +54,7 @@ export interface Wants {
   soon: boolean;
 }
 /** What anything large takes that is still to come, wherever it is. */
-export const LARGE = [40, 65] as const;
+export const LARGE = [40, 120] as const;
 
 /** One that is only named once somebody knows what it is. */
 const one = (key: string, n: number, say: string, known: boolean): Want => ({ key, n, ...(known && { say }) });
@@ -64,8 +67,9 @@ function wordDue(s: Hamlet): string {
   return p.till > s.day ? `${p.name} is alive, and may be for ${days(p.till - s.day)} yet.` : `${p.name} is alive still.`;
 }
 const WANTS: { readonly [id: string]: (s: never) => Wants } = {
-  ember: (s: Ember) => ({ soon: s.end.open === 0, all: [
+  ember: (s: Ember) => ({ soon: s.end.open === 0 || (s.kind !== '' && willCome(s)), all: [
     ...(ending(s) && s.end.told < CANDLE ? [one('end', candle(s), 'the end of the candle', s.end.put)] : []),
+    ...(sealed(s) ? [{ ...one('letter', OPENS, 'to open the letter under the door', true), ...(isWet(s) && { due: 'The ink is wet still.' }) }] : []),
     ...(keeps(s).length > 0 ? [one('box', burning(s.box), 'to part with something that you have kept in a box, and to see what that changes here', true)] : []),
   ] }),
   hamlet(s: Hamlet) {
@@ -73,7 +77,10 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     // Of all who have not long left whoever knows most, by whom it could cost least.
     const [old] = s.people.filter((p) => waning(s, p) && givers(s, p).length > 0).sort((a, b) => crafts(b.knows).length - crafts(a.knows).length);
     const days = old ? givers(s, old).map((q) => asksFor(old, q)) : [];
-    return { soon: m.open === 0, all: [
+    const days_ = nameless(s) ? candidates(s).map(naming) : [];
+    return { soon: m.open === 0 || willAsk(s), all: [
+      ...(unsat(s) ? [one('bench', AFTERNOON, 'to sit on a bench for an afternoon', true)] : []),
+      ...(days_.length > 0 ? [{ ...one('day', Math.min(...days_), 'to give a day of the year to somebody who is dead', true), most: Math.max(...days_), ...(isCounting(s) && { due: 'They are counting the days once more.' }) }] : []),
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
       ...(word ? [{ ...one('word', keeping(s), `your word to ${word.name}`, true), by: ['promise', 'offer'], ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }), due: wordDue(s) }] : []),
       ...(old ? [{ key: 'days', n: Math.min(...days), most: Math.max(...days), at: `p${old.id}`, say: `twelve more days for ${old.name}, who has not long left. They would be somebody else’s`, small: true as const }] : []),
