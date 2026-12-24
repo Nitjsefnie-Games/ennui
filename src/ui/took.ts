@@ -1,5 +1,5 @@
 import type { Game } from '../core/game.ts';
-import { aside } from '../core/lives.ts';
+import { reserved } from '../core/lives.ts';
 import type { Habit, Life, Spent } from '../core/types.ts';
 import { h } from './dom.ts';
 import { cards } from './habits.ts';
@@ -38,7 +38,7 @@ export function sayTook(game: Game, life: Life, all: readonly Spent[]): { text: 
 /** Whether habits may go on using it, for whoever has one that does. */
 export function keeping(game: Game, session: Pick<Session, 'life' | 'send'>, redraw: () => void): HTMLElement | false {
   const { life } = session;
-  const kept = aside(life);
+  const kept = reserved(life);
   if (!life.shut && !life.spent.some((x) => x.by !== 0) && !life.habits.some((x) => x.on && takes(game, life, x.dos).any)) return false;
   return h('div', { class: 'keeping' },
     h('p', {}, life.shut ? 'Your habits may not use any ennui, whatever they are asked for, until you let them.'

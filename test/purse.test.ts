@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fresh, VERSION } from '../src/core/game.ts';
 import { felt, idle, tedium } from '../src/core/habits.ts';
-import { aside } from '../src/core/lives.ts';
+import { reserved } from '../src/core/lives.ts';
 import { read, write } from '../src/core/save.ts';
 import type { HabitDraft, Life, Spent } from '../src/core/types.ts';
 import { price, tellable, type Dead, type Hamlet } from '../src/pastimes/hamlet/rules.ts';
@@ -80,6 +80,21 @@ test('what has been asked for bores as it did, however little there is left in a
   expect(press(own, 'trim').ennui).toBe(own.ennui);
 });
 
+test('of several who have come forward each has asked, whoever is seen to first', () => {
+  const village = saved('v12-purse');
+  const [a, b] = (village.pastimes.hamlet!.s as Hamlet).people.filter((p) => p.trait !== 'goat' && game.offers(village, (_, key) => key === 'put').some((o) => o.args.who === `p${p.id}`));
+  const put = (life: Life, who: string): Life => { const { args } = game.offers(life, (p, key) => p === 'hamlet' && key === 'put').find((o) => o.args.who === who)!; return game.step(life, { do: 'deed', p: 'hamlet', key: 'put', args }); };
+  const asked = [a!, b!].map((p) => ({ at: village.now, key: 'hamlet.grown', subject: `p${p.id}` }));
+  const start: Life = { ...village, habits: [], watched: {}, rested: {}, tired: { 'mind.unasked': 20, 'hamlet.put': 4 }, heard: asked, ennui: 0 };
+  const one = put(start, `p${a!.id}`);
+  expect(one.ennui).toBe(4);
+  const later = pass({ ...one, heard: asked }, 0, 'hamlet');
+  const two = put(later, `p${b!.id}`);
+  expect(two.ennui - later.ennui).toBe(5);
+  // And nobody has twice.
+  expect(put({ ...two, heard: asked, tired: { ...two.tired, 'mind.unasked': 20 } }, `p${a!.id}`).ennui).toBe(two.ennui);
+});
+
 test('something new brings a little back, and an hour away all of it', () => {
   const { life } = inTurn(saved('v5-second-life'), 40);
   const { 'mind.unasked': had = 0 } = life.tired;
@@ -126,13 +141,13 @@ test('no habit uses any ennui once the player has said so, and they may again wh
 test('whoever is in the middle of learning a life by heart has the next go kept for them', () => {
   const { life, cost } = telling(100);
   const later: Life = { ...life, no: 2 };
-  expect(aside(later)).toBe(0);
+  expect(reserved(later)).toBe(0);
   const begun: Life = { ...later, learnt: { ember: { n: 1, at: 1 } } };
-  expect(aside(begun)).toBe(50);
+  expect(reserved(begun)).toBe(50);
   expect(could({ ...begun, ennui: 50 + cost })).toBe('yes');
   expect(could({ ...begun, ennui: 49 + cost })).toBe('what there was had been put by for yourself');
   // With a fourth thing to keep they are not in the middle of anything.
-  expect(aside({ ...later, learnt: { ember: { n: 4, at: 1 } } })).toBe(0);
+  expect(reserved({ ...later, learnt: { ember: { n: 4, at: 1 } } })).toBe(0);
 });
 
 test('a save from before anybody could keep ennui from habits is read, and habits go on using it', () => {

@@ -158,11 +158,16 @@ export function meetsNews(life: Life): void {
   const had = life.tired[UNASKED];
   if (had) life.tired[UNASKED] = had - 1;
 }
-/** Whether what a deed is the answer to has come since a hand last did it, or anything about whomever it is done to, and not of what that hand did. */
+/**
+ * Whether what a deed is the answer to has come since a hand last did it, or anything about whomever it is done to since it was last done to them, and not of what that hand did.
+ * shortcut: a hand remembers only its last few deeds, so somebody who has dropped out of them can have asked once more, until eight other things have been signalled.
+ */
 export function isAsked({ heard, watched }: Life, p: string, key: string, answers: string | undefined, args: Args = {}): boolean {
-  const last = watched[`${p}.${key}`]?.at(-1)?.at ?? -1;
-  const about = Object.values(args);
-  return heard.some((x) => !x.own && x.at > last && (x.key === `${p}.${answers}` || (x.subject !== '' && about.includes(x.subject) && x.key.startsWith(`${p}.`))));
+  const [mine, about] = [watched[`${p}.${key}`] ?? [], Object.values(args)];
+  const last = mine.at(-1)?.at ?? -1;
+  const lastTo = (whom: string) => mine.findLast((x) => Object.values(x.args).includes(whom))?.at ?? -1;
+  return heard.some((x) => !x.own && ((x.at > last && x.key === `${p}.${answers}`)
+    || (x.subject !== '' && about.includes(x.subject) && x.key.startsWith(`${p}.`) && x.at > lastTo(x.subject))));
 }
 /** Ennui that there is in doing this now, for the nth time. */
 export const boredom = (life: Life, n: number, asked: boolean): number => (asked ? tedium(n) : Math.min(tedium(n), idle(life)));

@@ -181,7 +181,7 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
 
   function main() {
     const { life } = session;
-    const often = Object.keys(life.tired).map((id) => [id, felt(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
+    const often = Object.keys(life.tired).filter((id) => { const [p = '', key = ''] = id.split('.'); return !!game.pastimes.get(p)?.deeds[key]; }).map((id) => [id, felt(life, id)] as const).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 4).flatMap(([id, n]) => {
       const [p = '', key = ''] = id.split('.');
       const deed = game.pastimes.get(p)?.deeds[key];
       // Nobody is bored by what they pay for with it.
