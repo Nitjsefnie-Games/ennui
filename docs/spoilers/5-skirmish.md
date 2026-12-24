@@ -34,7 +34,8 @@ cloth is in the dark, everybody leaves a line of stitches behind them, and a nee
   The hem reckons with every habit that has its say before a visit (*nobody comes*, *they stand the way you stood*, *they are at the edge of the light*), and a small card on the flag says so. Where that hangs on something elsewhere, or on whether it is quiet for long enough, the hem is grey: nobody can know. A line-up worked out too late can be remembered as the night a boot kept you
   awake, and the next of them by what was changed: the night Bram was told to hold on. While an old visit is open nobody comes, whatever
   the habits say, until three minutes after a hand last moved.
-- **What a hand has worked out stands** for the next visit of each band that it keeps out, whatever a habit says before it. So a green hem is never undone by a habit. After that visit the habits have their say again, and with nobody there only they have one.
+- **What a hand has worked out stands** for the next visit of the band that it was worked out for, if it keeps them out, whatever a habit says before it: whoever is being gone through, or is at the edge of the light, or got in the last time, and with none of those whoever comes. Each band
+  keeps an answer of its own, so a green hem is never undone by a habit. Everything else is for the habits, and with nobody there all of it is.
 - **What is known already** takes less than half the time: a visit for which a habit has called a night, and one in which a band stands as it
   did the last time. The first band alone is always there to be watched.
 - **A card that names a night** is good for one visit, since the band thinks of something. The first time that happens, the way out is told:
