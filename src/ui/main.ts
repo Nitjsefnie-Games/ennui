@@ -566,9 +566,12 @@ function refresh() {
   root.toggleAttribute('data-laughs', laughs);
   /** Where one or two things can be done on a low screen the way to all that is on offer stands beside them, and has no row of its own. The first page has room for it, and there it is read for the first time. */
   const tells = () => {
-    const n = LOW.matches && !fold.is && !laughs && mine.el.hidden && shown !== life.deal[0] ? [...bar.children].filter((x) => getComputedStyle(x.firstElementChild!).display !== 'none' && getComputedStyle(x).display !== 'none').length : 0;
-    const beside = n === 1 || n === 2;
+    const low = LOW.matches && !fold.is;
+    // A page may show some of what can be done in a place of its own, and hide it here.
+    const n = low ? [...bar.children].filter((x) => [x, x.firstElementChild!].every((y) => getComputedStyle(y).display !== 'none')).length : 0;
+    const beside = n > 0 && n < 3 && !laughs && mine.el.hidden && shown !== life.deal[0];
     root.classList.toggle('offers-beside', beside);
+    root.classList.toggle('no-deeds', low && n === 0);
     offers.show(resting() ? [] : offered(rows), shown, laughs || beside);
     fold.tell();
   };
