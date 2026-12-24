@@ -97,12 +97,12 @@
 [data-pastime='skirmish'] .flat .body { transform: rotate(84deg) translate(-6%, 8%) scale(0.92); }
 [data-pastime='skirmish'] .theirs.flat .body { transform: rotate(-84deg) translate(6%, 8%) scale(0.92); }
 [data-pastime='skirmish'] .large .body { scale: 1.45 1.2; transform-origin: 50% 95%; }
-[data-pastime='skirmish'] .held .body { transform: scale(1.1, 0.93); }
-[data-pastime='skirmish'] .held::after { content: ''; position: absolute; inset: auto 12% 8%; height: 4px; border-radius: 2px; background: var(--thread); }
+[data-pastime='skirmish'] .one.held .body { transform: scale(1.1, 0.93); }
+[data-pastime='skirmish'] .one.held::after { content: ''; position: absolute; inset: auto 12% 8%; height: 4px; border-radius: 2px; background: var(--thread); }
 [data-pastime='skirmish'] .dim .cloth { filter: brightness(0.5) saturate(0.7); }
 [data-pastime='skirmish'] .dim .theirs .body { opacity: 0; }
 [data-pastime='skirmish'] .dim .theirs::after { content: ''; position: absolute; left: 38%; top: 34%; width: 4px; height: 4px; border-radius: 50%; background: #f6e7b8; box-shadow: 9px 0 #f6e7b8; }
-[data-pastime='skirmish'] .chosen::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--light); border-radius: 50% 50% 8px 8px; }
+[data-pastime='skirmish'] .one.chosen::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--light); border-radius: 50% 50% 8px 8px; }
 
 [data-pastime='skirmish'] :is(.flags, .thread, .side) { flex: none; width: 100%; max-width: 46rem; margin: 0 auto; padding-inline: 12px; }
 [data-pastime='skirmish'] .goes-on { --ground: var(--linen); }
@@ -114,6 +114,9 @@
 [data-pastime='skirmish'] .flags .now.edge { border-bottom-color: var(--light); }
 [data-pastime='skirmish'] .flags .holds { border-bottom-color: #6f9a4a; }
 [data-pastime='skirmish'] .flags .fails { border-bottom: 5px dotted #d4583a; }
+/* A small card on it: that is how it goes with the habits, and not as everybody stands. */
+[data-pastime='skirmish'] .flags .by-habit { position: relative; }
+[data-pastime='skirmish'] .flags .by-habit::after { content: ''; position: absolute; right: 4px; top: 4px; width: 9px; height: 12px; border-radius: 1px; background: linear-gradient(var(--thread), var(--thread)) center 3px / 5px 1px no-repeat, linear-gradient(var(--thread), var(--thread)) center 6px / 5px 1px no-repeat, #f4ecd8; }
 [data-pastime='skirmish'] .flags [aria-pressed='true'] { outline: 2px solid var(--light); outline-offset: 2px; }
 [data-pastime='skirmish'] .spool { position: relative; height: 40px; }
 [data-pastime='skirmish'] .spool input {
@@ -235,7 +238,7 @@
 /* A phone with the bars of its browser: what is said has the row above the cloth, with the verdict under it for when it has gone, the bands stand beside the cloth, and the thread goes below the card, which so has room to be read whole. */
 @media (max-width: 59.99rem) and (max-height: 50rem) {
   [data-pastime='skirmish'] > .stage {
-    --cloth: min(max(34dvh, 100dvh - 24.6rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 120vw - 192px);
+    --cloth: min(max(34dvh, 100dvh - 25.4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 120vw - 192px);
     position: relative; display: grid; grid-template: var(--cloth) minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   [data-pastime='skirmish'] .frame { grid-area: 1 / 1; }
@@ -247,13 +250,13 @@
   #game[data-pastime='skirmish'] .goes-on > .under { bottom: 100%; margin-bottom: 4px; }
   [data-pastime='skirmish'] .thread { grid-area: 3 / 1; }
   [data-pastime='skirmish'] .edge .spool { display: none; }
-  [data-pastime='skirmish'] .verdict { position: absolute; inset: -48px 10px auto; height: 48px; margin: 0; }
+  [data-pastime='skirmish'] .verdict { position: absolute; inset: -60px 10px auto; height: 60px; margin: 0; }
   [data-pastime='skirmish'] .order, [data-pastime='skirmish'] .order:has(+ .facing:not([hidden])) { min-height: 0; }
   [data-pastime='skirmish'] .says { line-height: 1.95; }
   [data-pastime='skirmish'] .says.full { line-height: 2.15; }
-  [data-pastime='skirmish'] > .voice { z-index: 50; position: relative; inset: auto; height: 48px; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
-  [data-pastime='skirmish'] > .voice p { width: 100%; min-height: 48px; align-content: center; padding: 3px 10px 5px; background: var(--night); color: #f0e6cf; animation: told var(--said, 11s) forwards; }
-  /* What is longer than three rows is read to its end all the same: it takes some of the cloth, for as long as it is said. */
+  [data-pastime='skirmish'] > .voice { z-index: 50; position: relative; inset: auto; height: auto; min-height: 60px; width: 100%; overflow: visible; justify-content: flex-start; align-items: center; font-size: 0.86rem; line-height: 1.2; }
+  [data-pastime='skirmish'] > .voice p { width: 100%; min-height: 60px; align-content: center; padding: 3px 10px 5px; background: var(--night); color: #f0e6cf; animation: told var(--said, 11s) forwards; }
+  /* What is longer than three rows is read to its end all the same: the cloth begins below it, and the cards give the room, for as long as it is said. */
   [data-pastime='skirmish'] > .voice.long { font-size: 0.8rem; }
   [data-pastime='skirmish'] > .voice p { flex: none; }
 }
