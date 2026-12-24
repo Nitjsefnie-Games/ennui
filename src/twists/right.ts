@@ -1,5 +1,5 @@
 import { titleOf, wordsOn } from '../core/habits.ts';
-import type { Ctx, Habit, Life, Room, TaleData, Tick } from '../core/types.ts';
+import type { Ctx, DoCard, Habit, Life, Room, TaleData, Tick } from '../core/types.ts';
 
 /** There is ennui in having been right: a habit that somebody has thought of themselves does what it was written for, and there is nothing left to wonder about. Each is had once, and what goes on running makes none. */
 
@@ -8,6 +8,8 @@ export const RIGHT = 'right';
 export const PAYS = 5;
 /** What comes of a deed comes within so many seconds. */
 export const COMES = 600;
+/** So many of those of whom something is to come are remembered, the last ones. */
+const MOST = 40;
 
 /** Whether two are the same but for one word. */
 function isAgain(a: readonly string[], b: readonly string[]): boolean {
@@ -72,6 +74,8 @@ function pays(s: Right, ids: readonly number[], ctx: Ctx, say?: string, away?: t
     if (say !== undefined) ctx.tell('right', 16, { what: titleOf(pastimes, h, life), did: say }, h.id, { way: s.had.length - 1 });
   }
 }
+/** Whether what is on its cards beside this could only not be done just then: it has done what there was to do. What was done and did no good is another matter. */
+const isRest = ({ ifs, dos, calls }: Habit, cards: readonly DoCard[]): boolean => { const last = dos[calls.at(-1)!.card - ifs.length - 1]; return !!last && !cards.includes(last); };
 const does = ({ say }: { say: string }): string => (/\bit\b/.test(say) ? '' : say);
 
 export const right: Room<Right> = {
@@ -85,13 +89,13 @@ export const right: Room<Right> = {
     if (!h) return;
     // Whoever does the same to the same one in the same moment has the last word, and the one before has done nothing.
     if (s.now.length > 0 && ctx.subject !== '') s.now = s.now.filter((x) => x.id === h.id || x.at !== ctx.now || x.subject !== ctx.subject || !cards.some((c) => x.deeds.includes(`${c.p}.${c.key}`)));
-    if (!h.owed || !good || s.night.includes(h.id) || !isOwn(h, s.had)) return;
+    if (!h.owed || !(good || isRest(h, cards)) || s.night.includes(h.id) || !isOwn(h, s.had)) return;
     const { life } = ctx.mind!;
     const mine = life.hands.all.filter((x) => x.by === h.id && x.at === ctx.now);
     const [kinds, names] = [awaited(ctx.mind!, h), mine.flatMap((x) => namesIn(x.say))];
     // Where something is to come of it for somebody that is waited for. Where it is about nobody, to have done it is all that it could do.
     if (kinds.length > 0 && names.length > 0) {
-      s.waits = [...s.waits.filter((x) => ctx.now - x.at < COMES && x.id !== h.id), { id: h.id, at: ctx.now, p: h.when.p, kinds, names: [...new Set([...names, ...s.waits.flatMap((x) => (x.id === h.id && ctx.now - x.at < COMES ? x.names : []))])] }];
+      s.waits = [...s.waits.filter((x) => ctx.now - x.at <= COMES), { id: h.id, at: ctx.now, p: h.when.p, kinds, names }].slice(-MOST);
       return;
     }
     const say = mine.map(does).reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -102,9 +106,10 @@ export const right: Room<Right> = {
     if (s.waits.length === 0) return true;
     const those = s.waits.filter((x) => x.p === p && ctx.now > x.at && ctx.now - x.at <= COMES && x.kinds.includes(kind) && ofWhom(d).some((name) => x.names.includes(name)));
     if (those.length === 0) return true;
-    s.waits = s.waits.filter((x) => !those.includes(x));
-    if (ctx.mind!.life.at === '') s.night.push(...those.map((x) => x.id));
-    else pays(s, those.map((x) => x.id), ctx);
+    const ids = [...new Set(those.map((x) => x.id))];
+    s.waits = s.waits.filter((x) => !ids.includes(x.id));
+    if (ctx.mind!.life.at === '') s.night.push(...ids);
+    else pays(s, ids, ctx);
     return true;
   },
   /** By now nobody has taken it back. */

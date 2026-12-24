@@ -25,6 +25,7 @@ const bell: Pastime<{ at: string }> = {
   },
   deeds: {
     ring: { say: 'ring it', can: () => true, act: () => true },
+    never: { say: 'climb up', can: (_, __, ctx) => ctx.habit === 0, act: () => true },
     crack: { say: 'crack it', can: () => true, act: () => false },
     hang: { say: 'hang it {at}', slots: [{ name: 'at', options: () => ['up', 'down', 'over'].map((value) => ({ value, say: value })) }], can: () => true, act: (s, { at = '' }) => (s.at = at, true) },
     send: { say: 'send somebody', can: () => true, touches: () => [{ what: 'p1', say: 'sent Osk there' }], act: () => true },
@@ -46,7 +47,9 @@ test('a habit that somebody has thought of pays the first time that it does what
   expect(now.ennui - life.ennui).toBe(PAYS);
   expect(gained(now, 200)).toBe(0);
   expect(now.lately.filter((t) => t.p === 'right').map((t) => [t.d.what, t.h])).toEqual([['x', life.habits[0]!.id]]);
-  // What did no good was not right.
+  // What could not be done beside it is no fault of it, but what did no good was not right.
+  const two = (deed: string): HabitDraft => ({ ...habit('quiet', 'ring'), dos: ['ring', deed].map((key) => ({ p: 'bell', key, args: {} })) });
+  expect([gained(writes(start, two('never'))), gained(writes(start, two('crack')))]).toEqual([PAYS, 0]);
   expect(gained(writes(start, habit('quiet', 'crack')))).toBe(0);
 });
 
