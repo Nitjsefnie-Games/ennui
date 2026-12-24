@@ -8,7 +8,7 @@ import { h } from './dom.ts';
 import { byHeart, NUMBERS } from './ennui.ts';
 import { cards } from './habits.ts';
 import type { Session } from './session.ts';
-import { clashes, inFrames, judgeOne, numberOf, sayFacts, sayLittle, sayUndone, settled, side, type Verdict } from './verdict.ts';
+import { clashes, inFrames, judgeOne, numberOf, sayFacts, sayNeither, sayUndone, settled, side, type Verdict } from './verdict.ts';
 import { capital, cut, listed, sayTime } from './words.ts';
 
 const KINDS: readonly [string, readonly Keepsake['kind'][]][] = [
@@ -30,7 +30,7 @@ const same = (a: Keepsake, b: Keepsake) => a.kind === b.kind && a.p === b.p && a
 
 /** What nights are with a habit and without it, for whoever may take it along: the same number and the same facts as in the list, and nothing of what is to be done about it. */
 export function sayKept(game: Game, life: Life, x: Habit, v: Verdict): string {
-  if (side(game, v) === 0 && !v.purpose?.differs) return sayUndone(game, life, x.id, v) || sayLittle(v);
+  if (side(game, v) === 0 && !v.purpose?.differs) return sayUndone(game, life, x.id, v) || sayNeither(game, life, x, v);
   return `${numberOf(game, v)} ${sayFacts(game, life, x, v)}`.trim();
 }
 

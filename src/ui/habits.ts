@@ -14,12 +14,12 @@ import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
 import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, sayWake, type Answers } from './foretold.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, shortLots, skyline, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, shortLots, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
 import { nobodySees, oneNight } from './nobody.ts';
-import { hasSlept, notThen } from './odds.ts';
+import { hasSlept, notThen, twinOf } from './odds.ts';
 import type { Session } from './session.ts';
 import { before, childOf } from '../twists/children.ts';
 import { athome, callers, crowd, sayLeaves, type Past } from '../twists/past.ts';
@@ -300,6 +300,12 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     session.send({ do: 'nature', id: habit.id, on });
     redraw();
   };
+  /** One that rests has the place of one that is awake. */
+  const instead = (x: Habit, other: Habit) => {
+    session.send({ do: 'rest', id: x.id, on: false });
+    session.send({ do: 'rest', id: other.id, on: true });
+    redraw();
+  };
   const act = (p: string, key: string, args: Record<string, string> = {}) => () => {
     session.send({ do: 'deed', p, key, args });
     redraw();
@@ -337,12 +343,11 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const rows = new Map<number, { row: HTMLDetailsElement; line: HTMLElement; more: HTMLElement; last: HTMLElement; kin: HTMLElement }>();
   const so = h('p', {});
   // Whoever has several to spare wants to know what comes of leaving them all out.
-  const sky = many ? skyline(places) : undefined;
   /** On a first evening nobody knows before they have come upon the nights to come. */
   const judges = !thing && isForetold(life) && life.habits.some((x) => x.on);
   /** What nobody sees to is found out last of all: what is wrong with habits that there are comes before it. */
-  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft)) : undefined;
-  const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), sky && sky.el, spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
+  const nobody = !thing && canLookAhead(session) ? nobodySees(game, session, (draft) => edit(draft), (x) => { session.send({ do: 'rest', id: x.id, on: true }); redraw(); }) : undefined;
+  const gone = h('section', { class: 'weighed' }, judges && wishing(game, session, () => { foldUp(); redraw(); }), so, judges && ofWhen(game, session, redraw), spared(session).length > 1 && h('div', { class: 'row' }, h('button', { onclick: () => several() }, many ? 'Leave out several' : 'Leave out several at once')));
   gone.hidden = !judges;
   const visit = (id: number) => {
     const { row } = rows.get(id)!;
@@ -444,7 +449,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     if (v.word === 'redo' && (astray.includes(x) || inVain(life, x, session))) return at.line.replaceChildren(REDO);
     // Where nothing is to be done and there is nothing to say for it, the line above all of them has said so.
     at.line.replaceChildren(number && h('b', { class: 'worth-number', 'aria-hidden': 'true' }, number), spoken(number), many && !stand?.includes(x) && !saysSomething(game, v) && !v.undone ? '' : `${stand?.includes(x) && !chained ? asksFor(x) : ''}${sayVerdict(game, life, x, v, 0, undefined, shown.some(({ loud, all, good, named }) => loud && !named && (all.includes(x) || good.includes(x))))}`);
-    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
+    at.more.replaceChildren(h('p', {}, number && h('b', { class: 'worth-number' }, number), sayVerdict(game, life, x, v, 2)), v.way ? h('div', { class: 'row' }, v.way.child ? h('button', { class: 'main', disabled: !canLet(game, life, x.id), onclick: act('children', 'let', { which: `h${x.id}` }) }, 'Let it have its way') : twinOf(life, v.way.draft) ? h('button', { class: 'main', onclick: () => instead(x, twinOf(life, v.way!.draft)!) }, 'Wake that one in its place') : h('button', { class: 'main', onclick: () => edit(x, v.way!.at, v.way!.draft) }, 'Try it like that'), v.way.child && !canLet(game, life, x.id) && h('span', { class: 'note' }, NO_ROOM)) : '',
       crossed(v).length > 0 ? h('div', { class: 'row' }, ...crossed(v).flatMap((id) => { const other = life.habits.find((y) => y.id === id); return other ? [h('button', { onclick: () => visit(id) }, `Go to “${nameIn(game, life, other)}”`)] : []; })) : '');
   };
   /** What was asked of it in the last night, for whoever opens it. */
@@ -461,8 +466,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   };
   const tellAll = () => {
     so.textContent = sayAll(game, session);
-    sky?.tell(verdict);
-    if (sky) arrange();
+    if (many) arrange();
     else if (allJudged(game, session)) tellLots([...wishLots(game, session, []), ...shortLots(game, session), ...wornLots(game, session, verdict)]);
   };
   const hands = h('div', { class: 'by-place' });
@@ -820,7 +824,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Why the last night has nothing to say of it: there was no such place yet. */
   const tooNew = () => notThen(game, session, draft);
   /** What it is worth on nights to come stands over its cards, once anybody can know. */
-  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, () => draw(), other) : undefined;
+  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, () => draw(), other, (x) => { change(() => Object.assign(draft, structuredClone({ when: x.when, ifs: x.ifs, dos: x.dos }))); draw(); }) : undefined;
   /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
   const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => {
     if (!once?.open) return;

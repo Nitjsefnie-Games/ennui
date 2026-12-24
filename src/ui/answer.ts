@@ -139,8 +139,12 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   if (word === 'leave') {
     if (named) return `“${capital(named)}” would have done something, and most nights are no better for it.`;
     const all = tried && [tried.ways > 0 && some(tried.ways, 'other way to write it', 'other ways to write it'), tried.numbers > 0 && some(tried.numbers, 'other number', 'other numbers'), tried.out > 0 && (tried.out === 1 ? 'leaving it out' : `leaving out each of ${tried.out} habits`)].filter((x) => x !== false);
-    if (brief) return `Nothing helped of what the page tried.${worth.odds.better > 0 && !(vain && worth.idle) ? ` Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`;
-    return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${leaving === undefined ? '' : ` Without ${tried!.out > 1 ? `“${nameIn(game, life, h)}”` : 'it'} there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : worth.odds.better > 0 ? `Most nights it does good all the same, by about ${points(worth.odds.by)}.` : ''}`.trim();
+    const good = worth.odds.better > 0 && !(vain && worth.idle);
+    // The best and the worst of one night can be the same habit, and nobody is told of both as if they were two things.
+    const price = good ? `That is the price of it: most nights are better with ${brief ? 'it' : `“${nameIn(game, life, h)}”`} all the same, by about ${points(worth.odds.by)}.` : '';
+    if (brief) return price ? `Nothing helped of what was tried. ${price}` : 'Nothing helped of what the page tried.';
+    const would = leaving === undefined ? '' : ` Without ${tried!.out > 1 ? `“${nameIn(game, life, h)}”` : 'it'} there would have been ${leaving === 0 ? 'none of this' : `this only ${times(leaving)}`}, and the night as a whole no better.`;
+    return `${all?.length ? `Nothing helped of what the page tried: ${listed(all)}.${would}` : 'Nothing that came to mind would have helped.'} ${vain && worth.idle ? 'It can rest, or be rewritten.' : price}`.trim();
   }
   const to = way && sayCard(game, life, way.draft.ifs.length < of.ifs.length ? of : way.draft, way.at < 0 ? way.draft.ifs.length : way.at);
   const on = of.id === h.id ? '' : `, on “${nameIn(game, life, of)}”`;
@@ -149,7 +153,7 @@ export function sayAnswer(game: Game, life: Life, h: Habit, { worth, word, child
   // A second habit has its name there, and that is more than there is room for beside it.
   const spared = brief || of.id !== h.id || was === 0 || vain || then === was ? '' : then === 0 ? ', and none of this' : `, ${then < was ? 'and' : 'but'} this ${times(then)}, not ${was}`;
   if (wish) return word === 'rest' ? `On most nights ${sayMuch(game, wish)}, ${without}${spared}.` : `On most nights ${sayMuch(game, wish)}${spared}: ${what}`;
-  if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Other nights differ too much to say.' : 'Most other nights come to the same.'}`;
+  if (once) return `Last night goes better by ${points(once.by)} ${way ? `with ${what.replace(' instead', '')}` : `${without}.`} ${once.torn ? 'Of other nights some do, and some go worse.' : 'Most other nights come to the same.'}`;
   return word === 'rest' ? `Better by about ${points(by)} most nights ${without}${spared}.` : `Better by about ${points(by)} most nights${spared}: ${what}`;
 }
 
@@ -175,7 +179,8 @@ export function sayMost(game: Game, life: Life, most: Most): string {
     if (v.way?.child) return `${v.gains ? `On most nights ${sayMuch(game, v.gains)}` : `Better by about ${points(v.by!)} most nights`}: let the child of “${nameIn(game, life, x)}” have its way.`;
     return sayAnswer(game, life, { ...x, id: 0 }, { worth: v, word: v.word!, way: v.way, of: x, by: v.by ?? 0, wish: v.gains, was: 0, then: 0 });
   }
-  const { draft, wakes, there, by, wish } = most;
+  const { draft, there, by, wish } = most;
+  const wakes = most.wakes ?? life.habits.some((x) => x.id === draft.id && !x.on);
   const name = `“${wakes ? nameIn(game, life, { id: draft.id!, name: draft.name }) : nameOf(game.pastimes, draft, life)}”`;
   // One of the same name waits for something else.
   const when = !wakes && life.habits.some((x) => `“${nameIn(game, life, x)}”` === name) ? `, ${sayWhen(game, draft.when, life).replace(/^W/, 'w')}` : '';

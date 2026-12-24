@@ -50,14 +50,14 @@ test('of several left out together it is said what most nights are without them,
   expect(sayTogether(game, odds(-120), [], [40, NaN])).toBe('Without them most nights are worse, by 12: less light in the Ember.');
   expect(sayTogether(game, odds(60), [{ say: 'births, 8 a night and 1 without it', good: true }], [30, 30])).toMatch(/^Births, 8 a night and 1 without them\. Without them most nights are better, by 6/);
   expect(sayTogether(game, odds(60), [{ say: 'more places in use', good: true }], [60])).toMatch(/^More places in use with it\. /);
-  expect(sayTogether(game, { ...odds(0), torn: true }, [], [0, 0])).toBe('Nights differ too much to say what is better.');
+  expect(sayTogether(game, { ...odds(0), torn: true }, [], [0, 0])).toBe('Without them it goes either way.');
 });
 
 test('of several that rest nobody is told that they can, and then that most nights would be better with them awake', () => {
   const split = (better: number, worse: number): Odds => ({ better: 0, by: 0, torn: true, nights: 7, changes: [], split: { better: { n: better, by: 70, changes: [] }, worse: { n: worse, by: -40, changes: [] } } });
-  expect(sayAwake(game, split(5, 2))).toBe('It might do some good to wake them. 5 of 7 nights are better with them awake. 2 are worse. There is more to win than to lose.');
-  expect(sayAwake(game, split(2, 2))).toMatch(/^Nights differ too much to say whether to wake them\. 2 of 7 nights are better with them awake\. 2 are worse\./);
-  expect(sayAwake(game, split(2, 5))).toBe('They can rest on. 5 of 7 nights are worse with them awake. 2 are better.');
+  expect(sayAwake(game, split(5, 2))).toBe('5 of 7 nights are better with them awake, and 2 are worse.');
+  expect(sayAwake(game, split(2, 2))).toBe('2 of 7 nights are better with them awake, and 2 are worse.');
+  expect(sayAwake(game, split(2, 5))).toBe('5 of 7 nights are worse with them awake, and 2 are better.');
   // What was said on another evening is told where it was the opposite, and nowhere else.
   expect(sayTurned({ better: 1 }, { by: -100, to: 0 })).toBe(' When that was first asked it was the other way round, worse by about 10. Those were other nights, and things have changed since.');
   expect([sayTurned({ better: 1 }, { by: 100, to: 0 }), sayTurned({ better: 0 }, { by: -100, to: 0 }), sayTurned({ better: 1 }, { by: 0, to: 0 })]).toEqual(['', '', '']);

@@ -95,19 +95,16 @@ const listOf = (x: Subject, all: readonly (readonly [n: number, of: string])[]):
  */
 export function sayPurpose(game: Pick<Game, 'pastimes'>, life: Life, x: Purpose, had?: Purpose): string {
   const [name, { was, now, differs, never }] = [nameSubject(game, life, x), x];
-  if (!isCounted(x)) return never ? `${name} came up on none of these nights.` : '';
-  if (x.half) return `${name}: ${never ? 'none' : now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
+  if (!isCounted(x)) return '';
+  if (x.half) return never ? '' : `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}.`;
   // A few more or less than they had is what nights are like.
   const mine = had?.differs && isSameCount(had, x) ? had.was : undefined;
   if (mine !== undefined) return `${name}: ${listOf(x, now === was ? [[was, 'like this or without it'], [mine, 'as you had it']] : [[now, 'like this'], [mine, 'as you had it'], ...(differs ? [[was, 'without it'] as const] : [])])}.`;
   if (isOfDays(life, x)) return `${name}: ${here(life, x)} this evening while you were here, and ${never ? 'none in a whole night' : now === 0 ? 'hardly any in a whole night' : `${now} in a whole night`} without you. Only an evening can tell whether it helps with that.`;
   if (never) return `${name}: none on nights like this one.`;
   if (differs) return `${name}: ${listOf(x, [[now, 'with it'], [was, 'without it']])}.`;
-  const some = (n: number) => (n === 0 ? 'hardly any' : `${n}${each(x)}`);
-  return `${name}: ${now === was || (!x.mixed && now === 0) ? `${some(now)}, with it or without it` : x.mixed ? 'more with it on some nights, and fewer on others' : `${some(now)} with it, and hardly ${was > now ? 'more' : 'fewer'} without it`}.`;
+  return `${name}: ${now === 0 ? 'hardly any' : `${now}${each(x)}`}, with it or without it.`;
 }
-/** Whether it is more on some nights and less on others: that says nothing beside a verdict that is clear, nor beside one that nights do not agree. */
-export const isMixed = (x: Purpose): boolean => !!x.mixed && !x.half && !x.differs && x.now !== x.was;
 /** How often it was told since the last night with somebody there. */
 const here = (life: Life, { of, shows = [] }: Subject): number => shows.reduce((n, key) => n + thisEvening(life, `${of.p}.${key}`), 0);
 /** Whether it happens to somebody who is there, and hardly ever at night: more often in this one evening than in a whole night, whatever is done about it. */
@@ -129,8 +126,6 @@ export function helps(game: Pick<Game, 'pastimes'>, { of, shows = [], part, was,
 }
 /** What there is more to than what speaks against it: whatever that is stands first, or whoever reads the other number first takes it for the verdict. */
 export const outweighs = (more: string, less: string): string => `${more} That weighs more than this: ${less[0]!.toLowerCase()}${less.slice(1)}`;
-/** That nights do not agree on something: neither that it helps nor that it harms. `what` says what they do not agree on. */
-export const sayTorn = (what = 'whether it helps'): string => `Nights differ too much to say ${what}.`;
 /** Whether what it is for went better on the second of two nights (1) or worse (-1). */
 export function wentOnce(game: Pick<Game, 'pastimes'>, x: Subject, was: Counted, now: Counted): -1 | 0 | 1 {
   const [a, b] = [was, now].map((night) => Math.round(timesOf(game, x, night))) as [number, number];

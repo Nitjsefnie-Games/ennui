@@ -105,7 +105,7 @@ test('what helps a wish and costs something elsewhere is said with both, and wha
   const dark: Wished = { ...subjectOf({ p: 'ember', part: 'light' }), was: 49, now: 40, differs: true, steady: true, never: false, way: -1, by: 9 };
   expect(sayVerdict(game, life, x, verdict(90, dark, 'rest'))).toBe('Let it rest, for more light. Without it: more light, by 9. It does good elsewhere: all in all most nights are better with it, by 9.');
   // One that makes no difference to it is not praised as if it did.
-  expect(sayVerdict(game, life, x, { ...verdict(90, undefined), wanted: keyOfWish(PEOPLE) })).toBe('Keep it, though not for what you want. Without it: less light.');
+  expect(sayVerdict(game, life, x, { ...verdict(90, undefined), wanted: keyOfWish(PEOPLE) })).toBe('Keep it. Without it: less light.');
   // Without a wish all is as it was.
   expect(sayVerdict(game, life, x, verdict(90, undefined))).toBe('Keep it. Without it: less light.');
   expect(numberOf(game, verdict(90, undefined))).toBe('+9');
@@ -128,12 +128,12 @@ test('whatever is in the way of a wish comes before what is in the way of anythi
 
 test('the evening says first what comes for the wish, and only then what comes for all places', () => {
   const odds = (by: number) => ({ better: Math.sign(by) as 1, by });
-  expect(sayPromiseShort(20, odds(210), [], { say: '2 more people', way: 1 })).toBe('2 more people, and better by 21.');
+  expect(sayPromiseShort(20, odds(210), [], { say: '2 more people', way: 1 })).toBe('Your 20 changes: 2 more people, and better by 21.');
   expect(sayPromiseShort(1, odds(-40), [], { say: '2 more people', way: 1 })).toBe('Your change: 2 more people, but worse by 4.');
-  expect(sayPromiseShort(20, odds(210), [], { say: '2 fewer people', way: -1 })).toBe('2 fewer people, but better by 21.');
-  expect(sayPromiseShort(20, odds(210), [], { way: 0 })).toBe('Not for what you want, but better by 21.');
-  expect(sayPromiseShort(20, odds(0), [], { way: 0 })).toBe('Nothing clear for what you want.');
-  expect(sayPromiseShort(20, odds(210))).toBe('Your changes: better by 21.');
+  expect(sayPromiseShort(20, odds(210), [], { say: '2 fewer people', way: -1 })).toBe('Your 20 changes: 2 fewer people, but better by 21.');
+  expect(sayPromiseShort(20, odds(210), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: better by 21, and nothing clear for more people.');
+  expect(sayPromiseShort(20, odds(0), [], { say: 'more people', way: 0 })).toBe('Your 20 changes: much the same, and nothing clear for more people.');
+  expect(sayPromiseShort(20, odds(210))).toBe('Your 20 changes: better by 21.');
 });
 
 test('of what rests, and of what is offered, it goes by the wish as well', () => {

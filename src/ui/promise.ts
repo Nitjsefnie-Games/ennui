@@ -7,7 +7,7 @@ import { h } from './dom.ts';
 import { lateFold } from './late.ts';
 import { namesOf, whatChanged } from './morning.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, moreSoFar, purposeSoFar, saidOfOdds, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
-import { countedBy, helps, nameSubject, outweighs, sayTorn, type Purpose } from './purpose.ts';
+import { countedBy, helps, nameSubject, outweighs, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
 import { inFrames, saySplit } from './verdict.ts';
 import { isSameAsWish, sayMuch, sayWanted, subjectOf, wishBetween, type Wished } from './wish.ts';
@@ -27,30 +27,31 @@ export interface Clear {
   way: -1 | 0 | 1;
 }
 const inBrief = ({ say, was, now }: Often): string => `${now > was ? 'more' : 'fewer'} ${say.charAt(0).toLowerCase()}${say.slice(1)}`;
-/** What comes of an evening for what is wanted most, in the fewest words, and whether there is more of it (1) or less (-1). Nothing is said where that is not clear. */
+/** What comes of an evening for what is wanted most, in the fewest words, and whether there is more of it (1) or less (-1), or for what nothing clear does (0): “more people”. */
 export interface Aim {
-  say?: string;
+  say: string;
   way: -1 | 0 | 1;
 }
-/** So many letters are one line on any phone. What is longer than that has nothing but its end cut off, and a number stands alone rather than with half a reason. */
-const LINE = 43;
+/** So many letters are two lines on any phone. What is longer than that has nothing but its end cut off, and a number stands alone rather than with half a reason. */
+const LINE = 80;
 /**
- * What most nights make of everything that was changed in an evening, before anybody goes to bed, in one line. What is behind it says the rest. `n` is how many habits that was, `aim` what comes of it for what is wanted, which goes before all else, and `clear` what is clearly another for it, what counts most first.
- * A number has beside it what speaks against it, by its name, where there is room for that, and nothing where there is none. Where there is no number the first thing that is clear is the answer: that it goes either way is so only of the rest.
+ * What most nights make of everything that was changed in an evening, before anybody goes to bed, in two lines at most that begin with what it is about. What is behind it says the rest. `n` is how many habits that was, `aim` what comes of it for what is wanted, which goes before all else, and `clear` what is clearly
+ * another for it, what counts most first. A number has beside it what speaks against it, by its name, where there is room for that, and nothing where there is none. Where there is no number the first thing that is clear is the answer: that it goes either way is so only of the rest.
  */
-export function sayPromiseShort(n: number, { better, by, torn, split }: Pick<Odds, 'better' | 'by' | 'torn' | 'split'>, clear: readonly Clear[] = [], aim?: Aim): string {
-  /** Whose doing it is can go without saying sooner than what it is. */
-  const ways = (say: string): [string, string] => [`Your change${n === 1 ? '' : 's'}: ${say}.`, `${capital(say)}.`];
-  const fits = (say: string) => ways(say).find((x) => x.length <= LINE);
-  if (aim) {
-    const all = better === 0 ? '' : `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
-    const says = aim.say ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say] : [all ? `not for what you want, ${better > 0 ? 'but' : 'and'} ${all}` : 'nothing clear for what you want'];
-    return says.map(fits).find((x) => x !== undefined) ?? ways(says.at(-1)!)[1];
-  }
-  if (better === 0) { const say = clear[0]?.say ?? (!torn ? 'much the same' : split?.worse.n === 0 ? 'some nights better, none worse' : split?.better.n === 0 ? 'some nights worse, none better' : 'nights differ too much to say'); return fits(say) ?? ways(say)[1]; }
-  const said = `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
-  return clear.filter((x) => x.way === -better).map((x) => fits(`${said}, but ${x.say}`)).find((x) => x !== undefined) ?? ways(said)[0];
+export function sayPromiseShort(n: number, { better, by, torn, split, nights }: Pick<Odds, 'better' | 'by' | 'torn' | 'split' | 'nights'>, clear: readonly Clear[] = [], aim?: Aim): string {
+  const ways = (say: string): string => `Your ${n === 1 ? 'change' : `${n} changes`}: ${say}.`;
+  const all = better === 0 ? '' : `${better > 0 ? 'better' : 'worse'} by ${points(by)}`;
+  const says = aim?.way === 0 ? [`${all || 'much the same'}, and nothing clear for ${aim.say}`, all || 'much the same']
+    : aim ? [...(all ? [`${aim.say}, ${better === aim.way ? 'and' : 'but'} ${all}`] : []), aim.say]
+    : all ? [...clear.filter((x) => x.way === -better).map((x) => `${all}, but ${x.say}`), all]
+    : [clear[0]?.say ?? (torn && split && nights ? sayNights(split, nights) : torn ? 'better on some nights' : 'much the same')];
+  return says.map(ways).find((x) => x.length <= LINE) ?? ways(says.at(-1)!);
 }
+/** On how many of so many nights it is for the better, and on how many for the worse, whatever there is more of first. */
+const sayNights = ({ better, worse }: NonNullable<Odds['split']>, nights: number): string => {
+  const [a, b] = [`${better.n}%better`, `${worse.n}%worse`].sort((x, y) => parseInt(y) - parseInt(x)) as [string, string];
+  return `${a.replace('%', ` of ${nights} nights `)}${b.startsWith('0') ? '' : `, ${b.replace('%', ' ')}`}`;
+};
 /** The same in full. What goes the other way than the nights do is said last, after what weighs more, by how much and in what: `way` is which way the first thing goes. Where nights do not agree what is clear is all that is said. */
 export function sayPromise(game: Game, n: number, { better, by, torn, changes, split, nights }: Odds, minded: readonly Minded[] = [], more?: Often, slept = true, first?: Often, way: -1 | 0 | 1 = 0): string {
   const what = `what you have changed since ${slept ? 'the last night' : 'you began'}`;
@@ -61,7 +62,7 @@ export function sayPromise(game: Game, n: number, { better, by, torn, changes, s
   const [mine, others] = [those.filter((x) => !x.against), those.filter((x) => x.against)].map((x) => x.map((y) => y.say).join(' ')) as [string, string];
   const also = !first && minded.length === 0 && more && better === 0 ? sayOften(more) : '';
   if (torn && (aim || mine || also)) return `${[aim, mine, also].filter(Boolean).join(' ')} That comes of ${what}${together}.`;
-  const all = torn ? `${it}: ${[split && (split.better.n === 0 || split.worse.n === 0) ? '' : sayTorn().replace(/^N/, 'n'), split ? saySplit(game, { split, ...(nights !== undefined && { nights }) }, undefined, 'for it') : ''].filter(Boolean).join(' ')}` : better === 0 ? `${it}: most nights come to the same, all in all.`
+  const all = torn ? `${it}: ${split ? saySplit(game, { split, ...(nights !== undefined && { nights }) }, undefined, 'for it') : 'some nights go better for it, and some worse.'}` : better === 0 ? `${it}: most nights come to the same, all in all.`
     : `${it}: most nights go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}${sayChangesShort(game, changes, better, changes[0]?.p)}.`;
   const said = [!against && aim, all, mine, also].filter(Boolean).join(' ');
   const but = [against && aim, others].filter(Boolean).join(' ');
@@ -109,7 +110,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
   if (!isForetold(session.life) || n === 0) return false;
   const all = h('p', {});
   const inside = h('div', {}, all, n > 1 && whatChanged(namesOf(game, session.life, session.life.habits, evening)));
-  const line = lateFold('The page tries what you have changed on a few nights.', 'promise', inside);
+  const line = lateFold('The page tries what you have changed on a few nights.', 'promise two', inside);
   const [was, now] = both(game, session);
   const nights = (function* (): Generator<void, void> {
     const odds = yield* tryAll(game, session);
@@ -127,7 +128,7 @@ export function ofTonight(game: Game, session: Session): HTMLElement | false {
     const clear = promisedIn(others, more, first, wished && asClear(game, wished));
     if (clear) session.promises({ ...saidOfOdds(lastNight(session.life)?.to ?? 0, odds), clear });
     all.textContent = [sayAim(game, session, wished), sayPromise(game, n, odds, others, more, !!lastNight(session.life), first, way)].filter(Boolean).join(' ');
-    line.tell(sayPromiseShort(n, odds, clearOf(others, more, first, way), session.wish && (wished ? { say: sayMuch(game, wished), way: wished.way } : { way: 0 })));
+    line.tell(sayPromiseShort(n, odds, clearOf(others, more, first, way), session.wish && (wished ? { say: sayMuch(game, wished), way: wished.way } : { say: sayWanted(game, subjectOf(session.wish)), way: 0 })));
   })();
   inFrames(nights, () => line.el.isConnected && session.evening === evening, BUDGET);
   return line.el;

@@ -8,7 +8,7 @@ import { sayFor } from './again.ts';
 import { lateFold } from './late.ts';
 import { sayOccasion, sayWaking } from './odds.ts';
 import type { Session } from './session.ts';
-import { doesHarm, inFrames, judgeWhole, numberOf, sayVerdict, type Verdict } from './verdict.ts';
+import { doesHarm, inFrames, judgeWhole, numberOf, sayNeither, sayVerdict, type Verdict } from './verdict.ts';
 
 /** What there is to do with something that is offered, where the list says of one that is there to keep it, and where it says to let it rest. */
 export type Answers = readonly [yes: string, no: string];
@@ -25,9 +25,9 @@ export function withIt(session: Pick<Session, 'life'>, draft: HabitDraft): { x: 
 /** Of one that rests already, and does so for a good reason, there is no number and nothing to be done: what it would be good for is no matter then. */
 const isBest = ({ word, wish }: Verdict, no: string): boolean => no === ASLEEP[1] && word === 'rest' && !wish;
 /** What the list says of one, for whoever has still to say whether they want it: first what to do, so that it stands there also where the rest is cut off. Of one that does nothing only that is said, since what it has done before now is not known here. */
-export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit, v: Verdict, [yes, no]: Answers): string => v.idle && v.word === 'leave' ? (!v.asked && sayOccasion(game, session.life, x, v)) || `${v.asked ? 'It does nothing' : 'Nothing calls it'} on nights like this one.`
+export const sayOffered = (game: Game, session: Pick<Session, 'life'>, x: Habit, v: Verdict, [yes, no]: Answers): string => v.idle && v.word === 'leave' ? (!v.asked && sayOccasion(game, session.life, x, v)) || `${v.asked ? (v.acts ? sayNeither(game, session.life, x, v) : 'It does nothing on nights like this one.') : 'Nothing calls it on nights like this one.'}`
   : isBest(v, no) ? sayWaking(v.odds).replace(/\.$/, sayFor(game, v.odds.changes, -1, placeOf(x)).slice(0, 1).map((y) => `: ${y}.`).join('') || '.')
-  : `${numberOf(game, v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it(?=[.,])/, yes.replace(/\.$/, '')).replace(/^Let it rest(?=[.,])/, no.replace(/\.$/, '')).replace(/^It can stay\./, 'It makes little difference.').replace(/^Nothing hangs on it\./, 'It makes no difference, with it or without it.')}`.trim();
+  : `${numberOf(game, v)} ${sayVerdict(game, session.life, x, v).replace(/^Keep it(?=[.,])/, yes.replace(/\.$/, '')).replace(/^Let it rest(?=[.,])/, no.replace(/\.$/, '')).replace(/^It can stay\./, 'It makes little difference.')}`.trim();
 
 /** What stands on the key that wakes one says the same as the line beside it. */
 export const sayWake = (v: Pick<Verdict, 'word'>, say = 'Wake it'): string => (v.word === 'rest' ? `${say.replace(/( all)? again$/, '')} all the same` : say);

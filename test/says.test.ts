@@ -39,12 +39,13 @@ function faults(number: string, say: string): string[] {
   const [up, down] = [number.startsWith('+') || /^(Keep it|Let it in|Wake it|It helps)/.test(say), number.startsWith('−') || /^(Let it rest\.|Let it rest on|Send it away|It does harm|It had better be broken|There are others)/.test(say)];
   if (up && down) all.push('the number says the opposite of what is to be done');
   if (/\bluck\b/i.test(say)) all.push('a number is called luck');
-  if ((up || down) && /^(Nothing|Little|Nights differ)|comes to the same, but/.test(say)) all.push('there is something to it and there is not');
+  if ((up || down) && /^(Nothing|Little|It goes either way)|comes to the same, but/.test(say)) all.push('there is something to it and there is not');
   if (/(All|Most) of what it does is taken back/.test(say) && /^Nothing/.test(say) && number !== '') all.push('a number for what comes to nothing');
   if (up && /All of what it does is taken back/.test(say)) all.push('it does good, and none of it stays');
   const each = say.split(/(?<=\.) (?=\p{Lu})/u);
   if (new Set(each).size < each.length) all.push('it is said twice');
-  if (/^Nights differ too much to say whether it (helps|is better)\./.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
+  if (/differ too much/.test(say)) all.push('it is said that nothing can be said');
+  if (/^(It goes either way|\d of \d nights)/.test(say) && (pairs(say).length > 0 || /: (none|\d+)( a night)?, and not \d+/.test(say))) all.push('something is clear, and it is said that nothing is');
   for (const { name, now, was, less } of pairs(say)) {
     const way = ways.get(name);
     if (way === undefined) { all.push(`nobody knows whether more of “${name}” is better`); continue; }
@@ -62,7 +63,7 @@ test('whoever reads a sentence that contradicts itself finds that out', () => {
   expect(faults('+5', 'Keep it. Without it: less light, by 5. That weighs more than this: coughs passed on: 29 a night with it, and 2 without it.')).toEqual([]);
   expect(faults('+5', 'Let it rest.')).toHaveLength(1);
   expect(faults('', 'Nothing hangs on it. Coughs passed on: 11 a night with it, and 25 without it.')).toHaveLength(1);
-  expect(faults('', 'Nights differ too much to say whether it helps. Times that a draught put it out: 11 a night, and not 92.')).toHaveLength(1);
+  expect(faults('', 'It goes either way with it. Times that a draught put it out: 11 a night, and not 92.')).toHaveLength(1);
   expect(faults('+13', 'Keep it. All of what it does is taken back in the same moment, 25 times a night.')).toHaveLength(1);
 });
 
@@ -107,8 +108,8 @@ test('what is promised of an evening tells its price after what weighs more', ()
   const torn = { better: 0 as const, by: 0, torn: true as const, changes: [] };
   expect(sayPromise(game, 2, { ...torn, unsure: 'hamlet' }, [], blown)).toBe('Times that a draught put it out: 11 a night, and not 92. That comes of what you have changed since the last night, both together.');
   expect(sayPromise(game, 1, torn, [], undefined, true, blown, 1)).toMatch(/^Times that a draught put it out: 11 a night, and not 92\. /);
-  expect(sayPromise(game, 1, torn)).toBe('What you have changed since the last night: nights differ too much to say whether it helps.');
-  expect(sayPromiseShort(2, torn, clearOf([], blown))).toBe('Fewer times that a draught put it out.');
+  expect(sayPromise(game, 1, torn)).toBe('What you have changed since the last night: some nights go better for it, and some worse.');
+  expect(sayPromiseShort(2, torn, clearOf([], blown))).toBe('Your 2 changes: fewer times that a draught put it out.');
 });
 
 test('wherever nights do not agree, what is clear is said, and that they do not agree only where nothing is', () => {
@@ -122,7 +123,7 @@ test('wherever nights do not agree, what is clear is said, and that they do not 
     expect(say).toMatch(/11 a night with it, and 92 without it\.( That comes of a suggestion, “X”\.)?$/);
   }
   // Where nothing is clear that is what is said.
-  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: nights differ too much to say whether it would help.', 'Nights differ too much to say whether a suggestion helps, “X”.', 'Nights differ too much to say what is better.']);
+  expect([sayWaking(torn), sayCure('“X”', torn), sayTogether(game, torn, [], [0])]).toEqual(['It can rest on: awake, it would help on some nights, and do harm on others.', 'A suggestion that helps on some nights, and does harm on others: “X”.', 'Without it it goes either way.']);
 });
 
 test('of the last night, and of several that are left out, what goes the other way comes last as well', () => {
@@ -186,8 +187,8 @@ test.each(['v6-last-night', 'v14-pastime-2', 'v11-pastimes-3-and-6'])('in the ev
       let said = '';
       const v = whole(judgeWords(game, session, habits, it, x, (_, say) => { said = say; }));
       // How it does beside what somebody had is another question, and has its answer in the same line.
-      expect(/^Nights differ too much/.test(said) && pairs(said).some(({ now, was }) => now !== was) && !/as you had it, and/.test(said), said).toBe(false);
-      expect(faults(numberOf(game, v), said.replace(/ ?(Most nights|It comes to|Nor can they say|Nights differ too much to say whether that|Whether nights as a whole)[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
+      expect(/^It goes either way/.test(said) && pairs(said).some(({ now, was }) => now !== was) && !/as you had it, and/.test(said), said).toBe(false);
+      expect(faults(numberOf(game, v), said.replace(/ ?(Most nights|It comes to|Held against)[^.]*\.( That weighs more than this: [^.]*\.)?/, '').trim())).toEqual([]);
       const { purpose } = v;
       if (purpose?.shows) without.set(purpose.shows.join(), (without.get(purpose.shows.join()) ?? new Set()).add(purpose.was));
     }
