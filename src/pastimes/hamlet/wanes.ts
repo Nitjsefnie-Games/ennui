@@ -46,14 +46,20 @@ export function helps(s: Hamlet, light: number): Help | undefined {
   return walker && { to: 'edge', who: [walker], over: false };
 }
 
-/** On the page, for as long as it goes on. */
-export function sayWanes(s: Hamlet, days: number, light: number): string {
+/** What helps most, in a sentence, where anything does. */
+export function sayHelp(s: Hamlet, light: number): string {
   const help = helps(s, light);
-  const what = !help ? 'Why?' : help.to === 'edge' ? 'Somebody who goes to the Edge and brings somebody back would help most.' : `${help.who.length === 1 ? 'One' : spelt(help.who.length).replace(/^./, (x) => x.toUpperCase())} more in the Field would help most.`;
-  return `They are getting fewer: ${spelt(folk(s))}, and there were ${spelt(s.most.n)}. At this rate only ${spelt(LEAST)} are left in ${days === 1 ? 'a day' : `${spelt(days)} days`}. ${what}`;
+  return !help ? '' : help.to === 'edge' ? 'Somebody who goes to the Edge and brings somebody back would help most.' : `${help.who.length === 1 ? 'One' : spelt(help.who.length).replace(/^./, (x) => x.toUpperCase())} more in the Field would help most.`;
 }
+const heads = (s: Hamlet): string => `${spelt(folk(s)).replace(/^./, (x) => x.toUpperCase())} of them`;
+const inDays = (days: number): string => (days === 1 ? 'a day' : `${spelt(days)} days`);
+/** On the page, for as long as it goes on: what helps before what is to come, since a phone has room for three lines or four. */
+export const sayWanes = (s: Hamlet, days: number, light: number): string => {
+  const help = sayHelp(s, light);
+  return `${heads(s)}, and there were ${spelt(s.most.n)}. ${help && `${help} `}At this rate it is ${spelt(LEAST)} in ${inDays(days)}.${help ? '' : ' Why?'}`;
+};
 /** The same in few words, where something else is lacking as well and leads to what can be done about it. */
-export const sayFewer = (s: Hamlet, days: number): string => `${spelt(folk(s)).replace(/^./, (x) => x.toUpperCase())} of them, and at this rate only ${spelt(LEAST)} in ${days === 1 ? 'a day' : `${spelt(days)} days`}. Why?`;
+export const sayFewer = (s: Hamlet, days: number): string => `${heads(s)}, and at this rate ${spelt(LEAST)} in ${inDays(days)}. Why?`;
 
 /** What can be pressed for it: one of them at a time. */
 export function sends(s: Hamlet, light: number): Remedy[] {

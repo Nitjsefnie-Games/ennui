@@ -86,7 +86,7 @@ test('that they are getting fewer is said for as long as they are, with how long
   const help = helps(s, 700)!;
   expect(help).toMatchObject({ to: 'field', over: true });
   expect(help.who.length).toBeGreaterThan(1);
-  expect(sayWanes(s, 10, 700)).toMatch(/^They are getting fewer: nine, and there were fifteen\. At this rate only four are left in ten days\. (Two|Three) more in the Field would help most\.$/);
+  expect(sayWanes(s, 10, 700)).toMatch(/^Nine of them, and there were fifteen\. (Two|Three) more in the Field would help most\. At this rate it is four in ten days\.$/);
   // Each press sends one, until a bowl is over for a child.
   let now = life;
   for (let i = 0; i < 5; i++) {
