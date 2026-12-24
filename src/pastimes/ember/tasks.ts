@@ -24,5 +24,6 @@ export const tasks: Readonly<Record<string, TaskSpec<Ember>>> = {
       ({ n }, came) => `They had said ${SAY[Number(n)]} matches. After the ${SAY[Number(n)]}th they began to burn the box, and then the drawer. ${came} times it was light again, and nobody down there has closed an eye.`.replace('twelveth', 'twelfth'),
       () => 'Nobody has wasted a single match. It was dark when they got up, and they have admired how full the box is, by feel.',
     ],
+    stays: () => ({ p: 'ember', say: 'On the sill lies a box with matches in it that were not needed. Nobody on the wall has ever touched it. They only count it, in the evening.' }),
   },
 };

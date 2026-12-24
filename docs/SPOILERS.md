@@ -1298,6 +1298,7 @@ each place that asks). It is the puzzle for whoever came for the rules.
 - **What is left by the door** for the first of them is a word for habits that nobody has otherwise, and that belongs to no place. It goes along into the next life.
   - *A piece of chalk:* a habit can make a mark on the door frame, or wipe the marks off, and any habit can ask how many there are. It is a number to count with.
   - *An egg timer:* a habit can turn it for five minutes up to three hours, another can wait for it to ring, about whomever it was turned for, and any can ask whether it is running. It is a while, and one that turns itself again is a clock.
+- **What stays of it** in its place, for this life and the next ones, is something small that nobody can do anything with (`stays`): a box with matches that were not needed, a notch in the stool at the Watch, two names under the table. It is said in the morning after, and one of them at each press on the name of that page.
 - **What they ask for.** The numbers are how many of six nights were what is wanted, in the save of a player after their first night and, where there are two, as it was on the evening before it.
 
   | | what has to be so | habits they had | a set that does it | another one |

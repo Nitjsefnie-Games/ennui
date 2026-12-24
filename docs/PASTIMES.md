@@ -165,6 +165,7 @@ smallest complete example.
   counts it, on the nights that are tried beforehand and on the one that comes: how often a tale is told or habits do a deed, for how much of the night something is so by the words of the senses, and how things stand as somebody goes and when they are back.
   What a hand could see to before it goes needs its `evening`. `amiss` has a line for each need, for the morning after it was not met: it says how it went, and never what to do. Before a task is there measure it on a dozen nights in several saves, the first evening among them:
   what players have anyway fulfils it on next to none of them, no single plain habit does on more than half, and two sets that go about it in different ways do on nine of ten.
+  `stays` says in a sentence or two what there is of it from then on, in this life and the next ones, in whichever place that is: something small to come upon, true on any day, and never of any use.
 - **A life ends, and another begins.** `later` keeps a pastime out of first lives, and `last` puts it at the end of every other one, after those that the
   seed deals, also of one that began before there was such a pastime. `memories` offers what of it can be kept,
   beside its habits and words, and takes it back in when it begins again: a person, a law, a thing. What is taken in is felt

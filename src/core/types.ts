@@ -325,6 +325,16 @@ export interface TaskSpec<S = unknown> {
   well(d: TaleData): string;
   /** Told in the morning after it was not, by the first of its needs that was not met, one for each: how it went, as something to laugh at or to learn from. `n` is the number that it came to. */
   amiss: readonly ((d: TaleData, n: number) => string)[];
+  /**
+   * What there is of it from then on, in this life and those after it, for whoever has had it so often: something small that nobody can do anything with. It is said in the morning after it, and by
+   * the name of the place it is in when that is pressed.
+   */
+  stays?(times: number): Stay;
+}
+/** What a night that somebody had asked for has left in a place. `say` is a sentence or two in the voice of that place, true on any day. */
+export interface Stay {
+  p: string;
+  say: string;
 }
 
 /** One of the things that a pastime fares well or badly by. Without a key it is what a limit takes from the others or adds to them, and is never named. */

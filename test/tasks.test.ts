@@ -7,7 +7,7 @@ import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { soFar, specOf, TASKS, tasksOf, withSlate } from '../src/twists/tasks.ts';
+import { soFar, specOf, staysIn, TASKS, tasks, tasksOf, withSlate } from '../src/twists/tasks.ts';
 import { tryNight } from '../src/ui/trial.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
@@ -49,6 +49,16 @@ test('the habits that everybody writes do not bring the night about, and one thi
     expect(tasksOf(plain!)!.last).toMatchObject({ ok: false });
     expect(tasksOf(better!)!.last).toMatchObject({ ok: true, gift: 'chalk' });
   }
+});
+
+test('what a night has left can be met in its place, also in the life after it, and nowhere before', () => {
+  const life = evening(careful);
+  expect(staysIn(life, game.pastimes, 'ember')).toEqual([]);
+  const back = sleep(life);
+  expect(staysIn(back, game.pastimes, 'ember')).toHaveLength(1);
+  expect(staysIn(back, game.pastimes, 'hamlet')).toEqual([]);
+  const next = { pastimes: { [TASKS]: { ...back.pastimes[TASKS]!, s: tasks.goesOn!(tasksOf(back)!) } } };
+  expect(staysIn(next, game.pastimes, 'ember')).toHaveLength(1);
 });
 
 test('a night that is none takes nothing away, and it can be tried again on the next', () => {
