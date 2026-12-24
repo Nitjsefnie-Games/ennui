@@ -1,0 +1,131 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build, preview, type PreviewServer } from 'vite';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { createGame } from '../src/core/game.ts';
+import { read, write } from '../src/core/save.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { Browser, browser, on, type Page } from './browser.ts';
+import { unreadable } from './legible.ts';
+
+/** What a phone's own bars leave, and all of it. */
+const SIZES = [[390, 664], [390, 844]] as const;
+/** So many pages are open side by side. */
+const AT_ONCE = 4;
+const game = createGame(pastimes, twists, rooms);
+
+/** One place to look at: a save, what is otherwise in it, and what is pressed one after the other. A number goes so far down the sheet. */
+interface Sight {
+  name: string;
+  save: string;
+  change?(s: Hamlet): void;
+  press: readonly (string | number)[];
+}
+const VILLAGE = 'v21-written-for-a-reason';
+const word = (s: Hamlet) => {
+  const [first] = s.dead;
+  s.word = { ...s.word, who: first!.id, given: true, till: s.day + 20 };
+  s.people = s.people.filter((p) => p.at !== '').slice(0, 8);
+};
+const SIGHTS: readonly Sight[] = [
+  ...['Ember', 'Bazaar', 'Tide', 'Skirmish'].map((x) => ({ name: `${x}, as it is found`, save: 'v21-pastimes-1-3-4-and-5', press: [x] })),
+  ...['Statute', 'Cipher', 'Understudy'].map((x) => ({ name: `${x}, as it is found`, save: 'v20-pastimes-2-6-and-8', press: [x] })),
+  { name: 'the village', save: VILLAGE, press: ['Hamlet'] },
+  { name: 'three answers', save: VILLAGE, change: (s) => { Object.assign(s, { grain: 0, asks: { ...s.asks, who: 0 } }); s.hunger.times = 0; }, press: ['Hamlet', 'There is no grain'] },
+  { name: 'an evening with eight of them, and a word that was given', save: VILLAGE, change: word, press: ['Hamlet', 'Sit up'] },
+  { name: 'the habits', save: VILLAGE, press: ['Habits'] },
+  ...[90, 101, 112, 123].map((down) => ({ name: `the habits, ${down} further down`, save: VILLAGE, press: ['Habits', 'All your habits', down] })),
+  { name: 'a habit that is written', save: VILLAGE, press: ['Habits', 'Write one from nothing'] },
+  { name: 'the ennui', save: VILLAGE, press: ['Ennui'] },
+  { name: 'the Chronicle', save: VILLAGE, press: ['Chronicle'] },
+  { name: 'a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for'] },
+  { name: 'a habit for a night that is asked for', save: 'v21-asked-for-and-tried', press: ['Habits', 'They ask for', 'Write one for it'] },
+];
+
+/** The save as text, and the time at which it was written. */
+function text({ save, change }: Sight): [string, number] {
+  const it = read(readFileSync(new URL(`./saves/${save}.json`, import.meta.url), 'utf8'), game.pastimes);
+  const life = structuredClone(it.life);
+  change?.(life.pastimes.hamlet!.s as Hamlet);
+  return [write({ ...it, life }), it.wall];
+}
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** Waits until something on the page is so. */
+async function until(page: Page, is: () => boolean): Promise<void> {
+  for (let n = 0; n < 100 && !(await on(page, is)); n++) await pause(100);
+}
+const press = (page: Page, name: string) => on(page, (name) => {
+  const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document;
+  const it = [...root.querySelectorAll<HTMLElement>('button:not([disabled]), summary')].find((x) => x.checkVisibility() && (x.getAttribute('aria-label') ?? x.innerText).includes(name));
+  it?.click();
+  return !!it;
+}, name);
+
+let [home, server, chrome]: [string, PreviewServer | undefined, Browser | undefined] = ['', undefined, undefined];
+const found = new Map<string, string[]>();
+
+async function look(sight: Sight, size: (typeof SIZES)[number], url: string): Promise<string[]> {
+  const [save, wall] = text(sight);
+  const page = await chrome!.page(url, size, `{ const now = Date.now.bind(Date), by = ${wall + 5000} - now(); Date.now = () => now() + by; if (location.protocol !== 'about:') localStorage.setItem('ennui', ${JSON.stringify(save)}); }`);
+  await until(page, () => !!document.querySelector('.tabs button'));
+  await pause(500);
+  // Whoever comes back is greeted.
+  await on(page, () => document.querySelector<HTMLDialogElement>('dialog[open]')?.close());
+  const missing: string[] = [];
+  for (const x of sight.press) {
+    await pause(500);
+    if (typeof x === 'number') await on(page, (x) => { document.querySelector('dialog[open]')!.scrollTop += x; }, x);
+    else if (!(await press(page, x))) missing.push(`There is no “${x}” to press.`);
+  }
+  await pause(900);
+  const lines = (await on(page, unreadable)).map((x) => `${x.how}: “${x.text}” (${x.by}), at ${x.at}`);
+  if (process.env.ENNUI_PICTURES) {
+    const { data } = await page.ask('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(process.env.ENNUI_PICTURES, `${sight.name}-${size.join('x')}.png`), Buffer.from(String(data), 'base64'));
+  }
+  await page.close();
+  return [...missing, ...lines];
+}
+
+// Without a browser there is nothing to be seen, and where all tests have to pass there is one.
+const seen = test.skipIf(!browser && !process.env.CI);
+beforeAll(async () => {
+  if (!browser) return;
+  home = mkdtempSync(join(tmpdir(), 'ennui-built-'));
+  await build({ logLevel: 'error', build: { outDir: home, emptyOutDir: true } });
+  server = await preview({ logLevel: 'silent', build: { outDir: home }, preview: { port: 0, host: '127.0.0.1' } });
+  chrome = await Browser.open(browser);
+  const url = server.resolvedUrls!.local[0]!;
+  const left = SIZES.flatMap((size) => SIGHTS.map((sight) => [sight, size] as const));
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let next; (next = left.shift());) found.set(`${next[0].name} ${next[1].join('x')}`, await look(...next, url));
+  }));
+});
+afterAll(async () => {
+  await chrome?.close();
+  await server?.close();
+  if (home) rmSync(home, { recursive: true, force: true });
+});
+
+for (const size of SIZES) for (const { name } of SIGHTS)
+  seen(`at ${size.join('x')} nothing is cut off, covered or too pale: ${name}`, () => { expect(found.get(`${name} ${size.join('x')}`)).toEqual([]); });
+
+seen('what cannot be read is found', async () => {
+  const page = await chrome!.page('about:blank', SIZES[0], '');
+  await on(page, () => {
+    document.body.innerHTML = `<div id="game" style="background: #fff; color: #000; font: 16px/20px serif">
+      <p class="fine">All of this can be read.</p>
+      <p class="short" style="height: 26px; overflow: hidden; width: 90px; margin: 0">Two lines of a text, of which one is cut through.</p>
+      <p class="under" style="margin: 0">What lies below.</p><i class="lid" style="position: relative; top: -20px; display: block; height: 14px; width: 60px; background: #ccc"></i>
+      <p class="wide" style="position: absolute; top: 200px; left: 350px; white-space: nowrap">It goes on over the edge.</p>
+      <b style="position: absolute; top: 300px; left: 10px">One text</b><b style="position: absolute; top: 304px; left: 20px">and another</b>
+      <div style="background: #fff"><p class="faint" style="color: #aaa">It is too pale.</p></div></div>`;
+  });
+  expect((await on(page, unreadable)).map(({ how, at }) => `${how} ${at}`).sort()).toEqual(['covered .under', 'cut .short', 'outside .wide', 'over b', 'pale div .faint']);
+  await page.close();
+});

@@ -12,6 +12,9 @@ npm test        # tests
 npm run bored   # the boredom test
 ```
 
+Some tests look at the pages in Chrome or Chromium. They take the one on the path,
+or the one that `ENNUI_BROWSER` names, and are left out where there is none.
+
 ## Design
 
 Read [`docs/DESIGN.md`](docs/DESIGN.md) before changing anything: its laws
