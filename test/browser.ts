@@ -22,8 +22,9 @@ export class Browser {
     [this.#process, this.#home, this.#socket] = [process, home, socket];
     socket.onmessage = ({ data }) => {
       const { id, ...answer } = JSON.parse(String(data)) as Answer & { id?: number };
-      if (id !== undefined) this.#asked.get(id)?.(answer);
-      this.#asked.delete(id!);
+      const waits = this.#asked.get(id ?? 0);
+      if (typeof waits === 'function') waits(answer);
+      this.#asked.delete(id ?? 0);
     };
   }
 
@@ -55,8 +56,8 @@ export class Browser {
     return result!;
   }
 
-  /** A page of its own, as large as a phone's or not, on which `before` runs before anything else does. */
-  async page(url: string, [width, height]: readonly [number, number], before: string): Promise<Page> {
+  /** A page of its own that is so large, with nothing on it yet. */
+  async page([width, height]: readonly [number, number]): Promise<Page> {
     const { browserContextId } = await this.ask('Target.createBrowserContext');
     const { targetId } = await this.ask('Target.createTarget', { url: 'about:blank', browserContextId, width, height });
     const { sessionId } = await this.ask('Target.attachToTarget', { targetId, flatten: true });
@@ -64,8 +65,6 @@ export class Browser {
     await ask('Page.enable');
     await ask('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
     await ask('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    await ask('Page.addScriptToEvaluateOnNewDocument', { source: before });
-    await ask('Page.navigate', { url });
     return { ask, close: () => this.ask('Target.disposeBrowserContext', { browserContextId }) };
   }
 
@@ -85,7 +84,8 @@ export interface Page {
 
 /** What a function comes to on a page. It is sent there as it is written, so it knows nothing but what it is given. */
 export async function on<A extends unknown[], R>(page: Page, does: (...args: A) => R, ...args: A): Promise<Awaited<R>> {
-  const { result, exceptionDetails } = await page.ask('Runtime.evaluate', { expression: `(${does})(...${JSON.stringify(args)})`, returnByValue: true, awaitPromise: true }) as { result: { value: Awaited<R> }; exceptionDetails?: { exception?: { description?: string } } };
+  const { result: { objectId } } = await page.ask('Runtime.evaluate', { expression: 'globalThis' }) as { result: { objectId: string } };
+  const { result, exceptionDetails } = await page.ask('Runtime.callFunctionOn', { functionDeclaration: String(does), objectId, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true }) as { result: { value: Awaited<R> }; exceptionDetails?: { exception?: { description?: string } } };
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? 'The page has thrown something');
   return result.value;
 }
