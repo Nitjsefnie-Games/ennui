@@ -7,7 +7,7 @@ import type { HabitDraft, Life, Tale } from '../src/core/types.ts';
 import { against, inTime } from '../src/pastimes/hamlet/flow.ts';
 import { hamlet, lasting, settled, wouldPass, STOPS, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { mourned, noSince } from '../src/pastimes/hamlet/since.ts';
-import { remedies, winterEats } from '../src/pastimes/hamlet/short.ts';
+import { remedies, shortAt, winterEats } from '../src/pastimes/hamlet/short.ts';
 import { bowlsAt } from '../src/pastimes/hamlet/table.ts';
 import { hamletView } from '../src/pastimes/hamlet/view.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -23,15 +23,15 @@ const village = (life: Life) => life.pastimes.hamlet!.s as Hamlet;
 const day = (life: Life): Life => game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
 const toldOn = (was: Life, now: Life): Tale[] => now.lately.filter((t) => t.at > was.now && t.p === 'hamlet');
 const habit = (key: string, who: string, to: string): HabitDraft => ({ name: `${key} ${who} ${to}`, when: { p: 'hamlet', key }, ifs: [], dos: [{ p: 'hamlet', key: 'put', args: { who, to } }] });
-const soup: HabitDraft = { name: 'thin soup', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'without', args: { who: '@all' } }] };
+const soup: HabitDraft = { name: 'thin soup', when: { p: 'hamlet', key: 'scant' }, ifs: [], dos: [{ p: 'hamlet', key: 'thin', args: {} }] };
 const here = (life: Life) => life.habits.filter((h) => !h.dos.some((d) => d.p === 'hamlet'));
 /** The same life with these to look after the village, beside whatever looks after the rest. */
 const tended = (life: Life, ...drafts: readonly HabitDraft[]): Life => ({ ...life, habits: [...here(life), ...drafts.map((x, i) => fresh(x, life.nextHabit + i, life.now))], nextHabit: life.nextHabit + drafts.length });
 
 const HOURS = 8 * 3600;
-/** What there was of a few nights that begin like this evening: for how many hundredths there was no grain, how many days without bread, how many were there, and days of thin soup. */
-function nights(life: Life, n = 3): { none: number; bare: number; people: number; end: Hamlet } {
-  let [none, all, people, bare] = [0, 0, 0, 0];
+/** What there was of a few nights that begin like this evening: for how many hundredths there was no grain, how many days without bread, how many were there and dug, and days of winter with thin soup. */
+function nights(life: Life, n = 3): { none: number; bare: number; people: number; dig: number; soup: number } {
+  let [none, all, people, bare, dig, soup] = [0, 0, 0, 0, 0, 0];
   const spied = createGame(pastimes.map((p) => (p.id !== 'hamlet' ? p : { ...p, beat(state, ctx) {
     const s = state as Hamlet;
     const was = s.day;
@@ -39,15 +39,15 @@ function nights(life: Life, n = 3): { none: number; bare: number; people: number
     if (s.day === was) return next;
     const long = ctx.folded || ctx.now - ctx.here > 3600 ? 6 : 1;
     [none, all, people] = [none + (s.grain < s.people.length * 10 ? long : 0), all + long, people + long * s.people.length];
+    dig += long * s.people.filter((x) => x.at === 'field').length;
+    soup += Number(s.without.who === 'all' && s.day % YEAR >= 18);
     return next;
   } })), twists, rooms);
-  let end: Hamlet | undefined;
   for (let i = 0; i < n; i++) {
     const after = spied.step(spied.step(i === 0 ? life : withChances(life, i), { do: 'leave' }), { do: 'pass', to: life.now + HOURS });
     bare += after.story.counts['hamlet.bare'] ?? 0;
-    end = village(after);
   }
-  return { none: (100 * none) / all, bare: bare / n, people: people / all, end: end! };
+  return { none: (100 * none) / all, bare: bare / n, people: people / all, dig: dig / all, soup: soup / n };
 }
 
 /** Grown people in the middle of their lives, on this day of the tenth year. */
@@ -80,8 +80,11 @@ test('a village that has no grain for half of every night has it for nearly all 
     expect(it.bare).toBeLessThan(was.bare / 3);
     expect(it.people).toBeGreaterThan(was.people - 1);
   }
-  // What each of them costs can be seen: fewer places have anybody, or days have gone from all of them.
   expect(hands.none).toBeLessThan(12);
+  // What each of them costs can be seen: whoever digs is missed elsewhere, and every day of thin soup takes one off all of them.
+  expect(hands.dig).toBeGreaterThan(was.dig + 1);
+  expect(was.soup).toBe(0);
+  expect(winter.soup).toBeGreaterThan(0);
 });
 
 test('from autumn on the habits hear that the grain will hardly last, and only where that is so', () => {
@@ -97,11 +100,15 @@ test('thin soup can be said in autumn, makes the grain last, takes days off all 
   const life = town(of('hill', 8), 15, { grain: 640 });
   const said = day(life);
   const [, all] = remedies(village(said), 'field', 700, 0);
-  expect(all).toMatchObject({ key: 'without', args: { who: '@all' } });
-  const thin = game.step(said, { do: 'deed', p: 'hamlet', key: 'without', args: { who: '@all' } });
+  expect(all).toMatchObject({ key: 'thin' });
+  const thin = game.step(said, { do: 'deed', p: 'hamlet', key: 'thin' });
   expect(thin).not.toBe(said);
   // Nobody is eating it yet, and it is not said that they are.
-  expect(thin.lately.at(-1)).toMatchObject({ kind: 'without-early', at: thin.now });
+  expect(thin.lately.at(-1)).toMatchObject({ kind: 'thin', at: thin.now });
+  // The Field says that it is the soup that makes it enough, and until when it is so.
+  expect(winterEats(village(thin))).toContain('or half of that as thin soup');
+  const snow = village(town(of('hill', 8), 19, { grain: 60, without: { ...village(thin).without } }));
+  expect(shortAt(snow, 'field', 700, 0)!.join(' ')).toMatch(/thin soup.*until the snow goes/);
   const [a, b] = [winter(said), winter(thin)];
   expect(a.bare).toBeGreaterThan(1);
   expect(b.bare).toBe(0);
@@ -125,6 +132,11 @@ test('what is said of the winter holds, unless something happens, and then it is
   expect(tale!.w).toBeGreaterThanOrEqual(12);
   expect(String(tale!.d.why)).toContain('feast');
   expect(winterEats(village(after))).toContain('It would have lasted, but there has been a feast.');
+  // Whoever finds something in the Wood is missed as well.
+  const wood = day(town([...of('wood', 6), ...of('field', 1), ...of('hill', 1)], 17, { grain: 404 }));
+  expect(village(wood).vow.holds).toBe(true);
+  village(wood).people.forEach((p) => { if (p.at === 'wood') p.at = 'hill'; });
+  expect(village(day(wood)).vow.why).toMatch(/is not at the Wood any more$/);
   // Without that it is as it was said, whoever is in love, and whoever dies.
   let calm = now;
   const [a, b] = village(calm).people;

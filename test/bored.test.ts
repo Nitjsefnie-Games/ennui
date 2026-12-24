@@ -4,7 +4,7 @@ import type { Pastime } from '../src/core/types.ts';
 import { cardsHeld, refusal } from '../src/core/habits.ts';
 import { variants } from '../src/core/vary.ts';
 import { pastimes } from '../src/pastimes/index.ts';
-import { alone, excess, gaps, LIMITS, sayTime } from './bored.ts';
+import { alone, excess, gaps, LIMITS, sayTime, settles } from './bored.ts';
 import { edits, MANNERS, missing, play } from './players.ts';
 
 /** Something to answer every ten seconds, something new every so often, and a crack after an hour and a half. */
@@ -146,6 +146,22 @@ test('a pastime that comes to next to nothing when it is left alone is ruined, a
   expect(left(LIMITS.least)).toMatchObject({ kept: LIMITS.least, ruined: false });
   // Without a word for how it fares there is nothing that it could come down from.
   expect(lampAlone(() => 1).ruined).toBe(false);
+});
+
+test('whoever writes against what a place lacks gets out of it, and where no habit helps that is seen', () => {
+  const dark = (oil: number) => {
+    const plain = lamp(() => 1);
+    const game = createGame([{
+      ...plain, deeds: { fill: { ...plain.deeds.fill!, act: (s) => ((s.level += oil), true) } },
+      fares: { by: 'the light', parts: (s) => [{ key: 'level', n: s.level }], words: { level: ['more light', 'less light'] }, say: () => 'It burnt.', lacks: (s) => (s.level < 1 ? [{ key: 'oil', say: 'There is no oil.', what: 'lamp', still: () => true, when: 'burnt' }] : []) },
+    } satisfies Pastime<{ level: number }>] as unknown as Pastime[]);
+    const start = game.step(game.step(game.begin(1), { do: 'pass', to: 100 }), { do: 'deed', p: 'lamp', key: 'fill' });
+    return settles(game, start, 'lamp')!;
+  };
+  expect(dark(2)).toMatchObject({ wrote: ['burnt: fill'] });
+  expect(dark(2).was).toBeGreaterThan(90);
+  expect(dark(2).now).toBeLessThanOrEqual(LIMITS.lacking);
+  expect(dark(0).now).toBeGreaterThan(LIMITS.lacking);
 });
 
 /** A lamp that is always too low, with so many jars to fill it from, of which one is any good, or none. */
