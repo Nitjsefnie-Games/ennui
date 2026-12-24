@@ -1,3 +1,4 @@
+import { mix } from '../../core/rand.ts';
 import type { Ctx, DeedSpec, SignalSpec, TaleSpec } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { from, has, yes } from '../tongue.ts';
@@ -52,8 +53,11 @@ export interface Dares {
   next: number;
   /** Who it was the last time. */
   was: string;
+  /** How the last one has ended, until a hand has let it be morning after that: who has won, which mornings were whose, and what has come of it. */
+  done: Ended | null;
 }
-export const noDares = (): Dares => ({ open: null, owes: [], large: [], minds: [], asks: 0, next: 0, was: '' });
+export interface Ended { who: string; law: string; marks: string; won: boolean; came: 'favour' | 'large' | 'mends' | 'custom'; act: string; stake: number }
+export const noDares = (): Dares => ({ open: null, owes: [], large: [], minds: [], asks: 0, next: 0, was: '', done: null });
 
 /** Whoever has so many mornings first has it. */
 export const NEED = 3;
@@ -65,6 +69,8 @@ const ASKED = 3;
 /** So many things there have to be that they could think of, and no more, or it is no question or too much of one. */
 const LEAST = 2;
 const MOST = 8;
+/** So many of their own words are to choose from where there are so many, as many as there are mornings: some of them come to nobody's mind in time. */
+const WORDS = 5;
 /** So many favours are remembered. */
 const OWED = 3;
 /** What there has to be on it for a large favour, and how much more for each two who have what they wanted: it is worth as much as sitting between the next two, for somebody who thinks ahead. */
@@ -92,13 +98,33 @@ function ideas(s: Statute, law: Law, p: Person, board: Board = s): Idea[] {
 }
 /** How far they will have thought by the morning. */
 const reach = (d: Dare): number => d.from + d.pace * (d.marks.length + 1 + d.more + Math.max(0, d.said - 1));
-/** What they could still think of before it is over, for whoever has to say which of it comes next: in no order that would give it away. */
-export function guesses(s: Statute): (Edit & { do: 'count' })[] {
+/** The line, who is trying, and every word that they could still get past it with, the nearest first. */
+function still(s: Statute): { d: Dare; law: Law; p: Person; all: Idea[] } | undefined {
   const d = s.dares.open;
   const [law, p] = d ? [s.laws.find((l) => l.id === d.line), darer(s, d)] : [];
-  if (!d || !law || !p) return [];
-  const far = d.from + d.pace * (2 * NEED + d.more);
-  return ideas(s, law, p).filter((x) => x.cost <= far).map((x) => x.edit).sort((a, b) => (sayCount(a.atom, a.word, a.on) < sayCount(b.atom, b.word, b.on) ? -1 : 1));
+  return d && law && p ? { d, law, p, all: ideas(s, law, p) } : undefined;
+}
+/** What they could still think of before it is over. */
+export function reachable(s: Statute): (Edit & { do: 'count' })[] {
+  const it = still(s);
+  return it ? it.all.filter((x) => x.cost <= it.d.from + it.d.pace * (2 * NEED + it.d.more)).map((x) => x.edit) : [];
+}
+/** Words that are of no use, since only somebody else would do that: what the others are after can be seen on the page, and what this one is after as well. */
+function beside(s: Statute, { law, p, d }: { law: Law; p: Person; d: Dare }): Idea['edit'][] {
+  const want = WANTS[p.want]!;
+  const own = (atom: string) => atom.slice(atom.indexOf(':') + 1) in want[kindOf(atom)];
+  const atoms = s.last.cast.flatMap((q) => (q.name === p.name ? [] : (['act', 'thing'] as const).flatMap((k) => Object.keys(WANTS[q.want]![k]).map((key) => `${k}:${key}`)))).filter((a) => s.words.includes(a) && !own(a));
+  const turn = (atom: string) => [...atom].reduce((n, c) => mix(n, c.charCodeAt(0)), d.day);
+  return [...new Set(atoms)].sort((a, b) => turn(a) - turn(b)).map((atom): Idea['edit'] => ({ do: 'count', atom, word: law[kindOf(atom)], on: true })).filter((e) => valid(s, e));
+}
+/** The words for whoever has to say which of it comes next: in no order that would give it away, and always more of them than there are mornings. At least one is about somebody else. */
+export function guesses(s: Statute): (Edit & { do: 'count' })[] {
+  const it = still(s);
+  const n = it ? reachable(s).length : 0;
+  if (!it || n === 0) return [];
+  const some = it.all.slice(0, Math.max(n, WORDS)).map((x) => x.edit);
+  const say = (e: Idea['edit']) => sayCount(e.atom, e.word, e.on);
+  return [...some, ...beside(s, it).slice(0, Math.max(1, WORDS + 1 - some.length))].sort((a, b) => (say(a) < say(b) ? -1 : 1));
 }
 
 const got = (o: Outcome): boolean => o.end === 'wrong' || o.end === 'fine' || o.end === 'back';
@@ -236,27 +262,50 @@ export function settlesDare(s: Statute, ctx: Ctx, all: readonly Outcome[], seen:
   Object.assign(d, { more: d.more + Math.max(0, d.said - 1), said: 0, marks: d.marks + Number(past), ...(past && { last: o.way.act, did: sayWay(s.last.cast[i]!, o.way) }) });
   const n = [...d.marks].filter((m) => m === String(Number(past))).length;
   // Whoever has nothing left to try gives up, and nobody waits for mornings on which there is nothing to say.
-  const early = !past && n < NEED && guesses(s).length === 0;
+  const early = !past && n < NEED && reachable(s).length === 0;
   if (n < NEED && !early) { if (!past) speak(s, ctx, 'dare-held', 6, { who: d.who, n }); return; }
-  over(s, REST);
-  ctx.first('rule', past ? 'dare-lost' : 'dare-won');
-  if (!past && !useful(s)) {
-    mends(darer(s, d)!);
-    speak(s, ctx, 'dare-mends', 14, { who: d.who });
-    return;
-  }
-  if (!past) {
-    const to = d.stake ? 'large' : 'owes';
-    s.dares[to] = [...s.dares[to], d.who].slice(-OWED);
-    s.dares.asks = s.day + SOON;
-    speak(s, ctx, 'dare-won', 14, { who: d.who, ...yes({ early, large: d.stake }) });
-    return;
-  }
+  if (!past) return wins(s, ctx, d, early, mends);
   // One cannot well mind something that everybody has clapped for.
   const has = s.customs.some((c) => c.act === d.last);
   const [gone] = !has && s.customs.length >= roomFor(s) ? s.customs : [];
+  ends(s, ctx, d, false, 'custom');
   if (!has) s.customs = [...s.customs.filter((c) => c !== gone), { act: d.last, at: s.time }];
   speak(s, ctx, 'dare-lost', 14, { who: d.who, act: sayAtom(d.last), ...yes({ stake: d.stake, gone: gone && sayAtom(gone.act) }) });
+}
+/** It is over, and what has come of it is kept until it has been read. */
+function ends(s: Statute, ctx: Ctx, d: Dare, won: boolean, came: Ended['came']) {
+  const line = s.laws.find((l) => l.id === d.line)!;
+  over(s, REST);
+  s.dares.done = { who: d.who, law: sayLaw(line), marks: d.marks, won, came, act: d.last, stake: d.stake ?? 0 };
+  ctx.first('rule', won ? 'dare-won' : 'dare-lost');
+}
+function wins(s: Statute, ctx: Ctx, d: Dare, early: boolean, mends: (p: Person) => void) {
+  const p = darer(s, d)!;
+  if (!useful(s)) {
+    ends(s, ctx, d, true, 'mends');
+    mends(p);
+    speak(s, ctx, 'dare-mends', 14, { who: d.who });
+    return;
+  }
+  ends(s, ctx, d, true, d.stake ? 'large' : 'favour');
+  const to = d.stake ? 'large' : 'owes';
+  s.dares[to] = [...s.dares[to], d.who].slice(-OWED);
+  s.dares.asks = s.day + SOON;
+  speak(s, ctx, 'dare-won', 14, { who: d.who, ...yes({ early, large: d.stake }) });
+}
+/** A hand has said a word. Where that was the last one that it took, whoever tries can read it there, and nobody waits for the morning to be told. */
+export function concedes(s: Statute, ctx: Ctx, mends: (p: Person) => void) {
+  const it = ctx.habit === 0 && daring(s) ? still(s) : undefined;
+  if (!it || s.last.still || s.last.fest) return;
+  const { d, p } = it;
+  const { off: _, ...day } = s.last;
+  if (got(outcome(boardOf(s), { ...day, dark: false, shy: false, keen: false }, { ...p, wit: reach(d) }, s.words))) return;
+  const early = reachable(s).length === 0;
+  if (!early && [...d.marks].filter((m) => m === '0').length < NEED - 1) return;
+  d.marks += '0';
+  wins(s, ctx, d, early, mends);
+  // It is still the evening before the morning on which they would have found that out.
+  s.dares.next += 1;
 }
 
 export const dareSignals: Readonly<Record<string, SignalSpec>> = {
