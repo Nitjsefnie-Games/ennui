@@ -382,7 +382,9 @@ export function play(game: Game, manner: Manner, seed: number, until: Until = {}
       if (d && hand({ p: id, ...d }, '')) return true;
     }
     const ways = waysOut();
-    const way = ways.find((o) => !wayBack.has(name(o)));
+    // Whoever is curious does first what they have never done: with two things to say yes and no to they would do nothing else for an hour.
+    const on = ways.filter((o) => !wayBack.has(name(o)));
+    const way = on.find((o) => !done.has(name(o))) ?? on[0];
     if (way && run.attention - turned > 20) {
       const was = new Set(ways.map(name));
       if (hand(way, ', curious')) {
