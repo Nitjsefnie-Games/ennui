@@ -183,13 +183,8 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
     }
     then(book);
     const was = book.was!;
-    if (first) yield* first(book);
-    for (const way of ways) if (!book.ways.has(keyOf(way))) {
-      yield* goAnotherWay(game, session, book, way);
-      then(book);
-    }
-    if (!tried) return;
-    if (!book.undone && session.tried) {
+    // What the evening had promised is answered before anything else: it takes one night, and is what somebody has gone to bed over.
+    if (tried && !book.undone && session.tried) {
       const undone = undoAll(left.habits, session.tried);
       if (livedWith(undone) !== livedWith(left.habits)) {
         book.undone = yield* live(undone);
@@ -200,6 +195,12 @@ export function goThrough(game: Game, session: Session, alive: () => boolean, th
         then(book);
       }
     }
+    if (first) yield* first(book);
+    for (const way of ways) if (!book.ways.has(keyOf(way))) {
+      yield* goAnotherWay(game, session, book, way);
+      then(book);
+    }
+    if (!tried) return;
     if (!book.hands) {
       const [all, { pastimes }] = [[] as Arrangement[], game];
       for (const [p, stood] of Object.entries(session.stood)) {
