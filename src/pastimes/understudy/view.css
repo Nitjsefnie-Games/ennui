@@ -76,7 +76,7 @@
 /* Theirs hang where the player's did, and are written with another pen. */
 .nextdoor .pinned.theirs { font-style: italic; color: var(--theirs); background: #f3f6ef; box-shadow: 0 1px 3px rgb(42 28 54 / 0.45), 0 0 0 5px var(--bare); }
 .nextdoor .pinned.new { outline: 2px dashed var(--theirs); outline-offset: 3px; }
-.nextdoor .pinned small { font-size: 0.68rem; font-style: normal; color: var(--dim); }
+.nextdoor .pinned small { font-size: 0.7rem; font-style: normal; color: var(--dim); }
 .nextdoor .pinned.open { font-size: 0.92rem; line-height: 1.22; transform: none; min-height: 0; padding: 9px 10px 6px; }
 .nextdoor .pinned.open mark { background: linear-gradient(transparent 55%, #ffd98a 55%); color: var(--red); }
 .nextdoor .pinned.bare { background: var(--bare); box-shadow: inset 0 0 6px rgb(255 255 255 / 0.8); color: var(--dim); }
@@ -86,7 +86,7 @@
 .nextdoor .askers, .nextdoor .answers { display: flex; gap: 4px; min-height: 44px; }
 .nextdoor .askers button, .nextdoor .answers button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; font-size: 0.86rem; }
 .nextdoor .askers .changed { text-decoration: underline 2px var(--red); text-underline-offset: 3px; }
-.nextdoor .askers small { display: block; font-size: 0.66rem; line-height: 1.1; }
+.nextdoor .askers small { display: block; font-size: 0.7rem; line-height: 1.1; }
 .nextdoor .askers small:nth-of-type(1) { font-size: 0.74rem; font-weight: 700; }
 .nextdoor .answers.whens button { font-size: 0.75rem; line-height: 1.05; }
 .nextdoor .answers .step { flex: 0 0 48px; font-size: 1.3rem; }
@@ -107,6 +107,8 @@
   .nextdoor[data-is='over'] .after { flex-shrink: 0.001; font-size: 0.86rem; line-height: 1.24; padding: 5px 9px 1px; }
   [data-pastime='understudy']:has(.nextdoor[data-is='before'], .nextdoor[data-is='over']) > :is(.offers, .bar) { display: none; }
   .nextdoor[data-is='before'] .eve.tonight { flex-grow: 1.6; }
+  /* Tonight with another card on their wall takes the place of tonight, or the numbers on five strips would lie over all that is on them. */
+  .nextdoor[data-is='writing'] .eve.tonight:has(+ .mine) { display: none; }
 }
 @media (min-width: 40.01rem) {
   .nextdoor[data-is='before'] .papered, .nextdoor[data-is='waiting'] .papered, .nextdoor[data-is='empty'] .papered { grid-template-columns: repeat(3, 1fr); }

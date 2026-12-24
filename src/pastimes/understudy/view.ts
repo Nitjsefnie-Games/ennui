@@ -223,7 +223,7 @@ export const understudyView: View = {
             [page, at] = [x.id, Math.max(STEP, Math.min(SPAN - STEP, (page === x.id ? at : 0) + by))];
             again();
           });
-          return h('div', { class: `eve${i === 0 ? ' tonight' : ''}${x.habits ? ' mine' : ''}` }, h('span', {}, h('b', {}, x.name), x.habits || !who(x.e) ? '' : ` ${who(x.e)}`), canvas, h('p', { class: 'unseen' }), side?.(x) || '');
+          return h('div', { class: `eve${i === 0 ? ' tonight' : ''}${x.habits ? ' mine' : ''}` }, h('span', {}, h('b', {}, x.name), (x.habits && list[0]!.id !== 'tonight') || !who(x.e) ? '' : ` ${who(x.e)}`), canvas, h('p', { class: 'unseen' }), side?.(x) || '');
         }));
       }
       let told = '';
@@ -307,7 +307,7 @@ export const understudyView: View = {
       const wrong = night ? preview(tonight, was, night, chosen!, habits!.find((c) => c.id === open)!) : '';
       const sayKind = (kind: string) => { const [, key, op] = kind.split(/[.>-]/) as [string, string, 'under' | undefined]; return kind.includes('>') ? 'another “when”' : op ? `${SENSE[key]} ${PEN[op]}` : `without ${SENSE[key]}`; };
       const tricks = (id: number) => s.known.filter((k) => k.id === id).map((k) => sayKind(k.kind));
-      const line = refused ? refused : night ? wrong || 'That does it tonight. How it goes on their evenings you have to see for yourself.'
+      const line = refused ? refused : night ? wrong || `That does it tonight. ${RULE}`
         : pressed && chosen ? `${pressed.where}. Under each number: the least and the most this card saw on their evenings.`
         : told || (tab === 'when' ? 'It would wait for one of these, and no more for what it waits for now.' : chosen ? (tricks(open).length > 0 ? `This card has fooled them already, with ${tricks(open).join(', ').replace(/, ([^,]*)$/, ' and $1')}. They know that.` : 'A ring for each time this card is asked. Press one, or choose what else the card should ask.')
         : idle ? 'Your habit has looked through tonight, and seen nothing of the kind it looks for.' : s.fresh > 0 ? 'With the new card on their wall, the evenings in their book go otherwise, too.' : opened ? RULE : HOW);
