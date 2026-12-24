@@ -1,5 +1,5 @@
-import { passes } from '../../core/habits.ts';
-import type { Beside, Habit, HabitDraft, Lived, Plan, Tick, Value } from '../../core/types.ts';
+import { isLeave, passes } from '../../core/habits.ts';
+import type { Beside, Habit, HabitDraft, Lived, Plan, Tale, Tick, Value } from '../../core/types.ts';
 
 /** How long one visit is told for, and how far apart two moments of it are: as far as two beats next door. */
 export const SPAN = 1200;
@@ -51,21 +51,27 @@ export const planOf = ({ seed, age, sent }: Evening, wall: readonly Card[], habi
   doings: [{ p: 'ember', key: 'light', args: {}, after: 0 }, ...sent.map(({ what, at }) => ({ p: 'ember', visit: what, after: at }))],
 });
 
+/** What a search has to know of an evening. That is less than there is: whose doing it was that it went out is another matter, see `glance`. */
+export interface Glance extends Pick<Lived, 'from' | 'fared'> {
+  wrongs: readonly Pick<Tale, 'at' | 'kind'>[];
+  calls: readonly Pick<Lived['calls'][number], 'at' | 'h' | 'card'>[];
+}
+
 /** A flame that burns is never quite nothing. */
-const isDark = (night: Lived): boolean[] => night.fared.ember!.map((x) => x === 0);
-const darkness = (night: Lived): number => isDark(night).filter(Boolean).length;
+const isDark = (night: Pick<Glance, 'fared'>): boolean[] => night.fared.ember!.map((x) => x === 0);
+const darkness = (night: Glance): number => isDark(night).filter(Boolean).length;
 /** What went out through no fault of a card: whatever was sent put it out, and that is what it came for. */
 const BLAMELESS = ['visited', 'drowned'];
 const OUT = [...BLAMELESS, 'blown', 'snipped', 'smothered', 'starved'];
-const goesOut = (night: Lived) => night.wrongs.filter((t) => OUT.includes(t.kind));
+const goesOut = <T extends Glance>(night: T): T['wrongs'][number][] => night.wrongs.filter((t) => OUT.includes(t.kind));
 /** When it went out, for however short a time. */
-export const outs = (night: Lived): Tick[] => goesOut(night).map((t) => t.at - night.from);
+export const outs = (night: Glance): Tick[] => goesOut(night).map((t) => t.at - night.from);
 
 /** So many looks of darkness more than there would have been are a card's doing: half a minute. */
 export const LONG = 3;
 
 /** Whether nobody would complain about the second of two evenings: it goes out no more often than the first, and is not dark for half a minute longer. */
-export const holds = (without: Lived, night: Lived): boolean =>
+export const holds = (without: Glance, night: Glance): boolean =>
   goesOut(night).length <= goesOut(without).length && darkness(night) - darkness(without) < LONG;
 
 export interface Blame {
@@ -145,7 +151,7 @@ export function blame(without: Lived, night: Lived, habits: readonly Card[], goa
 }
 
 /** How many looks it is dark for at a stretch. */
-export function darkest(night: Lived): number {
+export function darkest(night: Glance): number {
   let [best, n] = [0, 0];
   for (const dark of isDark(night)) best = Math.max(best, (n = dark ? n + 1 : 0));
   return best;
@@ -160,7 +166,7 @@ export interface Effect {
   spans: [Tick, Tick][];
   outs: Tick[];
 }
-export function effect(without: Lived, night: Lived): Effect {
+export function effect(without: Glance, night: Glance): Effect {
   const before = isDark(without);
   const spans: Effect['spans'] = [];
   isDark(night).forEach((dark, i) => {
@@ -247,11 +253,68 @@ export function idle(was: Lived, night: Lived, h: Card, next: Card): Idle[] {
 }
 
 export const live = (beside: Beside, e: Evening, wall: readonly Card[], habits = wall): Lived => beside.live(planOf(e, wall, habits))!;
-/** The same for a search, which draws nothing. */
-export const glance = (beside: Beside, e: Evening, wall: readonly Card[], habits = wall): Lived => {
-  const { closely: _, ...plan } = planOf(e, wall, habits);
-  return beside.live(plan)!;
-};
+/** The card with which a habit says no to what it sees, or 0. */
+const noOf = (h: Card, saw: Readonly<Record<string, Value>>): number => h.ifs.findIndex((c) => !passes(c, saw[c.key]!)) + 1;
+
+/** An evening that has been lived with this habit on the wall, or without it where there was none. */
+interface Known extends Omit<Glance, 'calls'>, Pick<Lived, 'calls'> {
+  by: Card | undefined;
+  heard: NonNullable<Lived['heard']>;
+}
+/** By the evening as it is with the wall as it hangs: what has become of it with one card changed. */
+const known = new WeakMap<Lived, Map<string, Known[]>>();
+
+/** That evening as it is with this habit in the place of the other. Nothing where they do not say yes to the same, since from there on it is another evening. */
+function likewise({ by, from, fared, wrongs, calls, heard }: Known, h: Card): Glance | undefined {
+  const yes = (x: Known['heard'][number], to: Card | undefined) => x.key === to?.when.key && noOf(to, x.saw) === 0;
+  if (heard.some((x) => yes(x, by) !== yes(x, h))) return undefined;
+  const own = calls.filter((c) => c.h === h.id);
+  // Where habits chase each other, not everybody is asked in the end.
+  if (own.length !== heard.filter((x) => x.key === by?.when.key).length) return undefined;
+  /** Which of its deeds came to nothing: they come after its ifs. */
+  const vain = (card = 0) => (card > by!.ifs.length ? card - by!.ifs.length + h.ifs.length : 0);
+  return { from, fared, wrongs, calls: heard.filter((x) => x.key === h.when.key).map(({ at, saw }, i) => ({ at, h: h.id, card: noOf(h, saw) || vain(own[i]?.card) })) };
+}
+
+/** The one habit that is not as on the wall, where what others saw says what it would do. Whoever is asked after somebody else sees what that one has done, and that is not written down. */
+function changed(wall: readonly Card[], habits: readonly Card[]): Card | undefined {
+  const [h, more] = habits.filter((x, i) => x !== wall[i]);
+  return h && !more && !habits.some((x) => x.dos.some(isLeave)) && habits.find((x) => x.when.key === h.when.key) === h ? h : undefined;
+}
+/**
+ * The same for a search, which draws nothing. Of a hundred ways to change a card most come to the same few evenings, so one that says yes and no just when another
+ * did is not lived again. `without` is the evening with the wall as it hangs, for whoever has it at hand.
+ */
+export function glance(beside: Beside, e: Evening, wall: readonly Card[], habits = wall, without?: Lived): Glance {
+  const h = changed(wall, habits);
+  if (!h) {
+    const { closely: _, ...plan } = planOf(e, wall, habits);
+    return beside.live(plan)!;
+  }
+  without ??= live(beside, e, wall);
+  const all = known.get(without) ?? known.set(without, new Map()).get(without)!;
+  const does = JSON.stringify([h.id, h.dos]);
+  const like = all.get(does) ?? all.set(does, asItHangs(without, wall, h)).get(does)!;
+  for (const x of like) {
+    const night = likewise(x, h);
+    if (night) return night;
+  }
+  const night = live(beside, e, wall, habits);
+  like.push(keep(night, h));
+  return night;
+}
+/** The same where they have hung like that since the house was new. It has grown old already, unless the changed one would have done something else in all that time. */
+export function grown(beside: Beside, e: Evening, wall: readonly Card[], habits: readonly Card[]): Glance {
+  const h = changed(wall, habits);
+  const before = () => beside.live({ house: { seed: e.seed, deal: ['ember'] }, habits: wall, seconds: e.age, closely: true })!;
+  return h && asItHangs(before(), wall, h).some((x) => likewise(x, h)) ? glance(beside, e, wall, habits) : glance(beside, e, habits);
+}
+/** What is known of the changed one from the wall as it hangs: nothing where that one did something else, or was asked after somebody else. */
+function asItHangs(night: Lived, wall: readonly Card[], h: Card): Known[] {
+  const own = wall.find((x) => x.id === h.id);
+  return own && (JSON.stringify(own.dos) !== JSON.stringify(h.dos) || wall.find((x) => x.when.key === own.when.key) !== own) ? [] : [keep(night, own)];
+}
+const keep = ({ from, fared, wrongs, calls, heard }: Lived, by: Card | undefined): Known => ({ by, from, fared, wrongs, calls, heard: heard! });
 
 export const withWay = (wall: readonly Card[], id: number, draft: HabitDraft): Card[] => wall.map((x) => (x.id === id ? { ...draft, id } : x));
 

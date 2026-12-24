@@ -7,6 +7,7 @@ import type { Args, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { FEW, plain, waysOf, worth } from '../src/pastimes/understudy/deal.ts';
 import { ANY_TIME, asked, blame, burns, darkest, does, draughts, effect, holds, idle, live, longest, outs, PASSING, SPAN, STEP, withWay, type Card, type Evening } from '../src/pastimes/understudy/hour.ts';
+import { glance, grown } from '../src/pastimes/understudy/hour.ts';
 import { asks } from '../src/pastimes/understudy/home.ts';
 import { backsOf, PAGES, understudy, wallHere, wallTonight, type Understudy } from '../src/pastimes/understudy/rules.ts';
 import { astray, FOLK, GLUE, isPlain, pageOf, PAGES_OF, parts, PLAIN, PRICE, TEMPERS, wallBy, YOU, type Sat } from '../src/pastimes/understudy/sitters.ts';
@@ -213,6 +214,23 @@ test('what is said of a card that did not do is what really happened: what it sa
     }
   }
   expect([...said]).toEqual(expect.arrayContaining(['refused', 'out', 'empty', 'lent']));
+});
+
+test('an evening that a search has not lived again is what it would have been, whichever way of a card it was asked about first', () => {
+  // A match that is away is the one deed that comes to nothing.
+  for (const life of evenings.filter((l) => at(l).tonight!.sent.some((x) => x.what === 'matches')).slice(0, 4)) {
+    const { wall, tonight, book } = at(life);
+    const told = ({ from, fared, wrongs, calls }: ReturnType<typeof glance>, id: number) => ({
+      from, fared, wrongs: wrongs.map((t) => [t.at, t.kind]), noes: calls.filter((c) => c.h === id && c.card > 0).map((c) => [c.at, c.card]),
+    });
+    // The last two wait for the same, and whoever is asked second sees what the first has done.
+    for (const hangs of [wall, [...wall, { ...wall.find((x) => x.when.key === 'smoke')!, id: 9, ifs: [{ p: 'ember', key: 'wick', op: 'under' as const, v: 300 }] }]]) for (const h of hangs) for (const [i, w] of waysOf(beside(life), tonight!, hangs, h).entries()) {
+      const next = withWay(hangs, h.id, w.draft);
+      const e = [tonight!, ...book.slice(-1)][i % 2] ?? tonight!;
+      expect(told(glance(beside(life), e, hangs, next), h.id), `${h.when.key} ${w.key}`).toEqual(told(live(beside(life), e, hangs, next), h.id));
+      if (i % 5 === 0) expect(told(grown(beside(life), e, hangs, next), h.id), `${h.when.key} ${w.key}`).toEqual(told(live(beside(life), e, next), h.id));
+    }
+  }
 });
 
 test('whatever comes to nothing says why, and it is so', () => {

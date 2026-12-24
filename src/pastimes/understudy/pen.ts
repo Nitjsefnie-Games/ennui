@@ -1,6 +1,6 @@
-import type { Beside, Lived } from '../../core/types.ts';
+import type { Beside } from '../../core/types.ts';
 import { waysOf } from './deal.ts';
-import { glance, holds, SPAN, withWay, type Card, type Evening } from './hour.ts';
+import { glance, grown, holds, SPAN, withWay, type Card, type Evening, type Glance } from './hour.ts';
 
 /** They have been fooled, and think about it: every way to write that card anew, and every card that could be put beside it. */
 export interface Writing {
@@ -18,7 +18,7 @@ const NAILS = 6;
 const WORSE = -5;
 
 const cardsOf = ({ when, ifs, dos }: Card) => JSON.stringify([when.key, ifs, dos.map((d) => d.key)]);
-const brightness = (night: Lived) => { const all = night.fared.ember!; return all.reduce((a, b) => a + b, 0) / all.length; };
+const brightness = (night: Glance) => { const all = night.fared.ember!; return all.reduce((a, b) => a + b, 0) / all.length; };
 
 /** Everything they could write. */
 function drafts(beside: Beside, { id, on }: Writing, wall: readonly Card[]): Card[] {
@@ -50,7 +50,7 @@ export function think(beside: Beside, w: Writing, wall: readonly Card[], hours: 
     let [gain, moved] = [0, 0];
     const fine = w.on.every((e, i) => {
       hours -= 1 + e.age / SPAN;
-      const night = glance(beside, e, next);
+      const night = grown(beside, e, wall, next);
       const by = brightness(night) - brightness(was[i]!);
       gain += by;
       if (Math.abs(by) > 1) moved += 1;
