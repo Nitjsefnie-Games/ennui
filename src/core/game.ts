@@ -1,5 +1,5 @@
 import { createBeside, withoutPast } from './beside.ts';
-import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, passes, refusal, REST, rest, roomFor, titleOf, watch, wordsOn, written } from './habits.ts';
+import { bores, canLeave, fresh, forming, habitCost, inTurn, isAsked, isLeave, leaves, livedWith, meetsNews, mind, mindful, cardsHeld, giveBack, givesBack, backFor, NATURAL, natureCost, owing, passes, refusal, REST, rest, roomFor, titleOf, watch, wordsOn, written } from './habits.ts';
 import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
@@ -606,7 +606,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         life.hands.since = life.now;
         if (life.hands.all.length > 0) life.hands.all = [];
       }
-      const owes = !!doing.actor?.owed;
+      const owes = !!doing.actor?.owed?.own;
       const touches = doing.actor && (lacks || there || owes || witness?.touched) && deed.touches?.(place.s, args, ctx);
       if (owes && touches) traces.push(...touches);
       const good = deed.act(mine(home), args, ctx);
@@ -704,10 +704,10 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       h.heard += 1;
       const call: Call = asked ? { at: life.now, card: 0, asked } : { at: life.now, card: 0 };
       called(h, about, call);
-      if (h.owed) traces = [];
+      if (h.owed?.own) traces = [];
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
-      if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed ? traces : NONE });
+      if (cards.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed?.own ? traces : NONE });
       return cards;
     }
 
@@ -956,7 +956,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         life.watched = { ...life.watched, [id]: [] };
         r.first('habit', id);
         if (!draft || JSON.stringify([mine.when, mine.ifs, mine.dos]) !== JSON.stringify([draft.when, draft.ifs, draft.dos])) r.first('habit', 'edited');
-        life.habits = written(life.habits, { ...settled(mine, life), owed: draft ? wordsOn(draft) : [] });
+        life.habits = written(life.habits, { ...settled(mine, life), owed: owing(mine, draft ? wordsOn(draft) : []) });
         break;
       }
       case 'write': {
@@ -967,11 +967,11 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
         if (at < 0) {
           if (life.ennui < BLANK_COST) return undefined;
           life.ennui -= BLANK_COST;
-          life.habits = written(life.habits, { ...settled(draft, life), owed: offer });
+          life.habits = written(life.habits, { ...settled(draft, life), owed: owing(draft, offer) });
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
-          life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on, ...(was.owed && { owed: [...was.owed, ...offer.filter((w) => !wordsOn(was).includes(w))] }) }, was);
+          life.habits = written(life.habits, { ...settled(draft, life), id: was.id, on: was.on, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);
           // Whoever is rewritten is somebody else, and has left nothing be.
           life.quiet = life.quiet.filter((x) => x.by !== was.id);
           r.first('habit', 'edited');

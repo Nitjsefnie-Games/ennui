@@ -69,7 +69,7 @@ test('a word of its own is still its own after the page has put another one on i
   const mine = writes(start, habit('quiet', 'crack'));
   const as = habit('quiet', 'crack', {}, 2);
   const with2 = writes(mine, { ...as, id: mine.habits[0]!.id }, as);
-  expect(with2.habits[0]!.owed).toEqual(['if bell.loud atLeast']);
+  expect(with2.habits[0]!.owed).toEqual({ page: ['if bell.loud atLeast'], own: true });
 });
 
 test('the same again, or the same but for a word, has been thought of already, also after it was forgotten, and so has what is rewritten', () => {
@@ -133,7 +133,7 @@ test('a save from before this is read, nothing in it is paid for afterwards, and
   const later = away(now, 7200, game);
   expect(rightOf(later)!.last).toBeNull();
   const wrote = game.step({ ...now, ennui: 50, wonder: 1000 }, { do: 'write', habit: { name: 'x', when: { p: 'ember', key: 'smoke' }, ifs: [], dos: [{ p: 'ember', key: 'trim', args: {} }] } });
-  expect(read(write({ wall: 0, life: wrote }), game.pastimes).life.habits.at(-1)!.owed).toEqual([]);
+  expect(read(write({ wall: 0, life: wrote }), game.pastimes).life.habits.at(-1)!.owed).toEqual({ page: [], own: true });
 });
 
 test('where there is ennui to be had just now is said by the page and the deed, and pressing those brings no more than that', () => {
