@@ -7,6 +7,7 @@ import type { Call, DoCard, Habit, HabitDraft, IfCard, Life, Op, Option as Offer
 import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, nightOf, panel, sayVain } from './again.ts';
 import { ahead, ofWhen, SCALE, spoken } from './ahead.ts';
+import { liveClosely } from './cause.ts';
 import { h } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
 import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
@@ -480,6 +481,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       for (const y of x ? [x] : life.habits) judged(y);
       tellAll();
     }, own);
+    if (judges) {
+      yield* liveClosely(game, session);
+      tellAll();
+    }
     if (nobody) yield* nobody.work;
   })(), alive);
   /** One habit, to be opened. */

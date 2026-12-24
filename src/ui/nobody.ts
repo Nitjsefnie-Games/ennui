@@ -6,7 +6,7 @@ import { OTHERS, SURE, type Brief, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, WhenCard } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
 import { nightsOf, points, sayChanges, sayDifference, strips } from './again.ts';
-import { causeOf, movedAt, nightsNow, sayCause, sayMoved, sayShort, shortagesIn, type Cause } from './cause.ts';
+import { causeOf, closelyNow, liveClosely, movedAt, nightsNow, sayCause, sayMoved, sayShort, shortagesIn, type Cause } from './cause.ts';
 import { h } from './dom.ts';
 import { allFor, answerTo, beginning } from './habits.ts';
 import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, type Cure, type Eve } from './odds.ts';
@@ -253,7 +253,7 @@ export interface Lead {
 }
 /**
  * Hears of a wording that did no good. Once there have been a few, and there is ennui for one that does, it says what is the matter: where that comes from which they are writing about, or what is lacking for the longest and what all habits do about it
- * together, or else what goes wrong most. None of it takes any nights but those that every number here is of.
+ * together, or else what goes wrong most.
  */
 export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Generator<void, Lead | undefined> {
   const { life } = session;
@@ -262,15 +262,16 @@ export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Gene
   those.add(keyOf(draft));
   if (those.size < VAIN || life.ennui < BLANK_COST) return undefined;
   yield* liveOthers(game, nightAhead(session), [{ life: eve, habits: life.habits }]);
-  const nights = nightsNow(game, session);
+  yield* liveClosely(game, session);
+  const [nights, closely] = [nightsNow(game, session), closelyNow(game, session)];
   const from = (when: WhenCard): string => {
     const cause = causeOf(game, nights, when);
-    return cause ? `${sayCause(game, cause)} ${cause.source.say} ${sayMoved(game, cause.p, cause.source.what, movedAt(life, nights, cause.p, cause.source.what), 'put')}`.trim() : '';
+    return cause ? `${sayCause(game, cause)} ${cause.source.say} ${sayMoved(game, cause.p, cause.source.what, movedAt(life, closely, cause.p, cause.source.what), 'put')}`.trim() : '';
   };
   const mine = from(draft.when);
   if (mine) return { say: `${sayWhen(game, draft.when, life).replace(/^When (.)/, (_, x: string) => `“${x.toUpperCase()}`)}.” ${mine}` };
   const isMine = (when?: WhenCard) => !!when && nameIt(when) === nameIt(draft.when);
-  const [short] = shortagesIn(game, life, nights);
+  const [short] = shortagesIn(game, life, closely);
   if (short) return { say: sayShort(game, short), ...(short.when && !isMine(short.when) && `signal:${nameIt(short.when)}` in life.firsts && { write: beginning(game, life, short.when) }) };
   const worst = unseen(game, session, nights).find(([x]) => x!.of && !isMine(x!.when))?.[0];
   return worst && { say: `${sayWeak(game, life, worst)} ${from(worst.when)}`.trim(), write: worst.plain };

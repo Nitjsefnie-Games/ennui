@@ -1,7 +1,9 @@
+import { again, type Night } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
-import type { Brief } from '../core/odds.ts';
+import { livedWith } from '../core/habits.ts';
+import { OTHERS, type Brief } from '../core/odds.ts';
 import type { Habit, Life, Source, WhenCard } from '../core/types.ts';
-import { nightAhead, nightsSoFar, tonight } from './odds.ts';
+import { eveOf, nightAhead, nightsSoFar, tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { capital } from './words.ts';
 
@@ -12,6 +14,26 @@ const mean = (all: readonly number[]): number => all.reduce((sum, n) => sum + n,
 export function nightsNow(game: Game, session: Session): Brief[] {
   const eve = { life: tonight(game, session), habits: session.life.habits };
   return nightsSoFar(nightAhead(session), eve, eve).map(([x]) => x);
+}
+/** What was lacking in a night, and what each habit moved. */
+export type Close = Pick<Night, 'lacked' | 'moved'>;
+const close = new WeakMap<Life, Map<string, readonly Close[]>>();
+const keyOf = (session: Session): string => `${nightAhead(session)} ${livedWith(session.life.habits)}`;
+/** The same nights once more, closely: only of these does anybody want to know what every habit moved. Nothing until they have been lived. */
+export const closelyNow = (game: Game, session: Session): readonly Close[] => close.get(tonight(game, session))?.get(keyOf(session)) ?? [];
+export function* liveClosely(game: Game, session: Session): Generator<void, void> {
+  const [eve, key, { habits }] = [tonight(game, session), keyOf(session), session.life];
+  const known = close.get(eve) ?? close.set(eve, new Map()).get(eve)!;
+  if (known.has(key)) return;
+  const all: Close[] = [];
+  for (let i = 1; i <= OTHERS; i++) {
+    const from = yield* eveOf(game, eve, i);
+    const nights = again(game, from, habits, from.now + nightAhead(session), { closely: true });
+    let next = nights.next();
+    for (; !next.done; next = nights.next()) yield;
+    all.push({ lacked: next.value.lacked, moved: next.value.moved });
+  }
+  known.set(key, all);
 }
 
 /** The place that something comes from. */
@@ -43,7 +65,7 @@ export interface Moved {
 }
 /** What a habit does less than so often in a night is not worth a word. */
 const ONCE = 1;
-export function movedAt({ habits }: Pick<Life, 'habits'>, nights: readonly Brief[], p: string, what: string): Moved {
+export function movedAt({ habits }: Pick<Life, 'habits'>, nights: readonly Close[], p: string, what: string): Moved {
   const all = habits.filter((x) => x.on).map((x) => ({ x, n: mean(nights.map((y) => { const [took, put] = y.moved[`${p}.${what}`]?.[x.id] ?? [0, 0]; return put - took; })) }));
   const those = (way: 1 | -1) => all.filter(({ n }) => n * way >= ONCE).map(({ x, n }) => ({ x, n: Math.round(n * way) })).sort((a, b) => b.n - a.n);
   return { takes: those(-1), puts: those(1) };
@@ -73,10 +95,10 @@ export interface Short extends Moved {
 /** For less than such a share of a night a lack comes and goes, and what fewer habits do is said of each of them. */
 const [LONG, SEVERAL] = [0.2, 2];
 /** What is lacking for long on these nights at a thing that habits take from, the longest first. */
-export function shortagesIn(game: Pick<Game, 'pastimes'>, life: Life, nights: readonly Brief[]): Short[] {
+export function shortagesIn(game: Pick<Game, 'pastimes'>, life: Life, nights: readonly Close[]): Short[] {
   const all = [...new Set(nights.flatMap((x) => Object.keys(x.lacked)))].map((name): Short => {
     const p = name.slice(0, name.indexOf('.'));
-    const { what, say, when } = nights.find((x) => x.lacked[name])!.lacked[name]!.lack;
+    const { what, say, when } = nights.find((x) => x.lacked[name])!.lacked[name]!;
     return { p, what, say, ...(when !== undefined && { when: { p, key: when } }), share: mean(nights.map((x) => x.lacked[name]?.share ?? 0)), ...movedAt(life, nights, p, what) };
   }).filter((x) => x.share >= LONG && x.takes.length >= SEVERAL && !!game.pastimes.get(x.p)!.fares!.moves?.[x.what]).sort((a, b) => b.share - a.share);
   // Of one thing the longest says it.
