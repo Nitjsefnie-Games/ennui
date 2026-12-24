@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { priceOf } from '../src/core/habits.ts';
-import { read } from '../src/core/save.ts';
+import { read, write as keep } from '../src/core/save.ts';
 import type { DoCard, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
@@ -46,7 +46,9 @@ test('whoever rewrites what was cheap into something else owes the rest, once', 
   expect(as(cheap, 'light', 'feed').ennui).toBe(6);
   expect(write(cheap, { ...does('feed'), id, when: { p: 'ember', key: 'smoke' } }).ennui).toBe(6);
   expect(as(cheap, 'light')).toBe(cheap);
-  expect(sayPrice(game, cheap, { ...does('light'), id })).toMatch(/only 3 .*The rest is due/);
+  // That is kept with it.
+  expect(priceOf(read(keep({ wall: 0, life: cheap }), game.pastimes).life, game.pastimes, { ...does('light'), id }).n).toBe(7);
+  expect(sayPrice(game, cheap, { ...does('light'), id })).toMatch(/only 3 .* 7 more, and you have 6/);
   // Something else that they are tired of is cheap as well, and it can go back to what it was for nothing.
   const other = as(cheap, 'trim');
   expect([other.ennui, as(other, 'feed').ennui]).toEqual([5, 5]);
