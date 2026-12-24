@@ -366,7 +366,6 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (session.held && !sheet.open) session.send({ do: 'pass', to: session.life.now + 1, here: true, at: shown, still: 0 });
   takeIn();
   const { ennui } = session.life;
-  const paidLast = session.life.spent.at(-1);
   const about = session.touches({ do: 'deed', p, key, args }).map((x) => x.say).join(' ');
   did = session.send({ do: 'deed', p, key, args });
   if (did) pressing = false;
@@ -375,10 +374,6 @@ function doDeed(p: string, key: string, args: Record<string, string>) {
   if (session.life.ennui > ennui) floats(`+${session.life.ennui - ennui} ${sayTired(felt(session.life, `${p}.${key}`))}`);
   // What was still to be said of somebody may not be so any more, now that a hand has done something with them.
   if (did) acted = performance.now();
-  // Nor is it news that somebody has died, to whoever has just told somebody else about them.
-  const spent = session.life.spent.at(-1);
-  const [, whom = ''] = (spent !== paidLast && spent?.by === 0 && / about (.+)$/.exec(spent.what)) || [];
-  if (whom) waiting.splice(0, waiting.length, ...waiting.filter((t) => t.p !== p || typeof t.d.who !== 'string' || !whom.includes(t.d.who) || session.theirs.of(t)?.out));
   if (did) waiting.splice(0, waiting.length, ...waiting.filter((t) => isDue(t) || t.p !== p || !Object.values(t.d).some((x) => typeof x === 'string' && x !== '' && about.includes(x))));
   // What a hand does is answered at once, but only an answer cuts another line short.
   const said = takeIn().filter((t) => t.p === p);
@@ -777,6 +772,10 @@ function isPast({ p, kind }: Tale): boolean {
   const place = session.life.pastimes[p];
   return !!place && game.pastimes.get(p)?.tales[kind]?.stays?.(place.s) === false;
 }
+/** What came of something that they had set going they hear of in any case, however often the page is closed over it. */
+function tellUnread() {
+  waiting.push(...session.theirs.unread.filter((t) => !(large?.tale && isSame(large.tale, t)) && !waiting.some((x) => isSame(x, t))).flatMap(hear));
+}
 /** Whether what the lines on the page say is so still, for those of which that can change, and until when each has had the time that it takes to read. */
 const truths = new WeakMap<Element, { so(): boolean; until: number }>();
 /** When a hand has last done something: what it has seen to is gone at once. */
@@ -891,8 +890,9 @@ function inSight() {
 /** It has been read. For a while it can be had back beside whatever is said next. */
 function letGo() {
   if (!large) return;
-  const { el, text, of, ask, long } = large;
+  const { tale, el, text, of, ask, long } = large;
   large = undefined;
+  if (tale) session.theirs.reads(tale);
   if (voice.lastElementChild === el) quiet = 0;
   el.remove();
   unread.said({ text, long, of, ask, until: performance.now() });
@@ -1725,8 +1725,7 @@ function welcomeBack() {
   // After a break what was large is there still. After a night there is the story of it, and what was before it is in the Chronicle.
   waiting.splice(0, waiting.length, ...waiting.filter((t) => stays(t) && away < 3600));
   if (away >= 3600) forgets();
-  // What came meanwhile of something that they had set going they hear of in any case.
-  waiting.push(...session.theirs.came(session.left?.now ?? 0).flatMap(hear));
+  tellUnread();
   const { unbored } = session;
   if (unbored) session.told();
   const ready = readyFor(session.life, session.night()!, session.said);
@@ -1874,6 +1873,7 @@ if (session.trouble) open('Something is wrong with your past', h('p', {}, `${ses
 // A page that is opened anew is opened by a hand.
 if (sitting(session.life)) session.send({ do: 'deed', p: still.id, key: 'go' });
 tick();
+tellUnread();
 setInterval(() => { if (!document.hidden) tick(); }, 500);
 setInterval(() => { if (!document.hidden) session.keep(); }, 10_000);
 requestAnimationFrame(frame);

@@ -47,13 +47,14 @@ export class Theirs {
   readonly #known = new Set<string>();
   readonly #said = new Map<string, Tick>();
   #tales: Concern[] = [];
-  /** What a hand has set going and has not heard of since. */
+  /** What a hand has set going, until somebody has read what came of it. */
   sent: readonly Sent[];
   /** Those that have done it for the first time, until somebody has been told. */
   first: { id: number; anew: boolean }[] = [];
 
   constructor(game: Pick<Game, 'pastimes'>, { habits }: Pick<Life, 'habits'>, sent: readonly Sent[] = []) {
     [this.#game, this.sent] = [game, sent];
+    this.#tales = sent.flatMap(({ told: t }) => (t ? [{ t, out: true as const }] : []));
     for (const h of habits) if (h.done > 0) this.#known.add(does(h)); else if (h.made > 0) this.#new.set(h.id, { to: new Map(), anew: false });
   }
 
@@ -90,15 +91,19 @@ export class Theirs {
   /** Those of these that tell what came of something that a hand had set going. Several who went together come back together. */
   comes(told: readonly Tale[]): void {
     for (const t of told) {
-      const mine = this.sent.filter((x) => x.p === t.p && t.at > x.at && x.kinds.includes(t.kind));
+      const mine = this.sent.filter((x) => !x.told && x.p === t.p && t.at > x.at && x.kinds.includes(t.kind));
       if (mine.length === 0) continue;
-      this.sent = this.sent.filter((x) => !mine.includes(x));
+      this.sent = [...this.sent.filter((x) => !mine.includes(x)), { ...mine[0]!, told: t }];
       this.#keeps({ t, out: true });
     }
   }
-  /** What has come of it since then. */
-  came(since: Tick): Tale[] {
-    return this.#tales.flatMap(({ t, out }) => (out && t.at > since ? [t] : []));
+  /** Whether anything is out of which nobody has heard yet. */
+  get awaits(): boolean { return this.sent.some((x) => !x.told); }
+  /** What has come of any of it, and nobody has read. */
+  get unread(): Tale[] { return this.sent.flatMap((x) => x.told ?? []); }
+  /** Somebody has read this. */
+  reads(t: Tale): void {
+    this.sent = this.sent.filter((x) => !x.told || !isSame(x.told, t));
   }
   #keeps(it: Concern): void {
     this.#tales = [...this.#tales, it].slice(-REMEMBERED);

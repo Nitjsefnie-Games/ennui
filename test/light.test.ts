@@ -43,7 +43,9 @@ function burning(sat: number, met: readonly Guest[] = [], name = 'v10-pastime-2'
 test('nobody comes in the first ten minutes, nor to an empty room before they have been seen, nor to another page', () => {
   const met = (life: Life) => Object.keys(candle(life).guests.ends);
   expect(met(watch(burning(0), 560))).toEqual([]);
-  expect(met(watch(burning(0), 720))).toEqual(['moth']);
+  // Whatever the village sends it meanwhile, it burns.
+  const burns = (life: Life) => { Object.assign(candle(life), { lit: true, wax: 700, wick: 400, coming: 0, lull: 99 }); };
+  expect(met(watch(burning(0), 720, 'ember', burns))).toEqual(['moth']);
   expect(met(watch(burning(2000), 400, 'hamlet'))).toEqual([]);
   expect(met(game.step(burning(2000), { do: 'pass', to: burning(0).now + 40_000 }))).toEqual([]);
   // Whoever looks for a few minutes has seen all of them, one after the other.
