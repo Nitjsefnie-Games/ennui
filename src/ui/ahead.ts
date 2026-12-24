@@ -2,10 +2,11 @@ import { quoted } from '../core/chronicle.ts';
 import type { Game } from '../core/game.ts';
 import { placeOf } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
-import type { Habit } from '../core/types.ts';
+import type { Habit, HabitDraft } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { h } from './dom.ts';
 import { sayCard } from './habits.ts';
+import { leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayUntried, tonight, whichEvening, askAnew, type Eve } from './odds.ts';
 import { helps, isCounted, outweighs, sayLuck, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
@@ -93,6 +94,8 @@ export function* otherWord(game: Game, session: Session, habits: readonly Habit[
 
 export interface Ahead {
   el: HTMLElement;
+  /** What is the matter, for whoever has had a few wordings turned down. It has its place before the cards, and nothing in it until then. */
+  lead: HTMLElement;
   /** What the numbers are of. */
   note: HTMLElement;
   /** Tries a habit on the nights to come as it is written among `habits`, or shows what is known of it where nothing has been `changed`. `had` is what the player has of it. */
@@ -105,11 +108,17 @@ export function ofWhen(game: Game, session: Session, redraw: () => void): HTMLEl
   return !!which && h('p', { class: 'of-when' }, which.say, ' ', which.old && h('button', { onclick: () => { askAnew(session); redraw(); } }, 'Ask it of now'));
 }
 
-/** The night to come over the cards. Whatever stands here is what stands beside the habit in the list. */
-export function ahead(game: Game, session: Session, redraw: () => void): Ahead {
+/** The night to come over the cards. Whatever stands here is what stands beside the habit in the list. `go` begins another habit, for whoever is led to something else. */
+export function ahead(game: Game, session: Session, redraw: () => void, go?: (draft: HabitDraft) => void): Ahead {
   const much = figure();
   const said = h('p', { role: 'status' });
   const when = h('div', {});
+  const lead = h('div', { class: 'what-is-wrong', role: 'status' });
+  const leadTo = (x: Lead | undefined) => {
+    if (!x || lead.dataset.say === x.say) return;
+    lead.dataset.say = x.say;
+    lead.replaceChildren(h('p', {}, x.say), x.write && go ? h('button', { onclick: () => go(x.write!) }, 'Write about that') : '');
+  };
   const el = h('section', { class: 'last-night ahead', 'aria-label': 'Nights to come' }, much.el, said, when);
   const note = h('p', { class: 'note not-yet' }, SCALE);
   const found = () => 'rule:mind.ahead' in session.life.firsts || 'rule:mind.ahead' in session.life.known;
@@ -144,13 +153,14 @@ export function ahead(game: Game, session: Session, redraw: () => void): Ahead {
       let last = '';
       const v = yield* judgeWords(game, session, habits, it, had, (v, say) => tell(v, first && FOUND, (last = say), hooks && v.odds.better > 0 && HOOK));
       if (hooks && v.odds.better > 0) session.saying('ahead');
+      if (side(game, v) <= 0) leadTo(yield* leadFrom(game, session, it));
       if (v.odds.torn && v.word === 'leave' && !v.idle && side(game, v) === 0) {
         tell(v, first && FOUND, last, 'The page tries other words on it.');
         tell(v, first && FOUND, last, yield* otherWord(game, session, habits, it, v));
       }
     })(), alive);
   }
-  return { el, note, live };
+  return { el, lead, note, live };
 }
 /** What the numbers are of. */
 export const SCALE = 'A number is how much better most nights that begin like this evening go with a habit than without it. A hundred is a place at its best, from the first moment to the last. All places add up.';

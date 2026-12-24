@@ -1206,7 +1206,7 @@ function seeTo(draft: HabitDraft, back: () => void, leave?: () => void, matter?:
     if (isAgainst(odds) || idle) offer(own, 'Write one yourself');
   }, other(found) {
     tried.tell(found ? sayFound(game, life, found) : `Nothing that the page tried did any good. The suggestion ${called(draft)} ${did}.`);
-    offer(found?.draft ?? own, found ? 'See to it' : 'Write one yourself');
+    offer(found?.there ? own : found?.draft ?? own, found && !found.there ? 'See to it' : 'Write one yourself');
   } });
   return h('div', {}, tried.el, h('div', { class: 'row' }, key, !!no && h('span', { class: 'note' }, no)));
 }

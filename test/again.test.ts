@@ -70,8 +70,8 @@ test('a night knows which of its signals came of something sent from elsewhere, 
   // Those that come by themselves in the very moment in which something is sent cannot be told apart.
   expect(came['jar.full']!['tap.drop']).toBeGreaterThanOrEqual(120);
   expect(came['jar.full']!['tap.drop']).toBeLessThan(signals['jar.full']!);
-  expect(lacked['jar.room']).toBeGreaterThan(50);
-  expect(lacked['jar.room']).toBeLessThan(70);
+  expect(lacked['jar.room']!.lack.say).toBe('There is no room.');
+  expect(lacked['jar.room']!.share).toBeCloseTo(0.5, 1);
   const n = signals['jar.full']!;
   expect(moved).toEqual({ 'jar.rim': { 1: [n, 0], 3: [0, n] } });
 });

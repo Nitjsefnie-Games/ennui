@@ -13,7 +13,7 @@ import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
 import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, type Answers } from './foretold.ts';
 import { hurdle, inVain, sayHurdle, sayInVain } from './invain.ts';
 import { hasMany, keepIt } from './kept.ts';
-import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, skyline, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
+import { byOccasion, handsIn, isKnown, latestOf, quietLots, quoteLot, sayFolded, sayHand, sayLatest, sayOthers, sayYielded, shortLots, skyline, theFew, theHands, wishLots, wornLots, type Hand, type Lot, type Thing } from './many.ts';
 import { inOrder, inSorts, namedOn } from './lists.ts';
 import { changedAt, matterOf, momentOf, outcome, placeOfMatter, sayFound, sayMatter, sayOutcome, sayTried, sayWhich, search, slowly, type Held, type Matter, type Search, type Wording, wordAt } from './moment.ts';
 import { byHand, byOthers, doesIt, sayAnother, sayHands, sayNone, sayThere, type ByHand } from './elsewhere.ts';
@@ -363,8 +363,9 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
   const lotOf = (of: Lot) => {
     const [say, rest, choose, read] = [h('span', {}), h('button', { class: 'main' }), h('button', {}, 'Leave out some of them'), h('details', { class: 'by-place' }, h('summary', {}, of.loud ? 'Read them' : ''))];
     const row = h('div', { class: 'row' }, rest, choose);
-    if (!of.loud) read.replaceChildren(h('summary', {}, say), row);
-    const mine = { say, rest, choose, row, read, of, el: of.loud ? h('section', { class: 'weighed all-alike' }, h('p', {}, say), row, read) : read };
+    const write = !!of.write && h('div', { class: 'row' }, h('button', { onclick: () => edit(mine.of.write!) }, 'Write one about that'));
+    if (!of.loud) read.replaceChildren(h('summary', {}, say), row, write || '');
+    const mine = { say, rest, choose, row, read, of, el: of.loud ? h('section', { class: 'weighed all-alike' }, h('p', {}, say), row, read, write) : read };
     rest.addEventListener('click', () => { session.lay(mine.of.all.map((x) => x.id)); redraw(); });
     choose.addEventListener('click', () => several(mine.of.all.map((x) => x.id)));
     return mine;
@@ -392,10 +393,10 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
         const lot = lots.get(of.key) ?? lotOf(of);
         lots.set(of.key, lot);
         lot.of = of;
-        const those = [...of.all, ...of.good];
+        const those = [...of.all, ...of.good, ...of.also ?? []];
         const inside = many && !chained && !of.named;
         for (const el of lot.read.querySelectorAll('.named-one')) el.remove();
-        lot.read.append(...those.map((x) => (inside ? rows.get(x.id)!.row : h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x)))));
+        lot.read.append(...those.map((x) => (inside ? rows.get(x.id)!.row : h('button', { class: 'named-one', onclick: () => visit(x.id) }, nameIn(game, life, x), of.does?.has(x.id) ? ' ' : '', of.does?.has(x.id) && h('small', {}, of.does.get(x.id)!)))));
         for (const x of those) if (inside) rows.get(x.id)!.row.classList.remove('same-occasion');
         if (inside && those.some((x) => x.id === unfolded)) lot.read.open = true;
         if (of.loud) aloud.append(lot.el);
@@ -462,7 +463,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     so.textContent = sayAll(game, session);
     sky?.tell(verdict);
     if (sky) arrange();
-    else if (allJudged(game, session)) tellLots([...wishLots(game, session, []), ...wornLots(game, session, verdict)]);
+    else if (allJudged(game, session)) tellLots([...wishLots(game, session, []), ...shortLots(game, session), ...wornLots(game, session, verdict)]);
   };
   const hands = h('div', { class: 'by-place' });
   const alive = () => (thing ? hands : gone).isConnected;
@@ -600,7 +601,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     const next = theFew(session, verdict, asks).filter((x) => !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
     const reading = [...rows.values()].some(({ row }) => row.open || row.contains(document.activeElement));
     const quiet = chained || !allJudged(game, session) ? [] : life.habits.filter((x) => x.on && !next.includes(x) && !worn.some(({ all, good }) => all.includes(x) || good.includes(x)));
-    const found = [...(allJudged(game, session) ? wishLots(game, session, worn.flatMap(({ all }) => all)) : []), ...worn, ...quietLots(game, session, quiet, verdict)].filter(({ all }) => all.length > 0);
+    const found = [...(allJudged(game, session) ? wishLots(game, session, worn.flatMap(({ all }) => all)) : []), ...(allJudged(game, session) ? shortLots(game, session) : []), ...worn, ...quietLots(game, session, quiet, verdict)].filter(({ all, also = [] }) => all.length + also.length > 0);
     const other = (a: readonly Habit[], b: readonly Habit[]) => a.length !== b.length || a.some((x, i) => x !== b[i]);
     const moves = !stand || (!reading && (other(next, stand) || found.length !== shown.length || found.some(({ key, all, good }, i) => key !== shown[i]!.key || other(all, shown[i]!.all) || other(good, shown[i]!.good))));
     if (moves) {
@@ -723,6 +724,9 @@ export function answerTo(game: Game, life: Life, when: WhenCard, any: boolean): 
   return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos };
 }
 
+/** What somebody begins with who is to write about something: what is meant for it, or else the first thing there is. */
+export const beginning = (game: Game, life: Life, when: WhenCard): HabitDraft => answerTo(game, life, when, false) ?? blank(game, life, when.p, when);
+
 /** The plainest habit for a signal with each deed of its place that the player knows, whatever that is meant for. */
 export const allFor = (game: Game, life: Life, when: WhenCard): HabitDraft[] => handless(game, life, when.p).filter((d) => d.p === when.p)
   .map((d) => { const dos = [firstDo(game, life, d, when)]; return { name: nameOf(game.pastimes, { when, dos }), when, ifs: [], dos }; });
@@ -789,7 +793,7 @@ export const sayShort = ({ ennui }: Pick<Life, 'ennui'>, cost: number): string =
 
 /** Where a habit is rewritten: every word on a card that can change is a choice. `about` is something that has just gone wrong, to be asked about first,
  * `other` goes on with another habit about the same, `as` is what somebody wants to try on it, which is theirs once they say so and not before, and `offer` says what one that is nobody's yet is to be had for, if not for what any takes that is written from nothing. */
-export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter: Matter) => void,
+export function editor(game: Game, session: Session, from: HabitDraft & Partial<Habit>, mark: number, close: (saved: boolean) => void, about?: Matter, other?: (h: HabitDraft & Partial<Habit>, matter?: Matter) => void,
   { cost, take }: Offer = { cost: BLANK_COST, take: (habit) => session.send({ do: 'write', habit }) }, as?: HabitDraft): HTMLElement {
   const draft: HabitDraft = structuredClone({
     id: from.id, name: from.name, when: from.when, ifs: from.ifs, dos: from.dos,
@@ -806,7 +810,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
   /** Why the last night has nothing to say of it: there was no such place yet. */
   const tooNew = () => notThen(game, session, draft);
   /** What it is worth on nights to come stands over its cards, once anybody can know. */
-  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, () => draw()) : undefined;
+  const eve = from.on !== false && (canAsk || canLookAhead(session) || isForetold(session.life)) ? ahead(game, session, () => draw(), other) : undefined;
   /** The last night, once more, is a story behind a press. One that has not been gone through again yet has its own time to be found. */
   const once = canAsk && night ? h('details', { class: 'once-more', ontoggle: () => {
     if (!once?.open) return;
@@ -1006,6 +1010,7 @@ export function editor(game: Game, session: Session, from: HabitDraft & Partial<
     box.replaceChildren(
       // Before anything else, and in sight whatever is changed below it.
       asking ? h('section', { class: 'last-night', 'aria-label': 'The last few minutes' }, topic, night!.sum) : eve ? eve.el : '',
+      !asking && eve ? eve.lead : '',
       night && matter && !asking ? topic : '',
       asking && isPlain() ? further : '',
       h('ol', { class: 'cards' },

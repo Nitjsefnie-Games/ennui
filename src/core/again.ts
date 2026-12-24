@@ -1,6 +1,6 @@
 import type { Game, Witness } from './game.ts';
 import { fresh, isLeave, written } from './habits.ts';
-import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Life, Part, Pastime, Tale, Tick, WhenCard, IfCard } from './types.ts';
+import type { Call, DoCard, Doing, Done, Habit, HabitDraft, Lack, Life, Part, Pastime, Tale, Tick, WhenCard, IfCard } from './types.ts';
 
 const sumOf = (parts: readonly Part[]): number => parts.reduce((sum, { n }) => sum + n, 0);
 /** How well it goes in a pastime at this moment, 0 … 1000. */
@@ -40,8 +40,8 @@ export interface Night {
   signals: Readonly<Record<string, number>>;
   /** How often each of those came of what another pastime had just sent, by that one and the name it is sent under. */
   came: Readonly<Record<string, Readonly<Record<string, number>>>>;
-  /** At how many of the looks a place lacked something, as `pastime.key`. */
-  lacked: Readonly<Record<string, number>>;
+  /** What a place lacked, as `pastime.key`, as it said so last, and at what share of the looks. */
+  lacked: Readonly<Record<string, { share: number; lack: Lack }>>;
   /** What each habit took away from a thing and what it added, as `pastime.name`, where its pastime says of that thing that habits do so. */
   moved: Readonly<Record<string, Readonly<Record<number, readonly [took: number, put: number]>>>>;
   /** The first of each kind, by `pastime.kind`: it has names in it to tell the rest by. */
@@ -80,7 +80,7 @@ export function* again(
   const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, signals: {}, came: {}, lacked: {}, moved: {}, told: {}, wrongs: [], late: [] };
   const signals: Record<string, number> = {};
   const came: Record<string, Record<string, number>> = {};
-  const lacked: Record<string, number> = {};
+  const lacked: Record<string, { share: number; lack: Lack }> = {};
   const moved: Record<string, Record<number, [number, number]>> = {};
   Object.assign(night, { signals, came, lacked, moved });
   /** What was sent last, and where and when: its signals are heard in the same moment. */
@@ -131,7 +131,7 @@ export function* again(
       const until = () => Array<number>(look - 1).fill(0);
       const parts = fares.parts(place.s);
       (night.fared[id] ??= until()).push(sumOf(parts));
-      for (const { key } of fares.lacks?.(place.s) ?? []) lacked[`${id}.${key}`] = (lacked[`${id}.${key}`] ?? 0) + 1;
+      for (const lack of fares.lacks?.(place.s) ?? []) lacked[`${id}.${lack.key}`] = { share: (lacked[`${id}.${lack.key}`]?.share ?? 0) + 1 / LOOKS, lack };
       const mine = (night.parts[id] ??= {});
       for (const { key = '', n } of parts) (mine[key] ??= until()).push(n);
     }

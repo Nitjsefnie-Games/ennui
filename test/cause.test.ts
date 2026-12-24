@@ -1,0 +1,127 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createGame, fresh } from '../src/core/game.ts';
+import { nameOf } from '../src/core/habits.ts';
+import type { Brief } from '../src/core/odds.ts';
+import { read, write } from '../src/core/save.ts';
+import type { Habit, HabitDraft, Lack } from '../src/core/types.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { causeOf, movedAt, nightsNow, sayCause, sayMoved, sayShort, shortagesIn } from '../src/ui/cause.ts';
+import { answerTo } from '../src/ui/habits.ts';
+import { shortLots } from '../src/ui/many.ts';
+import { findHelp, leadFrom, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
+import { liveOthers, nightAhead, tonight } from '../src/ui/odds.ts';
+import { Session } from '../src/ui/session.ts';
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+/** Where something that goes wrong comes from, and what all habits come to together: whoever writes a rule against it has to know that, and the rule itself is theirs to find. */
+
+const game = createGame(pastimes, twists, rooms);
+const brim = { p: 'ember', key: 'brim' };
+function whole<T>(all: Generator<unknown, T>): T {
+  for (;;) {
+    const { done, value } = all.next();
+    if (done) return value as T;
+  }
+}
+/** An evening of this save without any habit that waits for the dish to brim, and ennui for another one. */
+function evening(name: string): Session {
+  const { life } = read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes);
+  vi.useFakeTimers({ now: 1e12, toFake: ['Date'] });
+  const text = write({ wall: 1e12, life: { ...life, ennui: 100, habits: life.habits.filter((x) => x.when.key !== 'brim') } });
+  vi.stubGlobal('localStorage', { getItem: () => text, setItem: () => {} });
+  return new Session(game);
+}
+const lived = (session: Session) => { whole(liveOthers(game, nightAhead(session), [{ life: tonight(game, session), habits: session.life.habits }])); return nightsNow(game, session); };
+const night = (of: Partial<Brief>): Brief => ({ fared: {}, parts: {}, wrongs: { length: 0 }, counts: {}, signals: {}, unanswered: {}, came: {}, lacked: {}, moved: {}, calls: {}, ...of });
+
+test('something comes from another place where most of it came of what that one had sent, and where it says what that is', () => {
+  const of = (sent: number, by = 'hamlet.tallow') => causeOf(game, [night({ signals: { 'ember.brim': 10 }, came: { 'ember.brim': { [by]: sent } } }), night({ signals: { 'ember.brim': 10 } })], brim);
+  expect(of(10)).toBeUndefined();
+  const all = (sent: number) => causeOf(game, [night({ signals: { 'ember.brim': 10 }, came: { 'ember.brim': { 'hamlet.tallow': sent } } })], brim)!;
+  expect(sayCause(game, all(10))).toBe('It comes from the Hamlet.');
+  expect(sayCause(game, all(7))).toBe('Most of it comes from the Hamlet.');
+  expect(causeOf(game, [night({ signals: { 'ember.brim': 10 }, came: { 'ember.brim': { 'cipher.tallow': 10 } } })], brim)).toBeUndefined();
+});
+
+test('it is said how many habits take away from a thing and how many add to it, by what each comes to in a night', () => {
+  const habit = (id: number): Habit => fresh({ name: `h${id}`, when: brim, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] }, id, 0);
+  const habits = [1, 2, 3, 4].map(habit);
+  const moved = (all: Record<number, [number, number]>) => movedAt({ habits }, [night({ moved: { 'hamlet.field': all } }), night({})], 'hamlet', 'field');
+  const say = (all: Record<number, [number, number]>, first?: 'put') => sayMoved(game, 'hamlet', 'field', moved(all), first);
+  expect(say({ 1: [20, 0], 2: [30, 10] })).toBe('Two of your habits take people out of the Field, 20 times a night, and none puts people there.');
+  // One that sends as many there as it takes away does neither, nor does one that hardly ever does it.
+  expect(say({ 1: [20, 0], 3: [40, 39], 4: [0, 1] })).toBe('One of your habits takes people out of the Field, 10 times a night, and none puts people there.');
+  expect(say({ 1: [20, 0], 3: [0, 2] }, 'put')).toBe('One of your habits puts people there, once a night, and one takes people out of the Field, 10 times a night.');
+  expect(say({})).toBe('');
+  // One that rests has nothing to do with it.
+  expect(movedAt({ habits: [{ ...habit(1), on: false }] }, [night({ moved: { 'hamlet.field': { 1: [9, 0] } } })], 'hamlet', 'field').takes).toEqual([]);
+});
+
+test('what is lacking for a good part of the night is said with what several habits do there, and nothing else is', () => {
+  const lack: Lack = { key: 'grain', say: 'There is no grain.', what: 'field', when: 'hungry', still: () => false };
+  const { life } = evening('v15-pastime-2');
+  const [a, b] = life.habits.filter((x) => x.on) as [Habit, Habit];
+  const of = (share: number, all: Record<number, [number, number]>) => shortagesIn(game, life, [night({ lacked: { 'hamlet.grain': { share, lack } }, moved: { 'hamlet.field': all } })]);
+  expect(of(0.5, { [a.id]: [5, 0], [b.id]: [3, 0] }).map((x) => sayShort(game, x))).toEqual(['“There is no grain.” That is so for about half of a night like this one. Two of your habits take people out of the Field, 8 times a night, and none puts people there.']);
+  expect(of(0.1, { [a.id]: [5, 0], [b.id]: [3, 0] })).toEqual([]);
+  expect(of(0.5, { [a.id]: [5, 0] })).toEqual([]);
+});
+
+test('a dish that brims has something done about it where the tallow comes from, and it is said where, and never what', () => {
+  const session = evening('v15-pastime-2');
+  const plain = answerTo(game, session.life, brim, true)!;
+  const found = whole(findHelp(game, session, plain))!;
+  expect(found.there).toMatchObject({ when: brim, dos: [{ p: 'hamlet' }] });
+  expect(found.draft).toEqual(plain);
+  expect(found.purpose!.now).toBeLessThan(found.purpose!.was);
+  let all: readonly Weak[] = [];
+  whole(weakSpots(game, session, (x) => { all = x; }));
+  const it = all.find((x) => x.when.key === 'brim')!;
+  expect(sayHelp(game, session.life, it)).toMatch(/^It comes from the Hamlet\. \d+, and not \d+, with something that can be done there\./);
+  // The morning says the same by itself, and so it names the place.
+  expect(sayFound(game, session.life, found)).toContain('with something that can be done in the Hamlet');
+  for (const said of [sayHelp(game, session.life, it), sayFound(game, session.life, found)]) expect(said.toLowerCase()).not.toContain(nameOf(game.pastimes, found.there!).toLowerCase());
+  // Where nothing helps either, both have been tried.
+  expect(sayHelp(game, session.life, { ...it, helps: null })).toBe('It comes from the Hamlet. Nothing that the page tried did any good, neither here nor there. Write one yourself.');
+  expect(sayHelp(game, session.life, { when: brim, plain, helps: null })).toBe('Nothing that the page tried did any good. Write one yourself.');
+});
+
+test('whoever has had a few drafts turned down, and has ennui, hears what is the matter: first of what they are writing about, or else of what is lacking for longest', () => {
+  const session = evening('v16-pastime-2');
+  const draft = (key: string, deed: string): HabitDraft => ({ name: '', when: { p: 'ember', key }, ifs: [], dos: [{ p: 'ember', key: deed, args: {} }] });
+  const says = (x: HabitDraft) => whole(leadFrom(game, session, x));
+  expect([says(draft('smoke', 'trim')), says(draft('smoke', 'light')), says(draft('smoke', 'light'))]).toEqual([undefined, undefined, undefined]);
+  const short = says(draft('smoke', 'feed'))!;
+  expect(short.say).toMatch(/^“There is no grain\.” That is so for .* of a night like this one\. \w+ of your habits take people out of the Field, /);
+  // It begins with what is meant for that, and not with what would undo it.
+  expect(short.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, dos: [{ key: 'without' }] });
+  const mine = says(draft('brim', 'feed'))!;
+  expect(mine.say).toContain('“The dish is brimming.” It comes from the Hamlet. It is made at the Chandlery, by whoever stands there. ');
+  expect(mine.write).toBeUndefined();
+  session.life = { ...session.life, ennui: 0 };
+  expect(says(draft('smoke', 'shield'))).toBeUndefined();
+});
+
+test('the habits that take from where something is lacking stand together on the page, with those that add to it, and after a few evenings in one line', () => {
+  const session = evening('v16-pastime-2');
+  lived(session);
+  const [lot] = shortLots(game, session);
+  expect(lot!.loud).toBe(true);
+  expect(lot!.all).toHaveLength(2);
+  expect(lot!.also!.every((x) => !lot!.all.includes(x) && /^puts \d+ there$/.test(lot!.does!.get(x.id)!))).toBe(true);
+  expect(lot!.all.every((x) => /^takes \d+ a night$/.test(lot!.does!.get(x.id)!))).toBe(true);
+  // One that cannot be laid to rest is named among them, and one alone is not said to be spared.
+  const [id] = lot!.all.map((x) => x.id);
+  session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === id ? { ...x, nature: true as const } : x)) };
+  lived(session);
+  const [other] = shortLots(game, session);
+  expect([other!.all.length, other!.also!.some((x) => x.id === id)]).toEqual([0, true]);
+  const later = evening('v16-pastime-2');
+  for (let i = 0; i < 4; i++) later.saying('short');
+  lived(later);
+  expect(shortLots(game, later)[0]!.loud).toBe(false);
+});

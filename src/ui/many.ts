@@ -1,10 +1,13 @@
 import type { Game } from '../core/game.ts';
 import { waitsLike } from '../core/habits.ts';
 import { quoted, sayTale } from '../core/chronicle.ts';
-import type { Ctx, Habit, Life, Tale, Tick } from '../core/types.ts';
+import type { Ctx, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
+import { nightsNow, sayShort, shortagesIn } from './cause.ts';
 import { h } from './dom.ts';
+import { beginning } from './habits.ts';
 import { MANY } from './kept.ts';
+import { tonight } from './odds.ts';
 import type { Session } from './session.ts';
 import { complaintsIn, harms, idleOnes, isSameKind, knownWithout, saySplit, sparedOnes, toDo, weightOf, lotsInTheWay, type Verdict, type Without } from './verdict.ts';
 import type { Did } from './why.ts';
@@ -47,6 +50,11 @@ export interface Lot {
   loud: boolean;
   /** Each of them stands where it would stand without that, and is only named here. */
   named?: true;
+  /** Others that have to do with it and stay, and what each of all of them does. */
+  also?: readonly Habit[];
+  does?: ReadonlyMap<number, string>;
+  /** What a habit for it would begin with. */
+  write?: HabitDraft;
 }
 const LOUD = 2;
 /** Those that have done the same too often for one and the same place, by what it says to that. One alone says so itself. */
@@ -69,6 +77,31 @@ export function wishLots(game: Game, session: Session, but: readonly Habit[]): L
   return lotsInTheWay(game, session).filter(({ all }) => !all.some((x) => but.includes(x))).slice(0, WAYS)
     .map(({ all }) => ({ key: `wish ${all[0]!.when.p}.${all[0]!.when.key}`, all, good: [], loud: true, named: true as const, say: `${all.length} habits wait for the same thing, “${sayWhen(game, all[0]!.when, life).replace(/^When /, '')}”, and are together in the way of ${sayWanted(game, subjectOf(wish))}.` }));
 }
+/** On so many evenings that is said where somebody looks first. After that it takes one line among all that is folded up: hardly a village is without it. */
+const HEARD = 4;
+const isNews = new WeakMap<Life, boolean>();
+function isLoud(game: Game, session: Session): boolean {
+  const eve = tonight(game, session);
+  const known = isNews.get(eve);
+  if (known !== undefined) return known;
+  const loud = (session.said.short ?? 0) < HEARD;
+  if (loud) session.saying('short');
+  isNews.set(eve, loud);
+  return loud;
+}
+/** Those that together take the most from where something is lacking for longest, with what the others do there. What each of them does is true of it alone, and none says what all of them come to. */
+export function shortLots(game: Game, session: Session): Lot[] {
+  const { life } = session;
+  return shortagesIn(game, life, nightsNow(game, session)).slice(0, 1).map((x) => {
+    const takers = x.takes.map((y) => y.x);
+    // Of those that can rest there have to be several, or nobody is told what comes of leaving them out together.
+    const can = takers.filter((y) => !y.nature);
+    const all = can.length > 1 ? can : [];
+    return { key: `short ${x.p}.${x.what}`, all, good: [], loud: isLoud(game, session), named: true as const, say: sayShort(game, x),
+      also: [...takers.filter((y) => !all.includes(y)), ...x.puts.map((y) => y.x)], does: new Map([...x.takes.map((y) => [y.x.id, `takes ${y.n} a night`] as const), ...x.puts.map((y) => [y.x.id, `puts ${y.n} there`] as const)]),
+      ...(x.when && `signal:${x.when.p}.${x.when.key}` in life.firsts && { write: beginning(game, life, x.when) }) };
+  });
+}
 /** So many of those lots are named. */
 const WAYS = 2;
 /** Of the others those whose work another one takes back at once, and those that never do anything on nights like this one. */
@@ -83,6 +116,7 @@ export function quietLots(game: Game, session: Session, quiet: readonly Habit[],
 }
 /** What nights are without all of them, and what is to be done for it. Nothing is known of one alone but what it says itself. */
 export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undefined, life?: Life): string {
+  if (all.length === 0) return '';
   if (all.length < 2) return 'It can rest.';
   if (!x) return 'The page goes through a few nights without them.';
   const { odds, lost, wish } = x;
