@@ -21,7 +21,7 @@ import { risks, shortAt, some, winterEats } from './short.ts';
 import { bowlsAt, COUNTED, heads, isFewer, laid as bowlsSay, wears, without as unfed } from './table.ts';
 import { because, inDays, mourned, shrunk, weigh } from './since.ts';
 import { undoing } from './undo.ts';
-import { comesBack, few, isBowls, sayFew, sayFewer, sayHelp, sayRate, sayWanes, sends, wanes, wantsHands } from './wanes.ts';
+import { comesBack, few, isBowls, sayFew, sayFewer, sayFilled, sayHelp, sayRate, sayWanes, sends, wanes, wantsHands } from './wanes.ts';
 import { ASKS, GROUND, HATES, lasts, LOVES, signOf, type Said } from './signs.ts';
 import { BLACK, DARK, paper, type Tone } from './paper.ts';
 import {
@@ -1119,13 +1119,14 @@ export const hamletView: View = {
 
       /** What helps comes first, for as long as they are getting fewer. */
       const spoken = (s: Hamlet) => {
-        const [rate, now] = [wanes(s), light * 1000];
-        const helps = rate === undefined ? sayFew(s, now) : sayHelp(s, now);
+        const [why, now] = [because(s), light * 1000];
+        if (!isFewer(s)) return [[why, bowlsSay(s, now)[0]].filter(Boolean).join(' '), [bowlsSay(s, now)[1], livedWith(s), mourned(s)].filter(Boolean).join(' ')] as const;
+        // Whoever has seen that they are fewer reads why, what helps, and the bowls, each of them once. What else there is to it waits behind what became of the others.
+        const helps = wanes(s) === undefined ? sayFew(s, now) : sayHelp(s, now);
         const told = isBowls(helps);
-        const [x, y] = bowlsSay(s, now, told);
-        const why = few(s, now) === 'apart' ? because(s).replace(/, and no two of them go home together\.$/, '.') : because(s);
-        return [[why, helps, rate !== undefined && sayRate(rate), !told && x].filter(Boolean).join(' '), [y, s.hunger.why !== '' && `You had said that ${saidWhy(s.hunger.why)}. ${weigh(s, now)}`, mourned(s)].filter(Boolean).join(' ')] as const;
+        return [[!told && (few(s, now) === 'apart' ? why.replace(/, and no two of them go home together\.$/, '.') : why), helps, !told && sayFilled(s, now)].filter(Boolean).join(' '), ''] as const;
       };
+      const livedWith = (s: Hamlet) => (s.hunger.why === '' ? '' : `You had said that ${saidWhy(s.hunger.why)}. ${weigh(s, light * 1000)}`);
       // Where the Field is short, what habits do against each other there is what has to be known to get out of it, unless it is said already which of them had a hand in it.
       const scarce = asked === undefined ? undefined : ((x): readonly [string, Said[]] | undefined => x && [x[0], [{ says: x[1] }, ...(asked === 'field' && (host.harm.hidden || host.harm.dataset.what !== 'field') ? [{ says: against(s, life.habits), minor: true as const }] : [])].filter(({ says }) => says !== '')])(shortAt(s, asked, ...sky()));
       const withSent = ([x, y]: readonly [string, string | Said[]]) => [sent + x, y] as const;
@@ -1180,10 +1181,11 @@ export const hamletView: View = {
       const stays = why !== undefined && why !== 'soon';
       const ebbs = stays ? `${sayFewer(s, true)}${short.length > 0 ? '' : ` ${sayFew(s, light * 1000)}`}` : going === undefined || !idle || bowls ? undefined : short.length > 0 ? sayFewer(s, named) : sayWanes(s, light * 1000, named);
       // Whose doing it is stands beside it as soon as that is known, and is no part of what is pressed for the bowls. That it is no habit's is not said over those that had a hand in what is lacking.
-      const whose = (ebbs !== undefined || (bowls && idle && isFewer(s))) && !host.ebb.hidden && (named || !harm);
+      const fewerBowls = bowls && idle && isFewer(s);
+      const whose = (ebbs !== undefined || fewerBowls) && !host.ebb.hidden && (named || (!harm && !fewerBowls));
       // What they were lost to is behind it, for whoever wants to know.
       unfolded &&= bowls;
-      const lost = bowls && idle && isFewer(s) ? shrunk(s, (id) => life.habits.find((h) => h.id === id)) : undefined;
+      const lost = fewerBowls ? [wanes(s) !== undefined && sayRate(wanes(s)!), shrunk(s, (id) => life.habits.find((h) => h.id === id)), bowlsSay(s, light * 1000, true)[1], livedWith(s), mourned(s)].filter(Boolean).join(' ') : undefined;
       const say = `${undoing(s)?.id}|${ebbs}|${whose ? host.ebb.textContent : ''}|${lost && unfolded}|${lost}|${apart}${went}|${asking}${waits}|${starving}|${idle && s.day >= COUNTED ? `${bowls} ${heads(s, open !== '')}` : ''}|${asked === undefined && !refused ? me?.name ?? '' : ''}|${first}|${open}|${more.map((x) => `${x.mark ?? ''}${x.says}`).join(' ')}|${asked ?? ''}|${hands ? hands.textContent : ''}|${harm}|${lacking ?? ''}|${!!begin}${!!on}|${harm ? mourned(s) : ''}|${others.join()}|${soon?.say ?? ''}|${would ?? ''}|${graves ? `${s.lost.join()} ${me?.at === 'hill' ? stoneOf(s, me) : stone ?? ''} ${reading(s, me, stone)}` : ''}`;
       // Beside the sky it says how many they are, and leads to what that hangs on.
       const counts = idle && s.day >= COUNTED ? (bowls ? 'Put the bowls away.' : ebbs ?? `${heads(s, open !== '')}.${open === '' && isFewer(s) ? ' Why?' : ''}`) : '';
@@ -1209,10 +1211,10 @@ export const hamletView: View = {
         // The stones come first, and those who lie under them are told of where there is room.
         else if (graves) who.replaceChildren(stones(s, me), h('p', {}, reading(s, me, stone)), ...(went ? [h('p', {}, went)] : []), ...(me ? [] : [h('p', { class: went ? 'rest minor' : 'rest' }, first, hands ? ' ' : '', hands)]));
         // Where it is read what the matter is, the weather is what there may be no room for.
-        else who.replaceChildren(h('p', {}, ebbs ? count : '', ebbs ? ' ' : '', whose && ebbs ? host.ebb : '', whose && ebbs ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', ...opens, whose && !ebbs ? ' ' : '', whose && !ebbs ? host.ebb : '', starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', ...(apart ? [] : [lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '])), ...(apart ? lines : [h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : '')]));
+        else who.replaceChildren(h('p', {}, ebbs ? count : '', ebbs ? ' ' : '', whose && ebbs ? host.ebb : '', whose && ebbs ? ' ' : '', me && asked === undefined && !refused ? h('b', {}, `${me.name} `) : '', ...opens, whose && !ebbs ? ' ' : '', whose && !ebbs ? host.ebb : '', starving ? ' ' : '', starving ? h('button', { class: 'who-did lack', onclick: () => ask('field') }, starving) : '', counts && !ebbs ? ' ' : '', counts && !ebbs ? count : '', ...(apart ? [] : [lacks ? ' ' : '', lacks, next ? ' ' : '', next, ' '])), ...(apart ? lines : fewerBowls ? [] : [h('p', { class: 'rest' }, ...spelt(more), more.some((x) => x.says !== '') && hands ? ' ' : '', hands, would ? ' ' : '', would ? h('button', { class: 'who-did stone', onclick: () => { ask('hill'); toStone(); } }, `On the Hill they would read ${CRAFT_SAY[would]}.`) : '')]));
         // How many they are stays with it: the bowls are what somebody may want to see before they answer.
         if (asking) who.prepend(h('p', { class: 'asks' }, open, counts ? ' ' : '', counts ? count : ''));
-        if (lost) who.append(h('p', { class: 'rest' }, h('button', { class: 'who-did lost-to', 'aria-expanded': String(unfolded), onclick: () => { unfolded = !unfolded; update(host.life()); who.querySelector<HTMLElement>('.lost-to')?.focus({ preventScroll: true }); } }, 'What became of the others?'), unfolded ? ` ${lost}` : ''));
+        if (lost) who.append(h('p', { class: 'rest' }, h('button', { class: 'who-did lost-to', 'aria-expanded': String(unfolded), onclick: () => { unfolded = !unfolded; update(host.life()); who.querySelector<HTMLElement>('.lost-to')?.focus({ preventScroll: true }); } }, 'What became of the others?'), ...(unfolded ? [` ${lost}`, !named && !host.ebb.hidden ? ' ' : '', !named && !host.ebb.hidden ? host.ebb : '', hands ? ' ' : '', hands] : [])));
         if (on) who.firstElementChild!.after(h('p', {}, h('button', { class: 'who-did', onclick: () => host.write!(on) }, 'A hand fills a bowl once. A habit would go on filling it.')));
         if (goesBack && !apart) who.lastElementChild!.append(' ', goesBack);
         if (waits) who.prepend(h('p', {}, h('button', { class: 'who-did lack', onclick: () => { [asked, bowls] = [undefined, false]; pick(0); } }, 'They are waiting for an answer.')));
