@@ -3399,7 +3399,7 @@ export const hamlet: Pastime<Hamlet> = {
     },
     feast: {
       say: 'call a feast', answers: 'quarrel', about: ['grain'],
-      costs: (s) => `20 sacks${s.grain < 250 ? ', out of 25 or more' : ''}, and ${s.people.some((p) => p.hate !== 0) ? 'ends every grudge' : 'nobody has a grudge now'}`,
+      costs: (s) => `20 sacks${s.grain < 250 ? ', out of 25 or more' : ''}, and ${s.people.some((p) => p.hate !== 0) ? 'ends every grudge' : 'nobody has a grudge now'}${spares(s, 0) && !spares(s, 200) ? ', and the rest does not last the winter' : ''}`,
       can: (s) => alive(s, 'feasts') && s.grain >= 250 && s.people.length >= 4,
       because: (s) => (!alive(s, 'feasts') ? 'nobody alive knew how to give a feast' : s.grain < 250 ? 'there were not even 25 sacks of grain' : 'there were too few of them for a feast'),
       touches: (s) => [{ what: 'field', say: 'took 20 sacks for a feast', less: String(s.day) }],
