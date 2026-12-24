@@ -1,8 +1,8 @@
 import { h } from '../../ui/dom.ts';
 import type { Host } from '../../ui/view.ts';
-import { asked, CALLED, lamps, type Got, type Picture, type Shape, type Size, SIZES, stale, worth } from './hall.ts';
+import { asked, CALLED, change, coming, lamps, type Got, type Picture, type Shape, type Size, SIZES, stageOf, stale, worth } from './hall.ts';
 import { along, FIGURES, type Place } from './hands.ts';
-import { came, wanted } from './roofs.ts';
+import { came, spoils, wanted } from './roofs.ts';
 import type { Ember } from './rules.ts';
 import { says, theirs, wishes } from './tells.ts';
 
@@ -43,9 +43,11 @@ export function show(host: Host, close: () => void): { el: HTMLElement; update(s
   const made = h('div', { class: 'makes', role: 'group', 'aria-label': 'What your hands make' });
   const down = h('button', { class: 'enough' });
   const again = h('button', { class: 'enough', onclick: () => host.deed(asked(state()) ? 'sit' : 'raise', { whom: 'them' }) });
+  /** Somebody down there has a hand half up, and one sees what it is going to be. Its place is kept for as long as they do that. */
+  const wait = h('button', { class: 'enough half-up', onclick: () => host.deed('wait') }, h('span', {}, 'Not yet'), h('small', {}));
   /** It is they who show something, and somebody else who sits there. */
   const feels = h('div', { class: 'nears', role: 'group', 'aria-label': 'What they see of you' }, ...([['gasp', 'Gasp'], ['laugh', 'Laugh'], ['hush', 'Keep still']] as const).map(([what, say]) => h('button', { onclick: () => host.deed('feel', { what }) }, say)));
-  const el = h('section', { class: 'hands', 'aria-label': 'Shadows', hidden: true }, wish, went, words, made, near, feels, h('div', { class: 'ends' }, down, again));
+  const el = h('section', { class: 'hands', 'aria-label': 'Shadows', hidden: true }, wish, went, words, made, near, feels, h('div', { class: 'ends' }, down, wait, again));
   down.addEventListener('click', () => { const { play } = state().hall; if (play) host.deed('lower'); if (!play || play.n === 0) close(); });
   let dealt = '';
   let rows = '';
@@ -83,6 +85,15 @@ export function show(host: Host, close: () => void): { el: HTMLElement; update(s
       const say = [`${wishes(s)}.`, { '': '', off: ' It is not going to be that any more.', met: ' It would be that, if it ended now.' }[so]];
       if (wish.textContent !== say.join('')) wish.replaceChildren(h('span', {}, say[0]!), h('span', { class: 'unseen' }, say[1]!));
       wish.className = `wished ${so}`;
+    }
+    const next = coming(s);
+    wait.hidden = !play || stageOf(s.hall) < 3;
+    wait.disabled = !next;
+    if (next) {
+      const say = `somebody has ${CALLED[next]} half up`;
+      const small = wait.lastElementChild!;
+      if (small.textContent !== say) small.textContent = say;
+      wait.classList.toggle('spoils', spoils(s.hall, next, change(play!, next, play!.size).got));
     }
     const shown = s.hall.theirs;
     feels.hidden = !shown;

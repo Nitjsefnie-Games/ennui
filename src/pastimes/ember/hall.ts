@@ -265,10 +265,15 @@ function turns(s: Ember, ctx: Ctx, what: Shape, size: Size) {
   moves(s, ctx, picture, it);
   peaks(s.hall, play);
   if (play.folk.length === 0) over(s, ctx, 'empty');
-  else if (loud && play.hand && stageOf(s.hall) > 2 && play.replies < (s.hall.seen ? 3 : 1)) play.reply = THINKS;
+  else if (loud && play.hand && stageOf(s.hall) > 2 && play.replies < (s.hall.seen ? 3 : 1)) {
+    play.reply = THINKS;
+    ctx.signal('raised');
+  }
 }
-/** Beats that somebody needs to get their own hand up. */
-const THINKS = 2;
+/** Beats that somebody needs to get their own hand up. It is to be seen what it is going to be, and there is time to say that it had better not. */
+const THINKS = 4;
+/** More than they ever put up in one evening. */
+const ENOUGH_OF_THEM = 9;
 /** The candle does something in the middle of it, or somebody does something to the candle. Nobody is bored by that. */
 export function stirs(s: Ember, ctx: Ctx, by: Stir): void {
   const { play } = s.hall;
@@ -289,6 +294,8 @@ export function habitual({ after, known }: Hall, what: Shape): Shape {
   for (const x of known) if ((after[`${what}>${x}`] ?? 0) > most) [best, most] = [x, after[`${what}>${x}`]!];
   return best;
 }
+/** What somebody down there is about to hold up, while there is still time. */
+export const coming = ({ hall }: Ember): Shape | undefined => (hall.play?.hand && hall.play.reply > 0 ? habitual(hall, hall.play.what as Shape) : undefined);
 /** One of them holds up a hand as well. It goes on from there, and nobody yawns at their own. */
 function replies(s: Ember, ctx: Ctx) {
   const play = s.hall.play!;
@@ -493,6 +500,19 @@ export const hallDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
       return (s.hall.play ?? s.hall.over)?.row[n]?.got !== 'yawn';
     },
   },
+  /** It is the one thing that a habit can do while somebody's own hands are up. */
+  wait: {
+    say: 'have them keep their hands down', answers: 'raised', light: true, needs: isOpen,
+    can: (s) => coming(s) !== undefined,
+    because: () => 'nobody down there was about to hold up a hand',
+    act(s, _, ctx) {
+      byThis(s, ctx);
+      const play = s.hall.play!;
+      // They sit on them for the rest of the evening, which nobody does for long.
+      Object.assign(play, { reply: 0, replies: ENOUGH_OF_THEM, still: play.still - 1 });
+      return true;
+    },
+  },
   lower: {
     say: 'take the hands down', light: true, needs: isOpen,
     can: (s, _, ctx) => mine(s, ctx),
@@ -536,6 +556,8 @@ export const hallSignals: Readonly<Record<string, SignalSpec<Ember>>> = {
   laugh: { say: 'they laugh', quiet: true, once: true, shows: ['evening'] },
   hush: { say: 'it gets quiet on the wall', quiet: true, once: true, shows: ['evening'] },
   yawn: { say: 'somebody on the wall yawns', quiet: true, once: true, shows: ['evening-yawned', 'evening-empty'] },
+  // Only while somebody's own hands are up.
+  raised: { say: 'somebody on the wall is about to put up a hand', quiet: true, once: true },
 };
 const THERE: readonly Option[] = [{ value: 'home', say: 'at home' }, { value: 'there', say: 'watching' }, { value: 'breath', say: 'holding their breath' }];
 export const hallSenses: Readonly<Record<string, SenseSpec<Ember>>> = {
