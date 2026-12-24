@@ -516,7 +516,7 @@ export function lacks(s: Hamlet): Lack[] {
   /** Whoever was sent away from there is somewhere else, and is missed there, or it was taken out of the store in these last days. */
   const still = (at: Place, key: string) => (less: string) => (less.startsWith('p') ? s.people.some((p) => `p${p.id}` === less && p.at !== at && (at !== 'field' || key === 'hands' || missed(s, p))) : s.day - Number(less) < FELT);
   // In the snow nobody can do anything about it any more: it has to be seen to before.
-  const hungry = season(s.day) >= 2 ? 'scant' : 'hungry';
+  const hungry = season(s.day) >= 2 && s.hunger.foreseen ? 'scant' : 'hungry';
   const at = (what: Place, key: string, say: string, when = hungry): Lack => ({ key, say, what, still: still(what, key), when });
   return [
     ...(s.grain < n * 10 ? [at('field', 'grain', 'There is no grain.')] : []),
@@ -985,13 +985,17 @@ export function lasting(s: Hamlet, of: 'grain' | 'fuel', bleak = 0): { short: nu
   const short = lacking(s, of, bleak);
   return short === undefined ? undefined : { short: Math.max(0, Math.ceil(short / 10)), just: short <= 0 && -short < s.people.length * (of === 'grain' ? 10 : 7) * TIGHT };
 }
-/** Whether it lasts until the snow goes with so much less, in tenths of a sack. Before autumn nobody has to think of that. */
-const spares = (s: Hamlet, less: number): boolean => (lacking(s, 'grain') ?? -Infinity) + less <= 0;
+/** Whether it lasts until the snow goes with so much less, in tenths of a sack, and without water in the soup: what that saves is not there to be given away. Before autumn nobody has to think of that. */
+const spares = (s: Hamlet, less: number): boolean => (lacking(s.without.who === 'all' ? { ...s, without: NOBODY } : s, 'grain') ?? -Infinity) + less <= 0;
 /** From autumn on the habits hear every other day that it will hardly last, for as long as there is something to be done about it, and for the last time when the snow comes. */
 function wintry(s: Hamlet, ctx: Ctx) {
   const day = s.day % YEAR;
-  s.short.winter = day >= 12 && day <= SNOW && !spares(s, s.people.length * 10 * TIGHT);
-  if (s.short.winter && day % 2 === 0) ctx.signal('scant');
+  const lasts = day >= 12 && day <= SNOW ? lasting(s, 'grain')! : undefined;
+  s.short.winter = !!lasts && (lasts.short > 0 || lasts.just);
+  if (!s.short.winter || day % 2 !== 0) return;
+  // A night that is only tried leaves nobody any wiser.
+  if (ctx.looked) s.hunger.foreseen = true;
+  ctx.signal('scant');
 }
 /** Sacks that they eat between them while nothing grows. */
 export const wintering = (s: Hamlet): number => Math.ceil((s.people.length * WINTER) / (s.hunger.why === 'winter' ? 2 : 1));
@@ -2955,7 +2959,7 @@ export const hamlet: Pastime<Hamlet> = {
     // Nobody has written down since when they have lived by what they were told, so it is as if they had been told today.
     18: (old) => { const s = old as Hamlet; return { ...s, eyes: [], hunger: { ...s.hunger, since: s.day, weighed: s.hunger.why === '' }, most: { ...s.most, since: { ...s.most.since, hushed: 0 } } }; },
     // On which day there was last no bread nobody has written down, nor whether the winter had been going to be long enough.
-    19: (old) => { const s = old as Hamlet; return { ...s, vow: noVow(), flow: noFlow(), short: { ...s.short, winter: false }, hunger: { ...s.hunger, bare: s.day } }; },
+    19: (old) => { const s = old as Hamlet; return { ...s, vow: noVow(), flow: noFlow(), short: { ...s.short, winter: false }, hunger: { ...s.hunger, bare: s.day, foreseen: false } }; },
   },
 
   begin(ctx) {
@@ -3500,7 +3504,7 @@ export const hamlet: Pastime<Hamlet> = {
         const [p, old, habit] = [faster(s), eldest(s)!, ctx.habit !== 0 && { habit: 1 }];
         if (p?.trait === 'goat') tell(s, ctx, 'without-goat', 9);
         else if (p) tell(s, ctx, 'without', 9, { who: p.name, temper: p.trait, ...(p.kept && { kept: 1 }), ...(old !== p && old.trait !== 'goat' && { old: old.name }), ...habit });
-        else tell(s, ctx, whom === 'all' ? 'without-all' : 'without-oldest', 9, { ...(old.trait === 'goat' && { goat: 1 }), ...habit });
+        else tell(s, ctx, whom !== 'all' ? 'without-oldest' : runsLow(s) ? 'without-all' : 'without-early', 9, { ...(old.trait === 'goat' && { goat: 1 }), ...habit });
         return true;
       },
     },

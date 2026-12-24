@@ -100,6 +100,8 @@ test('thin soup can be said in autumn, makes the grain last, takes days off all 
   expect(all).toMatchObject({ key: 'without', args: { who: '@all' } });
   const thin = game.step(said, { do: 'deed', p: 'hamlet', key: 'without', args: { who: '@all' } });
   expect(thin).not.toBe(said);
+  // Nobody is eating it yet, and it is not said that they are.
+  expect(thin.lately.at(-1)).toMatchObject({ kind: 'without-early', at: thin.now });
   const [a, b] = [winter(said), winter(thin)];
   expect(a.bare).toBeGreaterThan(1);
   expect(b.bare).toBe(0);

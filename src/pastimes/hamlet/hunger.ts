@@ -24,11 +24,13 @@ export interface Hunger {
   /** Days since anybody went without, and the last day on which there was no bread at all. */
   fed: number;
   bare: number;
+  /** That it will hardly last the winter has been so in an autumn with somebody there, who has the word for it. */
+  foreseen: boolean;
   /** The day on which the goat last went to see to it. */
   goat: number;
 }
 export type Why = 'mouths' | 'hands' | 'winter' | 'goat';
-export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, since: 0, weighed: true, sown: { from: 0, till: 0, of: 10 }, fed: 0, bare: -99, goat: -99 });
+export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', told: 0, since: 0, weighed: true, sown: { from: 0, till: 0, of: 10 }, fed: 0, bare: -99, foreseen: false, goat: -99 });
 
 /** What they were told, as they repeat it. */
 const SAID: Record<Why, string> = { mouths: 'there were too many of them', hands: 'too few of them dug', winter: 'it was the winter', goat: 'it was the goat' };
@@ -87,8 +89,12 @@ export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
     (d) => `It is a year since you said that ${d.was}, and ${d.who} has gone over it. ${d.so}`,
     (d) => `They have lived for a year by what you said. ${d.so} ${d.who} thought that you might like to know.`,
   ] },
-  fed: { say: [
+  fed: { many: 'times that nobody had gone without for a year', say: [
     (d) => `It has been a whole year, with a winter in it, and nobody has gone without. ${d.who} noticed it first, and did not like to say so. They have taken the stone out of the soup and put it on the Hill, with a date on.`,
+    (d) => `${d.who} has been through the whole year with a finger, and has found no day on which somebody had nothing. The stone for the soup is lying on the Hill beside the last one. There is room for more.`,
+    (d) => `There has been bread since last spring. ${d.who} says it quite softly, so that the barn does not hear it.`,
+    (d) => `A winter, and all of them have come out of it as fat as they went in. ${d.who} finds that suspicious, and has counted the sacks again. They are all there.`,
+    (d) => `They have used the stone for the soup to hold a door open, all year long. Now ${d.who} has asked what it used to be for, and has been told, and has put it on the Hill.`,
   ] },
   bare: { bad: true, many: 'days without bread', say: [() => 'There was no bread today. They have sat down to it all the same.'] },
   choosy: { many: 'times that they were too well off to dig', help: () => '', stays: (s) => settled(s), say: [

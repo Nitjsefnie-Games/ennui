@@ -399,6 +399,12 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     () => 'There is a slice for everybody. If you hold it up you can see the others through it.',
     from(3, () => 'Everybody a little, again. The stone for the soup has a place of its own by now, on the shelf.'),
   ] },
+  'without-early': { many: 'winters that began with water in the soup', say: [
+    () => 'Once it snows there will be water in the soup. They have all been told, and have all had a second helping today, to be on the safe side.',
+    () => 'It is agreed: as soon as the snow is here everybody gets half. Somebody has gone out to look for a stone of the right size.',
+    (d) => `They have drawn a line on the inside of every bowl${d.habit ? ', out of habit' : ''}. That is how far it is going to be filled in the snow. The line is quite far down.`,
+    from(3, () => 'They have taken the stone for the soup off its shelf, and dusted it. One can tell by that what the winter is going to be like.'),
+  ] },
   'without-oldest': { many: 'times it was the oldest again', say: [
     (d) => (d.goat ? 'It is the oldest again who goes without. That is the goat. It has been told, and has eaten what it was told with.' : 'It is the oldest again who goes without. The oldest had only just sat down to supper.'),
     (d) => (d.goat ? 'The oldest is to go without, and they all looked at the goat. The goat looked at the sacks.' : 'The oldest is to go without after all. Somebody has gone to tell them, and is walking slowly.'),
