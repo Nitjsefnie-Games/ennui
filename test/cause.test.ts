@@ -10,7 +10,7 @@ import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { causeOf, liveClosely, movedAt, sayCause, sayMoved, sayShort, shortagesIn, type Close } from '../src/ui/cause.ts';
 import { answerTo } from '../src/ui/habits.ts';
-import { shortLots } from '../src/ui/many.ts';
+import { quoteLot, shortLots } from '../src/ui/many.ts';
 import { findHelp, leadFrom, sayFound, sayHelp, weakSpots, type Weak } from '../src/ui/nobody.ts';
 import { Session } from '../src/ui/session.ts';
 
@@ -51,9 +51,9 @@ test('it is said how many habits take away from a thing and how many add to it, 
   const habits = [1, 2, 3, 4].map(habit);
   const moved = (all: Record<number, [number, number]>) => movedAt({ habits }, [close({ moved: { 'hamlet.field': all } }), close({})], 'hamlet', 'field');
   const say = (all: Record<number, [number, number]>, first?: 'put') => sayMoved(game, 'hamlet', 'field', moved(all), first);
-  expect(say({ 1: [20, 0], 2: [30, 10] })).toBe('Two of your habits take people out of the Field, 20 times a night, and none puts people there.');
-  // One that sends as many there as it takes away does neither, nor does one that hardly ever does it.
-  expect(say({ 1: [20, 0], 3: [40, 39], 4: [0, 1] })).toBe('One of your habits takes people out of the Field, 10 times a night, and none puts people there.');
+  expect(say({ 1: [20, 0], 2: [30, 0] })).toBe('Two of your habits take people out of the Field, 25 times a night, and none puts people there.');
+  // One that does both is among either, and one that hardly ever does it is not.
+  expect(say({ 1: [20, 0], 3: [40, 38], 4: [0, 1] })).toBe('Two of your habits take people out of the Field, 30 times a night, and one puts people there, 19 times a night.');
   expect(say({ 1: [20, 0], 3: [0, 2] }, 'put')).toBe('One of your habits puts people there, once a night, and one takes people out of the Field, 10 times a night.');
   expect(say({})).toBe('');
   // One that rests has nothing to do with it.
@@ -98,6 +98,10 @@ test('whoever has had a few drafts turned down, and has ennui, hears what is the
   expect(short.say).toMatch(/^“There is no grain\.” That is so for .* of a night like this one\. \w+ of your habits take people out of the Field, /);
   // It begins with what is meant for that, and not with what would undo it.
   expect(short.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, dos: [{ key: 'without' }] });
+  // Where nothing is known that is meant for it, it begins with something that has nothing to do with it: what there is to do in that place may be the very thing.
+  const young = evening('v7-pastime-2');
+  const [bare] = shortLots(game, (whole(liveClosely(game, young)), young));
+  expect(bare!.write).toMatchObject({ when: { p: 'hamlet', key: 'hungry' }, dos: [{ p: 'ember' }] });
   const mine = says(draft('brim', 'feed'))!;
   expect(mine.say).toContain('“The dish is brimming.” It comes from the Hamlet. It is made at the Chandlery, by whoever stands there. ');
   expect(mine.write).toBeUndefined();
@@ -105,14 +109,16 @@ test('whoever has had a few drafts turned down, and has ennui, hears what is the
   expect(says(draft('smoke', 'shield'))).toBeUndefined();
 });
 
-test('the habits that take from where something is lacking stand together on the page, with those that add to it, and after a few evenings in one line', () => {
+test('the habits that take from where something is lacking stand together on the page, with those that add to it, and after a few days in one line', () => {
   const session = evening('v16-pastime-2');
   whole(liveClosely(game, session));
   const [lot] = shortLots(game, session);
   expect(lot!.loud).toBe(true);
   expect(lot!.all).toHaveLength(2);
   expect(lot!.also!.every((x) => !lot!.all.includes(x) && /^puts \d+ there$/.test(lot!.does!.get(x.id)!))).toBe(true);
-  expect(lot!.all.every((x) => /^takes \d+ a night$/.test(lot!.does!.get(x.id)!))).toBe(true);
+  // “Without all of them” would be said of whoever was spoken of last.
+  expect(quoteLot(game, session.life, lot!, undefined)).toMatch(/ The page goes through a few nights without those that take\.$/);
+  expect(lot!.all.every((x) => /^takes \d+ a night(, puts \d+ there)?$/.test(lot!.does!.get(x.id)!))).toBe(true);
   // One that cannot be laid to rest is named among them, and one alone is not said to be spared.
   const [id] = lot!.all.map((x) => x.id);
   session.life = { ...session.life, habits: session.life.habits.map((x) => (x.id === id ? { ...x, nature: true as const } : x)) };
@@ -120,7 +126,7 @@ test('the habits that take from where something is lacking stand together on the
   const [other] = shortLots(game, session);
   expect([other!.all.length, other!.also!.some((x) => x.id === id)]).toEqual([0, true]);
   const later = evening('v16-pastime-2');
-  for (let i = 0; i < 4; i++) later.saying('short');
+  later.said = { short: later.life.now - 5 * 86_400 };
   whole(liveClosely(game, later));
   expect(shortLots(game, later)[0]!.loud).toBe(false);
 });
