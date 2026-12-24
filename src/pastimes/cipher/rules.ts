@@ -1262,6 +1262,8 @@ export const cipher: Pastime<Cipher> = {
       delete s.bed.news;
       delete s.bed.yours;
     }
+    // Whoever has such words can ask which of them was heard last, also before any has been since then.
+    if (s.coined.step === 2 && here(ctx)) ctx.first('sense', 'word');
     // First of all: whoever has the word ready had the time since the last beat to say it.
     if (!lit(s.yard)) inTheDark(s, ctx);
     deliver(s, ctx);

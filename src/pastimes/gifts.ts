@@ -1,4 +1,4 @@
-import type { Ctx } from '../core/types.ts';
+import type { Ctx, TaleData } from '../core/types.ts';
 
 /**
  * What pastimes give each other through `ctx.world`, by name. A pastime that gives something adds it here, so the next
@@ -9,6 +9,8 @@ export interface Gifts {
   had: Readonly<Record<string, number>>;
   /** What has been left by the door for such nights, each a word or two for habits: “chalk”, “egg”. */
   left: readonly string[];
+  /** The night that somebody asks for, by the pastime it belongs to and its name there, with what it is about. */
+  asked: { p: string; key: string; d: TaleData } | null;
   /** 0 … 1000: how much light there is to live by. */
   light: number;
   /** 0 … 900: how deep the winter is. */

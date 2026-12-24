@@ -147,7 +147,7 @@ export const coinedTales: Readonly<Record<string, TaleSpec>> = {
     (d) => `“${W(d)}.” So that is what it comes to, the one on top of the other: ${by(d)} has done it before you had got to the end. ${d.early ? 'Behind the wall' : 'Below the floor'} somebody has stopped carving, to listen.`,
   ] },
   coin: { many: WORDS, say: [made] },
-  'all-found': { say: [(d) => `Behind the wall they have all of it now: ${d.words}. They have said it to each other once, rather fast. It would have to be said all night, and that is nothing for a hand.`] },
+  'all-found': { say: [(d) => `Behind the wall they have all of it now: ${d.words}. They have said it to each other once, rather fast. The rest of it is for the night, and nothing for a hand.`] },
   'coin-known': { many: WORDS, say: [
     (d) => `“${W(d)}.” They have that one, they say. ${By(d)} does it again, and is a little bored by it.`,
     (d) => `“${W(d)}.” It still means the same. ${By(d)} has shown them.`,

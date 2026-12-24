@@ -1,4 +1,5 @@
 import type { Ctx, SenseSpec, TaleData, Tick } from '../../core/types.ts';
+import type { Gifts } from '../gifts.ts';
 import type { Coin } from './coined.ts';
 import type { Cipher } from './rules.ts';
 import { partsOf, sayIt } from './tongue.ts';
@@ -11,8 +12,8 @@ const BREATH = 240;
 const KEPT = 6;
 
 /** The night that is asked for here, if that is one of this pastime's. */
-const wished = (ctx: Ctx): { key: string; d: TaleData } | undefined => {
-  const x = ctx.world<{ p: string; key: string; d: TaleData } | null>('asked', null);
+const wished = (ctx: Ctx): Gifts['asked'] | undefined => {
+  const x = ctx.world<Gifts['asked']>('asked', null);
   return x?.p === 'cipher' ? x : undefined;
 };
 /** The words that whoever has asked for a night has named. */

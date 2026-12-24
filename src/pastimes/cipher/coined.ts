@@ -119,7 +119,7 @@ function keeps(s: Cipher, ctx: Ctx, w: Coin, used: boolean) {
   if (!s.signs.includes(made)) s.signs.push(made);
   if (coined.made.length <= ROOM_FOR) return;
   // What stands on a card, on a nail or on the wall is in use, whether or not anybody has said it lately.
-  const on = (x: Coin) => x === w || ctx.habits.some((h) => [...h.dos.flatMap((d) => (d.args.who?.startsWith('=') ? d.args.who.slice(1).split(' ').map((q) => wordOf(s.tongue, q) ?? '') : [])), ...h.dos.map((d) => d.args.does ?? ''), ...h.ifs.map((i) => String(i.v))].some((v) => v.replace('!', '') === x)) || [...s.nails, ...(s.own ? [s.own] : [])].some((n) => n.row.includes(signOf(s.tongue, x)));
+  const on = (x: Coin) => x === w || ctx.habits.some((h) => [...h.dos.flatMap((d) => (d.args.who?.startsWith('=') ? d.args.who.slice(1).split(' ').map((q) => wordOf(s.tongue, q) ?? '') : [])), ...h.dos.map((d) => d.args.does ?? ''), ...h.ifs.flatMap((i) => (i.key === 'word' ? [] : [String(i.v)]))].some((v) => v.replace('!', '') === x)) || [...s.nails, ...(s.own ? [s.own] : [])].some((n) => n.row.includes(signOf(s.tongue, x)));
   const gone = coined.made.filter((x) => !on(x.w)).sort((a, b) => a.at - b.at)[0];
   if (!gone) return;
   coined.made = coined.made.filter((x) => x !== gone);
@@ -170,7 +170,7 @@ export function coins(s: Cipher, ctx: Ctx, w: Coin | Named, happens: Happens) {
     coined.vogue = { d: w, left: VOGUE };
     const all = wordsFor(ctx);
     if (all.includes(w) && all.every((x) => coined.tried.includes(x))) ctx.tell('all-found', 16, { words: all.map((x) => `“${sayIt(x)}”`).join(', ').replace(/, ([^,]*)$/, ' and $1') });
-  } else if (want && want.w !== 'name') want.tries.push(w);
+  } else if (want && want.w !== 'name' && ctx.habit === 0) want.tries.push(w);
   if (isIdea(w)) happens(clause('', w));
   else if (by) happens(clause(by, w));
 }
