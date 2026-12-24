@@ -313,6 +313,11 @@ test('attempts from before they had numbers are counted in their order', () => {
   const { tries } = tasksOf(life)!;
   expect(tries.length).toBeGreaterThan(2);
   expect(tries.map((x) => x.no)).toEqual(tries.map((_, i) => i + 1));
+  const { tries: old } = (JSON.parse(readFileSync(new URL('./saves/v22-attempts-without-a-number.json', import.meta.url), 'utf8')) as { life: { pastimes: { tasks: { s: { tries: object[] } } } } }).life.pastimes.tasks.s;
+  expect(tries.map(({ no: _, ...x }) => x)).toEqual(old);
+  // Those of a night that was put aside are counted as well.
+  const { dropped } = tasks.migrations![3]!({ tries: [], dropped: [{ tries: old }] }, life) as { dropped: { tries: Try[] }[] };
+  expect(dropped[0]!.tries.map((x) => x.no)).toEqual(tries.map((x) => x.no));
 });
 
 test('what was tried is called by what was done to the slate that is most like it', () => {
@@ -324,6 +329,9 @@ test('what was tried is called by what was done to the slate that is most like i
   expect(sayTry(game, life, two, [none, one])).toMatch(/^“.+”: “if the air in your hand is under 4 breaths old”, and not “if the air in your hand is under \d+ breaths? old”$/);
   expect(sayTry(game, life, { ...two, struck: [900] }, [none, one, two])).toMatch(/^Without “.+”$/);
   expect(sayTry(game, life, two, [none, { ...two, struck: [900] }])).toMatch(/^With “.+” again$/);
+  // One of two cards that say the same is gone.
+  const twice = { drafts: [{ ...careful[3]!, dos: [careful[3]!.dos[0]!, careful[3]!.dos[0]!] }], struck: [] };
+  expect(sayTry(game, life, one, [twice])).toMatch(/^“.+” with .+\w$/);
   expect(sayTry(game, life, { drafts: careful, struck: [] }, [])).toBe('The slate as it was');
   expect(sayTry(game, life, { drafts: careful, struck: [] }, [none])).toMatch(/^With “.+”, with “.+”, and 3 more$/);
 });

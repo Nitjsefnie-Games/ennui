@@ -37,10 +37,10 @@ export function inOrder<T extends Choice>(all: readonly T[], to: Bearing): Shelf
 
 /** What stands under one heading of a list. */
 export interface Shelf<T extends Choice> { label: string; of: T[] }
-/** What is left of a list for whoever has written something: all that says it, stands under a heading that does, or goes by it. */
+/** What is left of a list for whoever has written something: all that says it, stands under a heading that does, belongs to a place of that name, or goes by it. */
 export function seek<T extends Choice>(all: readonly Shelf<T>[], text: string): Shelf<T>[] {
   const sought = wordsIn(text);
-  return all.map(({ label, of }) => ({ label, of: of.filter(([, say, , more = '']) => saysAll(`${say} ${label} ${more}`, sought)) })).filter((x) => x.of.length > 0);
+  return all.map(({ label, of }) => ({ label, of: of.filter(([value, say, , more = '']) => saysAll(`${say} ${label} ${value.includes('.') ? placeIn(value) : ''} ${more}`, sought)) })).filter((x) => x.of.length > 0);
 }
 
 /** Ways of finding somebody that are a word on cards as well (`@is-sings`, `is-sings`) are offered once that word has been met: nobody is heard of here before they are there. What the card says stays. */

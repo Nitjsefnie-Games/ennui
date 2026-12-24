@@ -36,6 +36,8 @@ test('a word is found by the beginnings of what is written, or by the place it s
   expect(found('SOME')).toEqual([['What this is about', 'b.cough'], ['Hamlet', 'b.dies']]);
   expect(found('enough wood')).toEqual([['Hamlet', 'b.wood']]);
   expect(found('hamlet dies')).toEqual([['Hamlet', 'b.dies']]);
+  // What this is about belongs to its place all the same.
+  expect(found('b')).toEqual([['What this is about', 'b.cough'], ['Hamlet', 'b.wood', 'b.dies']]);
   // Whoever writes “coughs” means the cough, and whoever writes the end of a word means nothing here.
   expect(found('coughs')).toEqual([['What this is about', 'b.cough']]);
   expect(found('mokes')).toEqual([]);
