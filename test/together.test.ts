@@ -130,7 +130,7 @@ test('of habits with the same name each says what is different, the first as wel
   const one: HabitDraft = { name: 'Strike a match', when: { p: 'ember', key: 'dark' }, ifs: [], dos: [{ p: 'ember', key: 'light', args: {} }] };
   const life = { ...add({ ...evening, habits: [] }, one, { ...one, ifs: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 300 }] }, { ...one, when: { p: 'ember', key: 'smoke' } }, one) };
   expect([...titles(game.pastimes, life).values()]).toEqual([
-    'Strike a match, every time', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match']);
+    'Strike a match, every time', 'Strike a match, if the tallow is at least 3 tenths', 'Strike a match, when the wick smokes', 'Strike a match, the same again']);
   // However many are the same in every word, no name says so more than once.
   expect([...titles(game.pastimes, add({ ...evening, habits: [] }, one, one, one, one, one)).values()].slice(1)).toEqual(
     ['Strike a match, the same again', 'Strike a match, the same a third time', 'Strike a match, the same a fourth time', 'Strike a match, the same, number 5']);
