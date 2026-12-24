@@ -26,7 +26,7 @@ function autumn(): Life {
   const s = village(life);
   const [a, b, c, d] = s.people.filter((p) => p.trait !== 'goat') as (Person | undefined)[] as [Person, Person, Person, Person];
   s.people = [a, b, c, d];
-  Object.assign(s, { day: 60, open: ['field', 'wood', 'hill', 'school'], customs: ['reckoning'], found: { calendar: 1, graves: 1 }, lost: ['feasts'], choice: '', cough: 999, grain: 150, soil: 400, tired: true, fuel: 600, soul: 'Nobody', dead: [], story: 11, waits: '' });
+  Object.assign(s, { day: 60, open: ['field', 'wood', 'hill', 'school'], customs: ['reckoning'], found: { calendar: 1, graves: 1 }, lost: ['feasts'], choice: '', cough: 999, grain: 110, soil: 480, tired: true, fuel: 600, soul: 'Nobody', dead: [], story: 11, waits: '' });
   for (const p of s.people) Object.assign(p, { born: 50, till: 90, trait: 'counts', wish: 'field', at: 'field', since: 50, knows: 0, love: 0, hate: 999, ill: 0, hurt: 0, sulks: false, kept: false, moved: 0, had: 60, asked: 0 });
   // Whoever has stood there longest is taken first.
   Object.assign(a, { till: 69, since: 55 });

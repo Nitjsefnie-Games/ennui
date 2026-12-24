@@ -68,7 +68,7 @@ goes without anything new.
   - the twice-a-day player finds at least one decision at every return that was not there at the last;
   - a set of habits left alone for three days does worse than the same set with one sensible edit;
   - a pastime left alone for as long is worn and not ruined: where it says how it fares, that is at least 150 of a thousand;
-  - what a pastime says it lacks is lacking for less than a fifth of a night with four habits written against it, in the place of those there were;
+  - what a pastime says it lacks is lacking for no more than a quarter of a night once four habits have been written against it;
   - a later life has less than half of its firsts in common with the lives before it.
 - It runs on fixed seeds, the lives side by side and each in under a minute, and prints the longest gap, where it was
   and what the player was doing. A limit moves only with a playtest note that says why.

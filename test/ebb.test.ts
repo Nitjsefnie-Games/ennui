@@ -180,10 +180,10 @@ test('one that was written only just now is asked about like the others, and nob
 });
 
 test('several who only together brought it about are named together', () => {
-  // On a soil like that it takes all six of them to feed six.
+  // On a soil like that three who would rather be elsewhere are too few to feed six.
   const life = six(62, WORN);
   Object.assign(village(life), { day: 24 * 10 - 1, open: ['field', 'wood', 'hill', 'school'] });
-  village(life).people.forEach((p, i) => Object.assign(p, { at: 'field', since: i, born: village(life).day - 8, till: village(life).day + 28 }));
+  village(life).people.forEach((p, i) => Object.assign(p, { at: 'field', wish: 'wood', since: i, born: village(life).day - 8, till: village(life).day + 28 }));
   const three = ['@from-field', '@from-field', '@from-field'];
   const drafts = [put('thaw', three, 'hill'), { ...put('thaw', three, 'school'), name: 'other' }];
   expect(whose(having(life, ...drafts), 6, 'grain').sort()).toEqual(['other', 'thaw']);
