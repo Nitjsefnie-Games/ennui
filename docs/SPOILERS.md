@@ -1195,7 +1195,7 @@ rests, or asks what no strip shows, does not hang there, five are the most, and 
   its other cards name. The rest stands under headings: one of them all, by where they stand, by what they are like.
 - **A press that comes to nothing** is answered on every page: with the name of what was pressed and what was in the way, or that it is chosen already, once, and after that by the place, in other words each time. The next press takes the answer away.
 - **What there is to do gives way to who is there.** On a low screen the keys of the village are written smaller, and four of them stand in one row, so that its people can be told apart and pressed.
-- **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”, “Strike a match, every time”. One that nobody has named goes by its cards, also where one of them has been changed since. Only at the door an old habit goes by the name it had: it says that it has changed, and not how.
+- **Names.** Habits that would share a name are told apart by what differs: “Strike a match, if the tallow is at least 3 tenths”, “Strike a match, every time”. Where a name leaves out just what is different, all of the deed stands there: “Give an egg to whoever will take it”. Those that are the same in every word are counted: “Strike a match, the same again”. None goes by what it waits for. One that nobody has named goes by its cards, also where one of them has been changed since. Only at the door an old habit goes by the name it had: it says that it has changed, and not how.
 - A Habit frays as the world drifts from the world it was written in. Fraying is shown as wear on the card that no
   longer fits, not as a percentage.
 

@@ -141,7 +141,7 @@ export const children: Twist<Children> = {
   },
   deeds: {
     let: {
-      say: 'let {which} have its way', chore: 'giving in to children',
+      say: 'let {which} have its way', chore: 'giving in to children', called: ({ which }) => `let ${ofIts(which)} have its way`,
       slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [{ value: '@it', say: 'the child' }] : s.young.filter((y) => y.born >= 0).map((y) => ({ value: `h${y.parent}`, say: 'the child' }))) }],
       can(s, args, ctx) {
         const { life } = ctx.mind!;
@@ -170,7 +170,7 @@ export const children: Twist<Children> = {
       },
     },
     back: {
-      say: 'send {which} to bed', chore: 'sending children to bed',
+      say: 'send {which} to bed', chore: 'sending children to bed', called: ({ which }) => `send ${ofIts(which)} to bed`,
       slots: [{
         name: 'which',
         options: (s, forHabit) => (forHabit ? [{ value: '@it', say: 'the child' }] : s.young.filter((y) => y.born >= 0).map((y) => ({ value: `h${y.parent}`, say: 'the child' }))),
@@ -186,7 +186,7 @@ export const children: Twist<Children> = {
     },
     // Nobody tells a habit whose place was taken, so only a hand has any use for it.
     home: {
-      say: 'have the parent of {which} back',
+      say: 'have the parent of {which} back', called: () => 'have the parent of a certain habit back',
       slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [] : Object.keys(s.after).map((id) => ({ value: `h${id}`, say: 'it' }))) }],
       can: (_, args, ctx) => !!grown(args.which, ctx),
       because: () => 'its parent was not there any more, or there was no room for it',
@@ -227,6 +227,8 @@ const WHAT: readonly { value: What; say: string }[] = [
   { value: 'number', say: 'to ask it a little differently' }, { value: 'other', say: 'to do it to somebody or something else' },
 ];
 
+/** The child of the habit that it is about, or that of a certain one. */
+const ofIts = (which = ''): string => (which.startsWith('@') ? 'the child' : 'a certain child');
 const called = (h: Pick<HabitDraft, 'name' | 'when' | 'dos'>, ctx: Ctx) => titleOf(ctx.mind!.pastimes, h, ctx.mind!.life);
 const idOf = (which = '', ctx: Ctx) => {
   const about = which === '@it' ? ctx.subject : which;

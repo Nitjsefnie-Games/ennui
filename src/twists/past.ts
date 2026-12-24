@@ -188,7 +188,7 @@ export const past: Twist<Past> = {
   },
   deeds: {
     take: {
-      say: 'have {which} back', chore: 'choosing among old habits', answers: 'crowd', light: true,
+      say: 'have {which} back', chore: 'choosing among old habits', answers: 'crowd', light: true, called: () => 'have the one that did most back',
       slots: [{ name: 'which', options: (s, forHabit) => (forHabit ? [{ value: '@most', say: 'the one that did most' }] : s.crowd.map((id) => ({ value: `h${id}`, say: 'it' }))) }],
       can: (s, args, ctx) => {
         const h = chosen(s, args.which, ctx);
