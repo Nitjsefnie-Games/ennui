@@ -254,6 +254,7 @@
 [data-pastime='bazaar'].dark .say.over { background: #29233f; color: var(--paper); }
 [data-pastime='bazaar'] .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 [data-pastime='bazaar'] .chip { min-height: 44px; padding: 0 8px; font-size: 0.8rem; white-space: nowrap; }
+[data-pastime='bazaar'] .chip .off-nail { display: block; font-size: 0.74rem; white-space: normal; }
 [data-pastime='bazaar'] .ways-in .chip { display: flex; align-items: center; gap: 6px; }
 [data-pastime='bazaar'] .ways-in span { display: flex; }
 [data-pastime='bazaar'] .ways-in svg { width: 24px; height: 24px; filter: drop-shadow(0 0 0.6px #2c1b3d) drop-shadow(0 0 0.6px #2c1b3d); }

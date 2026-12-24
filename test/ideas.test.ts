@@ -46,9 +46,9 @@ test('what is named is gone after that, and nothing that is not named', () => {
   for (const { s, x } of boards) for (const step of [...advice(s, x).fresh, ...advice(s, x).wrong]) {
     const come = comesOfStep(s, x, step);
     const open = opener(boardOf(taken(s, step.moves, step.left.p.name)!), step.left.p.name);
-    const { whole, part } = names(come.out, come.among);
+    const { whole, part } = names(come.out, come.all);
     const named = new Set([...whole, ...part].flatMap((y) => y.of));
-    for (const w of come.among) expect(open(w), sayComes(come)).toBe(!named.has(w));
+    for (const w of come.all) expect(open(w), sayComes(come)).toBe(!named.has(w));
     // Whoever reads that it shuts out what is waited for can tell.
     const goal = whole.find((y) => y.of.includes(come.goal));
     if (goal) expect(sayComes(come)).toContain(sayDoing({ act: goal.act, thing: goal.thing }).split(' ')[0]!);
@@ -80,4 +80,11 @@ test('a deed is named with whatever it is done to', () => {
   expect(sayDoing({ act: 'act:blow', thing: 'thing:candle' })).toBe('blowing out a candle');
   expect(sayDoing({ act: 'act:lead', thing: 'thing:hen' })).toBe('leading a hen home');
   expect(sayDoing({ act: 'act:fall', thing: 'thing:well', when: 'when:dusk' })).toBe('falling in a well at dusk');
+});
+
+test('where the nearest way of doing it is forbidden and another one is not, the ring says so, and letting it in is an answer', () => {
+  const shut = boards.flatMap(({ s, x }) => { const now = missing(s, x)!; return now.laws.length === 0 && now.shut ? [{ s, x, now }] : []; });
+  expect(shut.length).toBeGreaterThan(0);
+  for (const { s, x, now } of shut) expect(sheet(s, now, wishOf(s.sides.open!, x)).rows.some((r) => r.cells.some((c) => c.goal === 'shut'))).toBe(true);
+  expect(shut.some(({ s, x }) => advice(s, x).fresh.some((step) => sayComes(comesOfStep(s, x, step)).includes('Lets in')))).toBe(true);
 });

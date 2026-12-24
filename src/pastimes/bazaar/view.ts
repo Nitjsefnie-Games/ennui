@@ -417,10 +417,10 @@ export const bazaarView: View = {
       }));
       const lies = html(h('span', { class: 'lot' }), lot(sale.lot));
       return [
-        h('div', { class: 'ware' }, lies, h('p', {}, h('b', {}, `${capital(LOTS[sale.lot].say)}. `), LOTS[sale.lot].then, sale.round === 0 && s.nail ? ` There is one nail over the table, and ${LOTS[s.nail.lot].say} on it.` : '')), row,
+        h('div', { class: 'ware' }, lies, h('p', {}, h('b', {}, `${capital(LOTS[sale.lot].say)}. `), LOTS[sale.lot].then)), row,
         h('p', { class: 'dim' }, sale.round === 0 ? 'It goes to whoever gets up last. What has been sat through is gone, whoever that is.' : `${sayYou(s, sale)} That was ${sale.paid} ennui so far.`),
         h('div', { class: 'chips' },
-          h('button', { class: 'chip on', 'aria-disabled': String(ennui < n), onclick: () => { if (ennui < n) return host.hinder(`To go on sitting there takes ${n} ennui, and there is less than that.`); host.deed('stay', { long: 'round' }); if (!now().sale) chosen = undefined; update(host.life()); } }, ennui < n ? `You are not bored enough (${n} ennui)` : `${sale.round === 0 ? 'Sit down' : 'Sit on'} (${n} ennui)`),
+          h('button', { class: 'chip on', 'aria-disabled': String(ennui < n), onclick: () => { if (ennui < n) return host.hinder(`To go on sitting there takes ${n} ennui, and there is less than that.`); host.deed('stay', { long: 'round' }); if (!now().sale) chosen = undefined; update(host.life()); } }, ennui < n ? `You are not bored enough (${n} ennui)` : `${sale.round === 0 ? 'Sit down' : 'Sit on'} (${n} ennui)`, sale.round === 0 && s.nail ? h('small', { class: 'off-nail' }, `There is one nail over the table. If you get this, ${LOTS[s.nail.lot].say} comes off it.`) : ''),
           sale.round === 0 ? chip('Leave it to them', false, () => choose(undefined)) : chip('Get up', false, () => act('stay', { long: 'up' }))),
       ];
     }

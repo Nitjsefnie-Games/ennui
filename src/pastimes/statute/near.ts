@@ -109,7 +109,7 @@ function search(s: Statute, x: Which, now: Missing, opens: readonly Move[][], cl
 }
 /** So many words can be said in one breath. */
 const BREATH = 3;
-/** What would keep them from everything of one kind that comes sooner, whatever comes first of it: all that is done to one thing, or at one hour, or one deed whatever it is done to. With `through` only what has one of these among it. */
+/** What would keep them from everything of one kind that comes sooner, whatever comes first of it: all that is done to one thing, or at one hour, one deed whatever it is done to, or one deed done to one thing. With `through` only what has one of these among it. */
 function sweeping(s: Statute, { sooner, p }: Missing, through: readonly Way[] = sooner): Move[][] {
   const means = meanings(s);
   const some = sooner.filter((w) => !s.customs.some((c) => c.act === w.act));
@@ -134,7 +134,7 @@ const brief = (a: Step, b: Step) => a.moves.length - b.moves.length;
 export const comesOfStep = (s: Statute, x: Which, { moves, left }: Pick<Step, 'moves' | 'left'>): Comes => comes(s, taken(s, moves, left.p.name)!, missing(s, x)!, left, wishOf(s.sides.open!, x));
 interface Offered { step: Step; harm: number }
 /**
- * Two of them that do not come to the same: the one after which least is missing, and another one, which is the best of those for which nobody is the worse where somebody is for the first. Of all sentences that come to the
+ * Two of them that do not come to the same: the one after which least is missing of those that can be seen on the sheet, and another one, which is the best of those for which nobody is the worse where somebody is for the first. Of all sentences that come to the
  * same, the one for which fewest are the worse is said, and of those the shortest. What costs a line only comes where nothing else does, or where nobody is the worse for it, and so does what takes many words to tell.
  */
 function offered(s: Statute, x: Which, all: readonly Step[], right: (step: Step) => boolean): Step[] {
