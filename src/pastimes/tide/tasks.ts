@@ -10,7 +10,7 @@ const candle = (v: 'lit' | 'out') => ({ p: 'ember', key: 'lit', op: 'is', v }) a
 export const tasks: Readonly<Record<string, TaskSpec<Tide>>> = {
   /** Whatever lights it has to know which way the sea goes, and that is said only twice in a tide. In between somebody has to remember it. */
   boats: {
-    asks: (s, done, ctx) => (!ctx.folded && ['', 'same'].includes(s.off.how) && (ctx.world<Readonly<Record<string, number>>>('had', {})['ember.box'] ?? 0) > 0 && ctx.world<readonly string[]>('left', []).includes('chalk') && done < 1 ? { n: 0 } : undefined),
+    asks: (s, _, ctx) => (!ctx.folded && ['', 'same'].includes(s.off.how) && (ctx.world<Readonly<Record<string, number>>>('had', {})['ember.box'] ?? 0) > 0 && ctx.world<readonly string[]>('left', []).includes('chalk') ? { n: 0 } : undefined),
     called: () => 'a night with a light for the boats',
     say: () => 'There are boats out there. They come in with the sea, by any light that there is, and they have found out about yours. So far that is well. But they also see it when the sea goes out, and then they turn round and come in once more, over the sand. There are two in the reeds. They would like a light while the sea comes in, and none while it goes out.',
     needs: () => [
