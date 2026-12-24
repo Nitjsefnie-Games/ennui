@@ -99,6 +99,8 @@ function crosses(life: Life, p: string): boolean {
   return life.now - hand <= AT_WORK && life.hands.all.some((x) => x.p === p && x.at >= hand && life.now - x.at <= ROW);
 }
 const AT_WORK = 60;
+/** Seconds for which they laugh at the most. */
+const LONGEST = 60;
 const LONG: Readonly<Record<number, string>> = { 60: 'for a minute', 30: 'for half a minute' };
 
 /** The buttons that are the player's own, and what becomes of the others on the way there. */
@@ -106,6 +108,8 @@ export class Mine {
   readonly #to: Around;
   /** Those that lie on this page. They have their place in the row of what is on offer, which is there anyway. */
   readonly el = h('div', { class: 'mine', role: 'group', 'aria-label': 'Your own buttons', hidden: true });
+  /** Seen where the newest offer is, for as long as they laugh on this page and no habit does anything. */
+  readonly laughs = h('p', { class: 'laughs', hidden: true }, 'They are laughing', h('small', {}), h('i', { 'aria-hidden': 'true' }));
   readonly #keys = new Map<Which, { el: HTMLButtonElement; left: HTMLElement }>();
   /** How far what is bored has gone, as far as the page shows it: it only moves while nobody touches anything. */
   #mood = '';
@@ -146,9 +150,10 @@ export class Mine {
   /** What is enough to have them laugh here. It is the first thing on offer where habits have just been at something that a hand had been at. */
   #words(): Offer[] {
     const [life, p] = [this.#life, this.#to.shown()];
-    if (laughing(life, p) > 0 || !life.habits.some((x) => x.on && placeOf(x) === p)) return [];
+    if (laughing(life, p) > 0) return [];
+    const idle = !life.habits.some((x) => x.on && placeOf(x) === p);
     const now = crosses(life, p);
-    return wordsOf(life, p).map(({ word, long, card }) => ({ key: ` word ${card.args.which}`, p, say: `Say “${word}”`, note: long === 0 ? 'they have heard it too often just now' : `they laugh, and ${LONG[long] ?? 'for a moment'} no habit does anything here`, ...((!now || long === 0) && { later: true as const }),
+    return wordsOf(life, p).filter((x) => x.news || !idle).map(({ word, long, news, card }) => ({ key: ` word ${card.args.which}`, p, say: `Say “${word}”`, note: long === 0 ? 'they have heard it too often just now' : `they laugh, and ${LONG[long] ?? 'for a moment'} no habit does anything here`, ...(news ? { first: true as const } : (!now || long === 0) && { later: true as const }),
       go: () => this.#to.deed(card.key, { ...card.args }, card.p) }));
   }
 
@@ -240,8 +245,20 @@ export class Mine {
     [...document.querySelectorAll<HTMLInputElement>('.owned input')].find((x) => x.value === '')?.focus();
   }
 
-  /** Draws those that lie on the page. */
-  draw(): void {
+  /** Says that they laugh on this page, and for how long yet. */
+  #drawLaughs(): boolean {
+    const left = laughing(this.#life, this.#to.shown());
+    if (this.laughs.hidden !== (left === 0)) this.laughs.hidden = left === 0;
+    if (left === 0) return false;
+    const [note, bar] = [this.laughs.querySelector('small')!, this.laughs.querySelector('i')!];
+    const say = `no habit stirs for ${left} ${left === 1 ? 'second' : 'seconds'} yet`;
+    if (note.textContent !== say) note.textContent = say;
+    bar.style.width = `${Math.min(100, (100 * left) / LONGEST)}%`;
+    return true;
+  }
+
+  /** Draws those that lie on the page, and gives back whether they laugh there. */
+  draw(): boolean {
     const life = this.#life;
     // A page that is no pastime's is left as it is.
     const here = buttonsOf(ownOf(life)).filter(([which, b]) => liesOn(life, which, b, this.#to.shown()));
@@ -265,6 +282,7 @@ export class Mine {
       left.style.width = b.down > 0 ? `${Math.min(100, (100 * (b.down - life.now)) / b.stays)}%` : '0';
       if (this.el.children[i] !== el) this.el.insertBefore(el, this.el.children[i] ?? null);
     }
+    return this.#drawLaughs();
   }
 
   #press(which: Which): void {

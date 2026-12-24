@@ -14,6 +14,8 @@ export interface Offer {
   odd?: string;
   /** It cannot be had yet, and comes after all that can. */
   later?: true;
+  /** It is news, and comes before all else for as long as it is. */
+  first?: true;
   go(): void;
 }
 
@@ -52,6 +54,9 @@ export class Met {
     return fresh;
   }
 }
+
+/** Those of which it is news that they can be had, then the others, and then whatever cannot be had yet. */
+export const ranked = <T extends Pick<Offer, 'first' | 'later'>>(all: readonly T[]): T[] => [...all.filter((o) => o.first), ...all.filter((o) => !o.first && !o.later), ...all.filter((o) => !o.first && o.later)];
 
 /** What there is room for of an offer. What it is comes before what comes of it, and no word is ever cut through. */
 export function fitted({ say, note }: Pick<Offer, 'say' | 'note'>, fits: (say: string, note: string) => boolean): { say: string; note: string } {
@@ -96,28 +101,28 @@ export class Offers {
     return { all: this.#all.length, fresh: this.#met.fresh(this.#all).length };
   }
 
-  /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. */
-  show(all: readonly Offer[], shown: string): void {
+  /** `all` has what is likely to be newest last. Nobody has been told of them before `tell`. While something else stands in the place of the newest it is `covered`, and among all the others. */
+  show(all: readonly Offer[], shown: string, covered = false): void {
     const now = performance.now();
-    const sorted = this.#met.sort(all, shown, now);
-    this.#all = [...sorted.filter((o) => !o.later), ...sorted.filter((o) => o.later)];
+    this.#all = ranked(this.#met.sort(all, shown, now));
     const [first] = this.#all;
-    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd, shown]);
+    const print = JSON.stringify([first?.key, first?.say, first?.note, all.length, first?.odd, shown, covered]);
     if (print === this.#drawn) return;
-    const [was, , , n] = JSON.parse(this.#drawn || '[]') as [string?, string?, string?, number?];
+    const [was, , , n, , , hid] = JSON.parse(this.#drawn || '[]') as [string?, string?, string?, number?, string?, string?, boolean?];
     this.#drawn = print;
     const focus = [this.#newest, this.#more].find((x) => x === document.activeElement);
-    this.#newest.hidden = !first;
+    this.#newest.hidden = !first || covered;
     this.#newest.className = `newest ${first?.odd ?? ''}`.trim();
-    this.#more.hidden = all.length < 2;
-    this.#more.textContent = `${all.length - 1} more`;
+    this.#more.hidden = all.length < (covered ? 1 : 2);
+    this.#more.textContent = covered ? `${all.length} on offer` : `${all.length - 1} more`;
     this.#fit();
     if (focus?.hidden) {
-      if (first) this.#newest.focus();
+      const to = [this.#newest, this.#more].find((x) => !x.hidden);
+      if (to) to.focus();
       else this.#elsewhere();
     }
     // The row is centred, so that also one more or less moves what is under a finger.
-    if (first?.key !== was || Math.min(all.length, 2) !== Math.min(n ?? 0, 2)) this.#changed = now;
+    if (first?.key !== was || covered !== !!hid || Math.min(all.length, 2) !== Math.min(n ?? 0, 2)) this.#changed = now;
   }
 
   /** The button is as high as its row. In the list of all of them, and to whoever hears it, everything is said in full. */

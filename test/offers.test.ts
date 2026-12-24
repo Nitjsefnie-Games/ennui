@@ -7,7 +7,7 @@ import { createGame } from '../src/core/game.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { fitted, Met } from '../src/ui/offers.ts';
+import { fitted, Met, ranked } from '../src/ui/offers.ts';
 import { nameIn } from '../src/ui/words.ts';
 
 const [thanks, digging, heaping, wick] = [{ key: 'thanks', p: '' }, { key: 'dig', p: 'tide' }, { key: 'heap', p: 'tide' }, { key: 'trim', p: 'ember' }];
@@ -91,4 +91,10 @@ test('a deed that nothing ever called for becomes a habit once somebody says whe
   const now = game.step(life, { ...form, habit });
   expect(now.habits.at(-1)).toMatchObject({ when: habit.when, dos: habit.dos });
   expect(now.ennui).toBe(life.ennui - habitCost(life, 'hamlet.carry'));
+});
+
+test('what is news comes before all else that is on offer, and what cannot be had yet after it', () => {
+  const [a, b, late, news]: { later?: true; first?: true }[] = [{}, {}, { later: true }, { first: true }];
+  const all = ranked([a!, late!, b!, news!]);
+  expect(all.map((x) => [news, a, b, late].indexOf(x))).toEqual([0, 1, 2, 3]);
 });

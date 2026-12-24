@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { createGame } from '../src/core/game.ts';
 import { sayWhen } from '../src/core/say.ts';
 import type { HabitDraft, Life, Pastime, Tale } from '../src/core/types.ts';
-import { around, bare, heart, heartOf, mistaken, WORD, type Heart } from '../src/twists/heart.ts';
+import { around, bare, heart, heartOf, mistaken, WORD, wordsOf, type Heart } from '../src/twists/heart.ts';
 
 /** What is known by heart, and what comes of it in the life in which it was learnt. */
 
@@ -90,6 +90,14 @@ test('while they laugh no habit does anything in that place, and those elsewhere
   expect(rung(pass(then, 60), 'well')).toBeGreaterThan(rung(said, 'well'));
   // Nobody brings up that nothing was done meanwhile.
   expect(then.story.unanswered['well.bell']).toBe(said.story.unanswered['well.bell']);
+});
+
+test('that one word is enough is news until somebody has said it, and never in another life', () => {
+  const life = minutes(learn(begun(), 'bucket'), 25);
+  const news = (l: Life) => wordsOf(l, 'well').map((x) => x.news);
+  expect([news(life), wordsOf(life, 'yard')]).toEqual([[true], []]);
+  expect(news(pass(say(life), 900))).toEqual([false]);
+  expect(news({ ...life, pastimes: { ...life.pastimes, heart: { ...life.pastimes.heart!, s: heart.goesOn!(heartIn(life)) } } })).toEqual([false]);
 });
 
 test('said over and over it is not funny any more, until it has had a rest', () => {
