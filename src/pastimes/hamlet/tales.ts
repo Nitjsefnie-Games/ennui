@@ -398,7 +398,7 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
   kin: { many: 'times that all who were left of somewhere else came along', say: [
     (d) => `${d.who} is back, and does not come alone. There were three at the post, sitting on everything that they had: ${d.a}, ${d.b} and ${d.child}, who is small. They had been a village as well, until lately. Each has brought a spoon.`,
     (d) => `${d.who} came back with ${d.a}, ${d.b} and a child, ${d.child}. There had been more of them out there, and then fewer, and then nobody had wanted to be the last to lock up. They have brought the key.`,
-    (d) => `Four sets of footprints from the Edge, one of them very small. ${d.a} and ${d.b} have asked whether there is room. Everybody has looked at the empty chairs, and then ${d.child} was already sitting on one.`,
+    (d) => `There are footprints from the Edge, more than had gone out, and one set of them is very small. ${d.a} and ${d.b} have asked whether there is room. Everybody has looked at the empty chairs, and then ${d.child} was already sitting on one.`,
     (d) => `${d.who} had gone to look for somebody and has found a household. ${d.a}, ${d.b} and ${d.child} had waited for years for someone to come by and ask. They had their coats on.`,
   ] },
   hunger: { so: noBread, say: [(d) => `The last sack is empty. It has always been the oldest who goes without, so that the others need not. ${d.goat ? 'The oldest is the goat. It has eaten the sack.' : 'The oldest never go without for long.'}`] },
