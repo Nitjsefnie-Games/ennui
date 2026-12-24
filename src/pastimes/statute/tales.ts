@@ -6,7 +6,7 @@ import { cap, midway } from './words.ts';
 import { WANTS } from './wants.ts';
 
 /** Whoever of your habits it was. A tale from an older save does not know. */
-const yours = (d: TaleData): string => (d.habit ? `Your habit “${d.habit}”` : 'One of your habits');
+const yours = (d: TaleData): string => (typeof d.habit === 'string' ? `Your habit “${d.habit}”` : 'One of your habits');
 /** What is said the first time somebody gets past a law with a word. `who` did it, to `x`, which is `of`’s. */
 export const FOUND: Readonly<Record<string, (d: TaleData) => string>> = {
   'act:borrow': (d) => `${d.who} did not take ${d.x}. ${d.who} borrowed it. It will be given back in some form.`,
@@ -254,27 +254,27 @@ const all: Record<string, TaleSpec<Statute>> = {
     from(3, (d) => `“${d.law}.” It stood there for weeks, and had nothing to do, and has not said goodbye.`),
   ] },
   clerk: { many: 'words changed by habit', say: [
-    (d) => `It has been put on the board${d.habit ? ` by “${d.habit}”` : ''}: ${d.what}.`,
+    (d) => `It has been put on the board${typeof d.habit === 'string' ? ` by “${d.habit}”` : ''}: ${d.what}.`,
     (d) => `${yours(d)} has been at the board. “${d.what},” it says now.`,
-    (d) => `“${d.what}.” It is in the hand of ${d.habit ? `your habit “${d.habit}”` : 'a habit'}: small, and very sure of itself.`,
+    (d) => `“${d.what}.” It is in the hand of ${typeof d.habit === 'string' ? `your habit “${d.habit}”` : 'a habit'}: small, and very sure of itself.`,
     has('before', (d) => `“${d.what}.” ${yours(d)} has said so before. Some of them move their lips along with it.`),
     ...serial(
       (d) => `${yours(d)} has settled something: “${d.what}.” It has blown the dust off its fingers, although nobody was looking.`,
-      (d) => `“${d.what}.” After that ${d.habit ? `“${d.habit}”` : 'your habit'} stepped back from the board, with its head to one side.`,
+      (d) => `“${d.what}.” After that ${typeof d.habit === 'string' ? `“${d.habit}”` : 'your habit'} stepped back from the board, with its head to one side.`,
       (d) => `“${d.what}.” The chalk is getting short. ${yours(d)} has asked nobody in particular for a longer piece.`,
     ),
-    from(9, (d) => `It says “${d.what}” now. Your habit has looked at that from close by, and from further off, and has found it good both times.`),
+    from(9, (d) => `It says “${d.what}” now. ${yours(d)} has looked at that from close by, and from further off, and has found it good both times.`),
   ] },
   law: { many: 'laws written by habit', say: [
-    (d) => `There is a new line on the board${d.habit ? `, by “${d.habit}”` : ''}, and it is as you would have written it. “${d.law}.”`,
+    (d) => `There is a new line on the board${typeof d.habit === 'string' ? `, by “${d.habit}”` : ''}, and it is as you would have written it. “${d.law}.”`,
     (d) => `“${d.law}.” ${yours(d)} has thought of that by itself, and has looked round to see whether you saw.`,
     (d) => `${yours(d)} has written a law: “${d.law}.” They have stood in front of it for a while, and one of them has said, “Aha.”`,
     has('before', (d) => `“${d.law}.” That has stood there before. ${yours(d)} has a feeling that it had left it somewhere.`),
   ] },
   struck: { many: 'laws struck out by habit', say: [
-    (d) => `“${d.law}.” It has been struck out${d.habit ? ` by “${d.habit}”` : ''}. Nobody had to be told twice.`,
+    (d) => `“${d.law}.” It has been struck out${typeof d.habit === 'string' ? ` by “${d.habit}”` : ''}. Nobody had to be told twice.`,
     (d) => `${yours(d)} has drawn a line through “${d.law}”. It used a ruler.`,
-    (d) => `“${d.law}.” It does not hold any more, says ${d.habit ? `“${d.habit}”` : 'your habit'}. Somebody has begun to run.`,
+    (d) => `“${d.law}.” It does not hold any more, says ${typeof d.habit === 'string' ? `“${d.habit}”` : 'your habit'}. Somebody has begun to run.`,
   ] },
   morning: { many: 'times you were told what you had missed', say: [
     (d) => (d.how ? `While you were gone there were ${d.days} days. ${d.how}` : `While you were gone there were ${d.days} days, and they had to do without anybody to blame.`),
@@ -373,8 +373,8 @@ const all: Record<string, TaleSpec<Statute>> = {
     from(4, (d) => `${d.who} has been written on the board, and has asked how large the others were written.`),
   ] },
   granted: { many: 'petitions granted', say: [
-    (d) => `${d.habit ? 'Granted, by one of your habits.' : 'Granted.'}${was(d)} ${d.who} reads it on the board three times, moving both lips.`,
-    has('habit', (d) => `One of your habits has said yes. ${d.who} had only come to practise asking, and does not know what to do with the rest of the day.`),
+    (d) => `${d.habit ? `${yours(d)} has granted it.` : 'Granted.'}${was(d)} ${d.who} reads it on the board three times, moving both lips.`,
+    has('habit', (d) => `${yours(d)} has said yes. ${d.who} had only come to practise asking, and does not know what to do with the rest of the day.`),
     has('yours', (d) => `You have said yes.${was(d)} ${d.who} had brought four reasons along, and would like to give them to you all the same.`),
     has('yours', (d) => `${d.who} has been given what was on the paper, and has thanked you, and has thanked the paper.${was(d)}`),
     has('line', (d) => `It is on the board as ${d.who} wanted it.${was(d)} ${d.who} has fetched the family, and stands beside it, for scale.`),
@@ -384,9 +384,9 @@ const all: Record<string, TaleSpec<Statute>> = {
     has('yours', (d) => `“Yes,” you have said, and ${d.who} has gone off with it before you could say anything else.${was(d)}`),
   ] },
   refused: { many: 'petitions refused', say: [
-    (d) => `${d.habit ? 'One of your habits has said no. ' : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`,
+    (d) => `${d.habit ? `${yours(d)} has said no. ` : ''}${d.who} says that they quite understand, and folds it up again, smaller than it was.`,
     has('yours', (d) => `You have said no.${was(d)} ${d.who} asks whether that is your last word, and looks at the board, where all the others are.`),
-    has('habit', (d) => `“No,” said one of your habits, before ${d.who} had unfolded it. ${d.who} has asked it how it is, otherwise.`),
+    has('habit', (d) => `“No,” said ${typeof d.habit === 'string' ? `your habit “${d.habit}”` : 'one of your habits'}, before ${d.who} had unfolded it. ${d.who} has asked it how it is, otherwise.`),
     (d) => `${d.who} has been told no, and is keeping the paper. It is good paper, says ${d.who}, whatever stands on it.`,
     ...serial(
       (d) => `${d.who} has been refused, and has folded the petition into a hat. It suits them.`,

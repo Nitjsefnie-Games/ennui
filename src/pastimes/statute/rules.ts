@@ -1071,6 +1071,8 @@ export function under(s: Statute, law: Law, way: Way): Edit[] {
   return misses(law, way, meanings(s)).map((k) => count(way[k], law[k], k !== 'why'));
 }
 
+/** The habit that is at it, by its name if it has one. Nothing for a hand. */
+const nameOf = (ctx: Ctx): string | boolean => { const name = ctx.habits.find((h) => h.id === ctx.habit)?.name; return name && name !== UNNAMED ? name : ctx.habit > 0; };
 /** A change that a habit was asked for and that is no longer needed. */
 const DONE = 'done';
 type Want = Edit | typeof DONE | undefined;
@@ -1226,8 +1228,7 @@ function make(s: Statute, ctx: Ctx, want: Want, act: 'wipe' | 'add', over = 'roo
   s.routine += 1;
   const n = times(s.said, said);
   const before = () => yes({ before: n > 0 });
-  const name = ctx.habits.find((h) => h.id === ctx.habit)?.name;
-  const by = yes({ habit: name === UNNAMED ? '' : name });
+  const by = yes({ habit: nameOf(ctx) });
   if (edit.do === 'law') speak(s, ctx, 'law', 5, { law: said, ...by }, undefined, before);
   else if (edit.do === 'strike') speak(s, ctx, 'struck', 5, { law: struck, ...by });
   else if (stale(ctx, n)) ctx.tell('clerk', 1, { what: said });
@@ -1555,7 +1556,7 @@ export const statute: Pastime<Statute> = {
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
         ctx.first('rule', 'granted');
-        speak(s, ctx, 'granted', 3, { who: by, what, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0, line: edit.do !== 'strike' }) });
+        speak(s, ctx, 'granted', 3, { who: by, what, ...yes({ habit: nameOf(ctx), yours: ctx.habit === 0, line: edit.do !== 'strike' }) });
         s.asked = keep(s.asked, { by, what, how: 'granted' });
         return better.length >= worse.length;
       },
@@ -1573,7 +1574,7 @@ export const statute: Pastime<Statute> = {
         if (ctx.habit === 0) s.hand = ctx.now;
         ctx.first('rule', 'refused');
         if (ctx.habit !== 0 && stale(ctx, times(s.asked.map((x) => x.what), what))) ctx.tell('refused', 1, { who: by, habit: 1 });
-        else speak(s, ctx, 'refused', 3, { who: by, what, ...yes({ habit: ctx.habit > 0, yours: ctx.habit === 0 }) });
+        else speak(s, ctx, 'refused', 3, { who: by, what, ...yes({ habit: nameOf(ctx), yours: ctx.habit === 0 }) });
         s.asked = keep(s.asked, { by, what, how: 'refused' });
         return better.length <= worse.length;
       },

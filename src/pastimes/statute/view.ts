@@ -537,7 +537,7 @@ export const statuteView: View = {
           return `${name} may not: “${sayLaw(law!)}.”${as.map((x) => ` ${x}.`).join('')}`;
         }
         case 'nearer': return `${sayWay(it.p, it.o.way)}. ${short(s, x, it)}`;
-        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} that nobody has forbidden would still come to ${name} sooner${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'} with turnips` : ''}.` : `Nothing would come to ${name} sooner any more. ${nights}`;
+        case 'nights': return n > 0 ? `${name} goes without, and is thinking. ${n === 1 ? 'One thing' : `${cap(many(n))} things`} would come to ${name} before that${next > 0 ? `, the first in ${many(next)} ${next === 1 ? 'evening' : 'evenings'}` : ''}.` : `Nothing would come to ${name} sooner any more. ${nights}`;
       }
     }
     /** What can be said about it, in no order that would give anything away, and who else would be the worse for it. Which of it does more than it should is for whoever reads it to say. */
@@ -553,10 +553,11 @@ export const statuteView: View = {
       const free = q.put ? '' : h('p', { class: 'dim' }, `${q.said === 0 ? 'The first word of a morning is free.' : 'You have said your word for this morning.'} With each ${q.said === 0 ? 'one more' : 'further one'} ${q[other(x)].who} is a morning nearer.`);
       if (fresh.length > 0) {
         const stop = it.o.end === 'wrong' || it.o.end === 'fine' ? 'stops that' : 'stops what would come first';
-        const ask = it.why === 'law' ? `Which of these lets in no more than that?` : `Which of these ${stop}${shuts.length > 0 ? `, and leaves ${doing(s, x)} alone` : ''}?`;
+        const ask = it.why === 'law' ? 'Which of these lets in no more than that?' : `Which of these ${stop}${shuts.length > 0 ? `, and leaves ${doing(s, x)} alone` : ''}?`;
         const all = [...fresh, ...shuts].map((step) => ({ step, say: sayStep(s, step) })).sort((a, b) => (a.say < b.say ? -1 : 1)).map((y) => y.step);
         // Whoever has shut out what they are waiting for can always take that back.
-        return [h('p', { class: 'ask' }, ask), h('div', { class: 'acts' }, ...(it.why === 'law' ? been.slice(0, 1) : []).map(button), ...all.map(button)), free];
+        const both = [...(it.why === 'law' ? been.slice(0, 1) : []), ...all];
+        return [h('p', { class: 'ask' }, both.length > 1 ? ask : 'There is one thing to be done about it:'), h('div', { class: 'acts' }, ...both.map(button)), free];
       }
       return [h('p', {}, out ? `No word would do it on this board: whatever would stop that would forbid ${doing(s, x)} as well. Without one of the lines it can be done.` : `No word would do it on this board. ${s.dares.owes.length > 0 && !q.asked ? 'It would take a favour.' : 'Any word on it can still be changed, and so can the side that you are on.'}`),
         h('div', { class: 'acts' }, ...(out ? [offer(s, { do: 'strike', law: out.id }, `Strike out “${sayLaw(out)}”`)] : []), ...been.map(button)), free];
