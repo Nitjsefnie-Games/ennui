@@ -18,7 +18,7 @@ const PATHS = [
 const pathOf = (sign: Sign) => PATHS[Number(sign.slice(1))];
 /** Two signs that are one stand on top of each other, the first a little higher. */
 export function signArt(sign: Sign): string {
-  const [a, b] = sign.split('+') as [Sign, Sign?];
+  const [a, b] = sign.split(/[+*]/) as [Sign, Sign?];
   return `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">${b ? `<path transform="scale(0.78)" d="${pathOf(a)}"/><path class="over" transform="translate(5.300 5.300) scale(0.78)" d="${pathOf(b)}"/>` : `<path d="${pathOf(a)}"/>`}</svg>`;
 }
 export { shapeOf };

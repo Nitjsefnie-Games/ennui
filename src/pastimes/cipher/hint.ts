@@ -3,7 +3,8 @@ import type { Hint } from '../hint.ts';
 import { inTheWay, isWornOut, PLACES } from './below.ts';
 import { chiselled, DEAREST, office } from './chisel.ts';
 import { reading, type Cipher, type Entry } from './rules.ts';
-import { clause, isThing, partsOf, readAs, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
+import { canLay } from './coined.ts';
+import { clause, isIdea, isJoined, isThing, partsOf, readAs, wordsOf, type Clause, type Sign, type Thing, type Word } from './tongue.ts';
 import { isBody, lit, twin, apply, up, well, YARD } from './yard.ts';
 
 /**
@@ -112,7 +113,8 @@ function words(s: Cipher, ctx: Ctx): Move {
   if (want?.w === 'name') return down('moon', 'fire');
   if (want) {
     const [a, b] = partsOf(want.w);
-    return want.tries.length === 0 && a !== b && !tried.includes(`${b}+${a}`) ? down(b, a) : down(a, b);
+    if (isIdea(want.w)) return { ...down(a, b)!, key: 'lay' };
+    return want.tries.length === 0 && a !== b && !(tried as readonly string[]).includes(`${b}+${a}`) ? down(b, a) : down(a, b);
   }
   if (!name || met.length === YARD.length || ctx.now < s.coined.up) return undefined;
   const gone = YARD.find((w) => !met.includes(w) && s.yard[w].n === 0);
@@ -122,14 +124,15 @@ function words(s: Cipher, ctx: Ctx): Move {
 /** One call in so many finds somebody who has read the wall at what that leads to. */
 const BETWEEN = 4;
 /** What nothing calls for: a line of their own, the way down, and whatever they are asked for there. */
-const onward = (s: Cipher, ctx: Ctx): Move => (chiselled(s) ? carves(s, ctx) : undefined) ?? (s.read ? falls(s, ctx) ?? (s.below.last === '' ? asks(s, ctx) : undefined) : undefined) ?? (s.below.been === 0 || ctx.roll(9, 4) > 0 ? undefined : words(s, ctx));
+const onward = (s: Cipher, ctx: Ctx): Move => (chiselled(s) ? carves(s, ctx) : undefined) ?? (s.read ? falls(s, ctx) ?? (s.below.last === '' ? asks(s, ctx) : undefined) : undefined) ?? (!canLay(s) || ctx.roll(9, 4) > 0 ? undefined : words(s, ctx));
 const leaves = (s: Cipher, ctx: Ctx): Move => (s.door && !ctx.folded ? { key: 'out' } : s.read && !s.door ? { key: 'obey' } : undefined);
 
 export const hint: Hint<Cipher> = {
   play(s, ctx, call) {
     const can = workOut(s.book);
     for (const [sign, words] of can)
-      if (words.length === 1 && readAs(s.gloss, sign) !== words[0]) return { key: 'gloss', args: { sign, word: words[0]! } };
+      // No slip hangs under two signs at once: what they say comes of the slips under each.
+      if (words.length === 1 && !isJoined(sign) && readAs(s.gloss, sign) !== words[0]) return { key: 'gloss', args: { sign, word: words[0]! } };
     const first = whoIsFirst(s.book, can);
     if (first && s.first !== first) return { key: 'gloss', args: { sign: 'order', word: first } };
     if (s.below.down) return falls(s, ctx);
