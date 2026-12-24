@@ -29,8 +29,8 @@ export const LIMITS = {
   /** Seconds of processor time on a CI machine of the usual speed for the lives of one player, a life that is only lived to get to the next one left out. */
   time: 60,
 };
-/** In six hours pastime 5 has nine raids, and how those go is a toss of a coin, and so is who of them all is just then on the shore of pastime 4: it takes a day to judge either. */
-const judged = (no: number): number => (no === 4 || no === 5 ? DAY : LIMITS.judged);
+/** In six hours pastime 5 has nine raids, and how those go is a toss of a coin, and so is who of them all is just then on the shore of pastime 4, and what the road of pastime 3 wants in one evening: it takes a day to judge any of them. */
+const judged = (no: number): number => (no === 3 || no === 4 || no === 5 ? DAY : LIMITS.judged);
 const SEEDS = [1, 2, 3];
 /** A prime larger than any number of edits. */
 const STRIDE = 15_485_863;
