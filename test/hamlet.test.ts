@@ -568,11 +568,11 @@ test('a feast takes the sacks that it says it takes', () => {
   s.people[0]!.knows |= FINDINGS.find((f) => f.craft === 'feasts')!.bit;
   const { costs } = hamlet.deeds.feast!;
   const ctx = game.look(life, 'hamlet');
-  expect(costs!(s, {}, ctx)).toBe('20 sacks');
+  expect(costs!(s, {}, ctx)).toMatch(/^20 sacks, and /);
   const after = village(game.step(life, { do: 'deed', p: 'hamlet', key: 'feast' }));
   expect(after.grain).toBe(100);
   // Whoever has fewer is told what it takes to call one.
-  expect(costs!(after, {}, ctx)).toBe('20 sacks, out of 25 or more');
+  expect(costs!(after, {}, ctx)).toMatch(/^20 sacks, out of 25 or more, and /);
 });
 
 /** A village in which somebody has asked about the dead, on a summer day, with two of them to tell of and the ennui for it. */
@@ -1181,7 +1181,7 @@ test('what is told of the village is so at the moment at which it is told', () =
   for (const seed of [4, 11, 23]) {
     let life = tended(game.begin(seed), 12);
     for (let day = 0; day < 260; day++) {
-      life = watch(life, 20);
+      life = game.step(life, { do: 'pass', to: life.now + 20, here: true, at: 'hamlet' });
       const s = village(life);
       for (const t of life.lately.filter((x) => x.at > life.now - 20)) for (const say of hamlet.tales[t.kind]!.say) for (const [says, so] of SO) {
         if (!says.test(say(t.d))) continue;

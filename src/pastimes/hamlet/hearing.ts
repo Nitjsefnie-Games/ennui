@@ -60,7 +60,7 @@ export function hearing(host: Host, draw: (p: Person) => HTMLElement, close: () 
         enough && ennui - whole(s) < putBy(s) ? `It leaves you ${ennui - whole(s) || 'no'} ennui, and it takes ${putBy(s)} to keep your word to ${promised(s)!.name}.` : m.put ? 'You have said that you will hear it. No habit spends what is put by for that, and it does not run out.' : 'If you say that you will hear it, no habit spends what is put by for it. Nothing comes of saying nothing.',
       ], [
         ...(enough || m.put ? [h('button', { class: 'telling', 'aria-disabled': String(!enough), onclick: () => (enough ? on() : host.hinder(`It takes ${whole(s)} ennui to hear all of it, and there is less than that.`)) }, enough ? `Hear it from the beginning (${whole(s)} ennui)` : `You are not bored enough (${whole(s)} ennui)`)] : []),
-        ...(m.put ? [h('button', { onclick: () => host.deed('defer', { what: 'bucket' }) }, 'It will have to wait')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'bucket' }) }, 'Say that you will hear it')]),
+        ...(m.put ? [h('button', { onclick: () => host.deed('defer', { what: 'bucket' }) }, 'Take back that you will hear it')] : enough ? [] : [h('button', { class: 'telling', onclick: () => host.deed('listen', { what: 'bucket' }) }, 'Say that you will hear it')]),
         bed('Not now'),
       ]];
     }
