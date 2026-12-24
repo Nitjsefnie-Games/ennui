@@ -272,6 +272,14 @@ test('whoever is asked about says what is wrong now, by the same rule by which t
   expect(told).toBeGreaterThan(10);
 });
 
+test('what is said of the sand reads as a sentence however much of it the sea gets over', () => {
+  const life = game.begin(15);
+  // So many patches of it, dry and wet.
+  const said = [0, 400].flatMap((water) => Array.from({ length: 14 }, (_, n) => { const s = structuredClone(of(life)); s.salt = s.salt.map((__, i) => Number(i < n)); s.water = s.water.map(() => water); return standing(s, 'crab', false).say; }));
+  expect(said).toContain('The sea does not get over any of the sand, and it would take twelve patches.');
+  for (const say of said) expect(say).not.toMatch(/none patches|undefined|one patches/);
+});
+
 test('one stroke through the sand tires as one deed', () => {
   let life = pass(game.begin(16), 2);
   for (let i = 0; i < ROOM; i++) life = spade(life, 'dig', 8 * W + 2 + i);
