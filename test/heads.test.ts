@@ -119,7 +119,7 @@ test('an answer says its number first, and whether the thing itself would have h
   expect(say({ then: 15 })).toBe('Better by about 5 most nights without it, and this 15 times, not 28.');
   expect(say({ then: 30 })).toBe('Better by about 5 most nights without it, but this 30 times, not 28.');
   expect(say({ word: 'change', way: { at: h.ifs.length + 1, draft: { ...draftOf(h), dos: [{ p: 'ember', key: 'trim', args: {} }] } } })).toBe('Better by about 5 most nights: “trim the wick” instead.');
-  expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. Most nights it does good all the same, by about 9.');
+  expect(say({ word: 'leave' })).toBe('Nothing that came to mind would have helped. That is the price of it: most nights are better with “Cup a hand round it” all the same, by about 9.');
   expect(say({ word: 'leave', named: 'the one it is about' }, true)).toBe('“The one it is about” would have done something, and most nights are no better for it.');
   expect(say({ word: 'leave', worth: { ...worth, idle: true } }, true)).toBe('Nothing that came to mind would have helped. It can rest, or be rewritten.');
 });
@@ -175,7 +175,7 @@ test('where nothing helped it says what was tried, and what did only that night 
   // It would have spared them that, and that is no reason to do it.
   expect(say({ spared: 0, tried: { ways: 8, numbers: 2, out: 1 } })).toBe('Nothing helped of what the page tried: 8 other ways to write it, 2 other numbers and leaving it out. Without it there would have been none of this, and the night as a whole no better.');
   expect(say({ tried: { ways: 0, numbers: 0, out: 0 } })).toBe('Nothing that came to mind would have helped.');
-  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Other nights differ too much to say.');
+  expect(say({ word: 'rest', then: 20, once: { by: 52, torn: true } })).toBe('Last night goes better by 5 without it. Of other nights some do, and some go worse.');
   expect(say({ word: 'rest', of: other, then: 20, once: { by: 52, torn: false } })).toMatch(/^Last night goes better by 5 without “.+”\. Most other nights come to the same\.$/);
 });
 

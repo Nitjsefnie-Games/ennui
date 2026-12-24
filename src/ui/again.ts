@@ -314,6 +314,11 @@ export function panel(game: Game, session: Session, brief = false): Panel {
         if (!brief) full.textContent = quoted(`${told} ${more}`.trim());
         line.textContent = quoted(brief ? `${told} ${more}`.trim() : e ? `${sayWent(a, better, all, between)} ${short}`.trim() : said);
       };
+      /** Where most nights go the other way that is what counts, and it is read first: whoever has just done as they were told would take the one night for the answer. */
+      const tellFirst = (odds: Odds) => {
+        full.textContent = quoted(`${sayMostFirst(odds)} ${told}`);
+        line.textContent = quoted(`${sayMostly(odds)} ${sayWent(a, better, all, between)}`);
+      };
       tally.replaceChildren(count(game, nights, [...(between ? ['as it was'] : []), ...(names ?? [between ? 'as you had it' : 'as it was', 'like this'])], session.life, aim));
       tell();
       over = mine;
@@ -326,6 +331,7 @@ export function panel(game: Game, session: Session, brief = false): Panel {
           const odds = asTold(session.life, yield* oddsBetween(game, nightAhead(session), { life, habits: shown.at(-2)!.with }, { life, habits }));
           // Over the cards it stands already what most nights say.
           if (brief) tell(odds.better === better ? '' : 'That was one night.');
+          else if (odds.better === -better && better !== 0) tellFirst(odds);
           else tell(sayMost(odds, better), sayMostly(odds));
         }
         if (kept) {
@@ -473,9 +479,11 @@ export function sayMost({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn
   return `That was one night. ${capital(most)} ${better === 0 ? 'come to the same' : `go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}`}, and that is what counts.`;
 }
 
+/** The same before what is said of a night that went the other way. */
+export const sayMostFirst = ({ better, by }: Pick<Odds, 'better' | 'by'>): string => `Most nights that begin like this evening go ${better > 0 ? 'better' : 'worse'} for it, by about ${points(by)}, and that is what counts. This was one that did not.`;
 /** The same in a few words. */
 const sayMostly = ({ better, by, torn }: Pick<Odds, 'better' | 'by' | 'torn'>): string =>
-  (torn ? 'Others like it differ too much to say.' : better === 0 ? 'Most nights come to the same.' : `Most nights go ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`);
+  (torn ? 'Of others some go better, and some worse.' : better === 0 ? 'Most nights come to the same.' : `Most nights go ${better > 0 ? 'better' : 'worse'}, by about ${points(by)}.`);
 
 /** What there is to see before anything has been changed. */
 const AWAKE = 'You lie awake. With one other word on a card it might have been another night.';

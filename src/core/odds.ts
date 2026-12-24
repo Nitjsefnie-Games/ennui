@@ -4,9 +4,10 @@ import type { Life } from './types.ts';
 
 /** On so many other nights something is tried, and all of them have to say the same. Of 140 habits twelve did good or harm on each of four nights, and all of those did so over the eight nights after them. Of 22 that did on three of the four it was thirteen, and two did the opposite. */
 export const OTHERS = 4;
-/** Where three of four say the same, and it would be worth doing something about, it is asked of so many, and all but one have to say it. */
+/** Where those do not agree it is asked of so many, and all but one have to say it. */
 export const SURE = 8;
-const NEARLY = 3;
+/** Such a share of them has to come to the same for all to do so. */
+const NEARLY = 0.75;
 /**
  * So many seconds after one another those nights begin. Of an old village waking eleven habits came to anything between 25 worse and 2 better on ten evenings half a minute apart, where chance alone would have made about half of that: how things stand at the second
  * at which somebody leaves goes on for the whole night. With a minute between them one evening is as far from the next as chance has it, and with half a minute it is not. Nights that begin later with nobody there are all of the one evening, and no better.
@@ -54,22 +55,36 @@ export function withChances(life: Life, i: number): Life {
 
 /** All that is kept of another night. */
 export type Brief = Fare & Pick<Night, 'counts' | 'signals' | 'unanswered' | 'came'> & { calls: Asks };
-/** How often each habit was asked, by its number, and how often it did something then. */
-export type Asks = Readonly<Record<number, readonly [asked: number, did: number]>>;
-function asksIn(calls: Night['calls']): Asks {
-  const all: Record<number, [number, number]> = {};
-  for (const { h, did, by } of calls) if (by === undefined) {
-    const mine = (all[h] ??= [0, 0]);
-    mine[0] += 1;
-    if (did.length > 0) mine[1] += 1;
+/** How often a habit was asked in a night, and how often it did something then. Where it did not: which card was in its way, by its place, and which other habit had done the same in that very moment, by its number. */
+export interface Asked {
+  asked: number;
+  did: number;
+  held: Readonly<Record<number, number>>;
+  first: Readonly<Record<number, number>>;
+}
+export type Asks = Readonly<Record<number, Asked>>;
+function asksIn({ calls, habits }: Pick<Night, 'calls' | 'habits'>): Asks {
+  const all: Record<number, { asked: number; did: number; held: Record<number, number>; first: Record<number, number> }> = {};
+  const dos = new Map(habits.map((x) => [x.id, x.dos]));
+  let now: Night['calls'] = [];
+  for (const call of calls) {
+    const { at, h, did, by, card } = call;
+    if (by !== undefined) continue;
+    if (now[0]?.at !== at) now = [];
+    const mine = (all[h] ??= { asked: 0, did: 0, held: {}, first: {} });
+    mine.asked += 1;
+    if (did.length > 0) { mine.did += 1; now.push(call); continue; }
+    mine.held[card] = (mine.held[card] ?? 0) + 1;
+    const quicker = now.find((x) => x.did.some((d) => dos.get(h)?.some((y) => y.p === d.p && y.key === d.key)));
+    if (quicker) mine.first[quicker.h] = (mine.first[quicker.h] ?? 0) + 1;
   }
   return all;
 }
-export const inBrief = ({ fared, parts, wrongs, counts, signals, unanswered, came, calls }: Night): Brief => {
+export const inBrief = ({ fared, parts, wrongs, counts, signals, unanswered, came, calls, habits }: Night): Brief => {
   const means = (of: Readonly<Record<string, readonly number[]>>) => Object.fromEntries(Object.entries(of).map(([key, all]) => [key, [all.reduce((sum, v) => sum + v, 0) / Math.max(1, all.length)]]));
   return {
     fared: Object.fromEntries(Object.entries(fared).map(([p, all]) => [p, [onAverage(all)]])),
-    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts, signals, unanswered, came, calls: asksIn(calls),
+    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts, signals, unanswered, came, calls: asksIn({ calls, habits }),
   };
 };
 
@@ -112,40 +127,47 @@ export function inAll(nights: readonly (readonly [was: Fare, now: Fare])[], leas
   return { by: gain(was, now), changes: changes(was, now, judge(was, now).p, least).map((x) => ({ ...x, gone: false })) };
 }
 
-/** By how much each of them goes better or worse, as far as that is any difference at all. */
-const signs = (nights: readonly (readonly [was: Fare, now: Fare])[]): number[] => nights.map(([was, now]) => { const by = gain(was, now); return Math.abs(by) < MOVED ? 0 : Math.sign(by); });
-/** Whether the first few leave it open: nearly all of them say the same, and it would be worth something. */
-export function isOpen(nights: readonly (readonly [was: Fare, now: Fare])[]): boolean {
-  const says = signs(nights);
-  const by = nights.reduce((sum, [was, now]) => sum + gain(was, now), 0) / Math.max(1, nights.length);
-  return nights.length === OTHERS && Math.abs(by) >= ACT && says.filter((x) => x === Math.sign(by)).length === NEARLY;
-}
-/** Whether these can still come to say anything, however those after them go: one of them alone may say something else. */
-export const isHopeless = (nights: readonly (readonly [was: Fare, now: Fare])[]): boolean => { const says = signs(nights); return [1, -1].every((way) => says.filter((x) => x !== way).length > 1); };
+type Pairs = readonly (readonly [was: Fare, now: Fare])[];
+const signOf = (by: number): number => (Math.abs(by) < MOVED ? 0 : Math.sign(by));
+/** By how much each of them goes better or worse in one place alone. */
+const gainsAt = (nights: Pairs, p: string): number[] => nights.map(([was, now]) => gains(was, now).find((x) => x.p === p)?.by ?? 0);
+/** Whether these can still come to say anything, however those after them go: one of them alone may say something else. `own` is as in `oddsOf`. */
+export const isHopeless = (nights: Pairs, own?: string): boolean => [nights.map(([was, now]) => gain(was, now)), ...(own === undefined ? [] : [gainsAt(nights, own)])].every((all) => [1, -1].every((way) => all.filter((by) => signOf(by) !== way).length > 1));
 /** The place whose nights go further apart, from the best to the worst for the change, than those of all others together. */
-function whoVaries(nights: readonly (readonly [was: Fare, now: Fare])[]): string | undefined {
+function whoVaries(nights: Pairs): string | undefined {
   const by = new Map<string, number[]>();
   for (const [was, now] of nights) for (const x of gains(was, now)) by.set(x.p, [...(by.get(x.p) ?? []), x.by]);
   const all = [...by].map(([p, of]) => ({ p, wide: Math.max(...of) - Math.min(...of) })).sort((a, b) => b.wide - a.wide);
   return all[0] && all[0].wide * 2 > all.reduce((sum, x) => sum + x.wide, 0) ? all[0].p : undefined;
 }
-/** What those nights say, each as it was and with the change, once there are enough of them. The number is that of all of them, so that what two changes come to one after the other adds up. */
-export function oddsOf(nights: readonly (readonly [was: Fare, now: Fare])[]): Odds | undefined {
+/** Which way nearly all of them go. */
+const wayOf = (all: readonly number[]): 1 | -1 | undefined => ([1, -1] as const).find((way) => all.filter((by) => signOf(by) === way).length >= all.length - Math.floor(all.length / SURE));
+/**
+ * What those nights say, each as it was and with the change, once there are enough of them. The number is that of all of them, so that what two changes come to one after the other adds up. `own` is the only place in which anything is done otherwise.
+ * Where eight of them go either way it is mostly chance, and chance elsewhere: of 31 habits in three saves on which four nights did not agree, 27 came to less than 2 over sixteen nights, and one made each of them better in its own place. So then its own place
+ * says which way it goes, if nights go that way on average as well, and what comes to little on average comes to nothing.
+ */
+export function oddsOf(nights: Pairs, own?: string): Odds | undefined {
   const n = nights.length;
   if (n < OTHERS) return undefined;
-  const unsure = whoVaries(nights);
-  const says = signs(nights);
-  const sideOf = (way: number): Side => {
-    const mine = nights.filter((_, i) => says[i] === way);
-    const { by, changes: what } = inAll(mine);
-    return { n: mine.length, by, changes: what };
-  };
-  const torn = (): Odds => ({ better: 0, by: 0, torn: true, ...(unsure !== undefined && { unsure }), split: { better: sideOf(1), worse: sideOf(-1) }, nights: n, changes: [] });
-  const those = (way: number) => says.filter((x) => x === way).length;
-  const better = ([1, -1] as const).find((way) => those(way) >= n - Math.floor(n / SURE));
-  if (better === undefined) return those(0) * OTHERS >= NEARLY * n ? { better: 0, by: 0, nights: n, changes: [] } : torn();
+  const all = nights.map(([was, now]) => gain(was, now));
   const { by, changes: what } = inAll(nights);
+  const same: Odds = { better: 0, by: 0, nights: n, changes: [] };
+  const better = wayOf(all);
   // One night that says something else has to weigh little beside the others.
-  if (by * better < (those(better) === n ? MOVED : ACT)) return torn();
-  return { better, by, nights: n, changes: what };
+  if (better !== undefined && by * better >= (all.every((x) => signOf(x) === better) ? MOVED : ACT)) return { better, by, nights: n, changes: what };
+  if (better === undefined && all.filter((x) => signOf(x) === 0).length >= NEARLY * n) return same;
+  if (n >= SURE) {
+    const way = own === undefined ? undefined : wayOf(gainsAt(nights, own));
+    if (way !== undefined && by * way >= ACT) return { better: way, by, nights: n, changes: what };
+    const [most, sum] = [Math.max(...all.map(Math.abs)), all.reduce((x, y) => x + Math.abs(y), 0)];
+    if (Math.abs(by) < ACT && most * 2 < sum) return same;
+  }
+  const unsure = whoVaries(nights);
+  const sideOf = (way: number): Side => {
+    const mine = nights.filter((_, i) => signOf(all[i]!) === way);
+    const x = inAll(mine);
+    return { n: mine.length, by: x.by, changes: x.changes };
+  };
+  return { better: 0, by: 0, torn: true, ...(unsure !== undefined && { unsure }), split: { better: sideOf(1), worse: sideOf(-1) }, nights: n, changes: [] };
 }

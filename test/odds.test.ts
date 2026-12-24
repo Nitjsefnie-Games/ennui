@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
 import { withDraft, type Fare } from '../src/core/again.ts';
 import { createGame } from '../src/core/game.ts';
-import { isHopeless, isOpen, LATER, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
+import { isHopeless, LATER, oddsOf, OTHERS, withChances, type Odds } from '../src/core/odds.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
@@ -59,9 +59,23 @@ test('what most of a few nights say is said, by how much and in what, and where 
   expect(say(50, -50, 50, 0)).toMatchObject({ better: 0, torn: true });
 });
 
-test('more nights are asked only where the first four leave it open, and no more than it takes', () => {
+test('where eight nights go either way it goes by the only place in which anything is done otherwise, and what comes to little on average comes to the same', () => {
+  const two = (ember: number, hamlet: number): Fare => ({ fared: { ember: [ember], hamlet: [hamlet] }, parts: {}, wrongs: { length: 0 } });
+  const say = (own: string | undefined, ...by: [number, number][]) => oddsOf(by.map(([a, b]) => [two(500, 500), two(500 + a, 500 + b)] as const), own);
+  // What a wick that is trimmed came to on eight nights of a player, in its own place and in the village.
+  const wick: [number, number][] = [[21, 21], [23, 18], [15, 9], [7, -6], [10, 1], [19, -41], [17, 44], [22, 1]];
+  expect(say('ember', ...wick)).toMatchObject({ better: 1, by: 23 });
+  expect(say('hamlet', ...wick)).toMatchObject({ torn: true });
+  // Four are not enough for that.
+  expect(say('ember', ...wick.slice(2, 6))).toMatchObject({ torn: true });
+  // One that is better in its own place, and as much worse elsewhere, is no good.
+  expect(say('ember', ...Array.from({ length: 8 }, (_, i): [number, number] => [30, i % 2 ? 40 : -90]))).toMatchObject({ better: 0 });
+  // Chance alone.
+  expect(say('hamlet', [30, 6], [-15, 0], [40, -23], [14, 5], [-27, -22], [-31, 22], [26, 10], [-40, -19])).toEqual({ better: 0, by: 0, nights: 8, changes: [] });
+});
+
+test('nobody goes on asking once two nights have spoken against it', () => {
   const nights = (...by: number[]) => by.map((x) => [fare(500), fare(500 + x)] as const);
-  expect([[30, 30, 30, 30], [30, 0, 30, 30], [30, -30, 0, 30], [9, 0, 9, 9]].map((x) => isOpen(nights(...x)))).toEqual([false, true, false, false]);
   expect([[30, 0], [30, 0, 30, 30, 0], [30, 0, 30, 30, 30], [0, 0]].map((x) => isHopeless(nights(...x)))).toEqual([false, true, false, true]);
 });
 
@@ -157,7 +171,7 @@ test('what is offered for a complaint is tried on other nights before anybody pa
   expect(sayCure('“X”', { better: 1, by: 40 })).toBe('Most nights go better by about 4 with a suggestion, “X”.');
   expect(sayCure('“X”', { better: -1, by: -40 })).toBe('No good comes of one suggestion, “X”. The page looks for another.');
   expect(sayCure('“X”', { better: 0, by: 0 })).toBe('A suggestion that changes little: “X”.');
-  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('Nights differ too much to say whether a suggestion helps, “X”.');
+  expect(sayCure('“X”', { better: 0, by: 0, torn: true })).toBe('A suggestion that helps on some nights, and does harm on others: “X”.');
   expect(sayCure('“X”', { better: 0, by: 0 }, 'Births: 4 a night, and not 2.')).toBe('A suggestion that changes little else: “X”. Births: 4 a night, and not 2.');
   expect(sayCure('“X”', { better: 1, by: 40 }, 'Coughs passed on: 9 a night with it, and 2 without it.', true)).toBe('Most nights go better by about 4 with a suggestion, “X”. That weighs more than this: coughs passed on: 9 a night with it, and 2 without it.');
 });

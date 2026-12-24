@@ -9,7 +9,7 @@ import { type Arrangement, type Book } from './worth.ts';
 /** What most nights are for something that a hand had arranged, in a line that is never cut on a phone. `at` names the place, where it is one of several. */
 export function sayMostly({ worth: { odds } }: Pick<Arrangement, 'worth'>, at = ''): string {
   const for_ = at ? `${at}: ` : 'For that ';
-  if (!odds || odds.torn) return `${for_}nights differ too much to say.`;
+  if (!odds || odds.torn) return `${for_}some nights are better, and some worse.`;
   return odds.better === 0 ? `${for_}most nights are the same.` : `${for_}most nights are ${odds.better > 0 ? 'better' : 'worse'} by ${points(odds.by)}.`;
 }
 /** All that is behind that line: what most nights are better or worse in for it, and how the last one went. */

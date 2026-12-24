@@ -4,7 +4,6 @@ import { quoted, sayTale } from '../core/chronicle.ts';
 import type { Ctx, Habit, HabitDraft, Life, Tale, Tick } from '../core/types.ts';
 import { points, sayFor } from './again.ts';
 import { closelyNow, sayShort, shortagesIn } from './cause.ts';
-import { h } from './dom.ts';
 import { beginning } from './habits.ts';
 import { MANY } from './kept.ts';
 import type { Session } from './session.ts';
@@ -126,7 +125,7 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
   }
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
   if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} ${sayStay(all.length)}`;
-  return `${odds.torn ? 'Nights differ too much for anybody to miss them.' : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
+  return `${odds.torn ? 'Without them some nights are better, and some worse.' : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
 }
 /** The good ones among them, who stay. */
 export const sayGoodOnes = ({ good }: Pick<Lot, 'good'>): string => (good.length === 0 ? '' : good.length === 1 ? 'One of them does good all the same, and stays.' : `${good.length} of them do good all the same, and stay.`);
@@ -239,23 +238,4 @@ export function sayLatest(session: Session, latest: Hand | undefined): string {
   const from = knownSince(session);
   const gap = from > (night?.to ?? 0) && did.at < from;
   return `${gap ? 'As far as anybody remembers, the' : 'The'} last of them to do anything, ${sayWhenDid(session, did)}${x.made > did.at ? ' and as it was written then' : ''}, was `;
-}
-
-/** Every habit as a mark, place by place: up for the good it does, and down where something is to be done about it. It is only for the eye: the words are below it. */
-export function skyline(places: readonly { all: readonly Habit[] }[]): { el: HTMLElement; tell(verdict: (x: Habit) => Verdict | undefined): void } {
-  const marks = new Map(places.flatMap(({ all }) => all.map((x) => [x, h('i', { class: x.on ? '' : 'rests' })] as const)));
-  return {
-    el: h('div', { class: 'skyline', 'aria-hidden': 'true' }, ...places.map(({ all }) => h('div', { style: `flex-grow:${all.length};max-width:${all.length * 14}px` }, ...all.map((x) => marks.get(x))))),
-    tell(verdict) {
-      const known = [...marks].flatMap(([x, el]) => { const v = verdict(x); return v ? [{ el, v }] : []; });
-      // What does something for a wish is held against its like, and everything else against the nights.
-      const much = ({ odds, wish }: Verdict) => (wish ? wish.by : Math.abs(odds.by));
-      const topOf = (v: Verdict) => Math.max(1, ...known.filter((y) => !y.v.wish === !v.wish).map((y) => much(y.v)));
-      for (const { el, v } of known) {
-        el.className = weightOf(v) > 0 ? 'good' : v.word === 'rest' || v.word === 'change' || v.wish ? 'harm' : 'same';
-        // Most of them are small beside the best, and are to be seen all the same.
-        el.style.setProperty('--much', String(Math.sqrt(much(v) / topOf(v))));
-      }
-    },
-  };
 }

@@ -1,7 +1,7 @@
 import { changes, gain, judge, MOVED, parting, withDraft, type Night } from '../core/again.ts';
 import { quoted } from '../core/chronicle.ts';
 import { BLANK_COST, NAGGING, type Game } from '../core/game.ts';
-import { livedWith, nameOf, placeOf } from '../core/habits.ts';
+import { cardsHeld, livedWith, mind, nameOf, placeOf, roomFor } from '../core/habits.ts';
 import { OTHERS, SURE, type Brief, type Odds } from '../core/odds.ts';
 import type { Habit, HabitDraft, Life, WhenCard } from '../core/types.ts';
 import { variants } from '../core/vary.ts';
@@ -9,10 +9,10 @@ import { nightsOf, points, sayChanges, sayDifference, strips } from './again.ts'
 import { causeOf, closelyNow, liveClosely, movedAt, nightsNow, sayCause, sayMoved, sayShort, shortagesIn, type Cause } from './cause.ts';
 import { h } from './dom.ts';
 import { allFor, answerTo, beginning } from './habits.ts';
-import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, type Cure, type Eve } from './odds.ts';
+import { asTold, eveOf, isMostlyIdle, liveOthers, mindedOf, nightAhead, nightsSoFar, oddsBetween, othersLike, purposeSoFar, takes, tonight, twinOf, type Cure, type Eve } from './odds.ts';
 import { countedBy, helps, isCounted, isSameCount, nameSubject, sayPurposeOnce, subjectsOf, timesOf, wayOf, type Purpose, type Subject } from './purpose.ts';
 import type { Session } from './session.ts';
-import { inFrames } from './verdict.ts';
+import { inFrames, isWorth, onLastEve } from './verdict.ts';
 import { keyOfWish, sayMuch, subjectOf, weigh, wishBetween, type Wished } from './wish.ts';
 import { nameIn, sayWhen } from './words.ts';
 
@@ -28,6 +28,7 @@ const OCCASIONS = 2;
 
 /** Something to write that has been tried, and what comes of it. */
 export interface Helps {
+  /** With an id it is one that is there already, word for word, and rests: nobody pays twice for the same. */
   draft: HabitDraft;
   odds: Odds;
   purpose?: Purpose | undefined;
@@ -101,7 +102,7 @@ function choicesOf(game: Game, life: Life, from: HabitDraft): HabitDraft[] {
 function waysOf(game: Game, life: Life, plain: HabitDraft): HabitDraft[] {
   const whole = [plain, ...allFor(game, life, plain.when).filter((x) => x.dos[0]!.key !== plain.dos[0]?.key)].flatMap((from) => choicesOf(game, life, from));
   const all = [plain, ...whole, ...othersLike(game, life, plain).map((x) => x.draft)].map(({ when, ifs, dos }) => ({ name: nameOf(game.pastimes, { when, dos }), when, ifs, dos }));
-  return all.filter((x, i) => all.findIndex((y) => keyOf(y) === keyOf(x)) === i && !takes(game, life, x.dos).any);
+  return all.filter((x, i) => all.findIndex((y) => keyOf(y) === keyOf(x)) === i && !twinOf(life, x)?.on && !takes(game, life, x.dos).any);
 }
 
 /** What leaves less of it to be sent from the place that it comes from. */
@@ -125,7 +126,8 @@ export function* findHelp(game: Game, session: Session, plain: HabitDraft): Gene
   found.set(keyOf(plain), { with: all, helps });
   return helps;
 }
-function* search(game: Game, session: Session, plain: HabitDraft, first?: HabitDraft): Generator<void, Helps | null> {
+function* search(game: Game, session: Session, plain: HabitDraft, old?: HabitDraft): Generator<void, Helps | null> {
+  const first = old && { name: old.name, when: old.when, ifs: old.ifs, dos: old.dos };
   const { life } = session;
   const [seconds, was]: [number, Eve] = [nightAhead(session), { life: tonight(game, session), habits: life.habits }];
   /** Whatever is done about it, it goes by what the thing itself is counted by. */
@@ -157,14 +159,19 @@ function* search(game: Game, session: Session, plain: HabitDraft, first?: HabitD
     yield* liveOthers(game, seconds, [was, now], SURE);
     const more = nightsSoFar(seconds, was, now, SURE).slice(OTHERS);
     const goes = ([a, b]: (typeof more)[number]) => (odds.better > 0 ? gain(a, b) >= MOVED : (timesOf(game, of, b) - timesOf(game, of, a)) * (purpose!.now - purpose!.was) > 0);
-    return more.filter(goes).length >= more.length - 1;
+    if (more.filter(goes).length < more.length - 1) return false;
+    // What does nothing for the thing itself is there for the nights alone, and then it has to be so on the evening before as well.
+    return (purpose && helps(game, purpose) > 0) || isWorth(odds.by, yield* onLastEve(game, session, was.habits, now.habits));
   };
-  const found = ({ draft, odds, purpose, wish }: Helps): Helps => ({ ...(draft.dos[0]!.p === cause?.p ? { draft: plain, there: draft } : { draft }), odds, purpose, wish });
+  const found = ({ draft, odds, purpose, wish }: Helps): Helps => {
+    const twin = twinOf(life, draft);
+    return { ...(draft.dos[0]!.p === cause?.p ? { draft: plain, there: draft } : { draft: twin ? { id: twin.id, name: twin.name, when: twin.when, ifs: twin.ifs, dos: twin.dos } : draft }), odds, purpose, wish };
+  };
   yield* liveOthers(game, seconds, [was]);
   const cause = causeOf(game, nightsNow(game, session), plain.when);
   // What helped with other habits beside it most likely still does.
-  const old = first && (yield* isGood(first, first.dos[0]!.p === cause?.p));
-  if (old) return found(old);
+  const still = first && (yield* isGood(first, first.dos[0]!.p === cause?.p));
+  if (still) return found(still);
   if (cause) for (const draft of waysThere(game, life, plain, cause)) {
     const one = yield* isGood(draft, true);
     if (one && (yield* goesOn(one))) return found(one);
@@ -232,10 +239,13 @@ export function sayHelp(game: Game, life: Life, { of, helps: it, cause }: Weak):
   const said = it === undefined ? 'The page tries what could be done about it.' : it === null ? `Nothing that the page tried did any good${cause ? ', neither here nor there' : ''}. Write one yourself.` : sayFound(game, life, it, of);
   return cause ? `${sayCause(game, cause)} ${said}` : said;
 }
+/** The habit that rests and is what has been found: see `Helps.draft`. */
+const restingIn = ({ habits }: Pick<Life, 'habits'>, { id }: Pick<HabitDraft, 'id'>): Habit | undefined => habits.find((x) => x.id === id && !x.on);
 /** The same of something that has been found: with `of` it has been said already what is counted. Nobody has it yet, and so it is called a suggestion. */
 export function sayFound(game: Game, life: Life, { draft, odds, purpose, wish, there }: Helps, of?: Subject): string {
   // What there is to find out is not given away.
-  const name = there ? `something that can be done ${of ? 'there' : `in the ${game.pastimes.get(placeOf(there))!.name}`}` : `a suggestion, “${nameOf(game.pastimes, draft, life)}”`;
+  const twin = restingIn(life, draft);
+  const name = twin ? `“${nameIn(game, life, twin)}” awake, which rests now` : there ? `something that can be done ${of ? 'there' : `in the ${game.pastimes.get(placeOf(there))!.name}`}` : `a suggestion, “${nameOf(game.pastimes, draft, life)}”`;
   if (wish) return `${sayMuch(game, wish).replace(/^./, (x) => x.toUpperCase())}, with ${name}.${odds.better === 0 ? '' : ` All in all most nights go ${odds.better > 0 ? 'better' : 'worse'} for it, by about ${points(odds.by)}.`}`;
   const less = purpose && helps(game, purpose) > 0 ? `${of ? '' : `${nameSubject(game, life, purpose)}: `}${times(purpose.now)}, and not ${times(purpose.was)}, with ${name}.` : '';
   const more = `ost nights go better by about ${points(odds.by)}${less ? ' for it' : ` with ${name}`}.`;
@@ -278,7 +288,7 @@ export function* leadFrom(game: Game, session: Session, draft: HabitDraft): Gene
 }
 
 /** The place on the page of habits where that is said, with one press from each to the cards. It has its room from the beginning. */
-export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void): { el: HTMLElement; work: Generator<void, void> } {
+export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraft) => void, wake: (x: Habit) => void): { el: HTMLElement; work: Generator<void, void> } {
   const { life } = session;
   const [list, line] = [h('div', { class: 'on-offer' }), h('p', { class: 'note', role: 'status' }, 'The page goes through nights like this one, for what nobody sees to.')];
   const rows = new Map<string, { el: HTMLElement; say: HTMLElement; does: HTMLElement; of: Weak }>();
@@ -287,7 +297,7 @@ export function nobodySees(game: Game, session: Session, edit: (draft: HabitDraf
       const key = lotOf(x);
       const row = rows.get(key) ?? (() => {
         const [say, does] = [h('span', {}), h('small', {})];
-        const mine = { say, does, of: x, el: h('button', { class: 'wide', onclick: () => edit(mine.of.helps?.draft ?? mine.of.plain) }, say, does) };
+        const mine = { say, does, of: x, el: h('button', { class: 'wide', onclick: () => { const { helps, plain } = mine.of; const twin = helps && restingIn(life, helps.draft); if (twin && cardsHeld(life) + roomFor(life, twin) <= mind(life)) wake(twin); else edit(helps?.draft ?? plain); } }, say, does) };
         rows.set(key, mine);
         return mine;
       })();

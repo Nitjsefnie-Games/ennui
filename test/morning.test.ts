@@ -215,7 +215,7 @@ test('on a first evening the same is promised once somebody has come upon the ni
   sleep(unread);
   expect(unread.promised).toBeNull();
   const odds = reads(later);
-  expect(sayPromiseShort(2, odds)).toBe(`Your changes: worse by ${points(odds.by)}.`);
+  expect(sayPromiseShort(2, odds)).toBe(`Your 2 changes: worse by ${points(odds.by)}.`);
   sleep(later);
   expect(changed(later.left!.habits, later.tried!)).toHaveLength(2);
   expect(sayPromised(game, later.promised)).toContain(`It was to be worse by about ${points(odds.by)}`);
@@ -285,17 +285,17 @@ test('the closed line of an evening says what comes of it before anything else, 
   const [lost, won] = [{ say: 'fewer births', way: -1 }, { say: 'more people', way: 1 }] as const;
   const long = { say: 'more people who left with what they came with', way: -1 } as const;
   // A price has its name there, or is not brought up: that there is one says nothing by itself.
-  expect(sayPromiseShort(14, odds(220), [won, lost])).toBe('Better by 22, but fewer births.');
-  expect(sayPromiseShort(1, odds(220), [long])).toBe('Your change: better by 22.');
+  expect(sayPromiseShort(14, odds(220), [won, lost])).toBe('Your 14 changes: better by 22, but fewer births.');
+  expect(sayPromiseShort(1, odds(220), [long])).toBe('Your change: better by 22, but more people who left with what they came with.');
   expect(sayPromiseShort(1, odds(40), [won])).toBe('Your change: better by 4.');
   expect(sayPromiseShort(1, odds(-40), [won])).toBe('Your change: worse by 4, but more people.');
   // Without a number what is clear is the answer, and only where nothing is it cannot be said.
-  expect(sayPromiseShort(2, odds(0), [won, lost])).toBe('Your changes: more people.');
-  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [long])).toBe('More people who left with what they came with.');
-  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true })).toBe('Your change: nights differ too much to say.');
-  const some = (better: number, worse: number) => sayPromiseShort(3, { better: 0, by: 0, torn: true, split: { better: { n: better, by: 20, changes: [] }, worse: { n: worse, by: -20, changes: [] } } });
-  expect([some(3, 0), some(0, 2), some(2, 1)]).toEqual(['Some nights better, none worse.', 'Some nights worse, none better.', 'Nights differ too much to say.']);
-  for (const by of [-1230, 1230]) for (const all of [[], [won], [lost], [won, lost], [long], [long, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(43);
+  expect(sayPromiseShort(2, odds(0), [won, lost])).toBe('Your 2 changes: more people.');
+  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true }, [long])).toBe('Your change: more people who left with what they came with.');
+  expect(sayPromiseShort(1, { better: 0, by: 0, torn: true })).toBe('Your change: better on some nights.');
+  const some = (better: number, worse: number) => sayPromiseShort(3, { better: 0, by: 0, torn: true, nights: 8, split: { better: { n: better, by: 20, changes: [] }, worse: { n: worse, by: -20, changes: [] } } });
+  expect([some(3, 0), some(0, 2), some(2, 1)]).toEqual(['Your 3 changes: 3 of 8 nights better.', 'Your 3 changes: 2 of 8 nights worse.', 'Your 3 changes: 2 of 8 nights better, 1 worse.']);
+  for (const by of [-1230, 1230]) for (const all of [[], [won], [lost], [won, lost], [long], [long, lost]]) expect(sayPromiseShort(2, odds(by), all).length).toBeLessThanOrEqual(80);
 });
 
 test('a rule of the evening is named with what it did and what it is worth, good or bad', () => {
@@ -305,7 +305,7 @@ test('a rule of the evening is named with what it did and what it is worth, good
   expect(sayRule('“X”', 'woken', 9) + sayWorth({ ...worth(0, 0), idle: true })).toBe('You woke “X”. It was called 9 times and did nothing');
   expect(sayRule('“X”', 'new', 0)).toBe('You wrote “X”. Nothing called it');
   expect(sayWorth(worth(0, 0))).toBe(', and it comes to much the same');
-  expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', and it is not clear whether that helps');
+  expect(sayWorth(worth(0, 0, { torn: true }))).toBe(', which helps on some nights, and does harm on others');
   expect(sayRule('“X”', 'new')).toBe('You wrote “X”.');
   expect(sayRule('“X”', 'instead')).toBe('You chose “X”.');
 });

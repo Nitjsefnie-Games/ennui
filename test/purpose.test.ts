@@ -61,8 +61,8 @@ test('how often something came up says nothing of what became of it, and is said
   expect(of(143, 7054)).toMatchObject({ differs: false, steady: false });
   expect([sayPurpose(game, village, of(143, 7054)), sayPurposeOnce(game, village, x!, strikes(143), strikes(7054), ['like this', 'as it was'])]).toEqual(['', '']);
   expect(tallied(game, [strikes(143), strikes(7054)].map((all) => ({ ...all, told: {}, wrongs: [] })), village, x)).toEqual([]);
-  // That it did not is worth knowing.
-  expect(sayPurpose(game, village, of(0, 0))).toBe('“Someone sits down and will not work” came up on none of these nights.');
+  // Nor that it did not: how often the habit is called says that, and of nights like the ones that it was tried on.
+  expect(sayPurpose(game, village, of(0, 0))).toBe('');
 });
 
 test('of what is there and does not happen it is said how many there are', () => {
@@ -82,14 +82,14 @@ test('a difference is one that every night has', () => {
   expect(purposeOf(game, put('cough', 'edge'), nights)).toMatchObject({ differs: false });
   // What is not much on every night, or not so on every night, is no difference, and no second number stands there as if it were one.
   const say = (key: string, all: readonly (readonly [number, number])[]) => sayPurpose(game, { ...village, past: [], story: { ...village.story, counts: {} } }, purposeOf(game, put(key, 'edge'), all.map(([a, b]) => [night({ 'hamlet.spread': a }), night({ 'hamlet.spread': b })] as const))!);
-  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night with it, and hardly more without it.');
+  expect(say('cough', [[197, 170], [198, 171], [196, 169], [197, 170]])).toBe('Coughs passed on: 170 a night, with it or without it.');
   expect(say('cough', [[1, 0], [2, 0], [0, 0], [1, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
-  // It goes both ways only where it is more on one night and less on another.
-  expect(say('cough', [[18, 15], [9, 9], [10, 10], [10, 10]])).toBe('Coughs passed on: 11 a night with it, and hardly more without it.');
-  expect(say('cough', [[12, 13], [19, 19], [9, 11], [22, 15]])).toBe('Coughs passed on: more with it on some nights, and fewer on others.');
-  expect(say('cough', [[2, 5], [3, 5], [3, 6], [3, 5]])).toBe('Coughs passed on: 5 a night with it, and hardly fewer without it.');
+  // A few more or fewer, or more on one night and fewer on another, are what nights are like.
+  expect(say('cough', [[18, 15], [9, 9], [10, 10], [10, 10]])).toBe('Coughs passed on: 11 a night, with it or without it.');
+  expect(say('cough', [[12, 13], [19, 19], [9, 11], [22, 15]])).toBe('Coughs passed on: 15 a night, with it or without it.');
+  expect(say('cough', [[2, 5], [3, 5], [3, 6], [3, 5]])).toBe('Coughs passed on: 5 a night, with it or without it.');
   expect(say('cough', [[3, 0], [2, 0], [1, 0], [3, 0]])).toBe('Coughs passed on: none with it, and 2 a night without it.');
-  expect(sayPurpose(game, village, purposeOf(game, put('cough', 'edge'), four(night({ 'hamlet.spread': 9 }), night({ 'hamlet.spread': 8 })))!)).toBe('Coughs passed on: 8 a night with it, and hardly more without it.');
+  expect(sayPurpose(game, village, purposeOf(game, put('cough', 'edge'), four(night({ 'hamlet.spread': 9 }), night({ 'hamlet.spread': 8 })))!)).toBe('Coughs passed on: 8 a night, with it or without it.');
   expect(say('cough', [[1, 1], [0, 0], [0, 0], [0, 0]])).toBe('Coughs passed on: hardly any, with it or without it.');
   expect(purposeOf(game, put('cough', 'edge'), [])).toBeUndefined();
 });
