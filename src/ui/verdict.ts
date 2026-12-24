@@ -639,9 +639,16 @@ export function sayHinder(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs' 
   if (idle * 2 > asked && quicker) return `: “${nameIn(game, life, quicker)}” is quicker, ${often(first!.n)}`;
   if (idle * 2 > asked && card) return `: “${sayCard(game, life, x, card.card)}” holds it back, ${often(card.n)}`;
   if (did === 0) return `: it is called ${times(all)} a night, and never does anything`;
+  if (idle * 2 > asked) return `: it does something ${did < nights ? 'on some nights only' : `only ${times(each(did))}`}, of the ${all} times a night that it is called`;
   const much = did < nights ? 'less than once' : times(each(did));
   return each(did) < SELDOM ? `: it does something only ${much} a night`.replace('only less', 'less') : `, though it does something ${much} a night`;
 }
+/** Whether what is in its way most times is that there is nobody and nothing for what it does: why that is so is known once a night has been lived for it. */
+export const isAtLoss = ({ ifs }: Pick<Habit, 'ifs'>, { acts, odds, word }: Pick<Verdict, 'acts' | 'odds' | 'word'>): boolean => {
+  if (!acts?.held || odds.torn || word !== 'leave') return false;
+  const { asked, did, held, first } = acts;
+  return (asked - did) * 2 > asked && held.card > ifs.length && held.n * 2 > asked - did && !(first && first.n * 2 > asked - did);
+};
 /** Of one that there is nothing to be said for, or against: that, or on how many nights there is, and what stands in the way of more. */
 export function sayNeither(game: Game, life: Life, x: Pick<Habit, 'when' | 'ifs' | 'dos'>, v: Pick<Verdict, 'odds' | 'idle' | 'purpose' | 'called' | 'acts' | 'turned'>): string {
   const { odds, idle, purpose, acts, turned } = v;

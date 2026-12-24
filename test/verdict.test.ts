@@ -408,6 +408,7 @@ test('what stands in the way of a habit of which little comes is said, with how 
   const say = (acts: Partial<AskedOn>) => sayVerdict(game, life, x, { odds: { better: 0, by: 0, nights: 8, changes: [] }, minded: [], idle: acts.did === 0, asked: true, word: 'leave', acts: { asked: 0, did: 0, nights: 8, idle: 0, calling: 8, ...acts } });
   expect(say({ asked: 400, did: 80, held: { card: 1, n: 300 } })).toBe('Little hangs on it: “if the tallow is under 3 tenths” holds it back, 38 of the 50 times a night that it is called.');
   expect(say({ asked: 400, did: 80, held: { card: 2, n: 300 }, first: { h: other.id, n: 290 } })).toMatch(/^Little hangs on it: “.+” is quicker, 36 of the 50 times a night that it is called\.$/);
+  expect(say({ asked: 1704, did: 10, held: { card: 2, n: 1694 } })).toBe('Little hangs on it: it does something only once, of the 213 times a night that it is called.');
   expect(say({ asked: 24, did: 20 })).toBe('Little hangs on it: it does something only 3 times a night.');
   expect(say({ asked: 400, did: 390 })).toBe('Little hangs on it, though it does something 49 times a night.');
   expect(say({ asked: 400, did: 0, held: { card: 1, n: 400 } })).toBe('Nothing hangs on it: “if the tallow is under 3 tenths” holds it back, each of the 50 times a night that it is called.');

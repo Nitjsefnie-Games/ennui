@@ -10,7 +10,7 @@ import { leadFrom, type Lead } from './nobody.ts';
 import { asTold, differenceOf, hasSlept, justNow, nightAhead, oddsBetween, othersLike, purposeSoFar, sayHeldUp, sayOccasion, sayUntried, tonight, whichEvening, askAnew, type Eve } from './odds.ts';
 import { helps, isOfDays, outweighs, sayPurpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { doesHarm, inFrames, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayNeither, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
+import { doesHarm, inFrames, isAtLoss, isBad, judgeOne, judgeWhole, numberOf, sayFacts, sayNeither, sayUndoes, sayUndone, sayVerdict, side, verdictOf, wordFor, type Verdict, type Way } from './verdict.ts';
 import { sayInstead, wishBetween } from './wish.ts';
 import { sayWord } from './words.ts';
 
@@ -154,12 +154,12 @@ export function ahead(game: Game, session: Session, redraw: () => void, go?: (dr
         const v = known?.word ? { ...found, ...known } : found;
         const said = sayVerdict(game, life, it, v, 2);
         tell(v, said);
-        // A card that holds it back has been named already.
-        return v.idle && v.asked && v.word === 'leave' && !(v.acts?.held && v.acts.held.card <= it.ifs.length) ? tell(v, said, yield* sayHeldUp(game, life, nightAhead(session), { life: justNow(game, session), habits }, it.id)) : undefined;
+        return side(game, v) === 0 && isAtLoss(it, v) ? tell(v, said, yield* sayHeldUp(game, life, nightAhead(session), { life: justNow(game, session), habits }, it.id)) : undefined;
       }
       const hooks = !first && (session.said.ahead ?? 0) < TWICE;
       let last = '';
       const v = yield* judgeWords(game, session, habits, it, had, (v, say) => tell(v, first && FOUND, (last = say), hooks && v.odds.better > 0 && HOOK));
+      if (!v.idle && side(game, v) === 0 && isAtLoss(it, v)) tell(v, first && FOUND, (last = `${last} ${yield* sayHeldUp(game, life, nightAhead(session), { life: tonight(game, session), habits }, it.id)}`));
       if (hooks && v.odds.better > 0) session.saying('ahead');
       if (side(game, v) <= 0) leadTo(yield* leadFrom(game, session, it));
       // What no night can say is no matter of words.
