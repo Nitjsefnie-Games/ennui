@@ -18,7 +18,7 @@ import { grievance, waiting as unthanked } from '../twists/thanks.ts';
 import { nightOf, panel } from './again.ts';
 import { ownHands } from './byhand.ts';
 import { h } from './dom.ts';
-import { affordable, dearly, ennuiSheet, isDear, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
+import { affordable, dearly, ennuiSheet, isDear, isEmpty, NUMBERS, plenty, sayFelt, sayLeft } from './ennui.ts';
 import { answerTo, asHabit, canLookBack, doesElsewhere, blank, cards, editor, foldUp, habitList, kindOf, newWords, oddly, sayCard, sayShort, why, type Offer as Price } from './habits.ts';
 import { canLet, family, NO_ROOM } from './family.ts';
 import { Fold } from './fold.ts';
@@ -493,7 +493,7 @@ function refresh() {
       called: life.heard.some((x) => x.key === `${shown}.${deed.answers}` && life.now - x.at < 7),
       say: sayDo(game, { p: shown, key, args }, life.pastimes[shown]!.s),
       // What it takes is read before it is gone, and how a hand feels about it after that.
-      small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayFelt(life, shown, key, deed)].filter(Boolean).join(', '),
+      small: [deed.costs?.(life.pastimes[shown]!.s, args, game.look(life, shown)), !deed.light && sayFelt(life, shown, key, deed, isEmpty(game, life, shown, key))].filter(Boolean).join(', '),
     };
   });
   offers.show(resting() ? [] : offered(rows), shown);

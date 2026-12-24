@@ -281,7 +281,7 @@
   .slate .board:is([data-n='5'], [data-n='6']) li { font-size: 1.12rem; line-height: 1.75; }
   .slate .board:is([data-n='5'], [data-n='6']) .blank { font-size: 0.95rem; }
 }
-/* What somebody waits for is read beside the whole board: what is wrong with it is in the words. What waits for nobody is one touch on a name away, and there for whoever is led to it from the sheet about ennui. */
+/* What somebody waits for is read beside as much of the board as there is room for: what is wrong with it is in the words. What waits for nobody is one touch on a name away, and there for whoever is led to it from the sheet about ennui. */
 @media (max-width: 59.99rem) {
   .slate.reads.sided .left { flex: 0 1 auto; min-height: 0; }
   .slate.reads.sided > .goes-on { flex: 1 0 10.8rem; }

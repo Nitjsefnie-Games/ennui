@@ -118,7 +118,7 @@ test('a hand can do every step that is offered, and it comes to what was said', 
   }
 });
 
-test('one morning after the other brings less and less ennui while nothing on the board is changed, and as much as ever once it is', () => {
+test('only a few mornings one after the other have any ennui in them while nothing on the board is changed, and all of them where something is', () => {
   const habit: Input = { do: 'write', habit: { name: 'x', when: { p: 'statute', key: 'dull' }, ifs: [], dos: [{ p: 'statute', key: 'morning', args: {} }] } };
   const mornings = (from: Life, n: number, change: boolean) => {
     let life = from;
@@ -142,6 +142,28 @@ test('one morning after the other brings less and less ennui while nothing on th
   expect(idle.slice(4).every((n) => n === 0), idle.join()).toBe(true);
   expect(busy.every((n) => n > 0), busy.join()).toBe(true);
   expect(busy.slice(0, 2)).toEqual(idle.slice(0, 2));
+});
+
+test('a line that somebody else has written on the new board is changed like any other', () => {
+  const life = structuredClone(quarrel);
+  const s = of(life);
+  const x = s.sides.open!.mine as Which;
+  const { way } = missing(s, x)!;
+  Object.assign(s, { end: 9, amends: [], laws: [{ ...s.laws[0]!, must: false, who: way.who, act: way.act, thing: way.thing, when: way.when, why: '', by: 'them' }] });
+  expect(missing(s, x)!.laws).toHaveLength(1);
+  expect(steps(s, x).map((y) => sayStep(s, y)).join()).toContain('Strike out');
+});
+
+test('what is said with one press tires a hand once', () => {
+  const life = { ...pass(quarrel, 2), tired: { 'statute.count': 4 }, rested: {}, ennui: 0 };
+  const word = of(life).laws[0]!.act;
+  const [a, b] = of(life).words.filter((x) => valid(of(life), { do: 'count', atom: x, word, on: true })) as [string, string];
+  const one = deed(life, 'count', { what: a, as: word });
+  expect(one.ennui).toBeGreaterThan(0);
+  const both = deed(one, 'count', { what: b, as: word });
+  expect(of(both).amends).toHaveLength(of(one).amends.length + 1);
+  expect(both.ennui).toBe(one.ennui);
+  expect(deed(pass(one, 2), 'count', { what: b, as: word }).ennui).toBeGreaterThan(one.ennui);
 });
 
 test('a board from before anybody remembered which ones had been tried goes on, with the same lines, words and wishes', () => {

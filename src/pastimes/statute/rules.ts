@@ -211,7 +211,7 @@ const line = (who: string, act: string, thing: string, more: Partial<Law> = {}):
 
 export const lawOf = (s: Board, id: number | undefined) => s.laws.find((l) => l.id === id);
 /** The lines that share the room there is. Until the board has been washed, theirs has a place of its own. */
-const sharing = (s: Statute) => (s.end >= WASHED ? s.laws : s.laws.filter((l) => l.by === 'you'));
+export const sharing = (s: Statute) => (s.end >= WASHED ? s.laws : s.laws.filter((l) => l.by === 'you'));
 /** Lines there is still room for. Where one of them has its day off there is room for one more. */
 export const free = (s: Statute) => s.room + Number(s.how === 'turns') + Number(!!s.street?.includes('board.a')) - sharing(s).length;
 /** What waits until somebody has seen to it, for as long as there is somebody. The board without a law waits for them however long it takes. */
@@ -995,6 +995,7 @@ function makeRoom(s: Statute, ctx: Ctx, edit: Edit, out = idlest(s)) {
 }
 function grant(s: Statute, ctx: Ctx) {
   const { edit } = s.petition!;
+  leaves(s, ctx);
   makeRoom(s, ctx, edit);
   // What they ask for on the new board they write down themselves.
   set(s, edit, s.end >= WASHED ? 'them' : 'you');
@@ -1129,6 +1130,8 @@ function unheard(s: Statute, ctx: Ctx, how: Answered['how']) {
   s.answered = here(ctx) && (ctx.habit === 0 || !s.petition!.seen) ? { petition: s.petition!, what: sayEdit(s, s.petition!.edit), how, day: s.day, habit: ctx.habit } : null;
 }
 const UNSAID = 'it was not about anything that anybody had done';
+/** What takes several changes is said with one press, and tires a hand once. */
+const once = (s: Statute, _: Args, ctx: Ctx): boolean => s.hand !== ctx.now;
 /** Why a change is none, or cannot be made to the board. */
 function misfit(s: Statute, e: Edit): string {
   if (e.do === 'count') return kindOf(e.atom) !== kindOf(e.word) ? 'the one could never count as the other' : meanings(s)(e.word, e.atom) === e.on ? 'that was how it counted already' : 'the word would have meant nothing at all';
@@ -1336,6 +1339,8 @@ export const statute: Pastime<Statute> = {
         overheard(s, ctx);
         s.until = Math.min(s.until, ctx.now + 3);
       }
+      // An hour away rests a hand, and so does this.
+      if (s.alone > 1) s.same = 0;
       s.alone = 0;
       if (!ctx.folded && !s.last.still) s.until = Math.min(s.until, Math.max(ctx.now, s.hand) + LULL + 8);
       // Whoever goes back there finds the day as good as over, unless it has only just been told.
@@ -1408,7 +1413,7 @@ export const statute: Pastime<Statute> = {
 
   deeds: {
     count: {
-      say: 'count {what} as {as}', chore: 'saying what counts as what', answers: 'round', tires: 9, about: ['times', 'size'],
+      say: 'count {what} as {as}', chore: 'saying what counts as what', answers: 'round', tires: 9, about: ['times', 'size'], dull: once,
       called: ({ what = '', as = '' }) => `count ${WHAT_SAY[what] ?? sayAtom(what)} as ${as === '@word' ? 'the word' : sayAtom(as)}`,
       starts: () => ({ what: '@it', as: '@word' }),
       slots: [{ name: 'what', options: atomOptions }, { name: 'as', options: wordOptions }],
@@ -1419,7 +1424,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, true), 'add'),
     },
     uncount: {
-      say: 'no longer count {what} as {as}', chore: 'taking back what counts', answers: 'round', tires: 4, about: ['size', 'reason'],
+      say: 'no longer count {what} as {as}', chore: 'taking back what counts', answers: 'round', tires: 4, about: ['size', 'reason'], dull: once,
       called: ({ what = '', as = '' }) => `no longer count ${WHAT_SAY[what] ?? sayAtom(what)}${what === '@it' && as === '@word' ? '' : ` as ${as === '@word' ? 'the word' : sayAtom(as)}`}`,
       starts: () => ({ what: '@it', as: '@word' }),
       slots: [{ name: 'what', options: (s, forHabit) => [...(forHabit ? [{ value: '@wish', say: WHAT_SAY['@wish']! }] : []), ...atomOptions(s, forHabit)] }, { name: 'as', options: wordOptions }],
@@ -1430,7 +1435,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, counting(s, args, ctx, false), 'add'),
     },
     change: {
-      say: 'change {at} to {to}', chore: 'changing a word', answers: 'without', tires: 5, about: ['reason', 'slip'],
+      say: 'change {at} to {to}', chore: 'changing a word', answers: 'without', tires: 5, about: ['reason', 'slip'], dull: once,
       called: ({ at = '', to = '' }) => (at === '@but' ? (to === '@why' ? 'except whoever has a reason' : `except ${to === 'none' ? 'nobody' : sayWord(to)}`) : at === '@slip' ? 'change the word they got past' : to.startsWith('all:') ? 'turn “Nobody” into “Everybody”' : `change “${{ who: 'Nobody', act: 'does', thing: 'to what', when: 'when', why: 'unless' }[at.split(':')[1] as Kind] ?? '…'}” to ${to === 'none' ? 'nothing' : `“${sayWord(to)}”`}`),
       starts: (signal) => (signal === 'round' ? { at: '@slip', to: '@it' } : { at: '@but', to: '@why' }),
       slots: [
@@ -1464,7 +1469,7 @@ export const statute: Pastime<Statute> = {
       act: (s, args, ctx) => make(s, ctx, changing(s, args, ctx), 'wipe'),
     },
     forbid: {
-      say: 'write a law against {what}, {over}', chore: 'writing laws', answers: 'wrong', tires: 4, about: ['free'],
+      say: 'write a law against {what}, {over}', chore: 'writing laws', answers: 'wrong', tires: 4, about: ['free'], dull: once,
       called: ({ over }) => (over === 'room' || !over ? 'write a law against it' : `write a law against it, ${over === '@old' ? 'over the oldest' : 'over the idlest'}`),
       starts: () => ({ what: '@it', over: 'room' }),
       slots: [
@@ -1514,7 +1519,6 @@ export const statute: Pastime<Statute> = {
         const { better, worse } = effect(s, edit);
         const what = sayEdit(s, edit);
         if (ctx.habit === 0) [s.hand, s.same] = [ctx.now, 0];
-        leaves(s, ctx);
         unheard(s, ctx, 'granted');
         grant(s, ctx);
         if (ctx.habit === 0) [s.hand, s.until] = [ctx.now, Math.max(s.until, ctx.now + PAUSE / 2)];
@@ -1700,7 +1704,7 @@ export const statute: Pastime<Statute> = {
       can: (s) => bare(s) && !s.last.still && s.kept!.laws.length > 0,
       act(s, _, ctx) {
         restore(s);
-        s.hand = ctx.now;
+        [s.hand, s.same] = [ctx.now, 0];
         ctx.tell('restored', 9);
         return true;
       },
