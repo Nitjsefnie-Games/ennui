@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { hears } from '../tongue.ts';
+import type { Post } from './post.ts';
 import type { Ember } from './rules.ts';
 
 /**
@@ -42,16 +43,20 @@ const WINGS: readonly ((word: string) => string)[] = [
 
 export const burning = ({ burnt }: Box): number => FIRST + MORE * burnt.length;
 /** What can be burnt just now. */
-export const keeps = ({ box, said }: Ember): Kept[] => (box.open < 0 || (box.burnt.length > 0 && said.company - box.at < REST) ? NONE : ALL.filter((x) => !box.burnt.includes(x)));
+export const keeps = ({ box, said, post }: Ember): Kept[] => (box.open < 0 || (box.burnt.length > 0 && said.company - box.at < REST) ? NONE : left(box, post));
 const ALL: readonly Kept[] = ['map', 'almanac', 'letter'];
 const NONE: Kept[] = [];
+/** Nobody burns the letter once there is another in the same hand, or once it has been read. */
+const left = ({ burnt }: Box, { open, read }: Pick<Post, 'open' | 'read'>): Kept[] => ALL.filter((x) => !burnt.includes(x) && (x !== 'letter' || (open < 0 && !read)));
+/** The letter has been burnt, and not every word of it has come back yet. */
+export const isLost = ({ box }: Ember): boolean => box.burnt.includes('letter') && box.words < LETTER.length;
 const has = ({ box }: Ember, what: Kept): boolean => box.burnt.includes(what);
 
 /** One more beat with somebody there. */
 export function thinksOfIt(s: Ember, ctx: Ctx): void {
   if (s.box.open >= 0 || !ctx.folded || !ctx.looked || !s.lit || s.said.company < FROM || !s.met.people) return;
   s.box.open = s.said.company;
-  ctx.tell('box', 14);
+  ctx.tell('box', 14, s.post.read ? { read: 1 } : {});
 }
 /** Whether whoever is on the way up here with something has lost it. Without the map it is every second one. */
 export function strays(s: Ember, ctx: Ctx, kind: 'lost-tallow' | 'lost-breath'): boolean {
@@ -81,7 +86,7 @@ export const IN_IT: Readonly<Record<Kept, { say: string; note(s: Ember): string 
   letter: { say: 'a letter that you have never opened', note: () => 'You would never know what it says. Paper like that brings moths, and for as long as there is any of it nobody else would come to the light while you look.' },
 };
 
-const isOpen = (s: Ember): boolean => s.box.open >= 0 && s.box.burnt.length < ALL.length;
+const isOpen = (s: Ember): boolean => s.box.open >= 0 && left(s.box, s.post).length > 0;
 export const boxDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
   burn: {
     say: 'burn {what}', handOnly: true, light: true, needs: isOpen,
@@ -99,17 +104,19 @@ export const boxDeeds: Readonly<Record<string, DeedSpec<Ember>>> = {
       ctx.first('rule', `burnt-${it}`);
       ctx.tell(`burnt-${it}`, 12);
       if (s.box.burnt.length === ALL.length) ctx.tell('box-empty', 9);
+      else if (left(s.box, s.post).length === 0) ctx.tell('box-letter', 9);
       return true;
     },
   },
 };
 
 export const boxTales: Readonly<Record<string, TaleSpec<Ember>>> = {
-  box: { stays: (s) => keeps(s).length > 0, say: [() => 'There is a box under your chair. You had taken it for a part of the chair. There are three things in it that you have kept for so long that nobody else can say what they are for, and next to it there is a flame.'] },
+  box: { stays: (s) => keeps(s).length > 0, say: [(d) => `There is a box under your chair. You had taken it for a part of the chair. There are ${d.read ? 'two' : 'three'} things in it that you have kept for so long that nobody else can say what they are for, and next to it there is a flame.`] },
   'burnt-map': { say: [() => 'The map burns from the edges, as the world is said to have begun. The last thing to go is a small cross with “you” beside it, in your own hand.'] },
   'burnt-almanac': { say: [() => 'The almanac burns month by month. Nobody has told the draughts what comes next, and they have stopped where they were, like people in a corridor.'] },
   'burnt-letter': { say: [() => 'It burns quickly, for something that has waited so long. For a moment one could see that something was written on it, and then that something had been.'] },
   'box-empty': { say: [() => 'The box is empty. You have held it into the flame as well, for a moment, and then put it back under the chair. It turns out that it was a part of the chair.'] },
+  'box-letter': { say: [() => 'There is nothing left in the box but a letter, and that one stays. It has the box to itself now, and looks smaller.'] },
   'lost-tallow': { many: 'people with tallow who did not find the way', say: [() => 'Somebody has been going up and down the stairs with a spoonful of tallow, and has asked at every door. They have gone home, and it has not. It is on the stairs.'] },
   'lost-breath': { many: 'people who blew out some other candle', say: [() => 'Somebody has come all this way to blow out a candle, and has blown out a different one. There were words. It was not you who lives there, and that is all that anybody could agree on.'] },
   'new-almanac': { stays: () => true, say: [() => 'Those on the wall have written a new almanac, from memory. It has five seasons, and one of them is a Thursday. The draughts have read it, and go on.'] },

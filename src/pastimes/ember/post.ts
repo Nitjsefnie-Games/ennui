@@ -1,5 +1,6 @@
 import type { Ctx, DeedSpec, Life, SignalSpec, TaleSpec, Tick } from '../../core/types.ts';
 import { busyElsewhere, putByElsewhere } from '../gifts.ts';
+import { isLost } from './box.ts';
 import type { Ember } from './rules.ts';
 import { tell } from './tongue.ts';
 
@@ -82,7 +83,7 @@ export function delivers(s: Ember, ctx: Ctx, ticks: number): void {
     return;
   }
   // The other letter lies in the box, or everybody knows by now what it said.
-  if (post.open >= 0 || s.kind === '' || s.end.sat < FROM || s.box.open < 0 || (s.box.burnt.includes('letter') && s.box.words === 0)) return;
+  if (post.open >= 0 || s.kind === '' || s.end.sat < FROM || s.box.open < 0 || isLost(s)) return;
   const saves = putByElsewhere(ctx, 'kept') > 0;
   post.rest = saves || busyElsewhere(ctx, 'ending') ? 0 : post.rest + ticks;
   if (saves || post.rest < PAUSE) return;
@@ -170,9 +171,9 @@ export const postTales: Readonly<Record<string, TaleSpec<Ember>>> = {
     ? 'You know what the old one said. Under that somebody has written, only just now: “They had none here. I am trying the next place. Do we need anything else?” There is room below it for an answer.'
     : 'The old one says: “I have only gone to get matches.” That is all of it, and it is three hundred years old. The new one says: “They had none here. I am trying the next place. Do we need anything else?” There is room below that for an answer.')] },
   written: { say: [
-    () => 'You have pushed it back under the door. When you looked it was gone, and nobody had been on the stairs.',
-    () => 'It is under the door, and then it is not. You had meant to ask how they were.',
-    () => 'You have pushed it back under the door, and have waited a little, in case there was a hand.',
+    () => 'The answer is back under the door. A moment later it was gone, and nobody had been on the stairs.',
+    () => 'It is under the door, and then it is not. Nobody has thought of asking how they were.',
+    () => 'The answer has been pushed back under the door, slowly, in case there was a hand on the other side.',
   ] },
   'letter-far-1': { ...waits, say: [() => 'A letter. “They do have matches here, but only for people who have a light already. I did not like to argue. I am trying the next place. Do we need anything else?”'] },
   'letter-far-2': { ...waits, say: [() => 'A letter, with sand in it. “I have asked for matches at the sea. They looked at me, and then at the sea. I am going on. Do we need anything else?”'] },

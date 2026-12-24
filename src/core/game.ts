@@ -208,6 +208,8 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     let handled = false;
     /** A habit has done something good about that. */
     let righted = false;
+    /** The page on which that was. */
+    let spoiltOn = '';
     const untold: Tale[] = [];
     let passing = false;
     const homes = new Map<string, Home>();
@@ -680,14 +682,15 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       const fits = life.twists.length > 0 ? (deed.fits?.(place.s, args, ctxOf(p)) ?? []) : [];
       const { ennui } = life;
       const good = act(p, key, args) === true;
-      if (tires) bores(life, id, asked, life.ennui < ennui || (!good && isSpoiling(life, p)));
+      // Where there is something to choose it can have been worth it for all that.
+      const spoilt = !good && !deed.slots;
+      if (tires) bores(life, id, asked, life.ennui < ennui || (spoilt && isSpoiling(life, p)));
       if (!deed.handOnly) did({ cards: [{ p, key, args }], good, fits, touches: NONE });
       first('deed', id);
-      [handled, righted] = [true, false];
+      [handled, righted, spoiltOn] = [true, false, p];
       settle();
       handled = false;
-      // It is one of the habits of that page that has done it, or it would have been about something else.
-      if (!good && righted) spoils(life, p);
+      if (spoilt && righted) spoils(life, p);
       noticeDeeds(homeOf(p)!);
       return true;
     }
@@ -721,7 +724,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
       if (h.owed?.own) traces = [];
       const cards = carryOut(h, call, about);
       witness?.call(h, call, cards);
-      if (handled && cards.length > 0 && call.card === 0) righted = true;
+      if (handled && cards.length > 0 && call.card === 0 && h.when.p === spoiltOn) righted = true;
       if (cards.length > 0 && rules.did.length > 0) did({ h, cards, good: call.card === 0, fits: NONE, touches: h.owed?.own ? traces : NONE });
       return cards;
     }

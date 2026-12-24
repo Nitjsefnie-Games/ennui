@@ -103,6 +103,59 @@ test('a day of the year is given to one of the dead by what they were like, and 
   expect(village.calendar.days).toEqual([{ who: 'Isolde', trait: 'gentle', on: 40 % YEAR, old: true, n: 0 }]);
 });
 
+test('each is spoken of by itself, once nothing else that takes a great deal is open, and only then', () => {
+  let life = old();
+  // Whatever else there could be to want is settled.
+  const settle = (l: Life) => {
+    hamlet(l).word = { who: 0, given: false, till: 99_999 };
+    Object.assign(hamlet(l).bucket, { open: 1, whose: 'nobody', since: 0, sides: [{ name: 'Oda', trait: 'why' }, { name: 'Osk', trait: 'sings' }] });
+    hamlet(l).dead = [1, 2, 3].map((i) => ({ id: 9000 + i, name: ['Nell', 'Isolde', 'Zeb'][i - 1]!, at: 'field', trait: 'why', days: 30, day: 40 + i }));
+    Object.assign(ember(l), { kind: 'same' });
+    Object.assign(ember(l).end, { sat: 9000 });
+    Object.assign(ember(l).box, { open: 1, burnt: [], words: 0 });
+    return l;
+  };
+  const far = (l: Life) => [ember(l).post.open >= 0, hamlet(l).calendar.open >= 0, cipher(l).latch.open >= 0].filter(Boolean).length;
+  settle(life);
+  life = watch(life, 200, 'cipher');
+  expect(far(life)).toBe(0);
+  const when: number[] = [];
+  for (let i = 0; i < 40 && far(life) < 3; i++) {
+    const was = far(life);
+    life = watch(settle(life), 100, 'cipher');
+    if (far(life) > was) when.push(i);
+    expect(far(life) - was).toBeLessThanOrEqual(1);
+  }
+  expect(when).toHaveLength(3);
+  // While one of them is new the others wait.
+  expect(when[1]! - when[0]!).toBeGreaterThanOrEqual(8);
+  // The bench is made in the first weeks of a village.
+  const young = game.begin(3, ['hamlet']);
+  Object.assign(hamlet(young), { story: 39 });
+  hamlet(young).people[0]!.at = 'field';
+  for (let i = 0, l = young; i < 40 && hamlet(l).bench.made === 0; i++) { l = watch(l, 20, 'hamlet'); for (const p of hamlet(l).people) if (p.at === '') p.at = 'field'; if (hamlet(l).bench.made > 0) life = l; }
+  expect(hamlet(life).bench).toMatchObject({ made: expect.any(Number), at: '' });
+  expect(hamlet(life).bench.made).toBeGreaterThan(0);
+});
+
+test('a letter that nobody has read is not opened over again, and what was brought does what was said of it', () => {
+  // A candle by itself, that nobody sends anything.
+  const lit = (has: 'felt' | 'salt' | ''): Life => { const l = game.begin(5, ['ember']); l.pastimes.ember!.folded = true; Object.assign(ember(l), { kind: 'same', two: null, lit: true, wax: 1000, wick: 200, cold: 0, warming: false }); ember(l).post = { ...ember(l).post, open: 1, read: true, has }; return l; };
+  // The old one is not burnt any more, whatever is in the box beside it.
+  const open = lit('');
+  Object.assign(ember(open).box, { open: 1, at: 0, burnt: [] });
+  Object.assign(ember(open).said, { company: 9000 });
+  open.ennui = 99;
+  expect(does(open, 'ember', 'burn', { what: 'letter' })).toBe(open);
+  expect(does(open, 'ember', 'burn', { what: 'map' })).not.toBe(open);
+  // Salt: half as much tallow for as long as it burns.
+  const eaten = (l: Life): number => { let sum = 0; for (let i = 0; i < 60; i++) { Object.assign(ember(l), { lit: true, wick: 200, wax: 800, coming: 0, lull: 9, steady: i }); Object.assign(ember(l).guests, { who: '', next: 99 }); l = game.step(l, { do: 'pass', to: l.now + 2, here: true, at: 'ember' }); sum += 800 - ember(l).wax; } return sum; };
+  expect(eaten(lit('salt')) * 2).toBe(eaten(lit('')));
+  // Felt: no gale comes in, and without it some do.
+  const forces = (l: Life): Set<number> => { const all = new Set<number>(); for (let i = 0; i < 900; i++) { l = game.step(l, { do: 'pass', to: l.now + 2, here: true, at: 'ember' }); all.add(ember(l).force); Object.assign(ember(l), { lit: true, wax: 800, wick: 200 }); ember(l).guests.ajar = false; } return all; };
+  expect([Math.max(...forces(lit(''))), Math.max(...forces(lit('felt')))]).toEqual([3, 2]);
+});
+
 test('nobody falls out beside the bench, and it stands where somebody has said', () => {
   let life = old();
   const s = hamlet(life);
@@ -164,6 +217,10 @@ test('spoiling something for a habit to put right is worth nothing the third tim
   expect(got[1]).toBeGreaterThan(0);
   expect(got.slice(2)).toEqual([0, 0, 0]);
   expect(life.lately.some((t) => t.p === 'right' && t.kind === 'spoilt')).toBe(true);
+  // Where no habit puts it right nobody says that one has.
+  const alone = { ...life, lately: [], habits: life.habits.map((h) => ({ ...h, on: false })) };
+  Object.assign(ember(alone), { lit: true, wick: 200, wax: 900 });
+  expect(does(alone, 'ember', 'trim').lately.some((t) => t.kind === 'spoilt')).toBe(false);
   expect(isSpoiling(life, 'ember')).toBe(true);
   expect(isSpoiling(watch(life, 700, 'ember'), 'ember')).toBe(false);
 });

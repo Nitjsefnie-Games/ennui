@@ -46,7 +46,9 @@ function meant(whom: string, ctx: Ctx): Habit | undefined {
 }
 
 function lies(s: Cat, ctx: Ctx, h: Habit, long: Tick) {
-  Object.assign(s, { on: h.id, at: placeOf(h), since: ctx.now, until: ctx.now + long, called: 0 });
+  const at = placeOf(h);
+  // One that is about no page can be anywhere.
+  Object.assign(s, { on: h.id, at: lifeOf(ctx).deal.includes(at) ? at : s.at || lifeOf(ctx).at, since: ctx.now, until: ctx.now + long, called: 0 });
   ctx.first('sense', 'on');
   ctx.signal('lies', `h${h.id}`);
 }
@@ -156,13 +158,13 @@ export const cat = (key: string): Room<Cat> => ({
       (d) => `“${d.what}” would be needed. The cat has stretched out a paw, in its sleep, and laid it on its arm.`,
     ] },
     laid: { say: [
-      (d) => `You have put the cat on “${d.what}”. It has been turned round once, by itself, and stays there.`,
+      (d) => `The cat has been put on “${d.what}”. It has turned round once, and stays there.`,
       (d) => `The cat lies on “${d.what}”. It was going to do that anyway.`,
     ] },
     lifted: { say: [
       (d) => `The cat has been lifted down from “${d.what}”. It was just leaving.`,
       (d) => `“${d.what}” can get up again. It has cat hair on it, and will not hear a word against it.`,
-      (d) => `You have lifted the cat down from “${d.what}”. For a moment it was very long.`,
+      (d) => `The cat has been lifted down from “${d.what}”, and for a moment it was very long.`,
     ] },
   },
 });
