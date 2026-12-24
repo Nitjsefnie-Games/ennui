@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
 import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
@@ -10,12 +10,15 @@ import { twists } from '../src/twists/index.ts';
 import { leaving } from '../src/ui/odds.ts';
 import type { Session } from '../src/ui/session.ts';
 import { sayOtherwise, whatMoved } from '../src/ui/since.ts';
-import { sayGone } from '../src/ui/tasks.ts';
-import { stillSo } from '../src/ui/trial.ts';
+import { sayOnOthers } from '../src/ui/again.ts';
+import { subjectsOf } from '../src/ui/purpose.ts';
+import { Nights, sayGone } from '../src/ui/tasks.ts';
+import { isAskedStill, stillSo } from '../src/ui/trial.ts';
 import { ifAwake } from '../src/ui/verdict.ts';
 
 /** Numbers that somebody has been told are others a while later: what is said of that. */
 
+afterEach(() => { vi.unstubAllGlobals(); });
 const game = createGame(pastimes, twists, rooms);
 const load = (name: string): Life => read(readFileSync(new URL(`./saves/${name}.json`, import.meta.url), 'utf8'), game.pastimes).life;
 const whole = <T>(all: Generator<unknown, T>): T => { for (;;) { const { done, value } = all.next(); if (done) return value as T; } };
@@ -71,7 +74,7 @@ test('a number that is another one later says whether that comes of the habits b
   // Nobody strikes a match any more, so there is nothing to trim.
   session.life = game.step({ ...later, habits: later.habits.map((x) => (x.id === 901 ? x : { ...x, on: false })) }, { do: 'pass', to: later.now + 1900, here: true, at: 'ember' });
   const last = whole(ifAwake(game, session, lot(session)));
-  expect(whole(sayOtherwise(game, session, lot(session), last))).toMatch(/^A while ago that was \+\d+: /);
+  expect(whole(sayOtherwise(game, session, lot(session), last))).toMatch(/^A while ago that was \+\d+: other habits stand beside them since\.$/);
 });
 
 test('what an evening has more or less of than another is said in the words of the place, and what flickers is not', () => {
@@ -88,4 +91,44 @@ test('what nights are without what was lent begins with the verdict, and says wh
   expect(sayGone(game, same, [], { say: 'fights', was: 21, now: 12 })).toMatch(/ Fights: 21 a night with it, and 12 without it\.$/);
   expect(sayGone(game, { better: -1, by: -50, changes: [{ p: 'ember', key: 'light', by: -50, gone: false }] }, [{ say: 'births, 1 a night and 4 without it', good: false, often: { say: 'births', was: 4, now: 1 } }]))
     .toBe('Without what was lent to you most nights are worse, by 5: less light in the Ember. Births: 4 a night with it, and 1 without it.');
+});
+
+test('what is asked for is tried on the evening by which habits are judged, or on a later one until that is over', () => {
+  const at = (now: number): Life => ({ ...base, now });
+  const eve = at(1000);
+  expect(isAskedStill(eve, eve, at(1500))).toBe(true);
+  expect(isAskedStill(at(1400), eve, at(1500))).toBe(true);
+  expect(isAskedStill(at(900), eve, at(1500))).toBe(false);
+  expect(isAskedStill(at(1400), eve, at(1400 + 3600))).toBe(false);
+});
+
+test('that a solved night is not one any more is news once, and none any more to whoever has seen to it', () => {
+  const frames: (() => void)[] = [];
+  vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+  const life = asked(evening(as(careful)));
+  const place = life.pastimes[TASKS]!;
+  const page = { ...pageOf(life), night: () => undefined } as unknown as Session;
+  // Everything is on the slate already: one of theirs is struck out, and stands on it instead.
+  page.life = { ...life, pastimes: { ...life.pastimes, [TASKS]: { ...place, s: { ...tasksOf(life)!, now: { ...tasksOf(life)!.now!, taken: true }, slate: { drafts: [careful[3]!], struck: [903], lent: true } } } } };
+  const nights = new Nights({ game, session: page } as unknown as ConstructorParameters<typeof Nights>[0]);
+  const look = () => { nights.watch(() => true); while (frames.length > 0) frames.shift()!(); };
+  look();
+  expect(nights.news).toBe('');
+  const { habits } = page.life;
+  page.life = { ...page.life, habits: [...habits, fresh(candle('draught', 'shield'), 950, 0)] };
+  look();
+  expect(nights.news).toMatch(/^All four nights were what they want, .+\. They are not any more: “.+” is there as well since\.$/);
+  nights.told();
+  look();
+  expect(nights.news).toBe('');
+});
+
+test('a count of last night that is far from the one of the nights to come has that one beside it', () => {
+  const life = evening(as(careful));
+  const session = { ...pageOf(life), left: leaving(game, life, 'ember') } as unknown as Session;
+  const [aim] = subjectsOf(game, careful[3]!);
+  const of = (n: number) => ({ counts: Object.fromEntries((aim!.shows ?? []).map((key) => [`ember.${key}`, n])), signals: {}, parts: {} });
+  expect(whole(sayOnOthers(game, session, life.habits, aim!, of(100_000)))).toMatch(/^On nights like this one there are (none|\d+)/);
+  const n = Number(/there are (\d+)/.exec(whole(sayOnOthers(game, session, life.habits, aim!, of(100_000))))?.[1] ?? 0);
+  expect(whole(sayOnOthers(game, session, life.habits, aim!, of(n)))).toBe('');
 });
