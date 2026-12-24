@@ -75,7 +75,7 @@ export function wornLots(game: Game, session: Session, verdict: (x: Habit) => Ve
 export function wishLots(game: Game, session: Session, but: readonly Habit[]): Lot[] {
   const { wish, life } = session;
   if (!wish) return [];
-  return lotsInTheWay(game, session).filter(({ all }) => !all.some((x) => but.includes(x))).slice(0, WAYS)
+  return lotsInTheWay(game, session).filter(({ all }) => !all.some((x) => but.some((y) => y.id === x.id))).slice(0, WAYS)
     .map(({ all }) => ({ key: `wish ${all[0]!.when.p}.${all[0]!.when.key}`, all, good: [], loud: true, named: true as const, say: `${all.length} habits wait for the same thing, “${sayWhen(game, all[0]!.when, life).replace(/^When /, '')}”, and are together in the way of ${sayWanted(game, subjectOf(wish))}.` }));
 }
 /** For so many seconds after it was first said that stands where somebody looks first. After that it takes one line among all that is folded up: hardly a village is without it. */

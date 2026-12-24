@@ -565,6 +565,9 @@ test('several that had better not rest all together are not said to be able to, 
   // Without the match and the tallow it is dark all night.
   const without = whole(ifWithout(game, session, [a, b]));
   expect(without.odds.better).toBe(-1);
+  // Those that were named before they last did something are left out as well.
+  const later = page();
+  expect(whole(ifWithout(game, later, [a, b].map((x) => ({ ...x, done: x.done + 1 })))).odds.better).toBe(-1);
   expect(sayLot(game, { all: [a, b] }, without)).toMatch(/^Without all of them most nights are worse, by \d+.*One of them has to stay\.$/);
   expect(sparedOnes(game, session, verdict)).toEqual([b]);
   // The same where nights do not agree and most of them are worse.
