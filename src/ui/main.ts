@@ -53,7 +53,7 @@ import { between, handIn, headsOf, NOBODY, sayHand, sayHeads } from './heads.ts'
 import { Ebbs, NAMED, sayBehind, sayNobody, sayTried, whoseEbb, type Behind } from './ebb.ts';
 import { proofOf, sayProven, type Proof } from './blame.ts';
 import { behindIt, doerOf, isSeenTo, isShared, sayDoerOf, sayProof, type Doer } from './doer.ts';
-import { foremost, lostBeside, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
+import { foremost, sayDoer, sayShare, sayVainly, type Outcome } from './foremost.ts';
 import { morning, sayName, scale, spending, tidings, wayIn } from './morning.ts';
 import { Mine } from './own.ts';
 import { own, Speaker } from './sound.ts';
@@ -1813,7 +1813,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
   // What a place lacks now goes before what is over, but for what somebody had been promised.
   const lacked = first?.worst[0]?.promised === undefined && lacks[0]?.p;
   const [worst, best] = [lacked ? first?.worst.find((x) => x.p === lacked) : first?.worst[0], first?.best[0]];
-  const lost = first && lostBeside(game, first.worst, worst);
+  const lost = first?.lost.find((x) => !worst?.kinds.includes(x.kinds[0]!));
   /** What there is to do about that, and what else helps, which stands by itself: what is said under a trouble is about whoever has caused it. */
   const [thing, other] = [remedy('The page looks for what would have helped.', 'against'), remedy('The page looks for what helps most nights most.', 'else')];
   /** What a press does at once is said where it was, with the way back, on the same sheet laid out anew: all else on it goes by that. */

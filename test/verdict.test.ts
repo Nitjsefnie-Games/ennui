@@ -132,7 +132,7 @@ test('in one evening the same thing has the same number beside every habit, what
 test('whichever does the most harm is the first that something is to be done about, in the morning and in the list', () => {
   const { habits } = page().life;
   const say = [['rest', -30], ['leave', -90], ['change', -60]] as const;
-  const of = (x: Habit) => { const y = say[habits.indexOf(x)]; return y && ({ word: y[0], odds: { better: -1, by: y[1], changes: [] } }) as unknown as Verdict; };
+  const of = (x: Habit) => { const y = say[habits.indexOf(x)]; return y && ({ word: y[0], odds: { better: -1, by: y[1], changes: [] }, minded: [] }) as unknown as Verdict; };
   expect(toDo(habits, of)).toEqual([habits[2], habits[0]]);
 });
 

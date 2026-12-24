@@ -45,6 +45,8 @@ export interface Foremost {
   /** What went most wrong first. */
   worst: Outcome[];
   best: Outcome[];
+  /** Whom habits have lost, however many it had been the night before: somebody who is gone for one is not left for whoever unfolds all the rest. */
+  lost: Outcome[];
   /** What nobody was behind, and is worth telling all the same. */
   sentences: Tale[];
 }
@@ -172,6 +174,14 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
       by: more * weight * (1 + evening.length) * (isNew(name) ? NEW : 1) * (weight >= GRAVE ? NEW : 1) }];
   }).filter((x) => x.say !== '' && x.by > 0).sort((a, b) => b.by - a.by);
 
+  const lost = [...rows].flatMap(([name, all]): Outcome[] => {
+    const { p, kind } = specOf(name);
+    if (!pastimes.get(p)!.fares?.dear?.some((x) => 'tale' in x && x.bad && x.tale === kind)) return [];
+    const { t } = all.filter((r) => r.t.h > 0).sort((a, b) => b.n - a.n)[0] ?? {};
+    const h = t && life.habits.find((x) => x.id === t.h);
+    return h ? [{ p, say: sayTale(t, pastimes), line: { t, n: count(name), ...(last && { was: was(name) }) }, h, with: [], kinds: [name] }] : [];
+  }).sort((a, b) => b.line!.n - a.line!.n);
+
   // One of which nothing had been said has the place of what went wrong for its doing nothing, and where nothing did it comes after all that has gone wrong.
   const wrong = matters(-1).map((x) => idle.find((y) => y.kinds.some((kind) => x.kinds.includes(kind))) ?? x).filter((x, i, all) => all.indexOf(x) === i);
   const [worst, best] = [[...broken, ...wrong, ...idle.filter((x) => !wrong.includes(x))], matters(1)];
@@ -181,12 +191,8 @@ export function foremost(game: Pick<Game, 'pastimes'>, session: Pick<Session, 'l
     .flatMap(([, all]) => all.map((r) => r.t).find((t) => t.w >= TELLING && !t.quiet && !heard(t) && sayTale(t, pastimes) !== '') ?? [])
     .map((t) => ({ t, told: Number([worst[0]?.p, best[0]?.p, ...but.map((x) => x.p)].includes(t.p)) })).sort((a, b) => a.told - b.told || b.t.w - a.t.w || b.t.at - a.t.at).map(({ t }) => t);
   const sentences = others.filter((t, i) => others.findIndex((x) => x.p === t.p) === i).slice(0, SENTENCES);
-  return { worst, best, sentences };
+  return { worst, best, lost, sentences };
 }
-
-/** Whom a habit has lost beside what went most wrong (`but`): somebody who is gone for it is not left for whoever unfolds all the rest. */
-export const lostBeside = (game: Pick<Game, 'pastimes'>, worst: readonly Outcome[], but: Outcome | undefined): Outcome | undefined =>
-  worst.find((x) => x !== but && !!x.line && x.line.t.h > 0 && !!x.h && !!game.pastimes.get(x.p)!.fares?.dear?.some((y) => 'tale' in y && y.bad && x.kinds.includes(`${x.p}.${y.tale}`)));
 
 /** That something was called all night for nothing, by its name, and that whatever had been promised of it is not to be counted on. */
 export const sayVainly = (name: string, { vain = 0, promised }: Pick<Outcome, 'vain' | 'promised'>): string =>

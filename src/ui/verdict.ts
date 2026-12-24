@@ -129,6 +129,12 @@ function* worthForWish(game: Game, session: Session, habits: readonly Habit[], i
 }
 /** Whether something else was wanted when that was found out, or nothing. */
 const isUnasked = ({ wish }: Pick<Session, 'wish'>, { wanted = '' }: Worth): boolean => wanted !== keyOfWish(wish);
+/** What somebody minds of these nights for having this habit in the second evening. Whom another habit loses in the very moment that it does something, that one loses, however many there are to be lost for this one. */
+function* mindedBy(game: Game, seconds: Tick, was: Eve, now: Eve, id: number): Generator<void, Minded[]> {
+  const did = yield* liveUndone(game, seconds, now);
+  const theirs = new Set([...did].flatMap(([h, { acts }]) => (h === id ? [] : [...acts])));
+  return mindedOf(game, now.life, seconds, was, now).filter((y) => !(y.loss && theirs.has(y.of!) && !did.get(id)?.acts.has(y.of!)));
+}
 function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id: number, short: boolean): Generator<void, Worth> {
   const { life } = session;
   const seconds = nightAhead(session);
@@ -154,12 +160,9 @@ function* worthInAll(game: Game, session: Session, habits: readonly Habit[], id:
   yield;
   // Whatever is counted is counted on the nights of this evening, also where a habit has something to do only since a moment ago: the same evening has the same number, whoever asks and with whichever words.
   if (eve !== tonight(game, session)) return { odds, minded: [], idle, ...asked, purpose: asItIs(game, session, habits, x, false) };
-  // Whom another habit loses in the very moment that it does something, that one loses, however many there are to be lost for this one.
-  const did = yield* liveUndone(game, seconds, now);
-  const theirs = new Set([...did].flatMap(([h, { acts }]) => (h === id ? [] : [...acts])));
-  const [minded, mainly] = [mindedOf(game, life, seconds, was, now).filter((y) => !(y.loss && theirs.has(y.of!) && !did.get(id)?.acts.has(y.of!))), purpose(was)];
+  const [minded, mainly] = [yield* mindedBy(game, seconds, was, now, id), purpose(was)];
   const but = [...(mainly ? countedBy(mainly) : []), ...minded.flatMap((y) => y.of ?? []), ...(session.wish ? countedBy(subjectOf(session.wish)) : [])];
-  return { odds, minded, purpose: mainly, idle, ...asked, ...tellsOf(game, life, nightsSoFar(seconds, was, now), id, but, did.get(id)?.acts) };
+  return { odds, minded, purpose: mainly, idle, ...asked, ...tellsOf(game, life, nightsSoFar(seconds, was, now), id, but, (yield* liveUndone(game, seconds, now)).get(id)?.acts) };
 }
 
 /** What a habit is for, as it is on nights like this one with all of these: whichever of them is asked, this count is the same. Without one that is `idle` it is so as well, and of any other that is not known. */
@@ -249,12 +252,15 @@ function* betterWay(game: Game, session: Session, habits: readonly Habit[], x: H
   const { life } = session;
   const [eve, seconds] = [tonight(game, session), nightAhead(session)];
   const good: ({ way: Way; now: readonly Habit[]; by: number; gains?: Wished } | undefined)[] = [];
+  const none: Eve = { life: eve, habits: without(habits, x.id) };
+  /** Whether somebody is lost for it like that as well: nobody is told to write it so, however good it is for all else. */
+  const costs = function* (now: Eve): Generator<void, boolean> { yield* liveOthers(game, seconds, [none, now]); return (yield* mindedBy(game, seconds, none, now, x.id)).some((y) => y.loss); };
   yield* abreast(ways.map(function* (way, i): Generator<void, void> {
     const now = withDraft({ ...life, habits: [...habits] }, way.draft);
     const both: [Eve, Eve] = [{ life: eve, habits }, { life: eve, habits: now }];
     if (wished) {
       const gains = yield* wishBetween(game, session, ...both);
-      if (gains && gains.way > 0 && !isMostlyIdle(seconds, both[1], x.id) && !(yield* isDenied(game, session, habits, now, gains))) good[i] = { way, now, by: gains.by, gains };
+      if (gains && gains.way > 0 && !isMostlyIdle(seconds, both[1], x.id) && !(yield* isDenied(game, session, habits, now, gains)) && !(yield* costs(both[1]))) good[i] = { way, now, by: gains.by, gains };
       return;
     }
     // Two that say no are too many.
@@ -263,7 +269,7 @@ function* betterWay(game: Game, session: Session, habits: readonly Habit[], x: H
     if (no > 1) return;
     const odds = asTold(life, yield* oddsBetween(game, seconds, ...both));
     // What does good only by doing nothing is no better way, but a reason to let it rest.
-    if (odds.better > 0 && odds.by >= ACT && !isMostlyIdle(seconds, both[1], x.id)) good[i] = { way, now, by: odds.by };
+    if (odds.better > 0 && odds.by >= ACT && !isMostlyIdle(seconds, both[1], x.id) && !(yield* costs(both[1]))) good[i] = { way, now, by: odds.by };
   }));
   // The best of many is the luckiest as well, so it is asked of more nights, and the next one after it.
   for (const { way, now, by, gains } of good.filter((x) => x !== undefined).sort((a, b) => b.by - a.by).slice(0, 2)) {
@@ -685,7 +691,7 @@ export function* ifWithout(game: Game, session: Session, all: readonly Habit[]):
   return found;
 }
 /** Those that something is to be done about, whichever does the most harm first, and those that never did anything after all that do some. */
-export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.flatMap((x) => { const v = verdict(x); return v?.word === undefined || v.word === 'leave' ? [] : [{ x, by: v.word !== 'redo' ? weightOf(v) : costsSome(v) ? -FIRST : 0 }]; })
+export const toDo = (habits: readonly Habit[], verdict: (x: Habit) => Verdict | undefined): Habit[] => habits.flatMap((x) => { const v = verdict(x); return v?.word === undefined || v.word === 'leave' ? [] : [{ x, by: v.minded.some((y) => y.loss) ? -2 * FIRST : v.word === 'redo' ? 0 : weightOf(v) }]; })
   .sort((a, b) => a.by - b.by).map(({ x }) => x);
 /** How often one that has nothing to do on nights like this one has done something since the last evening, or, where nobody knows that, ever. */
 const doneBy = ({ done }: Pick<Habit, 'done'>, { since }: Pick<Verdict, 'since'>): number => since ?? done;
@@ -798,6 +804,8 @@ function sayTired(game: Game, { tired, tiredly = 0 }: Clash): string {
   const many = tired && game.pastimes.get(tired.p)?.tales[tired.kind]?.many;
   return many ? `${capital(many)}: ${tiredly} a night.` : '';
 }
+/** Whom it loses, and nothing else of it. */
+const sayLoss = (game: Game, x: Pick<Habit, 'when' | 'dos'>, { minded, purpose }: Pick<Worth, 'minded' | 'purpose'>): string => sayBeside(game, x, { minded: minded.filter((y) => y.loss), odds: NOTHING, purpose }, -1);
 /** That it does so to others, for whoever has opened it. */
 export function sayUndoes(game: Game, life: Life, { undoes = [] }: Clash): string {
   const [first, ...more] = undoes.flatMap(({ id }) => { const x = life.habits.find((y) => y.id === id); return x ? [`“${nameIn(game, life, x)}”`] : []; });
@@ -836,7 +844,7 @@ function sayFactsForWish(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
     : `It ${odds.better > 0 ? 'does good' : 'costs something'} elsewhere: ${allInAll(v).replace(/^A/, 'a').replace(/\.$/, '')}${what && `: ${what}`}.`;
   const nights = { minded, odds: NOTHING, purpose };
   return [sayWished(game, life, wish, hadWish), all, most > 0 && purpose?.differs && sayPurpose(game, life, purpose, had), // What somebody minds more than any number is said wherever that is the price.
-    ...(most > 0 ? [sayBeside(game, x, nights, 1, most), sayBeside(game, x, nights, -1, most)] : [sayBeside(game, x, nights, wish.way > 0 ? -1 : 1)])].filter(Boolean).join(' ');
+    ...(most > 0 ? [sayBeside(game, x, nights, 1, most), sayBeside(game, x, nights, -1, most)] : [sayBeside(game, x, nights, wish.way > 0 ? -1 : 1), wish.way < 0 && sayLoss(game, x, nights)])].filter(Boolean).join(' ');
 }
 /**
  * What nights are with a habit and without it, in the order in which it counts: first what speaks for `way`, which is the way it goes. What it is for comes first of that. Where that speaks for the opposite it comes last, after what outweighs it and how much that is.
@@ -857,7 +865,7 @@ export function sayFacts(game: Game, life: Life, x: Pick<Habit, 'when' | 'dos'>,
   // Something that somebody minds can keep one that does harm all in all, and then that weighs less, and so does what it is for where it goes the other way.
   const less = [helping === -way && mainly, bad, way > 0 && doesHarm(v) && allInAll(v)].filter(Boolean).join(' ');
   // Nobody is told that a number weighs more than somebody.
-  const price = way > 0 && lost ? ` It has its price. ${sayBeside(game, x, { minded: v.minded.filter((y) => y.loss), odds: NOTHING, purpose: v.purpose }, -1)}`.trimEnd() : '';
+  const price = way > 0 && lost ? ` It has its price. ${sayLoss(game, x, v)}`.trimEnd() : '';
   if (less || price) return `${less ? outweighs(mine, less) : mine}${price}`;
   if (helping === way) return mine;
   // What it makes no difference to is news only to whoever had it otherwise.
@@ -876,7 +884,7 @@ export function sayInFull(game: Game, life: Life, x: Habit, v: Verdict, most = 0
   const said = (): string => {
     if (v.word === undefined) return doesHarm(v) || !facts ? 'The page tries what is to be done about it.' : `${facts} The page tries what is to be done about it.`;
     if (v.word === 'rest') return `Let it rest${forWish(game, v)}. ${facts} ${over} ${noWish}\n${also}`;
-    if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${v.gains ? ` ${capital(sayMuch(game, v.gains))}, like that.` : v.by ? ` Most nights are better like that, by ${points(v.by)}.` : ''}${v.turned ? ` ${sayTurnedBack(v.turned)}` : ''} ${over} ${most > 0 ? `${(way === 0 && !v.purpose?.differs) || (way > 0 && doesHarm(v)) ? '' : facts} ${also}` : ''}`;
+    if (v.word === 'change') return `${sayWay(game, life, x, v.way!)}.${v.gains ? ` ${capital(sayMuch(game, v.gains))}, like that.` : v.by ? ` Most nights are better like that, by ${points(v.by)}.` : ''}${v.turned ? ` ${sayTurnedBack(v.turned)}` : ''} ${over} ${most > 0 ? '' : sayLoss(game, x, v)} ${most > 0 ? `${(way === 0 && !v.purpose?.differs) || (way > 0 && doesHarm(v)) ? '' : facts} ${also}` : ''}`;
     const brief = (text: string) => (isQuoted && (v.like ?? 0) > 1 ? text.replace(/: “.*$/s, '.') : text);
     if (v.word === 'redo') return `${REDO} ${costsSome(v) ? `${facts} ${v.why ? '' : sayTired(game, v)}` : ''} ${brief(v.why ?? '')}`;
     if (v.blamed) return `Keep it${forWish(game, v)}. ${facts} ${over} ${brief(v.blamed)} ${noWish}\n${also}`;

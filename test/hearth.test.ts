@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { read } from '../src/core/save.ts';
-import type { HabitDraft, Life } from '../src/core/types.ts';
+import type { Habit, HabitDraft, Life } from '../src/core/types.ts';
 import { folk, hamlet, HELD, whyNot, YEAR, type Hamlet, type Person, type Place } from '../src/pastimes/hamlet/rules.ts';
 import { questions } from '../src/pastimes/hamlet/questions.ts';
 import { noSince, shrunk } from '../src/pastimes/hamlet/since.ts';
@@ -14,9 +14,8 @@ import { few, helps, sayFew, sayWanes, sends, wanes } from '../src/pastimes/haml
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { lostBeside, type Outcome } from '../src/ui/foremost.ts';
 import { liveOthers, mindedOf } from '../src/ui/odds.ts';
-import { sayVerdict, settled, type Verdict } from '../src/ui/verdict.ts';
+import { sayVerdict, settled, toDo, type Verdict } from '../src/ui/verdict.ts';
 
 /** What the page of pastime 2 says of the worst that happens there, and in time: whose doing it was, that it goes on, and who has waited. */
 
@@ -232,14 +231,11 @@ test('whoever is lost to a habit is counted before anybody has met that, and the
   // Where there is good to be said of it all the same, that has its price.
   expect(say({ ...v, odds: { better: 1, by: 80, changes: [] } })).toMatch(/^Keep it\. .* It has its price\. People taken along with the rest: /);
   expect(say({ ...v, minded: [] })).toMatch(/^It can stay or go/);
-});
-
-test('whom a habit has lost stands beside what went most wrong, and not among all the rest', () => {
-  const life = having(town(of('field', 3)), put('grown', '@it', 'field'));
-  const outcome = (kind: string, h: number): Outcome => ({ p: 'hamlet', say: '', kinds: [`hamlet.${kind}`], with: [], h: life.habits[0]!, line: { t: { at: 0, p: 'hamlet', kind, d: {}, w: 9, h, card: 1 }, n: 4 } as Outcome['line'] & object });
-  const [bread, taken, same, itself] = [outcome('ebb', 1), outcome('taken', 1), outcome('leave-same', 1), outcome('strayed', 0)];
-  expect(lostBeside(game, [bread, same, itself, taken], bread)).toBe(taken);
-  expect(lostBeside(game, [taken, same], taken)).toBeUndefined();
+  // Whoever is told of another way to write it reads for whom that is, and it comes before whatever is only worse by a number.
+  const change: Verdict = { ...v, word: 'change', by: 80, way: { at: 1, draft: put('grown', '@it', 'field') } };
+  expect(say(change)).toMatch(/^Change .* People taken along with the rest: /);
+  const [other, mine] = life.habits as [Habit, Habit];
+  expect(toDo(life.habits, (x) => (x === mine ? change : { ...v, minded: [], word: 'rest', odds: { better: -1, by: -300, changes: [] } }))).toEqual([mine, other]);
 });
 
 test('a village that stays small says what keeps it so today, and what can be done is there to be pressed', () => {

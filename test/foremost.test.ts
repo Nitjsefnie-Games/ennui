@@ -102,6 +102,24 @@ test('one grave thing weighs more than what goes wrong all night', () => {
   expect(foremost(game, session).worst.flatMap((x) => x.kinds).slice(0, 2)).toEqual([loss, draught]);
 });
 
+test('whom a habit loses every night is told of every morning, with the habit that did it', () => {
+  const session = page();
+  sleep(session);
+  look(session);
+  sleep(session);
+  const [night, last] = [session.night()!, before(session.life, session.night()!)!];
+  const { habits } = session.life;
+  const taken = (h: number) => ({ at: night.from + 60, p: 'hamlet', kind: 'taken', d: { who: 'Una' }, w: 9, h, card: 0 });
+  Object.assign(last, { counts: { 'hamlet.taken': 4 } });
+  Object.assign(night, { counts: { 'hamlet.taken': 4 }, best: [taken(habits[0]!.id)] });
+  const { worst, lost } = foremost(game, session);
+  expect(worst.flatMap((x) => x.kinds)).not.toContain('hamlet.taken');
+  expect(lost.find((x) => x.kinds.includes('hamlet.taken'))).toMatchObject({ h: { id: habits[0]!.id }, line: { n: 4, was: 4 } });
+  // Where nobody has had a hand in it no habit is named for it.
+  Object.assign(night, { best: [taken(0)] });
+  expect(foremost(game, session).lost.flatMap((x) => x.kinds)).not.toContain('hamlet.taken');
+});
+
 test('what went most wrong and what went best is what was not so the night before, each with a habit to go to, and nothing is said twice', () => {
   const session = page();
   sleep(session);
