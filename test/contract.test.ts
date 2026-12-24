@@ -118,13 +118,30 @@ describe.each(pastimes.map((p) => [`pastime ${p.no}`, p] as const))('%s', (_, sp
         expect(fares.mended?.(life.pastimes[spec.id]!.s, life.pastimes[spec.id]!.s) ?? []).toEqual([]);
         const lacks = fares.lacks?.(life.pastimes[spec.id]!.s) ?? [];
         expect(new Set(lacks.map(({ key }) => key)).size).toBe(lacks.length);
-        for (const { say, what, still } of lacks) {
+        for (const { say, what, still, when } of lacks) {
           expect(say).toMatch(/^[A-Z].*\.$/);
           expect(what).toMatch(/^[^@]+$/);
           expect(still('nothing that anybody ever took')).toBe(false);
+          if (when !== undefined) expect(Object.keys(spec.signals)).toContain(when);
         }
       }
     }
+  });
+
+  test('what is sent elsewhere is said as a cause, and there is less of it for something that a habit can do', () => {
+    const { life } = fidget(4, 400);
+    for (const [key, { what, say, less }] of Object.entries(spec.sends ?? {})) {
+      expect(pastimes.some((p) => p.takes?.[key]), key).toBe(true);
+      expect(say).toMatch(SENTENCE);
+      expect(less.length).toBeGreaterThan(0);
+      for (const { key: deed, args } of less) {
+        const { handOnly, slots = [], touches } = spec.deeds[deed]!;
+        expect(handOnly).toBeUndefined();
+        expect(Object.keys(args).sort()).toEqual(slots.map(({ name }) => name).sort());
+        expect(touches!(life.pastimes[spec.id]!.s, args, Object.create(game.look(life, spec.id), { habit: { value: 1 } }) as Ctx).map((x) => x.what)).toContain(what);
+      }
+    }
+    for (const { take, put } of Object.values(spec.fares?.moves ?? {})) for (const said of [take, put]) expect(said).toMatch(/^[a-z][^.]*$/);
   });
 
   test('what somebody minds there is something that it has a word for', () => {

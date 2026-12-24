@@ -53,7 +53,7 @@ export function withChances(life: Life, i: number): Life {
 }
 
 /** All that is kept of another night. */
-export type Brief = Fare & Pick<Night, 'counts' | 'signals' | 'unanswered'> & { calls: Asks };
+export type Brief = Fare & Pick<Night, 'counts' | 'signals' | 'unanswered' | 'came' | 'lacked' | 'moved'> & { calls: Asks };
 /** How often each habit was asked, by its number, and how often it did something then. */
 export type Asks = Readonly<Record<number, readonly [asked: number, did: number]>>;
 function asksIn(calls: Night['calls']): Asks {
@@ -65,11 +65,11 @@ function asksIn(calls: Night['calls']): Asks {
   }
   return all;
 }
-export const inBrief = ({ fared, parts, wrongs, counts, signals, unanswered, calls }: Night): Brief => {
+export const inBrief = ({ fared, parts, wrongs, counts, signals, unanswered, came, lacked, moved, calls }: Night): Brief => {
   const means = (of: Readonly<Record<string, readonly number[]>>) => Object.fromEntries(Object.entries(of).map(([key, all]) => [key, [all.reduce((sum, v) => sum + v, 0) / Math.max(1, all.length)]]));
   return {
     fared: Object.fromEntries(Object.entries(fared).map(([p, all]) => [p, [onAverage(all)]])),
-    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts, signals, unanswered, calls: asksIn(calls),
+    parts: Object.fromEntries(Object.entries(parts).map(([p, all]) => [p, means(all)])), wrongs: { length: wrongs.length }, counts, signals, unanswered, came, lacked, moved, calls: asksIn(calls),
   };
 };
 

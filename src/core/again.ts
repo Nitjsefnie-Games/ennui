@@ -38,6 +38,12 @@ export interface Night {
   unanswered: Readonly<Record<string, number>>;
   /** How often each thing that habits wait for came up, as `pastime.key`, whether or not anybody did anything about it. */
   signals: Readonly<Record<string, number>>;
+  /** How often each of those came of what another pastime had just sent, by that one and the name it is sent under. */
+  came: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** At how many of the looks a place lacked something, as `pastime.key`. */
+  lacked: Readonly<Record<string, number>>;
+  /** What each habit took away from a thing and what it added, as `pastime.name`, where its pastime says of that thing that habits do so. */
+  moved: Readonly<Record<string, Readonly<Record<number, readonly [took: number, put: number]>>>>;
   /** The first of each kind, by `pastime.kind`: it has names in it to tell the rest by. */
   told: Record<string, Tale>;
   wrongs: Tale[];
@@ -71,19 +77,38 @@ const added = (was: Readonly<Record<string, number>>, is: Readonly<Record<string
 export function* again(
   game: Pick<Game, 'pastimes' | 'along'>, left: Life, habits: readonly Habit[], to: Tick, also?: Pick<Witness, 'tale' | 'stuck' | 'touched' | 'spent'>, doings?: readonly (Doing | Done)[],
 ): Generator<Night, Night> {
-  const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, signals: {}, told: {}, wrongs: [], late: [] };
+  const night: Night = { from: left.now, to, habits, fared: {}, parts: {}, wrong: {}, calls: [], counts: {}, unanswered: {}, signals: {}, came: {}, lacked: {}, moved: {}, told: {}, wrongs: [], late: [] };
   const signals: Record<string, number> = {};
-  night.signals = signals;
+  const came: Record<string, Record<string, number>> = {};
+  const lacked: Record<string, number> = {};
+  const moved: Record<string, Record<number, [number, number]>> = {};
+  Object.assign(night, { signals, came, lacked, moved });
+  /** What was sent last, and where and when: its signals are heard in the same moment. */
+  let sent = { at: -1, to: '', by: '' };
   const witness: Witness = {
     ...(also?.stuck && { stuck: also.stuck.bind(also) }),
-    ...(also?.touched && { touched: also.touched.bind(also) }),
+    touched: (h, at, p, all) => {
+      also?.touched?.(h, at, p, all);
+      const moves = game.pastimes.get(p)?.fares?.moves;
+      if (moves) for (const { what, less } of all) {
+        const x = moves[what];
+        if (!x || (less !== undefined && !x.is(less))) continue;
+        const mine = ((moved[`${p}.${what}`] ??= {})[h.id] ??= [0, 0]);
+        mine[less === undefined ? 1 : 0] += 1;
+      }
+    },
+    sent: (at, from, key, to) => { sent = { at, to, by: `${from}.${key}` }; },
     ...(also?.spent && { spent: also.spent.bind(also) }),
     call: (h: Habit, { at, card, by }: Call, did: readonly DoCard[]) => {
       night.calls.push({ at, h: h.id, card, did, ...(by !== undefined && { by }) });
       // Where habits come and go by themselves, one may turn up that was not there at the beginning.
       if (!night.habits.some((x) => x.id === h.id)) night.habits = [...night.habits, { ...h }];
     },
-    signal: (_, p, key) => { const name = `${p}.${key}`; signals[name] = (signals[name] ?? 0) + 1; },
+    signal: (at, p, key) => {
+      const name = `${p}.${key}`;
+      signals[name] = (signals[name] ?? 0) + 1;
+      if (sent.at === at && sent.to === p) { const of = (came[name] ??= {}); of[sent.by] = (of[sent.by] ?? 0) + 1; }
+    },
     late: (at, card, because) => { night.late.push({ at, card, because }); },
     tale: (t: Tale, worth: number) => {
       also?.tale(t, worth);
@@ -106,6 +131,7 @@ export function* again(
       const until = () => Array<number>(look - 1).fill(0);
       const parts = fares.parts(place.s);
       (night.fared[id] ??= until()).push(sumOf(parts));
+      for (const { key } of fares.lacks?.(place.s) ?? []) lacked[`${id}.${key}`] = (lacked[`${id}.${key}`] ?? 0) + 1;
       const mine = (night.parts[id] ??= {});
       for (const { key = '', n } of parts) (mine[key] ??= until()).push(n);
     }

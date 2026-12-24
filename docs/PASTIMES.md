@@ -149,7 +149,11 @@ smallest complete example.
   deed that leaves a thing with less says in its touch which it was that it took (`less`), by a name of the pastime's own, and `still` tells by that name whether it is missing
   still: whoever was sent away from the Field is, until they are back there or dead, and only once they would have brought something in. The habits that took what is missing are asked about: the page lives the last few minutes again without
   each of them, and `host.harm` names those without which it would not be lacking, or several where it takes them together. The view of a pastime that can lack something puts that where the eye is, into room that is there in any case. Whatever was taken before those minutes, and what is over
-  in the moment in which it happens, names nobody there: a tale names the habit for it.
+  in the moment in which it happens, names nobody there: a tale names the habit for it. `when` is the signal that a habit for it would wait for.
+- **`moves` says what habits take from a thing and add to it,** by the names that `touches` has for things: “people out of the Field”, “people there”. Where something is lacking for a good part of the nights to come, the page counts what all habits
+  together do to the thing at which it is lacking, and says it: whoever writes the next one needs to know that, and no card tells it of itself.
+- **`sends` says where on its page something is made that is sent elsewhere,** by the name under which it is sent. The core notes which signals came of what was sent, so whoever has too much of it hears where it comes from. `say` is that
+  cause in a sentence, and never what to do about it. `less` holds deeds that leave less to be sent: the page tries them, says that something helps and where, and names none of them.
 - **`dear` says what somebody who looks after it minds more than any number,** the dearest first: how often a tale is told in a night (births), or a part that `fares` is made of
   (what they know). A habit without which less is good of that is never said to do harm, whatever all the rest comes to, so it holds only what a player would be sorry for in a bargain.
 - **`mended` says what has become well** between an evening and a morning, in a sentence each that is true of the morning: “Nothing is forgotten any more.” It is told as readily as what went wrong, once, when it is new.
