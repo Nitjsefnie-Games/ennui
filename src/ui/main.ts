@@ -12,7 +12,7 @@ import { wantsOf } from '../pastimes/wants.ts';
 import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
-import { TASKS, wasLent } from '../twists/tasks.ts';
+import { staysIn, TASKS, wasLent } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { heartOf, linesOf } from '../twists/heart.ts';
@@ -218,7 +218,9 @@ function show(id: string, about?: string) {
 
 /** Whoever presses the name of the page they are on wants to know what is still open there. */
 function askName(id: string) {
-  const text = pages[id]!.left?.(session.life);
+  // What a night has left here is told as well, one thing at each press.
+  const stays = staysIn(session.life, game.pastimes, id);
+  const text = [pages[id]!.left?.(session.life), stays[(session.said.names ?? 0) % Math.max(1, stays.length)]].filter(Boolean).join(' ');
   if (!text) return;
   session.saying('names');
   hush();

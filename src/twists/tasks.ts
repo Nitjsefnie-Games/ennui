@@ -82,6 +82,14 @@ type Places = ReadonlyMap<string, Pick<Pastime, 'tasks'>>;
 export const specOf = (pastimes: Places, { p, key }: Pick<Asked, 'p' | 'key'>): TaskSpec | undefined => pastimes.get(p)?.tasks?.[key];
 export const needsOf = (pastimes: Places, x: Asked): readonly Need[] => specOf(pastimes, x)?.needs(x.d) ?? [];
 
+/** What there is in a place of the nights that have been had. */
+export const staysIn = (life: Pick<Life, 'pastimes'>, pastimes: Places, place: string): string[] =>
+  Object.entries(tasksOf(life)?.done ?? {}).flatMap(([name, times]) => {
+    const dot = name.indexOf('.');
+    const stay = specOf(pastimes, { p: name.slice(0, dot), key: name.slice(dot + 1) })?.stays?.(times);
+    return stay?.p === place ? [stay.say] : [];
+  });
+
 /** What a story came to, by what was counted while it went on. Nothing where nobody was there to count. */
 function cameOf(s: Tasks, pastimes: Places, story: Story): Came[] | undefined {
   const tally = [s.tally, s.was].find((x) => x?.from === story.from);

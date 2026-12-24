@@ -18,5 +18,6 @@ export const tasks: Readonly<Record<string, TaskSpec<Hamlet>>> = {
     needs: ({ n }) => [{ say: `one of them at the Watch, and no more, for ${Math.round(Number(n) / 10)} of a hundred hours at least`, of: 'time', so: [at('at-watch', 'atLeast', 1), at('at-watch', 'under', 2)], least: Number(n) }],
     well: () => 'There was somebody on the stool at the Watch, and nobody beside it. The village has slept so well that two of them were late for their own funeral.',
     amiss: [(_, came) => `The stool was right for ${Math.round(came / 10)} of a hundred hours. In the others there was nobody on it, or somebody on somebody. They have discussed it, at the Watch, all of them.`],
+    stays: () => ({ p: 'hamlet', say: 'There is a notch in the stool at the Watch, for the night on which nobody sat beside it. It is the only thing there that has ever been watched.' }),
   },
 };

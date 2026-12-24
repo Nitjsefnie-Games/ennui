@@ -28,5 +28,6 @@ export const tasks: Readonly<Record<string, TaskSpec<Bazaar>>> = {
       () => 'There was a ring in the morning, and no flowers. She has carried a cheese down the road, tied up with a string, and everybody has said how nice it smells.',
       () => 'There was a ring in the morning, and there were flowers, and no cake. The mothers have had nothing to put in their mouths, and so they have talked.',
     ],
+    stays: (times) => ({ p: 'bazaar', say: times > 1 ? 'Under the table two names have been scratched into the wood, and beside them two more, and round all four of them a cake.' : 'Under the table two names have been scratched into the wood, with something round them that is a heart, or a cheese.' }),
   },
 };
