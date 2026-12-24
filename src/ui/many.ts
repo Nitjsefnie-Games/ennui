@@ -75,7 +75,7 @@ export function sayLot(game: Game, { all }: Pick<Lot, 'all'>, x: Without | undef
   if (!x) return 'You go through a few nights without them.';
   const { odds, lost } = x;
   const why = lost.length > 0 ? lost.slice(0, 1).map((y) => y.else ?? y.say.replace(/it$/, 'them')) : sayFor(game, odds.changes, odds.better);
-  if (harms(x)) return `Without all of them most nights are worse${odds.better < 0 ? `, by ${points(odds.by)}` : ''}${why.length > 0 ? `: ${why.join(', ')}` : ''}. Some of them have to stay.`;
+  if (harms(x)) return `${odds.better < 0 ? `Without all of them most nights are worse, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : lost.length > 0 ? `Without all of them something would be missed: ${why.join(', ')}.` : saySplit(game, odds, undefined, 'without all of them')} Some of them have to stay.`;
   return `${odds.torn ? `Nobody would miss them for certain. ${odds.split ? saySplit(game, odds, undefined, 'without them') : ''}`.trim() : odds.better > 0 ? `Without them most nights are better, by ${points(odds.by)}${why.length > 0 ? `: ${why.join(', ')}` : ''}.` : 'Without them it comes to the same.'} They can all rest.`;
 }
 /** The good ones among them, who stay. */

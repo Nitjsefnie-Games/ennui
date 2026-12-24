@@ -12,7 +12,7 @@ import { lateFold } from './late.ts';
 import { asTold, mindedOf, nightAhead, oddsBetween, purposeSoFar, sayWaking, tonight, type Minded } from './odds.ts';
 import { helps, outweighs, sayLuck, sayPurpose, type Purpose } from './purpose.ts';
 import type { Session } from './session.ts';
-import { allJudged, ifAwake, inFrames, isGood, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
+import { allJudged, complaintsIn, ifAwake, inFrames, isGood, isSameKind, judgeAll, numberOf, saySplit, sayVerdict, verdictOf, type Verdict } from './verdict.ts';
 import { capital, nameIn } from './words.ts';
 
 /** From so many on of which there is nothing to say they are folded up. */
@@ -26,7 +26,7 @@ function awake(game: Game, session: Session, all: readonly Habit[]): HTMLElement
   const { life } = session;
   if (!isForetold(life)) return false;
   const line = lateFold('You try it on a few nights like this one.', 'cure two');
-  inFrames((function* (): Generator<void, void> { line.tell(sayWaking(yield* ifAwake(game, session, all), '', 'them')); })(), () => line.el.isConnected);
+  inFrames((function* (): Generator<void, void> { const odds = yield* ifAwake(game, session, all); line.tell(odds.split ? `They can rest on. ${saySplit(game, odds, undefined, 'with them awake')}` : sayWaking(odds, '', 'them')); })(), () => line.el.isConnected);
   return line.el;
 }
 /** Those that were laid to rest together, and for each such lot the one press that wakes them. */
@@ -92,7 +92,10 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const resting = () => all.filter((x) => verdictOf(game, session, x)?.word === 'rest').map((x) => x.id);
   const tell = (x: Habit) => {
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
-    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v) : '';
+    // What a place has to say of several stands beside the first of them.
+    const told = complaintsIn(game, session);
+    const quoted = !!told.get(x.id) && all.find((y) => { const t = told.get(y.id); return !!t && isSameKind(t, told.get(x.id)!); }) !== x;
+    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, quoted) : '';
     number.textContent = v ? numberOf(v) : '';
     el.classList.toggle('harm', !!v && numberOf(v).startsWith('−'));
     el.classList.toggle('good', v?.word === 'leave' && v.odds.better > 0);
