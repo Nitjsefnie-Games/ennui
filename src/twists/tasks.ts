@@ -189,7 +189,7 @@ function counting(s: Tasks, ctx: Ctx): Tally | null {
 
 /** What somebody has given back comes after all else that there is. */
 const LATER = 1000;
-/** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of another place than the last one, then those of the first places, and never the same twice running where there is another. */
+/** Whoever asks next: somebody who has not had theirs before anybody who has, then those of a place that has opened since the last one was had, then those of another place than the last one, and of the one that somebody is at, then those of the first places, and never the same twice running where there is another. */
 function next(s: Tasks, ctx: Ctx): Asked | undefined {
   const { life, pastimes, look } = ctx.mind!;
   const all = life.deal.flatMap((p) => Object.entries((life.pastimes[p] && pastimes.get(p)?.tasks) ?? {}).flatMap(([key, spec]) => {
@@ -197,7 +197,7 @@ function next(s: Tasks, ctx: Ctx): Asked | undefined {
     const d = done < (spec.times ?? 1) ? spec.asks(life.pastimes[p]!.s, done, look(p)) : undefined;
     const again = s.last?.task.p === p && s.last.task.key === key;
     const fresh = !!s.last?.ok && life.pastimes[p]!.opened > s.last.to;
-    return d ? [{ p, key, d, order: done * 6 + (again ? (s.last!.ok ? 4 : LATER) : s.last?.task.p === p ? 1 : 0) - (fresh ? 2 : 0) }] : [];
+    return d ? [{ p, key, d, order: done * 6 + (again ? (s.last!.ok ? 4 : LATER) : s.last?.task.p === p ? 2 : 0) - (fresh ? 2 : 0) - (life.at === p ? 1 : 0) }] : [];
   }));
   const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (a && a.order <= b.order ? a : b), undefined);
   return first && { p: first.p, key: first.key, d: first.d, at: ctx.now, nights: 0 };
@@ -413,7 +413,7 @@ export const tasks: Room<Tasks> = {
     return Math.max(1, (s.egg > 0 ? Math.min(next, s.egg) : next) - ctx.now);
   },
 
-  gives: { had: (s) => s.done, left: (s) => s.gifts },
+  gives: { had: (s) => s.done, left: (s) => s.gifts, asked: (s) => s.now },
 
   signals: { rings: { say: 'the egg timer rings', quiet: true } },
   senses: {
