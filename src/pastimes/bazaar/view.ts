@@ -8,7 +8,7 @@ import { CARRIED, errand, GOODS, QUALITIES, QUALITY_IS, QUALITY_SAY, ROAD_SAY, s
 import { awake, enough, heard, left, MOST_NIGHTS, mumble, TOPICS, type Nap } from './nap.ts';
 import { cardKey, choice, sayCard } from './over.ts';
 import { calling, complete, debtors, doubted, fits, handsOver, isTended, justGot, PLACES, roughly, sayWish, spills, spokenFor, turns, wanting, type Bazaar, type Deal, type Guest, type Sitter } from './rules.ts';
-import { sayTheme, sayUse, TALE, themes } from './story.ts';
+import { believed, sayTheme, sayUse, TALE, themes } from './story.ts';
 import { disturbs, DOTS, dots, fetched, lacks, needsOf, sayNeeds, sayWrong, whatOf, wrong, YOURS, type Parcel } from './parcel.ts';
 import { canReturn, isOpen, sayTaken } from './snatch.ts';
 import { AWAY, drying, far as gotTo, isLike, many, NUMBER, pathOf, ROOM, sayLine, sayTask, sayThen, sortOf, spoils, steps } from './signs.ts';
@@ -23,12 +23,14 @@ const capital = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 const list = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 const brings = (g: Guest) => (g.yours === 'cloth' ? 'something under a cloth' : g.other ? `${GOODS[g.has as Kind].say} or ${GOODS[g.other].say}, and parts with one of the two` : g.has === '' ? 'nothing' : list([GOODS[g.has].say, ...(g.more ? [GOODS[g.more].say] : [])]));
 /** What it is, and what is known to come of it. */
-function about(s: Bazaar, kind: Kind): string {
+export function about(s: Bazaar, kind: Kind): string {
   const [{ is }, then] = [GOODS[kind], turns(s, kind)];
   const says = QUALITIES.filter((q) => !is.includes(q) && isLike(s, kind, q)).map((q) => QUALITY_IS[q]);
+  // What it has been told to be stands there for as long as anybody believes it.
+  const told = s.fame && !is.includes(s.fame.as) && !says.includes(QUALITY_IS[s.fame.as]) && believed(s, kind, s.fame.as) ? QUALITY_IS[s.fame.as] : '';
   const out = kind === s.dud ? ' Out of fashion.' : kind === s.rage ? ' All the fashion.' : '';
   const back = then && s.known.includes(kind) ? ` Whoever gets it comes back with ${GOODS[then[0]].say}, wanting ${sayWant(then[1])}.` : then ? ' Nobody knows yet what comes of giving it away, so that would not be tiresome.' : '';
-  return `${is.length > 0 ? capital(list(is.map((q) => QUALITY_IS[q]))) : says.length > 0 ? 'Nothing in particular' : 'Of no use to anybody'}.${says.length > 0 ? ` Also ${list(says)}, since it says so over the table.` : ''}${out}${back}`;
+  return `${is.length > 0 ? capital(list(is.map((q) => QUALITY_IS[q]))) : says.length > 0 || told ? 'Nothing in particular' : 'Of no use to anybody'}.${says.length > 0 ? ` Also ${list(says)}, since it says so over the table.` : ''}${told ? ` And ${told}: everybody has heard your story, and takes it for that.` : ''}${out}${back}`;
 }
 /** For how long no habit touches what lies there, where a hand is not on it: as long as somebody waits for it, or for a while. */
 function stays(s: Bazaar, kind: Kind): string {

@@ -3,6 +3,7 @@ import { BLANK_COST, bores, canLeave, fresh, forming, habitCost, inTurn, isAsked
 import { remember as rememberTaken, witnessed } from './harm.ts';
 import { dealAfter, goesAlong, isDone, isOver, keepable, MEMORIES, placesIn, reserved, twistsAfter } from './lives.ts';
 import { below, mix } from './rand.ts';
+import { titles } from './vary.ts';
 import { closeStory, keepLast, LATELY, newStory, record, sayTale } from './chronicle.ts';
 import type { Args, Call, Ctx, DeedSpec, DoCard, Doing, Done, FirstKind, Habit, HabitDraft, House, How, Hush, IfCard, Input, Keepsake, Life, Memory, Mind, Option, Pastime, Room, SenseSpec, Tale, TaleData, Tick, Touch, Twist, Visit, Wear, WhenCard } from './types.ts';
 
@@ -949,6 +950,14 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
     if (here) for (const { id, found } of rooms) if (!life.pastimes[id] && found(still, life)) r.open(id);
   }
 
+  /** A habit is about to be another one, or none: what it has done was done by the one that it is now, and is told by that name. */
+  function namesOld(life: Life, { id }: Pick<Habit, 'id'>) {
+    const as = titles(pastimes, life).get(id);
+    if (as === undefined) return;
+    const named = <T extends { by: number; as?: string }>(all: T[]) => all.map((x) => (x.by === id && x.as === undefined ? { ...x, as } : x));
+    [life.hands.all, life.spent] = [named(life.hands.all), named(life.spent)];
+  }
+
   /** Changes the life by an input, and gives back the one that goes on from there. Undefined when it is not possible, and then nothing has changed. */
   function take(life: Life, r: ReturnType<typeof run>, input: Input): Life | undefined {
     switch (input.do) {
@@ -990,6 +999,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           r.first('habit', 'blank');
         } else {
           const was = life.habits[at]!;
+          namesOld(life, was);
           const kept = price.n > 0 || price.by ? pay(life, price, was) : was.paid && { paid: was.paid };
           life.habits = written(life.habits, { ...settled(draft, life), ...kept, id: was.id, on: was.on, ...(was.owed && { owed: owing(draft, [...was.owed.page, ...offer.filter((w) => !wordsOn(was).includes(w))]) }) }, was);
           // Whoever is rewritten is somebody else, and has left nothing be.
@@ -1005,6 +1015,7 @@ export function createGame(list: readonly Pastime[], twists: readonly Twist[] = 
           giveBack(life);
           r.first('rule', 'mind.back');
         }
+        if (h) namesOld(life, h);
         life.habits = life.habits.filter((x) => x !== h);
         break;
       }

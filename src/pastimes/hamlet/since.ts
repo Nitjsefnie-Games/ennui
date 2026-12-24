@@ -160,6 +160,6 @@ export const sinceTales: Readonly<Record<string, TaleSpec>> = {
   ] },
   torn: { many: 'people whom a habit took from where you had put them', say: [
     (d) => `You had put ${d.who} at ${d.from}. ${d.ill ? `${d.who} has a cough` : `${d.foe} was there, whom ${d.who} cannot stand`}, so a habit has moved them to ${d.to}.`,
-    (d) => `${d.who} was to stay at ${d.from}, since you had said so. ${d.ill ? 'Then there was the cough' : `So was ${d.foe}, and they cannot stand each other`}. It is ${d.to} now, out of habit.`,
+    (d) => `${d.who} was to stay at ${d.from}, since you had said so. ${d.ill ? 'Then there was the cough' : `So was ${d.foe}, and they cannot stand each other`}. So a habit has moved them to ${d.to}.`,
   ] },
 };

@@ -1,5 +1,5 @@
 import type { Game } from '../core/game.ts';
-import type { Habit, Life } from '../core/types.ts';
+import type { Habit, Life, Touched } from '../core/types.ts';
 import { titles } from '../core/vary.ts';
 
 export { sayChoice, sayDo, sayIf, saySeen, sayValue, sayWhen, sayWord } from '../core/say.ts';
@@ -15,6 +15,14 @@ export function nameIn(game: Game, life: Life, h: Pick<Habit, 'id' | 'name'>): s
   let names = called.get(life);
   if (!names) called.set(life, (names = titles(game.pastimes, life)));
   return names.get(h.id) ?? h.name;
+}
+
+/** The habit that did something at that time, by its number: in the words that it had then (`as`), whatever has become of it since. It completes “… put them at the Edge”. */
+export function doneBy(game: Game, life: Life, { by, at, as }: Pick<Touched, 'by' | 'at' | 'as'>): { name: string; h?: Habit } {
+  const h = life.habits.find((x) => x.id === by);
+  if (h && h.made <= at && as === undefined) return { name: `“${nameIn(game, life, h)}”`, h };
+  if (!h) return { name: as === undefined ? 'A habit since forgotten' : `“${as}”, which you have forgotten since,` };
+  return { name: as === undefined ? 'A habit of yours, as it was before you rewrote it,' : `“${as}”, as you had it then,`, h };
 }
 
 export function sayTime(seconds: number): string {

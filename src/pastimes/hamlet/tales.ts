@@ -737,6 +737,15 @@ export const tales = (WAS: Readonly<Record<Trait, string>>): Record<string, Tale
     (d) => `Somebody asked ${d.with} about ${d.what}, to be funny. ${d.with} knew. It is ${d.who} who was taught.`,
     (d) => `${d.with} came home and knew ${d.what}. ${d.who} had been sitting in the lesson. They have both asked for the day off.`,
   ] },
+  'twin-nods': { many: 'things that somebody knew without having been there', say: [
+    (d) => `${d.with} knows ${d.what} as well, all of a sudden, and had been somewhere else. Somebody has asked how that is done. ${d.who} and ${d.with} have both shrugged, with the same shoulder.`,
+    (d) => `“And so do I,” says ${d.with}, whom nobody had asked. It is about ${d.what}. ${d.who} had only just found out.`,
+    (d) => `Now that ${d.who} knows ${d.what}, so does ${d.with}. They have stopped telling the two of them things separately.`,
+  ] },
+  'twin-heard': { many: 'evenings that somebody had only half been at', say: [
+    (d) => `It was ${d.who} whom you told about ${d.of}. ${d.with} was not there, and has begun to do everything as ${d.of} did, a moment before ${d.who} does.`,
+    (d) => `You told ${d.who} what ${d.of} was like. ${d.with} has nodded, two houses further on, at all the right places.`,
+  ] },
   'left-more': { many: 'things on the post', say: [
     (d) => `On the post this morning: ${d.what}.`,
     is('what', 'half a chair', () => 'On the post this morning there was half a chair. It is the half that one leans against. They are waiting for the other.'),

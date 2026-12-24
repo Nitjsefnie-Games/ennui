@@ -40,7 +40,7 @@ const SLACK = 5;
 const GROWN = 4;
 /** Nobody is born to more days than this. */
 const OLDEST = 35;
-const MOST = 20;
+export const MOST = 20;
 const FULL = 900;
 /** What the barn holds: a winter for as many of them as there can be. */
 export const BARN = 1200;
@@ -252,8 +252,8 @@ export interface Hamlet {
   /** When the last day began. */
   dawn: number;
   /** What befell people on one day: whom a habit has put where, and who has died. */
-  /** Of whoever a hand had put somewhere `place` is where, as long as it is still to be said whether anybody has taken it. */
-  just: { day: number; moved: { who: string; to: Place }[]; died: { who: string; at: string; place?: Place }[] };
+  /** Of whoever a hand had put somewhere `from` is where, or of whoever has died there `place`, as long as it is still to be said whether anybody has taken it. */
+  just: { day: number; moved: { who: string; to: Place; from?: Place }[]; died: { who: string; at: string; place?: Place }[] };
   /** The last of what befell somebody whom a hand had put somewhere or sent, or who has your word, the oldest first. The narrator goes on to the next thing, and this can be read again. */
   yours: Heard[];
   /** For how many seconds somebody has been here, odd while nobody is: see `wording`. */
@@ -640,7 +640,7 @@ function holdsOut(s: Hamlet, p: Person) {
 }
 
 /** News that changes how things go and asks nothing of anybody. */
-const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4'];
+const TO_READ = ['calendar', 'lullaby', 'road', 'lantern', 'wake', 'reckoning', 'verses', 'procession', 'lights', 'elder', 'goatagain', 'left-2', 'left-3', 'left-4', 'bees'];
 /** Whether this can happen now. What is only to be read is not worth coming back to, so it does not come to an empty room. */
 const timely = (s: Hamlet, ctx: Ctx, what: string) => watched(s, ctx) || !TO_READ.includes(what);
 
@@ -662,6 +662,11 @@ function reveal(s: Hamlet, ctx: Ctx, what: string, holder?: Person) {
   s.waits = '';
   s.holder = 0;
   s.news = s.story;
+  // One from an older save may have waited until the snow was there, and comes another time.
+  if (!inSeason(s, what)) {
+    s.odd = s.odd.filter((x) => x !== what);
+    return;
+  }
   if (what in ODD) {
     ODD[what]!(s, ctx);
     if (what in CHOICES) [s.choice, s.until] = [what, s.day + CHOOSING];
@@ -1511,11 +1516,17 @@ function rocks(s: Hamlet, ctx: Ctx) {
   c.who = 0;
   if (!p) return c.idle ? tell(s, ctx, 'cradle-idle', 4, s.people.some((x) => x.trait === 'goat' && !elsewhere(s, x)) ? { goat: 1 } : {}) : undefined;
   const other = find(s, p.love);
-  if (!other || s.people.length >= MOST) return tell(s, ctx, 'cradle-none', 8, { who: p.name });
+  if (!other || s.people.length >= MOST) return tell(s, ctx, 'cradle-none', 8, { who: p.name, why: whyEmpty(s, p, other) });
   const child = join(s, ctx, p.trait === 'looks' ? 'gentle' : p.trait, s.day, [p, other], 170);
   const what = FINDINGS.filter((f) => p.knows & f.bit).map((f) => ({ f, n: s.people.filter((x) => x.knows & f.bit).length })).sort((a, b) => a.n - b.n)[0]?.f;
   if (what) child.knows = what.bit;
   tell(s, ctx, 'cradle-born', 12, { who: child.name, a: p.name, b: other.name, trait: TRAIT_SAY[child.trait], ...(what && { what: CRAFT_SAY[what.craft] }), ...(s.grain < s.people.length * 10 && { bare: 1 }) });
+}
+/** What was in the way of a child for whoever had the cradle: that nobody is left to have it with, or that there are as many of them as there can be. */
+export function whyEmpty(s: Hamlet, p: Person, other = find(s, p.love)): string {
+  if (other) return `There are ${spelt(s.people.length)} of them, and there was nowhere to put one more`;
+  const gone = s.dead.find((d) => d.love === p.id && s.day - (d.day ?? -YEAR) <= WINTER + 1);
+  return gone ? `It takes two, and ${gone.name} had died before the snow went` : `It takes two, and ${p.name} has nobody to go home with`;
 }
 /** Whether they could have the cradle. */
 export const rocker = (s: Hamlet, p: Person): boolean => grown(s, p) && p.trait !== 'goat' && p.name !== s.soul && p.at !== 'edge' && !elsewhere(s, p);
@@ -1621,7 +1632,6 @@ function setPost(s: Hamlet, ctx: Ctx) {
 
 function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
   s.brewing[f.craft] = 0;
-  who.knows |= f.bit;
   const again = s.found[f.craft] !== undefined;
   if (!again) s.lastFind = s.story;
   // Nobody proposes a feast over an empty barn, so the first can be called at once.
@@ -1637,6 +1647,7 @@ function discover(s: Hamlet, ctx: Ctx, f: Finding, who: Person) {
   }
   ctx.first('rule', f.craft);
   tellErrand(s, ctx, out, again ? 'again' : `found-${f.craft}`, again ? 6 : f.craft === 'road' ? LARGE : 14, { who: who.name, what: CRAFT_SAY[f.craft], ...(again && { craft: f.craft }) });
+  gets(s, ctx, who, f.bit);
 }
 
 function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
@@ -1648,11 +1659,22 @@ function settleOn(s: Hamlet, ctx: Ctx, key: Custom, who: Person) {
   tell(s, ctx, `custom-${key}`, 14, { who: who.name, ...(who.at !== 'watch' && { elsewhere: 1 }) });
 }
 
+/** The one whom nobody can tell from them, for as long as both are there. */
+export const twinOf = (s: Hamlet, p: Person): Person | undefined => (s.pair.includes(p.id) ? s.people.find((x) => x !== p && s.pair.includes(x.id)) : undefined);
+/** Somebody knows this from now on, however they have come by it, and so does whoever cannot be told from them. That is told, in words of its own where it was no lesson. */
+function gets(s: Hamlet, ctx: Ctx, p: Person, bits: number, lesson = false) {
+  p.knows |= bits;
+  const twin = twinOf(s, p);
+  const news = twin ? bits & ~twin.knows : 0;
+  if (!twin || news === 0) return;
+  twin.knows |= news;
+  tell(s, ctx, lesson ? 'twin' : 'twin-nods', 5, { who: p.name, with: twin.name, what: listed(crafts(news).map((c) => CRAFT_SAY[c])) });
+}
 /** What fewest people know, of everything that was ever found. */
 const rarest = (s: Hamlet): Finding => FINDINGS.filter((f) => s.found[f.craft] !== undefined)
   .map((f) => ({ f, n: s.people.filter((p) => p.knows & f.bit).length })).sort((a, b) => a.n - b.n)[0]?.f ?? FINDINGS[0]!;
-function remember(s: Hamlet, p: Person, f: Finding) {
-  p.knows |= f.bit;
+function remember(s: Hamlet, ctx: Ctx, p: Person, f: Finding) {
+  gets(s, ctx, p, f.bit);
   s.lost = s.lost.filter((c) => c !== f.craft);
 }
 
@@ -1662,7 +1684,7 @@ const ODD: Readonly<Record<string, (s: Hamlet, ctx: Ctx) => void>> = {
     const rare = rarest(s);
     const p = join(s, ctx, BORN[ctx.roll(96, BORN.length)]!, s.day - 30, [], 97);
     p.till = s.day + 12;
-    remember(s, p, rare);
+    remember(s, ctx, p, rare);
     tell(s, ctx, 'odd-elder', 12, { who: p.name, what: CRAFT_SAY[rare.craft] });
     ctx.signal('grown', `p${p.id}`);
   },
@@ -1692,6 +1714,10 @@ const ODD: Readonly<Record<string, (s: Hamlet, ctx: Ctx) => void>> = {
   },
   statue: (s, ctx) => tell(s, ctx, 'odd-statue', 12),
 };
+
+/** What only comes while something grows, and early enough that nobody is still asked about it in the snow. It does not wait for anybody, or it would be shown whenever they are back. */
+const GROWS = ['bees'];
+const inSeason = (s: Hamlet, what: string): boolean => !GROWS.includes(what) || (s.day % YEAR >= 2 && s.day % YEAR + CHOOSING < SNOW);
 
 interface Way {
   key: string;
@@ -1767,7 +1793,7 @@ const CHOICES: Readonly<Record<string, readonly [Way, Way, ...Way[]]>> = {
         const fit = s.people.filter((p) => able(s, p) && !(p.knows & rare.bit));
         const p = fit.find((x) => x.at === s.spot) ?? fit[0];
         if (!p) return tell(s, ctx, 'stone-plain', 9);
-        remember(s, p, rare);
+        remember(s, ctx, p, rare);
         tell(s, ctx, 'stone-keep', 9, { who: p.name, what: CRAFT_SAY[rare.craft] });
       },
     },
@@ -1931,7 +1957,7 @@ const crowded = (s: Hamlet): Place => s.open.filter((x) => x !== 'edge').reduce(
 
 function oddDay(s: Hamlet, ctx: Ctx) {
   if (s.waits !== '' || s.story < 12 || s.story - s.news < 7 || s.people.length < 3) return;
-  const left = Object.keys(ODD).filter((k) => !s.odd.includes(k) && timely(s, ctx, k));
+  const left = Object.keys(ODD).filter((k) => !s.odd.includes(k) && timely(s, ctx, k) && inSeason(s, k));
   if (left.length === 0) return;
   const key = left[ctx.roll(95, left.length)]!;
   s.odd.push(key);
@@ -2164,14 +2190,11 @@ function lessons(s: Hamlet, ctx: Ctx) {
     p.lesson += school ? 4 : lesson.taught === p.at || benched(s, p) ? 2 : 1;
     if (p.lesson < 12) continue;
     p.lesson = 0;
-    p.knows |= lesson.bit;
-    there[p.at] |= p.knows;
+    there[p.at] |= lesson.bit;
     tell(s, ctx, 'learnt', 3, { who: p.name, from: teacher.name, what: CRAFT_SAY[lesson.craft], craft: lesson.craft, temper: p.trait, ...(p.parents.includes(teacher.id) && { child: 1 }) });
-    const twin = s.pair.includes(p.id) && s.people.find((x) => x !== p && s.pair.includes(x.id));
-    if (!twin || twin.knows & lesson.bit) continue;
-    twin.knows |= lesson.bit;
-    there[twin.at] |= twin.knows;
-    tell(s, ctx, 'twin', 5, { who: p.name, with: twin.name, what: CRAFT_SAY[lesson.craft] });
+    gets(s, ctx, p, lesson.bit, true);
+    const twin = twinOf(s, p);
+    if (twin) there[twin.at] |= lesson.bit;
   }
   // Whoever is there hears of each on the day on which the page begins to say it, and of any of them every fifth day.
   const due = s.day % 5 === 0;
@@ -2225,9 +2248,9 @@ function recall(s: Hamlet, ctx: Ctx, p: Person) {
   p.lesson = 0;
   const craft = p.stone as Craft;
   s.lost = s.lost.filter((c) => c !== craft);
-  p.knows |= BIT[craft];
   ctx.first('rule', 'recalled');
   tell(s, ctx, 'recalled', 8, { who: p.name, what: CRAFT_SAY[craft], ...(p.meant && { meant: 1 }) });
+  gets(s, ctx, p, BIT[craft]);
   unread(p);
 }
 
@@ -2504,7 +2527,8 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   p.stories = [...(p.stories ?? []).filter((id) => s.dead.some((x) => x.id === id)), d.id];
   const kept = d.id === s.word.who && s.word.given;
   const passes = kept ? (d.knows ?? 0) & ~p.knows : 0;
-  Object.assign(p, { trait, wish: WISH[trait], asked: 0, sulks: false, moved: 0, after: d.name });
+  const as = { trait, wish: WISH[trait], asked: 0, sulks: false, moved: 0, after: d.name };
+  Object.assign(p, as);
   if (ctx.habit === 0) p.paid = d.name;
   if (s.asks.who === p.id) [s.asks.who, s.asks.of] = [0, 0];
   ctx.first('sense', `is-${trait}`);
@@ -2514,12 +2538,18 @@ function tellAbout(s: Hamlet, ctx: Ctx, p: Person, d: Dead) {
   ctx.first('rule', `told-${trait}`);
   if (kept) {
     // All of somebody: also what they knew.
-    p.knows |= passes;
     s.lost = s.lost.filter((c) => !(passes & BIT[c]));
     Object.assign(s.word, { who: 0, given: false, till: s.day + QUIET });
     ctx.first('rule', 'word-kept');
     tell(s, ctx, passes ? 'word-kept' : 'word-kept-plain', 14, { ...data, what: listed(crafts(passes).map((c) => CRAFT_SAY[c])) });
   } else tell(s, ctx, `told-${trait}`, ctx.habit === 0 || ctx.now - ctx.here <= ALONE ? 11 : 5, data);
+  // Whoever cannot be told from them has heard all of it as well, and is as alike after it as before.
+  const twin = twinOf(s, p);
+  gets(s, ctx, p, passes);
+  if (twin) {
+    Object.assign(twin, as, { stories: [...new Set([...(twin.stories ?? []), d.id])] });
+    if (passes === 0) tell(s, ctx, 'twin-heard', 5, { who: p.name, with: twin.name, of: d.name });
+  }
   if (d.love === p.id) tell(s, ctx, 'told-own', 8, data);
   if (widow) {
     [p.love, widow.love] = [widow.id, p.id];
@@ -3309,7 +3339,7 @@ export const hamlet: Pastime<Hamlet> = {
           if (ctx.habit === 0) p.sent = true;
         }
         if (to === 'field' && p.trait !== 'goat') pushes(s, ctx.habit, madeOf(ctx), 'put');
-        if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to });
+        if (ctx.habit !== 0) today(s).moved.push({ who: p.name, to, ...(p.kept && p.at !== '' && { from: p.at }) });
         if (p.at === 'field') {
           [p.dugTill, p.leftBy] = [s.day, ctx.habit];
           if (season(s.day) !== 3 && able(s, p)) {
@@ -3510,7 +3540,7 @@ export const hamlet: Pastime<Hamlet> = {
         const free = p.love !== 0 ? [] : s.people.filter((x) => x !== p && x.love === 0 && able(s, x) && x.name !== s.soul && x.at !== 'edge' && x.id !== p.hate && !kin(p, x) && suits(p, x));
         const other = free.find((x) => x.at === p.at) ?? free[0];
         if (other) [p.love, other.love] = [other.id, p.id];
-        tell(s, ctx, 'cradle', 9, { who: p.name, temper: p.trait, ...(other && { with: other.name }) });
+        tell(s, ctx, 'cradle', 9, { who: p.name, temper: p.trait, ...(other && { with: other.name }), ...(p.love === 0 && { none: 1 }) });
         return true;
       },
     },

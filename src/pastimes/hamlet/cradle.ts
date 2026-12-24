@@ -26,6 +26,8 @@ export const cradleTales: Readonly<Record<string, TaleSpec>> = {
     (d) => `${d.who} has the cradle. The others have gone home, some of them quite quickly.`,
     has('with', (d) => `${d.who} had nobody to go home with, and has a cradle now. ${d.who} has carried it past ${d.with} twice. The second time ${d.with} held the door.`),
     has('with', (d) => `${d.who} has thanked them for the cradle, and asked what else one needs. They have all looked at ${d.with}.`),
+    has('none', (d) => `${d.who} has the cradle, and nobody to go home with, and has looked round at everybody. Everybody has looked at the ceiling. It may stay empty.`),
+    has('none', (d) => `They have carried the cradle over to ${d.who}, who lives alone, and who has asked whether anything else comes with it. Without that it is a box on rockers.`),
     is('temper', 'thrifty', (d) => `${d.who} has the cradle, and has looked underneath it for the label, and has kept the label.`),
     is('temper', 'counts', (d) => `The cradle is at ${d.who}’s. ${d.who} has measured it, and says that it holds one.`),
     is('temper', 'afraid', (d) => `${d.who} has the cradle, and has put a candle on each side of it, and one underneath.`),
@@ -45,8 +47,8 @@ export const cradleTales: Readonly<Record<string, TaleSpec>> = {
     from(3, (d) => `Somebody in the cradle again, and that means spring. It is ${d.who}, and after ${d.a}. They have begun to cut the winters into the side of it.`),
   ] },
   'cradle-none': { many: 'springs with an empty cradle', say: [
-    (d) => `The snow has gone. The cradle has been at ${d.who}’s all winter, and nobody came along for it. ${d.who} has kept onions in it.`,
-    (d) => `${d.who} has given the cradle back, dusted. It was nice to have it about, ${d.who} says, and looks at the floor where it had stood.`,
+    (d) => `The snow has gone. The cradle has been at ${d.who}’s all winter, and nobody came along for it. ${d.why ? `${d.why}. ` : ''}${d.who} has kept onions in it.`,
+    (d) => `${d.who} has given the cradle back, dusted, with nobody in it.${d.why ? ` ${d.why}.` : ''} It was nice to have it about, ${d.who} says, and looks at the floor where it had stood.`,
   ] },
   'cradle-back': { many: 'cradles that were carried back', say: [
     (d) => `${d.who} had the cradle. They have carried it back to the doors, past everybody, and put it down. It went on rocking for a while.`,

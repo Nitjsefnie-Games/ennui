@@ -166,7 +166,7 @@ test('a save from before anybody could keep ennui from habits is read, and habit
 test('what habits took is told by whose doing it was, with all that was paid for in one go as one thing', () => {
   const { life } = telling(100);
   const [h] = life.habits;
-  const by = (n: number, what: string, id = h!.id, at = 5): Spent => ({ at, n, what, by: id });
+  const by = (n: number, what: string, id = h!.id, at = h!.made): Spent => ({ at, n, what, by: id });
   const told = by(21, 'to tell Osk about Ulf');
   const sits = [by(1, 'to go on sitting', 77, 9), by(2, 'to go on sitting', 77, 9), by(3, 'to go on sitting', 77, 9)];
   expect(sayTook(game, life, [told])).toEqual({ text: '“Tell them” took 21 ennui to tell Osk about Ulf.', of: h });

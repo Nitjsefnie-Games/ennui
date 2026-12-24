@@ -13,6 +13,8 @@ export function forLife(answers: readonly Answer[], looks: string, says: (value:
   const all = answers.map((x) => {
     const el = h('button', { class: looks, 'aria-pressed': 'false', 'data-key': `is-${x.value}`, onclick: () => {
       chosen = x;
+      // Not every press takes the focus along, and its frame would stay on another answer than the one that is chosen.
+      el.focus({ preventScroll: true });
       for (const y of all) y.setAttribute('aria-pressed', String(y === el));
       say.disabled = false;
       say.textContent = `So be it: ${quotes ? `“${x.say}.”` : x.say}`;
