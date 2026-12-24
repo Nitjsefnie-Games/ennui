@@ -8,7 +8,7 @@ import { possible, variants } from '../core/vary.ts';
 import { BY_HAND, nightOf, panel, sayVain } from './again.ts';
 import { ahead, howOf, looksLike, ofWhen, sayAge, SCALE, spoken } from './ahead.ts';
 import { liveClosely } from './cause.ts';
-import { h, reword } from './dom.ts';
+import { h, isSeen, reword } from './dom.ts';
 import { isDear, sayLeft } from './ennui.ts';
 import { canLet, duel, NO_ROOM, rivalOf, rivals } from './family.ts';
 import { ASLEEP, AT_THE_DOOR, foretold, foretoldAlone, sayWake, type Answers } from './foretold.ts';
@@ -561,13 +561,8 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
       judged(x);
     })(), alive, OPENED);
   };
-  /** Whether somebody has it before their eyes: only such a one is asked again as soon as its number is not of now. */
-  const sees = (x: Habit): boolean => {
-    const row = rows.get(x.id)?.row;
-    if (!row?.isConnected || !(row.checkVisibility?.() ?? true)) return false;
-    const { top, bottom } = row.getBoundingClientRect();
-    return bottom > 0 && top < innerHeight;
-  };
+  /** Only what somebody has before their eyes is asked again as soon as its number is not of now. */
+  const sees = (x: Habit): boolean => isSeen(rows.get(x.id)?.row);
   /** One of them is known better since all of them were last told of, and when that was. */
   let [news, told] = [false, 0];
   const tellAll = () => {

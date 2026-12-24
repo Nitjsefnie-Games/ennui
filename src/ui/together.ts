@@ -4,9 +4,9 @@ import type { Game } from '../core/game.ts';
 import { cardsHeld, mind, placeOf, roomFor } from '../core/habits.ts';
 import type { Odds } from '../core/odds.ts';
 import type { Habit, Life } from '../core/types.ts';
-import { figure, SCALE } from './ahead.ts';
+import { figure, howOf, looksLike, sayAge, SCALE } from './ahead.ts';
 import { points, sayFor as saySide } from './again.ts';
-import { h } from './dom.ts';
+import { h, isSeen } from './dom.ts';
 import { ASLEEP, foretoldAlone, sayWake } from './foretold.ts';
 import { laysNow } from './justnow.ts';
 import { lateFold } from './late.ts';
@@ -130,8 +130,9 @@ export function together(game: Game, session: Session, own: string, back: () => 
   const tell = (x: Habit) => {
     const [{ el, line, much: number }, v] = [rows.get(x.id)!, verdictOf(game, session, x)];
     // What a place has to say of several stands beside the first of them.
-    line.textContent = !v ? '…' : saysSomething(game, v) ? sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all)) : '';
+    line.textContent = !v ? '…' : saysSomething(game, v) ? `${v.age ? `${v.age.asked ? 'Asked again just now.' : sayAge(v)} ` : ''}${sayVerdict(game, life, x, v, 0, undefined, isSaidBefore(game, session, x, all))}` : '';
     number.textContent = v ? numberOf(game, v) : '';
+    looksLike(number, v && howOf(v));
     el.classList.toggle('harm', !!v && isBad(v));
     el.classList.toggle('good', v?.word === 'leave' && weightOf(v) > 0);
   };
@@ -213,7 +214,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
         const found = resting();
         if (asFound && found.length > 0) choose(found);
         else show();
-      }, own);
+      }, own, (x) => isSeen(rows.get(x.id)?.el));
     })(), () => mine === turn && body.isConnected);
   }
 

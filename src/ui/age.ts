@@ -22,30 +22,44 @@ export interface Age {
 /** For so many seconds an evening is taken for the same one, whatever a hand does in it. */
 export const SAME = 1800;
 
-const placesOf = ({ when, dos }: Pick<Habit, 'when' | 'dos'>): ReadonlySet<string> => new Set([when.p, ...dos.map((d) => d.p)]);
+/** Its places and its cards in a few letters. All habits are held against each other each time that one of them has done something, so that is worked out once for each. */
+const prints = new WeakMap<Pick<Habit, 'when' | 'ifs' | 'dos'>, { places: ReadonlySet<string>; cards: string }>();
+const printOf = (x: Pick<Habit, 'when' | 'ifs' | 'dos'>) => prints.get(x) ?? prints.set(x, { places: new Set([x.when.p, ...x.dos.map((d) => d.p)]), cards: short(cardsOf(x)) }).get(x)!;
 const cardsOf = ({ when, ifs, dos }: Pick<Habit, 'when' | 'ifs' | 'dos'>): string => JSON.stringify([when, ifs, dos]);
 /** Those that are awake in the places of this one, in their order: whoever is asked first leaves the others nothing to do. */
-const besides = (habits: readonly Habit[], x: Habit): Habit[] => { const mine = placesOf(x); return habits.filter((y) => y.on && y.id !== x.id && [...placesOf(y)].some((p) => mine.has(p))); };
+const besides = (habits: readonly Habit[], x: Habit): Habit[] => { const mine = printOf(x).places; return habits.filter((y) => y.on && y.id !== x.id && [...printOf(y).places].some((p) => mine.has(p))); };
 /** A long text in a few letters: it is only asked whether two are the same. */
 function short(text: string): string {
   let [a, b] = [0x811c9dc5, 0x1000193];
   for (let i = 0; i < text.length; i++) { a = Math.imul(a ^ text.charCodeAt(i), 0x01000193); b = Math.imul(b + text.charCodeAt(i), 0x5bd1e995) ^ (b >>> 15); }
   return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 }
-const known = new WeakMap<readonly Habit[], Map<number, string>>();
+const lists = new WeakMap<readonly Habit[], string>();
+/** What stands beside each of the habits of a list, for the few lists that are asked about in turn: one that has only done something makes no other list. */
+const known = new Map<string, Map<string, string>>();
+const KEPT = 8;
 function besideOf(habits: readonly Habit[], x: Habit): string {
-  const all = known.get(habits) ?? known.set(habits, new Map()).get(habits)!;
-  if (!all.has(x.id)) all.set(x.id, short(besides(habits, x).map((y) => `${y.id} ${cardsOf(y)}`).join('\n')));
-  return all.get(x.id)!;
+  const list = lists.get(habits) ?? lists.set(habits, habits.filter((y) => y.on).map((y) => `${y.id} ${printOf(y).cards}`).join()).get(habits)!;
+  const all = known.get(list) ?? new Map<string, string>();
+  known.delete(list);
+  known.set(list, all);
+  if (known.size > KEPT) known.delete(known.keys().next().value!);
+  const key = `${x.id} ${[...printOf(x).places].join()}`;
+  if (!all.has(key)) all.set(key, short(besides(habits, x).map((y) => `${y.id} ${printOf(y).cards}`).join()));
+  return all.get(key)!;
 }
 
+const counted = new WeakMap<object, readonly (readonly [string, number])[]>();
 /** How many there are in these places of whatever is counted there, by `pastime.part`. */
 export const headsAt = (game: Pick<Game, 'pastimes'>, life: Life, places: Iterable<string>): Record<string, number> =>
   Object.fromEntries([...places].flatMap((p) => {
     const [fares, place] = [game.pastimes.get(p)?.fares, life.pastimes[p]];
     if (!fares?.counted || !place) return [];
-    const parts = fares.parts(place.s);
-    return Object.entries(fares.counted).map(([key, { each }]) => [`${p}.${key}`, Math.round((parts.find((x) => x.key === key)?.n ?? 0) / each)]);
+    const all = counted.get(place) ?? counted.set(place, (() => {
+      const parts = fares.parts(place.s);
+      return Object.entries(fares.counted!).map(([key, { each }]) => [`${p}.${key}`, Math.round((parts.find((x) => x.key === key)?.n ?? 0) / each)] as const);
+    })()).get(place)!;
+    return all;
   }));
 /** So many more or fewer of them, and such a share of them, make a place another one. */
 const [WONDER, SHARE] = [3, 0.25];
@@ -55,7 +69,7 @@ export const movedIn = (was: Readonly<Record<string, number>>, now: Readonly<Rec
   return of === undefined ? undefined : [of, was[of]!, now[of]!];
 };
 
-export const askingOf = (game: Pick<Game, 'pastimes'>, eve: Life, habits: readonly Habit[], x: Habit): Asking => ({ at: eve.now, beside: besideOf(habits, x), heads: headsAt(game, eve, placesOf(x)) });
+export const askingOf = (game: Pick<Game, 'pastimes'>, eve: Life, habits: readonly Habit[], x: Habit): Asking => ({ at: eve.now, beside: besideOf(habits, x), heads: headsAt(game, eve, printOf(x).places) });
 
 /** What has become of those beside it, by the first that is another one: `was` are all habits that there were. */
 function sayBeside(game: Game, life: Life, was: readonly Habit[] | undefined, habits: readonly Habit[], x: Habit): string {
@@ -74,7 +88,7 @@ export function ageOf(game: Game, life: Life, habits: readonly Habit[], x: Habit
   const ago = `From ${sayTime(life.now - of.at)} ago`;
   if (life.now - of.at > SAME || of.at < since) return { say: `${ago}.`, over: true };
   if (of.beside !== besideOf(habits, x)) return { say: sayBeside(game, life, was, habits, x) };
-  const moved = movedIn(of.heads, headsAt(game, life, placesOf(x)));
+  const moved = movedIn(of.heads, headsAt(game, life, printOf(x).places));
   if (!moved) return undefined;
   const [p, key] = moved[0].split('.') as [string, string];
   return { say: `${ago}, with ${moved[1]} ${game.pastimes.get(p)!.fares!.counted![key]!.many} and not ${moved[2]}.` };

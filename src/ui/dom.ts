@@ -25,4 +25,11 @@ export function reword(el: HTMLElement, text: string): void {
   else el.textContent = text;
 }
 
+/** Whether somebody has it before their eyes: it is laid out, and not above or below what the window shows. */
+export function isSeen(el: Element | undefined): boolean {
+  if (!el?.isConnected || !(el.checkVisibility?.() ?? true)) return false;
+  const { top, bottom } = el.getBoundingClientRect();
+  return bottom > 0 && top < innerHeight;
+}
+
 export const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
