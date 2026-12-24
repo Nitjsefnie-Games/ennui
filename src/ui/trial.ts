@@ -149,8 +149,8 @@ export function whatDecided(game: Game, life: Life, needs: readonly Need[], trie
       const it = need.of === 'morning' ? capital(need.say) : needs.length > 1 ? `${nameOf(need)}: it` : 'It';
       // Where it is about two places, one of them can be as it should while the other is not. Where only each so many-th time counts nothing comes to an end in between, and it is only said what was missing.
       if (need.of === 'time' && (need.every || new Set(placesOf(need)).size > 1)) {
-        // What was so for exactly as long on each night, such as the sea, goes by itself, and nobody can do anything about it.
-        const itself = need.so.map((_, k) => tried.length > 1 && tried.every((x) => x.behind[i]!.each[k] === tried[0]!.behind[i]!.each[k]));
+        // What was so for exactly as long on each night, such as the sea, goes by itself, and nobody can do anything about it. Nor is it what is missing where it only says at which times something is wanted.
+        const itself = need.so.map((_, k) => (!!need.every && k === 0) || (tried.length > 1 && tried.every((x) => x.behind[i]!.each[k] === tried[0]!.behind[i]!.each[k])));
         const [looks, all] = [behind.reduce((n, x) => n + x.looks, 0), need.so.map((_, k) => behind.reduce((n, x) => n + x.alone[k]!, 0))];
         const theirs = all.map((n, k) => (itself[k] ? 0 : n));
         const alone = theirs.some((n) => n > 0) ? theirs : all;
