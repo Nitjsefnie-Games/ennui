@@ -302,11 +302,15 @@ function coincidence(p: Pastime, about: readonly string[], samples: readonly Sam
 /** Why a habit cannot be written as it stands, or undefined when it can. Whoever asks about many at once counts the cards that are held only once. */
 export function refusal(life: Life, pastimes: ReadonlyMap<string, Pastime>, draft: HabitDraft, held = cardsHeld(life)): string | undefined {
   let old: Habit | undefined;
-  for (const h of life.habits) if (h.id === draft.id) old ??= h;
+  for (const h of life.habits) if (h.id === draft.id) {
+    old = h;
+    break;
+  }
   // What stands on its cards already has been met, wherever that was.
   const own = old ? { signal: [old.when], sense: old.ifs, deed: old.dos } : undefined;
+  // That is asked first: most cards of whoever changes one are still the old ones, and the names of all that has been met take longer.
   const met = (kind: Word, c: { p: string; key: string }) =>
-    nameIn(kind, c) in life.firsts || !!own?.[kind].some((x) => x.p === c.p && x.key === c.key);
+    !!own?.[kind].some((x) => x.p === c.p && x.key === c.key) || nameIn(kind, c) in life.firsts;
   if (draft.dos.every((c) => pastimes.get(c.p)?.deeds[c.key]?.aside)) return 'It has to do something.';
   if (cardsIn(draft) > MOST_CARDS) return `A habit holds ${MOST_CARDS} cards at most.`;
   if (!met('signal', draft.when)) return 'You have not met that yet.';
