@@ -99,7 +99,7 @@ export const emberView: View = {
       else (way.hidden ? bar?.querySelector('button') : way)?.focus({ preventScroll: true });
     };
     const watch = vigil(host, () => sit(false));
-    const way = h('button', { class: 'burns-down', hidden: true, onclick: () => sit(true) });
+    const way = h('button', { class: 'burns-down', 'data-want': 'end', hidden: true, onclick: () => sit(true) });
     const by = answers(host, () => bar?.querySelector('button')?.focus({ preventScroll: true }));
     /** Somebody has gone to hold up their hands. */
     let plays = false;

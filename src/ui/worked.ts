@@ -60,24 +60,24 @@ export function turnOf({ large, earned, help, here, grave, silent }: Record<'lar
 /** The one thing that is said to somebody who has not looked for a while: what they had worked for before anything else, and of that what matters most. */
 export const mostOf = (all: readonly Tale[], earned: (t: Tale) => boolean): Tale | undefined => [...all].sort((a, b) => Number(earned(b)) - Number(earned(a)) || b.w - a.w)[0];
 
-/** Milliseconds after its time for which a line can be had back with one press. */
-const BACK = 12_000;
-/** The last line that somebody had worked for, for whoever looks up too late. `until` is when it had stood for as long as it takes to read. */
+/** Milliseconds after its time for which a line can be had back with one press, and how many of them there are at most. */
+const [BACK, STACK] = [12_000, 4];
+/** The last lines that somebody had worked for, or that another one has cut short, for whoever looks up too late. `until` is when each had stood for as long as it takes to read. */
 export class Unread<T extends { readonly until: number }> {
-  #last: T | undefined;
-  /** What can be had back beside a line that is said now. Whoever has read the one and goes on to the next that they have `earned` is not asked about it. */
+  #all: { line: T; until: number }[] = [];
+  /** What can be had back beside a line that is said now, the last first. Whoever has read the one and goes on to the next that they have `earned` is not asked about it. */
   beside(now: number, earned: boolean): T | undefined {
-    const last = this.#last;
-    return last && now < last.until + (earned ? 0 : BACK) ? last : undefined;
+    this.#all = this.#all.filter((x) => now < x.until + BACK);
+    return this.#all.findLast((x) => now < x.until + (earned ? 0 : BACK))?.line;
   }
   said(line: T): void {
-    this.#last = line;
+    this.#all = [...this.#all.filter((x) => x.line !== line), { line, until: line.until }].slice(-STACK);
   }
-  /** It has been had back. Another one that had cut it short can be still. */
-  back(line: T): void {
-    if (this.#last === line) this.#last = undefined;
+  /** It has been had back at this moment. Those before it can be still, beside it, as if they had only just been cut short. */
+  back(line: T, now = line.until): void {
+    this.#all = this.#all.filter((x) => x.line !== line).map((x) => ({ ...x, until: Math.max(x.until, now) }));
   }
   forget(): void {
-    this.#last = undefined;
+    this.#all = [];
   }
 }

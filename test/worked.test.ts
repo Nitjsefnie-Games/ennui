@@ -125,6 +125,19 @@ test('a line can be had back for a while, and having one back does not lose the 
   expect(unread.beside(4000, false)).toBeUndefined();
 });
 
+test('of several lines that were cut short each can be had back, the last one first', () => {
+  const unread = new Unread<{ name: string; until: number }>();
+  const [a, b, c] = ['a', 'b', 'c'].map((name, i) => ({ name, until: 9000 + i })) as [{ name: string; until: number }, { name: string; until: number }, { name: string; until: number }];
+  for (const x of [a, b, c]) unread.said(x);
+  for (const [i, x] of [c, b, a].entries()) {
+    // However long the one before took to read.
+    const now = 5000 + i * 11_000;
+    expect(unread.beside(now, false)).toBe(x);
+    unread.back(x, now);
+  }
+  expect(unread.beside(28_000, false)).toBeUndefined();
+});
+
 test('whoever has looked away hears first of what they had worked for, and of that what matters most', () => {
   const tale = (kind: string, w: number): Tale => ({ at: 0, p: 'bazaar', kind, d: {}, w, h: 0, card: 0 });
   const all = [tale('picked', 5), tale('gets-cow', 15), tale('boots', 20)];

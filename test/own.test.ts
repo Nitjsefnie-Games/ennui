@@ -106,7 +106,12 @@ test('what a button was is the habits’ alone, and can be had back while nothin
   const page = life({ one: button({ was: 'gate' }) });
   expect(game.offers(page).filter((o) => o.p === 'gate').map((o) => o.key)).toEqual(['once']);
   expect(by(start, 'back', { which: 'one' })).toBe(start);
-  const free = by(game.step(start, { do: 'forget', id: start.habits[1]!.id }), 'back', { which: 'one' });
+  const alone = game.step(start, { do: 'forget', id: start.habits[1]!.id });
+  // It takes along what it had left behind, so whoever changes their mind has nothing of it.
+  const poor = { ...alone, ennui: 29 };
+  expect(by(poor, 'back', { which: 'one' })).toBe(poor);
+  const free = by({ ...alone, ennui: 31 }, 'back', { which: 'one' });
+  expect(free.ennui).toBe(1);
   expect(mine(free)).toEqual({});
   expect(at(game.step(free, { do: 'deed', p: 'gate', key: 'ring' })).rung).toBe(1);
 });

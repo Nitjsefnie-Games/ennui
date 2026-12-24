@@ -854,6 +854,8 @@ test('an old habit that goes away unanswered says that there was no room only wh
     Object.assign(now, { wonder, firsts: { ...now.firsts, 'failure:past.itself': 0 } });
     Object.assign(state<Past>(now, 'past'), { came: 1, since: 80, door: { id: mine!.id, card: -1, done: 1, draft: { name: 'Hum', when: mine!.when, ifs: [], dos: mine!.dos } } });
     const gone = pass(now, 60).lately.find((t) => t.p === 'past' && t.kind === 'gone')!;
+    // Nobody has to have looked up while it stood there: it is said in any case.
+    expect(gone.w).toBeGreaterThanOrEqual(12);
     return sayTale(gone, game.pastimes);
   };
   const [room, none] = [told(200), told(-24)];

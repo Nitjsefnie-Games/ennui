@@ -5,6 +5,7 @@ import { read, write, type Ended, type Judged, type Kept, type Lacked, type Save
 import type { DoCard, Habit, Input, Keepsake, Life, Story, Tale, Tick, Touch } from '../core/types.ts';
 import { LARGE } from './large.ts';
 import { Minutes } from './minutes.ts';
+import { Theirs } from './theirs.ts';
 import { Reasons } from './why.ts';
 import { EARNED, isSame, REMEMBERED, Worked } from './worked.ts';
 
@@ -73,6 +74,8 @@ export class Session {
   #acted: Readonly<Record<string, number>> | undefined;
   /** What a hand is working with, and what came of that, with whatever else was large. */
   worked = new Worked();
+  /** What is their own concern: whom they have promised something, and what habits do for the first time. */
+  theirs: Theirs;
   earned: readonly Tale[] = [];
   #lacked: Readonly<Record<string, Lacked>> = {};
   /** What the page has found out about the habits this evening. */
@@ -101,6 +104,7 @@ export class Session {
     this.#game = game;
     this.why = new Reasons(game);
     this.life = game.begin((Math.random() * 2 ** 32) >>> 0);
+    this.theirs = new Theirs(game, this.life);
     const text = localStorage.getItem(KEY);
     if (text) {
       try {
@@ -156,7 +160,7 @@ export class Session {
 
   /** What is known of habits is of this life, and begins now. */
   #listen() {
-    [this.why, this.listens] = [new Reasons(this.#game), this.life.now];
+    [this.why, this.listens, this.theirs] = [new Reasons(this.#game), this.life.now, new Theirs(this.#game, this.life)];
   }
 
   send(input: Input): boolean {
@@ -167,18 +171,29 @@ export class Session {
     const told: Tale[] = [];
     /** Habits that have had the last word in what a hand was working with, and when. */
     const last: { h: number; at: Tick }[] = [];
-    const witness: Witness = { call: (h, _, did) => { if (input.do === 'deed') this.called.push({ h, did }); }, tale: (t, w) => {
+    const witness: Witness = { call: (h, call, did) => {
+      if (input.do === 'deed') this.called.push({ h, did });
+      this.theirs.called(h, did, call.card === 0);
+    }, tale: (t, w) => {
       this.why.tale(t);
       told.push({ ...t, w });
       if (this.#game.pastimes.get(t.p)?.tales[t.kind]?.bad) this.minutes.tell(t);
     }, stuck: (...at) => this.why.stuck(...at), touched: (h, at, p, all) => {
       this.why.touched(h, at, p, all);
+      this.theirs.touched(h, at, all);
       if (this.worked.habit(p, all, at)) last.push({ h: h.id, at });
     } };
     const next = this.#game.step(this.life, input, alone ? undefined : witness);
     const changed = next !== this.life;
     if (changed && !PASSING.includes(input.do)) this.ended = undefined;
     if (changed) this.minutes.note(this.life, input, next);
+    if (changed && (input.do === 'form' || input.do === 'write')) {
+      const id = (input.do === 'write' ? input.habit.id : undefined) ?? this.life.nextHabit;
+      for (const h of next.habits) if (h.id === id) this.theirs.wrote(h);
+    }
+    // What a hand has just done is answered in any case.
+    if (alone) this.theirs.slept(next.habits);
+    else if (input.do === 'pass') this.theirs.tell(this.life, next.habits, told);
     // What habits do to each other while time passes is not the player's doing.
     if (changed && !PASSING.includes(input.do) && input.do !== 'end') {
       const old = this.#evening;

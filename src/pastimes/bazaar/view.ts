@@ -106,7 +106,7 @@ export const bazaarView: View = {
     const cloth = h('div', { class: 'cloth' });
     const below = h('div', { class: 'below' });
     const asleep = h('button', { class: 'asleep', hidden: true, onclick: () => choose({ what: 'nap' }) });
-    const stools = h('button', { class: 'stools', hidden: true, onclick: () => choose({ what: 'sale' }) });
+    const stools = h('button', { class: 'stools', 'data-want': 'stool', hidden: true, onclick: () => choose({ what: 'sale' }) });
     const say = h('div', { class: 'say' });
     const deals = h('div', { class: 'deals', role: 'log', 'aria-label': 'What your rules traded' });
     const book = h('div', { class: 'known-all', hidden: true, 'data-still': true });
@@ -259,7 +259,7 @@ export const bazaarView: View = {
     /** Whoever cannot sleep has nothing on their list. */
     function sleepless(nap: Nap): HTMLElement {
       const el = keep(`n${nap.id}`, () => {
-        const b = h('button', { class: 'sitter nap', onclick: () => choose({ what: 'nap' }) });
+        const b = h('button', { class: 'sitter nap', 'data-want': 'nap', onclick: () => choose({ what: 'nap' }) });
         b.append(html(h('span', { class: 'who' }), person(nap.id, nap.road, true)), h('span', { class: 'list' }, h('span', {}, 'nothing'), h('span', { class: 'nights' })));
         return b;
       });

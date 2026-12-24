@@ -140,7 +140,7 @@ export const tideView: View = {
     }, land, over);
     /** Somebody has gone out to the chair. */
     let sits = false;
-    const chair = h('button', { class: 'day-off', hidden: true, onclick: () => { sits = !sits; show(); if (sits) seat.el.querySelector('button')?.focus({ preventScroll: true }); } }, svg(FIGURES.chair), h('small', {}));
+    const chair = h('button', { class: 'day-off', 'data-want': 'sea', hidden: true, onclick: () => { sits = !sits; show(); if (sits) seat.el.querySelector('button')?.focus({ preventScroll: true }); } }, svg(FIGURES.chair), h('small', {}));
     const seat = filling(host, () => { sits = false; show(); chair.focus({ preventScroll: true }); });
     frame.append(chair);
     const ask = h('div', { class: 'ask', role: 'group', 'aria-label': 'What to do about it' });

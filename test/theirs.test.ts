@@ -1,0 +1,141 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, expect, test, vi } from 'vitest';
+import { createGame, fresh } from '../src/core/game.ts';
+import { read, write } from '../src/core/save.ts';
+import type { HabitDraft, Life, Pastime, Tale } from '../src/core/types.ts';
+import type { Hamlet } from '../src/pastimes/hamlet/rules.ts';
+import { pastimes } from '../src/pastimes/index.ts';
+import { rooms } from '../src/rooms.ts';
+import { twists } from '../src/twists/index.ts';
+import { dearly, isDear } from '../src/ui/ennui.ts';
+import { Session } from '../src/ui/session.ts';
+import { concerns, sayFirst } from '../src/ui/theirs.ts';
+
+/** What is somebody's own concern stands there until they have seen it, and what is dear is said before it is paid for. */
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+function sits(game: ReturnType<typeof createGame>, life?: Life): Session {
+  vi.useFakeTimers({ now: 1e12 });
+  vi.stubGlobal('localStorage', { getItem: () => (life ? write({ wall: 1e12, life }) : null), setItem() {} });
+  return new Session(game);
+}
+const passes = (session: Session, seconds: number, at: string) => { for (let i = 0; i < seconds; i++) session.send({ do: 'pass', to: session.life.now + 1, here: true, at }); };
+
+const all = createGame(pastimes, twists, rooms);
+const text = readFileSync(new URL('./saves/v11-pastimes-3-and-6.json', import.meta.url), 'utf8');
+/** A village in which this one has the player's word, or not. */
+function village(given: boolean): { life: Life; s: Hamlet; name: string } {
+  const life: Life = { ...structuredClone(read(text, all.pastimes).life), habits: [], spent: [] };
+  const s = life.pastimes.hamlet!.s as Hamlet;
+  const p = s.people.find((x) => x.trait !== 'goat' && x.name !== s.soul && x.at !== 'edge')!;
+  Object.assign(p, { till: s.day + 1, kept: 0 });
+  delete p.paid;
+  s.word = { who: given ? p.id : 0, given, till: given ? 0 : s.day + 999 };
+  return { life, s, name: p.name };
+}
+
+test('that somebody has died who has the player’s word is their concern, and that somebody else has is not', () => {
+  for (const given of [true, false]) {
+    const { life, name } = village(given);
+    const session = sits(all, life);
+    let died: Tale[] = [];
+    for (let i = 0; i < 60 && died.length === 0; i++) {
+      passes(session, 2, 'hamlet');
+      died = session.life.lately.filter((t) => t.p === 'hamlet' && t.d.who === name && /^(died|yours)/.test(t.kind));
+    }
+    expect(died, String(given)).toHaveLength(1);
+    expect(session.theirs.of(died[0]!)?.want).toBe(given ? 'word' : undefined);
+  }
+});
+
+test('only talk about somebody is no concern, and whoever has cost something is one where it is grave, for as long as they are in mind', () => {
+  const { life, name } = village(true);
+  const about = (w: number): Pick<Tale, 'p' | 'd' | 'w'> => ({ p: 'hamlet', d: { who: name, at: 'the Field' }, w });
+  expect(concerns(life, about(3))).toBeUndefined();
+  expect(concerns(life, about(5))).toEqual({ name, want: 'word' });
+  const paid = { ...village(false).life, spent: [{ at: life.now, n: 20, what: `to tell ${name} about Nobody`, by: 0 }] };
+  expect(concerns(paid, about(5))).toBeUndefined();
+  expect(concerns(paid, about(12))).toEqual({ name });
+  expect(concerns({ ...paid, now: life.now + 7200 }, about(12))).toBeUndefined();
+  // What a habit has paid for is the habit's.
+  expect(concerns({ ...paid, spent: [{ ...paid.spent[0]!, by: 4 }] }, about(12))).toBeUndefined();
+});
+
+/** A bell that asks to be rung. Osk is sent to learn it, and knows it some time after that. */
+const bell: Pastime<{ n: number; sent: number }> = {
+  id: 'bell', no: 1, name: 'Bell', v: 1, begin: () => ({ n: 0, sent: 0 }), senses: {},
+  signals: { quiet: { say: 'it is quiet' }, forgot: { say: 'nobody knows how', shows: ['knows'] } },
+  tales: { knows: { better: 'more', many: 'things learnt', say: [(d) => `${d.who} knows how.`] } },
+  beat(s, ctx) {
+    s.n += 1;
+    ctx.signal('quiet');
+    ctx.signal('forgot');
+    if (s.n % 10 === 9) ctx.tell('knows', 4, { who: s.sent > 0 ? 'Osk' : 'Una' });
+    return 1;
+  },
+  deeds: {
+    ring: { say: 'ring it', can: (s) => s.n % 3 === 0, because: () => 'it was still warm', act: () => true },
+    send: { say: 'send somebody', can: () => true, touches: () => [{ what: 'p1', say: 'sent Osk there' }], act: (s) => { s.sent += 1; return true; } },
+    buy: { say: 'buy a rope', can: (_, __, ctx) => ctx.ennui >= 12, costs: () => '12 ennui', act: (_, __, ctx) => { ctx.spend(12, 'to have a rope'); return true; } },
+  },
+};
+const game = createGame([bell as Pastime]);
+const habit = (key: string, deed: string): HabitDraft => ({ name: deed, when: { p: 'bell', key }, ifs: [], dos: [{ p: 'bell', key: deed, args: {} }] });
+const writes = (session: Session, h: HabitDraft & { id?: number }) => { session.life = { ...session.life, ennui: 50 }; session.send({ do: 'write', habit: h }); return h.id ?? session.life.habits.at(-1)!.id; };
+
+test('a habit that a hand has written says once that it has done what it is for, and not again for having been written anew', () => {
+  const session = sits(game);
+  passes(session, 3, 'bell');
+  const id = writes(session, habit('quiet', 'ring'));
+  expect(session.theirs.first).toEqual([]);
+  passes(session, 4, 'bell');
+  expect(session.theirs.first).toEqual([id]);
+  passes(session, 6, 'bell');
+  expect(session.theirs.first).toEqual([id]);
+  session.theirs.first = [];
+  writes(session, { ...habit('quiet', 'ring'), id, name: 'another' });
+  passes(session, 6, 'bell');
+  expect(session.theirs.first).toEqual([]);
+  // One that had done it before the page was opened is no news either.
+  const old = sits(game, { ...session.life, habits: [{ ...fresh(habit('quiet', 'ring'), 9, 1), done: 3 }] });
+  passes(old, 6, 'bell');
+  expect(old.theirs.first).toEqual([]);
+});
+
+test('where something is to come of it, it has done what it is for once that has come', () => {
+  const session = sits(game);
+  passes(session, 9, 'bell');
+  const id = writes(session, habit('forgot', 'send'));
+  passes(session, 5, 'bell');
+  // It has sent somebody, and nobody knows anything yet.
+  expect(session.life.habits[0]!.done).toBeGreaterThan(0);
+  expect(session.theirs.first).toEqual([]);
+  passes(session, 20, 'bell');
+  const known = session.life.lately.filter((t) => t.kind === 'knows');
+  expect(known.map((t) => session.theirs.of(t)?.by)).toEqual([undefined, id, undefined]);
+});
+
+test('nobody is told in the evening after of what a habit did while they were gone', () => {
+  const session = sits(game);
+  passes(session, 3, 'bell');
+  writes(session, habit('quiet', 'ring'));
+  session.send({ do: 'pass', to: session.life.now + 600, here: false });
+  passes(session, 6, 'bell');
+  expect(session.theirs.first).toEqual([]);
+});
+
+test('several at once are said in one sentence, and one by its name', () => {
+  for (let id = 0; id < 12; id++) expect(sayFirst(['“Ring it”'], id)).toContain('“Ring it”');
+  expect(sayFirst(['“A”', '“B”', '“C”'], 1)).toMatch(/“A”, “B” and “C”/);
+});
+
+test('what takes more than half of what there is, or a hundred, is said before it is paid for, and what is cheap or goes on is not', () => {
+  expect([[8, 8], [12, 24], [12, 23], [100, 5000], [99, 300]].map(([n, of]) => isDear(n!, of!))).toEqual([false, false, true, true, false]);
+  const life: Life = { ...game.begin(1), ennui: 20 };
+  const card = { p: 'bell', key: 'buy', args: {} };
+  expect(dearly(game, life, card)).toEqual({ n: 12, what: 'to have a rope' });
+  expect(dearly(game, { ...life, ennui: 30 }, card)).toBeUndefined();
+  expect(dearly(game, { ...life, ennui: 3 }, card)).toBeUndefined();
+  expect(dearly(game, life, { ...card, key: 'send' })).toBeUndefined();
+  expect(dearly(game, { ...life, spent: [{ at: 0, n: 12, what: 'to have a rope', by: 0 }] }, card)).toBeUndefined();
+});

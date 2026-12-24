@@ -248,9 +248,9 @@ export const statuteView: View = {
         h('span', { class: 'pic' }, thing('letter')), h('b', {}, note === 'refused' ? 'Refused' : 'Granted'), h('small', {}, s.answered!.habit === 0 ? 'by you' : 'by a habit')),
       !late ? '' : h('button', { class: `one note upside${chosen.at === 'stay' ? ' chosen' : ''}`, 'data-key': 'stay', 'aria-pressed': String(chosen.at === 'stay'), 'aria-label': 'One thing of the day on its head can stay', onclick: () => pick({ at: 'stay' }) },
         h('span', { class: 'pic' }, person(5, undefined, 'out')), h('b', {}, 'One thing'), h('small', {}, 'can stay')),
-      !turn ? '' : h('button', { class: `one note upside${chosen.at === 'head' ? ' chosen' : ''}`, 'data-key': 'head', 'aria-pressed': String(chosen.at === 'head'), 'aria-label': 'A line on its head, for a day', onclick: () => pick({ at: 'head' }) },
+      !turn ? '' : h('button', { class: `one note upside${chosen.at === 'head' ? ' chosen' : ''}`, 'data-key': 'head', 'data-want': 'head', 'aria-pressed': String(chosen.at === 'head'), 'aria-label': 'A line on its head, for a day', onclick: () => pick({ at: 'head' }) },
         h('span', { class: 'pic' }, person(5, undefined, 'out')), h('b', {}, 'A line'), h('small', {}, 'on its head')),
-      you === '' ? '' : h('button', { class: `one note you${chosen.at === 'day' ? ' chosen' : ''}`, 'data-key': 'day', 'aria-pressed': String(chosen.at === 'day'), 'aria-label': `You, by your own laws, ${you}`, onclick: () => pick({ at: 'day' }) },
+      you === '' ? '' : h('button', { class: `one note you${chosen.at === 'day' ? ' chosen' : ''}`, 'data-key': 'day', 'data-want': 'day', 'aria-pressed': String(chosen.at === 'day'), 'aria-label': `You, by your own laws, ${you}`, onclick: () => pick({ at: 'day' }) },
         h('span', { class: 'pic' }, person(6, undefined, 'out')), h('b', {}, 'You'), h('small', {}, you)));
       const n = all.filter((o, i) => i < told && bad(o)).length;
       const fed = all.filter((o, i) => i < told && o.end === 'turnips').length;
@@ -497,7 +497,7 @@ export const statuteView: View = {
       for (const x of ['a', 'b'] as const) {
         const on = chosen.at === 'side' && chosen.x === x;
         const dots = q ? [...Array(STEPS).keys()].map((i) => h('i', { class: i < q[x].step ? 'got' : '' })) : [];
-        sides[x].replaceChildren(...(q ? [h('button', { class: `who-${x}${on ? ' chosen' : ''}${q.mine === x ? ' mine' : ''}`, 'data-key': `side-${x}`, 'aria-pressed': String(on), 'aria-label': `${q[x].who} ${storyOf(q, x).wants}: ${q[x].step === 0 ? 'none' : NUM[q[x].step]} of three${q.mine === x ? ', and you are on that side' : ''}`, onclick: () => pick({ at: 'side', x }) }, h('b', {}, q[x].who), h('span', { class: 'dots' }, ...dots))] : []));
+        sides[x].replaceChildren(...(q ? [h('button', { class: `who-${x}${on ? ' chosen' : ''}${q.mine === x ? ' mine' : ''}`, 'data-key': `side-${x}`, 'data-want': 'sides', 'aria-pressed': String(on), 'aria-label': `${q[x].who} ${storyOf(q, x).wants}: ${q[x].step === 0 ? 'none' : NUM[q[x].step]} of three${q.mine === x ? ', and you are on that side' : ''}`, onclick: () => pick({ at: 'side', x }) }, h('b', {}, q[x].who), h('span', { class: 'dots' }, ...dots))] : []));
       }
       slate.classList.toggle('quarrel', !!q);
     }

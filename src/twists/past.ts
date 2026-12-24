@@ -358,7 +358,7 @@ function gather(s: Past, ctx: Ctx): boolean {
 function disperse(s: Past, ctx: Ctx) {
   [s.crowd, s.since] = [[], 0];
   ctx.first('failure', 'dispersed');
-  ctx.tell('dispersed', 7);
+  ctx.tell('dispersed', 12);
 }
 
 function close(s: Past) {
@@ -398,7 +398,8 @@ function itself(s: Past, ctx: Ctx) {
   } else {
     close(s);
     ctx.first('failure', 'gone');
-    ctx.tell('gone', 7, { who: atDoor(draft, ctx), ...(!room && { full: 1 }) });
+    // Whoever has not looked up in all that time is told in any case, once.
+    ctx.tell('gone', 12, { who: atDoor(draft, ctx), ...(!room && { full: 1 }) });
   }
 }
 

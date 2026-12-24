@@ -1,7 +1,7 @@
 import type { Game } from '../core/game.ts';
 import { OWN } from '../core/habits.ts';
 import type { DoCard, HabitDraft, Life } from '../core/types.ts';
-import { buttonsOf, FAST, isDown, isGone, isMeant, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
+import { buttonsOf, FAST, GATHERED, isDown, isGone, isMeant, LONGEST_NAME, ownOf, sayButton, sayWas, STAYS, users, type Button, type Which } from '../twists/own.ts';
 import { h, reduced } from './dom.ts';
 import { blank } from './habits.ts';
 import type { Offer } from './offers.ts';
@@ -116,7 +116,7 @@ export class Mine {
       h('p', { class: 'note' }, key === undefined
         ? `Let it go, and there is no page “${page}” any more to look at or to do anything on. All that goes on there goes on, and your habits still do whatever they do there.`
         : `Let it go, and no hand of yours does this any more: only habits do. What it leaves behind on the page “${page}” is a gap.`),
-      h('p', { class: 'note' }, 'It can be had back for as long as you have not given it anything else to do.'),
+      h('p', { class: 'note' }, `It leaves you the ${GATHERED} ennui that it has gathered. It can be had back for as long as you have not given it anything else to do, and then it takes them along.`),
       h('div', { class: 'row' },
         h('button', { class: 'main', onclick: answer('release', () => this.write()) }, 'Let it go'),
         h('button', { onclick: answer('keep', () => this.#to.close()) }, 'It stays where it is'))));
@@ -166,7 +166,7 @@ export class Mine {
         h('div', { class: 'row' },
           h('button', { class: waits.length === 0 ? 'main' : undefined, onclick: () => this.#to.edit(blank(game, session.life, this.#to.shown(), { p: 'own', key: which }), again) }, waits.length === 0 ? 'Say what happens when it is pressed' : 'Say what else happens'),
           waits.length > 0 && h('button', { onclick: () => this.#to.edit({ ...blank(game, session.life, this.#to.shown()), dos: [{ p: OWN, key: 'press', args: { which } }] }, again) }, 'Have a habit press it'),
-          all.length === 0 && h('button', { onclick: () => { this.#to.deed('back', { which }); if (buttonsOf(ownOf(this.#life)).length > 0) again(); else this.#to.close(); } }, b.was === '' ? 'Throw it away' : `Have ${sayWas(game.pastimes, b.was)} back`)));
+          all.length === 0 && b.was !== '' && life.ennui < GATHERED ? h('span', { class: 'note' }, `${sayWas(game.pastimes, b.was)} would come back for the ${GATHERED} ennui that it left you, and you have ${life.ennui}.`) : all.length === 0 && h('button', { onclick: () => { this.#to.deed('back', { which }); if (buttonsOf(ownOf(this.#life)).length > 0) again(); else this.#to.close(); } }, b.was === '' ? 'Throw it away' : `Have ${sayWas(game.pastimes, b.was)} back (${GATHERED} ennui)`)));
     };
     this.#to.open('Your own', h('div', { class: 'owned' },
       h('p', { class: 'note' }, `What a button does is whatever your habits do when it is pressed, by you or by another habit.${s.stay ? ' One that stays down is something they can remember by: one habit presses it, and others look whether it is down, or wait for it to come up.' : ''} A habit that presses hands on whoever it was called about.`),
