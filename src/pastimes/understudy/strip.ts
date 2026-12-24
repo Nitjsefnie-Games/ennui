@@ -1,5 +1,5 @@
 import type { Lived } from '../../core/types.ts';
-import { burns, draughts, outs, PASSING, SPAN, STEP, type Evening } from './hour.ts';
+import { burns, draughts, LONG, outs, PASSING, SPAN, STEP, type Effect, type Evening } from './hour.ts';
 
 /** An evening as a strip of light: what burnt, who came, and what was asked for. */
 
@@ -19,7 +19,7 @@ const LAST = SPAN / STEP - 1;
 export const lookAt = (t: number) => Math.max(0, Math.min(LAST, Math.floor(t / STEP)));
 const dark = (night: Lived, t: number) => seen(night, 'lit')[lookAt(t)] === 'out';
 
-const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', no: '#b0302a', guest: '#1a5234', passer: '#4b3a9c', paper: '#fffaf0' };
+export const INK = { night: '#241a2e', wick: '#2b2030', tallow: '#e3a93c', light: '#fdf3d6', hand: '#c8744f', draught: '#4d7f8f', no: '#b0302a', guest: '#1a5234', passer: '#4b3a9c', paper: '#fffaf0' };
 
 /** Somebody who walks by, eight wide and fourteen high, with their feet at y. */
 function figure(g: CanvasRenderingContext2D, x: number, y: number, sits = false) {
@@ -56,6 +56,7 @@ function caller(g: CanvasRenderingContext2D, what: string, x: number) {
 
 const density = () => Math.min(devicePixelRatio || 1, 2);
 const sizeOf = (canvas: HTMLCanvasElement): [number, number] => [Math.round(canvas.clientWidth * density()), Math.round(canvas.clientHeight * density())];
+export function sharpen(canvas: HTMLCanvasElement) { [canvas.width, canvas.height] = sizeOf(canvas); }
 /** Whether it was painted at the size it has: what is written under it can have changed that. */
 export const isSharp = (canvas: HTMLCanvasElement): boolean => sizeOf(canvas).join() === [canvas.width, canvas.height].join();
 
@@ -89,9 +90,10 @@ export function written(all: readonly { mid: number; half: number }[], width: nu
   return at;
 }
 
-export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean) {
+/** `shown` is what a card does to an evening that would show it up. With `unread` there is only what one hears through a wall: the draughts, and who came. */
+export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: readonly Ring[], cursor: number | undefined, own: boolean, { shown, unread }: { shown?: Effect | undefined; unread?: boolean | undefined } = {}) {
   const [w, tall] = [canvas.clientWidth, canvas.clientHeight];
-  if (!isSharp(canvas)) [canvas.width, canvas.height] = sizeOf(canvas);
+  if (!isSharp(canvas)) sharpen(canvas);
   const g = canvas.getContext('2d')!;
   g.setTransform(density(), 0, 0, density(), 0, 0);
   const x = (t: number) => (t / SPAN) * w;
@@ -99,45 +101,52 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   const one = x(STEP) + 0.5;
   g.fillStyle = INK.light;
   g.fillRect(0, 0, w, tall);
-  // The tallow is what stands there, and the wick a line across it.
-  g.fillStyle = INK.tallow;
-  g.beginPath();
-  g.moveTo(0, tall);
-  seen(n, 'wax').forEach((v, i) => g.lineTo(x((i + 0.5) * STEP), y(v as number)));
-  g.lineTo(w, tall);
-  g.fill();
-  g.fillStyle = INK.night;
-  seen(n, 'lit').forEach((v, i) => { if (v === 'out') g.fillRect(x(i * STEP), 0, one, tall); });
-  // Out, and lit again at once: too short to be seen as darkness, and it counts.
-  for (const t of outs(n)) {
-    g.fillRect(x(t) - 1, 0, 2, tall);
+  if (unread) {
+    g.fillStyle = '#d9cfb4';
+    g.fillRect(0, 0, w, tall);
+    g.fillStyle = 'rgb(42 28 54 / 0.12)';
+    for (let i = -tall; i < w; i += 12) { g.beginPath(); g.moveTo(i, tall); g.lineTo(i + tall, 0); g.lineTo(i + tall + 4, 0); g.lineTo(i + 4, tall); g.fill(); }
+  } else {
+    // The tallow is what stands there, and the wick a line across it.
+    g.fillStyle = INK.tallow;
     g.beginPath();
-    g.moveTo(x(t) - 4, tall);
-    g.lineTo(x(t), tall - 6);
-    g.lineTo(x(t) + 4, tall);
+    g.moveTo(0, tall);
+    seen(n, 'wax').forEach((v, i) => g.lineTo(x((i + 0.5) * STEP), y(v as number)));
+    g.lineTo(w, tall);
     g.fill();
+    g.fillStyle = INK.night;
+    seen(n, 'lit').forEach((v, i) => { if (v === 'out') g.fillRect(x(i * STEP), 0, one, tall); });
+    // Out, and lit again at once: too short to be seen as darkness, and it counts.
+    for (const t of outs(n)) {
+      g.fillRect(x(t) - 1, 0, 2, tall);
+      g.beginPath();
+      g.moveTo(x(t) - 4, tall);
+      g.lineTo(x(t), tall - 6);
+      g.lineTo(x(t) + 4, tall);
+      g.fill();
+    }
+    g.strokeStyle = INK.wick;
+    g.lineWidth = 1.5;
+    let on = false;
+    g.beginPath();
+    seen(n, 'wick').forEach((v, i) => {
+      if (seen(n, 'lit')[i] === 'out') { on = false; return; }
+      if (on) g.lineTo(x((i + 0.5) * STEP), y(v as number));
+      else g.moveTo(x((i + 0.5) * STEP), y(v as number));
+      on = true;
+    });
+    g.stroke();
+    g.fillStyle = INK.hand;
+    seen(n, 'hand').forEach((v, i) => { if (v === 'up') g.fillRect(x(i * STEP), tall - 4, one, 4); });
+    // For as long as there is no match in the house the upper edge is hatched.
+    seen(n, 'lent').forEach((v, i) => {
+      if (v !== 'lent') return;
+      g.fillStyle = INK.light;
+      g.fillRect(x(i * STEP), 0, one, 5);
+      g.fillStyle = INK.guest;
+      g.fillRect(x(i * STEP), 0, one / 2, 5);
+    });
   }
-  g.strokeStyle = INK.wick;
-  g.lineWidth = 1.5;
-  let on = false;
-  g.beginPath();
-  seen(n, 'wick').forEach((v, i) => {
-    if (seen(n, 'lit')[i] === 'out') { on = false; return; }
-    if (on) g.lineTo(x((i + 0.5) * STEP), y(v as number));
-    else g.moveTo(x((i + 0.5) * STEP), y(v as number));
-    on = true;
-  });
-  g.stroke();
-  g.fillStyle = INK.hand;
-  seen(n, 'hand').forEach((v, i) => { if (v === 'up') g.fillRect(x(i * STEP), tall - 4, one, 4); });
-  // For as long as there is no match in the house the upper edge is hatched.
-  seen(n, 'lent').forEach((v, i) => {
-    if (v !== 'lent') return;
-    g.fillStyle = INK.light;
-    g.fillRect(x(i * STEP), 0, one, 5);
-    g.fillStyle = INK.guest;
-    g.fillRect(x(i * STEP), 0, one / 2, 5);
-  });
   g.fillStyle = INK.draught;
   for (const d of draughts(n)) for (let k = 0; k < d.force; k++) g.fillRect(x(d.at) - 1 - k * 3, 0, 2, 7);
   for (const { what, at: t } of e.sent) {
@@ -160,11 +169,23 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
     if (tall >= TALL || !rings.some((d) => d.say)) figure(g, x((from + until) / 2), Math.min(tall - 6, 24), sits);
     g.globalAlpha = 1;
   };
-  if (kind === 'seen') pass(at, to);
+  if (kind === 'seen' || kind === 'burn') pass(at, to);
   if (kind === 'stay') pass(at, to, true);
   if (kind === 'two') { pass(at, at + PASSING); pass(to, to + PASSING); }
 
-  for (const d of rings) {
+  // What they would find. Nothing else on a strip has a red frame.
+  if (shown) {
+    g.strokeStyle = g.fillStyle = INK.no;
+    g.lineWidth = 3;
+    const frame = (from: number, until: number) => {
+      const [a, b] = [Math.max(1.5, x(from) - 2), Math.min(w - 1.5, x(until) + 2)];
+      g.strokeRect(a, 1.5, b - a, tall - 3);
+    };
+    for (const [a, b] of shown.spans) if (b - a >= LONG * STEP) frame(a, b);
+    for (const t of shown.outs) if (!shown.spans.some(([a, b]) => t >= a - STEP && t <= b)) frame(t - 12, t + 12);
+  }
+
+  for (const d of unread ? [] : rings) {
     g.beginPath();
     if (d.odd) {
       g.moveTo(x(d.at), tall - 14);
@@ -181,7 +202,7 @@ export function paint(canvas: HTMLCanvasElement, n: Lived, e: Evening, rings: re
   // What the card that is being written asks, at each ring. Where two would touch, the later one steps up, and a thin line leads down to its ring.
   g.font = `700 ${SIZE}px sans-serif`;
   g.textAlign = 'center';
-  const said = rings.filter((d) => d.say && !d.idle);
+  const said = unread ? [] : rings.filter((d) => d.say && !d.idle);
   const spots = written(said.map((d) => ({ mid: x(d.at), half: g.measureText(d.say!).width / 2 })), w, 1 + Math.max(0, Math.floor((tall - LOW - HIGH) / LINE)));
   g.lineWidth = 1;
   spots.forEach(({ mid, up }, i) => {

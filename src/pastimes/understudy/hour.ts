@@ -7,12 +7,16 @@ export const STEP = 10;
 
 /**
  * What is wanted of an evening. `dark`: darkness, whenever. `seen`: it goes out while somebody passes, from `at` until `to`. `stay`: it is
- * dark for as long as somebody sits there. `two`: it is dark for whoever passes at `at`, and burns for whoever passes at `to`.
+ * dark for as long as somebody sits there. `two`: it is dark for whoever passes at `at`, and burns for whoever passes at `to`. `burn`: it would
+ * be out while somebody passes, and is to burn. The others want darkness, whenever, as well: `both` takes a card more, `reach` has only one card within reach, for `page` there
+ * is an evening in their book that the player has not seen, and on a `whose` it is dark already, and somebody else has been at one of their cards.
  */
 export interface Goal {
-  kind: 'dark' | 'seen' | 'stay' | 'two';
+  kind: 'dark' | 'seen' | 'stay' | 'two' | 'burn' | 'both' | 'reach' | 'page' | 'whose';
   at: Tick;
   to: Tick;
+  /** The one card within reach. */
+  only?: number;
 }
 export const ANY_TIME: Goal = { kind: 'dark', at: 0, to: 0 };
 /** How long it takes somebody to go by. */
@@ -165,33 +169,39 @@ export const DARK = 12;
 export interface Effect {
   spans: [Tick, Tick][];
   outs: Tick[];
+  /** Every stretch that was dark, and burns with it. */
+  lit: [Tick, Tick][];
 }
 export function effect(without: Glance, night: Glance): Effect {
-  const before = isDark(without);
-  const spans: Effect['spans'] = [];
-  isDark(night).forEach((dark, i) => {
-    if (!dark || before[i]) return;
-    const last = spans.at(-1);
+  const [before, after] = [isDark(without), isDark(night)];
+  const stretches = (is: (i: number) => boolean) => after.reduce<Effect['spans']>((all, _, i) => {
+    if (!is(i)) return all;
+    const last = all.at(-1);
     if (last?.[1] === i * STEP) last[1] += STEP;
-    else spans.push([i * STEP, (i + 1) * STEP]);
-  });
-  const known = outs(without);
-  return { spans, outs: outs(night).filter((t) => !known.includes(t)) };
+    else all.push([i * STEP, (i + 1) * STEP]);
+    return all;
+  }, []);
+  const [known, gone] = [outs(without), outs(night)];
+  return {
+    spans: stretches((i) => after[i]! && !before[i]), outs: gone.filter((t) => !known.includes(t)),
+    lit: stretches((i) => before[i]! && !after[i] && !gone.some((t) => t >= i * STEP && t < (i + 1) * STEP)),
+  };
 }
-export const longest = ({ spans }: Effect): number => Math.max(0, ...spans.map(([a, b]) => (b - a) / STEP));
+export const longest = ({ spans }: Pick<Effect, 'spans'>): number => Math.max(0, ...spans.map(([a, b]) => (b - a) / STEP));
 
 /** Whether nothing goes out in a stretch of an evening, and nothing is dark. */
 export const burns = (night: Lived, from: Tick, to: Tick): boolean =>
   !outs(night).some((t) => t >= from && t < to) && !isDark(night).some((dark, i) => dark && i * STEP >= from - STEP && i * STEP < to);
 /** Whether a card does what is wanted. Without it the evening burns wherever somebody passes: it is dealt like that. */
-export function does({ kind, at, to }: Goal, { spans, outs: gone }: Effect): boolean {
+export function does({ kind, at, to }: Goal, { spans, outs: gone, lit }: Effect): boolean {
   const meets = (from: Tick, until: Tick) => gone.some((t) => t >= from && t < until) || spans.some(([a, b]) => a < until && b > from);
   const covers = (from: Tick, until: Tick) => spans.some(([a, b]) => a <= from && b >= until);
   switch (kind) {
-    case 'dark': return spans.some(([a, b]) => b - a >= DARK * STEP);
     case 'seen': return meets(at, to);
     case 'stay': return covers(at, to);
     case 'two': return covers(at, at + PASSING) && !meets(to, to + PASSING);
+    case 'burn': return lit.some(([a, b]) => a <= at && b >= to);
+    default: return spans.some(([a, b]) => b - a >= DARK * STEP);
   }
 }
 
@@ -283,18 +293,18 @@ function changed(wall: readonly Card[], habits: readonly Card[]): Card | undefin
 }
 /**
  * The same for a search, which draws nothing. Of a hundred ways to change a card most come to the same few evenings, so one that says yes and no just when another
- * did is not lived again. `without` is the evening with the wall as it hangs, for whoever has it at hand.
+ * did is not lived again. `without` is the evening with the wall as it hangs, for whoever has it at hand, or with `base`, where another card has been changed already.
  */
-export function glance(beside: Beside, e: Evening, wall: readonly Card[], habits = wall, without?: Lived): Glance {
-  const h = changed(wall, habits);
+export function glance(beside: Beside, e: Evening, wall: readonly Card[], habits = wall, without?: Lived, base = wall): Glance {
+  const h = changed(base, habits);
   if (!h) {
     const { closely: _, ...plan } = planOf(e, wall, habits);
     return beside.live(plan)!;
   }
-  without ??= live(beside, e, wall);
+  without ??= live(beside, e, wall, base);
   const all = known.get(without) ?? known.set(without, new Map()).get(without)!;
   const does = JSON.stringify([h.id, h.dos]);
-  const like = all.get(does) ?? all.set(does, asItHangs(without, wall, h)).get(does)!;
+  const like = all.get(does) ?? all.set(does, asItHangs(without, base, h)).get(does)!;
   for (const x of like) {
     const night = likewise(x, h);
     if (night) return night;

@@ -46,6 +46,12 @@ export function cardBy(beside: Beside, e: Evening, wall: readonly Card[], id: nu
   const ways = keys.split(' ').map((key) => all.find((w) => w.key === key));
   return ways.every((w) => w !== undefined) ? together(h, ways) : undefined;
 }
+/** What is changed on a wall: a way for one card, or for two, written `way+card:way`. */
+export const changesOf = (id: number, key: string): { id: number; key: string }[] => key.split('+').map((k, i) => { const at = k.indexOf(':'); return i === 0 ? { id, key: k } : { id: Number(k.slice(0, at)), key: k.slice(at + 1) }; });
+/** The wall with that on it. Nothing where there is no such way. */
+export function wallWith(beside: Beside, e: Evening, wall: readonly Card[], id: number, key: string): Card[] | undefined {
+  return changesOf(id, key).reduce<Card[] | undefined>((on, c) => { const w = on && wayOf(beside, e, wall, c.id, c.key); return w && withWay(on, c.id, w.draft); }, [...wall]);
+}
 /** Which of its ifs a changed habit says no with. */
 const cardOf = (w: Way) => (w.card < 0 ? w.draft.ifs.length : w.card);
 
@@ -82,7 +88,13 @@ export interface Sifting {
   book: Evening[];
   at: number;
   found: Found[];
+  /** What is to be read on whose card that does something for tonight, whatever their book says to it. */
+  inks: string[];
 }
+/** Darkness is wanted, whenever it is. */
+export const anyTime = (kind: Goal['kind']): boolean => !['seen', 'stay', 'two', 'burn'].includes(kind);
+/** What is to be read for a way: a sense, or `when`. */
+export const readingOf = (key: string, h: Card): string => (key.startsWith('>') ? 'when' : key.startsWith('-') ? h.ifs[Number(key.slice(1)) - 1]!.key : /^\d+(\w+)/.exec(key)![1]!);
 
 /** How many hours next door can still be lived in this beat. */
 export interface Time {
@@ -108,15 +120,19 @@ export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: r
     if (time.left <= 0) return 'more';
     const { h, w, says, inBook } = all[l.at]!;
     // What nobody can think through is no answer to a thought, and where nothing is wanted one more no is as good as none.
-    if (l.want !== 'nothing' && w.card === -1 && inBook > FEW + 1) continue;
+    if (l.want !== 'nothing' && l.kind !== 'whose' && w.card === -1 && inBook > FEW + 1) continue;
     const next = withWay(wall, h.id, w.draft);
     time.left--;
     const does = effect(nights[0]!, glance(beside, l.e, wall, next, nights[0]));
     const long = longest(does);
-    if (l.kind === 'dark' ? long < DARK : l.kind === 'stay' ? long < DARK : l.kind === 'two' ? long < PASSING / STEP : long === 0 && does.outs.length === 0) continue;
+    // A card that only puts it out for a moment may do more with a second one.
+    if (l.kind === 'both' ? long === 0 && does.outs.length === 0 : l.kind === 'burn' ? !does.lit.some(([a, b]) => b - a >= PASSING) : anyTime(l.kind) || l.kind === 'stay' ? long < DARK : l.kind === 'two' ? long < PASSING / STEP : long === 0 && does.outs.length === 0) continue;
+    const ink = `${h.id} ${readingOf(w.key, h)}`;
+    if (!l.inks.includes(ink)) l.inks.push(ink);
     const no: number[] = [];
     let nays = w.card === -1 ? 0 : 1;
-    for (const [i, e] of l.book.entries()) {
+    // Somebody else has been at that card, and it was tried on nothing.
+    if (l.kind !== 'whose') for (const [i, e] of l.book.entries()) {
       if (says[i + 1] === 0) continue;
       time.left--;
       const night = glance(beside, e, wall, next, nights[i + 1]);
@@ -125,13 +141,61 @@ export function sift(beside: Beside, l: Sifting, wall: readonly Card[], known: r
       no.push(i);
       if (l.want !== 'nothing') break;
     }
-    if (l.want === 'nothing' ? no.length === 0 && l.kind === 'dark' : no.length > 0) {
+    // What only the page shows up that nobody has read is what leads astray there.
+    const unread = l.kind === 'page' && no[0] === l.book.length - 1;
+    if (l.want === 'nothing' ? no.length === 0 && l.kind === 'dark' : no.length > 0 && !unread) {
       if (l.want === 'nothing') return 'no';
       continue;
     }
-    // A number that stands out does for a long darkness, whenever it is.
-    if (l.want === 'thought' && l.kind === 'dark' && nays === 0) return 'no';
+    // A number that stands out does for a long darkness, whenever it is, and where it takes two cards none does it alone.
+    if ((l.want === 'thought' && (l.kind === 'dark' || l.kind === 'reach') && nays === 0) || (l.kind === 'both' && long >= DARK)) return 'no';
     l.found.push({ id: h.id, key: w.key, kind: w.kind, no, nays: Math.min(nays, MANY), ...does });
+  }
+  return l.kind === 'both' ? pairs(beside, l, wall, known, time, all.length) : 'over';
+}
+
+/** So many ways to put it out for a moment are tried with a second card, and so many pairs are enough. */
+const FIRSTS = 6;
+const PAIRS = 3;
+/**
+ * Goes on with a second card beside each of those that did a little. Of all the ways in which one of them says no to the same tonight, only that is tried which says no least often
+ * in their book: anybody who thinks about it would come to that one.
+ */
+function pairs(beside: Beside, l: Sifting, wall: readonly Card[], known: readonly Known[], time: Time, from: number): 'more' | 'over' {
+  const enough = () => l.found.filter((x) => x.key.includes('+')).length >= PAIRS;
+  if (enough()) return 'over';
+  const nights = [l.e, ...l.book].map((e) => live(beside, e, wall));
+  const firsts = l.found.filter((f, i, all) => !f.key.includes('+') && all.findIndex((x) => x.id === f.id && x.outs.join() === f.outs.join()) === i).toSorted((a, b) => a.nays - b.nays).slice(0, FIRSTS);
+  let at = from;
+  for (const f of firsts) {
+    const on = wallWith(beside, l.e, wall, f.id, f.key)!;
+    const [night, ...book] = [l.e, ...l.book].map((e) => live(beside, e, wall, on));
+    for (const h of wall) {
+      if (h.id === f.id) continue;
+      const rings = [night!, ...book].map((n) => asked(n, h));
+      const best = new Map<string, { w: Way; nays: number }>();
+      for (const w of waysOf(beside, l.e, wall, h)) {
+        if (known.some((k) => k.id === h.id && k.kind === w.kind)) continue;
+        const [mine, ...others] = rings.map((r) => r.map((saw) => (w.card === 0 || w.draft.ifs.every((c) => passes(c, saw[c.key as 'wick'])) ? 0 : 1) as number));
+        if (w.card !== 0 && !mine!.includes(1)) continue;
+        const says = w.card === 0 ? w.key : mine!.join('');
+        const nays = others.flat().reduce((a, b) => a + b, 0);
+        if (nays < (best.get(says)?.nays ?? Infinity)) best.set(says, { w, nays });
+      }
+      for (const { w, nays } of best.values()) {
+        // What has been tried in a beat before this one need not be tried again.
+        if (at++ < l.at) continue;
+        if (time.left <= 0) return 'more';
+        l.at = at;
+        time.left--;
+        const both = withWay(on, h.id, w.draft);
+        const does = effect(nights[0]!, glance(beside, l.e, wall, both, night, on));
+        if (longest(does) < DARK) continue;
+        if (!l.book.every((e, i) => { time.left--; return holds(nights[i + 1]!, glance(beside, e, wall, both, book[i], on)); })) continue;
+        l.found.push({ id: f.id, key: `${f.key}+${h.id}:${w.key}`, kind: '', no: [], nays: f.nays + nays, ...does });
+        if (enough()) return 'over';
+      }
+    }
   }
   return 'over';
 }
@@ -149,7 +213,9 @@ export type Thought =
   /** An evening of the book once more. What stands out makes it dark at another time. It is asked again, and lit. */
   | 'twin' | 'elsewhere' | 'again'
   /** Nothing can be done: that evening has been, or it has not. */
-  | 'nothing' | 'still';
+  | 'nothing' | 'still'
+  /** It takes two cards. It would have been out, and burns. Somebody else has been at a card. */
+  | 'both' | 'mend' | 'whose';
 
 const sameHour = (a: Evening, b: Evening) => a.seed === b.seed && a.age === b.age;
 
@@ -207,7 +273,8 @@ export function foreseen(was: Lived, night: Glance, h: Card, w: Way, comes: read
 export function plain(beside: Beside, tonight: Evening, wall: readonly Card[], f: Pick<Found, 'id' | 'key' | 'spans' | 'outs'>): boolean {
   const w = wayOf(beside, tonight, wall, f.id, f.key)!;
   const { kind, at, to } = tonight.goal;
-  const comes = kind === 'dark' ? f.spans.filter(([a, b]) => b - a >= DARK * STEP).map(([a]) => a)
+  if (kind === 'burn') return true;
+  const comes = anyTime(kind) ? f.spans.filter(([a, b]) => b - a >= DARK * STEP).map(([a]) => a)
     : kind === 'seen' ? [...f.outs, ...f.spans.map(([a]) => a)].filter((t) => t >= at - STEP && t < to) : f.spans.filter(([a, b]) => a <= at && b > at).map(([a]) => a);
   return foreseen(live(beside, tonight, wall), live(beside, tonight, wall, withWay(wall, f.id, w.draft)), wall.find((h) => h.id === f.id)!, w, comes);
 }
@@ -222,13 +289,22 @@ export function chief(all: readonly Thought[], does: string, goal: Goal): [strin
   const name = first === 'when' ? `when ${does}` : first;
   return [name, `${name} ${all.includes('lent') ? 'lent' : goal.kind}`];
 }
-/** What a thought is still worth: the second time it has to come in other company, and the third time it is none. A number is looked up, however often. */
-export const worth = ([name, now]: readonly [string, string], met: Readonly<Record<string, number>>): number => (name === 'number' || name === 'word' ? 1 : !met[name] ? 2 : met[name] === 1 && !met[now] ? 1 : 0);
+/** What a thought is still worth: the second time it has to come in other company, and the third time it is none, as is the one that has just been had. A number is looked up, however often. */
+export const worth = ([name, now]: readonly [string, string], met: Readonly<Record<string, number>>, last = ''): number => (name === last ? 0 : name === 'number' || name === 'word' ? 1 : !met[name] ? 2 : met[name] === 1 && !met[now] ? 1 : 0);
 
 /** When somebody could pass, so that one of these cards does it. */
 export function times(kind: Goal['kind'], was: Lived, found: readonly Found[], roll: (i: number, n: number) => number): Goal[] {
-  if (kind === 'dark') return [ANY_TIME];
+  if (kind === 'reach') return [...new Set(found.filter((f) => f.no.length === 0).map((f) => f.id))].map((only) => ({ ...ANY_TIME, kind, only }));
+  if (anyTime(kind)) return [{ ...ANY_TIME, kind }];
   const all: Goal[] = [];
+  if (kind === 'burn') {
+    // Whoever passes is there as late in the darkness as can be: by then it is plain that it was out.
+    for (const f of found) for (const [a, b] of f.lit) {
+      const at = Math.floor((b - PASSING) / 20) * 20;
+      if (at >= a && at >= 60 && at <= SPAN - 120 && !all.some((g) => g.at === at)) all.push({ kind, at, to: at + PASSING });
+    }
+    return all;
+  }
   const add = (at: number, to: number) => {
     if (at < 60 || to > SPAN - 60 || all.some((g) => g.at === at && g.to === to)) return;
     if (kind === 'two' ? burns(was, at, at + PASSING) && burns(was, to, to + PASSING) : burns(was, at, to)) all.push({ kind, at, to });
@@ -245,11 +321,11 @@ export function times(kind: Goal['kind'], was: Lived, found: readonly Found[], r
   });
   return all;
 }
-export const answers = (goal: Goal, found: readonly Found[]): Found[] => found.filter((f) => f.no.length === 0 && does(goal, f));
+export const answers = (goal: Goal, found: readonly Found[]): Found[] => found.filter((f) => f.no.length === 0 && (goal.only === undefined || f.id === goal.only) && does(goal, f));
 
 /** Whether each of those who come has something to do with it: without them none of these would do. */
 export function needs(beside: Beside, tonight: Evening, wall: readonly Card[], found: readonly Pick<Found, 'id' | 'key'>[]): boolean[] {
-  const next = found.map((f) => withWay(wall, f.id, wayOf(beside, tonight, wall, f.id, f.key)!.draft));
+  const next = found.map((f) => wallWith(beside, tonight, wall, f.id, f.key)!);
   return tonight.sent.map((_, i) => {
     const e = { ...tonight, sent: tonight.sent.filter((_x, j) => j !== i) };
     const was = glance(beside, e, wall);
