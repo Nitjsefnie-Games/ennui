@@ -1,12 +1,13 @@
 import type { Game } from '../core/game.ts';
-import { backFor, felt, givesBack, tedium } from '../core/habits.ts';
+import { backFor, boredom, felt, givesBack, idle, isAsked } from '../core/habits.ts';
 import { sayTale } from '../core/chronicle.ts';
 import { GOES, gone, goneThrough, learning, memoryOf, mostGone, placesIn } from '../core/lives.ts';
-import type { Life } from '../core/types.ts';
+import type { DeedSpec, Habit, Life } from '../core/types.ts';
 import { LARGE, wantsOf, type Want } from '../pastimes/wants.ts';
 import { h } from './dom.ts';
 import type { Session } from './session.ts';
 import { inFrames, judgeAll, numberOf, sayVerdict, verdictOf } from './verdict.ts';
+import { inOne, keeping } from './took.ts';
 import { introduced } from './why.ts';
 import { capital, listed, nameIn, sayTime, sayTired } from './words.ts';
 
@@ -27,6 +28,12 @@ const BY_HEART: readonly (readonly [before: string, after: string])[] = [
   ['The last of it:', 'There is nothing left in it that could be forgotten. There is room for a fifth thing, and after that your head is full.'],
 ];
 
+/** How a hand feels about doing this once more, and that there is nothing in it where nothing has asked for it. */
+export function sayFelt(life: Life, p: string, key: string, { answers }: Pick<DeedSpec<unknown>, 'answers'>): string {
+  const n = felt(life, `${p}.${key}`);
+  return n > 0 && boredom(life, n + 1, isAsked(life, p, key, answers)) === 0 ? 'nobody asked' : sayTired(n);
+}
+
 /** Something large that somebody could want, and where. */
 export interface Wanted extends Want { p: string }
 export const wanted = (life: Life): Wanted[] =>
@@ -37,6 +44,18 @@ export const tooDear = (life: Life, pastimes: Game['pastimes']): number[] =>
 /** What could be had with what there is, by where it is: whoever has not looked since something was added to it has something to find out. */
 export const affordable = (life: Life, pastimes: Game['pastimes']): string[] =>
   [...wanted(life).filter((x) => !x.small && x.n <= life.ennui).map((x) => `${x.p} ${x.key}`), ...((learning(life) ?? Infinity) <= life.ennui ? life.deal.filter((p) => memoryOf(life, p, pastimes)).map((p) => `${p} ${life.learnt[p]?.n ?? 0}`) : [])];
+
+/** With so much ennui somebody has far more than anything takes. */
+const PLENTY = 100;
+/** What there is worth having, for whoever has plenty and has not asked: once of something large, and once of what is learnt by heart. `key` is what is remembered of having said it. */
+export function plenty(game: Game, { life, said }: Pick<Session, 'life' | 'said'>): { key: string; text: string } | undefined {
+  if (life.ennui < PLENTY) return undefined;
+  const [want, cost] = [wanted(life).find((x) => !x.small && x.say === undefined && x.n <= life.ennui), learning(life)];
+  if (want && !said.plenty) return { key: 'plenty', text: `You have ${life.ennui} ennui, which is more than anybody needs. In the ${game.pastimes.get(want.p)!.name} there is something that takes ${want.n} of it.` };
+  if (cost !== undefined && gone(life) === 0 && !said.heart && life.deal.some((p) => memoryOf(life, p, game.pastimes)))
+    return { key: 'heart', text: `You have ${life.ennui} ennui, which is more than anybody needs. For ${cost} at a time this life can be learnt by heart, and when it ends you keep ${NUMBERS[placesIn(life) + 1]!} things of it and not ${NUMBERS[placesIn(life)]!}.` };
+  return undefined;
+}
 
 /**
  * How much more than usual can be kept of this life, and what there is to go through for that. It stays the same element, and is laid out anew by `draw`, which says whether there is anything to be said. `then` is
@@ -86,7 +105,7 @@ export function byHeart(game: Game, session: Session, then: () => void, brief = 
 }
 
 /** Where ennui comes from, what it could be for and where it went, for whoever touches the number. */
-export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p: string) => void, refresh: () => void): HTMLElement {
+export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p: string) => void, refresh: () => void, see: (x: Habit) => void): HTMLElement {
   const box = h('div', {});
   const name = (p: string) => game.pastimes.get(p)!.name;
   const heart = byHeart(game, session, () => { refresh(); main(); });
@@ -167,20 +186,22 @@ export function ennuiSheet(game: Game, session: Session, shown: string, goTo: (p
       const deed = game.pastimes.get(p)?.deeds[key];
       // Nobody is bored by what they pay for with it.
       const costs = life.pastimes[p] && deed?.costs?.(life.pastimes[p].s, {}, game.look(life, p));
-      return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${tedium(n + 1)} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
+      return deed && !costs?.includes('ennui') ? [h('li', {}, `${capital(deed.chore ?? deed.say.replace(/( ?\{\w+\})+/g, ' …'))}: “${sayTired(n)}”, and ${boredom(life, n + 1, isAsked(life, p, key, deed.answers)) || 'nothing'} more the next time${deed.dull ? ', unless there is something new in it' : ''}.`)] : [];
     });
-    const went = life.spent.toReversed().map(({ n, what, by, at }) => {
+    const went = inOne(life.spent).map(({ n, what, by, at }) => {
       const x = life.habits.find((y) => y.id === by);
-      return h('li', {}, `${n} ${what}${by === 0 ? '' : `, by ${x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'}`}, ${sayTime(life.now - at)} ago.`);
+      const who = x ? h('button', { class: 'who-did', onclick: () => see(x) }, `“${nameIn(game, life, x)}”`) : 'a habit since forgotten';
+      return h('li', {}, `${n} ${what}, `, ...(by === 0 ? [] : ['by ', who, ', ']), `${sayTime(life.now - at)} ago.`);
     });
-    const [some, more] = [wants(), heart.draw()];
+    const [some, more, keep] = [wants(), heart.draw(), keeping(game, session, () => { refresh(); main(); })];
     draw(
       some, more && h('div', {}, h('h3', {}, 'What you will remember'), heart.el), short(),
-      (!!some || more) && h('h3', {}, 'Where it comes from'),
+      (went.length > 0 || keep) && h('div', {}, h('h3', {}, 'Where it goes, beside habits'), went.length > 0 && h('ul', {}, ...went), keep),
+      (!!some || more || went.length > 0 || !!keep) && h('h3', {}, 'Where it comes from'),
       h('p', {}, 'It comes of doing something by hand that you have done before. What is new to you has none in it, and the oftener you do it, the more there is, until your hand goes numb.'),
+      h('p', {}, `Where nothing has asked for it there is little in it, whatever it is and whatever you do in turn: ${idle(life) > 0 ? `${idle(life)} for now` : 'none, for now'}. What is new to you brings some of that back, and an hour away all of it.`),
       h('p', {}, 'What a habit does bores nobody. Nor does being away, unless something kept coming up and nobody answered it.'),
       often.length > 0 && h('div', {}, h('h3', {}, 'What you are tired of'), h('ul', {}, ...often)),
-      went.length > 0 && h('div', {}, h('h3', {}, 'Where it went, beside habits'), h('ul', {}, ...went)),
       h('p', { class: 'note' }, 'It is what habits are paid with. The more tired you are of a thing, the less it takes never to do it again, and then you begin anew with being tired of it. An hour away wakes a numb hand as well.'));
   }
   main();
