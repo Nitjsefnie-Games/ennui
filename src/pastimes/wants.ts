@@ -1,3 +1,5 @@
+// Their parts need the rules that they belong to, which begin here.
+import './index.ts';
 import { awake, left } from './bazaar/nap.ts';
 import type { Bazaar } from './bazaar/rules.ts';
 import { costs as nextRound } from './bazaar/sale.ts';
