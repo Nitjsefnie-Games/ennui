@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { createGame, fray, fresh } from '../src/core/game.ts';
 import { ALOUD, moments, newStory, quoted, record, sayTale } from '../src/core/chronicle.ts';
-import { cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natural, natureCost, tedium, titleOf } from '../src/core/habits.ts';
+import { but, cardsHeld, cardsIn, felt, guess, habitCost, mind, nameOf, NATURAL, natural, natureCost, tedium, titleOf } from '../src/core/habits.ts';
 import { read, write } from '../src/core/save.ts';
 import type { Args, Ctx, HabitDraft, Life, Pastime, Room } from '../src/core/types.ts';
 import { titles } from '../src/core/vary.ts';
@@ -558,4 +558,14 @@ test('a habit that did as it was told says what went wrong after it, until it wa
   const calls = [{ at: 100, card: 0 }, { at: 130, card: 0 }, { at: 200, card: 0 }];
   expect(calls.map((c) => cameOf(game, life, { id: 1, calls }, c))).toEqual([undefined, 'Too much tallow. The flame drowned in its supper.', undefined]);
   expect(cameOf(game, life, { id: 2, calls }, calls[1]!)).toBeUndefined();
+});
+
+test('what a place has before it can be had but for one thing, goes along with the life, and leaves the first as it was', () => {
+  const life = playsWell(game, game.begin(1), 100);
+  const ctx = game.look(life, 'ember');
+  const other = but(but(ctx, { habit: 7 }), { subject: 'x', habit: 8 });
+  expect([other.habit, other.subject, other.now, other.here, other.ennui]).toEqual([8, 'x', life.now, ctx.here, life.ennui]);
+  expect([ctx.habit, ctx.subject]).toEqual([0, '']);
+  // An object that stands behind another makes all that read any of its kind slow from then on.
+  expect(Object.getPrototypeOf(other)).toBe(Object.getPrototypeOf(ctx));
 });
