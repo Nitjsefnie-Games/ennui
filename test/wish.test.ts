@@ -12,7 +12,7 @@ import { sayCure, sayWaking } from '../src/ui/odds.ts';
 import { sayPromiseShort } from '../src/ui/promise.ts';
 import { Session } from '../src/ui/session.ts';
 import { allJudged, doesHarm, isAgainstIt, isBad, judgeAll, numberOf, sayAll, sayVerdict, side, toDo, verdictOf, type Verdict } from '../src/ui/verdict.ts';
-import { isAgainst, inTheirWay, keyOfWish, sayMuch, sayWanted, sayWantedLast, sayWished, subjectOf, weigh, wishes, type Wished } from '../src/ui/wish.ts';
+import { atOnce, isAgainst, inTheirWay, keyOfWish, sayMuch, sayWanted, sayWantedLast, sayWished, subjectOf, weigh, wishes, type Wished } from '../src/ui/wish.ts';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -215,4 +215,14 @@ test('the morning answers what was wanted by its own count, and a life that is t
   expect(session.wish).toBeUndefined();
   session.takeBack();
   expect([session.life.no, session.wish]).toEqual([2, light]);
+});
+
+test('of all that can be wanted a dozen stand there at once, with what has been chosen among them', () => {
+  const all = wishes(game, opened());
+  const few = all.map((x) => atOnce(game, x));
+  expect(few.flat().length).toBeLessThanOrEqual(12);
+  expect(few.every((x) => x.length > 0)).toBe(true);
+  const [village] = all.filter((x) => x.p === 'hamlet');
+  const seldom = village!.all.find((x) => !atOnce(game, village!).includes(x))!;
+  expect(atOnce(game, village!, seldom)).toContain(seldom);
 });
