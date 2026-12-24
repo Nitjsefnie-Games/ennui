@@ -3,6 +3,7 @@ import { attend, hears, newVoice, type Voice } from '../tongue.ts';
 import * as so from './occasion.ts';
 import { asks, backAgain, IN, knocks, lateOff, noOff, offDeeds, offSenses, offSignals, peakOf, promised, stands, stood, tires, type Off } from './off.ts';
 import { tales } from './tales.ts';
+import { tasks } from './tasks.ts';
 import { ahead, deeds as marching, front, marches, signals as heard, turnOf, TURNINGS, type March } from './march.ts';
 import { tell, told } from './tongue.ts';
 import { base, carve, flow, lay, N, run, SEA, TIDE, W, type Land } from './water.ts';
@@ -1462,6 +1463,8 @@ export const tide: Pastime<Tide> = {
     settler: (s) => s.folk.folk?.id ?? 0,
     ground: (s) => Math.min(1000, LAND.filter((i) => dry(s, i) && fresh(s, i)).length * 8),
   },
+
+  tasks,
 
   tales: told(tales),
 };
