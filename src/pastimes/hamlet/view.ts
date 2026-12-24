@@ -10,6 +10,7 @@ import { candidates, dayChoices, isCounting, nameless, naming, sayDay } from './
 import { called, hearing, overnight, owing, PAIL } from './hearing.ts';
 import { against, inTime } from './flow.ts';
 import { saidWhy } from './hunger.ts';
+import { leftAt, leftOnIt } from './left.ts';
 import { writeNames } from './names.ts';
 import { BROKEN, lastDays, questions, unsay, WAITS, type Answer } from './questions.ts';
 import { lay, PAD, type Cell } from './rows.ts';
@@ -987,7 +988,7 @@ export const hamletView: View = {
     /** The bucket, which is put somewhere like anybody else. */
     const bucket = (() => {
       const [pic, path] = svg('0 0 44 60');
-      put(path, 'd', PAIL);
+      put(path, 'd', PAIL + leftOnIt(host.world<Readonly<Record<string, number>>>('had', {})));
       const el = h('button', { class: 'one pail', onclick: (e: Event) => { e.stopPropagation(); pick(0, !pail); } });
       el.append(pic, h('span', {}, 'bucket'));
       return el;
@@ -1046,6 +1047,7 @@ export const hamletView: View = {
       sitUp.classList.toggle('called', !!asker && !me);
       if (late) drawEvening(s, life.ennui);
 
+      const had = host.world<Readonly<Record<string, number>>>('had', {});
       // The dark is at the bottom, whatever has been built since.
       const ruled = tells(life);
       const rows = ['', ...s.open.filter((x) => x !== 'edge'), ...s.open.filter((x) => x === 'edge')] as (Place | '')[];
@@ -1054,7 +1056,7 @@ export const hamletView: View = {
         const b = band(at);
         if (at === 'edge' && places.lastElementChild !== b.row) places.append(b.row);
         const there = s.people.filter((p) => p.at === at && !elsewhere(s, p)).sort((a, c) => a.since - c.since || a.id - c.id);
-        put(b.path, 'd', `${at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at]}${at !== '' && s.bench.at === at ? SEAT : ''}`);
+        put(b.path, 'd', `${at === 'field' && season(s.day) === 3 ? SNOWED : at === 'edge' && s.way < POST ? LAST : LANDMARK[at] + leftAt(at, had)}${at !== '' && s.bench.at === at ? SEAT : ''}`);
         const note = at === '' ? '' : caption(s, at, sky()[1]);
         const lasts = at === 'field' || at === 'wood' ? lasting(s, at === 'field' ? 'grain' : 'fuel', sky()[1]) : undefined;
         b.note.classList.toggle('short', !!lasts && (lasts.short > 0 || lasts.just));

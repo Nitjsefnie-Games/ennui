@@ -9,6 +9,7 @@ import { GIFTS, isBare, isFor, isSlate, lastSlate, loanOf, MOST, needsOf, PAYS, 
 import { h } from './dom.ts';
 import { blank, sayShort } from './habits.ts';
 import { asTold, eveOf, leaving, mindedOf, NIGHT, nightAhead, moreSoFar, oddsBetween, sameEve, sayOften, tonight, type Eve, type Minded, type Often } from './odds.ts';
+import { nails } from './nails.ts';
 import { lateFold } from './late.ts';
 import { points, sayFor } from './again.ts';
 import type { Offer } from './offers.ts';
@@ -500,7 +501,7 @@ export class Nights {
     const spec = task && specOf(game.pastimes, task);
     this.#heard = task?.at ?? -1;
     const back = () => this.show();
-    if (!task || !spec) return open('Asked for', h('div', {}, h('p', {}, 'Nobody wants anything of you just now.'), ...this.#backTo(back)));
+    if (!task || !spec) return open('Asked for', h('div', {}, h('p', {}, 'Nobody wants anything of you just now.'), ...this.#backTo(back), nails(game, session.life)));
     const { life } = session;
     const { drafts, struck: out, lent } = this.#slate;
     const places = placesIn(spec.needs(task.d));
@@ -550,7 +551,7 @@ export class Nights {
       h('h3', {}, 'Who would have a hand in it'), h('p', { class: 'note' }, drafts.length < MOST ? 'Press one to try it in other words. That goes on the slate as well.' : 'The slate is full. Whoever changes one of these now changes it from now on.'), those,
       !!task.taken && h('details', { class: 'by-place' }, h('summary', {}, 'What they said'), said),
       h('p', { class: 'note' }, `It costs nothing if a night is none, and there is always another.${tasksOf(life)!.gifts.length < GIFTS.length ? ' Whoever has their night leaves something by the door.' : ''}`),
-      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', back)), ...this.#backTo(back)));
+      !!task.taken && h('div', { class: 'row' }, h('button', { class: 'main', onclick: close }, 'So be it'), answer('Something else', 'give', back)), ...this.#backTo(back), nails(game, life)));
     table.live(this.#slate, (all) => {
       list(all);
       if (all.length < OTHERS) return;
