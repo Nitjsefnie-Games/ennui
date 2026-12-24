@@ -60,7 +60,7 @@ const HANDED = 5;
 const OFTEN = 30;
 const LONG = 30 * MINUTE;
 /** What it has gathered of ennui, and leaves behind. */
-const GATHERED = 30;
+export const GATHERED = 30;
 
 const PLAIN: Record<Which, string> = { one: 'your button', two: 'your second button', three: 'your third button' };
 const upOf = (which: Which) => `${which}-up`;
@@ -319,14 +319,16 @@ export const own: Room<Own> = {
         return true;
       },
     },
-    /** It is what it was before. One from another life was nothing here, and is thrown away. */
+    /** It is what it was before, and takes the ennui along that it had left behind, or there would be something to be had for letting go. One from another life was nothing here, and is thrown away. */
     back: {
       say: 'have it back as it was', handOnly: true, light: true,
-      can: (s, { which }, ctx) => !!at(s, which) && users(ctx.mind!.life, which as Which).length === 0,
+      costs: (s, { which }) => (at(s, which)?.was ? `${GATHERED} ennui` : undefined),
+      can: (s, { which }, ctx) => !!at(s, which) && users(ctx.mind!.life, which as Which).length === 0 && (at(s, which)!.was === '' || ctx.ennui >= GATHERED),
       act(s, { which }, ctx) {
         const { was } = at(s, which)!;
         delete s.buttons[which as Which];
         if (was === '') return true;
+        ctx.spend(GATHERED, `to have ${sayWas(ctx.mind!.pastimes, was)} back`);
         s.kept = [...s.kept.filter((x) => x !== was), was];
         s.hands[was.split('.')[0]!] = ctx.now;
         s.wait = NEXT;

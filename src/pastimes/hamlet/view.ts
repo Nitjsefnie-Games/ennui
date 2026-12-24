@@ -440,7 +440,7 @@ export const hamletView: View = {
       about.look();
     };
     /** The evening: everybody there is, and everybody there is something to tell of. */
-    const sitUp = h('button', { class: 'situp', onclick: () => evening(true) });
+    const sitUp = h('button', { class: 'situp', 'data-want': 'word dead', onclick: () => evening(true) });
     const [dead, living, flame] = [h('div', { class: 'gone', role: 'group', 'aria-label': 'About whom' }), h('div', { class: 'round', role: 'group', 'aria-label': 'Whom you tell' }), h('i', { class: 'flame', 'aria-hidden': 'true' })];
     const [hour, spoken, before, tell, bed] = [h('p', { class: 'hour' }), h('p', {}), h('p', {}), h('button', { class: 'telling', onclick: () => told() }), h('button', { class: 'bed', onclick: () => (taking ? takes(false) : evening(false)) })];
     /** What was promised can be taken back where it is said whom that is about, and not before it has been said what that means. */
@@ -448,7 +448,7 @@ export const hamletView: View = {
     const choice = h('div', { class: 'choice' }, tell, bed, back);
     const night = h('div', { class: 'evening', hidden: true, 'data-still': true }, hour, dead, flame, living, h('div', { class: 'spoken', role: 'status' }, spoken, before), choice);
     /** The night on which they tell about the bucket. */
-    const hears = h('button', { class: 'situp', onclick: () => hear(true) });
+    const hears = h('button', { class: 'situp', 'data-want': 'bucket', onclick: () => hear(true) });
     const matter = hearing(host, (p) => {
       const [pic, path] = svg('0 0 44 60');
       put(path, 'd', FIGURE[p.trait]);
@@ -613,6 +613,7 @@ export const hamletView: View = {
         const el = seat(`d${d.id}`, d.name, d.trait!, () => { [subject, taking] = [d.id, false]; update(host.life()); });
         const word = s.word.given && d.id === s.word.who;
         el.className = `one${d === of ? ' chosen' : ''}${word ? ' promised' : ''}`;
+        put(el, 'data-want', word ? 'word' : '');
         write(el.lastElementChild!, String(price(s, d)));
         put(el, 'aria-pressed', String(d === of));
         put(el, 'aria-label', `${d.name}, who ${WAS[d.trait!]}${word ? ' and has your word' : ''}, ${price(s, d)} ennui`);

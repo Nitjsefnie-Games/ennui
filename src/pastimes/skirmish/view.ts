@@ -496,7 +496,7 @@ export const skirmishView: View = {
         ...all.map((c) => {
           const ok = against(s, c.past!);
           return flag(c.banner, ok ? 'holds' : 'fails', `${capital(BANNER_SAY[c.banner])}: as you stand now, ${ok ? 'that visit would come to nothing' : 'that visit would go badly'}`, emblem(c.banner));
-        }), ...(thought(s) ? [h('button', { class: 'ask-in', 'data-key': 'flag-table', 'aria-label': `They could all be asked in, to sit down: ${Math.min(whole(s), last?.ennui ?? 0)} of ${whole(s)} ennui`, onclick: () => { atTable = true; update(host.life()); } }, svg('svg', { viewBox: '0 0 24 18', class: 'flag' }, svg('path', { d: 'M1 6h22M4 6v11M20 6v11M12 6V1M8 6V3M16 6V3', class: 'legs' })), laid(s) ? '' : `${Math.min(whole(s), last?.ennui ?? 0)}/${whole(s)}`)] : []));
+        }), ...(thought(s) ? [h('button', { class: 'ask-in', 'data-key': 'flag-table', 'data-want': 'table', 'aria-label': `They could all be asked in, to sit down: ${Math.min(whole(s), last?.ennui ?? 0)} of ${whole(s)} ennui`, onclick: () => { atTable = true; update(host.life()); } }, svg('svg', { viewBox: '0 0 24 18', class: 'flag' }, svg('path', { d: 'M1 6h22M4 6v11M20 6v11M12 6V1M8 6V3M16 6V3', class: 'legs' })), laid(s) ? '' : `${Math.min(whole(s), last?.ennui ?? 0)}/${whole(s)}`)] : []));
       if (focus?.startsWith('flag-')) flags.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus();
     }
 

@@ -20,8 +20,10 @@ import { GLUE, PAGES_OF, priceOf, YOU } from './understudy/sitters.ts';
 
 /** Something that ennui can be used up for in a pastime, beside habits, as it stands at this moment. */
 export interface Want {
-  /** Tells it from everything else there. */
+  /** Tells it from everything else there. Whatever opens on the page what can be done about it is marked with it (`data-want`). */
   key: string;
+  /** Whom or what on the page it is about, by its name in `DeedSpec.touches`, where nothing can be done about it yet but to look: the way there leads to that. */
+  at?: string;
   /** What it takes, and the most where that depends on what is chosen. */
   n: number;
   most?: number;
@@ -47,7 +49,7 @@ const WANTS: { readonly [id: string]: (s: never) => Wants } = {
     const [word, m, costs] = [promised(s), s.bucket, tellable(s).map((d) => telling(s, d))];
     return { soon: m.open === 0, all: [
       ...(matters(s) && m.told < BUCKET ? [one('bucket', bucket(s), 'the matter of the bucket', m.put)] : []),
-      ...(word ? [one('word', putBy(s), `your word to ${word.name}`, true)] : []),
+      ...(word ? [{ ...one('word', putBy(s), `your word to ${word.name}`, true), ...(!s.dead.some((d) => d.id === s.word.who) && { at: `p${s.word.who}` }) }] : []),
       ...(s.asks.ever && costs.length > 0 ? [{ key: 'dead', n: Math.min(...costs), most: Math.max(...costs), say: 'somebody can be told about one of the dead', small: true as const }] : []),
     ] };
   },
