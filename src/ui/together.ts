@@ -127,7 +127,7 @@ export function together(game: Game, session: Session, own: string, back: () => 
     those.hidden = found.length === 0;
     those.disabled = found.every((id) => chosen.has(id));
     none.disabled = now.length === 0;
-    rest.textContent = now.length < 2 ? 'Let it rest' : `Let all ${now.length} rest`;
+    rest.textContent = now.length < 2 ? 'Let it rest' : `Let ${now.length === 2 ? 'both' : `all ${now.length}`} rest`;
     rest.disabled = now.length === 0;
     sum.hidden = names.hidden = now.length === 0;
     names.textContent = `Marked: ${all.filter((x) => chosen.has(x.id)).map((x) => `“${nameIn(game, life, x)}”`).join(', ')}.`;

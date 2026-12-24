@@ -398,7 +398,7 @@ export function habitList(game: Game, session: Session, own: string, redraw: () 
     for (const { say, rest: all, choose, row, of } of lots.values()) {
       const without = knownWithout(game, session, of.all);
       say.textContent = quoteLot(game, of, without);
-      all.textContent = `Let all ${of.all.length} rest`;
+      all.textContent = `Let ${of.all.length === 2 ? 'both' : `all ${of.all.length}`} rest`;
       all.disabled = !without;
       // What does harm all together is not offered, but some of them may do without.
       all.hidden = harms(without);
