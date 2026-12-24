@@ -8,8 +8,13 @@ export interface Tally {
   looks: number;
   /** For each need: how often habits have done it, at how many looks it was so, or 1 where it is so. */
   n: number[];
+  /** The habits that have done something in the places that it is about, by their numbers. */
+  hands: number[];
 }
-export const newTally = (from: Tick, needs: readonly Need[]): Tally => ({ from, looks: 0, n: needs.map(() => 0) });
+export const newTally = (from: Tick, needs: readonly Need[]): Tally => ({ from, looks: 0, n: needs.map(() => 0), hands: [] });
+/** The places that a need is about. */
+export const placesOf = (need: Need): string[] => ('name' in need ? [need.name.slice(0, need.name.indexOf('.'))] : need.of === 'time' ? need.so.map((c) => c.p) : [need.so.p]);
+export const placesIn = (needs: readonly Need[]): string[] => [...new Set(needs.flatMap(placesOf))];
 
 type Look = (p: string) => Ctx;
 /** What a card asks, of a place that is open. */
@@ -28,8 +33,9 @@ export function lookAt(tally: Tally, needs: readonly Need[], life: Pick<Life, 'p
   });
   tally.looks += 1;
 }
-/** Habits have done something. */
-export function countDeed(tally: Tally, needs: readonly Need[], name: string): void {
+/** A habit has done something. */
+export function countDeed(tally: Tally, needs: readonly Need[], name: string, by: number): void {
+  if (!tally.hands.includes(by) && needs.some((need) => placesOf(need).some((p) => name.startsWith(`${p}.`)))) tally.hands.push(by);
   needs.forEach((need, i) => { if (need.of === 'deed' && need.name === name) tally.n[i]! += 1; });
 }
 
