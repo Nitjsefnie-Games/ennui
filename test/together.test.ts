@@ -172,6 +172,14 @@ test('every word on a card has its words, in a life that has not come across it,
   }
 });
 
+test('a choice that is not to be had just now is said by itself, and not with the deed around it', () => {
+  // Nobody has forgotten how to make candles, so there is no such stone on the Hill.
+  const { life } = read(readFileSync(new URL('./saves/v10-pastime-2.json', import.meta.url), 'utf8'), game.pastimes);
+  const s = { ...(life.pastimes.hamlet!.s as object), lost: [] };
+  const card = { p: 'hamlet', key: 'put', args: { who: '@youngest', to: 'hill.candles' } };
+  expect([sayChoice(game, card, 'who', s), sayChoice(game, card, 'to', s)]).toEqual(['the youngest', 'at the Hill, to read how to make candles']);
+});
+
 test('a card about whoever has gone, or about a thing nobody has met, still says what it does', () => {
   const says = (p: string, key: string, args: Record<string, string>) => sayCard(game, game.begin(4, [p]), { when: { p, key }, ifs: [], dos: [{ p, key, args }] }, 1);
   expect(says('skirmish', 'tell', { who: 's3', what: 'do:hold' })).toMatch(/^tell the fourth of yours to /);
