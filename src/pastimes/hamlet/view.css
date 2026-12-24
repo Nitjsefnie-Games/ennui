@@ -46,9 +46,9 @@
 [data-pastime='hamlet'] .places { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
 [data-pastime='hamlet'] .places > .ground { display: block; width: 1px; }
 [data-pastime='hamlet'] .band {
-  --under: 18px; position: absolute; box-sizing: border-box; display: flex; align-items: flex-end; border-radius: 10px;
+  --under: 18px; --foot: calc(var(--under) + (var(--lines, 1) - 1) * 12px); position: absolute; box-sizing: border-box; display: flex; align-items: flex-end; border-radius: 10px;
   /* The ground everybody stands on. */
-  background: linear-gradient(var(--figure), var(--figure)) 0 calc(100% - var(--under)) / 100% 2px no-repeat;
+  background: linear-gradient(var(--figure), var(--figure)) 0 calc(100% - var(--foot)) / 100% 2px no-repeat;
 }
 [data-pastime='hamlet'] .low .band { --under: 15px; }
 [data-pastime='hamlet'] .band.open { cursor: pointer; background-color: rgb(255 246 220 / 0.38); }
@@ -56,7 +56,7 @@
 [data-pastime='hamlet'] .band button { background: none; border: 0; padding: 0; min-height: 0; border-radius: 6px; color: inherit; display: flex; flex-direction: column; align-items: center; }
 [data-pastime='hamlet'] .band svg { flex: 1; min-height: 0; width: 100%; overflow: visible; fill: var(--figure); transition: fill 0.4s; }
 /* Where each name goes, and how large it is, is worked out for the whole row: see names.ts. */
-[data-pastime='hamlet'] .band .one span { flex: none; height: calc(var(--under) + (var(--lines, 1) - 1) * 12px); font-size: var(--name, 12px); line-height: calc(var(--under) + 1px); white-space: nowrap; transform: translate(var(--shift, 0), var(--drop, 0)); }
+[data-pastime='hamlet'] .band .one span { flex: none; height: var(--foot); font-size: var(--name, 12px); line-height: calc(var(--under) + 1px); white-space: nowrap; transform: translate(var(--shift, 0), var(--drop, 0)); }
 [data-pastime='hamlet'] .one span { max-width: 100%; overflow: hidden; padding-inline: 1px; }
 [data-pastime='hamlet'] .band .one span { max-width: none; overflow: visible; padding: 0; }
 @container (max-width: 25px) { [data-pastime='hamlet'] .evening .one:not(.chosen) span { visibility: hidden; } }
@@ -66,10 +66,10 @@
 [data-pastime='hamlet'] .band .place { flex: 1; min-height: 0; width: 100%; }
 [data-pastime='hamlet'] .place svg { opacity: 0.78; }
 /* Dotted, as whatever else tells more when it is pressed. It can be pressed a little above and below as well. */
-[data-pastime='hamlet'] .band .about { position: relative; flex: none; height: var(--under); font-size: 12px; line-height: calc(var(--under) + 1px); white-space: nowrap; font-style: italic; text-decoration: underline dotted 1px; text-underline-offset: 2px; }
+[data-pastime='hamlet'] .band .about { position: relative; flex: none; height: var(--foot); justify-content: flex-start; font-size: 12px; line-height: calc(var(--under) + 1px); white-space: nowrap; font-style: italic; text-decoration: underline dotted 1px; text-underline-offset: 2px; }
 [data-pastime='hamlet'] .about::after { content: ''; position: absolute; inset: -9px -4px 0; }
 /* One line, at the end of the row, or above everybody’s head where the row is full: written neither over a hat nor on the ground. */
-[data-pastime='hamlet'] .band > small { position: absolute; right: 0; bottom: calc(var(--under) + 5px); padding: 0 2px; pointer-events: none; white-space: nowrap; font-size: 11px; line-height: 13px; color: var(--dim); font-style: italic; text-align: right; }
+[data-pastime='hamlet'] .band > small { position: absolute; right: 0; bottom: calc(var(--foot) + 5px); padding: 0 2px; pointer-events: none; white-space: nowrap; font-size: 11px; line-height: 13px; color: var(--dim); font-style: italic; text-align: right; }
 [data-pastime='hamlet'] .band.above > small { top: 0; bottom: auto; }
 [data-pastime='hamlet'] .band > small.lacking { color: var(--light); font-weight: bold; }
 [data-pastime='hamlet'] .lost .place svg { opacity: 0.32; }
@@ -79,7 +79,7 @@
 /* So many that a finger could not tell them apart in one rank stand in several, and each rank has its own ground. */
 [data-pastime='hamlet'] .folk {
   flex: none; box-sizing: content-box; width: calc(var(--per) * var(--each) + 1px); padding-left: 6px; display: flex; flex-wrap: wrap; align-content: flex-end;
-  background: linear-gradient(transparent calc(100% - var(--under) - 2px), var(--figure) calc(100% - var(--under) - 2px) calc(100% - var(--under)), transparent calc(100% - var(--under))) 0 100% / 100% var(--high) repeat-y content-box;
+  background: linear-gradient(transparent calc(100% - var(--foot) - 2px), var(--figure) calc(100% - var(--foot) - 2px) calc(100% - var(--foot)), transparent calc(100% - var(--foot))) 0 100% / 100% var(--high) repeat-y content-box;
 }
 [data-pastime='hamlet'] .one { position: relative; container-type: inline-size; }
 [data-pastime='hamlet'] .band .one { flex: 0 0 var(--each); height: var(--high); }
@@ -98,16 +98,16 @@
 /* Beside the head, on the side where nobody carries anything. The same sign stands before what is said of it when they are pressed. */
 [data-pastime='hamlet'] .one::before {
   content: attr(data-mark); position: absolute; left: calc(50% - min(17px, 34cqw)); pointer-events: none;
-  bottom: calc(var(--under, 18px) + min(100% - var(--under, 18px) - 17px, 100cqw) * var(--size, 1)); translate: -50%; font-size: 1.05rem; line-height: 1; font-weight: bold; color: var(--light);
+  bottom: calc(var(--foot, 18px) + min(100% - var(--foot, 18px) - 17px, 100cqw) * var(--size, 1)); translate: -50%; font-size: 1.05rem; line-height: 1; font-weight: bold; color: var(--light);
   text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo);
 }
 [data-pastime='hamlet'] .one.loved::before { content: '♥'; }
 [data-pastime='hamlet'] .one.hated::before { content: '×'; color: #2f4a5c; }
 /* Whoever a hand has put there stands on firm ground, and there is less of it every day. */
-[data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--under) + 1px) / calc(88% * var(--stays)) 4px no-repeat; }
+[data-pastime='hamlet'] .band .one.stays { background: linear-gradient(var(--light), var(--light)) 50% calc(100% - var(--foot) + 1px) / calc(88% * var(--stays)) 4px no-repeat; }
 /* The bowls, once somebody has had them put out: full, or not. */
 [data-pastime='hamlet'] .bowls .band .one:not(.pail)::after {
-  content: ''; position: absolute; left: calc(50% + min(15px, 32cqw)); bottom: calc(var(--under) + 3px); translate: -50%; box-sizing: border-box; width: 17px; height: 10px; border: 2px solid var(--light); border-radius: 2px 2px 9px 9px;
+  content: ''; position: absolute; left: calc(50% + min(15px, 32cqw)); bottom: calc(var(--foot) + 3px); translate: -50%; box-sizing: border-box; width: 17px; height: 10px; border: 2px solid var(--light); border-radius: 2px 2px 9px 9px;
   background: var(--light); box-shadow: 0 0 0 1.5px var(--halo); pointer-events: none;
 }
 /* Nothing else hangs beside anybody meanwhile: one thing is looked at. */
@@ -116,7 +116,7 @@
 [data-pastime='hamlet'] .who .much { display: inline; }
 /* The small lights they keep themselves. */
 [data-pastime='hamlet'] .night.lanterns .one:not(.small, .gone .one)::after {
-  content: ''; position: absolute; left: 50%; bottom: calc(var(--under, 18px) + 16px); width: 7px; height: 7px; border-radius: 50%;
+  content: ''; position: absolute; left: 50%; bottom: calc(var(--foot, 18px) + 16px); width: 7px; height: 7px; border-radius: 50%;
   background: #ffcf7a; box-shadow: 0 0 14px 7px rgb(255 180 80 / 0.45);
 }
 [data-pastime='hamlet'] .one.shows::before { animation: call 1.1s ease-in-out infinite alternate; }
@@ -124,7 +124,7 @@
 @keyframes call { to { transform: translateY(-5px); } }
 
 /* Where the light stops, and what is out there. */
-[data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent var(--stand), rgb(18 11 7 / 0.82) calc(var(--stand) + 70px)); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - var(--under)), 0 0; }
+[data-pastime='hamlet'] .band[data-at='edge'] { background-image: linear-gradient(var(--figure), var(--figure)), linear-gradient(90deg, transparent var(--stand), rgb(18 11 7 / 0.82) calc(var(--stand) + 70px)); background-size: 100% 2px, 100% 100%; background-position: 0 calc(100% - var(--foot)), 0 0; }
 [data-pastime='hamlet'] .band[data-at='edge'] > small { padding: 0 8px; border-radius: 7px; color: #cdb28b; background: #2b2119; }
 [data-pastime='hamlet'] .beyond::after {
   content: ''; position: absolute; right: 16%; top: 18%; width: 4px; height: 4px; border-radius: 50%; pointer-events: none;
@@ -136,6 +136,9 @@
 /* As high as rows.ts leaves it, however much is said there. */
 [data-pastime='hamlet'] .about-them { flex: none; width: 100%; height: var(--told, 68px); }
 [data-pastime='hamlet'] .about-them:has(> :is(.over, .under):not([hidden])) > .who { padding-right: 4.8rem; }
+/* What has been asked for takes the room of what else there is to do, for as long as it is read. */
+[data-pastime='hamlet'] .whole > .nights { display: none; }
+[data-pastime='hamlet']:has(> .whole) > :is(.bar, .offers) { display: none; }
 /* What goes on below fades there. */
 [data-pastime='hamlet'] .about-them:has(> .under:not([hidden])) > .who { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
 [data-pastime='hamlet'] .goes-on[hidden] { display: none; }
@@ -152,7 +155,7 @@
 [data-pastime='hamlet'] .who .sign { color: var(--light); font-size: 1.1em; line-height: 1; }
 [data-pastime='hamlet'] .who .stands { display: inline-block; width: 1.4em; height: 4px; margin-bottom: 0.18em; background: var(--light); }
 /* What several habits have done together takes the room of the weather. */
-[data-pastime='hamlet'] .who .lack { color: var(--light); font-weight: bold; }
+[data-pastime='hamlet']#game .who .lack { color: var(--light); font-weight: bold; }
 /* What can be pressed is no larger than its line, where there is a place above it and a button below. */
 [data-pastime='hamlet'] .who .who-did::after { inset: 0 -8px; }
 /* That there is none is said by what leads to where it is lacking. */

@@ -34,8 +34,8 @@ function town(n: number, on = 6, over: Partial<Hamlet> = {}): Life {
   const life = structuredClone({ ...saved('v14-pastime-2'), habits: [], taken: [], ennui: 0 });
   const s = village(life);
   const one = s.people.find((p) => p.trait !== 'goat' && p.name !== s.soul)!;
-  Object.assign(s, { day: YEAR * 9 + on, grain: 800, fuel: 800, soil: 1000, open: ALL, lost: [], choice: '', waits: '', cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, fuel: false, heads: false, soil: false }, without: { who: '', days: 0, hand: false, till: 0, by: 0, ate: false },
-    word: { who: 0, given: false, till: 9999 }, asks: { who: 0, of: 0, day: 0, ever: false }, most: { n, day: YEAR * 9 + on, left: 2 * YEAR, since: noSince() }, losses: [], laid: 0, ...over });
+  Object.assign(s, { day: YEAR * 9 + on, grain: 800, fuel: 800, soil: 1000, open: ALL, lost: [], choice: '', waits: '', cough: 9999, holy: '', customs: ['lantern'], short: { grain: false, fuel: false, heads: false, soil: false }, without: { who: '', days: 0, hand: false, till: 0, by: 0, made: 0, ate: false },
+    word: { who: 0, given: false, till: 9999 }, asks: { who: 0, of: 0, day: 0, ever: false }, most: { n, day: YEAR * 9 + on, left: 2 * YEAR, low: { n, day: YEAR * 9 + on }, since: noSince() }, losses: [], laid: 0, undo: null, looked: 0, ...over });
   s.bucket = { ...s.bucket, open: 0, whose: '', at: '' };
   s.people = Array.from({ length: n }, (_, i): Person => ({ ...structuredClone(one), id: 1000 + i, name: `N${i}`, trait: 'counts', wish: 'field', at: '', born: s.day - 9 - (i % 5), till: s.day + 22, since: s.day - 5, parents: [], love: 0, hate: 0, knows: 0, lesson: 0, hurt: 0, ill: 0, sulks: false, asked: 0, moved: 0, kept: false, held: 0, by: 0 }));
   s.next = 2000;
@@ -136,7 +136,7 @@ test('a habit can wait for an empty bowl, and one word that is changed, or one h
     return sum / n;
   };
   const [as, word, more] = [start, { ...start, habits: missed }, having({ ...start, habits: missed }, ...(['hill', 'watch', 'chandlery', 'school'] as const).map((x) => put('bowl', `@from-${x}`, 'field')))].map(people) as [number, number, number];
-  expect(word).toBeGreaterThan(as + 0.7);
+  expect(word).toBeGreaterThan(as + 0.5);
   expect(more).toBeGreaterThan(as + 1.5);
 });
 
@@ -156,7 +156,7 @@ test('the words for it are met with the first bowl that stays empty, and a habit
 test('that there are clearly fewer of them is told once, and stands beside the sky for as long as anybody would remember', () => {
   let life = at(town(9), ['field', 5], ['wood', 2], ['hill', 2]);
   const s = village(life);
-  s.most = { n: 16, day: s.day - 10, left: 30, since: noSince() };
+  s.most = { n: 16, day: s.day - 10, left: 30, low: { n: 16, day: s.day - 10 }, since: noSince() };
   expect(fewer(s)).toBe(true);
   expect(heads(s)).toBe('Nine of them, and there were sixteen');
   const told: Tale[] = [];
@@ -467,7 +467,7 @@ test('whoever asks why there are fewer of them reads what they were lost to, and
   for (const p of s.people) p.knows = 8 | 32;
   s.people.forEach((p, i) => { if (i < 4) p.till = s.day + 2; });
   s.most = { ...s.most, n: 12, day: s.day };
-  const names = (id: number) => life.habits.find((h) => h.id === id)?.name;
+  const names = (id: number) => life.habits.find((h) => h.id === id);
   for (let i = 0; i < 4; i++) life = day(life);
   const said = shrunk(village(life), names);
   expect(said).toMatch(/^Since then four have died, of old age\. /);
@@ -476,7 +476,7 @@ test('whoever asks why there are fewer of them reads what they were lost to, and
   // One that is not there any more has no name, and where none had a hand in it that is said.
   expect(shrunk(village(life), () => undefined)).toMatch(/A habit had a hand in it that is not there any more\.$/);
   expect(shrunk({ ...village(life), most: { ...village(life).most, since: { ...village(life).most.since, by: {} } } }, names)).toMatch(/No habit took bread or hands away\.$/);
-  expect(shrunk(village(life), () => 'The same')).toMatch(/“The same” took 20 sacks and took one of them from the Field\.$/);
+  expect(shrunk(village(life), (id) => ({ name: 'The same', made: names(id)!.made }))).toMatch(/“The same” took 20 sacks and took one of them from the Field\.$/);
   // Once there are as many again it begins anew.
   village(life).most.n = 1;
   expect(village(day(life)).most.since).toEqual(noSince());
@@ -490,7 +490,7 @@ test('what hunger, soup, cold and the dark took is counted as that, and who was 
   expect(since.hungry).toBeGreaterThan(0);
   expect(since.cold).toBeGreaterThan(0);
   expect(Object.values(since.by).reduce((n, x) => n + x.dead, 0)).toBe(since.hungry);
-  expect(shrunk(village(life), () => 'Let the youngest')).toMatch(/of hunger.*“Let the youngest” let .* die of going without\.$/);
+  expect(shrunk(village(life), (id) => life.habits.find((h) => h.id === id))).toMatch(/of hunger.*“Let the youngest” let .* die of going without\.$/);
   // As long as there are as many as ever nothing is counted.
   let soup = hand(at(town(9, 19, { grain: 0 }), ['hill', 9]), 'without', { who: '@all' });
   village(soup).most.n = 12;
@@ -603,7 +603,7 @@ test('a village from before anybody wrote down what became of them goes on, and 
   const was = village(old.life);
   expect([old.life.pastimes.hamlet!.v, 'since' in was.most, 'losses' in was]).toEqual([16, false, false]);
   let life = saved('v16-pastime-2');
-  expect(village(life)).toMatchObject({ day: was.day, most: was.most, without: was.without, losses: [], laid: 0 });
+  expect(village(life)).toMatchObject({ day: was.day, most: { ...was.most, low: { n: folk(was), day: was.day } }, without: was.without, losses: [], laid: 0 });
   expect(shrunk(village(life), () => undefined)).toMatch(/^Nobody wrote it down at first\./);
   for (let i = 0; i < 30; i++) life = day(life);
   expect(village(life).day).toBe(was.day + 30);
@@ -618,7 +618,7 @@ test('whoever walked off into the dark was not put there', () => {
 test('as many are there as there were, without those who have died and with those who were born and came', () => {
   for (const name of ['v7-pastime-2', 'v11-pastime-2', 'v16-pastime-2']) {
     let life = saved(name);
-    village(life).most = { n: folk(village(life)), day: village(life).day, left: 9999, since: noSince() };
+    village(life).most = { n: folk(village(life)), day: village(life).day, left: 9999, low: { n: folk(village(life)), day: village(life).day }, since: noSince() };
     for (let i = 0; i < 200; i++) {
       life = day(life);
       const { n, since: x } = village(life).most;

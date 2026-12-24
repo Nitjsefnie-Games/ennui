@@ -1,5 +1,5 @@
 import { asked } from './bucket.ts';
-import { BARN, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
+import { BARN, BREAD, custom, folk, goatAt, hands, isAble, mayStand, MUSHROOMS, RICH, rooted, season, soilSay, spelt, starves, THIN, turns, WORN, YEAR, type Hamlet, type Person, type Place } from './rules.ts';
 
 /** How many of them are fed, year in, year out, by those who are at it now, and whether it is the barn that is too small for more. */
 export interface Table {
@@ -100,7 +100,10 @@ export function laid(s: Hamlet, light?: number): [string, string] {
     return [`${n(diggers).replace(/^./, (x) => x.toUpperCase())} ${diggers === 1 ? 'digs' : 'dig'}, and ${bowls(full)} ${full === 1 ? 'is' : 'are'} filled for ${n(folk(s))} of them${mouths > folk(s) ? ' and the goat' : ''}. Next year it is ${n(next)}, since the soil wears out under so many hands.`,
       next < mouths ? ways(s, light).map((x) => (x.to === 'wood' ? `With ${n(x.n)} of those at the Wood it would be ${n(x.full)}${x.full === next ? ' as well' : ''}, and the soil would come back.` : `With ${n(x.n)} more in the Field it would be ${n(x.full)}, out of grey soil.`)).join(' ') : ''];
   }
-  const first = full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'
+  // What a year comes to is no help to anybody on a day on which there is nothing, and is not said as if it were so already.
+  const bare = s.grain <= mouths * BREAD;
+  const first = bare && over >= 0 ? `There is ${s.grain < mouths * 10 ? 'no' : 'little'} grain today. As they stand now every bowl is filled once they have brought in a year’s, and ${over === 0 ? 'none is over for a child' : `${over === 1 ? 'one is' : `${n(over)} are`} over`}.`
+    : full === 0 ? 'As they stand now not one bowl is filled, year in, year out.'
     : over < 0 ? `As they stand now ${full === 1 ? 'one bowl is' : `${n(full)} bowls are`} filled, year in, year out, and ${over === -1 ? 'one stays' : `${n(-over)} stay`} empty.`
       : over === 0 ? 'As they stand now every bowl is filled, year in, year out, and none is over for a child.'
         : `As they stand now every bowl is filled, year in, year out, and ${over === 1 ? 'one is' : `${n(over)} are`} over. That is when somebody thinks of a child.`;

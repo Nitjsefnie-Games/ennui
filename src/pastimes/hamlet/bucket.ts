@@ -183,7 +183,7 @@ function whither(s: Hamlet, to: string, subject: string): Place | undefined {
 
 /** `say` is what the places are called. */
 export const bucketDeeds = (say: () => Readonly<Record<Place, string>>): Record<string, DeedSpec<Hamlet>> => ({
-  ...Object.fromEntries(([['listen', 'say that you will hear {what}', true], ['defer', 'say that they will have to wait with {what}', false]] as const).map(([key, words, put]): [string, DeedSpec<Hamlet>] => [key, {
+  ...Object.fromEntries(([['listen', 'say that you will hear {what}', true], ['defer', 'take back that you will hear {what}', false]] as const).map(([key, words, put]): [string, DeedSpec<Hamlet>] => [key, {
     say: words, handOnly: true, light: true,
     slots: [{ name: 'what', options: (s) => (matters(s) && s.bucket.told === 0 && s.bucket.put !== put ? [{ value: 'bucket', say: 'the matter of the bucket' }] : []) }],
     can: (s, { what }) => matters(s) && s.bucket.told === 0 && s.bucket.put !== put && what === 'bucket',
