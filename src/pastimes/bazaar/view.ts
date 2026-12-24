@@ -59,6 +59,8 @@ const LEFT = ['none left', 'one left', 'two left', 'three left'];
 type Chosen = { what: 'thing'; id: string } | { what: 'guest' | 'sitter'; id: number; not?: Kind; give?: Kind } | { what: 'parcel' | 'alone' | 'cry' | 'turn' | 'known' | 'book' | 'over' | 'nap' | 'sale' | 'nail' | 'signs' | 'held' } | undefined;
 /** What opens over the lower half of the page: there is much to read on it, or to choose from. Those who stand there stay in sight. */
 const SHEETS = ['nap', 'sale', 'cry', 'turn', 'book', 'signs'];
+/** The ways in which the page makes room, one after the other, until all that is said can be read: smaller, then closer, then in fewer words, and in the end without what is only aimed at. */
+const TIGHT = ['crowded', 'packed', 'crammed', 'bare'];
 /** What people bring who come that way for the first time, as far as any of it has been seen. */
 const fromThere = (s: Bazaar, r: Road): Kind[] => [...new Set(CARRIED[r])].filter((k) => s.met.includes(k));
 /** How long a deal made by a rule is told, in milliseconds. */
@@ -339,7 +341,7 @@ export const bazaarView: View = {
     function napping(nap: Nap, ennui: number): (Node | string)[] {
       const eyes = h('div', { class: `eyes at${nap.over === '' ? nap.told.length : TOPICS.length}`, 'aria-hidden': 'true' }, h('i'), h('i'));
       const away = chip('Put it off', false, () => choose(undefined));
-      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}, since that is what they heard last. Whoever wakes them has somebody there who has not slept for forty nights.`),
+      if (nap.over !== '') return [eyes, h('p', {}, `${nap.name} sleeps under the table and goes on about ${nap.over === 'stopped' ? 'who comes next' : 'what the next one to sit down will come for'}, since that is what they heard last: “${mumble(now())}” Whoever wakes them has somebody there who has not slept for forty nights.`),
         h('div', { class: 'chips' }, chip(`Wake ${nap.name}`, false, () => act('rouse', { who: `n${nap.id}` })), chip('Let them lie', false, () => choose(undefined)))];
       const [ready, last] = [enough(nap, ennui), nap.told.length === TOPICS.length - 1];
       const ways = TOPICS[nap.told.length]!.map(({ key, say }) => h('button', { class: 'chip on', disabled: !ready, onclick: () => { host.deed('bore', { what: key }); update(host.life()); } }, say));
@@ -429,6 +431,8 @@ export const bazaarView: View = {
 
     const chip = (text: string, on: boolean, go: () => void, off = false) => h('button', { class: `chip${on ? ' on' : ''}`, 'aria-pressed': String(on), disabled: off, onclick: go }, text);
 
+    /** With a shorter way to say it, for where there is no room for all of it. */
+    const either = (el: HTMLButtonElement, less: string) => { el.setAttribute('aria-label', el.textContent!); el.replaceChildren(h('span', { class: 'full' }, el.textContent!), h('span', { class: 'brief' }, less)); return el; };
     const alone = (life: Life) => [h('p', {}, sayAlone(life)), chip('Put it away', false, () => choose(undefined))];
     function saying(s: Bazaar): (Node | string)[] {
       const c = chosen;
@@ -490,21 +494,21 @@ export const bazaarView: View = {
       }
       if (isOpen(s)) return taken(s);
       const chips = [
-        s.past.book !== undefined && debtors(s).length > 0 && chip(`${debtors(s).length === 1 ? 'Somebody owes' : `${debtors(s).length} of them owe`} you something`, false, () => choose({ what: 'book' })),
-        s.spare !== '' && chip(`Your hand waits for ${GOODS[s.spare].say}`, true, () => act('letgo', { what: s.spare })),
-        s.past.voice !== undefined && chip(s.cries > 0 ? `${s.how === 'bring' ? 'Calling for' : 'Offering'} ${QUALITY_SAY[s.cry as Quality]}${s.by > 0 ? ', out of habit' : ''}` : 'Call out what you need', false, () => choose({ what: 'cry' })),
-        s.past.post !== undefined && chip(s.post === '' ? 'Choose where most people come from' : `Most people come from ${ROAD_SAY[s.post]}${s.post === s.shut ? ', once it is open' : ''}`, false, () => choose({ what: 'turn' })),
-        s.known.length > 1 && chip('What people come back with', false, () => choose({ what: 'known' }))].filter((x) => x !== false);
+        s.past.book !== undefined && debtors(s).length > 0 && either(chip(`${debtors(s).length === 1 ? 'Somebody owes' : `${debtors(s).length} of them owe`} you something`, false, () => choose({ what: 'book' })), debtors(s).length === 1 ? 'One owes you' : `${debtors(s).length} owe you`),
+        s.spare !== '' && either(chip(`Your hand waits for ${GOODS[s.spare].say}`, true, () => act('letgo', { what: s.spare })), `Waiting for ${GOODS[s.spare].say}`),
+        s.past.voice !== undefined && either(chip(s.cries > 0 ? `${s.how === 'bring' ? 'Calling for' : 'Offering'} ${QUALITY_SAY[s.cry as Quality]}${s.by > 0 ? ', out of habit' : ''}` : 'Call out what you need', false, () => choose({ what: 'cry' })), s.cries > 0 ? `${s.how === 'bring' ? 'Calling' : 'Offering'}: ${QUALITY_SAY[s.cry as Quality].replace('something ', '')}` : 'Call out'),
+        s.past.post !== undefined && either(chip(s.post === '' ? 'Choose where most people come from' : `Most people come from ${ROAD_SAY[s.post]}${s.post === s.shut ? ', once it is open' : ''}`, false, () => choose({ what: 'turn' })), s.post === '' ? 'The post' : `Mostly from ${ROAD_SAY[s.post]}`),
+        s.known.length > 1 && either(chip('What people come back with', false, () => choose({ what: 'known' })), 'What comes back')].filter((x) => x !== false);
       // There is room for four of them on a phone, and this one can wait.
-      if (chips.length < 4 && (isTended(host.life()) ? s.missed.tended && missed(s) > SOME : s.past.waved !== undefined)) chips.unshift(chip('What goes on without you', false, () => choose({ what: 'alone' })));
+      if (chips.length < 4 && (isTended(host.life()) ? s.missed.tended && missed(s) > SOME : s.past.waved !== undefined)) chips.unshift(either(chip('What goes on without you', false, () => choose({ what: 'alone' })), 'Without you'));
       return [h('div', { class: 'chips' }, ...chips)];
     }
     let said = '';
     /** What is said is there to the end. Where there is no room for that, everything else on the page gives a little. */
     const fit = () => {
-      stage.classList.remove('crowded', 'packed');
+      stage.classList.remove(...TIGHT);
       const tight = () => stage.scrollHeight > stage.clientHeight + 1 || (say.classList.contains('over') && say.scrollHeight > say.clientHeight + 1);
-      for (const how of ['crowded', 'packed']) if (tight()) stage.classList.add(how);
+      for (const how of TIGHT) if (tight()) stage.classList.add(how);
     };
     const watcher = new ResizeObserver(fit);
     watcher.observe(stage);
@@ -664,7 +668,7 @@ export const bazaarView: View = {
       },
       destroy() {
         watcher.disconnect();
-        stage.classList.remove('crowded', 'packed');
+        stage.classList.remove(...TIGHT);
         stage.removeEventListener('keydown', drop);
         stage.closest<HTMLElement>('#game')!.classList.remove('dark');
       },
