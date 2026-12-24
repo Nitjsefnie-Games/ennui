@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, Option, TaleSpec, Waiting } from '../../core/types.ts';
+import type { Chosen, Ctx, DeedSpec, Option, TaleSpec, Waiting } from '../../core/types.ts';
 import { keptElsewhere } from '../gifts.ts';
 import { has, is, serial } from '../tongue.ts';
 import type { Road } from './goods.ts';
@@ -116,6 +116,10 @@ const YOURS = ['You sit. You are good at it.', 'You look at the road. It looks l
   'You try to remember when you last waited for something. It has not come yet.', 'The road is exactly as long as it was.', 'You were a mountain once, for a bet. It was like this.', 'Somewhere a century is over.', 'You no longer notice that you are sitting. This is the dangerous part.', 'You and the table have come to an understanding.', 'You wonder whether you have got up already, and look. You have not.'];
 export const sayYou = (s: Bazaar, sale: Sale): string => YOURS[(s.sales.held * 4 + sale.round) % YOURS.length]!;
 
+/** “the wheelbarrow over your table” */
+const theLot = (lot: Lot): string => `${LOTS[lot].say.replace(/^an? /, 'the ')} over your table`;
+/** What hangs there, for whoever wants to know what is behind something. */
+export const hung = ({ nail }: Pick<Bazaar, 'nail'>): Chosen<Bazaar>[] => (nail ? [{ key: nail.lot, say: theLot(nail.lot), does: LOTS[nail.lot].then, at: 'nail', without(s) { s.nail = null; } }] : []);
 export const lotOf = (s: Pick<Bazaar, 'nail'>): Lot | undefined => s.nail?.lot;
 export const noSales = (): Pick<Bazaar, 'sale' | 'nail' | 'sales'> => ({ sale: null, nail: null, sales: { rest: 0, heat: 0, held: 0, met: [], said: {} } });
 
@@ -210,6 +214,9 @@ function sits(s: Bazaar, ctx: Ctx): boolean {
   return false;
 }
 
+/** What a card can ask about: whatever there has been. */
+export const lots = (s: Bazaar): Option[] => s.sales.met.map((value) => ({ value, say: LOTS[value].say }));
+
 const UP_TO = [10, 25, 50, 100, 200];
 const limit = (x = '') => (x.startsWith('up') ? Number(x.slice(2)) : 0);
 export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
@@ -229,10 +236,20 @@ export const saleDeeds: Readonly<Record<string, DeedSpec<Bazaar>>> = {
       return false;
     },
   },
+  unhang: {
+    say: 'take down {lot}', light: true,
+    slots: [{ name: 'lot', options: (s, forHabit) => (forHabit ? lots(s) : s.nail ? [{ value: s.nail.lot, say: LOTS[s.nail.lot].say }] : []) }],
+    can: (s, { lot = '' }) => s.nail?.lot === lot,
+    because: (s, { lot = '' }) => (s.nail ? `${LOTS[s.nail.lot].say} hung over the table, and not ${LOTS[lot as Lot]?.say ?? 'that'}` : 'nothing hung over the table'),
+    touches: () => [{ what: 'nail', say: 'took down what hung there' }],
+    act(s, _, ctx) {
+      tell(s, ctx, 'nail-down', ASKED, { lot: LOTS[s.nail!.lot].say, is: s.nail!.lot });
+      s.nail = null;
+      s.asked = '';
+      return true;
+    },
+  },
 };
-/** What a card can ask about: whatever there has been. */
-export const lots = (s: Bazaar): Option[] => s.sales.met.map((value) => ({ value, say: LOTS[value].say }));
-
 export const saleTales: Readonly<Record<string, TaleSpec>> = {
   'sale-first': { say: [(d) => `Three stools stand beside your table, and before them ${d.lot}. It goes to whoever gets up last. Two of them are taken. Everybody has looked at you, and then at the third.`] },
   sale: { many: 'times there were three stools beside the table', say: [
@@ -270,6 +287,13 @@ export const saleTales: Readonly<Record<string, TaleSpec>> = {
     (d) => `${d.who} has got ${d.lot}, by sitting. The third stool was not needed.`,
     (d) => `They have put the stools away. ${d.who} was the last to get up, and has ${d.lot}, and nobody to tell.`,
     (d) => `Beside the table somebody has got up last. It was ${d.who}. There was a little applause, from ${d.who}.`,
+  ] },
+  'nail-down': { many: 'things that were taken off the nail', say: [
+    (d) => `You have taken down ${d.lot}, and put it on the road. It was gone before you had sat down again. The nail looks relieved.`,
+    (d) => `${String(d.lot).replace(/^./, (c) => c.toUpperCase())} is not over your table any more. You had sat for it longer than anybody. That is a pity, says the nail, or would.`,
+    is('is', 'barrow', () => 'You have taken down the wheelbarrow. It went down the road by itself, downhill, with one thing in it. From now on they carry what they bring, and so they bring one.'),
+    is('is', 'parrot', () => 'You have taken down the parrot. It has said “Never again”, in your voice.'),
+    is('is', 'clock', () => 'You have taken down the clock. For a moment you had not put it up yet.'),
   ] },
   'nail-bare': { many: 'things that fell off the nail', say: [
     (d) => `The nail over the table has given way. It held ${d.lot} for longer than anybody had said it would.`,

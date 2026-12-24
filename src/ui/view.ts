@@ -19,6 +19,11 @@ export interface Host {
    * that can lack something puts it where the eye is, into room that is there in any case: nothing may move for it.
    */
   harm: HTMLElement;
+  /**
+   * Whose doing it is that there are fewer and fewer of those whom the place counts (`fares.counted`), or that it is none of the player's, in a sentence or two. Hidden for as long as nobody knows, and some
+   * minutes after it is over. The view puts it right after what it says of that itself, and where somebody asks why there are fewer.
+   */
+  ebb: HTMLElement;
   /** What is in the way of this press, in a sentence, where the view knows it and the rules are not asked. It is said where the page shows nothing new for the press. */
   hinder(why: string): void;
   /** Lives beside this one, for a pastime that `asks`. */

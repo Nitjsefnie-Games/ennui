@@ -87,6 +87,9 @@ test('that they are getting fewer is said for as long as they are, with what wou
   expect(help).toMatchObject({ to: 'field', over: true });
   expect(help.who.length).toBeGreaterThan(1);
   expect(sayWanes(s, 700)).toMatch(/^Nine of them, and there were fifteen\. Why\? (Two|Three) more in the Field would help most\.$/);
+  // Where somebody is named for it there is no room for the reason as well.
+  expect(sayWanes(s, 700, true)).toMatch(/^Nine of them, and there were fifteen\. (Two|Three) more in the Field would help most\.$/);
+  expect(hamlet.fares!.counted!.people!.wanes!(s)).toBe(true);
   // Each press sends one, until a bowl is over for a child.
   let now = life;
   for (let i = 0; i < 5; i++) {
@@ -103,6 +106,22 @@ test('that they are getting fewer is said for as long as they are, with what wou
   expect(wanes(later)).toBeUndefined();
   // And of a few it is not said that they are going to be a few.
   expect(wanes({ ...s, people: s.people.slice(0, 4) })).toBeUndefined();
+});
+
+test('what they have been told, and live by, can be tried without', () => {
+  const s = village(town(of('field', 5)));
+  expect(hamlet.chosen!(s)).toEqual([]);
+  s.hunger.why = 'mouths';
+  Object.assign(s.without, { who: 'all', hand: true });
+  const [why, thin] = hamlet.chosen!(s);
+  expect([why!.say, thin!.say]).toEqual(['what you told them, that there were too many of them', 'the thin soup that you told them to have']);
+  why!.without(s);
+  expect(hamlet.chosen!(s).map((x) => x.key)).toEqual(['thin']);
+  thin!.without(s);
+  expect(hamlet.chosen!(s)).toEqual([]);
+  // What a habit has said is the habit's.
+  Object.assign(s.without, { who: 'all', hand: false });
+  expect(hamlet.chosen!(s)).toEqual([]);
 });
 
 test('whoever has waited is there until somebody has had the page before them, and for some days after they have shown what it was', () => {

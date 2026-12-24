@@ -565,6 +565,25 @@ test('a sale that nobody sits down to is over by itself, and the stools are not 
   expect(at(life).sale).toMatchObject({ round: 1, paid: 1 });
 });
 
+test('what hangs over the table and what stands there are named with what they do, and can be tried without', () => {
+  const life = table(['egg'], (s) => { s.nail = { lot: 'barrow', till: 99_999 }; s.signs.up = ['is-loud', 'leaves']; });
+  const chosen = bazaar.chosen!(at(life));
+  expect(chosen.map((x) => [x.say, x.at])).toEqual([['the wheelbarrow over your table', 'nail'], ['what stands over your table, “Everything here is loud”', 'signs'], ['what stands over your table, “Nobody leaves here with what they came with”', 'signs']]);
+  for (const x of chosen) {
+    const s = structuredClone(at(life));
+    x.without(s);
+    expect(bazaar.chosen!(s).map((y) => y.key)).toEqual(chosen.map((y) => y.key).filter((key) => key !== x.key));
+  }
+});
+
+test('what hangs over the table can be taken down, by hand and by habit, and then nothing does', () => {
+  const life = table(['egg'], (s) => { s.nail = { lot: 'barrow', till: 99_999 }; });
+  const down = game.step(life, { do: 'deed', p: 'bazaar', key: 'unhang', args: { lot: 'barrow' } });
+  expect([at(down).nail, down.ennui]).toEqual([null, life.ennui]);
+  expect(game.step(life, { do: 'deed', p: 'bazaar', key: 'unhang', args: { lot: 'clock' } })).toBe(life);
+  expect(game.step(down, { do: 'deed', p: 'bazaar', key: 'unhang', args: { lot: 'barrow' } })).toBe(down);
+});
+
 test('under a clock people come back with what a thing had come of, and under a ladder a step is left out', () => {
   const back = (lot: 'clock' | 'ladder') => {
     let life = table(['cake'], (s) => { stands('hen', 'food')(s); s.nail = { lot, till: 99_999 }; });

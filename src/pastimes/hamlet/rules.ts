@@ -2,7 +2,7 @@ import type { Args, Ctx, DeedSpec, Habit, Lack, Life, Memory as Keepsake, Option
 import { putByElsewhere } from '../gifts.ts';
 import { asked, asking, bucketDeeds, bucketSense, bucketTales, gaveWay, goes, inYear, matter, matters, noBucket, over, quarrelled, setBy, sideOf, WARNED, type Bucket } from './bucket.ts';
 import { cradleTales, noCradle, type Cradle } from './cradle.ts';
-import { hungerTales, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
+import { hungerTales, livedBy, noHunger, saidWhy, type Hunger, type Why } from './hunger.ts';
 import { noFlow, pushes, turnsYear, type Flow } from './flow.ts';
 import { blames, loses, noSince, readLosses, sinceTales, type Loss, type Share, type Since, weigh } from './since.ts';
 import { empty, missed as missedAt, starved, table, wears } from './table.ts';
@@ -12,6 +12,7 @@ import { keeps, noVow, took, vowTales, type Vow } from './vow.ts';
 import { ALONE, attend, tell, told } from './tongue.ts';
 import { takesBack, takesNote, undoing, type Undo } from './undo.ts';
 import { waits } from './waits.ts';
+import { wanes } from './wanes.ts';
 
 /** A day is twenty seconds, and six times that once folded and not looked at, or when nobody has been here for an hour. */
 export const DAY = 20;
@@ -3662,6 +3663,8 @@ export const hamlet: Pastime<Hamlet> = {
 
   tasks,
 
+  chosen: livedBy,
+
   fares: {
     by: 'who was at work, what was in store and what they knew',
     parts,
@@ -3669,7 +3672,7 @@ export const hamlet: Pastime<Hamlet> = {
     moves: Object.fromEntries(PLACES.filter((x) => x !== 'edge').map((x) => [x, { take: `people out of ${PLACE_SAY[x]}`, put: 'people there', is: (less: string) => less.startsWith('p') }])),
     dear: [{ part: 'people' }, { tale: 'born' }, { tale: 'strayed', bad: true }, { tale: 'starved', bad: true }, { part: 'known' }, { part: 'places' }],
     mended,
-    counted: { people: { each: HEAD, many: 'people' } },
+    counted: { people: { each: HEAD, many: 'people', wanes: (s) => wanes(s) !== undefined } },
     words: {
       people: ['more people', 'fewer people'], up: ['more of them at work', 'fewer of them at work'],
       grain: ['grain for more of them', 'grain for fewer of them'], wood: ['wood for more of them', 'wood for fewer of them'],

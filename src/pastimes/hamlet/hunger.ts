@@ -1,4 +1,4 @@
-import type { TaleSpec } from '../../core/types.ts';
+import type { Chosen, TaleSpec } from '../../core/types.ts';
 import { settled, type Hamlet } from './rules.ts';
 import { cap } from './tales.ts';
 import { from, has, when } from './tongue.ts';
@@ -35,6 +35,17 @@ export const noHunger = (): Hunger => ({ times: 0, last: -99, due: '', why: '', 
 /** What they were told, as they repeat it. */
 const SAID: Record<Why, string> = { mouths: 'there were too many of them', hands: 'too few of them dug', winter: 'it was the winter', goat: 'it was the goat' };
 export const saidWhy = (why: Why | ''): string => (why === '' ? '' : SAID[why]);
+
+/** What living by it does, whether or not that is good for them. */
+const DOES: Record<Why, string> = {
+  mouths: 'Nobody has a child, unless a bowl is over for it.', hands: 'Each spring as many as can be spared go to the Field by themselves, and are missed wherever they were.',
+  winter: 'They spend it in bed, on half the bread, and nobody learns anything there.', goat: 'It goes to the post for sacks whenever the grain runs low, and does nothing else meanwhile.',
+};
+/** What a player has told them that they live by, for whoever wants to know what is behind something. */
+export const livedBy = ({ hunger: { why }, without }: Pick<Hamlet, 'hunger' | 'without'>): Chosen<Hamlet>[] => [
+  ...(why === '' ? [] : [{ key: `why-${why}`, say: `what you told them, that ${SAID[why]}`, does: DOES[why], at: '', without: (s: Hamlet) => { s.hunger.why = ''; } }]),
+  ...(without.who === 'all' && without.hand ? [{ key: 'thin', say: 'the thin soup that you told them to have', does: 'Each of them gets a day older for every day of it.', at: 'field', without: (s: Hamlet) => { Object.assign(s.without, { who: '', hand: false, till: 0 }); } }] : []),
+];
 
 export const hungerTales: Readonly<Record<string, TaleSpec<Hamlet>>> = {
   seed: { say: [

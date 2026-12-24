@@ -1,4 +1,4 @@
-import type { Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
+import type { Chosen, Ctx, DeedSpec, TaleSpec } from '../../core/types.ts';
 import { byHand, from, has } from '../tongue.ts';
 import { CARRIED, comesOf, GOODS, KINDS, QUALITIES, QUALITY_SAY, type Kind, type Quality } from './goods.ts';
 import type { Bazaar, Guest } from './rules.ts';
@@ -85,6 +85,10 @@ export function sayThen(line: string): string {
     case 'leaves': return 'whoever goes without anything leaves here what they had brought, where there is room';
   }
 }
+
+/** What is painted there, for whoever wants to know what is behind something. */
+export const painted = ({ signs }: Pick<Bazaar, 'signs'>): Chosen<Bazaar>[] =>
+  signs.up.map((line) => ({ key: line, say: `what stands over your table, “${sayLine(line)}”`, does: `${cap(sayThen(line))}.`, at: 'signs', without(s) { s.signs.up = s.signs.up.filter((x) => x !== line); } }));
 
 const says = (s: Pick<Bazaar, 'signs'>, line: string): boolean => s.signs.up.includes(line);
 /** Whether a thing is like that, or it says so over the table. */

@@ -6,9 +6,9 @@ import { across, cardKey, carries, carry, choice, pins, sayCard, settles, type C
 import { awake, comes, foreseen, napDeeds, napTales, saving, type Nap } from './nap.ts';
 import * as so from './occasion.ts';
 import { CONTENT, leansOn, metNeeds, minds, noParcels, parcelTales, readWrong, sayWrong, type Parcels } from './parcel.ts';
-import { closes, lotOf, LOTS, lots, minutes, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
+import { closes, hung, lotOf, LOTS, lots, minutes, noSales, saleDeeds, sells, saleTales, type Lot, type Nail, type Sale, type Sales } from './sale.ts';
 import { snatchDeeds, snatched, snatchTales, spared, type Snatch } from './snatch.ts';
-import { became, comeFor, gave, newSigns, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
+import { became, comeFor, gave, newSigns, painted, paints, signDeeds, signTales, went, type Signs } from './signs.ts';
 import type { Gifts } from '../gifts.ts';
 import { attend, hears, newVoice, noticed, type Voice, yes } from '../tongue.ts';
 import { tales } from './tales.ts';
@@ -1877,6 +1877,8 @@ export const bazaar: Pastime<Bazaar> = {
     },
     say: (s, { post, card }) => [post !== undefined && `turned the post to ${s.post === '' ? 'nowhere' : ROAD_SAY[s.post]}`, card !== undefined && s.over && `pinned up “${sayCard(s.over.card)}” across the road`].filter(Boolean).join(' and '),
   },
+
+  chosen: (s) => [...hung(s), ...painted(s)],
 
   // What is painted over the table is there for good.
   settled: (then, now) => (then.signs.up.join() === now.signs.up.join() ? undefined : { ...then, signs: { ...then.signs, up: now.signs.up } }),
