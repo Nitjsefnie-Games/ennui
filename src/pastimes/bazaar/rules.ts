@@ -33,6 +33,8 @@ const FASHION = 120;
 const LOOKING = 60;
 /** Deals made behind your back after which the road knows a rule better than you do. */
 const KNOWN = 60;
+/** So many times as many deals another rule has to make before they turn to that one. */
+const OUTDONE = 3;
 /** What it takes to forget a rule that makes no more deals: five each beat while somebody watches, two while nobody does. */
 const MEMORY = 120;
 /** What is good enough for somebody whose answer is known beforehand. */
@@ -916,6 +918,7 @@ function worn(s: Bazaar, ctx: Ctx, rule: string, what: string): boolean {
   if (lotOf(s) === 'hat') return false;
   if (s.trick === rule) {
     s.memory = MEMORY;
+    if (!watched(ctx)) s.uses[rule]! += 1;
     if (dares(s, ctx) > s.dared) {
       s.dared = dares(s, ctx);
       tell(s, ctx, 'worn-more', 8, { what });
@@ -925,7 +928,8 @@ function worn(s: Bazaar, ctx: Ctx, rule: string, what: string): boolean {
   // As long as somebody is there to see it, nobody dares.
   if (watched(ctx)) return false;
   s.uses[rule] = (s.uses[rule] ?? 0) + 1;
-  if (s.trick !== '' || s.uses[rule] < KNOWN) return false;
+  // Another one that makes far more deals than the one they know is the one to know.
+  if (s.uses[rule] < KNOWN || (s.trick !== '' && s.uses[rule] <= OUTDONE * s.uses[s.trick]!)) return false;
   [s.trick, s.memory, s.since, s.dared] = [rule, MEMORY, ctx.now, 0];
   ctx.first('failure', 'worn');
   ctx.tell('worn', 10, { what });
