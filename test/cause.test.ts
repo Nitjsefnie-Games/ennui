@@ -90,7 +90,7 @@ test('a dish that brims has something done about it where the tallow comes from,
   expect(sayFound(game, session.life, found)).toContain('with something that can be done in the Hamlet');
   for (const said of [sayHelp(game, session.life, it), asked, sayFound(game, session.life, found)]) expect(said.toLowerCase()).not.toContain(nameOf(game.pastimes, found.there!).toLowerCase());
   // Where nothing helps either, both have been tried.
-  expect(sayHelp(game, session.life, { ...it, helps: null })).toBe('It comes from the Hamlet. Nothing that the page tried did any good, neither here nor there. Write one yourself.');
+  expect(sayHelp(game, session.life, { when: brim, plain, cause: it.cause, helps: null })).toBe('It comes from the Hamlet. Nothing that the page tried did any good, neither here nor there. Write one yourself.');
   expect(sayHelp(game, session.life, { when: brim, plain, helps: null })).toBe('Nothing that the page tried did any good. Write one yourself.');
 });
 
