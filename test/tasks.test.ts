@@ -7,7 +7,8 @@ import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
-import { soFar, specOf, TASKS, tasksOf } from '../src/twists/tasks.ts';
+import { soFar, specOf, TASKS, tasksOf, withSlate } from '../src/twists/tasks.ts';
+import { tryNight } from '../src/ui/trial.ts';
 
 /** Nights that somebody asks for: when they ask, what a night comes to, and what is left for whoever has brought it about. */
 
@@ -110,11 +111,16 @@ test('what is on the slate is lent for one night when it has been found to do, c
   expect(tasksOf(sleep(life))!.last).toMatchObject({ ok: false });
   const lent = deed(life, 'lend');
   const back = sleep(lent);
-  expect(tasksOf(back)!.last).toMatchObject({ ok: true, lent: [{ when: { key: 'draught' } }] });
+  expect(tasksOf(back)!.last).toMatchObject({ ok: true });
+  expect(tasksOf(back)!.loan).toMatchObject({ drafts: [{ when: { key: 'draught' } }] });
   expect(back.habits.map((x) => [x.id, x.on])).toEqual(life.habits.map((x) => [x.id, x.on]));
   // A night can leave some by itself, with it or without it.
   expect(back.ennui).toBe(sleep(life).ennui);
   expect(tasksOf(back)!.slate).toEqual({ drafts: [], struck: [] });
+  // Four plain ones and the one that was lent, which counts also when it is gone or has been kept.
+  const { took } = tasksOf(back)!.last!;
+  expect(took).toMatchObject({ habits: 5, cards: 11 });
+  expect(tasksOf(deed(back, 'keep', { at: '0' }))!.last!.took).toEqual(took);
 });
 
 test('whoever changes something on the slate has not tried that yet, and a break leaves it lent', () => {
@@ -128,4 +134,42 @@ test('whoever changes something on the slate has not tried that yet, and a break
 test('nothing goes on the slate that has not been met, or that cannot be read', () => {
   const life = evening(everybody);
   for (const draft of ['', '{', '{}', JSON.stringify({ ...careful[3], dos: [{ p: 'bazaar', key: 'swap', args: { give: 'ring', who: '@any' } }] }), JSON.stringify({ ...careful[3], id: 900 })]) expect(deed(life, 'note', { draft })).toBe(life);
+});
+
+test('what is lent for a night that is none is not lent for the next one before it has been tried again', () => {
+  const life = evening(everybody);
+  const back = sleep(deed(deed(life, 'note', { draft: JSON.stringify(everybody[3]) }), 'lend'));
+  expect(tasksOf(back)).toMatchObject({ last: { ok: false }, loan: null, slate: { drafts: [{ when: { key: 'draught' } }] } });
+  expect(tasksOf(back)!.slate.lent).toBeUndefined();
+});
+
+test('the night that is tried is the one that comes with what is lent, also where one of them is asked before all others', () => {
+  const life = game.step(evening(everybody), { do: 'pass', to: evening(everybody).now, here: true });
+  const known: Life = { ...life, firsts: { ...life.firsts, 'deed:mind.leave': 0 } };
+  const stale: HabitDraft = { name: 'leave it', when: { p: 'ember', key: 'draught' }, ifs: [{ p: 'ember', key: 'stale', op: 'atLeast', v: 2 }], dos: [{ p: 'mind', key: 'leave', args: { long: 'now' } }] };
+  const noted = deed(known, 'note', { draft: JSON.stringify(stale) });
+  const tries = tryNight(game, game.step(known, { do: 'leave' }), withSlate(known.habits, tasksOf(noted)!.slate, known.now), NIGHT);
+  let next = tries.next();
+  while (!next.done) next = tries.next();
+  const { came } = tasksOf(sleep(deed(noted, 'lend')))!.last!;
+  expect(next.value.came).toEqual(came);
+  expect(came.every((x) => x.ok)).toBe(true);
+});
+
+test('what was lent can still be kept when somebody asks for something else', () => {
+  const back = sleep(deed(thoughtOf(), 'lend'));
+  const later = pass(back, 900);
+  expect(tasksOf(later)!.now).not.toBeNull();
+  expect(tasksOf(deed(deed(later, 'take'), 'give'))!.loan!.drafts).toHaveLength(1);
+});
+
+test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
+  for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of key === 'box' ? [12, 4] : key === 'stool' ? [800, 900] : [0, 1]) {
+    const needs = spec.needs({ n });
+    expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
+    for (const need of needs) {
+      const of = 'name' in need ? [need.name.split('.') as [string, string]] : (need.of === 'time' ? need.so : [need.so]).map((c) => [c.p, c.key] as const);
+      for (const [p, word] of of) expect(Object.keys(game.pastimes.get(p)![need.of === 'tale' ? 'tales' : need.of === 'deed' ? 'deeds' : 'senses'])).toContain(word);
+    }
+  }
 });

@@ -19,8 +19,8 @@ const needs: readonly Need[] = [
 function night(seen: readonly number[], splashes: number, throws: number) {
   const tally = newTally(0, needs);
   for (const n of seen) lookAt(tally, needs, pondOf(n), pastimes, look);
-  for (let i = 0; i < throws; i++) countDeed(tally, needs, 'pond.throw');
-  countDeed(tally, needs, 'pond.sit');
+  for (let i = 0; i < throws; i++) countDeed(tally, needs, 'pond.throw', 1);
+  countDeed(tally, needs, 'pond.sit', 2);
   return judgeNight(needs, { counts: { 'pond.splash': splashes } }, tally);
 }
 

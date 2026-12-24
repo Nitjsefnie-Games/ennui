@@ -1,0 +1,139 @@
+import { LOOKS, setBack } from '../core/again.ts';
+import type { Game } from '../core/game.ts';
+import { placesIn, placesOf, soThat, type Came } from '../core/tasks.ts';
+import type { Call, DoCard, Habit, Life, Need, Tick } from '../core/types.ts';
+import { needsOf, SLATE, soFar, tasksOf } from '../twists/tasks.ts';
+import { Reasons } from './why.ts';
+import { capital, nameIn, sayIf } from './words.ts';
+
+/** A night that somebody asks for, tried: what it comes to, what was in the way, and why a habit makes no difference to it. */
+
+/** What was behind a need that was not met on a night: what went wrong, or which habit had done something just then, by how often. A habit goes by its number. */
+interface Behind {
+  wrongs: Map<string, number>;
+  by: Map<number, number>;
+  /** Of what has to be so in the morning: whether it ever was, and after how many seconds it was so for the first time. */
+  first?: Tick;
+}
+export interface Tried {
+  came: readonly Came[];
+  behind: readonly Behind[];
+  /** How often each habit did something in the places it is about. */
+  did: ReadonlyMap<number, number>;
+  /** How often each habit was called. */
+  asked: ReadonlyMap<number, number>;
+  /** The life as it was in the morning after it. */
+  last: Life;
+}
+const add = <K>(to: Map<K, number>, key: K, n = 1) => to.set(key, (to.get(key) ?? 0) + n);
+/** Seconds between two looks, as the room itself takes them. */
+const LOOK = 60;
+/** Lives one night with these habits, and finds out what was in the way. */
+export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], seconds: Tick): Generator<void, Tried> {
+  const asked = new Map<number, number>();
+  const task = tasksOf(eve)!.now!;
+  const needs = needsOf(game.pastimes, task);
+  const places = placesIn(needs);
+  const behind = needs.map((): Behind => ({ wrongs: new Map(), by: new Map() }));
+  const did = new Map<number, number>();
+  /** Who did something last, and what went wrong last, in each place since the last look. */
+  let [hand, wrong]: [Record<string, number>, Record<string, string>] = [{}, {}];
+  const witness = {
+    call(x: Habit, { by }: Call, cards: readonly DoCard[]) {
+      if (by === undefined) add(asked, x.id);
+      for (const { p, key } of cards) {
+        if (places.includes(p)) { hand[p] = x.id; add(did, x.id); }
+        needs.forEach((need, i) => { if (need.of === 'deed' && need.name === `${p}.${key}`) add(behind[i]!.by, x.id); });
+      }
+    },
+    tale(t: { p: string; kind: string }) {
+      if (!places.includes(t.p) || !game.pastimes.get(t.p)?.tales[t.kind]?.bad || !game.pastimes.get(t.p)!.tales[t.kind]!.many) return;
+      wrong[t.p] = `${t.p}.${t.kind}`;
+      needs.forEach((need, i) => { if ((need.of === 'deed' || need.of === 'tale') && placesOf(need).includes(t.p)) add(behind[i]!.wrongs, `${t.p}.${t.kind}`); });
+    },
+  };
+  const stops = Array.from({ length: Math.max(1, Math.floor(seconds / LOOK)) }, (_, i) => Math.min(eve.now + seconds, eve.now + LOOK * (i + 1)));
+  if (stops.at(-1)! < eve.now + seconds) stops.push(eve.now + seconds);
+  const was = needs.map(() => false);
+  let last = eve;
+  const nextHabit = habits.reduce((n, x) => Math.max(n, x.id + 1), eve.nextHabit);
+  for (const life of game.along({ ...eve, habits: setBack(eve, habits), nextHabit }, stops, witness, [])) {
+    needs.forEach((need, i) => {
+      if (need.of !== 'time' && need.of !== 'morning') return;
+      const so = soThat(need, life, game.pastimes, (p) => game.look(life, p));
+      const { by, wrongs, first } = behind[i]!;
+      if (so && first === undefined) behind[i]!.first = life.now - eve.now;
+      if (was[i] && !so) {
+        const [p] = placesOf(need);
+        if (wrong[p!]) add(wrongs, wrong[p!]!);
+        else if (hand[p!]) add(by, hand[p!]!);
+      }
+      was[i] = so;
+    });
+    [hand, wrong] = [{}, {}];
+    last = life as Life;
+    yield;
+  }
+  return { came: soFar(last, game.pastimes) ?? needs.map(() => ({ n: 0, ok: false })), behind, did, asked, last };
+}
+
+/** What a need came to, in as few letters as can be. */
+export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evening' || need.of === 'morning' ? (n ? 'yes' : 'no') : need.of === 'time' ? String(Math.floor(n / 10)) : String(n));
+
+const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);
+export const sumOf = <K>(all: readonly ReadonlyMap<K, number>[]): Map<K, number> => {
+  const sum = new Map<K, number>();
+  for (const one of all) for (const [key, n] of one) add(sum, key, n);
+  return sum;
+};
+export const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+/** What was in the way on the nights that were none, and whose doing it was: of the first need that was missed on most of them. */
+export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: readonly Tried[], habits: readonly Habit[]): { say: string; by?: number } | undefined {
+  const missed = needs.map((_, i) => tried.filter((x) => !x.came[i]!.ok));
+  const i = missed.reduce((a, x, k) => (x.length > missed[a]!.length ? k : a), 0);
+  const nights = missed[i]!;
+  if (nights.length === 0) return undefined;
+  const need = needs[i]!;
+  const behind = nights.map((x) => x.behind[i]!);
+  const [wrongs, by] = [sumOf(behind.map((x) => x.wrongs)), sumOf(behind.map((x) => x.by))];
+  const name = (id: number) => { const x = habits.find((y) => y.id === id); return x ? `“${nameIn(game, life, x)}”` : 'a habit since forgotten'; };
+  const perNight = (n: number) => Math.max(1, Math.round(n / nights.length));
+  const [worst, who] = [most(wrongs), most(by)];
+  const many = worst && game.pastimes.get(worst[0].slice(0, worst[0].indexOf('.')))!.tales[worst[0].slice(worst[0].indexOf('.') + 1)]!.many!;
+  switch (need.of) {
+    case 'evening': return { say: 'It is so already, before you have gone.' };
+    case 'morning': {
+      const there = behind.filter((x) => x.first !== undefined);
+      if (there.length === 0) return { say: `${capital(need.say)}: it never came to that, at any hour.` };
+      return who ? { say: `${capital(need.say)}: it had come to that on ${times(there.length).replace('once', 'one').replace('twice', 'two').replace(' times', '')} of them, and was over again before the morning. Mostly it was ${name(who[0])}.`, by: who[0] } : { say: `${capital(need.say)}: it had come to that, and was over again before the morning.${many ? ` ${capital(many)}: ${perNight(worst[1])} a night.` : ''}` };
+    }
+    case 'time': {
+      if (many && worst[1] >= (who?.[1] ?? 0)) return { say: `It came to an end ${times(perNight(worst[1]))} a night over this: ${many}.` };
+      return who ? { say: `It came to an end ${times(perNight([...by.values()].reduce((a, b) => a + b, 0)))} a night, and mostly it was ${name(who[0])} that had just done something.`, by: who[0] } : { say: 'It hardly ever began.' };
+    }
+    default: {
+      if (need.most === undefined || nights.some((x) => x.came[i]!.n < (need.least ?? 0))) return { say: 'It did not happen often enough.' };
+      if (need.most === 0 && who) return { say: `${name(who[0])} does that, ${times(perNight(who[1]))} a night.`, by: who[0] };
+      return many ? { say: `${capital(many)}: ${perNight(worst[1])} a night.` } : who ? { say: `Mostly it was ${name(who[0])}.`, by: who[0] } : undefined;
+    }
+  }
+}
+
+/** Why no number has moved for a habit as it is written now: it is never called, or never does anything, and what is in its way then. The first night is lived once more for that. */
+export function* sayStill(game: Game, eve: Life, habits: readonly Habit[], seconds: Tick, id: number, tried: readonly Tried[]): Generator<void, string> {
+  const of = (all: (x: Tried) => ReadonlyMap<number, number>) => tried.reduce((n, x) => n + (all(x).get(id) ?? 0), 0) / Math.max(1, tried.length);
+  const [asked, did] = [of((x) => x.asked), of((x) => x.did)];
+  if (asked === 0) return 'Nothing moves by it: it is not called once in such a night.';
+  const often = times(Math.max(1, Math.round(asked)));
+  if (did > 0) return `Nothing moves by it: it is called ${often} a night and does something ${times(Math.max(1, Math.round(did)))}, and that makes no difference to this.`;
+  const reasons = new Reasons(game, new Set([id]));
+  const stops = new Map<number, number>();
+  const witness = { call: (x: Habit, call: Call) => { if (x.id === id && call.by === undefined && call.card > 0) add(stops, call.card); }, tale() {}, stuck: reasons.stuck.bind(reasons) };
+  const until = Array.from({ length: LOOKS }, (_, i) => eve.now + Math.floor((seconds * (i + 1)) / LOOKS));
+  for (const _ of game.along({ ...eve, habits: setBack(eve, habits), nextHabit: SLATE * 2 }, until, witness, [])) yield;
+  const [card] = most(stops) ?? [];
+  const check = card !== undefined && habits.find((x) => x.id === id)?.ifs[card - 1];
+  const why = check ? `“${capital(sayIf(game, check, eve))}” holds it back.` : (card !== undefined && reasons.mostly(id, card)) || '';
+  return `Nothing moves by it: it is called ${often} a night, and never does anything. ${why}`.trim();
+}

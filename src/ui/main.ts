@@ -12,7 +12,7 @@ import { wantsOf } from '../pastimes/wants.ts';
 import { rooms } from '../rooms.ts';
 import { open as hasRoom, sitting, still } from '../still/rules.ts';
 import { stillView } from '../still/view.ts';
-import { TASKS } from '../twists/tasks.ts';
+import { TASKS, wasLent } from '../twists/tasks.ts';
 import { twists } from '../twists/index.ts';
 import { coming } from '../twists/echo.ts';
 import { heartOf, linesOf } from '../twists/heart.ts';
@@ -118,7 +118,7 @@ const mine = new Mine({
   edit: (draft, back) => edit(draft, -1, back), say: (text) => aloud(text, 1200 + text.length * 35),
 });
 const tellers = new Tellers({ game, session, open, shown: () => shown, say: (tale) => sayHere(tale), deed: (key, args) => doDeed('telling', key, args ?? {}) });
-const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: 'Put it on the slate', take: slate, then: back }), done: () => refresh() });
+const nights = new Nights({ game, session, open, shown: () => shown, close: () => sheet.close(), describe: (p, life) => pages[p]!.describe(life), deed: (key, args = {}) => session.send({ do: 'deed', p: TASKS, key, args }), edit: (habit, back, slate) => edit(habit, -1, back, undefined, undefined, slate && { cost: 0, say: 'Put it on the slate', take: slate.put, then: back, at: slate.at }), done: () => refresh() });
 root.append(stage, picture, top, voice, offers.el, bar, sheet);
 offers.beside(mine.laughs);
 offers.beside(mine.el);
@@ -1184,7 +1184,7 @@ function showTogether(back: () => void = showHabits, these?: readonly number[]) 
  * `back` is where the player came from and returns to. With `leave`, what was written is tried on the last absence first,
  * and that is where they go from there. `price` is what one that is on offer is to be had for, and where somebody goes who has taken it. `as` is what they want to try on it.
  */
-function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void }, as?: HabitDraft) {
+function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave?: () => void, matter?: Matter, price?: Price & { then(): void; at?: number }, as?: HabitDraft) {
   looked = session.life.now;
   const before = session.life.habits;
   open(habit.id === undefined ? 'Writing' : `“${nameIn(game, session.life, { id: habit.id, name: habit.name })}”`, editor(game, session, habit, mark, (saved) => {
@@ -1197,7 +1197,7 @@ function edit(habit: HabitDraft, mark = -1, back: () => void = showHabits, leave
     else back();
     refresh();
   }, matter, (other, of) => edit(other, -1, back, leave, of), price, as));
-  const asked = nights.over(habit.id);
+  const asked = nights.over(habit.id, price?.at);
   if (asked) {
     const box = sheet.querySelector('.editor')!;
     box.before(asked.el);
@@ -1257,7 +1257,7 @@ function tellBehind(tale: Tale, story: Story, back: () => void, leave?: () => vo
   // When it was says nothing by itself of a night that is over.
   if (tale.h === 0) return story === session.life.story ? plain('') : h('p', { class: 'note' });
   const habit = session.life.habits.find((x) => x.id === tale.h);
-  if (!habit) return plain(' Behind it was a habit you have since forgotten.');
+  if (!habit) return plain(story === session.night() && wasLent(session.left, tale.h) ? ' Behind it was a habit that had been lent to you for the night.' : ' Behind it was a habit you have since forgotten.');
   if (habit.made > tale.at) return plain(` Behind it was “${nameIn(game, session.life, habit)}”, as it was before you rewrote it.`);
   // It is about the habit, and not about something that it did.
   if (tale.p === 'telling') return behind(habit, tale.card, '', back, leave);
@@ -1450,7 +1450,7 @@ function blamed(m: Outcome, night: Story, thing: ReturnType<typeof oneThing>, ba
   const { life } = session;
   const [t, id] = [m.line?.t, m.line?.t.h ?? m.h?.id];
   const x = life.habits.find((y) => y.id === id);
-  if (!x) return { who: ['Behind it was a habit you have since forgotten.'], els: [] };
+  if (!x) return { who: [wasLent(session.left, id) ? 'Behind it was a habit that had been lent to you for the night.' : 'Behind it was a habit you have since forgotten.'], els: [] };
   const card = t?.card ?? m.card ?? 0;
   const deed = x.dos[card - x.ifs.length - 1];
   const name = `“${nameIn(game, life, x)}”`;
@@ -1624,7 +1624,7 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     if (blame?.ask) {
       const doer = blame.ask.shared ? yield* doerOf(game, session, book, worst!) : undefined;
       if (blame.ask.shared) blame.ask.found(doer);
-      const those = byTurn(blame.ask.h, doer?.hands.map((x) => x.x) ?? behindIt(book, worst!.kinds, session.left!.habits));
+      const those = byTurn(blame.ask.h, doer?.hands.map((x) => x.x) ?? behindIt(book, worst!.kinds, session.left!.habits)).filter((x) => !wasLent(session.left, x.id));
       const seen = those.find((x) => isSeenTo(session, book.was!, x));
       if (seen) [settled] = [true, blame.ask.over(seen)];
       else {
@@ -1647,8 +1647,8 @@ function tellStory(story: Story, back: () => void, but: readonly Tale[] = [], mo
     meanwhile.replaceChildren(say.slice(0, at), now ? wayIn(name, () => edit(now, -1, back, back)) : name, say.slice(at + name.length), ' So it is on nights to come as well.');
   };
   const page = h('div', { class: 'first-things' },
-    // First whom the player had to do with, then what they had been asked for and what they have changed, and then one thing to do.
-    ...sayBecame(paid), story === night && nights.morning(story.to, back),
+    // First what they had been asked for, then whom they had to do with and what they have changed, and then one thing to do.
+    story === night && nights.morning(story.to, back), ...sayBecame(paid),
     (count || mine.deeds) && h('section', { class: 'morning own' }, count?.el, ...(mine.deeds || []), mine.deeds && numbers()),
     wanted?.el, most, !most && keyed && h('section', { class: 'foremost' }, thing.el),
     !later && (finest || mine.finest), !later && !finest && mine.finest && numbers(),
