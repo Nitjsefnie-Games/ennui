@@ -7,6 +7,7 @@ import { attend, newVoice, type Voice } from '../tongue.ts';
 import { counted, taking, visit } from './occasion.ts';
 import { asks, foes, invites, laid, lateSupper, noSupper, own, ponders, served, settledAs, supperDeeds, type Supper } from './supper.ts';
 import { tales } from './tales.ts';
+import { tasks } from './tasks.ts';
 import { ASKED, tell, told } from './tongue.ts';
 import { comes, due, endings, flipped, turned, went, type Twin } from './twin.ts';
 import { ACT_SAY, BANNER_SAY, BANNERS, BENT_SAY, CHECK_SAY, CHECK_SHORT, NAMES, SIDES, THEY_ASK, THING_SAY, THINGS, type Banner, type Thing } from './words.ts';
@@ -1518,6 +1519,8 @@ export const skirmish: Pastime<Skirmish> = {
   settled: (then, now) => settledAs(then, now),
 
   gives: { laying: asks, served, pressure: (s) => 1000 - parts(s).reduce((sum, { n }) => sum + n, 0) },
+
+  tasks,
 
   fares: {
     parts,

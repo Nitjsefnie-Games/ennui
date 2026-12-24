@@ -52,6 +52,9 @@ function candle(life: Life): string {
   return parts.join(', ') + '.';
 }
 
+/** The stars in the window, across and down, and how bright each is. */
+const STARS = [[0.08, 0.2, 0.9], [0.16, 0.62, 0.5], [0.23, 0.36, 0.7], [0.31, 0.12, 0.4], [0.37, 0.78, 0.8], [0.42, 0.48, 0.5], [0.56, 0.22, 0.6], [0.61, 0.66, 0.9], [0.68, 0.4, 0.4], [0.74, 0.86, 0.5], [0.79, 0.15, 0.8], [0.85, 0.55, 0.6], [0.93, 0.34, 0.5], [0.91, 0.8, 0.7]] as const;
+
 export const emberView: View = {
   describe: (life) => candle(life) + (state(life).looking || !state(life).lit ? '' : seenOn(built(state(life)))),
   now: (life) => owing(state(life)) || candle(life),
@@ -281,6 +284,22 @@ export const emberView: View = {
 
         if (eye.shows > 0.02) sees();
         if (eye.seen > 0.01 && eye.shows < 0.98) wall(light * (1 - 0.85 * eye.night) * (1 - eye.shows), sway);
+        // Whoever has asked for a dark night has seen them, and they have not gone since.
+        if (eye.dark > 0.3 && host.world<Readonly<Record<string, number>>>('had', {})['hamlet.stars']) {
+          const [left, up, wide, tall] = [w * 0.68, hgt * 0.38, Math.min(w * 0.26, 200), hgt * 0.2];
+          const clear = (eye.dark - 0.3) / 0.7;
+          STARS.forEach(([sx, sy, much], i) => {
+            g.fillStyle = `rgba(214, 220, 240, ${clear * much * (0.75 + 0.25 * calm * Math.sin(t * 0.9 + i * 2.1))})`;
+            dot(left + sx * wide, up + sy * tall, 0.8 + much);
+          });
+          g.strokeStyle = `rgba(96, 84, 78, ${0.7 * clear})`;
+          g.lineWidth = 2;
+          g.strokeRect(left, up, wide, tall);
+          g.beginPath();
+          g.moveTo(left + wide / 2, up);
+          g.lineTo(left + wide / 2, up + tall);
+          g.stroke();
+        }
         if (eye.dark > 0.75 && s.steady >= 5) {
           const blink = Math.sin(t * 0.7) > 0.96 ? 0 : 1;
           g.fillStyle = `rgba(200, 190, 160, ${0.28 * blink * (eye.dark - 0.75) * 4})`;
