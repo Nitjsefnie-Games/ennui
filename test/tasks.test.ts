@@ -3,11 +3,12 @@ import { expect, test } from 'vitest';
 import { createGame, fresh } from '../src/core/game.ts';
 import { withChances } from '../src/core/odds.ts';
 import { read, write } from '../src/core/save.ts';
-import type { Habit, HabitDraft, IfCard, Life } from '../src/core/types.ts';
+import type { Habit, HabitDraft, IfCard, Life, Need } from '../src/core/types.ts';
 import { pastimes } from '../src/pastimes/index.ts';
 import { rooms } from '../src/rooms.ts';
 import { twists } from '../src/twists/index.ts';
 import { byWorth, isFor, PAYS, soFar, specOf, staysIn, TASKS, tasks, tasksOf, TRIES, withSlate, type Try } from '../src/twists/tasks.ts';
+import { countDeed, judgeNight, lookAt, newTally } from '../src/core/tasks.ts';
 import { inTheWay, tryNight } from '../src/ui/trial.ts';
 import { sayTry, shownOf } from '../src/ui/tries.ts';
 
@@ -507,12 +508,38 @@ test('a place that has opened since the last night that was had asks first', () 
   expect(asks(life.now)).toBe('hamlet');
 });
 
+test('what is wanted every second time is not there when it is so each time, nor when it never is, and it may begin with either', () => {
+  const life = evening(everybody);
+  const needs: readonly Need[] = [true, false].map((lit) => ({ say: '', of: 'time', every: 2, least: 200, so: [{ p: 'ember', key: 'wax', op: 'atLeast', v: 500 }, { p: 'ember', key: 'lit', op: 'is', v: lit ? 'lit' : 'out' }] }));
+  /** Four times it comes to be so, for five looks each with as many in between, and it is light on these of them. */
+  const night = (...light: boolean[]) => {
+    const tally = newTally(0, needs);
+    const { ember } = life.pastimes;
+    for (const lit of light) for (const wax of [100, 900]) for (let i = 0; i < 5; i++) lookAt(tally, needs, { pastimes: { ember: { ...ember!, s: { ...ember!.s as object, wax, lit } } } }, game.pastimes, (p) => game.look(life, p));
+    return judgeNight(needs, { counts: {} }, tally).map((x) => x.ok);
+  };
+  expect(night(true, false, true, false)).toEqual([true, true]);
+  expect(night(false, true, false, true)).toEqual([true, true]);
+  expect(night(true, true, true, true)).toEqual([true, false]);
+  expect(night(true, true, false, false)).toEqual([false, false]);
+});
+
+test('of so many habits at most each counts once, however often it does something there, and none that does it elsewhere', () => {
+  const needs: readonly Need[] = [{ say: '', of: 'hands', p: 'ember', most: 2 }, { say: '', of: 'deed', name: 'ember.light', most: 9 }];
+  const tally = newTally(0, needs);
+  for (const [name, by] of [['ember.light', 1], ['ember.trim', 1], ['ember.light', 1], ['hamlet.put', 2], ['ember.feed', 3]] as const) countDeed(tally, needs, name, by);
+  tally.looks = 1;
+  expect(judgeNight(needs, { counts: {} }, tally)).toEqual([{ n: 2, ok: true }, { n: 2, ok: true }]);
+  countDeed(tally, needs, 'ember.shield', 4);
+  expect(judgeNight(needs, { counts: {} }, tally)[0]).toEqual({ n: 3, ok: false });
+});
+
 test('every night that can be asked for has a line for each way of missing it, and speaks of what there is', () => {
   for (const { tasks = {}, id } of pastimes) for (const [key, spec] of Object.entries(tasks)) for (const n of { box: [12, 4], stool: [800, 900], shift: [0], boats: [0], first: [0], drawn: [0], thirteen: [13], hand: [150, 75] }[key] ?? [0, 1]) {
     const needs = spec.needs({ n });
     expect(needs.length, `${id}.${key}`).toBeLessThanOrEqual(spec.amiss.length);
     for (const need of needs) {
-      const of = 'name' in need ? [need.name.split('.') as [string, string]] : (need.of === 'time' ? need.so : [need.so]).map((c) => [c.p, c.key] as const);
+      const of = 'name' in need ? [need.name.split('.') as [string, string]] : need.of === 'hands' ? [] : (need.of === 'time' ? need.so : [need.so]).map((c) => [c.p, c.key] as const);
       for (const [p, word] of of) expect(Object.keys(game.pastimes.get(p)![need.of === 'tale' ? 'tales' : need.of === 'deed' ? 'deeds' : 'senses'])).toContain(word);
     }
   }

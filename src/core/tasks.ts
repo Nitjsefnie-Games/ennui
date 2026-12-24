@@ -10,10 +10,14 @@ export interface Tally {
   n: number[];
   /** The habits that have done something in the places that it is about, by their numbers. */
   hands: number[];
+  /** For each need of every so many-th time: how often the first thing that it asks has come to be so, whether it was so at the last look, and what it comes to for each of the ways to count. */
+  turns?: Record<number, { times: number; so: boolean; n: number[] }>;
+  /** For each need that counts habits: which of them have done something in its place, by their numbers. */
+  who?: Record<number, number[]>;
 }
 export const newTally = (from: Tick, needs: readonly Need[]): Tally => ({ from, looks: 0, n: needs.map(() => 0), hands: [] });
 /** The places that a need is about. */
-export const placesOf = (need: Need): string[] => ('name' in need ? [need.name.slice(0, need.name.indexOf('.'))] : need.of === 'time' ? need.so.map((c) => c.p) : [need.so.p]);
+export const placesOf = (need: Need): string[] => ('name' in need ? [need.name.slice(0, need.name.indexOf('.'))] : need.of === 'time' ? need.so.map((c) => c.p) : [need.of === 'hands' ? need.p : need.so.p]);
 export const placesIn = (needs: readonly Need[]): string[] => [...new Set(needs.flatMap(placesOf))];
 
 /** So many times, for whoever tells of a night. */
@@ -30,10 +34,24 @@ function isSo(card: IfCard, life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<
 /** Whether what a need asks of how things stand is so at this moment. */
 export const soThat = (need: Extract<Need, { so: unknown }>, life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<string, Pastime>, look: Look): boolean =>
   (need.of === 'time' ? need.so : [need.so]).every((c) => isSo(c, life, pastimes, look));
+/** What it comes to with this look of a need of every so many-th time. */
+function byTurns(tally: Tally, i: number, every: number, first: boolean, all: boolean): number {
+  const x = ((tally.turns ??= {})[i] ??= { times: 0, so: false, n: Array.from({ length: every }, () => 0) });
+  if (first && !x.so) x.times += 1;
+  x.so = first;
+  if (all) x.n[x.times % every]! += 1;
+  return Math.max(...x.n);
+}
+/** Whether the time that it is just now is one of those that count, by what has been counted so far. */
+export function isTurn(need: Need, tally: Tally | null | undefined, i: number): boolean {
+  const x = tally?.turns?.[i];
+  return need.of !== 'time' || !need.every || !x || x.n[x.times % need.every]! === Math.max(...x.n);
+}
 /** One look at how things stand. */
 export function lookAt(tally: Tally, needs: readonly Need[], life: Pick<Life, 'pastimes'>, pastimes: ReadonlyMap<string, Pastime>, look: Look): void {
   needs.forEach((need, i) => {
-    if (need.of === 'time') tally.n[i]! += soThat(need, life, pastimes, look) ? 1 : 0;
+    if (need.of === 'time' && need.every) tally.n[i] = byTurns(tally, i, need.every, isSo(need.so[0]!, life, pastimes, look), soThat(need, life, pastimes, look));
+    else if (need.of === 'time') tally.n[i]! += soThat(need, life, pastimes, look) ? 1 : 0;
     else if (need.of === 'morning' || (need.of === 'evening' && tally.looks === 0)) tally.n[i] = soThat(need, life, pastimes, look) ? 1 : 0;
   });
   tally.looks += 1;
@@ -41,7 +59,12 @@ export function lookAt(tally: Tally, needs: readonly Need[], life: Pick<Life, 'p
 /** A habit has done something. */
 export function countDeed(tally: Tally, needs: readonly Need[], name: string, by: number): void {
   if (!tally.hands.includes(by) && needs.some((need) => placesOf(need).some((p) => name.startsWith(`${p}.`)))) tally.hands.push(by);
-  needs.forEach((need, i) => { if (need.of === 'deed' && need.name === name) tally.n[i]! += 1; });
+  needs.forEach((need, i) => {
+    if (need.of === 'deed' && need.name === name) tally.n[i]! += 1;
+    if (need.of !== 'hands' || !name.startsWith(`${need.p}.`)) return;
+    const who = ((tally.who ??= {})[i] ??= []);
+    if (!who.includes(by)) tally.n[i] = who.push(by);
+  });
 }
 
 /** What one need came to: a number of times, so many of a thousand, or 1 for yes. */
@@ -62,7 +85,7 @@ export function judgeNight(needs: readonly Need[], { counts }: Pick<Story, 'coun
       }
       default: {
         const times = need.of === 'tale' ? counts[need.name] ?? 0 : n;
-        return { n: times, ok: times >= (need.least ?? 0) && times <= (need.most ?? Infinity) };
+        return { n: times, ok: times >= (('least' in need && need.least) || 0) && times <= (need.most ?? Infinity) };
       }
     }
   });

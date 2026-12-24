@@ -1,7 +1,7 @@
 import { LOOKS, setBack } from '../core/again.ts';
 import type { Game } from '../core/game.ts';
 import { livedWith } from '../core/habits.ts';
-import { isMet, placesIn, placesOf, soThat, type Came } from '../core/tasks.ts';
+import { isMet, isTurn, placesIn, placesOf, soThat, type Came } from '../core/tasks.ts';
 import type { Call, DoCard, Habit, Life, Need, Tick } from '../core/types.ts';
 import { needsOf, SLATE, soFar, TASKS, tasksOf, withSlate, type Slate } from '../twists/tasks.ts';
 import { isEvening } from './odds.ts';
@@ -57,7 +57,7 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
       if (cards.length > 0) add(acts, x.id);
       for (const { p, key } of cards) {
         if (places.includes(p)) { hand[p] = x.id; add(did, x.id); }
-        needs.forEach((need, i) => { if (need.of === 'deed' && need.name === `${p}.${key}`) add(behind[i]!.by, x.id); });
+        needs.forEach((need, i) => { if (need.of === 'deed' ? need.name === `${p}.${key}` : need.of === 'hands' && need.p === p) add(behind[i]!.by, x.id); });
       }
     },
     tale(t: { p: string; kind: string }) {
@@ -80,7 +80,8 @@ export function* tryNight(game: Game, eve: Life, habits: readonly Habit[], secon
       if (need.of === 'time' && alone.length > 1) {
         const not = need.so.flatMap((c, k) => (so || soThat({ ...need, so: [c] }, life, game.pastimes, (p) => game.look(life, p)) ? [] : [k]));
         each.forEach((_, k) => { if (!not.includes(k)) each[k]! += 1; });
-        if (not.length === 1) alone[not[0]!]! += 1;
+        // Of what is asked for every so many-th time nothing is missing in between.
+        if (not.length === 1 && (not[0] === 0 || isTurn(need, tasksOf(life as Life)?.tally, i))) alone[not[0]!]! += 1;
       }
       if (so && first === undefined) behind[i]!.first = life.now - eve.now;
       if (was[i] && !so) {
@@ -105,6 +106,7 @@ export const sayCame = (need: Need, { n }: Came): string => (need.of === 'evenin
 /** What it is about, without for how long: that stands beside its numbers. */
 const nameOf = ({ say }: Need): string => capital(say.replace(/,? for \d.*$/, ''));
 const most = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] >= b[1] ? a : b), undefined);
+const least = <K>(all: ReadonlyMap<K, number>): [K, number] | undefined => [...all].reduce<[K, number] | undefined>((a, b) => (a && a[1] <= b[1] ? a : b), undefined);
 export const sumOf = <K>(all: readonly ReadonlyMap<K, number>[]): Map<K, number> => {
   const sum = new Map<K, number>();
   for (const one of all) for (const [key, n] of one) add(sum, key, n);
@@ -148,6 +150,7 @@ export function inTheWay(game: Game, life: Life, needs: readonly Need[], tried: 
       if (many && worst[1] >= (who?.[1] ?? 0)) return { say: `${it} came to an end ${times(perNight(worst[1]))} a night over this: ${many}.` };
       return who ? { say: `${it} came to an end ${times(perNight([...by.values()].reduce((a, b) => a + b, 0)))} a night, and mostly it was ${name(who[0])} that had just done something.`, by: who[0] } : { say: `${it} hardly ever began.` };
     }
+    case 'hands': { const few = least(by)!; return { say: `${name(few[0])} does the least of them, ${times(perNight(few[1]))} a night.`, by: few[0] }; }
     default: {
       // Of what is told, and done by nobody, the place itself knows best how it went. It hears of the middle one of those nights: between too few and too many the average could be just what was wanted.
       if (need.of === 'tale') { const n = nights.map((x) => x.came[i]!.n).sort((x, y) => x - y)[nights.length >> 1]!; return amiss && { say: amiss(i, n) }; }

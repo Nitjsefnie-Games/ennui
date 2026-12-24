@@ -311,8 +311,13 @@ export interface Pastime<S = unknown> {
 export type Need = { say: string } & (
   /** So often at least, or at most, a tale is told, or habits do a deed, whatever comes of that: `name` is `pastime.key`. */
   | { of: 'tale' | 'deed'; name: string; least?: number; most?: number }
-  /** For so many of a thousand looks, one each minute, all of this is so. */
-  | { of: 'time'; so: readonly IfCard[]; least: number }
+  /** So many habits at most do anything in a place, however often. */
+  | { of: 'hands'; p: string; most: number }
+  /**
+   * For so many of a thousand looks, one each minute, all of this is so. With `every` only each second, each third time counts that the first of these has come to be so, whichever of them that begins with:
+   * the best of the ways to count them is what it came to.
+   */
+  | { of: 'time'; so: readonly IfCard[]; least: number; every?: number }
   /** It is so as somebody leaves, so that no hand can see to it beforehand, or when they are back. */
   | { of: 'evening' | 'morning'; so: IfCard });
 
